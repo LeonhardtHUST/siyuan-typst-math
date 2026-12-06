@@ -1,18 +1,63 @@
 {
   "scope": "E3-07 stock Linux CeTZ geometry and Fletcher flow demonstration with exact offline archives, native compact ZIP exports, missing-version error isolation",
-  "candidate": {"file":"tmp/e108-ci-r220b-code-block/package.zip","sha256":"2a360e36168a29d318a4bb7d997e4d9b11629ccf92dea77bcc1c1cc7e405ae77"},
+  "candidate": {
+    "file": "tmp/e108-ci-r220b-code-block/package.zip",
+    "sha256": "2a360e36168a29d318a4bb7d997e4d9b11629ccf92dea77bcc1c1cc7e405ae77"
+  },
   "host": "SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb",
-  "registry": {"method":"Synthetic fixture seeded with records from the production local installer and v2 binding; not a native package install action","sha256":"a28c8b3eb0a94d4bd629cfce350dd0fdaafa968c8f20bc6c3dd9d4040cf73261"},
-  "report": {"file":"tmp/e307-native-r224/attempt-b/report.json","sha256":"b13f24e911eb86d656a7ee3a621e9aaf303d0fb76ab882dc08aca84414b1ff8d"},
-  "gate": {"file":"tmp/e307-native-r224/attempt-b/gate.mjs","sha256":"1b70a2f9ca669a846e8598419eb82b9f93bbeb43f318f857932351c8e95b36ae"},
-  "offlineBrowser": {"file":"tmp/e307-native-r224/offline/report.json","sha256":"dafbf8c8152403e2718e387c4127fd601e9ea5f1678750f5c3ce4d522d60c59a","result":"Both actual downloads unpack and render with local file resources only; Chromium exited normally"},
+  "registry": {
+    "method": "Synthetic fixture seeded with records from the production local installer and v2 binding; not a native package install action",
+    "sha256": "a28c8b3eb0a94d4bd629cfce350dd0fdaafa968c8f20bc6c3dd9d4040cf73261"
+  },
+  "report": {
+    "file": "tmp/e307-native-r224/attempt-b/report.json",
+    "sha256": "b13f24e911eb86d656a7ee3a621e9aaf303d0fb76ab882dc08aca84414b1ff8d"
+  },
+  "gate": {
+    "file": "tmp/e307-native-r224/attempt-b/gate.mjs",
+    "sha256": "1b70a2f9ca669a846e8598419eb82b9f93bbeb43f318f857932351c8e95b36ae"
+  },
+  "offlineBrowser": {
+    "file": "tmp/e307-native-r224/offline/report.json",
+    "sha256": "dafbf8c8152403e2718e387c4127fd601e9ea5f1678750f5c3ce4d522d60c59a",
+    "result": "Both actual downloads unpack and render with local file resources only; Chromium exited normally"
+  },
   "exports": [
-    {"example":"CeTZ 0.3.4","viewBox":"0 0 69.000 52.000","matchesPreviewPaths":true,"file":"tmp/e307-native-r224/attempt-b/geometry-compact.zip","sha256":"db1f47415900ba2fedc15cce80924efe70b2a8127aa7674464e221dcaed5046d","svgSha256":"671bb9d20da4e9238ce89b8f10b49b7f4fb5dafd567125effdffa496c8a5cad7"},
-    {"example":"Fletcher 0.5.8","viewBox":"0 0 230.000 21.000","matchesPreviewPaths":true,"file":"tmp/e307-native-r224/attempt-b/flow-compact.zip","sha256":"993f884eb79ddd4f3862f25bc9788e3d95a360675c50786affb2e9731415dc01","svgSha256":"8d0d0ab863d215af0e87cfbc5faece3f4d1194c186355acdf4bcaa7aa99b25ec"}
+    {
+      "example": "CeTZ 0.3.4",
+      "viewBox": "0 0 69.000 52.000",
+      "matchesPreviewPaths": true,
+      "file": "tmp/e307-native-r224/attempt-b/geometry-compact.zip",
+      "sha256": "db1f47415900ba2fedc15cce80924efe70b2a8127aa7674464e221dcaed5046d",
+      "svgSha256": "671bb9d20da4e9238ce89b8f10b49b7f4fb5dafd567125effdffa496c8a5cad7"
+    },
+    {
+      "example": "Fletcher 0.5.8",
+      "viewBox": "0 0 230.000 21.000",
+      "matchesPreviewPaths": true,
+      "file": "tmp/e307-native-r224/attempt-b/flow-compact.zip",
+      "sha256": "993f884eb79ddd4f3862f25bc9788e3d95a360675c50786affb2e9731415dc01",
+      "svgSha256": "8d0d0ab863d215af0e87cfbc5faece3f4d1194c186355acdf4bcaa7aa99b25ec"
+    }
   ],
-  "missingVersion": {"spec":"@preview/fletcher:0.0.1","actionableLocalInstallDiagnostic":true,"svg":false,"ordinaryFormulaAfterError":"0 0 33.000 7.000"},
-  "cleanup": {"safeQuit":true,"remainingAppProcesses":0,"externalObservedRequests":0,"pluginFileWrites":0,"documentsAndRegistryUnchanged":true},
-  "limits": ["Native diagrams were rendered as raw Typst formulas and exported from the native document menu; this does not constitute native code-block diagram export.","Patched host and independent parent acceptance remain open."],
-  "promoted":false,
-  "published":false
+  "missingVersion": {
+    "spec": "@preview/fletcher:0.0.1",
+    "actionableLocalInstallDiagnostic": true,
+    "svg": false,
+    "ordinaryFormulaAfterError": "0 0 33.000 7.000"
+  },
+  "cleanup": {
+    "safeQuit": true,
+    "remainingAppProcesses": 0,
+    "externalObservedRequests": 0,
+    "pluginFileWrites": 0,
+    "documentsAndRegistryUnchanged": true
+  },
+  "limits": [
+    "Native diagrams were rendered as raw Typst formulas and exported from the native document menu; this does not constitute native code-block diagram export.",
+    "Patched host and independent parent acceptance remain open."
+  ],
+  "promoted": false,
+  "published": false,
+  "reportMissing": true
 }

@@ -33,8 +33,21 @@ jobs:
       - name: Report toolchain
         run: node --version
 
+      - name: Use Bun 1.3.2
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.2"
+
+      - name: Hydrate frozen dependencies and pinned assets
+        # Some checks read the upstream licence texts from node_modules and the
+        # pinned font/wasm files under public/, so this job needs the same
+        # hydration the P0 job does. Without it those checks fail for a reason
+        # that has nothing to do with the code under test.
+        run: |
+          bun install --frozen-lockfile
+          node scripts/fetch-assets.mjs
+
       - name: Run unit tests
-        # No dependency install: the tests use node: builtins only.
         # Explicit tests/** glob keeps shared fixtures (e.g. scripts/test/fixtures.mjs)
         # out of the run, unlike bare `node --test`.
         run: node --test "tests/**/*.test.mjs"

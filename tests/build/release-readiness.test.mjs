@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,12 +31,21 @@ test('the report lists every open prerequisite and never claims readiness today'
   // A candidate record and a source-offer pairing now exist (written 2026-12-06 after
   // an authorised preparation run), so those two must NOT be reported as missing —
   // while the policy gates that no record can satisfy still are.
-  // Candidate, OBL-14 review and the source-offer pairing are satisfied: the bundle was
-  // rebuilt on 2026-12-06 and the refreshed pairing points at a file that is on disk
-  // with a matching digest. The policy gates remain unsatisfiable by records alone.
-  for (const id of ['candidate-archive', 'obl14-review', 'source-offer']) {
+  // The record-backed checks are satisfied wherever their inputs exist. The source-offer
+  // pairing additionally needs the bundle on this machine, so a clean clone legitimately
+  // reports it as missing — the assertion is about consistency, not about one machine.
+  for (const id of ['candidate-archive', 'obl14-review']) {
     assert.equal(report.failing.includes(id), false, `${id} should be satisfied by the recorded evidence`);
   }
+  const pair = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'source-offer-pair.json'), 'utf8'));
+  const bundlePresent = existsSync(pair.supplement.path);
+  assert.equal(
+    report.failing.includes('source-offer'),
+    !bundlePresent,
+    bundlePresent
+      ? 'a present bundle with a matching digest must count as paired'
+      : 'a clone without the bundle must report the pairing as missing rather than met',
+  );
   assert.equal(report.ok === undefined || report.ready === false, true, 'the policy gates keep the report not-ready');
   // OBL-14's list has been reviewed (four rounds, pass), so its own check is
   // satisfied — but the obligation stays listed in the policy until the publisher
