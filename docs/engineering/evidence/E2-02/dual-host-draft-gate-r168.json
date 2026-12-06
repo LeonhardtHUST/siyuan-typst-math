@@ -1,0 +1,88 @@
+{
+  "id": "E2-02",
+  "status": "in_progress",
+  "checkedSubset": "draft-only independent PASS, no save or history acceptance",
+  "reviewer": "e108-evidence-review",
+  "previous": {
+    "file": "docs/engineering/evidence/E2-02/native-baseline-and-safe-draft-r167.json",
+    "sha256": "ede0146f797c27b14db54711af916c5bb7005afcc5b8a39cb5e6b726da24ba74"
+  },
+  "staged": {
+    "file": "tmp/e202-draft-stage-r167-b/package.zip",
+    "sha256": "0390ba80e2eb3f6ce9e15cc1bf5f74e4188991d43b01546f08073dcb00e659d9"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "rootPromoted": false,
+  "sourceChecks": {
+    "clipboard_denial": "retains and selects exact draft, no false success, expired dialog ignores delayed result",
+    "preview": "maps raw multiline diagnostic back to original wrapped draft and ignores superseded completion",
+    "vmScope": true
+  },
+  "stock": {
+    "raw": {
+      "file": "tmp/e202-stock-draft-evidence/run01-pass.json",
+      "sha256": "cd949af8b54cc216d637e4e8545d1cbaa53919da97580c142af28f13417aa20e"
+    },
+    "proof": {
+      "file": "tmp/e202-stock-draft-evidence/final-proof.json",
+      "sha256": "e8ad97f1d5091e12bc76fd65bd9786c6500868bf892deec8ccd4e590c133ceca"
+    },
+    "actualEntry": [
+      "block gutter Plugin menu",
+      "inline double-click"
+    ],
+    "rawInk": {
+      "block": [
+        47,
+        19
+      ],
+      "inline": [
+        29,
+        13
+      ]
+    },
+    "sourceClipboardReadbacks": true,
+    "escapeAndPointerCancel": true,
+    "noteWrites": 0,
+    "exactSeedRestoration": true,
+    "historyNotAssessed": true
+  },
+  "web": {
+    "report": {
+      "file": "tmp/e202-native-draft-r167-b/result.json",
+      "sha256": "2ccfafaef9bf88a50dab60bb982fb39c380516a5bf904c76034400bc552a31d2"
+    },
+    "host": {
+      "file": "tmp/e202-native-draft-r167-b/host.json",
+      "sha256": "c63e418eadb18b30e0293d620edbe8459ee0a9bbdf5bee6669cf153020edebfa"
+    },
+    "passed": 20,
+    "note": "No draft note writes; host opening housekeeping requests exist and separate owned competitor write is retained. Only Web lane exercised blocked save hotkeys."
+  },
+  "validation": {
+    "p0": {
+      "file": "tmp/e108-ci-e202-r168-draft/ci-p0.json",
+      "sha256": "9cf505975796c8d228462aa379136d29880aebdd2a3b0a3d1a982002c8c7858b"
+    },
+    "parity": {
+      "file": "tmp/e108-ci-e202-r168-draft/exact-payload-parity.json",
+      "sha256": "a6fcff30b1ec0184bd47d27f2e8b3f6db303a8c29d053726ee8b19b128f54e25"
+    },
+    "tests": {
+      "passed": 1742,
+      "failed": 0,
+      "skipped": 0
+    },
+    "strictCsp": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-0390ba80e2eb/strict-browser-v168-e202-draft/result.json",
+      "sha256": "3f52130df8b4527fd3d57ea0fca5cef138f8e867c73acf9ab79ffaf2f2218533"
+    }
+  },
+  "approvalPending": {
+    "file": "docs/engineering/FORMULA_EDIT_TRANSACTION_CONTRACT.md",
+    "sha256": "7dcb0956d1e1fdae14e7610998ff8806c3a02fdfde1b74fb2af077eebb15ef78"
+  }
+}

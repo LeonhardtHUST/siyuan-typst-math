@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/math-block-image",
+  "recordedAt": "2026-11-26T17:02:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 253962,
+      "sha256Prefix": "583449f9f96e16b7"
+    }
+  },
+  "scope": "E3-03 最后一项：非 raw 块（数学环境内）引用图片。",
+  "realHost": {
+    "content": "\\t{ x + #image(\"assets/probe-res.png\", width: 20pt) }",
+    "result": {
+      "layout": "measured",
+      "hasSvg": true,
+      "viewBox": "0 0 44.000 20.000",
+      "images": 1,
+      "paths": 2,
+      "diagnostic": null,
+      "errorText": ".typst-safe-t170510294{fill:none}.typst-safe-t170510294 .outline_glyph path,.typst-safe-t170510294 path.outline_glyph{fill:var(--b3-graph-do"
+    },
+    "verdict": "layout=measured（正常基线测量）、viewBox 44×20、images=1、paths=2（字母 x 的字形）、无诊断 —— 数学环境内嵌图片可用"
+  },
+  "note": "与 raw 块的区别：raw 块 layout=skipped 是既有语义（不做基线测量）；数学块走 measured 正常路径。"
+}

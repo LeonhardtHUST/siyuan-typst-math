@@ -1,0 +1,22 @@
+typst.ts 6b489ea8c8f11e7cceb61386365a5c9d3b4cd699 f15d58df8bf6c3489fac4b146c57ef4204808a4d
+typst f238f4e52ae25b195868dc64b344b95b85a63a41 26ec44153ad66c994e74b6c97e9281595ab2eaac
+Git LF Cargo.lock SHA-256: e563f09cfbe3e85631e709f45bb95c1dcc4f7f6c46ef748985b14e89f82bc22b
+migrated CRLF Cargo.lock SHA-256: 37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9
+typst: 1 files byte-equal (normalized manifest excluded)
+typst-eval: 13 files byte-equal (normalized manifest excluded)
+typst-html: 2 files byte-equal (normalized manifest excluded)
+typst-ide: 9 files byte-equal (normalized manifest excluded)
+typst-layout: 46 files byte-equal (normalized manifest excluded)
+typst-library: 195 files byte-equal (normalized manifest excluded)
+typst-macros: 8 files byte-equal (normalized manifest excluded)
+typst-pdf: 15 files byte-equal (normalized manifest excluded)
+typst-realize: 1 files byte-equal (normalized manifest excluded)
+typst-render: 5 files byte-equal (normalized manifest excluded)
+typst-svg: 5 files byte-equal (normalized manifest excluded)
+typst-syntax: 15 files byte-equal (normalized manifest excluded)
+typst-timing: 1 files byte-equal (normalized manifest excluded)
+typst-utils: 10 files byte-equal (normalized manifest excluded)
+git apply --check + git apply, stock: exit 0
+git apply --check + git apply, warning: exit 0
+patch SHA-256: 38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e
+exit=0

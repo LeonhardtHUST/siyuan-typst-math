@@ -1,0 +1,2565 @@
+{
+  "reader": {
+    "binding": "2.2",
+    "mupdf": "1.28.6",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "module": "/root/.cache/uv/archive-v0/S9J8-5riy_IkaFyu/pymupdf/__init__.py"
+  },
+  "files": {
+    "full": {
+      "path": "outputs/full.pdf",
+      "sha256": "a67efa9dde52e0e60c514334597feecb939432ef95d749aa078e9e830593f179",
+      "bytes": 12451,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "xwbnbcJkzXmNNe2jqMCCmQ==",
+        "mm:InstanceID": "z5zW5RvxmFTM5zj8Zp4dNA==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "range-2-3": {
+      "path": "outputs/range-2-3.pdf",
+      "sha256": "f2b820a12cbcd931274c3bf5acbd1cfb3f39b07db063294e137a8367991481aa",
+      "bytes": 11220,
+      "page_tree_count": 2,
+      "toc": [
+        [
+          1,
+          "E502 BETA RETAINED",
+          1
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          2
+        ]
+      ],
+      "destinations": {
+        "beta": {
+          "page": 0,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 1,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 2,
+          "style": "D"
+        },
+        {
+          "startpage": 1,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "2",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "null",
+                "null"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "xwbnbcJkzXmNNe2jqMCCmQ==",
+        "mm:InstanceID": "nmcWSRDZ3/0ERTs12cBSSQ==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "range-3-3": {
+      "path": "outputs/range-3-3.pdf",
+      "sha256": "7a9f0a2cdeaa22e30016f811b1e3fc1cf6416b98134f5135e0da9f2ada8e1979",
+      "bytes": 8609,
+      "page_tree_count": 1,
+      "toc": [
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          1
+        ]
+      ],
+      "destinations": {
+        "gamma": {
+          "page": 0,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": [
+            {
+              "action": [
+                "null",
+                "null"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "xwbnbcJkzXmNNe2jqMCCmQ==",
+        "mm:InstanceID": "tX+/C3ahADQBr5Fi+aNngw==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "range-1-3": {
+      "path": "outputs/range-1-3.pdf",
+      "sha256": "a67efa9dde52e0e60c514334597feecb939432ef95d749aa078e9e830593f179",
+      "bytes": 12451,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "xwbnbcJkzXmNNe2jqMCCmQ==",
+        "mm:InstanceID": "z5zW5RvxmFTM5zj8Zp4dNA==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "full-embedded": {
+      "path": "outputs/full-embedded.pdf",
+      "sha256": "5fd4f0e3cd817998976356da1b33647384e5d137e360f41276f4e4cca6168829",
+      "bytes": 13014,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "info": {
+            "name": "synthetic-payload.txt",
+            "collection": 0,
+            "filename": "synthetic-payload.txt",
+            "ufilename": "synthetic-payload.txt",
+            "description": "Synthetic omitted page attachment",
+            "size": 69,
+            "length": 80,
+            "modDate": "D:20260102"
+          },
+          "sha256": "5a6f2c036958163043303025893ed2feb63a92b71717a10d782ade02e61a2a9d",
+          "mime_type": "text/plain"
+        }
+      ],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "xwbnbcJkzXmNNe2jqMCCmQ==",
+        "mm:InstanceID": "WTozUjOeZ86JDkjJLLEgDQ==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "unguarded-range-embedded": {
+      "path": "outputs/unguarded-range-embedded.pdf",
+      "sha256": "c52e3b47493c3c742c5205319e26197131ffd61761ea7ef0d577d8d1d4d373c5",
+      "bytes": 11783,
+      "page_tree_count": 2,
+      "toc": [
+        [
+          1,
+          "E502 BETA RETAINED",
+          1
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          2
+        ]
+      ],
+      "destinations": {
+        "beta": {
+          "page": 0,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 1,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 2,
+          "style": "D"
+        },
+        {
+          "startpage": 1,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "2",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "null",
+                "null"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "info": {
+            "name": "synthetic-payload.txt",
+            "collection": 0,
+            "filename": "synthetic-payload.txt",
+            "ufilename": "synthetic-payload.txt",
+            "description": "Synthetic omitted page attachment",
+            "size": 69,
+            "length": 80,
+            "modDate": "D:20260102"
+          },
+          "sha256": "5a6f2c036958163043303025893ed2feb63a92b71717a10d782ade02e61a2a9d",
+          "mime_type": "text/plain"
+        }
+      ],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "xwbnbcJkzXmNNe2jqMCCmQ==",
+        "mm:InstanceID": "Ke4FjORDxRuOnlZsV0OxgA==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "stock-full": {
+      "path": "outputs/stock-full.pdf",
+      "sha256": "17912a6c0d7062bf1f318382bd420509ce6cd89c7dc7dc83a1007fb9ea00cf11",
+      "bytes": 12451,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "fupzJ4lGgvRzuu7AAGMPJg==",
+        "mm:InstanceID": "eJT/x7Uvt1NJ9vULSoe2pg==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "stock-full-embedded": {
+      "path": "outputs/stock-full-embedded.pdf",
+      "sha256": "a8a00c87fa89629e31cbda91d22bdeef82df055fd8d7a923f08463d2c2484ff5",
+      "bytes": 13014,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "info": {
+            "name": "synthetic-payload.txt",
+            "collection": 0,
+            "filename": "synthetic-payload.txt",
+            "ufilename": "synthetic-payload.txt",
+            "description": "Synthetic omitted page attachment",
+            "size": 69,
+            "length": 80,
+            "modDate": "D:20260102"
+          },
+          "sha256": "5a6f2c036958163043303025893ed2feb63a92b71717a10d782ade02e61a2a9d",
+          "mime_type": "text/plain"
+        }
+      ],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "fupzJ4lGgvRzuu7AAGMPJg==",
+        "mm:InstanceID": "Mv05VzShiWUzPRpyuJrujw==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "backport-full": {
+      "path": "outputs/backport-full.pdf",
+      "sha256": "17912a6c0d7062bf1f318382bd420509ce6cd89c7dc7dc83a1007fb9ea00cf11",
+      "bytes": 12451,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "fupzJ4lGgvRzuu7AAGMPJg==",
+        "mm:InstanceID": "eJT/x7Uvt1NJ9vULSoe2pg==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    },
+    "backport-full-embedded": {
+      "path": "outputs/backport-full-embedded.pdf",
+      "sha256": "a8a00c87fa89629e31cbda91d22bdeef82df055fd8d7a923f08463d2c2484ff5",
+      "bytes": 13014,
+      "page_tree_count": 3,
+      "toc": [
+        [
+          1,
+          "E502 ALPHA OMITTED",
+          1
+        ],
+        [
+          1,
+          "E502 BETA RETAINED",
+          2
+        ],
+        [
+          1,
+          "E502 GAMMA RETAINED",
+          3
+        ]
+      ],
+      "destinations": {
+        "alpha": {
+          "page": 0,
+          "to": [
+            24.0,
+            366.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "alpha"
+        },
+        "beta": {
+          "page": 1,
+          "to": [
+            24.0,
+            426.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "beta"
+        },
+        "gamma": {
+          "page": 2,
+          "to": [
+            24.0,
+            326.0
+          ],
+          "zoom": 0.0,
+          "nameddest": "gamma"
+        }
+      },
+      "page_label_entries": [
+        {
+          "startpage": 0,
+          "prefix": "",
+          "firstpagenum": 1
+        },
+        {
+          "startpage": 2,
+          "prefix": "P-",
+          "firstpagenum": 3,
+          "style": "R"
+        }
+      ],
+      "pages": [
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              300.0,
+              380.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 ALPHA OMITTED\nMarker removed by 2–3.\n",
+          "vector": [],
+          "images": [],
+          "links": [],
+          "annotations": []
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              360.0,
+              440.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "",
+          "text": "E502 BETA RETAINED\n中文第二頁\nJump forward to Gamma\nJump to omitted Alpha\n",
+          "vector": [
+            {
+              "ops": [
+                "re"
+              ],
+              "box": [
+                24.0,
+                68.5103988647461,
+                59.0,
+                86.5103988647461
+              ],
+              "fill": [
+                0.031235218048095703,
+                0.4941634237766266,
+                0.545037031173706
+              ]
+            }
+          ],
+          "images": [
+            {
+              "pixels": [
+                3,
+                2
+              ],
+              "box": [
+                24.0,
+                100.910400390625,
+                54.0,
+                120.910400390625
+              ],
+              "digest": "65fa7115951d91523558abc08e2d8eb1"
+            }
+          ],
+          "links": [
+            {
+              "name": "gamma",
+              "output_index": 2,
+              "rectangle": [
+                24.0,
+                135.31039428710938,
+                164.10000610351562,
+                144.10641479492188
+              ]
+            },
+            {
+              "name": "alpha",
+              "output_index": 0,
+              "rectangle": [
+                24.0,
+                158.50640869140625,
+                152.49600219726562,
+                167.30239868164062
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(gamma)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            },
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(alpha)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        },
+        {
+          "boxes": {
+            "media": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_effective": [
+              0.0,
+              0.0,
+              420.0,
+              340.0
+            ],
+            "crop_entry": [
+              "null",
+              "null"
+            ]
+          },
+          "label": "P-III",
+          "text": "E502 GAMMA RETAINED\n中文第三頁\nJump back to Beta\nP-III\n",
+          "vector": [],
+          "images": [],
+          "links": [
+            {
+              "name": "beta",
+              "output_index": 1,
+              "rectangle": [
+                24.0,
+                68.51040649414062,
+                128.052001953125,
+                77.306396484375
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "action": [
+                "dict",
+                "<</Type/Action/S/GoTo/D(beta)>>"
+              ],
+              "dest": [
+                "null",
+                "null"
+              ],
+              "subtype": [
+                "name",
+                "/Link"
+              ]
+            }
+          ]
+        }
+      ],
+      "attachments": [
+        {
+          "info": {
+            "name": "synthetic-payload.txt",
+            "collection": 0,
+            "filename": "synthetic-payload.txt",
+            "ufilename": "synthetic-payload.txt",
+            "description": "Synthetic omitted page attachment",
+            "size": 69,
+            "length": 80,
+            "modDate": "D:20260102"
+          },
+          "sha256": "5a6f2c036958163043303025893ed2feb63a92b71717a10d782ade02e61a2a9d",
+          "mime_type": "text/plain"
+        }
+      ],
+      "info": {
+        "format": "PDF 1.7",
+        "title": "E502 synthetic document-wide title",
+        "author": "Synthetic Author A, Synthetic Author B",
+        "subject": "E502 document-wide description",
+        "keywords": "synthetic, range-check",
+        "creator": "Typst 0.13.1",
+        "producer": "",
+        "creationDate": "D:20260102",
+        "modDate": "D:20260102",
+        "trapped": "",
+        "encryption": null
+      },
+      "xmp": {
+        "pg:NPages": "3",
+        "mm:DocumentID": "fupzJ4lGgvRzuu7AAGMPJg==",
+        "mm:InstanceID": "Mv05VzShiWUzPRpyuJrujw==",
+        "dc:title/rdf:Alt/rdf:li": "E502 synthetic document-wide title",
+        "dc:description/rdf:Alt/rdf:li": "E502 document-wide description",
+        "dc:creator/rdf:Seq/rdf:li": "Synthetic Author A, Synthetic Author B",
+        "pdf:Keywords": "synthetic, range-check",
+        "xmp:CreateDate": "2026-01-02"
+      },
+      "is_repaired": false
+    }
+  },
+  "exit": 0
+}

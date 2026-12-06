@@ -1,0 +1,45 @@
+{
+  "scope": "Synchronize publication policy task count with verified ledger; publication remains denied",
+  "policy": {
+    "file": "docs/engineering/PUBLICATION_POLICY.json",
+    "sha256": "92fde7291ae21f09fa2f196388ac8c675be0b2339f6f59b9876ce3e2cb210266"
+  },
+  "accepted": 13,
+  "required": 43,
+  "openObligations": [
+    "OBL-14",
+    "OBL-15"
+  ],
+  "publicReleaseApproved": false,
+  "baselineReviewEvidence": null,
+  "trustedPublisherConfigured": false,
+  "validation": {
+    "local": {
+      "file": "tmp/r177-publication-ledger/policy-tests.log",
+      "sha256": "d7f19f9917404383c3730b25bfc7c69579fcbd9c31eb23b04999a3a17f276380"
+    },
+    "publicationTests": 63,
+    "p0": {
+      "file": "tmp/e108-ci-r177-policy/ci-p0.json",
+      "sha256": "dfaf1950e72086d1447de7863df4ae68b2b590bcac6bcc6d40b1311da2e061b0"
+    },
+    "tests": {
+      "passed": 1748,
+      "failed": 0,
+      "skipped": 0
+    },
+    "payloadMembersIdentical": 82,
+    "exactEarlierNativeStage": {
+      "file": "tmp/e108-ci-r173-readonly/package.zip",
+      "sha256": "747bc0469e8c3c2b50bb4ddc66ce86d9b209b876f0f034c2173759afae4f41de"
+    },
+    "newBuild": {
+      "file": "tmp/e108-ci-r177-policy/package.zip",
+      "sha256": "91f65aaf642c6d83191c4f8562a9af9447342724940f9066877613fb6226e280"
+    }
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  }
+}

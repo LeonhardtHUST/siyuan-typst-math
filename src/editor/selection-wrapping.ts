@@ -1,0 +1,301 @@
+export type SelectionDirection = "forward" | "backward" | "none";
+
+export type SelectionWrapPairs = {
+  [key: string]: string;
+};
+
+export type SelectionWrapInput = {
+  value: string;
+  selectionStart: number;
+  selectionEnd: number;
+  selectionDirection?: SelectionDirection;
+  key: string;
+  isComposing?: boolean;
+  keyCode?: number;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  readOnly?: boolean;
+  disabled?: boolean;
+  pairs?: SelectionWrapPairs;
+};
+
+export type SelectionWrapPlan = {
+  from: number;
+  to: number;
+  text: string;
+  expectedValue: string;
+  selectionStart: number;
+  selectionEnd: number;
+  selectionDirection: SelectionDirection;
+};
+
+export type SelectionWrapFailureReason =
+  | "exec-command-unavailable"
+  | "exec-command-rejected"
+  | "exec-command-threw"
+  | "focus-failed"
+  | "stale-selection"
+  | "value-mismatch"
+  | "target-unavailable";
+
+export type SelectionWrapFailure = {
+  reason: SelectionWrapFailureReason;
+  expectedValue: string;
+  actualValue: string;
+  plan: SelectionWrapPlan;
+};
+
+export type SelectionWrappingOptions = {
+  onFailure?: (failure: SelectionWrapFailure) => void;
+  insertText?: (textarea: HTMLTextAreaElement, text: string) => boolean;
+  pairs?: SelectionWrapPairs;
+};
+
+export type SelectionWrappingController = {
+  dispose: () => void;
+};
+
+export const defaultSelectionWrapPairs: SelectionWrapPairs = Object.freeze({
+  "(": ")",
+  "[": "]",
+  "{": "}",
+  "<": ">",
+  '"': '"',
+  "|": "|",
+});
+
+const highSurrogateMin = 0xd800;
+const highSurrogateMax = 0xdbff;
+const lowSurrogateMin = 0xdc00;
+const lowSurrogateMax = 0xdfff;
+
+const splitsSurrogatePair = (value: string, index: number): boolean => {
+  if (index <= 0 || index >= value.length) return false;
+  const before = value.charCodeAt(index - 1);
+  const after = value.charCodeAt(index);
+  return (
+    before >= highSurrogateMin &&
+    before <= highSurrogateMax &&
+    after >= lowSurrogateMin &&
+    after <= lowSurrogateMax
+  );
+};
+
+const normalizeDirection = (
+  direction: SelectionDirection | undefined,
+): SelectionDirection => {
+  if (direction === "forward" || direction === "backward") return direction;
+  return "none";
+};
+
+export const planSelectionWrap = (
+  input: SelectionWrapInput,
+): SelectionWrapPlan | null => {
+  if (typeof input.value !== "string") return null;
+  if (typeof input.key !== "string" || input.key.length !== 1) return null;
+  if (input.readOnly === true || input.disabled === true) return null;
+  if (input.isComposing === true || input.keyCode === 229) return null;
+  if (input.ctrlKey === true || input.metaKey === true || input.altKey === true) {
+    return null;
+  }
+  const from = input.selectionStart;
+  const to = input.selectionEnd;
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) return null;
+  if (from < 0 || to > input.value.length || from >= to) return null;
+  if (splitsSurrogatePair(input.value, from)) return null;
+  if (splitsSurrogatePair(input.value, to)) return null;
+  const pairs = input.pairs ?? defaultSelectionWrapPairs;
+  if (!Object.prototype.hasOwnProperty.call(pairs, input.key)) return null;
+  const close = pairs[input.key];
+  if (typeof close !== "string" || close.length === 0) return null;
+  const selected = input.value.slice(from, to);
+  const open = input.key;
+  const text = `${open}${selected}${close}`;
+  const selectionStart = from + open.length;
+  const selectionEnd = selectionStart + selected.length;
+  return {
+    from,
+    to,
+    text,
+    expectedValue: `${input.value.slice(0, from)}${text}${input.value.slice(to)}`,
+    selectionStart,
+    selectionEnd,
+    selectionDirection: normalizeDirection(input.selectionDirection),
+  };
+};
+
+type ExecCommand = (
+  commandId: string,
+  showUI?: boolean,
+  value?: string,
+) => boolean;
+
+const resolveExecCommand = (target: HTMLTextAreaElement): ExecCommand | null => {
+  const ownerDocument = target.ownerDocument;
+  if (!ownerDocument || typeof ownerDocument.execCommand !== "function") {
+    return null;
+  }
+  return ownerDocument.execCommand.bind(ownerDocument);
+};
+
+const isTargetUnusable = (target: HTMLTextAreaElement): boolean =>
+  target.readOnly === true ||
+  target.disabled === true ||
+  target.isConnected === false;
+
+const controllers = new WeakMap<
+  HTMLTextAreaElement,
+  SelectionWrappingController
+>();
+
+export const installSelectionWrapping = (
+  textarea: HTMLTextAreaElement,
+  options: SelectionWrappingOptions = {},
+): SelectionWrappingController => {
+  const existing = controllers.get(textarea);
+  if (existing) return existing;
+
+  let composing = false;
+  let disposed = false;
+
+  const report = (
+    reason: SelectionWrapFailureReason,
+    plan: SelectionWrapPlan,
+    actualValue: string,
+  ): void => {
+    if (typeof options.onFailure !== "function") return;
+    try {
+      options.onFailure({
+        reason,
+        expectedValue: plan.expectedValue,
+        actualValue,
+        plan,
+      });
+    } catch {
+      return;
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (disposed) return;
+    if (event.defaultPrevented === true) return;
+    const target = textarea;
+    const before = target.value;
+    const plan = planSelectionWrap({
+      value: before,
+      selectionStart: target.selectionStart,
+      selectionEnd: target.selectionEnd,
+      selectionDirection: target.selectionDirection,
+      key: event.key,
+      isComposing: composing || event.isComposing === true,
+      keyCode: event.keyCode,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      altKey: event.altKey,
+      readOnly: target.readOnly,
+      disabled: target.disabled,
+      pairs: options.pairs,
+    });
+    if (!plan) return;
+    event.preventDefault();
+    let focusFailed = false;
+    if (typeof target.focus === "function") {
+      try {
+        target.focus();
+      } catch {
+        focusFailed = true;
+      }
+    }
+    if (focusFailed) {
+      report("focus-failed", plan, target.value);
+      return;
+    }
+    if (
+      target.value !== before ||
+      target.selectionStart !== plan.from ||
+      target.selectionEnd !== plan.to ||
+      isTargetUnusable(target)
+    ) {
+      report("stale-selection", plan, target.value);
+      return;
+    }
+    const injected = options.insertText;
+    let command: ExecCommand | null = null;
+    if (typeof injected !== "function") {
+      command = resolveExecCommand(target);
+      if (!command) {
+        report("exec-command-unavailable", plan, target.value);
+        return;
+      }
+    }
+    let applied = false;
+    let threw = false;
+    try {
+      applied =
+        typeof injected === "function"
+          ? injected(target, plan.text) === true
+          : typeof command === "function" && command("insertText", false, plan.text) === true;
+    } catch {
+      threw = true;
+    }
+    const completed = target.value === plan.expectedValue;
+    if (!applied && !completed) {
+      if (target.value !== before) {
+        report("value-mismatch", plan, target.value);
+      } else if (threw) {
+        report("exec-command-threw", plan, target.value);
+      } else {
+        report("exec-command-rejected", plan, target.value);
+      }
+      return;
+    }
+    if (!completed) {
+      report("value-mismatch", plan, target.value);
+      return;
+    }
+    if (isTargetUnusable(target)) {
+      report("target-unavailable", plan, target.value);
+      return;
+    }
+    target.setSelectionRange(
+      plan.selectionStart,
+      plan.selectionEnd,
+      plan.selectionDirection,
+    );
+  };
+
+  const onCompositionStart = (): void => {
+    composing = true;
+  };
+
+  const onCompositionEnd = (): void => {
+    composing = false;
+  };
+
+  const onBlur = (): void => {
+    composing = false;
+  };
+
+  const controller: SelectionWrappingController = {
+    dispose: (): void => {
+      if (disposed) return;
+      disposed = true;
+      composing = false;
+      if (controllers.get(textarea) === controller) {
+        controllers.delete(textarea);
+      }
+      textarea.removeEventListener("keydown", onKeyDown);
+      textarea.removeEventListener("compositionstart", onCompositionStart);
+      textarea.removeEventListener("compositionend", onCompositionEnd);
+      textarea.removeEventListener("blur", onBlur);
+    },
+  };
+
+  textarea.addEventListener("keydown", onKeyDown);
+  textarea.addEventListener("compositionstart", onCompositionStart);
+  textarea.addEventListener("compositionend", onCompositionEnd);
+  textarea.addEventListener("blur", onBlur);
+  controllers.set(textarea, controller);
+  return controller;
+};

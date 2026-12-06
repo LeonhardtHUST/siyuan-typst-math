@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "R4/typecheck-strict-core",
+  "recordedAt": "2026-11-25T21:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "R4 的『全 app 类型检查』：量化缺口并把核心代码纳入 strict 强制检查。",
+  "measurements": {
+    "baselineTypecheck": {
+      "command": "npm run typecheck",
+      "result": "0 errors（但 strict=false，且只覆盖 src/ + tools/）"
+    },
+    "testsScriptsCheckJs": {
+      "config": "tsconfig.check.json",
+      "result": "795 errors",
+      "distribution": {
+        "tests/renderer/scheduler.test.mjs": 139,
+        "tests/editor/native-math-editor.test.mjs": 103,
+        "tests/typst/worker-client.test.mjs": 92,
+        "tests/renderer/cache.test.mjs": 89,
+        "tests/renderer/render-requests.test.mjs": 48
+      },
+      "decision": "不启用：测试是 JS + 大量替身对象，噪声大于收益；配置保留为度量工具并写注释说明"
+    },
+    "strictAllSrc": {
+      "command": "npx tsc --noEmit --strict",
+      "result": "24 errors",
+      "breakdown": {
+        "src/index.ts": 6,
+        "src/libs/input-dialog.tsx": 5,
+        "src/libs/components/Form/form-input.tsx": 5,
+        "src/renderer/diagnostic-source-map.ts": 4,
+        "src/libs/dialog.ts": 3,
+        "src/editor/selection-wrapping.ts": 1
+      }
+    },
+    "strictCore": {
+      "command": "npm run typecheck:strict",
+      "result": "0 errors"
+    }
+  },
+  "changes": [
+    {
+      "file": "src/renderer/diagnostic-source-map.ts",
+      "why": "Number.isSafeInteger 不会把 number|undefined 收窄成 number；补 typeof 收窄（这是 E1-05 的关键路径）"
+    },
+    {
+      "file": "src/editor/selection-wrapping.ts",
+      "why": "command 可能是 undefined，先判函数再调用"
+    },
+    {
+      "file": "src/index.ts",
+      "why": "用 flatMap + 显式非空判断替代 filter+map，去掉 parentElement 的可空性传播"
+    },
+    {
+      "file": "tsconfig.strict.json",
+      "why": "对核心代码（组合根/渲染器/转换/编辑器/typst 运行时）开启 strict 并强制检查；明确排除模板 UI 库 src/libs/**"
+    },
+    {
+      "file": "package.json",
+      "why": "新增 npm run typecheck:strict"
+    }
+  ],
+  "knownExcludedErrors": {
+    "src/libs/dialog.ts": 2,
+    "src/libs/input-dialog.tsx": 5,
+    "src/libs/components/Form/form-input.tsx": 5,
+    "note": "SiYuan 插件模板自带的 UI 组件；本轮已修 4 处（可选回调、可选 slider、两处 querySelector 空判断），余下为 props 可选性与组件重载签名，改动有行为风险，暂不纳入 strict"
+  },
+  "gates": {
+    "npm run typecheck": 0,
+    "npm run typecheck:strict": 0,
+    "tests": "1297 通过 / 0 失败",
+    "build:offline": 0
+  },
+  "artifact": {
+    "dist/index.js": {
+      "sha256Prefix": "9341b84b703a91b6"
+    }
+  }
+}

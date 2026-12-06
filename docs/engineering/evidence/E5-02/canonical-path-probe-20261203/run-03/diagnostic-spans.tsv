@@ -1,0 +1,5 @@
+mode	source-root	error-code	unmodified-json-primary-file-name
+raw	a	E0308	/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-canonical-path-probe/run-03/sources/a/probe/src/diagnostic.rs
+raw	second-real-root-deliberately-much-longer	E0308	/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-canonical-path-probe/run-03/sources/second-real-root-deliberately-much-longer/probe/src/diagnostic.rs
+target-only	a	E0308	/__e502_path_probe/probe/src/diagnostic.rs
+target-only	second-real-root-deliberately-much-longer	E0308	/__e502_path_probe/probe/src/diagnostic.rs

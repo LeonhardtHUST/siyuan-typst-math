@@ -1,0 +1,249 @@
+{
+  "archive": {
+    "bytes": 124147369,
+    "path": "tmp/e502-matching-source-draft/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1.tar.gz",
+    "sha256": "947615d586d9e81eb4fe4f9a8ffb524fcafb1c590343926c8663906d5d56d6fd",
+    "type": "file"
+  },
+  "archiveUncompressed": {
+    "bytes": 125316096,
+    "sha256": "136f934345eb6a36d1a5d6c9f6402d16f235509f543f9d90226541530d7b0b44"
+  },
+  "candidateLocalPair": {
+    "typst_ts_web_compiler.mjs": {
+      "bytes": 49091,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+      "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0",
+      "type": "file"
+    },
+    "typst_ts_web_compiler_bg.wasm": {
+      "bytes": 21779129,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+      "sha256": "050b787fae0ee1212b83298cea284bad008a99e4fb39f91dd9f0214da937159f",
+      "type": "file"
+    }
+  },
+  "entries": 33,
+  "entryInventory": [
+    {
+      "bytes": 16299,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/LOCAL-DRAFT-MANIFEST.json",
+      "sha256": "2fdf0896ddfe3830d05a4f60ecdc84b1f8b7150d437d0151b1fc9c26a3f70ad0",
+      "type": "file"
+    },
+    {
+      "bytes": 3941,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/LOCAL-ONLY.md",
+      "sha256": "a0fcc6bb0a512b3209391f6c3931d7a333535a040c7e44881a61d524f70b8e70",
+      "type": "file"
+    },
+    {
+      "bytes": 124611625,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/base/typst.ts-6b489ea8-corresponding-source.tar.gz",
+      "sha256": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0",
+      "type": "file"
+    },
+    {
+      "bytes": 158183,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/effective/Cargo.lock",
+      "sha256": "37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9",
+      "type": "file"
+    },
+    {
+      "bytes": 1017,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/effective/cargo-config.toml",
+      "sha256": "2cb77c6c87a664377b3fd94bf58cfbaac462a80b764c66a2b6cdf5de8a861627",
+      "type": "file"
+    },
+    {
+      "bytes": 1512,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/effective/typst-pdf-0.13.1/.cargo-checksum.json",
+      "sha256": "6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7",
+      "type": "file"
+    },
+    {
+      "bytes": 13366,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/effective/typst-pdf-0.13.1/src/catalog.rs",
+      "sha256": "25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f",
+      "type": "file"
+    },
+    {
+      "bytes": 8261,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/generated/typst_ts_web_compiler.d.ts",
+      "sha256": "55a24869ae82bf798a6daf016418b60e8d13f71f51675e7aff25bfd203571fa3",
+      "type": "file"
+    },
+    {
+      "bytes": 49091,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/generated/typst_ts_web_compiler.mjs",
+      "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0",
+      "type": "file"
+    },
+    {
+      "bytes": 4906,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/generated/typst_ts_web_compiler_bg.wasm.d.ts",
+      "sha256": "b22d5076ae9a04ce9c45c98cef03dd905dd600b8d8f5d6b4365b3823d0440ed1",
+      "type": "file"
+    },
+    {
+      "bytes": 123,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/generated/wasm-pack-shim.d.mts",
+      "sha256": "4d44c3c2046805e1902352ced20571bba547ea88d670785dd4d4b03f3f11fca2",
+      "type": "file"
+    },
+    {
+      "bytes": 652,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/generated/wasm-pack-shim.mjs",
+      "sha256": "0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921",
+      "type": "file"
+    },
+    {
+      "bytes": 1580,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/independent/README.md",
+      "sha256": "90119be102469c8e30f3d6fc8304c0c7868635310ae0dea7a44f42133420f49a",
+      "type": "file"
+    },
+    {
+      "bytes": 4322,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/independent/REPORT.md",
+      "sha256": "3100e226f90342039cfec5ce734f4e2981b556ff067952005f9fdff9f3bfda5d",
+      "type": "file"
+    },
+    {
+      "bytes": 1975,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/independent/archived-SHA256SUMS",
+      "sha256": "2e03fc07b1dab690164c74f44f2011e3eac1994c45c703b961b01ceaedd943ab",
+      "type": "file"
+    },
+    {
+      "bytes": 6814,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/independent/receipts.log",
+      "sha256": "2bdabe9261ca3d0ce390b24c33de073e41508ac5da343525910da6d294c254bb",
+      "type": "file"
+    },
+    {
+      "bytes": 3197,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch",
+      "sha256": "ac6d40c3fce8b4acc759d7afd4f0fcdf5b612b3cdf960bf912731428b3321f10",
+      "type": "file"
+    },
+    {
+      "bytes": 4162,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch",
+      "sha256": "38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e",
+      "type": "file"
+    },
+    {
+      "bytes": 589,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch",
+      "sha256": "ae15f80ff508b3e6e0eddc972acc0596ad40bf19ae814bc8d0e3880cc5e4718f",
+      "type": "file"
+    },
+    {
+      "bytes": 3349,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch",
+      "sha256": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c",
+      "type": "file"
+    },
+    {
+      "bytes": 20919,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/supplemental/hyph-sk.tex",
+      "sha256": "a3d18dada329f0893c55d56b456877472234304ce9c63480325dfe9ce211e257",
+      "type": "file"
+    },
+    {
+      "bytes": 2668,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/supplemental/hypher-receipt.md",
+      "sha256": "f65f2e9102c28fd21e1876fb560a32b3754db4ac2cecc1f1f8ca6b1dc2738426",
+      "type": "file"
+    },
+    {
+      "bytes": 2514,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/REPRODUCE.md",
+      "sha256": "c53e712085ac59641773ea43abff7e4544dafb3276003f7ee4abc726aa7a1289",
+      "type": "file"
+    },
+    {
+      "bytes": 24616,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/build.log",
+      "sha256": "bedb37e4af0704746ca8f5fcc5ea339ec21ff961854431a1deaae9218d50e6a6",
+      "type": "file"
+    },
+    {
+      "bytes": 1790,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/inputs.sha256",
+      "sha256": "3c3fd482e834d1a7fca83c3acb02705e3d7e39388d1d44bea7b6633f40ad566e",
+      "type": "file"
+    },
+    {
+      "bytes": 2012,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/outputs.sha256",
+      "sha256": "95d40d9144287fd8026544234e383483e5cc7e62f1bb0310f2cc55474314c13c",
+      "type": "file"
+    },
+    {
+      "bytes": 896,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/patches.sha256",
+      "sha256": "5ac03fdc9a54855903d205e280a5d12f4948d1cf26f4e66bb8778085d5a94eae",
+      "type": "file"
+    },
+    {
+      "bytes": 6058,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/prepare-build.py",
+      "sha256": "b53269630d1c2ef773eb6a42b9b7f79e4441fad8ae4e44e4a4094728e60a213b",
+      "type": "file"
+    },
+    {
+      "bytes": 4090,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/run-build.sh",
+      "sha256": "16a1487fa0819833474d3ca82baebc34d0b58f11df9babb86338385366b3c5d0",
+      "type": "file"
+    },
+    {
+      "bytes": 162219,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/source-after.sha256",
+      "sha256": "f7711ea32632cdb39c57c1c2a5ecfbcaa5b78251f367ca01edab55dc24460c56",
+      "type": "file"
+    },
+    {
+      "bytes": 162116,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/source-before.sha256",
+      "sha256": "2ae7ac6c039d1a92bd82cf987d22e10a97b37563d481e3a0167f54368b0ec137",
+      "type": "file"
+    },
+    {
+      "bytes": 4824,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/stage-archives.py",
+      "sha256": "b2e918bdc07099381d5cfa7cbaf05696e37f51db731f0a5504ff1951cbc01807",
+      "type": "file"
+    },
+    {
+      "bytes": 901,
+      "path": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/task17/tool-binaries.sha256",
+      "sha256": "52b14c4fb063c7639bfd3d2e21ea64b342ccb6726255b860b49988003406e495",
+      "type": "file"
+    }
+  ],
+  "finalZipPairing": "not run: final package does not exist",
+  "identity": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1",
+  "lockGitSources": [
+    "git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e52ae25b195868dc64b344b95b85a63a41",
+    "git+https://github.com/typst/typst-dev-assets?rev=61aebe9#61aebe9575a5abff889f76d73c7b01dc8e17e340"
+  ],
+  "nestedBase": {
+    "entries": 34389,
+    "uncompressedBytes": 671855616,
+    "uncompressedSha256": "dfebd81ad6c30eada83e1e59bb1dec01f5ae5a31ef65a2f5661cea74a0538148",
+    "vendorFilesVerified": 25184,
+    "vendorPackagesVerified": 582
+  },
+  "nestedInventory": {
+    "bytes": 6958067,
+    "path": "tmp/e502-matching-source-draft/base-entry-inventory.jsonl",
+    "sha256": "8e3b43b40708997bfce5169b213abdc6cf9474d7a4d63a892211dcfa2f81db54",
+    "type": "file"
+  },
+  "readback": "verified all entries without extraction",
+  "rebuildPerformed": false,
+  "secondEncodingByteIdentical": true
+}

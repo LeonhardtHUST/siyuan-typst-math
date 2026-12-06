@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/host-loader-and-sanitizer-blocker",
+  "recordedAt": "2026-11-26T12:12:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 252641,
+      "sha256Prefix": "6af68e41a96dd8e9"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "c986af389c53c295"
+    }
+  },
+  "scope": "E3-03 宿主侧资源加载接通，以及在真机上暴露的两个阻塞点。",
+  "implemented": {
+    "hostLoader": "index.ts 新增 load_formula_resources：collectResourceRefs → resolveResourcePath（拒绝远程/穿越/绝对）→ /api/file/getFile 读 `data/<path>` → crypto.subtle SHA-256；无资源引用时**保持同步快路**，避免改变既有调度时序",
+    "dispatch": "compile_service.compileSvg 收敛到 dispatch_compile（源码中仅 1 处），run_compile 两分支共用",
+    "workerMount": "已实现 mapShadow 挂载 + finally unmapShadow；挂载目录修正为 /project/.jobs（主文件父目录），此前挂深一层导致 `failed to load file (is a directory)`"
+  },
+  "twoBlockersFound": [
+    {
+      "id": "stale-worker-bundle",
+      "what": "插件目录里的 typst-worker.mjs 是**单独打包**的产物，我一直只部署 index.js，worker 始终是旧的 → 资源请求仍报 `unsupported-resources`",
+      "fix": "部署时必须同时复制 dist/index.js 与 dist/typst-worker.mjs（本轮已修正部署步骤）",
+      "evidence": "部署前后 worker 哈希 a43604ce→c986af38，旧文件里仍有该字符串，新文件里为 0"
+    },
+    {
+      "id": "sanitizer-blocks-images",
+      "what": "渲染管线把图片整片剥掉：svg-sanitizer 的 allowedChildElements **没有 `image`**，且 href 只接受片段引用（`#id` 重写），所以 Typst 内嵌的 data:image 也被丢弃",
+      "evidence": "真机：`\\traw{ #image(\"assets/probe-res.png\", width: 40pt) }` 编译**无错误**、SVG viewBox `0 0 40 16`（尺寸正确），但 images/paths/uses 全为 0 —— 内容被消毒器移除",
+      "status": "未修。这是安全白名单的改动，必须同时给出：仅允许 `data:image/(png|jpeg|gif|webp);base64,` 与片段引用、其余一律拒绝，并配变异检验的测试。本轮不仓促改。"
+    }
+  ],
+  "tests": {
+    "total": "1450 通过 / 0 失败",
+    "workerRuntime": "51 例（含挂载路径断言已改为 /project/.jobs/assets/...）"
+  },
+  "stillOpen": [
+    "消毒器放行内嵌图片（附测试）",
+    "资源变化进缓存键",
+    "真机最终验收"
+  ]
+}

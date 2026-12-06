@@ -1,0 +1,53 @@
+// P0 build and runtime validation. Hydrate the existing frozen lock + assets
+// beforehand, then execute here with only loopback available. No publication.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { dirname, join, resolve, basename } from 'node:path';
+import { validateRelease } from '../check-release.mjs';
+
+const repo=realpathSync(new URL('../..',import.meta.url));
+const arg=process.argv[2];
+assert.equal(process.argv.length,3,'usage: node scripts/test/ci-p0.mjs tmp/e108-ci-NEW');
+const tmp=join(repo,'tmp');mkdirSync(tmp,{recursive:true});assert.equal(realpathSync(tmp),tmp,'tmp must not redirect elsewhere');
+const out=resolve(arg);
+assert.ok(dirname(out)===tmp && /^e108-ci-[a-z0-9-]+$/.test(basename(out)) && !existsSync(out));
+const network=Object.values(networkInterfaces()).flat();
+assert.ok(network.some(a=>a.address==='127.0.0.1')&&network.every(a=>a.internal),'run in a private namespace with only loopback up');
+assert.ok(Number(process.versions.node.split('.')[0])>=24);
+mkdirSync(out,{mode:0o700});
+const dist=join(out,'dist'), archivePath=join(out,'package.zip');
+const config={...process.env,TYPST_OUTPUT_DIR:dist,TYPST_REQUIRE_SDK_LICENSE_FILES:'1'};
+const report={pass:false,node:process.version,isolation:'private loopback-only network namespace',steps:[]};
+function run(label,args,customEnv=config) {
+  const start=performance.now();
+  const result=spawnSync(process.execPath,args,{cwd:repo,env:customEnv,encoding:'utf8',maxBuffer:32*1024*1024,timeout:180000});
+  const stdout=result.stdout??'',stderr=result.stderr??'';
+  const log=join(out,`${label}.log`);writeFileSync(log,stdout+stderr,{flag:'wx'});
+  report.steps.push({label,args,status:result.status,signal:result.signal,elapsedMs:performance.now()-start,log});
+  if(result.error)throw result.error;
+  assert.equal(result.status,0,`${label} failed: ${log}`);
+  return stdout;
+}
+const sha=async f=>{const hash=createHash('sha256');for await(const b of createReadStream(f))hash.update(b);return hash.digest('hex');};
+try {
+  run('strict-types',['--run','typecheck:strict']);
+  run('offline-build-and-abi',['--run','build:offline']);
+  const tap=run('all-tests',['--test','--test-reporter=tap','--test-timeout=30000','tests/**/*.test.mjs','scripts/test/fonts-ttf-real.test.mjs']);
+  for(const re of [/^# fail 0$/m,/^# skipped 0$/m,/^# todo 0$/m])assert.match(tap,re);
+  const passed=Number(/^# pass (\d+)$/m.exec(tap)?.[1]);
+  assert.ok(passed>0&&Number(/^# tests (\d+)$/m.exec(tap)?.[1])===passed);
+  report.tests={passed,failed:0,skipped:0};
+  const smokeDir=join(out,'compiler-smoke');
+  run('real-compiler-smoke',['scripts/test/compiler-smoke.mjs','--out-dir',smokeDir]);
+  run('real-worker-capability-matrix',['scripts/test/engine-capability-gate.mjs',dist]);
+  const release=await validateRelease({root:dist,sourceRoot:repo,archivePath});
+  writeFileSync(join(out,'local-package-validation.json'),JSON.stringify(release,null,2)+'\n',{flag:'wx'});
+  assert.ok(release.ok===true || release.pass===true,'local package validation rejected the isolated archive');
+  report.artifact={archive:await sha(archivePath),entry:await sha(join(dist,'index.js')),worker:await sha(join(dist,'typst-worker.mjs'))};
+  report.inputs={assetLock:await sha(join(repo,'scripts/assets-lock.json')),bunLock:await sha(join(repo,'bun.lock'))};
+  report.pass=true;
+}catch(error){report.error=String(error?.stack??error);throw error;}
+finally{writeFileSync(join(out,'ci-p0.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});}

@@ -1,0 +1,141 @@
+{
+  "scope": "Local verification on a host that is not a loopback-only namespace. Complements P0; it does not replace it and grants no release approval.",
+  "workspace": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-194611-apply",
+  "node": "v24.22.3",
+  "steps": [
+    {
+      "label": "strict-types",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node node_modules/typescript/bin/tsc -p tsconfig.strict.json --noEmit",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 4672,
+      "tail": [
+        ""
+      ]
+    },
+    {
+      "label": "verify-assets",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node scripts/verify-assets.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 263,
+      "tail": [
+        "ok       wasm/typst_ts_renderer_bg.wasm (981128 bytes)",
+        "ok       wasm/typst_ts_web_compiler_bg.wasm (21678478 bytes)",
+        "passed 25/25 assets"
+      ]
+    },
+    {
+      "label": "offline-build",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node node_modules/vite/bin/vite.js build",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 5379,
+      "tail": [
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-194611-apply/dist/i18n/en_US.yaml",
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-194611-apply/dist/i18n/zh_CN.yaml",
+        "✓ built in 5.00s"
+      ]
+    },
+    {
+      "label": "check-abi",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node scripts/check-abi.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 162,
+      "tail": [
+        "typst_ts_renderer_bg.wasm: 链接成功（需要 153 个 import，全部由胶水提供）",
+        "",
+        "ABI 自检通过：胶水与 public/wasm 二进制同构建。"
+      ]
+    },
+    {
+      "label": "test-suite",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node --test tests/**/*.test.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 20485,
+      "tail": [
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 20377.341958"
+      ]
+    },
+    {
+      "label": "compiler-smoke",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node scripts/test/compiler-smoke.mjs --out-dir /root/Projects/GitHub/siyuan-typst-plugin/tmp/local-verify-smoke-224580-1796557630619",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 927,
+      "tail": [
+        "[compiler-smoke] phases {\"manifestMs\":2.783611999999991,\"assetsMs\":193.414089,\"versionsMs\":6.1114709999999945,\"outputDirMs\":2.3960270000000037,\"importMs\":18.96975599999996,\"coldInitMs\":368.072842,\"casesMs\":118.18782600000009,\"totalMs\":714.2552870000001}",
+        "[compiler-smoke] reportMs 0.7ms",
+        "[compiler-smoke] finished ok=true cases=6/6"
+      ]
+    },
+    {
+      "label": "capture-build",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node node_modules/vite/bin/vite.js build",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 6544,
+      "tail": [
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-194611-apply/capture/dist/i18n/en_US.yaml",
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-194611-apply/capture/dist/i18n/zh_CN.yaml",
+        "✓ built in 5.97s"
+      ]
+    }
+  ],
+  "notRun": [
+    {
+      "step": "scripts/test/ci-p0.mjs",
+      "why": "requires a private loopback-only network namespace"
+    },
+    {
+      "step": "scripts/test/engine-capability-gate.mjs",
+      "why": "requires <repo>/tmp/e108-ci-*/dist and a loopback-only namespace"
+    }
+  ],
+  "artifact": {
+    "archiveSha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c",
+    "files": 67,
+    "entries": 67
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish",
+      "preview"
+    ]
+  },
+  "npmStage": {
+    "files": 67,
+    "bytes": 62006017
+  },
+  "capture": {
+    "sha256": "09a669c6acd1767ec8e2f49f826219ce7f0d332c73b58ba22e317817c8c56438",
+    "outputs": [
+      "main-chunk",
+      "worker-chunk",
+      "main-worker-asset"
+    ]
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c"
+  },
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  }
+}

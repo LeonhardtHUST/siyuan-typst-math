@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "task": "E1-03.a",
+  "taskId": "task-122",
+  "worker": "e1-scheduler-adapter",
+  "recordedAt": "2026-11-18T05:37:12.919Z",
+  "status": "adapter-frozen-production-wiring-blocked",
+  "scope": "调度器适配层与其集成测试；index.ts 未改动，未伪造 E1-03.b/c/d/e 或父任务完成。",
+  "productionWiring": {
+    "applied": false,
+    "blocked": true,
+    "summary": "适配层语义已冻结并通过测试；把 index.ts 两处 compile 点接到适配层会改变 E1-01 宿主回填行为测试的时序假设，需要一次未见范围的测试迁移与字节预算决策，因此按任务回退条款保留纯 adapter 并记录精确阻断。",
+    "blockers": [
+      {
+        "id": "timing-suite",
+        "path": "tests/renderer/render-preview.test.mjs",
+        "lines": [484, 493, 496, 498, 499, 510, 513, 516, 517, 524, 531, 538, 541, 542, 549, 555, 562, 575, 583, 587, 595, 602, 609, 610, 617, 641, 659, 668, 685, 704, 708, 716, 720, 801, 809, 810, 824, 876, 905, 914, 936, 944, 949, 956, 972, 1008, 1010, 1020, 1039, 1055, 1067, 1075, 1080, 1109, 1117, 1126, 1136, 1146, 1154, 1159, 1167],
+        "detail": "该文件用 VM 执行真实 index.ts，并在 createHost()/scan()/registryRender() 之后同步断言 host.jobs.length、host.jobs[0].signal 等 61 处。CompileScheduler 通过 queueMicrotask 才开始执行，接线后真实 compileSvg 入口的调用时机整体后移一个微任务轮次，必须重写这 61 处时序断言。该文件同时是 E1-01/M1 宿主回填、预览重建与取消回归的保护网，整体改写会扩大风险，故未在 E1-03.a 内进行。"
+      },
+      {
+        "id": "out-of-scope-static-entry-test",
+        "path": "tests/typst/index-entry.test.mjs",
+        "lines": [57, 58, 59, 60, 61, 62, 63, 64, 65],
+        "detail": "该文件不在本任务写作用域（仅 src/renderer、src/index.ts、tests/renderer、docs/engineering/evidence/E1-03 可写），且按字面锁定了两处 compile_service.compileSvg({...}) 调用形状。若要接线，需要同步修改该文件（或由 lead 明确扩写作用域），否则不能声称组合根接入完成。"
+      },
+      {
+        "id": "no-node-lifecycle-hook",
+        "path": "src/index.ts",
+        "lines": [914, 920, 930, 934, 937],
+        "detail": "index 没有“节点断开/销毁”事件；cleanup_claim_output 同时服务 not-typst、cache-miss、cancelled 和宿主子树回填，不是 consumer 生命周期信号。在该处调用 releaseConsumer 可能在宿主回填替换同一节点时取消仍有效的 consumer（task-38 已定位的竞态），因此 releaseConsumer 保持为适配层 API，未接入生产清理路径。"
+      },
+      {
+        "id": "missing-output-byte-and-priority-contract",
+        "path": "src/index.ts",
+        "lines": [1090, 1262],
+        "detail": "CompileScheduler 要求每次执行返回字节预算（或 measureOutput），而 TypstCompileResult 没有字节字段；success 是 SVG 字符串，compile-error 是诊断对象。index 也没有 surface/priority 上下文（导出/可见/编辑），默认 visible 只是保守值，不能据此宣称 E1-03.b 的优先级/导出不饿死已完成。"
+      }
+    ],
+    "proposedMinimalWiring": [
+      "在 compile_service 创建后新增 createCompileSchedulerAdapter<TypstCompileResult>({ measureOutput })；index.ts 保持只有两处真实 compileSvg 调用，均作为 execute 回调传入。",
+      "两处调用以 compile({ target: element, revision: request.revision, key: render_key, source: <完整程序>, execute: (signal) => compile_service.compileSvg({...}, signal) }, request.signal) 替换；success 取 result，cancelled/superseded 映射回 { kind: \"cancelled\" }，基础设施错误继续抛出，保留现有 isCurrent/abort/诊断分支。",
+      "stop_runtime 内按 adapter.dispose() → compile_service.dispose() 顺序关闭；dispose 与 request.signal 的取消语义已由本批次测试固定。",
+      "先迁移 render-preview 的 61 处同步时序断言，并取得 tests/typst/index-entry.test.mjs 的写入许可；两项完成前不实施 index 接线。"
+    ]
+  },
+  "deliveredFiles": [
+    {
+      "path": "src/renderer/compile-scheduler-adapter.ts",
+      "bytes": 12319,
+      "sha256": "d82168f3204ba49fe825ce0475ddef0d382a5505c994fba29bd6fe8fe38463ad"
+    },
+    {
+      "path": "tests/renderer/compile-scheduler-adapter.test.mjs",
+      "bytes": 17353,
+      "sha256": "b25b46e3dc7d9f7c3292df37343b8d9228e1ed2640e276fc28a0ec7ae856a514"
+    },
+    {
+      "path": "docs/engineering/evidence/E1-03/scheduler-adapter.json",
+      "bytes": null,
+      "sha256": null,
+      "note": "本证据文件自身，不把自身哈希写成自指值。"
+    }
+  ],
+  "unchangedProtectedInputs": [
+    {
+      "path": "src/index.ts",
+      "bytes": 77103,
+      "sha256": "390f59629b44718f07d14dc00ae278c5f0c40a7ef78af81254f722177db63b01",
+      "note": "未修改；E1-02 缓存 key/呈现/取消接线保持原样。"
+    },
+    {
+      "path": "src/renderer/scheduler.ts",
+      "bytes": 23907,
+      "sha256": "09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f",
+      "note": "未修改；适配层只消费其公开 API。"
+    },
+    {
+      "path": "src/typst/worker-service.ts",
+      "bytes": 16600,
+      "sha256": "51569deb13574e9a194c8d05756e67833adc269a60ef2cac824730ccae1e58b3",
+      "note": "未修改；真实 compileSvg(request, signal) 接口由测试替身对齐。"
+    },
+    {
+      "path": "src/renderer/render-requests.ts",
+      "bytes": 5659,
+      "sha256": "6db4ddc577b2ef1244f6bd3cf3585bcec5d94aa19a36f8f6f14b6672dce04157",
+      "note": "未修改；consumerId/revision 映射来自其 RenderRequest.revision。"
+    },
+    {
+      "path": "tests/renderer/scheduler.test.mjs",
+      "bytes": 40694,
+      "sha256": "dbed78a3f2a6a31aefbef7e8bde70bbf9789de67fa76871e80285341f09313b5",
+      "note": "未修改。"
+    },
+    {
+      "path": "tests/renderer/render-requests.test.mjs",
+      "bytes": 18302,
+      "sha256": "2d8b4ef9b015c4648aeb45ddd7c4180c8ec7a1e92a363f5246ef3553bfce2fe8",
+      "note": "未修改。"
+    },
+    {
+      "path": "tests/renderer/compiler-integration.test.mjs",
+      "bytes": 28618,
+      "sha256": "e6ac3047e0db96181a3131e9d4a491502fd2b03ae33f2739e40417d3ea8aa03c",
+      "note": "未修改。"
+    },
+    {
+      "path": "tests/renderer/cache-context.test.mjs",
+      "bytes": 10987,
+      "sha256": "61d34c39e63660f75e939432b245333cf8d6900f5c8ba06ffc36702e71bb9dd2",
+      "note": "未修改；E1-02 全上下文缓存回归仍在全仓测试中通过。"
+    },
+    {
+      "path": "tests/typst/index-entry.test.mjs",
+      "bytes": 12261,
+      "sha256": "296998007977640af0739129248856edb4a6d445ba0d5887e2fa1c723c34381b",
+      "note": "未修改（也不在本任务写作用域）。"
+    },
+    {
+      "path": "tests/renderer/render-preview.test.mjs",
+      "bytes": 55022,
+      "sha256": "750534de15570708ee7f48ee7fe1330463881ba1e60da63293df8e2073bf057f",
+      "note": "未修改；其 61 处同步 job 时序断言是本次未接线的主要风险来源。"
+    }
+  ],
+  "verification": [
+    {
+      "command": "node --test --test-reporter=spec tests/renderer/compile-scheduler-adapter.test.mjs",
+      "exitCode": 0,
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 358.96,
+      "scope": "新增适配层集成测试"
+    },
+    {
+      "command": "node --test --test-reporter=spec tests/renderer/scheduler.test.mjs tests/renderer/compile-scheduler-adapter.test.mjs tests/renderer/render-requests.test.mjs tests/renderer/compiler-integration.test.mjs tests/typst/index-entry.test.mjs tests/renderer/cache-context.test.mjs tests/renderer/render-preview.test.mjs tests/typst/worker-service.test.mjs",
+      "exitCode": 0,
+      "tests": 243,
+      "pass": 243,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 1048.33,
+      "scope": "调度、E1-02 缓存、组合根静态接线、宿主回填与 worker 服务定向回归"
+    },
+    {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "exitCode": 0,
+      "tests": 1118,
+      "pass": 1118,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 31976.18,
+      "baseline": "同仓上一批次为 1106/1106；本批次新增 12 个适配层测试，无旧测试删除或跳过。"
+    },
+    {
+      "command": "npx tsc --noEmit",
+      "exitCode": 0,
+      "output": ""
+    },
+    {
+      "command": "npm run build:offline",
+      "exitCode": 0,
+      "detail": "25/25 锁定资产通过；vite 生产构建完成；check-abi 通过（compiler 80 imports、renderer 153 imports 全部由胶水提供）。",
+      "artifacts": [
+        {
+          "path": "dist/index.js",
+          "bytes": 140562,
+          "sha256": "87a93019928bdbdf5345ad14a5b92936f7b47a775ce1a61c8efe0629ed863a96",
+          "adapterMarkers": 0,
+          "note": "适配层未被生产引用，构建后无 compile-consumer/CompileSchedulerAdapter/releaseConsumer 标记，确认本批次不改变线上 bundle。"
+        },
+        {
+          "path": "dist/typst-worker.mjs",
+          "bytes": 208115,
+          "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+        },
+        {
+          "path": "package.zip",
+          "bytes": 35556517,
+          "sha256": "fb0d346c5b4a798d388249061001747af7bdcb2ea22a7b1995ed644cf463c21c"
+        }
+      ]
+    },
+    {
+      "command": "node scripts/check-release.mjs --json",
+      "exitCode": 0,
+      "ok": true,
+      "errors": 0,
+      "warnings": 2,
+      "warningDetail": [
+        "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing",
+        "packaged preview is 2120x1608; the recommended size is 1024x768"
+      ],
+      "archive": { "entries": 79, "files": 64, "compressedBytes": 35556517, "uncompressedBytes": 61579796 }
+    }
+  ],
+  "provenBehaviors": [
+    {
+      "behavior": "旧 revision 先发生，新 revision 换新 key：旧订阅被 superseded/newer-revision，旧结果不进入新 key，旧执行器 signal 被 abort。",
+      "test": "gate revision supersedes the old key and never attaches its result to the new key"
+    },
+    {
+      "behavior": "同一 consumer 的过期 revision 与同 revision 换 key 都在进入执行器前被拒。",
+      "test": "stale revision and same-revision key conflicts never reach the executor"
+    },
+    {
+      "behavior": "两个节点同 key/source 只执行一次；取消其中一个订阅不会 abort 共享任务，另一订阅照常拿到结果；第二个 execute 闭包不会被调用。",
+      "test": "same key and source across nodes shares one execution and keeps cancellation isolated"
+    },
+    {
+      "behavior": "同 consumer/revision/key 幂等复用同一订阅，不重复执行。",
+      "test": "same consumer, revision and key are idempotent instead of starting a second compile"
+    },
+    {
+      "behavior": "最后一个订阅者取消后真实执行器 signal 被 abort，迟到结果被丢弃。",
+      "test": "aborting the last subscriber aborts the real worker execution"
+    },
+    {
+      "behavior": "执行器异常以原对象身份抛回组合根，后续排队任务继续执行。",
+      "test": "execution failure is rethrown unchanged and the next queued job still runs"
+    },
+    {
+      "behavior": "dispose 会结算所有订阅、abort 活动执行并拒绝后续请求；releaseConsumer 只取消目标节点的订阅，之后同一节点获得新 consumer 可继续编译。",
+      "test": "dispose settles pending subscriptions, aborts the active execution and refuses new work; releaseConsumer cancels only that node and assigns it a fresh consumer afterwards"
+    },
+    {
+      "behavior": "reset 使旧 generation 失效、取消排队任务并 abort 活动执行，新 generation 可继续工作。",
+      "test": "reset invalidates the old generation, cancels queued work and keeps the new generation usable"
+    },
+    {
+      "behavior": "以 TypstCompileService 形状的替身验证真实 compileSvg(request, signal) 入口可作为 execute 注入，display/baseline/source 原样透传，取消能传到 worker signal。",
+      "test": "a TypstCompileService-shaped double proves the injectable executor entry"
+    }
+  ],
+  "notClaimed": [
+    "E1-03.b 优先级/导出不饿死：调度器已有 aging，但 index 无 priority/surface 上下文，本批次未接线。",
+    "E1-03.c/d/e：超时重建、Worker 换池、跨视图隔离、完整节点销毁/卸载生命周期未验收。",
+    "E1-03 父任务未签收；总进度仍为 4/43。",
+    "没有运行真实 SiYuan/浏览器/Worker/WASM；适配层测试使用手工延迟执行器和 TypstCompileService 形状替身。",
+    "没有独立复审；本文件是实现者证据，PASS/FAIL 由后续 reviewer 给出。"
+  ],
+  "limitations": [
+    "适配层按 jobId 保存执行器：同一 job 的后续订阅者即使传入不同 execute 也复用首个执行器；调用方必须保证同 key/source 的执行器语义一致（测试覆盖第二个闭包不被调用）。",
+    "measureOutput 仍是调用方责任：真实 TypstCompileResult 的 success SVG 与 compile-error 诊断没有统一字节定义，接线前需要明确预算口径。",
+    "releaseConsumer 是适配层 API，生产端尚无安全生命周期挂点；cleanup_claim_output 不是节点断开信号。",
+    "调度器 dispose 不 abort 自身活动任务；适配层通过 relay AbortController 补齐，测试覆盖 abortActiveExecutions，但真实 worker 的取消宽限仍由 worker-service 决定。"
+  ]
+}

@@ -1,0 +1,1 @@
+PASS: gate/exit, isolation/shutdown, 3 workers, 29997 ms idle, 256x144 PNG signature/chunks/CRC/IDAT (4531 bytes)

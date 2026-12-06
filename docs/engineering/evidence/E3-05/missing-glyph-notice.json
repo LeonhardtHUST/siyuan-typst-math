@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/missing-glyph-notice",
+  "recordedAt": "2026-11-26T17:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 256979,
+      "sha256Prefix": "09bcb4a825a1e8ae"
+    },
+    "dist/font-coverage.json": {
+      "bytes": 47060
+    }
+  },
+  "scope": "E3-05『缺字提示』端到端：构建期覆盖索引 + 运行时检查 + 真机提示。",
+  "pipeline": {
+    "build": "scripts/build-font-coverage.mjs 解析 public/fonts 下所有字体，输出 font-coverage.json（9 个家族、47KB、区间压缩）",
+    "runtime": "coverage-index.ts 解析索引并对公式文本做缺字判定；index.ts 在渲染路径调用（懒加载索引一次，提示按签名去重）",
+    "whyIndex": "CJK 字体 24MB，每次渲染都解析代价过大；索引 47KB 只需取一次"
+  },
+  "realHost": {
+    "families": [
+      "Libertinus Serif",
+      "Noto Serif CJK SC"
+    ],
+    "checkSamples": {
+      "A酉阈": [],
+      "𠀀(U+20000)": [
+        "𠀀"
+      ],
+      "🀄": [
+        "🀄"
+      ],
+      "𐍈": [
+        "𐍈"
+      ]
+    },
+    "renderPathWarning": "当前字体栈缺少字形：𠀀(1:8)（可换含该字的字体或补充字体）",
+    "verdict": "内置字体覆盖 酉/阈 等常用 CJK（不误报）；扩展 B 与 emoji 等真实缺字会在渲染路径给出带位置（1:8）的提示"
+  },
+  "bugsFound": [
+    {
+      "what": "name 表家族名读成乱码（乥睃潭灵…）",
+      "why": "一律按 UTF-16BE 解码，而 NewCMMath 的 name 是 Mac(platform 1) 单字节",
+      "fix": "按 platformID 选择解码，并优先 Windows 英文记录"
+    },
+    {
+      "what": "家族名冲突导致 NewCMMath 三份被丢弃",
+      "why": "乱码家族名不一致",
+      "fix": "同上；修正后三份正确合并为 NewComputerModernMath 并保留首个"
+    }
+  ],
+  "tests": {
+    "total": "1468 通过 / 0 失败",
+    "new": "fonts-ttf 5 例 + coverage-index 5 例"
+  }
+}

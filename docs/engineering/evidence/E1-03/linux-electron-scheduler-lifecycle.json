@@ -1,0 +1,1150 @@
+{
+  "task": "E1-03",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "pass-scoped",
+  "scope": "Final stock Linux SiYuan 3.8.12 / Electron 44.11.5 source/mode late results, shared subscriber/source cancellation, transient node disconnection and native tab shutdown with another subscriber. E1-03 parent not signed.",
+  "raw": {
+    "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.cJoMbk/fixture/report.json",
+    "sha256": "89d981f20e787ce922031187cd7deea4e6e4ddecb93845925461871df0da2d14",
+    "missing": true,
+    "missingNote": "The raw run log lived under tmp/ and was removed with scratch space; this record keeps the verdict, artifact identity and observations, but the original log cannot be re-read."
+  },
+  "runnerSha256": {
+    "scripts/test/host/siyuan-electron-cache-gate.sh": "af1e94f431c3cdbeb3995d703fe8395de36097a20277cfd81394d8a4ad96765f",
+    "scripts/test/host/siyuan-electron-cache-gate.mjs": "cce9a8aface6f881451b2ed80d4e632d086ebddc2d28b914a659a3561800999f",
+    "scripts/test/host/probe-e1-03-scheduler.js": "79164c0edad78e5113b67d9b9fbff46f2282ed626bda4f5f75c013e46743dba2"
+  },
+  "candidate": {
+    "archiveSha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "electronSha256": "25ab04dfd586b5061ff2250fcb5f587764e0327f263e34111e14733f5b4fd149",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "nodeSha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "lockSha256": {
+      "assets": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680",
+      "bun": "593b119a1a355b95891da538331fc34c48978cc2e3acb155358e10449dea7349"
+    },
+    "runnerSha256": {
+      "siyuan-electron-cache-gate.sh": "af1e94f431c3cdbeb3995d703fe8395de36097a20277cfd81394d8a4ad96765f",
+      "siyuan-electron-cache-gate.mjs": "cce9a8aface6f881451b2ed80d4e632d086ebddc2d28b914a659a3561800999f",
+      "probe-e1-03-scheduler.js": "79164c0edad78e5113b67d9b9fbff46f2282ed626bda4f5f75c013e46743dba2"
+    },
+    "sourceSha256": {
+      "src/index.ts": "377977f13779d33bef510cc4ce15e032e62f524c65bbbd1f3e842c623786a109",
+      "src/typst/worker-runtime.ts": "57c9b86d603a2e7b899622266a81292f6904cd19aa983b3b853079e076521cb5",
+      "src/typst/worker-service.ts": "b2a53b2ea5ab9cad903d4f0fc7de805e91bdb893195e123090fcec9b7d85d0e0",
+      "src/features/resources/paths.ts": "6892abc3d2741f7eb8611c195dcdcd2ea3fdbaec73b0c3ac7d33c70c89a69a60"
+    },
+    "plugin": {
+      "archiveSha256": "d7faff029675ec42f388eb0b957efd19303f197d11b861e5fe4813569becd5aa",
+      "distSha256": {
+        "index.js": "b142fb20f77193a8a8988932529552d835cbfc64b269ff079b07ea790e13a071",
+        "typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e",
+        "plugin.json": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+      },
+      "lockedAssetsSha256": {
+        "fonts/DejaVuSansMono-Bold.ttf": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+        "fonts/DejaVuSansMono-BoldOblique.ttf": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+        "fonts/DejaVuSansMono-Oblique.ttf": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+        "fonts/DejaVuSansMono.ttf": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+        "fonts/InriaSerif-Bold.ttf": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+        "fonts/InriaSerif-BoldItalic.ttf": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+        "fonts/InriaSerif-Italic.ttf": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+        "fonts/InriaSerif-Regular.ttf": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+        "fonts/LibertinusSerif-Bold.otf": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+        "fonts/LibertinusSerif-BoldItalic.otf": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+        "fonts/LibertinusSerif-Italic.otf": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+        "fonts/LibertinusSerif-Regular.otf": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+        "fonts/LibertinusSerif-Semibold.otf": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+        "fonts/LibertinusSerif-SemiboldItalic.otf": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+        "fonts/NewCM10-Bold.otf": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+        "fonts/NewCM10-BoldItalic.otf": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+        "fonts/NewCM10-Italic.otf": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+        "fonts/NewCM10-Regular.otf": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+        "fonts/NewCMMath-Bold.otf": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+        "fonts/NewCMMath-Book.otf": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+        "fonts/NewCMMath-Regular.otf": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+        "fonts/NotoSerifCJKsc-Regular.otf": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+        "fonts/Roboto-Regular.ttf": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+        "wasm/typst_ts_renderer_bg.wasm": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+        "wasm/typst_ts_web_compiler_bg.wasm": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a"
+      },
+      "version": "0.1.0"
+    }
+  },
+  "servedSha256": {
+    "index.js": "b142fb20f77193a8a8988932529552d835cbfc64b269ff079b07ea790e13a071",
+    "typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e",
+    "plugin.json": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+  },
+  "host": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+  "isolation": {
+    "uid": 1000,
+    "namespaces": {
+      "pid": "pid:[4026532226]",
+      "mnt": "mnt:[4026532223]",
+      "net": "net:[4026532228]"
+    },
+    "interfaces": {
+      "lo": [
+        {
+          "address": "127.0.0.1",
+          "netmask": "255.0.0.0",
+          "family": "IPv4",
+          "mac": "00:00:00:00:00:00",
+          "internal": true,
+          "cidr": "127.0.0.1/8"
+        },
+        {
+          "address": "::1",
+          "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+          "family": "IPv6",
+          "mac": "00:00:00:00:00:00",
+          "internal": true,
+          "cidr": "::1/128",
+          "scopeid": 0
+        }
+      ]
+    }
+  },
+  "nativeSafeQuit": {
+    "via": "stock-safeQuit",
+    "exit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "remainingAppProcesses": [],
+  "probes": {
+    "boundLoadedPlugin": {
+      "url": "plugin:siyuan-typst-plugin-next",
+      "scriptSha256": "6ba70d204a053ee5ff8127fd3e3b56bc84da498d3903ca2999ff341adaa077d6"
+    },
+    "logpoints": [
+      {
+        "name": "submit",
+        "breakpointId": "4:11:22923:160",
+        "condition": "(globalThis.__e103SchedulerGate.schedulerEvent('submit',e.target,u,f?.waiters,e.priority??'visible'), false)",
+        "expression": "let p=!1",
+        "requestedLocation": {
+          "scriptId": "160",
+          "lineNumber": 11,
+          "columnNumber": 22923
+        },
+        "actualLocation": {
+          "scriptId": "160",
+          "lineNumber": 11,
+          "columnNumber": 22929
+        }
+      },
+      {
+        "name": "release",
+        "breakpointId": "4:11:23304:160",
+        "condition": "(globalThis.__e103SchedulerGate.schedulerEvent('release',e,null,null,null), false)",
+        "expression": "this.scheduler.releaseConsumer(n)",
+        "requestedLocation": {
+          "scriptId": "160",
+          "lineNumber": 11,
+          "columnNumber": 23304
+        },
+        "actualLocation": {
+          "scriptId": "160",
+          "lineNumber": 11,
+          "columnNumber": 23309
+        }
+      }
+    ],
+    "method": "Observe actual Worker facade; capture only trusted results before the production listener, hold exact object and deliver it to the same Worker event target. Listener return, payload identity and exact tuple recorded; ShadowRoot.replaceChildren synchronously records SVG commits including remembered pending roots. Two resolved V8 points on exact verified plugin source record subscription waiters and admitted release branch."
+  },
+  "cases": {
+    "sourceRace": {
+      "cancel": {
+        "seq": 7,
+        "kind": "cancel",
+        "actor": 1,
+        "jobId": 1,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38"
+      },
+      "oldFirstDelivery": {
+        "seq": 10,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_OLD_SOURCE",
+        "actor": 1,
+        "jobId": 1,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 23,
+        "height": 8,
+        "returned": true
+      },
+      "obsoleteDuring": {
+        "seq": 15,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_OLD_SOURCE",
+        "actor": 1,
+        "jobId": 1,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 23,
+        "height": 8,
+        "returned": true
+      },
+      "freshDelivery": {
+        "seq": 17,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_NEW_SOURCE",
+        "actor": 1,
+        "jobId": 2,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 61,
+        "height": 11,
+        "returned": true
+      },
+      "committed": {
+        "connected": true,
+        "source": "\\traw{// E103_NEW_SOURCE\n#rect(width: 61pt, height: 11pt, fill: red, stroke: none)}",
+        "marked": true,
+        "width": 61,
+        "height": 11,
+        "seenSvg": true,
+        "svgVisible": true,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "obsoleteAfter": {
+        "seq": 20,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_OLD_SOURCE",
+        "actor": 1,
+        "jobId": 1,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 23,
+        "height": 8,
+        "returned": true
+      },
+      "after": {
+        "connected": true,
+        "source": "\\traw{// E103_NEW_SOURCE\n#rect(width: 61pt, height: 11pt, fill: red, stroke: none)}",
+        "marked": true,
+        "width": 61,
+        "height": 11,
+        "seenSvg": true,
+        "svgVisible": true,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "mounts": [
+        {
+          "seq": 18,
+          "kind": "svg-mount",
+          "target": "source-race",
+          "connected": true,
+          "previewConnected": true,
+          "width": 61,
+          "height": 11
+        }
+      ]
+    },
+    "modeRace": {
+      "cancelled": {
+        "seq": 27,
+        "kind": "cancel",
+        "actor": 1,
+        "jobId": 3,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38"
+      },
+      "restored": {
+        "connected": true,
+        "source": "c+d",
+        "marked": false,
+        "width": null,
+        "height": null,
+        "seenSvg": false,
+        "svgVisible": false,
+        "nativeKatex": true,
+        "diagnostic": false
+      },
+      "delivery": {
+        "seq": 30,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_MODE",
+        "actor": 1,
+        "jobId": 3,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 29,
+        "height": 22,
+        "returned": true
+      },
+      "after": {
+        "connected": true,
+        "source": "c+d",
+        "marked": false,
+        "width": null,
+        "height": null,
+        "seenSvg": false,
+        "svgVisible": false,
+        "nativeKatex": true,
+        "diagnostic": false
+      },
+      "mounts": []
+    },
+    "shared": {
+      "submissions": [
+        {
+          "seq": 32,
+          "kind": "scheduler-submit",
+          "target": "shared-cancelled",
+          "schedulerJob": 4,
+          "waiters": 1,
+          "priority": "visible"
+        },
+        {
+          "seq": 36,
+          "kind": "scheduler-submit",
+          "target": "shared-survivor",
+          "schedulerJob": 4,
+          "waiters": 2,
+          "priority": "visible"
+        }
+      ],
+      "delivery": {
+        "seq": 38,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_SHARED",
+        "actor": 1,
+        "jobId": 4,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 41,
+        "height": 8,
+        "returned": true
+      },
+      "survivor": {
+        "connected": true,
+        "source": "\\traw{// E103_SHARED\n#rect(width: 41pt, height: 8pt, fill: red, stroke: none)}",
+        "marked": true,
+        "width": 41,
+        "height": 8,
+        "seenSvg": true,
+        "svgVisible": true,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "cancelledConsumer": {
+        "connected": true,
+        "source": "c+d",
+        "marked": false,
+        "width": null,
+        "height": null,
+        "seenSvg": false,
+        "svgVisible": false,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "compileCount": 1,
+      "cancelCount": 0,
+      "mounts": [
+        {
+          "seq": 39,
+          "kind": "svg-mount",
+          "target": "shared-survivor",
+          "connected": true,
+          "previewConnected": true,
+          "width": 41,
+          "height": 8
+        }
+      ]
+    },
+    "deleted": {
+      "delivery": {
+        "seq": 46,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_DELETE",
+        "actor": 1,
+        "jobId": 5,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 57,
+        "height": 8,
+        "returned": true
+      },
+      "after": {
+        "connected": false,
+        "source": "\\traw{// E103_DELETE\n#rect(width: 57pt, height: 8pt, fill: red, stroke: none)}",
+        "marked": false,
+        "width": null,
+        "height": null,
+        "seenSvg": false,
+        "svgVisible": false,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "mounts": []
+    },
+    "nativeTabClose": {
+      "titleClosed": "E1-02 empty control A",
+      "titleRetained": "E1-02 empty control B",
+      "via": "native .item__close click",
+      "closeSequence": 55,
+      "submissions": [
+        {
+          "seq": 48,
+          "kind": "scheduler-submit",
+          "target": "closed-native-tab",
+          "schedulerJob": 6,
+          "waiters": 1,
+          "priority": "visible"
+        },
+        {
+          "seq": 52,
+          "kind": "scheduler-submit",
+          "target": "live-native-tab",
+          "schedulerJob": 6,
+          "waiters": 2,
+          "priority": "visible"
+        }
+      ],
+      "releases": [
+        {
+          "seq": 54,
+          "kind": "scheduler-release",
+          "target": "closed-native-tab",
+          "schedulerJob": null,
+          "waiters": null,
+          "priority": null
+        }
+      ],
+      "delivery": {
+        "seq": 57,
+        "kind": "client-delivery",
+        "originalEvent": false,
+        "samePayload": true,
+        "tag": "E103_TAB_SHARED",
+        "actor": 1,
+        "jobId": 6,
+        "generation": 1,
+        "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+        "outcome": "success",
+        "width": 53,
+        "height": 8,
+        "returned": true
+      },
+      "survivingTab": {
+        "connected": true,
+        "source": "\\traw{// E103_TAB_SHARED\n#rect(width: 53pt, height: 8pt, fill: red, stroke: none)}",
+        "marked": true,
+        "width": 53,
+        "height": 8,
+        "seenSvg": true,
+        "svgVisible": true,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "closedTab": {
+        "connected": false,
+        "source": "\\traw{// E103_TAB_SHARED\n#rect(width: 53pt, height: 8pt, fill: red, stroke: none)}",
+        "marked": false,
+        "width": null,
+        "height": null,
+        "seenSvg": false,
+        "svgVisible": false,
+        "nativeKatex": false,
+        "diagnostic": false
+      },
+      "compileCount": 1,
+      "cancelCount": 0,
+      "mounts": [
+        {
+          "seq": 58,
+          "kind": "svg-mount",
+          "target": "live-native-tab",
+          "connected": true,
+          "previewConnected": true,
+          "width": 53,
+          "height": 8
+        }
+      ]
+    }
+  },
+  "observations": [
+    {
+      "seq": 1,
+      "kind": "mark",
+      "stage": "source-race:start"
+    },
+    {
+      "seq": 2,
+      "kind": "scheduler-submit",
+      "target": "source-race",
+      "schedulerJob": 1,
+      "waiters": 1,
+      "priority": "visible"
+    },
+    {
+      "seq": 3,
+      "kind": "initialize",
+      "actor": 1,
+      "jobId": null,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38"
+    },
+    {
+      "seq": 4,
+      "kind": "compile",
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "workerInstanceId": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "generation": 1,
+      "jobId": 1,
+      "display": "block"
+    },
+    {
+      "seq": 5,
+      "kind": "native-result",
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8
+    },
+    {
+      "seq": 6,
+      "kind": "held",
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8
+    },
+    {
+      "seq": 7,
+      "kind": "cancel",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38"
+    },
+    {
+      "seq": 8,
+      "kind": "scheduler-submit",
+      "target": "source-race",
+      "schedulerJob": 2,
+      "waiters": 1,
+      "priority": "visible"
+    },
+    {
+      "seq": 9,
+      "kind": "dispatch-held",
+      "reason": "first delivery after source edit and real cancellation",
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8
+    },
+    {
+      "seq": 10,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8,
+      "returned": true
+    },
+    {
+      "seq": 11,
+      "kind": "compile",
+      "tag": "E103_NEW_SOURCE",
+      "actor": 1,
+      "workerInstanceId": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "generation": 1,
+      "jobId": 2,
+      "display": "block"
+    },
+    {
+      "seq": 12,
+      "kind": "native-result",
+      "tag": "E103_NEW_SOURCE",
+      "actor": 1,
+      "jobId": 2,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 61,
+      "height": 11
+    },
+    {
+      "seq": 13,
+      "kind": "held",
+      "tag": "E103_NEW_SOURCE",
+      "actor": 1,
+      "jobId": 2,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 61,
+      "height": 11
+    },
+    {
+      "seq": 14,
+      "kind": "dispatch-held",
+      "reason": "replay while new result pending",
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8
+    },
+    {
+      "seq": 15,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8,
+      "returned": true
+    },
+    {
+      "seq": 16,
+      "kind": "dispatch-held",
+      "reason": "settle actual current result",
+      "tag": "E103_NEW_SOURCE",
+      "actor": 1,
+      "jobId": 2,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 61,
+      "height": 11
+    },
+    {
+      "seq": 17,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_NEW_SOURCE",
+      "actor": 1,
+      "jobId": 2,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 61,
+      "height": 11,
+      "returned": true
+    },
+    {
+      "seq": 18,
+      "kind": "svg-mount",
+      "target": "source-race",
+      "connected": true,
+      "previewConnected": true,
+      "width": 61,
+      "height": 11
+    },
+    {
+      "seq": 19,
+      "kind": "dispatch-held",
+      "reason": "replay after new commit",
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8
+    },
+    {
+      "seq": 20,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_OLD_SOURCE",
+      "actor": 1,
+      "jobId": 1,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 23,
+      "height": 8,
+      "returned": true
+    },
+    {
+      "seq": 21,
+      "kind": "mark",
+      "stage": "mode-race:start"
+    },
+    {
+      "seq": 22,
+      "kind": "scheduler-release",
+      "target": "source-race",
+      "schedulerJob": null,
+      "waiters": null,
+      "priority": null
+    },
+    {
+      "seq": 23,
+      "kind": "scheduler-submit",
+      "target": "mode-race",
+      "schedulerJob": 3,
+      "waiters": 1,
+      "priority": "visible"
+    },
+    {
+      "seq": 24,
+      "kind": "compile",
+      "tag": "E103_MODE",
+      "actor": 1,
+      "workerInstanceId": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "generation": 1,
+      "jobId": 3,
+      "display": "inline"
+    },
+    {
+      "seq": 25,
+      "kind": "native-result",
+      "tag": "E103_MODE",
+      "actor": 1,
+      "jobId": 3,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 29,
+      "height": 22
+    },
+    {
+      "seq": 26,
+      "kind": "held",
+      "tag": "E103_MODE",
+      "actor": 1,
+      "jobId": 3,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 29,
+      "height": 22
+    },
+    {
+      "seq": 27,
+      "kind": "cancel",
+      "actor": 1,
+      "jobId": 3,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38"
+    },
+    {
+      "seq": 28,
+      "kind": "scheduler-release",
+      "target": "mode-race",
+      "schedulerJob": null,
+      "waiters": null,
+      "priority": null
+    },
+    {
+      "seq": 29,
+      "kind": "dispatch-held",
+      "reason": "first delivery under current KaTeX mode",
+      "tag": "E103_MODE",
+      "actor": 1,
+      "jobId": 3,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 29,
+      "height": 22
+    },
+    {
+      "seq": 30,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_MODE",
+      "actor": 1,
+      "jobId": 3,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 29,
+      "height": 22,
+      "returned": true
+    },
+    {
+      "seq": 31,
+      "kind": "mark",
+      "stage": "shared:start"
+    },
+    {
+      "seq": 32,
+      "kind": "scheduler-submit",
+      "target": "shared-cancelled",
+      "schedulerJob": 4,
+      "waiters": 1,
+      "priority": "visible"
+    },
+    {
+      "seq": 33,
+      "kind": "compile",
+      "tag": "E103_SHARED",
+      "actor": 1,
+      "workerInstanceId": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "generation": 1,
+      "jobId": 4,
+      "display": "block"
+    },
+    {
+      "seq": 34,
+      "kind": "native-result",
+      "tag": "E103_SHARED",
+      "actor": 1,
+      "jobId": 4,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 41,
+      "height": 8
+    },
+    {
+      "seq": 35,
+      "kind": "held",
+      "tag": "E103_SHARED",
+      "actor": 1,
+      "jobId": 4,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 41,
+      "height": 8
+    },
+    {
+      "seq": 36,
+      "kind": "scheduler-submit",
+      "target": "shared-survivor",
+      "schedulerJob": 4,
+      "waiters": 2,
+      "priority": "visible"
+    },
+    {
+      "seq": 37,
+      "kind": "dispatch-held",
+      "reason": "settle with one live subscriber",
+      "tag": "E103_SHARED",
+      "actor": 1,
+      "jobId": 4,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 41,
+      "height": 8
+    },
+    {
+      "seq": 38,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_SHARED",
+      "actor": 1,
+      "jobId": 4,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 41,
+      "height": 8,
+      "returned": true
+    },
+    {
+      "seq": 39,
+      "kind": "svg-mount",
+      "target": "shared-survivor",
+      "connected": true,
+      "previewConnected": true,
+      "width": 41,
+      "height": 8
+    },
+    {
+      "seq": 40,
+      "kind": "mark",
+      "stage": "deletion:start"
+    },
+    {
+      "seq": 41,
+      "kind": "scheduler-submit",
+      "target": "deleted-node",
+      "schedulerJob": 5,
+      "waiters": 1,
+      "priority": "visible"
+    },
+    {
+      "seq": 42,
+      "kind": "compile",
+      "tag": "E103_DELETE",
+      "actor": 1,
+      "workerInstanceId": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "generation": 1,
+      "jobId": 5,
+      "display": "block"
+    },
+    {
+      "seq": 43,
+      "kind": "native-result",
+      "tag": "E103_DELETE",
+      "actor": 1,
+      "jobId": 5,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 57,
+      "height": 8
+    },
+    {
+      "seq": 44,
+      "kind": "held",
+      "tag": "E103_DELETE",
+      "actor": 1,
+      "jobId": 5,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 57,
+      "height": 8
+    },
+    {
+      "seq": 45,
+      "kind": "dispatch-held",
+      "reason": "deliver real success after node disconnected",
+      "tag": "E103_DELETE",
+      "actor": 1,
+      "jobId": 5,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 57,
+      "height": 8
+    },
+    {
+      "seq": 46,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_DELETE",
+      "actor": 1,
+      "jobId": 5,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 57,
+      "height": 8,
+      "returned": true
+    },
+    {
+      "seq": 47,
+      "kind": "mark",
+      "stage": "native-tab-close:start"
+    },
+    {
+      "seq": 48,
+      "kind": "scheduler-submit",
+      "target": "closed-native-tab",
+      "schedulerJob": 6,
+      "waiters": 1,
+      "priority": "visible"
+    },
+    {
+      "seq": 49,
+      "kind": "compile",
+      "tag": "E103_TAB_SHARED",
+      "actor": 1,
+      "workerInstanceId": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "generation": 1,
+      "jobId": 6,
+      "display": "block"
+    },
+    {
+      "seq": 50,
+      "kind": "native-result",
+      "tag": "E103_TAB_SHARED",
+      "actor": 1,
+      "jobId": 6,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 53,
+      "height": 8
+    },
+    {
+      "seq": 51,
+      "kind": "held",
+      "tag": "E103_TAB_SHARED",
+      "actor": 1,
+      "jobId": 6,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 53,
+      "height": 8
+    },
+    {
+      "seq": 52,
+      "kind": "scheduler-submit",
+      "target": "live-native-tab",
+      "schedulerJob": 6,
+      "waiters": 2,
+      "priority": "visible"
+    },
+    {
+      "seq": 53,
+      "kind": "scheduler-release",
+      "target": "shared-survivor",
+      "schedulerJob": null,
+      "waiters": null,
+      "priority": null
+    },
+    {
+      "seq": 54,
+      "kind": "scheduler-release",
+      "target": "closed-native-tab",
+      "schedulerJob": null,
+      "waiters": null,
+      "priority": null
+    },
+    {
+      "seq": 55,
+      "kind": "mark",
+      "stage": "native-tab-close:closed"
+    },
+    {
+      "seq": 56,
+      "kind": "dispatch-held",
+      "reason": "release the original held result after native tab close",
+      "tag": "E103_TAB_SHARED",
+      "actor": 1,
+      "jobId": 6,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 53,
+      "height": 8
+    },
+    {
+      "seq": 57,
+      "kind": "client-delivery",
+      "originalEvent": false,
+      "samePayload": true,
+      "tag": "E103_TAB_SHARED",
+      "actor": 1,
+      "jobId": 6,
+      "generation": 1,
+      "instance": "typst-1-8044ad5f-83ee-4047-9b07-d8c44fb5ae38",
+      "outcome": "success",
+      "width": 53,
+      "height": 8,
+      "returned": true
+    },
+    {
+      "seq": 58,
+      "kind": "svg-mount",
+      "target": "live-native-tab",
+      "connected": true,
+      "previewConnected": true,
+      "width": 53,
+      "height": 8
+    }
+  ],
+  "fixtures": [
+    {
+      "label": "A",
+      "docId": "20261128205432-tnv82ao",
+      "notebook": "20261128205432-de50zaw",
+      "beforeAfterEqual": true,
+      "kernelReadbackSha256": "9c50be2ad51ef33d1e52a55d85995e5331c1f56e27d8bb9a80397217609c769d",
+      "documentSha256": "148b2170b3c77b7f468fa70a439ef2ec2ed0d32a56458b4e30bfa4075b82cbea",
+      "attachmentSha256": "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25"
+    },
+    {
+      "label": "B",
+      "docId": "20261128205435-knwzul9",
+      "notebook": "20261128205435-j5h3q2s",
+      "beforeAfterEqual": true,
+      "kernelReadbackSha256": "d84229a249c2c3403593c89f790f4a296db2b4952b74f32aec95908078dab0b4",
+      "documentSha256": "6887a8d46aa0a2c0188c3b98e5e7866315ade66be854a7dc6e2193722a36c18d",
+      "attachmentSha256": "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a"
+    }
+  ],
+  "checks": {
+    "focusedNode24": {
+      "passed": 332,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    "shellAndJsSyntax": {
+      "exitCode": 0
+    },
+    "hostGate": {
+      "exitCode": 0
+    }
+  },
+  "independentReview": {
+    "agent": "scheduler-probe-review (gpt-6.2-sol/high)",
+    "verdict": "PASS for this stock Electron slice, not parent E1-03",
+    "readback": "Independently matched probe/runner to raw report, verified loaded-bundle CDP positions and same Worker replay, and correlated the two actual scheduler subscriptions, A-only release within shared job 6 and sole B SVG mount. Other fixture release events do not belong to job 6. The release observation is a taken call site, not proof of an internal terminal status.",
+    "actions": "Read-only; no host run, build or edits."
+  },
+  "limits": [
+    "Held native outcomes are actual pinned WASM outputs; dispatch timing is artificial. The replay while the replacement is pending is while the client has not consumed its result, not during active WASM execution.",
+    "Transient DOM removal verifies no late writes or remount in the disconnected node, not persisted block deletion or immediately posting Worker cancel on remove.",
+    "Native tab close is a real internal SiYuan tab button using two seed documents in one Electron window; not process-close, all-OS or an external second window.",
+    "Emitter and kernel/packaged app archive are frozen; stock frontend runs from the prior verified extraction, source archive independently pinned.",
+    "Export starvation still needs an actual patched-host job, not just prior VM aging tests."
+  ],
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; this record keeps the verdict, artifact identity and observations, but the original log cannot be re-read."
+}

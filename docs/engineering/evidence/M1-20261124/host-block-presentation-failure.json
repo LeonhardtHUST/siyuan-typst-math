@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/host-block-presentation-failure",
+  "recordedAt": "2026-11-24T21:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "supersedes": "M1-20261124/host-browser-desktop-blocker（该版把现象写成 4/4 全部停留认领态；本轮查明行内公式实际渲染成功，卡住的只有块级）",
+  "scope": "真实 SiYuan 3.8.10 browser-desktop、stock 内核、隔离合成工作区、单窗口、无头 Chrome + CDP。",
+  "refinedFinding": {
+    "inline": "渲染成功：SPAN.typst-display 有 open shadow root，内含 svg（viewBox 0 0 29.000 22.000）",
+    "block": "从不渲染：3 条块级公式的 .katex-display 内只有一个空的 <div data-typst-preview=\"block\"></div>，无 shadow root、无 svg；节点无 data-typst-layout；data-render-typst 残留",
+    "protocol": "不是协议问题：Worker 创建为 module，initialize→ready；5 次 compile 全部拿到 progress×3 + result（其中 3 次 outcome=success，2 次 outcome=compile-error），报文尺寸 4424/4554/7002/484 字节",
+    "console": "插件整页无 console 输出（已用 addScriptToEvaluateOnNewDocument 挂钩，marker 自证钩子有效）"
+  },
+  "bisect": {
+    "sameBuildSameBrowser": "把同一份 dist/ 交给仓库自带 fixture 宿主（scripts/test/plugin-fixture-server.mjs，legacy hostMode，严格 CSP 含 wasm-unsafe-eval）在同一 Chrome 里运行：7 案例 8 节点全部渲染，nodeCount=1、shadow.present=true、svg viewBox 正常",
+    "csp": "SiYuan 实际不发 Content-Security-Policy 响应头；fixture 发严格 CSP。故 CSP 不是本次差异来源，且 SiYuan 侧不存在被 CSP 阻断的问题",
+    "conclusion": "缺陷在插件与真实宿主的 DOM 生命周期交互，不在构建产物、不在浏览器能力、不在 CSP"
+  },
+  "experiment": {
+    "nudge": "手工移除 3 个块节点的 data-render-typst / data-typst-layout / data-typst-preview 容器后等待 12s",
+    "result": "没有任何重渲染发生，节点仍为空占位（innerLen 99）",
+    "interpretation": "插件的 MutationObserver attributeFilter 只含 data-content，宿主重渲染或外部清标记都不会触发重扫；块级没有自愈路径"
+  },
+  "hypothesis": "块级路径在真实宿主下丢失提交结果：ensureRenderPreview 把容器挂在宿主自有的 .katex-display 内，宿主随后的数学渲染（data-render=true / spin 占位）重建该子树，克隆出的容器保留 data-typst-preview 属性但没有 shadow root；finalizeBlockPresentation 未完成（无 data-typst-layout），而 shouldSkipBlockPresentation 因 hasShadowRoot=false 本应重试，但没有任何机制再次触发渲染，于是永久停在空占位。待验证。",
+  "notVerified": [
+    "未逐条确认宿主重渲染发生在提交之前还是之后（需要 MutationObserver 级插桩）",
+    "未在真实桌面浏览器（非无头）复现",
+    "未验证 patched（registry 路径）是否同样受影响"
+  ],
+  "nextSteps": [
+    "在插件内插桩（临时，不进产品）记录 ensureRenderPreview 创建/替换与 finalizeBlockPresentation 的调用与异常",
+    "对比 fixture 与 SiYuan 的 .katex-display 结构与 DOM 替换时机",
+    "考虑把预览容器挂到 .katex-display 之外的稳定位置，或让 MutationObserver 覆盖宿主对 .katex-display 的重建"
+  ]
+}

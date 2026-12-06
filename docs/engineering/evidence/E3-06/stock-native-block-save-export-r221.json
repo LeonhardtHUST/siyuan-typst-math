@@ -1,0 +1,81 @@
+{
+  "scope": "E3-06 ordinary stock editing transaction, cold storage readback, native block menu clipboard and real SVG download",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r220b-code-block/package.zip",
+      "sha256": "2a360e36168a29d318a4bb7d997e4d9b11629ccf92dea77bcc1c1cc7e405ae77"
+    },
+    "entry": "d76b788abdb4005264614c3add4aa1d87f5454d13400a306cc2403b22fddd30d",
+    "worker": "07b520f052e48cb2aff55749dd1fe2f797f591d2eebc21a6e517a5850b07dad3"
+  },
+  "priorControls": {
+    "file": "docs/engineering/evidence/E3-06/stock-native-block-controls-r220.json",
+    "sha256": "1397613076ef7f517c2f552c7d5f4e46c6f8530713b623c9efeb92e1378c42e8"
+  },
+  "report": {
+    "file": "tmp/e306-save-r221/attempt-b/report.json",
+    "sha256": "b85344abbb00368ccdc7cd44d3c1a7545617bf29403b06998a9c7250139560f5"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e306-save-r221/attempt-b/gate.mjs",
+      "sha256": "184f630bb9e1260818873fdca47ede8bc7558f3480dbb6f0f267ff91bacfd391"
+    },
+    {
+      "file": "tmp/e306-save-r221/attempt-b/actions.mjs",
+      "sha256": "0f7cb7e6b72d1260f53d464aeb2331e02d6dfe71797ffed0091955af8c88f18e"
+    },
+    {
+      "file": "tmp/e306-save-r221/attempt-b/assemble.mjs",
+      "sha256": "a9faec07a47c0e3eb126a15884d022197b2644a2cee8cf1bf331b9c133b71446"
+    },
+    {
+      "file": "tmp/e306-save-r221/attempt-b/run.sh",
+      "sha256": "a5879588f01b15d7587195fcbcd4360ae54c383de910d34fce94339b3c34db33"
+    }
+  ],
+  "log": {
+    "file": "tmp/e306-save-r221/run-b.log",
+    "sha256": "dcd392f375262e141a41fb132ce3bb6e9c7a63b0b03ad6b26f4fe46cd0bcc955"
+  },
+  "host": "stock SiYuan 3.8.12 / Electron 44.11.5, private loopback and Xvfb",
+  "save": {
+    "syntheticCodeBefore": "#rect(width: 41pt, height: 11pt, fill: red, stroke: none)",
+    "syntheticCodeAfter": "#rect(width: 62pt, height: 19pt, fill: red, stroke: none)",
+    "originalDocumentSha256": "4ef072e17a0a30b34a9b12f7ebc0278ef5a8dd35c770cafe00e29ef31702a962",
+    "savedAndColdDocumentSha256": "79be670138887d35b0dd37d13df275ddecba5e3ea75a38de1ced439325c8ea1d",
+    "method": "trusted text input into actual code editor and native Ctrl+S; exact cold editor and kernel Kramdown readback",
+    "otherCodeAndMathUnchanged": true
+  },
+  "clipboard": {
+    "matchesEditedSourceWithOneTrailingNewline": true,
+    "successNotice": "已复制代码块源码",
+    "method": "trusted native gutter menu action, actual navigator.clipboard readback in isolated Xvfb"
+  },
+  "svg": {
+    "artifact": {
+      "file": "tmp/e306-save-r221/attempt-b/edited-block.svg",
+      "sha256": "4a9d371f56da70ba9b7a552e517a749f1659e9cdd63c8d91b67d8f78855dbbcb"
+    },
+    "name": "typst-20261202135730-kfoej2h.svg",
+    "viewBox": "0 0 720.000 35.000",
+    "bytes": 880
+  },
+  "shutdown": {
+    "nativeSafeQuit": 2,
+    "remainingAppProcesses": 0,
+    "externalObservedRequests": 0,
+    "pluginPutFileWrites": 0
+  },
+  "limits": [
+    "Stock Linux only; patched host and independent acceptance still open.",
+    "Native Ctrl+S exercised the existing host code editing path, not a plugin-side transactional save API.",
+    "PNG was not run."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-42",
+  "status": "verified-locally",
+  "command": "node --import ./tmp/stock-siyuan-3.8.8-20261117-1022/runtime/deny-third-party-test-imports.mjs --test --test-reporter=tap tests/renderer/render-preview.test.mjs",
+  "tests": 51,
+  "pass": 51,
+  "fail": 0,
+  "skipped": 0,
+  "boundary": "Node builtin type stripping; external package resolves denied by a local test hook. No npm package or CLI isolation parameter is needed for the preview-entry behavioral tests.",
+  "log": {
+    "path": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\stock-previewfix-build-20261117-113127\\dependency-free-preview.tap",
+    "bytes": 12168,
+    "sha256": "7d4b1af9f12d17c92346cf71c2a5174756798e3ee1f190e5b5b51d78bbcc9c53"
+  },
+  "node": "v26.13.1",
+  "limits": [
+    "Executed on Node v26.13.1; the CI Node 24 target was not locally executed.",
+    "Does not certify a full clean install or remote CI execution."
+  ]
+}

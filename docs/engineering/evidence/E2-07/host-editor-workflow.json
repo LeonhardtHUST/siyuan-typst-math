@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/host-editor-workflow",
+  "recordedAt": "2026-11-26T03:25:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 213009,
+      "sha256Prefix": "0a7f06550163a94f"
+    }
+  },
+  "scope": "E2-07『常见矩阵/分段/长公式/CJK 完整工作流通过』的首轮真机验证：四类公式各走一次 双击 → 编辑 → 保存。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-editor-workflow-gate.ps1",
+    "doc": "20261125203531-a5sqv0y（四块，均 custom-typstmath=1）"
+  },
+  "results": [
+    {
+      "kind": "矩阵",
+      "before": "\\t{ mat(1, 2; 3, 4) }",
+      "after": "\\t{ mat(1, 2; 3, 4) } + z",
+      "layout": "measured",
+      "svg": true,
+      "dialogClosed": true
+    },
+    {
+      "kind": "分段(cases)",
+      "before": "\\t{ cases(1 & x > 0, 0 & x lt.eq 0) }",
+      "after": "\\t{ cases(1 & x > 0, 0 & x lt.eq 0) } + z",
+      "layout": "measured",
+      "svg": true,
+      "dialogClosed": true
+    },
+    {
+      "kind": "CJK",
+      "before": "\\t{ \"中文\" + x }",
+      "after": "\\t{ \"中文\" + x } + z",
+      "layout": "measured",
+      "svg": true,
+      "dialogClosed": true,
+      "note": "中文字符串在对话框与写回全链路保留"
+    },
+    {
+      "kind": "长公式",
+      "before": "\\t{ sum_(i=1)^n a_i + integral_0^1 f(x) dif x }",
+      "after": "\\t{ sum_(i=1)^n a_i + integral_0^1 f(x) dif x } + z",
+      "layout": "measured",
+      "svg": true,
+      "dialogClosed": true
+    }
+  ],
+  "bilingual": {
+    "change": "编辑器标题与状态行改为中英双语",
+    "tests": "tests/features/formula-editor.test.mjs 双语用例（9 种状态）"
+  },
+  "conclusion": "四类常见公式的『打开→编辑→保存→重渲染』工作流在真实宿主通过；状态与标题双语已实现。",
+  "notCovered": [
+    "多视图并发编辑同一条公式",
+    "无鼠标完成完整工作流（仅 Ctrl+Enter 打开）",
+    "E2-07 还要求 E2-01～E2-06 全部就位，E2-03/04/05/06 未做"
+  ]
+}

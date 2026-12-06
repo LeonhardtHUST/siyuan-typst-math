@@ -1,0 +1,11 @@
+{
+  "scope":"E4-04 bounded structured compile error from a matched loaded view, reported on saved snapshot query",
+  "candidate":{"file":"tmp/e108-ci-r236b-agent-diagnostics/package.zip","sha256":"fdeb2f6c684a3f43dfaf85b7049a225bf3ab0e30333d9b5600e6a1edcb02ee58"},
+  "p0":{"file":"tmp/e108-ci-r236b-agent-diagnostics/ci-p0.json","sha256":"9e9d5465b70d6d3aa6745d8e0c1ee1b399173ea81f4aea32dc5c8c39c64eff10","passed":1864,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-fdeb2f6c684a/strict-browser-r236-agent-diagnostics/result.json","sha256":"082d6b025b97ae04636ecd1ecd0da8f7f119d93cd44fd66605f2074dc560c7b1"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e404-native-r236/attempt-a/report.json","sha256":"57d0059bc46a26c2120ac1d5106e5c8d6befefc16fd510f733e854ea82eccf81"},"driver":{"file":"tmp/e404-native-r236/attempt-a/gate.mjs","sha256":"cd40bfe49df98e8734ec08dd5b83c8e1294767235b7422f2716f6bba6799eb83"},"observed":{"status":"observed-compile-error","origin":"matching-loaded-formula","errorCount":1,"userRanges":["1:1-1:24"]},"otherRow":{"status":"not-captured"},"rawCompilerMessageExcluded":true,"documentHashUnchanged":true,"mutationRoutesObserved":0,"safeQuit":true,"remainingProcesses":0},
+  "unitScope":["A different document, ambiguous slot, or changed adjacent inline sequence cannot inherit the observation.","Messages, malformed ranges, template ranges and infrastructure errors are excluded."],
+  "limits":["No on-demand compilation, full diagnostic stream, or success verdict.","Only current saved-query snapshot against matching loaded DOM; second host and independent signoff remain open."],
+  "promoted":false,
+  "published":false
+}

@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-16T06:01:54.673Z",
+  "kind": "M0-framework-verification-after-boundary-fixes",
+  "headCommit": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+  "headTree": "bbf4ace3638d767344cdc0d4f0c7bec52068cbd0",
+  "uncommitted": true,
+  "selectedWorktreeSnapshotSha256": "57332f1d2a03823c5c94fddc2f38758d81c04e7135a6839956bf43b9555bdf74",
+  "snapshotScope": "Explicit source, tests and build inputs including untracked files; not the complete workspace, no .workbuddy, private data, credentials, dependencies or generated artifacts.",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 185,
+      "sha256": "93ae2eb5c0eed99169f49326c0666adc49dd6ed06f01ac5591b6df5b3018e3cb"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "bytes": 4781,
+      "sha256": "44a1ccd3a1d09302baac948a8ad4fb361f74ef34934067e25cd041146de44446"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "bytes": 1082,
+      "sha256": "268308f371e7fc84ef9545eaf25c40c8975dd3e0f7435af0483545891b70c4ed"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 233,
+      "sha256": "9f3059d84f033b4700d760f00e39618492ce32eb2fc05470c2363f1115100004"
+    },
+    {
+      "path": "CREDITS.md",
+      "bytes": 13813,
+      "sha256": "6dd344d6111ace117f6ac63c80cf5a16ab26b22a92bd53dc199828aa7eead55d"
+    },
+    {
+      "path": "MARKETPLACE.md",
+      "bytes": 7943,
+      "sha256": "58f19f5aa4fed4c24062854c76320ed4bc0ddfeb746150183ef5b3535e93e627"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5587,
+      "sha256": "8b7d7fd0497a0d8620e12a7282de707aea0e5651bdf20a9ffc5b166caa80986d"
+    },
+    {
+      "path": "README_zh_CN.md",
+      "bytes": 5083,
+      "sha256": "9770f382b7bcec779141b5854fd4f47bac08de55c79dcc9f080ed10b6605b7b8"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "bytes": 4310,
+      "sha256": "40902ab2a28fb5c5e80680586c5bbf9cf80d7d7736f0a7932f08ff35307939f6"
+    },
+    {
+      "path": "bun.lock",
+      "bytes": 104147,
+      "sha256": "fe3936040af6e9ec4dbec4009fe71418c5870365dfe675d156cdf35a70ef411e"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2684,
+      "sha256": "66b586a8c21786e127cc64dcfa4ff5b9004c2034bd8d42af715a444fd62db943"
+    },
+    {
+      "path": "plugin.json",
+      "bytes": 823,
+      "sha256": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+    },
+    {
+      "path": "scripts/asset-sources.mjs",
+      "bytes": 4599,
+      "sha256": "146c928c2daf562ee0794274b1b67393b97a73f629c41a6fd2ada8523fe7da61"
+    },
+    {
+      "path": "scripts/assets-lock.json",
+      "bytes": 4686,
+      "sha256": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680"
+    },
+    {
+      "path": "scripts/check-release.mjs",
+      "bytes": 50214,
+      "sha256": "b9d65f790ae4aa0a354479a29cdfae0534a5ec0504b21e2db50cef894eabec17"
+    },
+    {
+      "path": "scripts/fetch-assets.mjs",
+      "bytes": 13317,
+      "sha256": "9174d16cfce6187d81bc259970ad222366565ce94159f19a348f5d95d0c4d053"
+    },
+    {
+      "path": "scripts/test/build-block-height-probe.mjs",
+      "bytes": 21566,
+      "sha256": "adc45d922ea56395e7b9a6d966c34641b4fc93b12b9f77756ee738c67b956682"
+    },
+    {
+      "path": "scripts/test/build-layout-probe.mjs",
+      "bytes": 70243,
+      "sha256": "ea1975a72197f863ced14b7e1be6f63b53b0fae2e0fc911c69a229724ed02383"
+    },
+    {
+      "path": "scripts/test/compiler-benchmark.mjs",
+      "bytes": 36088,
+      "sha256": "4e4b340b8477f9bf6102e5b657db265fd63dfdba192378902aa814d4f486ea55"
+    },
+    {
+      "path": "scripts/test/compiler-smoke.mjs",
+      "bytes": 22237,
+      "sha256": "62adaf6251df93df3a5aec5530acff1ac29bada7c863b37625ccf2859f1cc3dd"
+    },
+    {
+      "path": "scripts/test/fixtures.mjs",
+      "bytes": 26573,
+      "sha256": "b293a668ba5929e63361aa246adeb35a9c4b682ce553fd56d0df6e1542a7911a"
+    },
+    {
+      "path": "scripts/test/plugin-fixture-server.mjs",
+      "bytes": 33017,
+      "sha256": "8cd42da24c73ce2964b6380113afb9e5f0c07f872fd137490b96276fc24c70f2"
+    },
+    {
+      "path": "scripts/test/resource-project.mjs",
+      "bytes": 12997,
+      "sha256": "66969d21735ac3fa64035907b6c89edceea2c8a0b79a601cb1ff0e68fe3a3c6e"
+    },
+    {
+      "path": "scripts/verify-assets.mjs",
+      "bytes": 12651,
+      "sha256": "72d5c557b4018e06673cea91302eb7d287a7559da83d32a7ab71369c0c821b39"
+    },
+    {
+      "path": "src/api.ts",
+      "bytes": 12323,
+      "sha256": "dbfedef18fd82383ea4ee1a2fb30021ba235ad9b9ef1a471320526e3d2129e50"
+    },
+    {
+      "path": "src/hash.ts",
+      "bytes": 2780,
+      "sha256": "58bb17256bb6b699b28cf45d1b9a038e7319e6085ca51da7489c9134d88ebb69"
+    },
+    {
+      "path": "src/index.ts",
+      "bytes": 46407,
+      "sha256": "d576ac1fae2de32d3ad11ca52c8038a900387c71b96171ed8b1191f184613351"
+    },
+    {
+      "path": "src/libs/components/Form/form-input.tsx",
+      "bytes": 4720,
+      "sha256": "b3038bfdc9e9e4eef65bf02d60a8963c256aaf4da47c70c3062e570ca3548e21"
+    },
+    {
+      "path": "src/libs/components/Form/form-wrap.module.css",
+      "bytes": 280,
+      "sha256": "86a0b185a90f14e4db2a317ac95dc9507fe2b164ad53f21fc9795b9edb31c646"
+    },
+    {
+      "path": "src/libs/components/Form/form-wrap.tsx",
+      "bytes": 2413,
+      "sha256": "e28067c7713eb0e9c09838820e34345d23c672792e68134a1244734f4403a3ba"
+    },
+    {
+      "path": "src/libs/components/Form/index.ts",
+      "bytes": 430,
+      "sha256": "12079af3f8fa7d8246c7f85a084fc1b05b86f2db97ea856821159b2e6abfeb7d"
+    },
+    {
+      "path": "src/libs/components/Table/index.ts",
+      "bytes": 213,
+      "sha256": "ba6f1abbe5ba874bd0e8a523c25388ff87d2a62f48039f7ce17ff1dba74a1b4b"
+    },
+    {
+      "path": "src/libs/components/Table/table.module.scss",
+      "bytes": 1101,
+      "sha256": "c6f62ac044c4ca6531a884186184835c0ad193b623dec24e5f1d79b9baee2fbe"
+    },
+    {
+      "path": "src/libs/components/Table/table.tsx",
+      "bytes": 886,
+      "sha256": "bf036213ce074ccba06f2bd8151cbcb021a645a9dcb9c6683fa087b5423a006d"
+    },
+    {
+      "path": "src/libs/components/dialog-action.tsx",
+      "bytes": 740,
+      "sha256": "5153532c6c5becda9004f8d92d1fd0d4c6aa6d1877af4a0e9146f59ae7ec273c"
+    },
+    {
+      "path": "src/libs/components/setting-panel.tsx",
+      "bytes": 1763,
+      "sha256": "f6f4b9d7d1901d182fff5090eef684690094cb449f15074b34107aad05a46e16"
+    },
+    {
+      "path": "src/libs/components/text-input.tsx",
+      "bytes": 1334,
+      "sha256": "8e5c19f8b3fe3ffa8d624b854ff1eb5a4dc1abdd4698c105a369f5758aabd94c"
+    },
+    {
+      "path": "src/libs/components/typography.tsx",
+      "bytes": 676,
+      "sha256": "45d87216e0d542b928258b15af46eaaa22d92705335dccf8158de9a0177c35d6"
+    },
+    {
+      "path": "src/libs/const.ts",
+      "bytes": 2096,
+      "sha256": "f2b41e62077f186f158ce620fd466b7185a6abd09b23df41b100e4784e0f6240"
+    },
+    {
+      "path": "src/libs/dialog.ts",
+      "bytes": 3242,
+      "sha256": "94428de3e5b8f69f6dde85ad7540a438e351d38856e07b0017f133f29a7e0e2b"
+    },
+    {
+      "path": "src/libs/index.d.ts",
+      "bytes": 1103,
+      "sha256": "2d254cd6987260b80d94a3d5f1c0aa051a599a9686f96cceb2232e7c6173ca00"
+    },
+    {
+      "path": "src/libs/input-dialog.tsx",
+      "bytes": 2014,
+      "sha256": "faf233b60fb1376ad893dfc776cad5ace7c8f200a3dc838a23953238c635e39c"
+    },
+    {
+      "path": "src/libs/promise-pool.ts",
+      "bytes": 1909,
+      "sha256": "2ffa87e98a9a44c69e8ded3614c3ac6d8aa6f6c2ea5cd36ce2755a0d732381bd"
+    },
+    {
+      "path": "src/libs/simple-context.tsx",
+      "bytes": 636,
+      "sha256": "08308c0c441497974526620e42d7638f32e93e81dbb575425ecf8bd50d80e9aa"
+    },
+    {
+      "path": "src/renderer/block-presentation.ts",
+      "bytes": 6939,
+      "sha256": "1b3b8e144c29c6601816f4e552ef6e9816f9d4787f7c8ebb401e42701e40ced4"
+    },
+    {
+      "path": "src/renderer/cache.ts",
+      "bytes": 10205,
+      "sha256": "04547da09e8759af988def10960c6d1eb97e061790329ca0617024a2a3cbf431"
+    },
+    {
+      "path": "src/renderer/compile-outcome.ts",
+      "bytes": 11665,
+      "sha256": "1432e632255fef279a33c4fe770bab09491132a64b9bcb49a7c008b0571fdb80"
+    },
+    {
+      "path": "src/renderer/diagnostic-view.ts",
+      "bytes": 3750,
+      "sha256": "9b46e41d29d2a329966460b2a1e226e14d32f2ff00f3c1f15ccee03abebe4b79"
+    },
+    {
+      "path": "src/renderer/math-block-style.ts",
+      "bytes": 466,
+      "sha256": "f13b0dd15a061ca5ef93d567c1d31aaeb346a4e528a1480dddaf8961688f4431"
+    },
+    {
+      "path": "src/renderer/render-requests.ts",
+      "bytes": 4036,
+      "sha256": "9004fba683b81e8f56a0b3fd10d81666fa9ea4ab91ef698f329da4812b0c4ced"
+    },
+    {
+      "path": "src/renderer/scheduler.ts",
+      "bytes": 23907,
+      "sha256": "09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f"
+    },
+    {
+      "path": "src/renderer/svg-geometry.ts",
+      "bytes": 2777,
+      "sha256": "e775f65619ef25ba4f7ca8e14b63207618cafcb45454c0f77e65e0d277299741"
+    },
+    {
+      "path": "src/renderer/svg-layout.ts",
+      "bytes": 9310,
+      "sha256": "15ae458d5d1edc9c5f34b1b7f4a3b3033a070b3557df132e9e94c40182574aac"
+    },
+    {
+      "path": "src/renderer/svg-sanitizer.ts",
+      "bytes": 39861,
+      "sha256": "560cc9e6baecb827c86a03eb0b901127fe5b0ef297204176bed1545b55eb43a0"
+    },
+    {
+      "path": "src/types/api.d.ts",
+      "bytes": 1059,
+      "sha256": "e3f887c599513f051082e8e62ed1024caf9693c7e3f05d49586d6037c3662f4d"
+    },
+    {
+      "path": "src/types/index.d.ts",
+      "bytes": 2321,
+      "sha256": "1b8b6cdc3d7e42d044f82aabf2902b6321adf6c6dc0622af82b377af583b73d1"
+    },
+    {
+      "path": "src/typst/serial-context.ts",
+      "bytes": 8954,
+      "sha256": "adfaa5dfeb2e5d43f649d0ed8b11a8c31a9d2abb231335863b04b9d5e8b0b88d"
+    },
+    {
+      "path": "src/typst/temporary-source.ts",
+      "bytes": 1368,
+      "sha256": "eba18bc5a2a63d1ed8d52ec0dc597e81f641b6217352f3df3e027fd9fbaa4fea"
+    },
+    {
+      "path": "tests/build/check-release.test.mjs",
+      "bytes": 29106,
+      "sha256": "27c43dc105949d551719e5d5f594779df290ea1a347cd1d4a895bb1888707f63"
+    },
+    {
+      "path": "tests/build/fetch-assets.test.mjs",
+      "bytes": 23188,
+      "sha256": "c278cf0ef36eadfa07daba3a41d903dc9b4724b1b806d4b5a436592183e25584"
+    },
+    {
+      "path": "tests/build/license-accompaniment.test.mjs",
+      "bytes": 15769,
+      "sha256": "e3b4c71581237bd6b36acb06399ba6e38951c819bdd67103810f0136fce34a34"
+    },
+    {
+      "path": "tests/build/licenses.test.mjs",
+      "bytes": 12259,
+      "sha256": "f2c55c630c72bc365b377da90728a3a5cf05ddc50486f3c2124332c963dc95b9"
+    },
+    {
+      "path": "tests/build/sdk-license.test.mjs",
+      "bytes": 9977,
+      "sha256": "8afd99968a669854ab1ccac80aa0021b5599ad2445029bb3bb246077065d15d7"
+    },
+    {
+      "path": "tests/build/verify-assets.test.mjs",
+      "bytes": 19546,
+      "sha256": "c792e808084d081da2dd674ed0ac2c631963ff18f69ff0382f331737602924e3"
+    },
+    {
+      "path": "tests/fixtures/compiler-benchmark.test.mjs",
+      "bytes": 16951,
+      "sha256": "dc4a6241d5855aa4a97f8e01df02b362ac4298dabbd80d6f8acd5adb8ff6ec30"
+    },
+    {
+      "path": "tests/fixtures/fixture-data.test.mjs",
+      "bytes": 23968,
+      "sha256": "62f23a9768a13656b31b84c5816a55242fb1df794af389fcb0c59bf7791a8b04"
+    },
+    {
+      "path": "tests/fixtures/plugin-fixture-server.test.mjs",
+      "bytes": 18109,
+      "sha256": "aff7dc136dcf526a68fedfa38eab1b16d081cfad22734c831204b925747aa21e"
+    },
+    {
+      "path": "tests/fixtures/resource-project.test.mjs",
+      "bytes": 15460,
+      "sha256": "53e73df789d13e9bc8e0ba92ac88b7292bc63b4e77d9d944b73216bf32ec8cd3"
+    },
+    {
+      "path": "tests/renderer/block-presentation.test.mjs",
+      "bytes": 20635,
+      "sha256": "008fe67d80ff7a2d41d7528e3148467929568816cd759ee1d6e02538aff4f2fc"
+    },
+    {
+      "path": "tests/renderer/cache.test.mjs",
+      "bytes": 23482,
+      "sha256": "f172269a19c252c0e8ec19ed2aad98c9d8c60b06d5ec11016a4e37737ad44a2c"
+    },
+    {
+      "path": "tests/renderer/compile-outcome.test.mjs",
+      "bytes": 21157,
+      "sha256": "2a543d077ad8f4d7a1da92a748546f77b4fe56d79434a858c2b3041ca970eb67"
+    },
+    {
+      "path": "tests/renderer/compiler-integration.test.mjs",
+      "bytes": 26483,
+      "sha256": "d551b6527b07b1e1efa8fdf8e85e27628c25132c1b151961b1079ef02485d8a4"
+    },
+    {
+      "path": "tests/renderer/diagnostic-view.test.mjs",
+      "bytes": 9902,
+      "sha256": "5b2608f6ac15b6c3b7669cb8634daf108d06417275d2c0b3a150893442ef68e2"
+    },
+    {
+      "path": "tests/renderer/math-block-style.test.mjs",
+      "bytes": 9166,
+      "sha256": "63d60a5b5d9c2b08c06f45b8e098fa9e75efeb1d348777277245549b599c9e4b"
+    },
+    {
+      "path": "tests/renderer/plugin-identity.test.mjs",
+      "bytes": 2954,
+      "sha256": "9c5a4a92121790d5000c67f14c41522ffdb0ec06573c872af2d07e0bc7eb4599"
+    },
+    {
+      "path": "tests/renderer/render-requests.test.mjs",
+      "bytes": 11867,
+      "sha256": "0e468637bb703e22500881fe273dae38416e5b93051ce0607ac18612336a7ee1"
+    },
+    {
+      "path": "tests/renderer/scheduler.test.mjs",
+      "bytes": 40694,
+      "sha256": "dbed78a3f2a6a31aefbef7e8bde70bbf9789de67fa76871e80285341f09313b5"
+    },
+    {
+      "path": "tests/renderer/svg-geometry.test.mjs",
+      "bytes": 9743,
+      "sha256": "6f42bbdf497cd0591a60cd62fa9e42ac4ce199408cb1ea4503dc0b845dc3dcdf"
+    },
+    {
+      "path": "tests/renderer/svg-layout.test.mjs",
+      "bytes": 19713,
+      "sha256": "e1b7fc4ba1d95fdca0c5a3f6f156320e32540102bb2c9e2c77771d9a3f349f7c"
+    },
+    {
+      "path": "tests/renderer/svg-sanitizer.test.mjs",
+      "bytes": 48343,
+      "sha256": "f6e39f1a97cfcde47764bf66600368b2feb44d5e3fae39c286f77456bd44c29b"
+    },
+    {
+      "path": "tests/typst/serial-context.test.mjs",
+      "bytes": 24191,
+      "sha256": "a9bbc438d1d5ad1e7f46eba76339a4439372cc1224f5220633eb8790214eee65"
+    },
+    {
+      "path": "tests/typst/temporary-source.test.mjs",
+      "bytes": 5332,
+      "sha256": "f3d55a70c5b16ff612098db28d735ae467bf5c31ac963dc586053ebe04e7ab7d"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 1262,
+      "sha256": "463f2cc35b8aec056c4a6057a53719d976b0ea138b05ff0154c5b078dda96a20"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 4546,
+      "sha256": "dfdf11a3f896459601730a836d4bbc05ab5aeda171024ecec6da1e9b5bc95d30"
+    }
+  ],
+  "node": "v26.13.1",
+  "verification": [
+    {
+      "command": "node --test --test-reporter=spec \"tests/**/*.test.mjs\"",
+      "tests": 525,
+      "passed": 525,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --noEmit --pretty false",
+      "exitCode": 0
+    }
+  ],
+  "sanitizerNarrowProfileAccepted": false,
+  "notes": [
+    "Boundary-fix module tests are present; native browser and independent security acceptance remain distinct gates.",
+    "The frozen Next release candidate remains unchanged; this snapshot is not a new public release.",
+    "Future source changes require a fresh named verification record."
+  ]
+}

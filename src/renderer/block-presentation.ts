@@ -1,0 +1,278 @@
+import {
+  defaultSvgLayoutUnitsPerEm,
+  layoutBlockMathSvg,
+  type SvgLayoutStatus,
+  type SvgLayoutTarget,
+} from "./svg-layout.ts";
+import { SvgPresentationError, svgPresentationMarkerAttribute } from "./svg-presentation.ts";
+
+export const blockPresentationThemeAttribute = "data-typst-theme";
+
+export const blockPresentationStateAttribute = "data-typst-layout";
+
+export const blockPresentationRenderKeyAttribute = "data-render-typst";
+
+export const blockPresentationClassToken = "katex-display";
+/**
+ * 本插件给 holder 加上 katex-display 类的记录。宿主自己的 holder 通常没有这个类，
+ * 卸载/清理时必须摘掉，否则停用插件后会留下外来样式（真实宿主实测：宿主原本是空
+ * class，插件渲染后变成 katex-display 且无人回收）。只回收"我们自己加的那次"。
+ */
+const addedPresentationClassHolders = new WeakSet<object>();
+
+export const blockPresentationSvgStyle = "margin: 0 auto;display:block;";
+
+export const blockPresentationUnitsPerEm = defaultSvgLayoutUnitsPerEm;
+
+export type BlockPresentationState = "measured" | "unmeasured" | "invalid" | "skipped" | "absent";
+
+export type BlockPresentationWarning = {
+  state: BlockPresentationState;
+  reason: string | null;
+};
+
+export type BlockPresentationOptions = {
+  raw: boolean;
+  onWarning?: (warning: BlockPresentationWarning) => void;
+};
+
+export type BlockPresentationResult = {
+  state: BlockPresentationState;
+  layoutStatus: SvgLayoutStatus | null;
+  layoutChanged: boolean;
+  reason: string | null;
+};
+
+export type BlockPresentationElement = {
+  firstElementChild: {
+    classList: { add(token: string): void; remove(token: string): void; contains(token: string): boolean };
+  } | null;
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+};
+
+export type BlockPresentationSvg = SvgLayoutTarget & {
+  firstElementChild: unknown;
+};
+
+export type BlockPresentationShadowRoot = {
+  firstElementChild: unknown;
+};
+
+export type BlockPresentationPreviewRoot = BlockPresentationShadowRoot & {
+  replaceChildren(...nodes: Node[]): void;
+};
+
+type BlockPresentationStyleNode = {
+  tagName: string;
+  textContent: string | null;
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+};
+
+function asBlockPresentationSvg(value: unknown): BlockPresentationSvg | null {
+  if (value === null || value === undefined || typeof value !== "object") {
+    return null;
+  }
+  const candidate = value as { tagName?: unknown } & Partial<SvgLayoutTarget>;
+  if (typeof candidate.tagName !== "string" || candidate.tagName.toLowerCase() !== "svg") {
+    return null;
+  }
+  if (
+    typeof candidate.getAttribute !== "function" ||
+    typeof candidate.setAttribute !== "function" ||
+    typeof candidate.getBBox !== "function"
+  ) {
+    return null;
+  }
+  return candidate as BlockPresentationSvg;
+}
+
+function asBlockPresentationStyle(value: unknown): BlockPresentationStyleNode | null {
+  if (value === null || value === undefined || typeof value !== "object") {
+    return null;
+  }
+  const candidate = value as Partial<BlockPresentationStyleNode>;
+  if (typeof candidate.tagName !== "string" || candidate.tagName.toLowerCase() !== "style") {
+    return null;
+  }
+  if (
+    typeof candidate.getAttribute !== "function" ||
+    typeof candidate.setAttribute !== "function"
+  ) {
+    return null;
+  }
+  return candidate as BlockPresentationStyleNode;
+}
+
+export function applyBlockPresentationTheme(svg: BlockPresentationSvg): void {
+  const style = asBlockPresentationStyle(svg.firstElementChild);
+  if (style === null) {
+    return;
+  }
+  if (style.getAttribute(blockPresentationThemeAttribute) === "applied") {
+    return;
+  }
+  const currentText = typeof style.textContent === "string" ? style.textContent : "";
+  style.textContent = currentText
+    .replace("var(--glyph_fill)", "var(--b3-graph-doc-point)")
+    .replace("var(--glyph_stroke)", "var(--b3-graph-doc-point)");
+  style.setAttribute(blockPresentationThemeAttribute, "applied");
+}
+
+function applyBlockPresentationSize(svg: BlockPresentationSvg): void {
+  const dataWidth = Number.parseFloat(svg.getAttribute("data-width") ?? "");
+  const dataHeight = Number.parseFloat(svg.getAttribute("data-height") ?? "");
+  svg.setAttribute("width", `${dataWidth / blockPresentationUnitsPerEm}em`);
+  svg.setAttribute("style", blockPresentationSvgStyle);
+  svg.setAttribute("height", `${dataHeight / blockPresentationUnitsPerEm}em`);
+}
+
+function toBlockPresentationState(status: SvgLayoutStatus): BlockPresentationState {
+  if (status === "unmeasured" || status === "invalid" || status === "skipped") {
+    return status;
+  }
+  return "measured";
+}
+
+const lastBlockPresentationWarning = new WeakMap<object, string>();
+
+function reportBlockPresentationWarning(
+  element: BlockPresentationElement,
+  options: BlockPresentationOptions,
+  state: BlockPresentationState,
+  reason: string | null,
+): void {
+  const notify = options.onWarning;
+  if (notify === undefined) {
+    return;
+  }
+  const signature = `${state}:${reason ?? ""}`;
+  if (lastBlockPresentationWarning.get(element) === signature) {
+    return;
+  }
+  lastBlockPresentationWarning.set(element, signature);
+  notify({ state, reason });
+}
+
+export function isBlockPresentationSettled(state: string | null): boolean {
+  return state === "measured" || state === "skipped";
+}
+
+function isSafeBlockPreviewNode(value: unknown): value is Node {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as { tagName?: unknown; getAttribute?: unknown };
+  if (typeof candidate.tagName !== "string" || candidate.tagName.toLowerCase() !== "svg") {
+    return false;
+  }
+  if (typeof candidate.getAttribute !== "function") {
+    return false;
+  }
+  return candidate.getAttribute(svgPresentationMarkerAttribute) !== null;
+}
+
+export function guardBlockPresentationPreview(
+  previewRoot: BlockPresentationPreviewRoot,
+  previousPreview: unknown,
+  presentation: BlockPresentationResult,
+): void {
+  if (presentation.state !== "invalid") {
+    return;
+  }
+  if (isSafeBlockPreviewNode(previousPreview)) {
+    previewRoot.replaceChildren(previousPreview);
+  } else {
+    previewRoot.replaceChildren();
+  }
+  throw new SvgPresentationError(
+    "invalid-geometry",
+    presentation.reason ?? "block presentation layout is invalid",
+  );
+}
+
+export function shouldSkipBlockPresentation(
+  previous: { renderedKey: string | null; layoutState: string | null; hasShadowRoot: boolean },
+  nextKey: string,
+): boolean {
+  if (!previous.hasShadowRoot) {
+    return false;
+  }
+  if (previous.renderedKey !== nextKey) {
+    return false;
+  }
+  return isBlockPresentationSettled(previous.layoutState);
+}
+
+/** 清理本插件加在 holder 上的呈现类；宿主自己加过的类不受影响。 */
+export function clearBlockPresentation(element: BlockPresentationElement): void {
+  const holder = element.firstElementChild;
+  if (holder === null || holder === undefined) {
+    return;
+  }
+  if (!addedPresentationClassHolders.has(holder)) {
+    return;
+  }
+  addedPresentationClassHolders.delete(holder);
+  holder.classList.remove(blockPresentationClassToken);
+}
+
+export function beginBlockPresentation(
+  element: BlockPresentationElement,
+  nextKey: string,
+): void {
+  element.removeAttribute(blockPresentationStateAttribute);
+  element.setAttribute(blockPresentationRenderKeyAttribute, nextKey);
+}
+
+export function presentBlockMath(
+  element: BlockPresentationElement,
+  shadowRoot: BlockPresentationShadowRoot,
+  options: BlockPresentationOptions,
+): BlockPresentationResult {
+  const svg = asBlockPresentationSvg(shadowRoot.firstElementChild);
+  if (svg === null) {
+    element.removeAttribute(blockPresentationStateAttribute);
+    return {
+      state: "absent",
+      layoutStatus: null,
+      layoutChanged: false,
+      reason: "shadow root does not start with an svg element",
+    };
+  }
+  const holder = element.firstElementChild;
+  if (holder !== null && holder !== undefined && !holder.classList.contains(blockPresentationClassToken)) {
+    holder.classList.add(blockPresentationClassToken);
+    addedPresentationClassHolders.add(holder);
+  }
+  applyBlockPresentationTheme(svg);
+  applyBlockPresentationSize(svg);
+  if (options.raw) {
+    element.setAttribute(blockPresentationStateAttribute, "skipped");
+    lastBlockPresentationWarning.delete(element);
+    return {
+      state: "skipped",
+      layoutStatus: null,
+      layoutChanged: false,
+      reason: "raw output keeps its deliberate crop",
+    };
+  }
+  const layout = layoutBlockMathSvg(svg, {
+    unitsPerEm: blockPresentationUnitsPerEm,
+  });
+  const state = toBlockPresentationState(layout.status);
+  element.setAttribute(blockPresentationStateAttribute, state);
+  if (state === "measured" || state === "skipped") {
+    lastBlockPresentationWarning.delete(element);
+  } else {
+    reportBlockPresentationWarning(element, options, state, layout.reason);
+  }
+  return {
+    state,
+    layoutStatus: layout.status,
+    layoutChanged: layout.changed,
+    reason: layout.reason,
+  };
+}

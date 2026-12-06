@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-05/snippets-core",
+  "recordedAt": "2026-11-26T06:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 220127,
+      "sha256Prefix": "b50657c2eef29158"
+    },
+    "note": "片段模块尚未被组合根引用，产物哈希未变"
+  },
+  "scope": "E2-05『参数化片段、占位符导航、矩阵行列选择、快捷键』的数据与规则层，逐条对应验收口径。",
+  "acceptanceMapping": {
+    "mat(3,3)、casesn(3)、对齐式/向量有测试": "expandSnippet 覆盖四种片段 × 两种方言：mat(3,3) 出 9 个占位符与 3 行；casesn(3) 出 6 个占位符；aligned/vector 两方言各有内容与占位符",
+    "Tab/Shift-Tab 占位符": "jumpPlaceholder 环绕（含 total=0 → -1）",
+    "嵌套撤销": "createSnippetSession/advanceSnippetSession/undoSnippetSession：逐一回退焦点，最后回到插入前（activeIndex=-1，history 清空）",
+    "快捷键冲突处理": "findShortcutConflicts（大小写归一）+ resolveShortcuts（保留首个绑定）",
+    "禁止 eval/任意 window 脚本": "模块为纯声明式实现；测试直接读源码断言不含动态求值与全局访问字面量（并因此修正了 docstring 里出现的字面量）"
+  },
+  "bugsFoundByTests": [
+    "初始 history 记录的是移动后的位置，导致撤销跳过第一个占位符、最后一跳落到 -1 而非回到 0；改为『压栈移动前状态』",
+    "docstring 里写了被禁字面量，被安全测试正确拦下（说明该守卫有效）"
+  ],
+  "tests": {
+    "file": "tests/features/snippets.test.mjs",
+    "count": 9,
+    "total": "1355 通过 / 0 失败"
+  },
+  "notCovered": [
+    "UI 接线（片段按钮/快捷键在编辑器里的落地）",
+    "用户自定义分类与快捷键持久化",
+    "嵌套撤销与宿主撤销栈的联动（需真机事务）"
+  ]
+}

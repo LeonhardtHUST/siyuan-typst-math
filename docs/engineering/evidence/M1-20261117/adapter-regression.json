@@ -1,0 +1,3219 @@
+{
+  "schemaVersion": 1,
+  "task": "E1-01-sub-batch",
+  "status": "sub-batch-accepted",
+  "independentReview": {
+    "taskId": "task-24",
+    "reviewer": "m1-adapter-final-review",
+    "route": "deepseek-official/deepseek-flash, read-only review preset",
+    "verdict": "PASS",
+    "date": "2026-11-17",
+    "scope": "Template extraction and fixed mock stock/registry adapter sub-batch only. E1-01 is not signed; overall acceptance remains 4/43.",
+    "verifiedFingerprints": { "sources": 106, "artifacts": 3, "logs": 6, "browserFiles": 85 },
+    "independentContractTest": { "command": "node --test tests/fixtures/host-adapter-smoke.test.mjs", "tests": 23, "pass": 23, "fail": 0, "skipped": 0 },
+    "verifiedBrowserCommands": { "count": 40, "allExitZero": true },
+    "limits": [
+      "Full-suite 809/809, build, ABI and browser results were independently hash-checked from lead execution logs, not rerun by this reviewer.",
+      "The 1600ms registry readiness condition is not an observable initial-scan completion signal and does not prove exclusive real-host dispatch.",
+      "Real SiYuan startup/registry behavior and E1-04/E1-06 host/lifecycle gates remain open. No unload was called."
+    ]
+  },
+  "recordedAt": "2026-11-17T01:56:14.967Z",
+  "acceptance": {
+    "completedRequiredTasks": 4,
+    "totalRequiredTasks": 43,
+    "E1_01Signed": false
+  },
+  "scope": "Byte-preserving template extraction and executable stock/registry callback regression in a fixed synthetic host. Not real SiYuan acceptance.",
+  "candidateRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\m1-validation-20261117-0930",
+  "sourceFingerprints": [
+    {
+      "path": "bun.lock",
+      "bytes": 71128,
+      "sha256": "593b119a1a355b95891da538331fc34c48978cc2e3acb155358e10449dea7349"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2525,
+      "sha256": "f4e310ba4c366d471a5f8f0983e85f0f4cf132f0d30585a00d67ee818306ddb4"
+    },
+    {
+      "path": "plugin.json",
+      "bytes": 823,
+      "sha256": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+    },
+    {
+      "path": "scripts/asset-sources.mjs",
+      "bytes": 4599,
+      "sha256": "146c928c2daf562ee0794274b1b67393b97a73f629c41a6fd2ada8523fe7da61"
+    },
+    {
+      "path": "scripts/assets-lock.json",
+      "bytes": 4686,
+      "sha256": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680"
+    },
+    {
+      "path": "scripts/check-abi.mjs",
+      "bytes": 8440,
+      "sha256": "d766acec2e7ab67a5185f9aa6e57c87031571e0011593320cf7d64f2f606a219"
+    },
+    {
+      "path": "scripts/check-release.mjs",
+      "bytes": 50759,
+      "sha256": "9c5e365f0e0873c9f3282232dc3872fbbfc2bf7952fd276b138cc7d3ceb4aa81"
+    },
+    {
+      "path": "scripts/conversion/build-import.py",
+      "bytes": 2038,
+      "sha256": "9cae7a6555cbf25f27958dd96eb3fd31b8ce9d346f6ce8010f2629c416bf7386"
+    },
+    {
+      "path": "scripts/conversion/check-formulas.mjs",
+      "bytes": 3427,
+      "sha256": "be68d752d131548867414d02bf129dc37e9fe7aea2c51a09a2614b186e9ff225"
+    },
+    {
+      "path": "scripts/conversion/convert-validate.mjs",
+      "bytes": 4029,
+      "sha256": "0264b21376f9e266bad7be0fcb12493a8789e2d172306da80651a53a4db9b8c4"
+    },
+    {
+      "path": "scripts/conversion/README.md",
+      "bytes": 2186,
+      "sha256": "cfbae4bcf2135690e13980c95184d2f63c64f81aca51725a25fcbc92f7f25170"
+    },
+    {
+      "path": "scripts/fetch-assets.mjs",
+      "bytes": 13317,
+      "sha256": "9174d16cfce6187d81bc259970ad222366565ce94159f19a348f5d95d0c4d053"
+    },
+    {
+      "path": "scripts/font-probe.mjs",
+      "bytes": 4312,
+      "sha256": "09512e5d4823efc318b5acfc0515e1bb7231ab0d949bd0c9c378995566ba502b"
+    },
+    {
+      "path": "scripts/test/build-block-height-probe.mjs",
+      "bytes": 21566,
+      "sha256": "adc45d922ea56395e7b9a6d966c34641b4fc93b12b9f77756ee738c67b956682"
+    },
+    {
+      "path": "scripts/test/build-layout-probe.mjs",
+      "bytes": 70243,
+      "sha256": "ea1975a72197f863ced14b7e1be6f63b53b0fae2e0fc911c69a229724ed02383"
+    },
+    {
+      "path": "scripts/test/compiler-benchmark.mjs",
+      "bytes": 36088,
+      "sha256": "4e4b340b8477f9bf6102e5b657db265fd63dfdba192378902aa814d4f486ea55"
+    },
+    {
+      "path": "scripts/test/compiler-smoke.mjs",
+      "bytes": 22237,
+      "sha256": "62adaf6251df93df3a5aec5530acff1ac29bada7c863b37625ccf2859f1cc3dd"
+    },
+    {
+      "path": "scripts/test/fixtures.mjs",
+      "bytes": 26573,
+      "sha256": "b293a668ba5929e63361aa246adeb35a9c4b682ce553fd56d0df6e1542a7911a"
+    },
+    {
+      "path": "scripts/test/host-adapter-smoke.mjs",
+      "bytes": 61512,
+      "sha256": "8b7f1070b280c888b9f5998b76e67b9d9c583282f567ec041a07cd70266a4f67"
+    },
+    {
+      "path": "scripts/test/plugin-fixture-server.mjs",
+      "bytes": 44594,
+      "sha256": "919aa2115016524faecb01ae4514eab4cfa42bf07c984b86a760d07ff78f3f61"
+    },
+    {
+      "path": "scripts/test/resource-project.mjs",
+      "bytes": 12997,
+      "sha256": "66969d21735ac3fa64035907b6c89edceea2c8a0b79a601cb1ff0e68fe3a3c6e"
+    },
+    {
+      "path": "scripts/verify-assets.mjs",
+      "bytes": 12651,
+      "sha256": "72d5c557b4018e06673cea91302eb7d287a7559da83d32a7ab71369c0c821b39"
+    },
+    {
+      "path": "src/api.ts",
+      "bytes": 12323,
+      "sha256": "dbfedef18fd82383ea4ee1a2fb30021ba235ad9b9ef1a471320526e3d2129e50"
+    },
+    {
+      "path": "src/hash.ts",
+      "bytes": 2780,
+      "sha256": "58bb17256bb6b699b28cf45d1b9a038e7319e6085ca51da7489c9134d88ebb69"
+    },
+    {
+      "path": "src/index.ts",
+      "bytes": 42758,
+      "sha256": "e4f1e2bbfb8649be6dcc1c3897ac77c7aa7d93fea1346bb4a4cc9d88f4567582"
+    },
+    {
+      "path": "src/libs/components/dialog-action.tsx",
+      "bytes": 740,
+      "sha256": "5153532c6c5becda9004f8d92d1fd0d4c6aa6d1877af4a0e9146f59ae7ec273c"
+    },
+    {
+      "path": "src/libs/components/Form/form-input.tsx",
+      "bytes": 4720,
+      "sha256": "b3038bfdc9e9e4eef65bf02d60a8963c256aaf4da47c70c3062e570ca3548e21"
+    },
+    {
+      "path": "src/libs/components/Form/form-wrap.module.css",
+      "bytes": 280,
+      "sha256": "86a0b185a90f14e4db2a317ac95dc9507fe2b164ad53f21fc9795b9edb31c646"
+    },
+    {
+      "path": "src/libs/components/Form/form-wrap.tsx",
+      "bytes": 2413,
+      "sha256": "e28067c7713eb0e9c09838820e34345d23c672792e68134a1244734f4403a3ba"
+    },
+    {
+      "path": "src/libs/components/Form/index.ts",
+      "bytes": 430,
+      "sha256": "12079af3f8fa7d8246c7f85a084fc1b05b86f2db97ea856821159b2e6abfeb7d"
+    },
+    {
+      "path": "src/libs/components/setting-panel.tsx",
+      "bytes": 1763,
+      "sha256": "f6f4b9d7d1901d182fff5090eef684690094cb449f15074b34107aad05a46e16"
+    },
+    {
+      "path": "src/libs/components/Table/index.ts",
+      "bytes": 213,
+      "sha256": "ba6f1abbe5ba874bd0e8a523c25388ff87d2a62f48039f7ce17ff1dba74a1b4b"
+    },
+    {
+      "path": "src/libs/components/Table/table.module.scss",
+      "bytes": 1101,
+      "sha256": "c6f62ac044c4ca6531a884186184835c0ad193b623dec24e5f1d79b9baee2fbe"
+    },
+    {
+      "path": "src/libs/components/Table/table.tsx",
+      "bytes": 886,
+      "sha256": "bf036213ce074ccba06f2bd8151cbcb021a645a9dcb9c6683fa087b5423a006d"
+    },
+    {
+      "path": "src/libs/components/text-input.tsx",
+      "bytes": 1334,
+      "sha256": "8e5c19f8b3fe3ffa8d624b854ff1eb5a4dc1abdd4698c105a369f5758aabd94c"
+    },
+    {
+      "path": "src/libs/components/typography.tsx",
+      "bytes": 676,
+      "sha256": "45d87216e0d542b928258b15af46eaaa22d92705335dccf8158de9a0177c35d6"
+    },
+    {
+      "path": "src/libs/const.ts",
+      "bytes": 2096,
+      "sha256": "f2b41e62077f186f158ce620fd466b7185a6abd09b23df41b100e4784e0f6240"
+    },
+    {
+      "path": "src/libs/dialog.ts",
+      "bytes": 3242,
+      "sha256": "94428de3e5b8f69f6dde85ad7540a438e351d38856e07b0017f133f29a7e0e2b"
+    },
+    {
+      "path": "src/libs/index.d.ts",
+      "bytes": 1103,
+      "sha256": "2d254cd6987260b80d94a3d5f1c0aa051a599a9686f96cceb2232e7c6173ca00"
+    },
+    {
+      "path": "src/libs/input-dialog.tsx",
+      "bytes": 2014,
+      "sha256": "faf233b60fb1376ad893dfc776cad5ace7c8f200a3dc838a23953238c635e39c"
+    },
+    {
+      "path": "src/libs/promise-pool.ts",
+      "bytes": 1909,
+      "sha256": "2ffa87e98a9a44c69e8ded3614c3ac6d8aa6f6c2ea5cd36ce2755a0d732381bd"
+    },
+    {
+      "path": "src/libs/simple-context.tsx",
+      "bytes": 636,
+      "sha256": "08308c0c441497974526620e42d7638f32e93e81dbb575425ecf8bd50d80e9aa"
+    },
+    {
+      "path": "src/renderer/block-presentation.ts",
+      "bytes": 8006,
+      "sha256": "8666a8117c38098b2ec0516f41326cd956e8998e1609a3cabd6263799c100b8e"
+    },
+    {
+      "path": "src/renderer/cache.ts",
+      "bytes": 10205,
+      "sha256": "04547da09e8759af988def10960c6d1eb97e061790329ca0617024a2a3cbf431"
+    },
+    {
+      "path": "src/renderer/compile-outcome.ts",
+      "bytes": 11665,
+      "sha256": "1432e632255fef279a33c4fe770bab09491132a64b9bcb49a7c008b0571fdb80"
+    },
+    {
+      "path": "src/renderer/diagnostic-view.ts",
+      "bytes": 3750,
+      "sha256": "9b46e41d29d2a329966460b2a1e226e14d32f2ff00f3c1f15ccee03abebe4b79"
+    },
+    {
+      "path": "src/renderer/math-block-style.ts",
+      "bytes": 466,
+      "sha256": "f13b0dd15a061ca5ef93d567c1d31aaeb346a4e528a1480dddaf8961688f4431"
+    },
+    {
+      "path": "src/renderer/math-source-template.ts",
+      "bytes": 1856,
+      "sha256": "36d44d9b7807775d40901b5582da6fbb7f3a783cdc6a1722d4997cf2c8f4c976"
+    },
+    {
+      "path": "src/renderer/render-requests.ts",
+      "bytes": 5659,
+      "sha256": "6db4ddc577b2ef1244f6bd3cf3585bcec5d94aa19a36f8f6f14b6672dce04157"
+    },
+    {
+      "path": "src/renderer/scheduler.ts",
+      "bytes": 23907,
+      "sha256": "09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f"
+    },
+    {
+      "path": "src/renderer/svg-geometry.ts",
+      "bytes": 2777,
+      "sha256": "e775f65619ef25ba4f7ca8e14b63207618cafcb45454c0f77e65e0d277299741"
+    },
+    {
+      "path": "src/renderer/svg-layout.ts",
+      "bytes": 9310,
+      "sha256": "15ae458d5d1edc9c5f34b1b7f4a3b3033a070b3557df132e9e94c40182574aac"
+    },
+    {
+      "path": "src/renderer/svg-presentation.ts",
+      "bytes": 8511,
+      "sha256": "755837e5293e5fd2986f67de180a8005edc0b91bef56e5a208b30d2f69c27ff3"
+    },
+    {
+      "path": "src/renderer/svg-sanitizer.ts",
+      "bytes": 39861,
+      "sha256": "560cc9e6baecb827c86a03eb0b901127fe5b0ef297204176bed1545b55eb43a0"
+    },
+    {
+      "path": "src/types/api.d.ts",
+      "bytes": 1059,
+      "sha256": "e3f887c599513f051082e8e62ed1024caf9693c7e3f05d49586d6037c3662f4d"
+    },
+    {
+      "path": "src/types/index.d.ts",
+      "bytes": 2321,
+      "sha256": "1b8b6cdc3d7e42d044f82aabf2902b6321adf6c6dc0622af82b377af583b73d1"
+    },
+    {
+      "path": "src/typst/runtime-assets.ts",
+      "bytes": 2559,
+      "sha256": "9ed8c2c69f006653c1a722fbd51e809a0829750be1ae1d8ed8dc575be85ef411"
+    },
+    {
+      "path": "src/typst/serial-context.ts",
+      "bytes": 8954,
+      "sha256": "adfaa5dfeb2e5d43f649d0ed8b11a8c31a9d2abb231335863b04b9d5e8b0b88d"
+    },
+    {
+      "path": "src/typst/temporary-source.ts",
+      "bytes": 1368,
+      "sha256": "eba18bc5a2a63d1ed8d52ec0dc597e81f641b6217352f3df3e027fd9fbaa4fea"
+    },
+    {
+      "path": "src/typst/worker-client.ts",
+      "bytes": 18532,
+      "sha256": "a9ed55eb2ad158ed2f45a0bf0fff960e919fbc8aac839d6d8f7135ee00b6b1c6"
+    },
+    {
+      "path": "src/typst/worker-entry.ts",
+      "bytes": 1390,
+      "sha256": "05b122395f1d6df1ada34b667efd8b2ac44174c8fa3dffc2dbef5696e66c72c1"
+    },
+    {
+      "path": "src/typst/worker-protocol.ts",
+      "bytes": 47957,
+      "sha256": "c5f017ff2e257c4d7a23a390fe5f2d17523c95c29bae1fb1084c33badcbeafaa"
+    },
+    {
+      "path": "src/typst/worker-runtime.ts",
+      "bytes": 43878,
+      "sha256": "711000673144ea787b3589f8b9206c319b493d792b26d8b548c10169b046db39"
+    },
+    {
+      "path": "src/typst/worker-service.ts",
+      "bytes": 16600,
+      "sha256": "51569deb13574e9a194c8d05756e67833adc269a60ef2cac824730ccae1e58b3"
+    },
+    {
+      "path": "src/typst/worker-url.ts",
+      "bytes": 3304,
+      "sha256": "5e749a0adb0b5d48cc007f58642fdd86a928f09cb152f4989fbcdc40db5d9120"
+    },
+    {
+      "path": "tests/build/check-release.test.mjs",
+      "bytes": 31150,
+      "sha256": "d3af21732349661bd770f08085cad16e51f1620e3a13b599cc4ae0c4b2b73fa3"
+    },
+    {
+      "path": "tests/build/fetch-assets.test.mjs",
+      "bytes": 23188,
+      "sha256": "c278cf0ef36eadfa07daba3a41d903dc9b4724b1b806d4b5a436592183e25584"
+    },
+    {
+      "path": "tests/build/idb-license.test.mjs",
+      "bytes": 2756,
+      "sha256": "0379cf4f3f4417f58c99b30b159a1adb342c77380e571816723dccd1672d567c"
+    },
+    {
+      "path": "tests/build/license-accompaniment.test.mjs",
+      "bytes": 15769,
+      "sha256": "e3b4c71581237bd6b36acb06399ba6e38951c819bdd67103810f0136fce34a34"
+    },
+    {
+      "path": "tests/build/licenses.test.mjs",
+      "bytes": 12259,
+      "sha256": "f2c55c630c72bc365b377da90728a3a5cf05ddc50486f3c2124332c963dc95b9"
+    },
+    {
+      "path": "tests/build/noto-upstream-license.test.mjs",
+      "bytes": 2827,
+      "sha256": "140484ea60f15a080455e13e12e36322ad4a857f09124d96e96d4dd79d9e718f"
+    },
+    {
+      "path": "tests/build/sdk-license.test.mjs",
+      "bytes": 9977,
+      "sha256": "8afd99968a669854ab1ccac80aa0021b5599ad2445029bb3bb246077065d15d7"
+    },
+    {
+      "path": "tests/build/verify-assets.test.mjs",
+      "bytes": 19546,
+      "sha256": "c792e808084d081da2dd674ed0ac2c631963ff18f69ff0382f331737602924e3"
+    },
+    {
+      "path": "tests/build/wasm-licenses.test.mjs",
+      "bytes": 8972,
+      "sha256": "9702826a2b843c1b6e8832923c41358f12bbaf47db6c6233fec933852ab6136e"
+    },
+    {
+      "path": "tests/build/wasm-supplemental-license.test.mjs",
+      "bytes": 2808,
+      "sha256": "5216879a969695aed5cee87c439c26117c0899bd94aa592d850b9e3b3976273e"
+    },
+    {
+      "path": "tests/build/worker-build.test.mjs",
+      "bytes": 10283,
+      "sha256": "9dc29c389ca3a722ccf8fa5ee7879d18dfdb33021071e8e9535f5eab16de2301"
+    },
+    {
+      "path": "tests/build/worker-url.test.mjs",
+      "bytes": 2741,
+      "sha256": "7184cadf797f47c498a2e912f565abf274c6e9db2e29f2568f93b98dcd4cc146"
+    },
+    {
+      "path": "tests/fixtures/compiler-benchmark.test.mjs",
+      "bytes": 16951,
+      "sha256": "dc4a6241d5855aa4a97f8e01df02b362ac4298dabbd80d6f8acd5adb8ff6ec30"
+    },
+    {
+      "path": "tests/fixtures/fixture-data.test.mjs",
+      "bytes": 23968,
+      "sha256": "62f23a9768a13656b31b84c5816a55242fb1df794af389fcb0c59bf7791a8b04"
+    },
+    {
+      "path": "tests/fixtures/host-adapter-smoke.test.mjs",
+      "bytes": 36368,
+      "sha256": "d80bf91e9d580688b8c9374d48fe1a7347ef06319b2a492f27e095c7505bc027"
+    },
+    {
+      "path": "tests/fixtures/plugin-fixture-server.test.mjs",
+      "bytes": 42343,
+      "sha256": "58bebfaa46a53e3fce31a892a6a43c019d7facbb12a654bb5344d6c1d621f012"
+    },
+    {
+      "path": "tests/fixtures/prepared-source-baseline.json",
+      "bytes": 13765,
+      "sha256": "7fe7dea378f8250aefd556ad0bd4b790072ff75d0ccd1aa27661467145e7645b"
+    },
+    {
+      "path": "tests/fixtures/resource-project.test.mjs",
+      "bytes": 15460,
+      "sha256": "53e73df789d13e9bc8e0ba92ac88b7292bc63b4e77d9d944b73216bf32ec8cd3"
+    },
+    {
+      "path": "tests/renderer/block-presentation.test.mjs",
+      "bytes": 26205,
+      "sha256": "a2a3645f840d14c21410c69275c9c5cb9610719108ad7cf31c934d41fb10e2d3"
+    },
+    {
+      "path": "tests/renderer/cache.test.mjs",
+      "bytes": 23482,
+      "sha256": "f172269a19c252c0e8ec19ed2aad98c9d8c60b06d5ec11016a4e37737ad44a2c"
+    },
+    {
+      "path": "tests/renderer/compile-outcome.test.mjs",
+      "bytes": 21157,
+      "sha256": "2a543d077ad8f4d7a1da92a748546f77b4fe56d79434a858c2b3041ca970eb67"
+    },
+    {
+      "path": "tests/renderer/compiler-integration.test.mjs",
+      "bytes": 28280,
+      "sha256": "c04f1e420c6676e99383c4f2a71382669300532682b9fe05bbface6ac33ba26a"
+    },
+    {
+      "path": "tests/renderer/diagnostic-view.test.mjs",
+      "bytes": 9902,
+      "sha256": "5b2608f6ac15b6c3b7669cb8634daf108d06417275d2c0b3a150893442ef68e2"
+    },
+    {
+      "path": "tests/renderer/math-block-style.test.mjs",
+      "bytes": 9166,
+      "sha256": "63d60a5b5d9c2b08c06f45b8e098fa9e75efeb1d348777277245549b599c9e4b"
+    },
+    {
+      "path": "tests/renderer/math-source-template.test.mjs",
+      "bytes": 5312,
+      "sha256": "cf17f1e930f93aadfb1cc5b3bfce8b3b1bfea344f0a348da31fe71e9bfda4731"
+    },
+    {
+      "path": "tests/renderer/plugin-identity.test.mjs",
+      "bytes": 2954,
+      "sha256": "9c5a4a92121790d5000c67f14c41522ffdb0ec06573c872af2d07e0bc7eb4599"
+    },
+    {
+      "path": "tests/renderer/render-requests.test.mjs",
+      "bytes": 18084,
+      "sha256": "e548e76958945824312a626805798837aac53ce0c8462db2f759697ea0e88610"
+    },
+    {
+      "path": "tests/renderer/scheduler.test.mjs",
+      "bytes": 40694,
+      "sha256": "dbed78a3f2a6a31aefbef7e8bde70bbf9789de67fa76871e80285341f09313b5"
+    },
+    {
+      "path": "tests/renderer/svg-geometry.test.mjs",
+      "bytes": 9743,
+      "sha256": "6f42bbdf497cd0591a60cd62fa9e42ac4ce199408cb1ea4503dc0b845dc3dcdf"
+    },
+    {
+      "path": "tests/renderer/svg-layout.test.mjs",
+      "bytes": 19713,
+      "sha256": "e1b7fc4ba1d95fdca0c5a3f6f156320e32540102bb2c9e2c77771d9a3f349f7c"
+    },
+    {
+      "path": "tests/renderer/svg-presentation.test.mjs",
+      "bytes": 31779,
+      "sha256": "4b3a2ce581fd1bdcb5bda137105f9cb964b7e8ace21bccd8c7a5a00c0c98cddc"
+    },
+    {
+      "path": "tests/renderer/svg-sanitizer.test.mjs",
+      "bytes": 48343,
+      "sha256": "f6e39f1a97cfcde47764bf66600368b2feb44d5e3fae39c286f77456bd44c29b"
+    },
+    {
+      "path": "tests/typst/index-entry.test.mjs",
+      "bytes": 6149,
+      "sha256": "9040297ad081aa082560330e9c9d374e02c3daed6d99d1bfd98b1d3d1c2cc929"
+    },
+    {
+      "path": "tests/typst/serial-context.test.mjs",
+      "bytes": 24191,
+      "sha256": "a9bbc438d1d5ad1e7f46eba76339a4439372cc1224f5220633eb8790214eee65"
+    },
+    {
+      "path": "tests/typst/temporary-source.test.mjs",
+      "bytes": 5332,
+      "sha256": "f3d55a70c5b16ff612098db28d735ae467bf5c31ac963dc586053ebe04e7ab7d"
+    },
+    {
+      "path": "tests/typst/worker-client.test.mjs",
+      "bytes": 20255,
+      "sha256": "9c0fa20083517377ed7a55289fdb9551c65cc95c3a4c1b26bab52e199b0495e4"
+    },
+    {
+      "path": "tests/typst/worker-protocol.test.mjs",
+      "bytes": 32952,
+      "sha256": "6291911f64051bacaaa23363e772f5bb63dd4cb2c4f16bfe00f23a4f2434bc3b"
+    },
+    {
+      "path": "tests/typst/worker-runtime.test.mjs",
+      "bytes": 44804,
+      "sha256": "6ff514a274d9c37ab14d5882f39bb629aeb62573908dd0ebdb46339de8f1d799"
+    },
+    {
+      "path": "tests/typst/worker-service.test.mjs",
+      "bytes": 19471,
+      "sha256": "c06a8ac1c0e5f716223dc2eab3677bfff4fd69c06faa5996785456fb25e6e5b4"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 1262,
+      "sha256": "463f2cc35b8aec056c4a6057a53719d976b0ea138b05ff0154c5b078dda96a20"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 4887,
+      "sha256": "2cd4c077503c5b052cbfcd61c0f988ea343f2094d5e775079ee29e96a86f7b24"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "dist/index.js",
+      "bytes": 97517,
+      "sha256": "edd0e86d52265467862aae00f97a41a0a866b1356e9b386f4e99f387108b6a44"
+    },
+    {
+      "path": "dist/typst-worker.mjs",
+      "bytes": 208096,
+      "sha256": "f5bbcc0e994cdedc470941f3e70ab28388df5ffa2076b27180c602d93cf8fbda"
+    },
+    {
+      "path": "package.zip",
+      "bytes": 35506922,
+      "sha256": "8f71e0e2b74106daeb4240fbd5f6383bb1e1b84e3cc143eeb9f7b4e1c5fee01e"
+    }
+  ],
+  "baseline": {
+    "path": "tests/fixtures/prepared-source-baseline.json",
+    "bytes": 13765,
+    "sha256": "7fe7dea378f8250aefd556ad0bd4b790072ff75d0ccd1aa27661467145e7645b"
+  },
+  "templateCases": 24,
+  "verification": {
+    "commands": {
+      "startedAt": "2026-11-17T09:34:01.966589+08:00",
+      "testCommand": "node --test --test-reporter=tap \"tests/**/*.test.mjs\"",
+      "testExit": 0,
+      "typecheckExit": 0,
+      "buildExit": 0,
+      "abiExit": 0,
+      "endedAt": "2026-11-17T09:34:36.1887126+08:00",
+      "finalRegressionAt": "2026-11-17T09:55:24.8438451+08:00"
+    },
+    "tests": {
+      "tests": 809,
+      "pass": 809,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "release": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        {
+          "check": "publish",
+          "message": "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing"
+        },
+        {
+          "check": "preview",
+          "message": "packaged preview is 2120x1608; the recommended size is 1024x768"
+        }
+      ],
+      "archive": {
+        "entries": 78,
+        "files": 64,
+        "compressedBytes": 35506922,
+        "uncompressedBytes": 61335436
+      }
+    },
+    "logs": [
+      {
+        "path": "tests.tap",
+        "bytes": 157866,
+        "sha256": "6f6a118ba730ad622000aa5ca3b433fb285af77f3b4212bb501c4dba76473f3b"
+      },
+      {
+        "path": "typecheck.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "build.log",
+        "bytes": 4823,
+        "sha256": "dd405a90eab5c89ea60c1d3c54cb9942f81a5d8aaf105e67b59c3c2611505595"
+      },
+      {
+        "path": "abi.log",
+        "bytes": 398,
+        "sha256": "f34f2cc791954fa7fa10759b232f5c5739018875fd8373da094d6b0e65f67b28"
+      },
+      {
+        "path": "commands.json",
+        "bytes": 323,
+        "sha256": "ef7ef134a5a95ddcbb638eef8f47f2499cf938058c5d0b09a551985e9a57c527"
+      },
+      {
+        "path": "release-report.json",
+        "bytes": 875,
+        "sha256": "ab3fd56e54fbcc15dbce3521debcea41f8ae7c72d38c6d3151ec1154e919ed20"
+      }
+    ],
+    "browser": {
+      "directory": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\host-adapter-smoke-MqrjHL",
+      "ok": true,
+      "modes": {
+        "stock": {
+          "ok": true,
+          "checks": {
+            "assetInventory": {
+              "ok": true,
+              "failures": [],
+              "assetCount": 25,
+              "assetPaths": [
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm"
+              ]
+            },
+            "page": {
+              "ok": true,
+              "failures": [],
+              "ready": true,
+              "hostMode": "stock",
+              "cspMode": "strict",
+              "rendererNames": [],
+              "attempts": 1
+            },
+            "httpIdle": {
+              "ok": true,
+              "failures": [],
+              "phase": "idle",
+              "expectedTotal": 2,
+              "total": 2,
+              "counts": {
+                "/": {
+                  "count": 1,
+                  "bytes": 25690
+                },
+                "/bundle.js": {
+                  "count": 1,
+                  "bytes": 97517
+                }
+              }
+            },
+            "addCases": {
+              "ok": true,
+              "failures": [],
+              "observed": true,
+              "cases": [
+                "block-a-b",
+                "block-riemann",
+                "inline-a-b",
+                "block-mat",
+                "block-raw",
+                "block-error",
+                "block-duplicate"
+              ],
+              "nodes": 8,
+              "already": false
+            },
+            "initialNodes": {
+              "ok": true,
+              "failures": [],
+              "phase": "initial",
+              "nodes": [
+                {
+                  "nodeId": "fixture-case-block-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 227,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 227,
+                    "bottom": 259
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 231,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 231,
+                    "bottom": 255
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-riemann",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "599a0baf",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 263,
+                    "width": 1190,
+                    "height": 36.94,
+                    "top": 263,
+                    "bottom": 299.94
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 267,
+                    "width": 1182,
+                    "height": 28.94,
+                    "top": 267,
+                    "bottom": 295.94
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-inline-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "99a1713d",
+                  "rootRect": {
+                    "x": 78.95,
+                    "y": 303.94,
+                    "width": 42.17,
+                    "height": 32,
+                    "top": 303.94,
+                    "bottom": 335.94
+                  },
+                  "frameRect": {
+                    "x": 78.95,
+                    "y": 309.31,
+                    "width": 42.17,
+                    "height": 21,
+                    "top": 309.31,
+                    "bottom": 330.31
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-mat",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "c438b9f9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 339.94,
+                    "width": 1190,
+                    "height": 62.53,
+                    "top": 339.94,
+                    "bottom": 402.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 343.94,
+                    "width": 1182,
+                    "height": 54.53,
+                    "top": 343.94,
+                    "bottom": 398.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-raw",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "6f842298",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 406.47,
+                    "width": 1190,
+                    "height": 62,
+                    "top": 406.47,
+                    "bottom": 468.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 410.47,
+                    "width": 1182,
+                    "height": 21.08,
+                    "top": 410.47,
+                    "bottom": 431.55
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-error",
+                  "svgCount": 0,
+                  "diagnosticStatus": "compile-error",
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4c8a974e",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 472.47,
+                    "width": 1190,
+                    "height": 68,
+                    "top": 472.47,
+                    "bottom": 540.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 476.47,
+                    "width": 1182,
+                    "height": 60,
+                    "top": 476.47,
+                    "bottom": 536.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 544.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 544.47,
+                    "bottom": 576.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 548.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 548.47,
+                    "bottom": 572.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 580.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 580.47,
+                    "bottom": 612.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 584.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 584.47,
+                    "bottom": 608.47
+                  }
+                }
+              ],
+              "scan": {
+                "script": 0,
+                "foreignObject": 0,
+                "image": 0,
+                "onAttributes": 0,
+                "svg": 7,
+                "diagnostic": 1,
+                "nodes": 8
+              }
+            },
+            "finalNodes": {
+              "ok": true,
+              "failures": [],
+              "phase": "final",
+              "nodes": [
+                {
+                  "nodeId": "fixture-case-block-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 227,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 227,
+                    "bottom": 259
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 231,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 231,
+                    "bottom": 255
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-riemann",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "a547eac4",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 263,
+                    "width": 1190,
+                    "height": 36.94,
+                    "top": 263,
+                    "bottom": 299.94
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 267,
+                    "width": 1182,
+                    "height": 28.94,
+                    "top": 267,
+                    "bottom": 295.94
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-inline-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "e8c31dbb",
+                  "rootRect": {
+                    "x": 78.95,
+                    "y": 303.94,
+                    "width": 42.17,
+                    "height": 32,
+                    "top": 303.94,
+                    "bottom": 335.94
+                  },
+                  "frameRect": {
+                    "x": 78.95,
+                    "y": 309.31,
+                    "width": 42.17,
+                    "height": 21,
+                    "top": 309.31,
+                    "bottom": 330.31
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-mat",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "c438b9f9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 339.94,
+                    "width": 1190,
+                    "height": 62.53,
+                    "top": 339.94,
+                    "bottom": 402.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 343.94,
+                    "width": 1182,
+                    "height": 54.53,
+                    "top": 343.94,
+                    "bottom": 398.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-raw",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "6f842298",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 406.47,
+                    "width": 1190,
+                    "height": 62,
+                    "top": 406.47,
+                    "bottom": 468.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 410.47,
+                    "width": 1182,
+                    "height": 21.08,
+                    "top": 410.47,
+                    "bottom": 431.55
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-error",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 472.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 472.47,
+                    "bottom": 504.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 476.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 476.47,
+                    "bottom": 500.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 508.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 508.47,
+                    "bottom": 540.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 512.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 512.47,
+                    "bottom": 536.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 544.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 544.47,
+                    "bottom": 576.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 548.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 548.47,
+                    "bottom": 572.47
+                  }
+                }
+              ],
+              "scan": {
+                "script": 0,
+                "foreignObject": 0,
+                "image": 0,
+                "onAttributes": 0,
+                "svg": 8,
+                "diagnostic": 0,
+                "nodes": 8
+              }
+            },
+            "edits": {
+              "ok": true,
+              "failures": [],
+              "edits": [
+                {
+                  "nodeId": "fixture-case-block-riemann",
+                  "caseId": "block-riemann",
+                  "preset": "block-riemann-alt",
+                  "keyChanged": true,
+                  "geometryChanged": true,
+                  "rendered": true,
+                  "errorCleared": true,
+                  "before": {
+                    "renderKeyHash": "599a0baf",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":263,\"width\":1190,\"height\":36.94,\"top\":263,\"bottom\":299.94},\"frameRect\":{\"x\":37,\"y\":267,\"width\":1182,\"height\":28.94,\"top\":267,\"bottom\":295.94},\"svgs\":[{\"viewBox\":\"0 -1.4040002822875977 210 14.404000282287598\",\"width\":\"19.09090909090909em\",\"height\":\"1.3094545711170544em\",\"dataWidth\":\"210\",\"dataHeight\":\"14.404000282287598\",\"bbox\":{\"x\":0.6890000104904175,\"y\":-1.4040002822875977,\"width\":207.46099853515625,\"height\":13.975000381469727}}]}"
+                  },
+                  "after": {
+                    "renderKeyHash": "a547eac4",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":263,\"width\":1190,\"height\":36.94,\"top\":263,\"bottom\":299.94},\"frameRect\":{\"x\":37,\"y\":267,\"width\":1182,\"height\":28.94,\"top\":267,\"bottom\":295.94},\"svgs\":[{\"viewBox\":\"0 -1.4040002822875977 119 14.404000282287598\",\"width\":\"10.818181818181818em\",\"height\":\"1.3094545711170544em\",\"dataWidth\":\"119\",\"dataHeight\":\"14.404000282287598\",\"bbox\":{\"x\":0.6890000104904175,\"y\":-1.4040002822875977,\"width\":117.31900024414062,\"height\":13.546000480651855}}]}"
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-inline-a-b",
+                  "caseId": "inline-a-b",
+                  "preset": "inline-a-b-alt",
+                  "keyChanged": true,
+                  "geometryChanged": true,
+                  "rendered": true,
+                  "errorCleared": true,
+                  "before": {
+                    "renderKeyHash": "99a1713d",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":78.95,\"y\":303.94,\"width\":42.17,\"height\":32,\"top\":303.94,\"bottom\":335.94},\"frameRect\":{\"x\":78.95,\"y\":309.31,\"width\":42.17,\"height\":21,\"top\":309.31,\"bottom\":330.31},\"svgs\":[{\"viewBox\":\"0 0 29.000 22.000\",\"width\":\"2.6363636363636362em\",\"height\":\"2em\",\"dataWidth\":\"29.000\",\"dataHeight\":\"22.000\",\"bbox\":{\"x\":0.5199999809265137,\"y\":6.356999397277832,\"width\":27.643999099731445,\"height\":10.101000785827637}}]}"
+                  },
+                  "after": {
+                    "renderKeyHash": "e8c31dbb",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":78.95,\"y\":303.94,\"width\":42.17,\"height\":32,\"top\":303.94,\"bottom\":335.94},\"frameRect\":{\"x\":78.95,\"y\":309.31,\"width\":42.17,\"height\":21,\"top\":309.31,\"bottom\":330.31},\"svgs\":[{\"viewBox\":\"0 0 29.000 22.000\",\"width\":\"2.6363636363636362em\",\"height\":\"2em\",\"dataWidth\":\"29.000\",\"dataHeight\":\"22.000\",\"bbox\":{\"x\":0.5199999809265137,\"y\":6.356999397277832,\"width\":27.643999099731445,\"height\":9.164999961853027}}]}"
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-error",
+                  "caseId": "block-error",
+                  "preset": "block-a-b",
+                  "keyChanged": true,
+                  "geometryChanged": true,
+                  "rendered": true,
+                  "errorCleared": true,
+                  "before": {
+                    "renderKeyHash": "4c8a974e",
+                    "diagnosticStatus": "compile-error",
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":472.47,\"width\":1190,\"height\":68,\"top\":472.47,\"bottom\":540.47},\"frameRect\":{\"x\":37,\"y\":476.47,\"width\":1182,\"height\":60,\"top\":476.47,\"bottom\":536.47},\"svgs\":[]}"
+                  },
+                  "after": {
+                    "renderKeyHash": "4265d9c9",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":472.47,\"width\":1190,\"height\":32,\"top\":472.47,\"bottom\":504.47},\"frameRect\":{\"x\":37,\"y\":476.47,\"width\":1182,\"height\":24,\"top\":476.47,\"bottom\":500.47},\"svgs\":[{\"viewBox\":\"0 0 29.000 11.000\",\"width\":\"2.6363636363636362em\",\"height\":\"1em\",\"dataWidth\":\"29.000\",\"dataHeight\":\"11.000\",\"bbox\":{\"x\":0.5199999809265137,\"y\":0,\"width\":27.643999099731445,\"height\":10.10099983215332}}]}"
+                  }
+                }
+              ],
+              "untouched": [
+                {
+                  "nodeId": "fixture-case-block-a-b",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-mat",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-raw",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "stableKey": true,
+                  "rendered": true
+                }
+              ]
+            },
+            "httpFinal": {
+              "ok": true,
+              "failures": [],
+              "phase": "rendered",
+              "expectedTotal": 28,
+              "total": 28,
+              "counts": {
+                "/": {
+                  "count": 1,
+                  "bytes": 25690
+                },
+                "/bundle.js": {
+                  "count": 1,
+                  "bytes": 97517
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf": {
+                  "count": 1,
+                  "bytes": 331992
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf": {
+                  "count": 1,
+                  "bytes": 253580
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf": {
+                  "count": 1,
+                  "bytes": 251932
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf": {
+                  "count": 1,
+                  "bytes": 340712
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf": {
+                  "count": 1,
+                  "bytes": 95832
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf": {
+                  "count": 1,
+                  "bytes": 98104
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf": {
+                  "count": 1,
+                  "bytes": 100352
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf": {
+                  "count": 1,
+                  "bytes": 98456
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf": {
+                  "count": 1,
+                  "bytes": 293908
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf": {
+                  "count": 1,
+                  "bytes": 259176
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf": {
+                  "count": 1,
+                  "bytes": 332312
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf": {
+                  "count": 1,
+                  "bytes": 337132
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf": {
+                  "count": 1,
+                  "bytes": 291640
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf": {
+                  "count": 1,
+                  "bytes": 343148
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf": {
+                  "count": 1,
+                  "bytes": 517332
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf": {
+                  "count": 1,
+                  "bytes": 465316
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf": {
+                  "count": 1,
+                  "bytes": 607160
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf": {
+                  "count": 1,
+                  "bytes": 586328
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf": {
+                  "count": 1,
+                  "bytes": 1073052
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf": {
+                  "count": 1,
+                  "bytes": 1277868
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf": {
+                  "count": 1,
+                  "bytes": 1150844
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf": {
+                  "count": 1,
+                  "bytes": 24543080
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf": {
+                  "count": 1,
+                  "bytes": 305608
+                },
+                "/plugins/siyuan-typst-plugin-next/typst-worker.mjs": {
+                  "count": 1,
+                  "bytes": 208096
+                },
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm": {
+                  "count": 1,
+                  "bytes": 981128
+                },
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm": {
+                  "count": 1,
+                  "bytes": 21732903
+                }
+              }
+            }
+          },
+          "metrics": {
+            "beforeAddCases": [
+              {
+                "path": "/",
+                "count": 1,
+                "bytes": 25690
+              },
+              {
+                "path": "/bundle.js",
+                "count": 1,
+                "bytes": 97517
+              }
+            ],
+            "final": [
+              {
+                "path": "/",
+                "count": 1,
+                "bytes": 25690
+              },
+              {
+                "path": "/bundle.js",
+                "count": 1,
+                "bytes": 97517
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+                "count": 1,
+                "bytes": 208096
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+                "count": 1,
+                "bytes": 331992
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+                "count": 1,
+                "bytes": 253580
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+                "count": 1,
+                "bytes": 251932
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+                "count": 1,
+                "bytes": 340712
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+                "count": 1,
+                "bytes": 95832
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+                "count": 1,
+                "bytes": 98104
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+                "count": 1,
+                "bytes": 100352
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+                "count": 1,
+                "bytes": 98456
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+                "count": 1,
+                "bytes": 293908
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+                "count": 1,
+                "bytes": 259176
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+                "count": 1,
+                "bytes": 332312
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+                "count": 1,
+                "bytes": 337132
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+                "count": 1,
+                "bytes": 291640
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+                "count": 1,
+                "bytes": 343148
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+                "count": 1,
+                "bytes": 517332
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+                "count": 1,
+                "bytes": 465316
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+                "count": 1,
+                "bytes": 607160
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+                "count": 1,
+                "bytes": 586328
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+                "count": 1,
+                "bytes": 1073052
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+                "count": 1,
+                "bytes": 1277868
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+                "count": 1,
+                "bytes": 1150844
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+                "count": 1,
+                "bytes": 24543080
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+                "count": 1,
+                "bytes": 305608
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+                "count": 1,
+                "bytes": 981128
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm",
+                "count": 1,
+                "bytes": 21732903
+              }
+            ]
+          },
+          "cleanup": {
+            "fixtureClosed": true,
+            "unloadCalled": false
+          }
+        },
+        "registry": {
+          "ok": true,
+          "checks": {
+            "assetInventory": {
+              "ok": true,
+              "failures": [],
+              "assetCount": 25,
+              "assetPaths": [
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+                "/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm"
+              ]
+            },
+            "page": {
+              "ok": true,
+              "failures": [],
+              "ready": true,
+              "hostMode": "registry",
+              "cspMode": "strict",
+              "rendererNames": [
+                "siyuan-typst-plugin-next"
+              ],
+              "attempts": 1
+            },
+            "registryPhase": {
+              "ok": true,
+              "failures": [],
+              "attempts": 2,
+              "observed": true
+            },
+            "httpIdle": {
+              "ok": true,
+              "failures": [],
+              "phase": "idle",
+              "expectedTotal": 2,
+              "total": 2,
+              "counts": {
+                "/": {
+                  "count": 1,
+                  "bytes": 25699
+                },
+                "/bundle.js": {
+                  "count": 1,
+                  "bytes": 97517
+                }
+              }
+            },
+            "addCases": {
+              "ok": true,
+              "failures": [],
+              "observed": false,
+              "cases": [
+                "block-a-b",
+                "block-riemann",
+                "inline-a-b",
+                "block-mat",
+                "block-raw",
+                "block-error",
+                "block-duplicate"
+              ],
+              "nodes": 8,
+              "already": false
+            },
+            "httpAddCases": {
+              "ok": true,
+              "failures": [],
+              "phase": "idle",
+              "expectedTotal": 2,
+              "total": 2,
+              "counts": {
+                "/": {
+                  "count": 1,
+                  "bytes": 25699
+                },
+                "/bundle.js": {
+                  "count": 1,
+                  "bytes": 97517
+                }
+              }
+            },
+            "canRender": {
+              "ok": true,
+              "failures": [],
+              "nodeCount": 8,
+              "canRenderCount": 8,
+              "rows": [
+                {
+                  "caseId": "block-a-b",
+                  "nodeId": "fixture-case-block-a-b",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-riemann",
+                  "nodeId": "fixture-case-block-riemann",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "inline-a-b",
+                  "nodeId": "fixture-case-inline-a-b",
+                  "present": true,
+                  "elementType": "span",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-mat",
+                  "nodeId": "fixture-case-block-mat",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-raw",
+                  "nodeId": "fixture-case-block-raw",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-error",
+                  "nodeId": "fixture-case-block-error",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-duplicate",
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-duplicate",
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "present": true,
+                  "elementType": "div",
+                  "canRender": true,
+                  "ok": true
+                }
+              ]
+            },
+            "httpCanRender": {
+              "ok": true,
+              "failures": [],
+              "phase": "idle",
+              "expectedTotal": 2,
+              "total": 2,
+              "counts": {
+                "/": {
+                  "count": 1,
+                  "bytes": 25699
+                },
+                "/bundle.js": {
+                  "count": 1,
+                  "bytes": 97517
+                }
+              }
+            },
+            "wrapperCanRender": {
+              "ok": true,
+              "failures": [],
+              "stats": {
+                "canRenderCalls": 8,
+                "renderCalls": 0,
+                "inlineBoundaryCalls": 0,
+                "boundarySum": 0,
+                "nodesPerRender": 8,
+                "passTotals": [],
+                "fixtureRenderInlineBoundaries": [],
+                "fixtureTotal": 0,
+                "renderBoundaryRows": []
+              }
+            },
+            "render": {
+              "ok": true,
+              "failures": [],
+              "nodeCount": 8,
+              "renderedCount": 8,
+              "failedCount": 0,
+              "inlineBoundaryCalls": 1,
+              "inlineBoundaryTotal": 1,
+              "rows": [
+                {
+                  "caseId": "block-a-b",
+                  "nodeId": "fixture-case-block-a-b",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-riemann",
+                  "nodeId": "fixture-case-block-riemann",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "inline-a-b",
+                  "nodeId": "fixture-case-inline-a-b",
+                  "present": true,
+                  "elementType": "span",
+                  "renderResult": true,
+                  "inlineBoundaries": 1,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-mat",
+                  "nodeId": "fixture-case-block-mat",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-raw",
+                  "nodeId": "fixture-case-block-raw",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-error",
+                  "nodeId": "fixture-case-block-error",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-duplicate",
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-duplicate",
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                }
+              ]
+            },
+            "wrapperRender": {
+              "ok": true,
+              "failures": [],
+              "stats": {
+                "canRenderCalls": 8,
+                "renderCalls": 8,
+                "inlineBoundaryCalls": 1,
+                "boundarySum": 1,
+                "nodesPerRender": 8,
+                "passTotals": [
+                  1
+                ],
+                "fixtureRenderInlineBoundaries": [
+                  1
+                ],
+                "fixtureTotal": 1,
+                "renderBoundaryRows": [
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            },
+            "initialNodes": {
+              "ok": true,
+              "failures": [],
+              "phase": "initial",
+              "nodes": [
+                {
+                  "nodeId": "fixture-case-block-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 227,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 227,
+                    "bottom": 259
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 231,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 231,
+                    "bottom": 255
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-riemann",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "599a0baf",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 263,
+                    "width": 1190,
+                    "height": 36.94,
+                    "top": 263,
+                    "bottom": 299.94
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 267,
+                    "width": 1182,
+                    "height": 28.94,
+                    "top": 267,
+                    "bottom": 295.94
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-inline-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "99a1713d",
+                  "rootRect": {
+                    "x": 78.95,
+                    "y": 303.94,
+                    "width": 42.17,
+                    "height": 32,
+                    "top": 303.94,
+                    "bottom": 335.94
+                  },
+                  "frameRect": {
+                    "x": 78.95,
+                    "y": 309.31,
+                    "width": 42.17,
+                    "height": 21,
+                    "top": 309.31,
+                    "bottom": 330.31
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-mat",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "c438b9f9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 339.94,
+                    "width": 1190,
+                    "height": 62.53,
+                    "top": 339.94,
+                    "bottom": 402.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 343.94,
+                    "width": 1182,
+                    "height": 54.53,
+                    "top": 343.94,
+                    "bottom": 398.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-raw",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "6f842298",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 406.47,
+                    "width": 1190,
+                    "height": 62,
+                    "top": 406.47,
+                    "bottom": 468.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 410.47,
+                    "width": 1182,
+                    "height": 21.08,
+                    "top": 410.47,
+                    "bottom": 431.55
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-error",
+                  "svgCount": 0,
+                  "diagnosticStatus": "compile-error",
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4c8a974e",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 472.47,
+                    "width": 1190,
+                    "height": 68,
+                    "top": 472.47,
+                    "bottom": 540.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 476.47,
+                    "width": 1182,
+                    "height": 60,
+                    "top": 476.47,
+                    "bottom": 536.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 544.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 544.47,
+                    "bottom": 576.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 548.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 548.47,
+                    "bottom": 572.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 580.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 580.47,
+                    "bottom": 612.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 584.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 584.47,
+                    "bottom": 608.47
+                  }
+                }
+              ],
+              "scan": {
+                "script": 0,
+                "foreignObject": 0,
+                "image": 0,
+                "onAttributes": 0,
+                "svg": 7,
+                "diagnostic": 1,
+                "nodes": 8
+              }
+            },
+            "renderEdit": {
+              "ok": true,
+              "failures": [],
+              "nodeCount": 8,
+              "renderedCount": 8,
+              "failedCount": 0,
+              "inlineBoundaryCalls": 1,
+              "inlineBoundaryTotal": 1,
+              "rows": [
+                {
+                  "caseId": "block-a-b",
+                  "nodeId": "fixture-case-block-a-b",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-riemann",
+                  "nodeId": "fixture-case-block-riemann",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "inline-a-b",
+                  "nodeId": "fixture-case-inline-a-b",
+                  "present": true,
+                  "elementType": "span",
+                  "renderResult": true,
+                  "inlineBoundaries": 1,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-mat",
+                  "nodeId": "fixture-case-block-mat",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-raw",
+                  "nodeId": "fixture-case-block-raw",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-error",
+                  "nodeId": "fixture-case-block-error",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-duplicate",
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                },
+                {
+                  "caseId": "block-duplicate",
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "present": true,
+                  "elementType": "div",
+                  "renderResult": true,
+                  "inlineBoundaries": 0,
+                  "ok": true
+                }
+              ]
+            },
+            "wrapperEditRender": {
+              "ok": true,
+              "failures": [],
+              "stats": {
+                "canRenderCalls": 8,
+                "renderCalls": 16,
+                "inlineBoundaryCalls": 2,
+                "boundarySum": 2,
+                "nodesPerRender": 8,
+                "passTotals": [
+                  1,
+                  1
+                ],
+                "fixtureRenderInlineBoundaries": [
+                  1,
+                  1
+                ],
+                "fixtureTotal": 2,
+                "renderBoundaryRows": [
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            },
+            "finalNodes": {
+              "ok": true,
+              "failures": [],
+              "phase": "final",
+              "nodes": [
+                {
+                  "nodeId": "fixture-case-block-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 227,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 227,
+                    "bottom": 259
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 231,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 231,
+                    "bottom": 255
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-riemann",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "a547eac4",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 263,
+                    "width": 1190,
+                    "height": 36.94,
+                    "top": 263,
+                    "bottom": 299.94
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 267,
+                    "width": 1182,
+                    "height": 28.94,
+                    "top": 267,
+                    "bottom": 295.94
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-inline-a-b",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "e8c31dbb",
+                  "rootRect": {
+                    "x": 78.95,
+                    "y": 303.94,
+                    "width": 42.17,
+                    "height": 32,
+                    "top": 303.94,
+                    "bottom": 335.94
+                  },
+                  "frameRect": {
+                    "x": 78.95,
+                    "y": 309.31,
+                    "width": 42.17,
+                    "height": 21,
+                    "top": 309.31,
+                    "bottom": 330.31
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-mat",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "c438b9f9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 339.94,
+                    "width": 1190,
+                    "height": 62.53,
+                    "top": 339.94,
+                    "bottom": 402.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 343.94,
+                    "width": 1182,
+                    "height": 54.53,
+                    "top": 343.94,
+                    "bottom": 398.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-raw",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "6f842298",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 406.47,
+                    "width": 1190,
+                    "height": 62,
+                    "top": 406.47,
+                    "bottom": 468.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 410.47,
+                    "width": 1182,
+                    "height": 21.08,
+                    "top": 410.47,
+                    "bottom": 431.55
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-error",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 472.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 472.47,
+                    "bottom": 504.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 476.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 476.47,
+                    "bottom": 500.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 508.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 508.47,
+                    "bottom": 540.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 512.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 512.47,
+                    "bottom": 536.47
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "svgCount": 1,
+                  "diagnosticStatus": null,
+                  "renderKeyPresent": true,
+                  "renderKeyHash": "4265d9c9",
+                  "rootRect": {
+                    "x": 33,
+                    "y": 544.47,
+                    "width": 1190,
+                    "height": 32,
+                    "top": 544.47,
+                    "bottom": 576.47
+                  },
+                  "frameRect": {
+                    "x": 37,
+                    "y": 548.47,
+                    "width": 1182,
+                    "height": 24,
+                    "top": 548.47,
+                    "bottom": 572.47
+                  }
+                }
+              ],
+              "scan": {
+                "script": 0,
+                "foreignObject": 0,
+                "image": 0,
+                "onAttributes": 0,
+                "svg": 8,
+                "diagnostic": 0,
+                "nodes": 8
+              }
+            },
+            "edits": {
+              "ok": true,
+              "failures": [],
+              "edits": [
+                {
+                  "nodeId": "fixture-case-block-riemann",
+                  "caseId": "block-riemann",
+                  "preset": "block-riemann-alt",
+                  "keyChanged": true,
+                  "geometryChanged": true,
+                  "rendered": true,
+                  "errorCleared": true,
+                  "before": {
+                    "renderKeyHash": "599a0baf",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":263,\"width\":1190,\"height\":36.94,\"top\":263,\"bottom\":299.94},\"frameRect\":{\"x\":37,\"y\":267,\"width\":1182,\"height\":28.94,\"top\":267,\"bottom\":295.94},\"svgs\":[{\"viewBox\":\"0 -1.4040002822875977 210 14.404000282287598\",\"width\":\"19.09090909090909em\",\"height\":\"1.3094545711170544em\",\"dataWidth\":\"210\",\"dataHeight\":\"14.404000282287598\",\"bbox\":{\"x\":0.6890000104904175,\"y\":-1.4040002822875977,\"width\":207.46099853515625,\"height\":13.975000381469727}}]}"
+                  },
+                  "after": {
+                    "renderKeyHash": "a547eac4",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":263,\"width\":1190,\"height\":36.94,\"top\":263,\"bottom\":299.94},\"frameRect\":{\"x\":37,\"y\":267,\"width\":1182,\"height\":28.94,\"top\":267,\"bottom\":295.94},\"svgs\":[{\"viewBox\":\"0 -1.4040002822875977 119 14.404000282287598\",\"width\":\"10.818181818181818em\",\"height\":\"1.3094545711170544em\",\"dataWidth\":\"119\",\"dataHeight\":\"14.404000282287598\",\"bbox\":{\"x\":0.6890000104904175,\"y\":-1.4040002822875977,\"width\":117.31900024414062,\"height\":13.546000480651855}}]}"
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-inline-a-b",
+                  "caseId": "inline-a-b",
+                  "preset": "inline-a-b-alt",
+                  "keyChanged": true,
+                  "geometryChanged": true,
+                  "rendered": true,
+                  "errorCleared": true,
+                  "before": {
+                    "renderKeyHash": "99a1713d",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":78.95,\"y\":303.94,\"width\":42.17,\"height\":32,\"top\":303.94,\"bottom\":335.94},\"frameRect\":{\"x\":78.95,\"y\":309.31,\"width\":42.17,\"height\":21,\"top\":309.31,\"bottom\":330.31},\"svgs\":[{\"viewBox\":\"0 0 29.000 22.000\",\"width\":\"2.6363636363636362em\",\"height\":\"2em\",\"dataWidth\":\"29.000\",\"dataHeight\":\"22.000\",\"bbox\":{\"x\":0.5199999809265137,\"y\":6.356999397277832,\"width\":27.643999099731445,\"height\":10.101000785827637}}]}"
+                  },
+                  "after": {
+                    "renderKeyHash": "e8c31dbb",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":78.95,\"y\":303.94,\"width\":42.17,\"height\":32,\"top\":303.94,\"bottom\":335.94},\"frameRect\":{\"x\":78.95,\"y\":309.31,\"width\":42.17,\"height\":21,\"top\":309.31,\"bottom\":330.31},\"svgs\":[{\"viewBox\":\"0 0 29.000 22.000\",\"width\":\"2.6363636363636362em\",\"height\":\"2em\",\"dataWidth\":\"29.000\",\"dataHeight\":\"22.000\",\"bbox\":{\"x\":0.5199999809265137,\"y\":6.356999397277832,\"width\":27.643999099731445,\"height\":9.164999961853027}}]}"
+                  }
+                },
+                {
+                  "nodeId": "fixture-case-block-error",
+                  "caseId": "block-error",
+                  "preset": "block-a-b",
+                  "keyChanged": true,
+                  "geometryChanged": true,
+                  "rendered": true,
+                  "errorCleared": true,
+                  "before": {
+                    "renderKeyHash": "4c8a974e",
+                    "diagnosticStatus": "compile-error",
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":472.47,\"width\":1190,\"height\":68,\"top\":472.47,\"bottom\":540.47},\"frameRect\":{\"x\":37,\"y\":476.47,\"width\":1182,\"height\":60,\"top\":476.47,\"bottom\":536.47},\"svgs\":[]}"
+                  },
+                  "after": {
+                    "renderKeyHash": "4265d9c9",
+                    "diagnosticStatus": null,
+                    "geometry": "{\"rootRect\":{\"x\":33,\"y\":472.47,\"width\":1190,\"height\":32,\"top\":472.47,\"bottom\":504.47},\"frameRect\":{\"x\":37,\"y\":476.47,\"width\":1182,\"height\":24,\"top\":476.47,\"bottom\":500.47},\"svgs\":[{\"viewBox\":\"0 0 29.000 11.000\",\"width\":\"2.6363636363636362em\",\"height\":\"1em\",\"dataWidth\":\"29.000\",\"dataHeight\":\"11.000\",\"bbox\":{\"x\":0.5199999809265137,\"y\":0,\"width\":27.643999099731445,\"height\":10.10099983215332}}]}"
+                  }
+                }
+              ],
+              "untouched": [
+                {
+                  "nodeId": "fixture-case-block-a-b",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-mat",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-raw",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-1",
+                  "stableKey": true,
+                  "rendered": true
+                },
+                {
+                  "nodeId": "fixture-case-block-duplicate-2",
+                  "stableKey": true,
+                  "rendered": true
+                }
+              ]
+            },
+            "httpFinal": {
+              "ok": true,
+              "failures": [],
+              "phase": "rendered",
+              "expectedTotal": 28,
+              "total": 28,
+              "counts": {
+                "/": {
+                  "count": 1,
+                  "bytes": 25699
+                },
+                "/bundle.js": {
+                  "count": 1,
+                  "bytes": 97517
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf": {
+                  "count": 1,
+                  "bytes": 331992
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf": {
+                  "count": 1,
+                  "bytes": 253580
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf": {
+                  "count": 1,
+                  "bytes": 251932
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf": {
+                  "count": 1,
+                  "bytes": 340712
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf": {
+                  "count": 1,
+                  "bytes": 95832
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf": {
+                  "count": 1,
+                  "bytes": 98104
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf": {
+                  "count": 1,
+                  "bytes": 100352
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf": {
+                  "count": 1,
+                  "bytes": 98456
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf": {
+                  "count": 1,
+                  "bytes": 293908
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf": {
+                  "count": 1,
+                  "bytes": 259176
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf": {
+                  "count": 1,
+                  "bytes": 332312
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf": {
+                  "count": 1,
+                  "bytes": 337132
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf": {
+                  "count": 1,
+                  "bytes": 291640
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf": {
+                  "count": 1,
+                  "bytes": 343148
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf": {
+                  "count": 1,
+                  "bytes": 517332
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf": {
+                  "count": 1,
+                  "bytes": 465316
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf": {
+                  "count": 1,
+                  "bytes": 607160
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf": {
+                  "count": 1,
+                  "bytes": 586328
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf": {
+                  "count": 1,
+                  "bytes": 1073052
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf": {
+                  "count": 1,
+                  "bytes": 1277868
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf": {
+                  "count": 1,
+                  "bytes": 1150844
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf": {
+                  "count": 1,
+                  "bytes": 24543080
+                },
+                "/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf": {
+                  "count": 1,
+                  "bytes": 305608
+                },
+                "/plugins/siyuan-typst-plugin-next/typst-worker.mjs": {
+                  "count": 1,
+                  "bytes": 208096
+                },
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm": {
+                  "count": 1,
+                  "bytes": 981128
+                },
+                "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm": {
+                  "count": 1,
+                  "bytes": 21732903
+                }
+              }
+            }
+          },
+          "metrics": {
+            "beforeAddCases": [
+              {
+                "path": "/",
+                "count": 1,
+                "bytes": 25699
+              },
+              {
+                "path": "/bundle.js",
+                "count": 1,
+                "bytes": 97517
+              }
+            ],
+            "afterAddCases": [
+              {
+                "path": "/",
+                "count": 1,
+                "bytes": 25699
+              },
+              {
+                "path": "/bundle.js",
+                "count": 1,
+                "bytes": 97517
+              }
+            ],
+            "afterCanRender": [
+              {
+                "path": "/",
+                "count": 1,
+                "bytes": 25699
+              },
+              {
+                "path": "/bundle.js",
+                "count": 1,
+                "bytes": 97517
+              }
+            ],
+            "final": [
+              {
+                "path": "/",
+                "count": 1,
+                "bytes": 25699
+              },
+              {
+                "path": "/bundle.js",
+                "count": 1,
+                "bytes": 97517
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+                "count": 1,
+                "bytes": 331992
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+                "count": 1,
+                "bytes": 208096
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+                "count": 1,
+                "bytes": 253580
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+                "count": 1,
+                "bytes": 251932
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+                "count": 1,
+                "bytes": 340712
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+                "count": 1,
+                "bytes": 95832
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+                "count": 1,
+                "bytes": 98104
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+                "count": 1,
+                "bytes": 100352
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+                "count": 1,
+                "bytes": 98456
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+                "count": 1,
+                "bytes": 293908
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+                "count": 1,
+                "bytes": 259176
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+                "count": 1,
+                "bytes": 332312
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+                "count": 1,
+                "bytes": 337132
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+                "count": 1,
+                "bytes": 291640
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+                "count": 1,
+                "bytes": 343148
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+                "count": 1,
+                "bytes": 517332
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+                "count": 1,
+                "bytes": 465316
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+                "count": 1,
+                "bytes": 607160
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+                "count": 1,
+                "bytes": 586328
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+                "count": 1,
+                "bytes": 1073052
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+                "count": 1,
+                "bytes": 1277868
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+                "count": 1,
+                "bytes": 1150844
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+                "count": 1,
+                "bytes": 24543080
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+                "count": 1,
+                "bytes": 305608
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+                "count": 1,
+                "bytes": 981128
+              },
+              {
+                "path": "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm",
+                "count": 1,
+                "bytes": 21732903
+              }
+            ]
+          },
+          "cleanup": {
+            "fixtureClosed": true,
+            "unloadCalled": false
+          }
+        }
+      },
+      "cleanup": {
+        "unloadCalled": false,
+        "browserClosed": true,
+        "fixtureClosed": true,
+        "note": "Only this run's agent-browser session and fixture servers are closed. The fixture unload API is not called, so this is not a plugin dispose or lifecycle acceptance test.",
+        "browserClose": {
+          "attempted": true,
+          "closed": true
+        }
+      },
+      "files": [
+        {
+          "path": "commands/001-browser-session-id-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/001-browser-session-id-stdout.log",
+          "bytes": 30,
+          "sha256": "b3cd845925cb03314769efadfa8ff76da09e68429fd026a4ee36935f71b97ef4"
+        },
+        {
+          "path": "commands/002-stock-open-stderr.log",
+          "bytes": 237,
+          "sha256": "9d2bd5eab245e96a78e9c50effbd53be29b9d3021a678733c231a165480289f2"
+        },
+        {
+          "path": "commands/002-stock-open-stdout.log",
+          "bytes": 63,
+          "sha256": "e2855f9e212779528c007db519cf8d45e77f289f72fe0d1c75df75a89c08a25a"
+        },
+        {
+          "path": "commands/003-stock-ready-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/003-stock-ready-stdout.log",
+          "bytes": 145,
+          "sha256": "518df54f247697b71af006ab9c66681ea5a05465a27eb5211d8b98fdc88596b4"
+        },
+        {
+          "path": "commands/004-stock-add-cases-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/004-stock-add-cases-stdout.log",
+          "bytes": 223,
+          "sha256": "9da21ee4b3d2510acbc369cdb213df59f1140519d0dea9db8c8f7139ec489b48"
+        },
+        {
+          "path": "commands/005-stock-initial-nodes-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/005-stock-initial-nodes-stdout.log",
+          "bytes": 707,
+          "sha256": "2ab8abd86f60ac082994ecd8ef04902e4ad722b2a1505ee61332c06e8447c7ae"
+        },
+        {
+          "path": "commands/006-stock-initial-nodes-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/006-stock-initial-nodes-stdout.log",
+          "bytes": 719,
+          "sha256": "6b5f3b11e5931a8c49ca72ccf77f55e3d7d8da150f822e82efb6044e5fc05d6f"
+        },
+        {
+          "path": "commands/007-stock-summary-initial-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/007-stock-summary-initial-stdout.log",
+          "bytes": 14370,
+          "sha256": "f13fb5d72624465a91c72715b2520f6f654ce53bfaaf948ce07cd3354471d482"
+        },
+        {
+          "path": "commands/008-stock-scan-initial-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/008-stock-scan-initial-stdout.log",
+          "bytes": 107,
+          "sha256": "ec704aa77e66319c0e61cfbc9e532916bcc406ab796db5f54b335d6794f8c5b4"
+        },
+        {
+          "path": "commands/009-stock-initial-screenshot-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/009-stock-initial-screenshot-stdout.log",
+          "bytes": 111,
+          "sha256": "4acbff477b1ffed281a4d1e70244bd66cd11d5c3034741348fbce88fe9dad00f"
+        },
+        {
+          "path": "commands/010-stock-edit-block-riemann-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/010-stock-edit-block-riemann-stdout.log",
+          "bytes": 163,
+          "sha256": "35c234f94ce9cba0167658246c47beaffa5502abf3299de5e307207d7f06037d"
+        },
+        {
+          "path": "commands/011-stock-edit-inline-a-b-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/011-stock-edit-inline-a-b-stdout.log",
+          "bytes": 156,
+          "sha256": "647f9304d9b32a76fd4d8fdba9ad9f94f6d9f27c5c7d0c7ff0d1fc7d13a43922"
+        },
+        {
+          "path": "commands/012-stock-edit-block-error-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/012-stock-edit-block-error-stdout.log",
+          "bytes": 152,
+          "sha256": "80c7ac63766ca0d56960e3466270bac7ae38c11ac8575ea44d098952ac49bbcd"
+        },
+        {
+          "path": "commands/013-stock-edit-nodes-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/013-stock-edit-nodes-stdout.log",
+          "bytes": 917,
+          "sha256": "58483fbf2b4c314e86deca7892393eca01de56fc721ea2217a0f887b46f84441"
+        },
+        {
+          "path": "commands/014-stock-summary-final-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/014-stock-summary-final-stdout.log",
+          "bytes": 14715,
+          "sha256": "e24001b9627839d2473c93a7a736988fad7737444a37cbabf0f9f7ec73fac291"
+        },
+        {
+          "path": "commands/015-stock-scan-final-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/015-stock-scan-final-stdout.log",
+          "bytes": 107,
+          "sha256": "c70a6d82541d029ca73de151b1e0c84334b26e5338ec16837a402098c082a036"
+        },
+        {
+          "path": "commands/016-stock-final-screenshot-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/016-stock-final-screenshot-stdout.log",
+          "bytes": 109,
+          "sha256": "83cd2ac10e295b143fdac74e22f1858d667d40f04eddb63602f51f65b768cea1"
+        },
+        {
+          "path": "commands/017-registry-open-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/017-registry-open-stdout.log",
+          "bytes": 63,
+          "sha256": "0c6a4fb9654248b9c9e847ca9a154cf4152762a1cb9da44f779499cd46af17c2"
+        },
+        {
+          "path": "commands/018-registry-ready-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/018-registry-ready-stdout.log",
+          "bytes": 177,
+          "sha256": "019bcc9d95ad5e7c06de8ddc831b39ef278f76e3807affa584c3a2f9d5650670"
+        },
+        {
+          "path": "commands/019-registry-registry-phase-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/019-registry-registry-phase-stdout.log",
+          "bytes": 177,
+          "sha256": "019bcc9d95ad5e7c06de8ddc831b39ef278f76e3807affa584c3a2f9d5650670"
+        },
+        {
+          "path": "commands/020-registry-registry-phase-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/020-registry-registry-phase-stdout.log",
+          "bytes": 176,
+          "sha256": "0b41117f534a9dc86a46a2d7a61d589930b82a13db0db24ddb70ebe65358e480"
+        },
+        {
+          "path": "commands/021-registry-wrap-renderer-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/021-registry-wrap-renderer-stdout.log",
+          "bytes": 74,
+          "sha256": "faea40707a7b787b1a5a26bcbdf76353423186e9d296fd1e6dc41696f07976e3"
+        },
+        {
+          "path": "commands/022-registry-add-cases-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/022-registry-add-cases-stdout.log",
+          "bytes": 227,
+          "sha256": "d777d8d9906ecc32404f67d4fd4b38beb397b9b742780978b574a85a70dce43d"
+        },
+        {
+          "path": "commands/023-registry-can-render-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/023-registry-can-render-stdout.log",
+          "bytes": 3828,
+          "sha256": "6c780532cb590e921aca5faa10f43db56e3662cbdf76d0f706dec0d096a3021b"
+        },
+        {
+          "path": "commands/024-registry-render-start-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/024-registry-render-start-stdout.log",
+          "bytes": 21,
+          "sha256": "fee1a6c24c461a86725d63157ac9ac44f3b65cb1ff42c4ae84397ebc88fb5ff2"
+        },
+        {
+          "path": "commands/025-registry-render-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/025-registry-render-stdout.log",
+          "bytes": 19,
+          "sha256": "bd1850d991c11be591a2713a15fd315dd20d9414ce839f1eae64022c12e43edd"
+        },
+        {
+          "path": "commands/026-registry-render-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/026-registry-render-stdout.log",
+          "bytes": 5471,
+          "sha256": "ece1d811db65b421152a14494a71ff71689fcb7abcd33bd6decad0dd0d71bc06"
+        },
+        {
+          "path": "commands/027-registry-initial-nodes-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/027-registry-initial-nodes-stdout.log",
+          "bytes": 719,
+          "sha256": "6b5f3b11e5931a8c49ca72ccf77f55e3d7d8da150f822e82efb6044e5fc05d6f"
+        },
+        {
+          "path": "commands/028-registry-summary-initial-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/028-registry-summary-initial-stdout.log",
+          "bytes": 19291,
+          "sha256": "29adcf2428e20d2613727cce06a7683184e15556366a88ad4eb014d7f90972f0"
+        },
+        {
+          "path": "commands/029-registry-scan-initial-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/029-registry-scan-initial-stdout.log",
+          "bytes": 107,
+          "sha256": "ec704aa77e66319c0e61cfbc9e532916bcc406ab796db5f54b335d6794f8c5b4"
+        },
+        {
+          "path": "commands/030-registry-initial-screenshot-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/030-registry-initial-screenshot-stdout.log",
+          "bytes": 114,
+          "sha256": "9f5885dae673c46416f36bf398217993b8a00d560df2ea2623e7da7363bc08a1"
+        },
+        {
+          "path": "commands/031-registry-edit-block-riemann-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/031-registry-edit-block-riemann-stdout.log",
+          "bytes": 162,
+          "sha256": "05f9c04724034ecddac477b9209134733215e0803323dba130bd7e481687eb41"
+        },
+        {
+          "path": "commands/032-registry-edit-inline-a-b-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/032-registry-edit-inline-a-b-stdout.log",
+          "bytes": 155,
+          "sha256": "b3dc2ac7ca2b8a95ab2c83d0e0594b0f0c6eef515acb5e2e3a3daa0a6f02b3ce"
+        },
+        {
+          "path": "commands/033-registry-edit-block-error-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/033-registry-edit-block-error-stdout.log",
+          "bytes": 151,
+          "sha256": "249a2c94152ec1db2b084f8f5b686b80914fa01272d7c275211e50b79c0ff895"
+        },
+        {
+          "path": "commands/034-registry-render-edit-start-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/034-registry-render-edit-start-stdout.log",
+          "bytes": 21,
+          "sha256": "fee1a6c24c461a86725d63157ac9ac44f3b65cb1ff42c4ae84397ebc88fb5ff2"
+        },
+        {
+          "path": "commands/035-registry-render-edit-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/035-registry-render-edit-stdout.log",
+          "bytes": 5488,
+          "sha256": "b909a43ed8ce4952139a1ccbed57f8e78f76c818c473ce2daaba27b99b72204e"
+        },
+        {
+          "path": "commands/036-registry-edit-nodes-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/036-registry-edit-nodes-stdout.log",
+          "bytes": 917,
+          "sha256": "58483fbf2b4c314e86deca7892393eca01de56fc721ea2217a0f887b46f84441"
+        },
+        {
+          "path": "commands/037-registry-summary-final-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/037-registry-summary-final-stdout.log",
+          "bytes": 19636,
+          "sha256": "2a7f111ef19912addd92ed215db3c0d46df18896f1c476e5bab4082bd19095f3"
+        },
+        {
+          "path": "commands/038-registry-scan-final-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/038-registry-scan-final-stdout.log",
+          "bytes": 107,
+          "sha256": "c70a6d82541d029ca73de151b1e0c84334b26e5338ec16837a402098c082a036"
+        },
+        {
+          "path": "commands/039-registry-final-screenshot-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/039-registry-final-screenshot-stdout.log",
+          "bytes": 112,
+          "sha256": "9a111c132da0b20e773db8dfdf4857bd958f068cd712a74b190768b4361ae0c7"
+        },
+        {
+          "path": "commands/040-browser-close-stderr.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "commands/040-browser-close-stdout.log",
+          "bytes": 19,
+          "sha256": "7b6df3d55d43203cadbfcf966c168fb8c40fcd4653461c98f3b6c02abf9b5605"
+        },
+        {
+          "path": "registry/final.png",
+          "bytes": 29681,
+          "sha256": "7e01e0cc9d59dce87eeb39594d2b6e99a0f55a331cdd524dfa5ad08626be668c"
+        },
+        {
+          "path": "registry/initial.png",
+          "bytes": 37210,
+          "sha256": "711ae1eae26d212fe674813f8097e66758a81f3701e1c91a8e80d925e7e384de"
+        },
+        {
+          "path": "result.json",
+          "bytes": 306156,
+          "sha256": "a961f69b2a7d37dc50d64e528749c66282f54a1d0e885757e3c347be73c2c86c"
+        },
+        {
+          "path": "stock/final.png",
+          "bytes": 29511,
+          "sha256": "218ac48eb274ae39ffe63ae7395331c470a3a8d4b657d4222a083abc93aa7b9a"
+        },
+        {
+          "path": "stock/initial.png",
+          "bytes": 37035,
+          "sha256": "42db27e57a047e22fc0d4d82fb91d392157b69ca849a14c2833315d22a3ac078"
+        }
+      ]
+    }
+  },
+  "failuresPreserved": [
+    {
+      "directory": "tmp/host-adapter-smoke-o7Kkse",
+      "ok": false,
+      "failures": [
+        "stock: stock: stock:open: agent-browser open exited with code 1\nstderr: ✗ Socket directory 'C:\\Users\\Leon\\.agent-browser' is not writable: 拒绝访问。 (os error 5)",
+        "registry: registry: registry:open: agent-browser open exited with code 1\nstderr: ✗ Socket directory 'C:\\Users\\Leon\\.agent-browser' is not writable: 拒绝访问。 (os error 5)",
+        "cleanup: browser session did not close cleanly"
+      ],
+      "report": {
+        "path": "tmp/host-adapter-smoke-o7Kkse/result.json",
+        "bytes": 13434,
+        "sha256": "a0917ae33a443c0280197f6b6755a52b340a4f94fe1b1f5bd8b99011dd8db472"
+      }
+    },
+    {
+      "directory": "tmp/host-adapter-smoke-O1Ti4f",
+      "ok": false,
+      "failures": [
+        "stock: stock: stock:ready: fixture page reported errors: fixture.summary is not a function; last={\"present\":true,\"ready\":false,\"registryPhaseReady\":false,\"errors\":[\"fixture.summary is not a function\"],\"hostMode\":null,\"cspMode\":null}",
+        "registry: registry: registry:ready: fixture page reported errors: fixture.summary is not a function; last={\"present\":true,\"ready\":false,\"registryPhaseReady\":false,\"errors\":[\"fixture.summary is not a function\"],\"hostMode\":null,\"cspMode\":null}"
+      ],
+      "report": {
+        "path": "tmp/host-adapter-smoke-O1Ti4f/result.json",
+        "bytes": 16494,
+        "sha256": "bd51c3df786a7d340f3e20bf894029116c9d65a90f1f497e020f9f5a36624c7e"
+      }
+    }
+  ],
+  "limits": [
+    "The stock and registry labels describe fixed mocks of the adapter API shape, not installed stock or patched SiYuan.",
+    "The browser runs the real built plugin and Worker/WASM under the fixture strict CSP; no conclusion about real SiYuan CSP, MIME or deployment-prefix behavior is inferred.",
+    "The fixture unload API was not called. Closing the test browser and server is not plugin unload or lifecycle verification.",
+    "Two-layer caches, shared-consumer scheduling, full host lifecycle, cross-platform and real-host gates remain outside this sub-batch.",
+    "No commit, push, release, marketplace submission, external repository modification or real-note write occurred."
+  ]
+}

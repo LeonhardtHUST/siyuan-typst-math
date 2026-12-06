@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/review-driven-high-severity-fixes",
+  "recordedAt": "2026-11-26T20:15:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 283732,
+      "sha256Prefix": "18bcf306ec8ad845"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "针对独立复核（reviewer-11）指出的高危/数据丢失缺陷的修复与验证。",
+  "reviewVerdict": "E3-01/03/04/05/08 五项全部『不可签收』；本篇只处理其中高危与数据丢失项，其余缺口仍在。",
+  "fixed": [
+    {
+      "id": "settings-overwrite-data-loss",
+      "severity": "高",
+      "where": "E3-05（切换渲染档位）",
+      "before": "`saveData(\"settings.json\", { mode })` 整文件覆盖，fontStack 等字段被静默删除",
+      "after": "先读旧内容再 `{ ...previous, mode }` 合并写",
+      "test": "编译集成测试的钉死断言改为断言合并写；真机可复算（fonts 保留）"
+    },
+    {
+      "id": "packages-unvalidated-data-loss",
+      "severity": "高",
+      "where": "E3-04（安装落盘）",
+      "before": "UI/hook 传入的 name/version 直接写 packages.json；协议侧却是硬拒绝 → 坏条目让**每次** worker 初始化失败，全插件公式一起报错",
+      "after": "新增 `features/packages/validate.ts`，落盘前校验命名空间/名字/semver/文件路径（含 `..` 直接拒绝，不静默规范化）/重复/空内容",
+      "test": "packages-validate 4 例"
+    },
+    {
+      "id": "preset-preamble-macro-order",
+      "severity": "高",
+      "where": "E3-01（预设）",
+      "before": "组合顺序是 `preamble + 宏定义`，且宏只按**公式正文**选取 → preamble 引用宏时整条前缀 unknown variable，**每条公式一起失败**",
+      "after": "顺序改为 `宏定义 + preamble`；选取范围改为 `正文 + preamble` 的并集",
+      "test": "新增编译级门禁 `scripts/test/presets-macro-order-compile.mjs`（三项：正确顺序成功 / 反向顺序失败 / 缺定义失败）"
+    },
+    {
+      "id": "preset-migration-silent-overwrite",
+      "severity": "中",
+      "where": "E3-01（预设保存）",
+      "before": "`state.ok ? state.state : { version: 2, layers: {} }` —— 迁移失败时用空 base 覆盖，用户原预设丢失",
+      "after": "迁移失败直接返回 `ok:false` 并说明原因，**拒绝保存**"
+    },
+    {
+      "id": "hyphenated-macro-name",
+      "severity": "中（修复过程中发现）",
+      "where": "E3-01",
+      "before": "`/^[A-Za-z_][A-Za-z0-9_]*$/` 把 Typst 合法的 `base-size` 判成 invalid-name 丢弃",
+      "after": "允许连字符（仍拒绝数字开头/结尾连字符/双连字符/中文/空格）"
+    },
+    {
+      "id": "identifier-pattern-no-hyphen",
+      "severity": "中（修复过程中发现）",
+      "where": "E3-01",
+      "before": "`referencedMacros` 的 identifierPattern 不含 `-`，`base-size` 被拆成 base+size，宏永远『未被引用』→ 永不下发",
+      "after": "模式含连字符；`a - b`（带空格）仍按两个标识符，`a-b` 视为一个标识符"
+    }
+  ],
+  "realHostVerification": {
+    "scenario": "设置预设 preamble=`#set text(size: base-size)`、宏 `base-size = 11pt`（preamble 只引用、不定义）",
+    "result": {
+      "saved": {
+        "ok": true,
+        "dropped": []
+      },
+      "state": {
+        "fingerprint": "#set text(size: base-size)\u0001base-size=11pt",
+        "macros": [
+          "base-size"
+        ],
+        "preamble": "#set text(size: base-size)"
+      },
+      "layout": "measured",
+      "hasSvg": true,
+      "diagnostic": null,
+      "text": ".typst-safe-t1522ebba8{fill:none}.typst-safe-t1522ebba8 .outline_glyph path,.typst-safe-t1522ebba8 path.outline_glyph{fi"
+    },
+    "verdict": "layout=measured、hasSvg=true、无诊断 —— 修复前该组合会让公式 `unknown variable: base-size`"
+  },
+  "gates": {
+    "unit": "1536 通过 / 0 失败",
+    "newGate": "scripts/test/presets-macro-order-compile.mjs（三项含反向对照）",
+    "compileGates": "presets-compile / presets-layers-compile / presets-macro-order-compile 均 exit 0",
+    "tsc": "tsc --noEmit 与 tsconfig.strict.json 均 0"
+  },
+  "stillOpen": [
+    "E3-03 JSON 资源被启发式误判为缺失（`{` 前缀）",
+    "E3-03 路径语义与单测不一致（运行时恒 baseDir=\"\" 且死分支）",
+    "死代码清单：engine/matrix、manager 四函数、topo、fontStackFingerprint、describeFontBudget、resetScope、locatePreambleLine、diffResourceRefs、imported_fonts.families",
+    "组合根无行为测试（安装/字体导入/预设保存/资源加载/缺字提示五条路径零行为用例）",
+    "旧证据绑定旧产物哈希，需在最终产物上重跑"
+  ]
+}

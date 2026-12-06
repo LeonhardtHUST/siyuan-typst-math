@@ -1,0 +1,115 @@
+{
+  "task": "E1-05",
+  "scope": "E1-05 independently accepted for exact candidate 5cd575bc…; promoted into the root workspace only at acceptance.",
+  "artifactArchiveAfterE106": {
+    "package.zip": "tmp/e106-root-before-promotion-r160/package.zip",
+    "dist": "tmp/e106-root-before-promotion-r160/dist",
+    "note": "Root artifact paths below refer to E1-05 acceptance time. The exact E1-05 ZIP and dist were archived before E1-06 promotion."
+  },
+  "independentReview": {
+    "agent": "e105-artifact-review (gpt-6.2-sol/high)",
+    "verdict": "PASS",
+    "basis": "Verified the exact final ZIP and all 82 unique members, real native warning/SVG/Unicode source-map/literal/last-good/retry evidence, stock lifecycle regression, strict Worker HTTP policy, local asset recovery, and 11 corresponding-source members. Root promotion was subsequently verified by matching every one of the same 82 payloads and installing the exact independently tested ZIP. Public source availability and release not accepted."
+  },
+  "rootPromotion": {
+    "memberReproduction": { "file": "tmp/e105-root-reproduction-r158/member-reproduction.json", "sha256": "85733844ee0f4852c938f7096558c37850118ea2db0b0f9e40d0d8b05f28a5a9" },
+    "node24FullSuite": { "file": "tmp/e105-root-reproduction-r158/full-suite.log", "sha256": "51bd985f4ca7738c2e8fe36a2971bf75f08743c950fd20de7afb355b2811011d", "passed": 1679, "failed": 0, "skipped": 0 },
+    "build": { "file": "tmp/e105-root-reproduction-r158/build.log", "sha256": "aa92e94849081baa70f171d6646013065c4d497e5b391e3e1b4ba814646a2246", "offlineAndStrictTypeExitCode": 0 },
+    "localReleaseCheck": { "file": "tmp/e105-root-reproduction-r158/local-release-check.log", "sha256": "ff5c46e54668fef4f432c21a9c09a17c40a40b103acab62415df88d99aafad3b", "exitCode": 0 },
+    "installedAbi": { "file": "tmp/e105-root-reproduction-r158/installed-abi.log", "sha256": "f9708d38c61d33e4e3fd137b562903713fa51d9f824bdfa807eab6fa2d507d7c" },
+    "mixedPairsRejected": { "file": "tmp/e105-plugin-candidate-r158-final/abi-mixed-controls.json", "sha256": "ee3937f5a56e5aea025148602fda6ea3c8ae0fe3a956ea48038e933be023ac64" },
+    "archivedOldZip": { "file": "tmp/e105-root-before-promotion-r158/package.zip", "sha256": "9f13b9e0203a3bdfbbe6105d0a71d278bf5d745f8bd1f89247081a0aba436c22" }
+  },
+  "candidate": {
+    "package.zip": "5cd575bc198d790147050bf614e9d8b2bc6d640ab6dcbf9617c7106915de255c",
+    "dist/index.js": "07637b6a66eb2fc657144b5f30392de5e6c6a45c462fe1cb4ce5b1096dfc1c14",
+    "dist/typst-worker.mjs": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f",
+    "dist/wasm/typst_ts_web_compiler_bg.wasm": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+  },
+  "raw": {
+    "web": {
+      "file": "tmp/e105-native-diag-r158-final.json",
+      "sha256": "6b4f9f7f6975080a410b78b0d445f74332120bd0a444eb5cde49abe18e335fce"
+    },
+    "strict": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-5cd575bc198d/strict-browser-v158-e105-final-provenance/result.json",
+      "sha256": "3b0b0835aa2a5331fe0469c5af01591b45b714efc1f51a0f2cc9b9f5a2c57108"
+    },
+    "stock": {
+      "file": "tmp/e105-stock-lifecycle-r158-final/report.json",
+      "sha256": "8debb780161ea6aee04a8bfed3891a8ffb1f24e2f6ca859a9c679a3ab4f51041"
+    },
+    "suite": {
+      "file": "tmp/e105-plugin-candidate-r158/full-suite-final-source.log",
+      "sha256": "8a83b3cec6f8c57b06cc9a58230221bee83cc3e2d7c548530f551980c3b075bc"
+    },
+    "assetRecovery": {
+      "file": "tmp/e105-plugin-candidate-r158/asset-recovery-test.log",
+      "sha256": "512a556ecaf4f90aa929375995b23d5904b8eb4e4f1a8978f509b3c3a9e9b631"
+    },
+    "build": {
+      "file": "tmp/e105-plugin-candidate-r158-final/build.log",
+      "sha256": "b0601d289069cc42599946163cfcbd057e1b2d367f04f01c9f969f8cd5699fb1"
+    },
+    "metadataDelta": {
+      "file": "tmp/e105-plugin-candidate-r158-final/package-metadata-delta.json",
+      "sha256": "97ef06f21c0653ea8ffcdaa26afff9424c5e99145a1c286efd56e39ee707a190"
+    },
+    "sourceSupplement": {
+      "file": "tmp/e105-source-supplement-r158/e105-rc3-warning-source.tar.gz",
+      "sha256": "beef6323699ed6b5a0cdb7a9bcbb5c64a20d2fc62c77436b00c0ea277782294b"
+    },
+    "lockDelta": {
+      "file": "tmp/e105-compiler-results-round158/bun-lock-stage-semantic.diff",
+      "sha256": "f2729c7e182ce31335c151c36cce65300c1f717fd0b5000a7676e7719e2637c7"
+    }
+  },
+  "build": {
+    "sourceArchiveSupplement": "beef6323699ed6b5a0cdb7a9bcbb5c64a20d2fc62c77436b00c0ea277782294b",
+    "exactLocalCompilerRecovery": true,
+    "bun": "1.3.2 frozen, no lifecycle scripts",
+    "node": "24.22.3",
+    "tests": {
+      "passed": 1679,
+      "skipped": 0
+    }
+  },
+  "nativeWeb": {
+    "warning": [
+      "Typst 编译提示",
+      "[warning] <用户公式 1:17-1:42>: unknown font family: e1warningprobe-571fbc1e"
+    ],
+    "steps": [
+      "warning",
+      "unknown-variable",
+      "literal-markup",
+      "corrected",
+      "reenter-unknown-variable",
+      "restore-seed"
+    ],
+    "storageUnchanged": true,
+    "worker": "One real module Worker; all diagnostic results trusted."
+  },
+  "nativeDesktop": {
+    "hardMs": 30001,
+    "rotationRecovery": {
+      "width": 59,
+      "height": 9
+    },
+    "remaining": [],
+    "compilerManifestChecks": 3,
+    "scope": "Lifecycle same ZIP; real warning UI was verified in native patched Web, not repeated in Electron."
+  },
+  "strict": {
+    "lockedAssets": 25,
+    "visible": {
+      "initial": 7,
+      "edited": 8
+    },
+    "evalCanary": "EvalError"
+  },
+  "bounds": [
+    "No public source archive upload, Git commit/push, or release. The separate indexed archive is prepared locally; OBL-14/15 and R6 remain open.",
+    "Exact staged runtime; mixed asset pairs are invalid. Roll out compiler asset, glue, lock, source provenance and product files as one candidate."
+  ]
+}

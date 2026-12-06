@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/install-pipeline",
+  "recordedAt": "2026-11-26T19:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 268265,
+      "sha256Prefix": "0dd69a6c2398ac79"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-04 安装管线：下载 → 解包 → entrypoint 校验 → 产出可直接写 packages.json 的记录。",
+  "design": {
+    "failClosed": "任一步失败整体失败，不产生『半个包』——避免 packages.json 里出现装不全的条目",
+    "ordering": "摘要校验在解包之前（下载层），entrypoint 校验在持久化之前",
+    "singleRepresentation": "产出的 InstalledPackage 就是宿主写 packages.json 的形状（path+base64），安装与下发共用一份数据，不会出现两套表示"
+  },
+  "tests": {
+    "total": "1524 通过 / 0 失败",
+    "new": "packages-install 4 例（成功/摘要不符在下载阶段失败/entrypoint 缺失在持久化前失败/穿越路径被拒）",
+    "method": "手工构造 tar + node:zlib 真 gzip；fetch 走依赖注入"
+  },
+  "stillOpen": [
+    "宿主侧尚未把 installPackage 接到 UI/落盘（当前 packages.json 手工预置）",
+    "包管理 UI 未做"
+  ]
+}

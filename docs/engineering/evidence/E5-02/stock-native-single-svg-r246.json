@@ -1,0 +1,11 @@
+{
+  "scope":"E5-02 complete single-page SVG, native multipage refusal and real 33-page PNG preview cap; partial parent proof",
+  "candidate":{"file":"tmp/e108-ci-r246c-document-svg/package.zip","sha256":"3aff33745fd9effc0270ce5cfeb3f0c69e940fde85a83942238c9dff6b25481e"},
+  "p0":{"file":"tmp/e108-ci-r246c-document-svg/ci-p0.json","sha256":"9d60e16b7daef8edc4d3eaea1f7e77f135f7677ca90d7bdde07bcd5dcf66a540","passed":1883,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-3aff33745fd9/strict-browser-r246c-document-svg/result.json","sha256":"cef07fe4f00cd7579231966bef868bd3ca2c88539144edb49ebd7de15af7cd6b"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e502-native-r246/attempt-c/report.json","sha256":"906d326f5851cff2d1fa65f39aad3260c7156d6cd1e8158597edec428316956f"},"driver":{"file":"tmp/e502-native-r246/attempt-c/gate.mjs","sha256":"74a80611c0c6f40fb09d2616bfb8ffe520f29037332476ddef83a9a8ccead631"},"explicitDownloadOnly":true,"editingRevokedSvg":true,"multipageSvgDidNotTruncate":true,"actual33PageDocumentPngRefused":true,"noNoteOrAssetWrites":true,"safeQuit":true,"remainingProcesses":0},
+  "svg":{"file":"tmp/e502-native-r246/attempt-c/document.svg","sha256":"8c202dd7d68dfcb30277bd083dce6120c8f74f15733566f36ec2d4b53928be86","viewBox":[0,0,128,72],"paths":10,"embeddedImages":1,"activeNodes":0,"allLinksLocalOrEmbeddedPng":true,"independentChromiumScreenshot":{"file":"tmp/e502-native-r246/attempt-c/document.png","sha256":"f7ea7b90e88e00609a7b8af3837ea47b9e99907cca0715ba3e3dffe028908228","visible":"Vector SVG 中文 and red embedded square"}},
+  "limits":["Only full single-page SVG; no SVG page-range support with the pinned renderer. Known selectable text overlays, inert blank glyph references, and non-paint ids are not exported. Unsupported paint is refused, not removed silently.","Selected-page PDF, second host and independent parent signoff remain pending."],
+  "promoted":false,
+  "published":false
+}

@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "status": "four-blocking-code-defects-fixed-independent-review-pass-host-integration-open",
+  "recordedAt": "2026-11-17T06:25:29.102Z",
+  "originalReviewTask": "task-62",
+  "fixTask": "task-67",
+  "independentReviewTask": "task-69",
+  "reviewer": "r1-menu-sol-review",
+  "patch": {
+    "path": "../siyuan-patch/patches/siyuan/math-conversion-menu.patch",
+    "bytes": 35219,
+    "sha256": "bdb696edb90195d9f41375445c3b7145d19ceb7ef5c3d9474f763a216d57f8a5"
+  },
+  "retainedFailedPatch": {
+    "path": "tmp/r1-menu-harden/failed-ECC1E1.patch",
+    "bytes": 23855,
+    "sha256": "ecc1e1edd72830e5735d9084960da040bd2ca45a88d195115d630b9c123f5e12"
+  },
+  "baseline": {
+    "version": "v3.8.10",
+    "commit": "be17ed1e0510bb6371cb8a162e16898a697fa118",
+    "order": [
+      "math-renderer-registry.patch",
+      "math-conversion-menu.patch"
+    ],
+    "filesActuallyChecked": 7,
+    "fixedOriginalPluginBlob": "ce619041",
+    "priorRegistryPluginPostimageBlob": "8b88c296",
+    "qualification": "Fixed originals exported from Git objects without synchronizing or editing the existing upstream worktree."
+  },
+  "closedDefects": [
+    "Entire static provider normalization is exception-isolated; cyclic trees and depth/node budget excess reject that provider and leave later providers usable.",
+    "Own-field getters and Proxy failures cannot escape collection; native callbacks/element references remain intact.",
+    "Cleanup closures unregister only their own registration record; an old closure cannot delete the new record with the same ID.",
+    "Plugin/provider/item path segments are encoded separately to avoid delimiter collisions."
+  ],
+  "bounds": {
+    "maxDepth": 8,
+    "maxProviderNodes": 64,
+    "maxTotalNodes": 128,
+    "cyclicPathDetection": true,
+    "nonCyclicSharedObjects": "Copied independently by path",
+    "callbackSandbox": false,
+    "infiniteLoopIsolation": false,
+    "dynamicNativeLoadSubmenuQualifiedByThisBudget": false
+  },
+  "tests": {
+    "red": {
+      "pass": 12,
+      "fail": 8,
+      "total": 20
+    },
+    "green": {
+      "pass": 128,
+      "fail": 0,
+      "total": 128
+    },
+    "independentRepeat": {
+      "pass": 128,
+      "fail": 0
+    },
+    "boundaryTypecheckExit": 0,
+    "fullHostTypecheckPassed": false,
+    "eslintPassed": false,
+    "dependencyInstallPerformed": false
+  },
+  "independentChecks": [
+    "All seven apply-check and reverse-check paths were actually visited, not skipped by a Git subdirectory invocation.",
+    "Four unchanged upstream preimages match fixed bytes; Plugin preimage matches the prior registry patch postimage.",
+    "The complete native IMenu declaration matches the boundary type fixture; IProtyle/Window remain minimal stubs, not full-host proof.",
+    "Native turnInto/catalog/readonly/single structural block behavior and no-provider behavior remain present."
+  ],
+  "evidenceFiles": [
+    {
+      "path": "tmp/r1-menu-harden/before.tap",
+      "bytes": 12310,
+      "sha256": "c4285a238a04f89a8873e53ee9688fbfa52a04a2afc1eb532f68cda0d72813d2"
+    },
+    {
+      "path": "tmp/r1-menu-harden/after.tap",
+      "bytes": 10992,
+      "sha256": "d63ccb7be3ba835545636f6f6efba3eb00411a41f1733fbab4602296e7df30a7"
+    },
+    {
+      "path": "tmp/r1-menu-harden/preimage-check.json",
+      "bytes": 1290,
+      "sha256": "217bb42e9b4797e823abbba8615de74fb03b5bfd133d784e781dc72ecfdb0f42"
+    },
+    {
+      "path": "tmp/r1-menu-harden/postimage-check.json",
+      "bytes": 1742,
+      "sha256": "b261483c56cbb1e080f26297f9bdfb3f99214f22e99465811cde17250ec91d81"
+    },
+    {
+      "path": "tmp/r1-menu-harden/final-identity.json",
+      "bytes": 327,
+      "sha256": "3d98e591f3030a557d528b0d0248975b34d73333876de81f24b695b570f5b562"
+    },
+    {
+      "path": "tmp/r1-menu-harden/old-plugin-check.log",
+      "bytes": 397,
+      "sha256": "7e4accf51eb0f0d7014f1d3d5d7a5eadc69ed99635d8180ed4cc92245df57003"
+    },
+    {
+      "path": "tmp/r1-menu-harden/old-plugin-apply.log",
+      "bytes": 470,
+      "sha256": "d4e9e26a1afa8a1eba690322c9afcbbbb5e5e22041b2e5f4036f07bbbff51733"
+    },
+    {
+      "path": "tmp/r1-menu-harden/apply-check.log",
+      "bytes": 610,
+      "sha256": "6a8a986fa28ea8389f9adedf81457e5ac9d11b4aafb30eece16c99b9af0a43b9"
+    },
+    {
+      "path": "tmp/r1-menu-harden/chain-check.log",
+      "bytes": 589,
+      "sha256": "7587eea082315e284459d250e8a00b16292e8a83e0cf900cfe159269d9be565a"
+    },
+    {
+      "path": "tmp/r1-menu-harden/chain-apply.log",
+      "bytes": 1332,
+      "sha256": "1155c5423f646db5e274b5897d27dfd087953ac1ebd3441f9cdb1fef23aed34f"
+    },
+    {
+      "path": "tmp/r1-menu-harden/reverse-check.log",
+      "bytes": 589,
+      "sha256": "8cd27459a803b6f2ae917153c72854a69d5b3e5d349a63845188f178d98a512c"
+    },
+    {
+      "path": "tmp/r1-menu-harden/tsc.log",
+      "bytes": 168,
+      "sha256": "336f9d8863ab38f9a9e1bdbabc328a6184ea29cc307e25f98eeefcd58df4878c"
+    },
+    {
+      "path": "tmp/r1-menu-harden/tsc-with-existing-types.log",
+      "bytes": 21401,
+      "sha256": "b2885411693a32039e9d48d3d1c80f7ca65012e2941010cf4f2e74d276e911cc"
+    },
+    {
+      "path": "tmp/r1-menu-harden/tsc-focused.log",
+      "bytes": 19219,
+      "sha256": "839b6a6f330ad98808e1d33ba4a9cbe438676913f055fc86adbd408c904a666a"
+    },
+    {
+      "path": "tmp/r1-menu-harden/tsc-boundary.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tmp/r1-menu-harden/eslint.log",
+      "bytes": 805,
+      "sha256": "6438e3024b53d27097c225d38061cfc3d0616ff603382a8b5f522c7ae034bc72"
+    },
+    {
+      "path": "tmp/r1-menu-harden/tsconfig.boundary.json",
+      "bytes": 473,
+      "sha256": "c9fc25be4441c0ffab8384cc37711ee433a0e4c115bc2055a40f4e5d7ccabc03"
+    }
+  ],
+  "fixedSourceEvidence": [
+    {
+      "path": "tmp/r1-fixed-menu-preimages/source-identity.json",
+      "bytes": 418,
+      "sha256": "67a4c823dc2776218dd3a2807fcc81a45c46a9fb29b00fd93fbbf94bd79eddb5"
+    },
+    {
+      "path": "tmp/r1-fixed-kernel-contract/source-identity.json",
+      "bytes": 355,
+      "sha256": "1e8eb9d146ea9f2d465b55b0651d05a61d87e9075cdf169c47fba918354d5363"
+    }
+  ],
+  "limits": [
+    "Full host type checking is blocked by missing node/electron/dayjs/filesize and other dependencies; ESLint is not installed. These commands are not reported as passed.",
+    "No native host or product build was run; no claim of desktop/mobile menu reachability acceptance.",
+    "The static returned tree is bounded; arbitrary native callbacks or dynamic loadSubmenu code are not a JavaScript sandbox.",
+    "The warning path still forwards provider Error objects to the host console; privacy hardening may need static diagnostics before handling sensitive provider implementations.",
+    "Actual source conversion, CAS, transaction undo/redo integration, CI patch application and PATCH_REVISION remain unimplemented or unverified."
+  ],
+  "acceptance": {
+    "R1Signed": false,
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "publicReleaseReady": false
+  }
+}

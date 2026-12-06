@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06+E2-07+E3-02/single-hash-79fa162f",
+  "recordedAt": "2026-11-26T10:58:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246724,
+      "sha256Prefix": "79fa162fcf0cee62"
+    },
+    "deployedCopy": "ws2 内 index.js 同哈希（已核对）"
+  },
+  "scope": "第五轮全部返修后，在同一产物上重跑五类真机门禁；所有门禁都带断言（失败 exit 1）。",
+  "gates": {
+    "e2_07_workflow": {
+      "exit": 0,
+      "blocks": [
+        {
+          "index": 0,
+          "save": "{\"ok\":true}"
+        },
+        {
+          "index": 1,
+          "save": "{\"ok\":true}"
+        },
+        {
+          "index": 2,
+          "save": "{\"ok\":true}"
+        },
+        {
+          "index": 3,
+          "save": "{\"ok\":true}"
+        }
+      ],
+      "assertions": null
+    },
+    "e2_07_multiview": {
+      "exit": 0,
+      "afterA": "\\t{ AA + 61737 }",
+      "afterB": "\\t{ AA + 61737 }",
+      "dialogB": "{\"open\":true,\"value\":\"\\\\t{ AA - 61738 }\",\"status\":\"源已被外部修改（当前为 \\\"\\\\\\\\t{ AA + 61737 }\\\"），为避免覆盖已中止保存 · Changed elsewhere; save aborted\"}",
+      "assertions": []
+    },
+    "e3_02_mixed": {
+      "exit": 0,
+      "before": "$$\n\\frac{1}{2}\n$$\n{: id=\"20261126105448-sbxlqkr\" updated=\"20261126105448\"}",
+      "after": "$$\nfrac(1, 2)\n$$\n{: id=\"20261126105448-sbxlqkr\" updated=\"20261126105617\"}",
+      "refusedUnchanged": true,
+      "assertions": []
+    },
+    "e2_06_width": {
+      "exit": 0,
+      "probe": {
+        "ok": true,
+        "svgWidth": 42,
+        "beforeCount": 6,
+        "afterCount": 10,
+        "imgWidth": 42,
+        "ratio": 1,
+        "imgSrcTail": "20261126105652-4um1g5u.png"
+      },
+      "assertions": []
+    },
+    "e2_07_keyboard": {
+      "exit": 0,
+      "opened": "{\"open\":true,\"activeIsTextarea\":true}",
+      "contentAfter": "\\t{ a + 819 }",
+      "assertions": []
+    },
+    "e2_06_menu": {
+      "labels": [
+        "编辑公式（支持预览与保存） · Edit formula (preview & save)",
+        "本公式跟随文档档位 · Follow document · Formula override",
+        "本公式强制 Typst · Force Typst · Formula override",
+        "本公式强制 KaTeX · Force KaTeX · Formula override",
+        "复制公式 SVG · Copy SVG",
+        "下载公式 SVG · Download SVG",
+        "下载公式 PNG · Download PNG",
+        "下载公式 PNG（白底） · Download PNG (white)",
+        "保存为图片并插入 · Save PNG to assets"
+      ],
+      "downloadSvg": "已下载 typst-formula-47032240.svg",
+      "downloadPng": [
+        "已下载 typst-formula-735dd236.png",
+        "已下载 typst-formula-735dd236.png",
+        "已下载 typst-formula-735dd236.png"
+      ],
+      "clipboardDenied": [
+        "剪贴板不可用（denied）：请改用「下载公式 SVG」",
+        "剪贴板不可用（denied）：请改用「下载公式 SVG」",
+        "已下载 typst-formula-735dd236.png",
+        "已下载 typst-formula-735dd236.png"
+      ]
+    }
+  },
+  "tests": {
+    "total": "1437 通过 / 0 失败",
+    "conversionCompile": "22/22 + 15 条清单示例"
+  },
+  "stillOpen": [
+    "无鼠标流程仍用页面内派发替代可信按键（headless 限制，无书面 waiver）",
+    "uploaded-not-inserted 仅单测覆盖",
+    "E2-06 尚未签收（本文件提交签收判定）"
+  ]
+}

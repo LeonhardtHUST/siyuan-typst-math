@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-editor-undo-redo",
+  "recordedAt": "2026-11-26T09:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 229689,
+      "sha256Prefix": "7face977633e7eaf"
+    }
+  },
+  "scope": "E2-02/E2-05 的编辑器内撤销/重做：快照历史 + Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z、Ctrl+Y。",
+  "implementation": {
+    "module": "features/formula-editor/history.ts：createHistory/pushSnapshot/undoSnapshot/redoSnapshot（快照式、上限 200、在历史中间记录会截断未来）",
+    "dialog": "input 逐次记录快照；片段插入与括号包裹各记一个独立历史点；撤销/重做由快捷键驱动并把选区一起恢复",
+    "coalescing": "模块支持 coalesceWithPrevious，但对话框当前**不合并**——合并需要时间边界，按次记录更可预测（已写入代码注释）"
+  },
+  "result": {
+    "typed": [
+      "x + 12",
+      "x + 123"
+    ],
+    "undo1": {
+      "value": "x + 12",
+      "caret": 6
+    },
+    "undo2": {
+      "value": "\\t{ a + b }",
+      "caret": 11,
+      "meaning": "退回到打开时的原始内容"
+    },
+    "redo": {
+      "value": "x + 12",
+      "caret": 6
+    }
+  },
+  "tests": {
+    "total": "1379 通过 / 0 失败",
+    "history": 6,
+    "dialogUndoRedo": 2
+  },
+  "notCovered": [
+    "与宿主撤销栈（文档级 updateBlock 事务）的联动",
+    "大段粘贴时的历史粒度",
+    "重开对话框后能否继续撤销（当前不共享历史）"
+  ]
+}

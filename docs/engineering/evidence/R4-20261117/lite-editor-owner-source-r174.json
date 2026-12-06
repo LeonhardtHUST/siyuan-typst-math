@@ -1,0 +1,30 @@
+{
+  "scope": "Private source patch proposal for mounted ordinary Lite title, rich table and AV only; no native acceptance",
+  "patch": {
+    "file": "tmp/r4-lite-context-r174/lite-math-owner-context-final.patch",
+    "sha256": "ee1f424b5ee6849f63937a24dd9044f3cec40881eed2fc6f3f83d55b21bce5ac"
+  },
+  "checks": {
+    "exactCallbacks": 3,
+    "offlinePassed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "driver": {
+      "file": "tmp/r4-lite-context-r174/test.mjs",
+      "sha256": "814d30ed94119415284dac7f88a9350abf4b6840c374c989816b9ad8807932be"
+    },
+    "unit": {
+      "file": "tmp/r4-lite-context-r174/final-unit.log",
+      "sha256": "e9a935da876bc34927917449ae1d992e6f434b5247c9abb70e6ddcfc9366fdda"
+    },
+    "appliesTo": [
+      "frozen app v3.8.10",
+      "verified combined r174 source tree"
+    ]
+  },
+  "rules": "Fresh root attrs for matching live owner; no borrowed source for embedded, detached, changing, mismatched or ambiguous roots.",
+  "remaining": [
+    "Actual host build/type/lint and true UI controls",
+    "Embedded and detached rename/mindmap separately; no new source fetch or identity claim"
+  ]
+}

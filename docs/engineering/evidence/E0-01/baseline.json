@@ -1,0 +1,307 @@
+{
+  "schemaVersion": "1.0",
+  "taskId": "task-9",
+  "task": "E0-01 汇编宿主基线与能力矩阵",
+  "document": "docs/compatibility/engineering-baseline-2026-11-15.md",
+  "recordedAt": "2026-11-15T14:02:22+08:00",
+  "recordedBy": "baseline-writer (implementer subagent)",
+  "observationClasses": {
+    "observed_tool": "本轮只读命令/文件系统元数据直接输出，可复现",
+    "observed_source": "本轮直接读取仓库源码/清单/补丁/工作流文本",
+    "source_inferred": "由已读源码按语义推断，未运行",
+    "declared": "仓库清单/提交说明/用户简报中的主张，未经运行验证",
+    "historical": "git 历史与提交信息",
+    "runtime": "运行期观察（本轮 0 条）",
+    "untested": "有路径但本轮未测",
+    "unknown": "无证据或证据不足",
+    "n/a": "给定环境下不适用"
+  },
+  "runtimeEvidenceCount": 0,
+  "sourceIdentities": {
+    "pluginRepo": {
+      "path": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+      "role": "本仓；本任务仅允许写 2 个文档/证据文件",
+      "head": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+      "branch": "main",
+      "headCommittedAt": "2026-10-28T16:52:57+08:00",
+      "headSubject": "perf(boot): wasm 改为按 Typst 内容按需初始化，普通文档零下载",
+      "worktree": {
+        "trackedDiff": "empty",
+        "untracked": [".workbuddy/", "docs/ENGINEERING_MASTER_PLAN.md", "docs/engineering/"],
+        "class": "observed_tool"
+      },
+      "package": { "name": "siyuan-typst-plugin", "version": "0.1.0", "license": "GPL-3.0-only" },
+      "pluginJson": {
+        "version": "0.1.0",
+        "minAppVersion": "3.0.12",
+        "backends": ["all"],
+        "frontends": ["all"],
+        "disabledInPublish": true,
+        "class": "observed_source"
+      },
+      "hashes": {
+        "package.json": "sha256:9D0791000BE893506108371BE160FAD4970E7353F7F7E658793D0B6529FE9772",
+        "bun.lock": "sha256:3EF71F58986C8DAB9143DACB982386827FF32A43FDCD4437E55376FEFBD5033C"
+      },
+      "conventions": { "agentsFiles": "none (excluding node_modules noise)", "class": "observed_tool" },
+      "dist": {
+        "exists": true,
+        "gitignored": true,
+        "indexJsBytes": 118613,
+        "latestMtime": "2026-10-28T16:52:34+08:00",
+        "provenance": "unknown",
+        "reason": "dist 被 gitignore，且 mtime 早于 HEAD 提交 23 秒；不能视为 HEAD 构建产物"
+      },
+      "lockfileConsistency": {
+        "rootNameInLock": "plugin-sample-vite-solidjs",
+        "rootDependenciesInLock": [
+          "@myriaddreamin/typst-all-in-one.ts",
+          "@myriaddreamin/typst.ts",
+          "node-object-hash",
+          "quick-lru",
+          "vite-plugin-node-polyfills",
+          "vite-plugin-node-stdlib-browser"
+        ],
+        "manifestDirectDepsMissingFromLockRoot": [
+          "@myriaddreamin/typst-ts-renderer",
+          "@myriaddreamin/typst-ts-web-compiler"
+        ],
+        "typstPackagesPresentInLockPackages": [
+          "@myriaddreamin/typst-all-in-one.ts",
+          "@myriaddreamin/typst-ts-renderer",
+          "@myriaddreamin/typst-ts-web-compiler",
+          "@myriaddreamin/typst.ts"
+        ],
+        "assessment": "锁/manifest 根依赖不一致（风险）；不能据此断言 bun 缺包",
+        "class": "observed_source"
+      },
+      "scripts": {
+        "test": "none",
+        "checkAbi": "node scripts/check-abi.mjs（可单独运行，亦被 build 调用；本轮未执行）",
+        "build": "node scripts/fetch-assets.mjs && cross-env NODE_ENV=production vite build && node scripts/check-abi.mjs",
+        "class": "observed_source"
+      }
+    },
+    "patchRepo": {
+      "path": "D:\\Projects\\GitHub\\siyuan-patch",
+      "accessThisRound": "read-only",
+      "head": "59cce8100c8c393518c521ac4d01a0a202c51a10",
+      "branch": "main",
+      "headCommittedAt": "2026-11-14T19:50:12+08:00",
+      "headSubject": "Merge upstream/main：跟随上游 3.8.9/3.8.10 补丁刷新",
+      "worktree": "clean",
+      "headClassification": "historical；merge 提交本身不证明 math 补丁重验",
+      "mathPatch": {
+        "path": "patches/siyuan/math-renderer-registry.patch",
+        "sha256": "4AE505CACC5E2D87B8F0B98E71CB5D0DD0C29618472E69BB07FBD230C8E14ADC",
+        "generatedAgainst": "siyuan v3.8.8 原始源码",
+        "generatedAgainstEvidence": "patchRepo scripts/README.md（声明）",
+        "lastTouchedCommit": {
+          "sha": "66bb04c6fafd63831d8cb80d92996d673f344454",
+          "at": "2026-11-14T19:23:47+08:00",
+          "subject": "feat(ci): watch-upstream 自动预演补丁并触发构建；补齐 v3.8.10 补丁 rebase",
+          "classification": "historical/declared",
+          "note": "提交说明声称 v3.8.10 rebase；本轮未在 3.8.9/3.8.10 源码树应用验证，适用性 unknown"
+        }
+      },
+      "deployment": {
+        "mathPatchAppliedBy": ["release-docker.yml", "watch-upstream.yml(preflight)"],
+        "mathPatchNotWiredInto": ["release-pc.yml", "release-android.yml", "release-ios.yml"],
+        "class": "observed_source"
+      },
+      "hostApisProvidedByPatch": [
+        "plugin.registerMathRenderer(id, renderer) → registry id = `${pluginName}/${id}`",
+        "plugin.unregisterMathRenderer(id)",
+        "IMathRenderContext（含 element、maxWidth、applyInlineMathBoundaries 等成员）",
+        "IMathRenderer.canRender(context): boolean（同步、在 KaTeX 未加载的同步过滤阶段调用）",
+        "IMathRenderer.render(context): Promise<boolean>",
+        "findMathRenderer(context)（遍历注册项，canRender 抛错时 console.warn 跳过）",
+        "bakeMathInHtml(html) 及 window.__siyuanBakeMathForExport 全局挂载"
+      ],
+      "hostApisClass": "observed_source（补丁文本）；行为与回退语义为 declared/补丁注释，未运行",
+      "priorReviewItemsNotReVerifiedLineByLine": [
+        "IMathRenderContext.mathContent / isBlock 成员（本轮窄核对未逐条枚举）",
+        "bakeMathInHtml 离屏容器、shadow 展平为 span、异常返回原 HTML 的逐行实现",
+        "主 window 预烘焙与 PDF 独立 realm 的运行时行为"
+      ]
+    },
+    "siyuanHost": {
+      "resolvedCommand": "C:\\Users\\Leon\\AppData\\Local\\Microsoft\\WindowsApps\\siyuan.exe",
+      "identity": "WindowsApps Application alias only",
+      "actualVersion": "unknown",
+      "mathPatchState": "unknown",
+      "class": "observed_tool(alias)",
+      "note": "不能断言已安装可用，也不能断言未安装；无可用运行宿主证据"
+    }
+  },
+  "toolchain": {
+    "node": { "version": "v26.13.1", "class": "observed_tool" },
+    "bun": {
+      "state": "unusable-shim",
+      "path": ".vite-plus shim（未解析真实二进制）",
+      "evidence": "--version 退出码 1，报包管理器解析 / TLS / 注册表错误（用户简报；本轮刻意未重跑）",
+      "class": "declared",
+      "conclusion": "不可依赖 bun 执行安装/构建；不能声称绝对未安装或版本伪造；根因 unknown"
+    },
+    "typstCli": {
+      "path": "C:\\Users\\Leon\\.cargo\\bin\\typst.exe",
+      "version": "0.14.2 (unknown hash)",
+      "class": "observed_tool",
+      "note": "独立 CLI，与插件 WASM 无关；不代表插件内 typst.ts 0.6.1-rc3 支持的 Typst 语言版本"
+    },
+    "typstTsPackages": {
+      "versions": "0.6.1-rc3",
+      "packages": ["@myriaddreamin/typst.ts", "@myriaddreamin/typst-all-in-one.ts", "@myriaddreamin/typst-ts-web-compiler", "@myriaddreamin/typst-ts-renderer"],
+      "class": "observed_source",
+      "abiAlignment": "unknown（未执行 check-abi）"
+    },
+    "docker": {
+      "clientVersion": "29.6.1",
+      "apiVersion": "1.55",
+      "daemon": "unreachable",
+      "probeCommand": "docker version",
+      "exitCode": 1,
+      "error": "npipe:////./pipe/dockerDesktopLinuxEngine 不存在",
+      "class": "observed_tool",
+      "note": "未启动 daemon/Docker Desktop；当前不可用，不代表不可安装"
+    }
+  },
+  "assets": {
+    "scope": "public/（.gitignore 排除 public/wasm/、public/fonts/，资产不入库）",
+    "wasm": {
+      "files": [
+        { "name": "typst_ts_web_compiler_bg.wasm", "bytes": 21732903 },
+        { "name": "typst_ts_renderer_bg.wasm", "bytes": 981128 }
+      ],
+      "bytes": 22714031
+    },
+    "fonts": {
+      "dir": "public/fonts",
+      "fileCount": 23,
+      "bytes": 33954864,
+      "largest": { "name": "NotoSerifCJKsc-Regular.otf", "bytes": 24543080 }
+    },
+    "i18n": { "dir": "public/i18n", "bytes": 3139, "includedInFontTotal": false },
+    "totalBytes": 56668895,
+    "totalMiB": 54.04,
+    "totalMB": 56.67,
+    "conversion": "56668895 / 1048576 = 54.04 MiB; 56668895 / 1000000 = 56.67 MB",
+    "class": "observed_tool",
+    "provenance": "unknown（gitignore 资产，下载时点/版本未绑定）"
+  },
+  "supportMatrix": {
+    "rule": "声明/源码/历史不升级为 runtime；无运行宿主时行为类单元一律 untested/unknown，不得记通过",
+    "environments": [
+      { "id": "stock", "label": "SiYuan 3.8.8 未打补丁" },
+      { "id": "patched", "label": "SiYuan 3.8.8 + math patch（docker 构建路径）" },
+      { "id": "patchedNewer", "label": "SiYuan 3.8.9 / 3.8.10 + math patch" },
+      { "id": "crossRealm", "label": "PDF/导出跨 realm 烘焙" },
+      { "id": "minDeclared", "label": "声明最低版本 minAppVersion 3.0.12" },
+      { "id": "mobile", "label": "Android / iOS" }
+    ],
+    "cells": [
+      { "id": "C-01", "capability": "注册数学渲染器 API", "environment": "stock", "status": "source_inferred", "evidence": "补丁新增 registerMathRenderer，stock 无此 API", "note": "推断不可用，未运行" },
+      { "id": "C-02", "capability": "注册数学渲染器 API", "environment": "patched", "status": "observed_source", "evidence": "补丁 index.ts：registerMathRendererRegistry(`${this.name}/${id}`)" },
+      { "id": "C-03", "capability": "注册数学渲染器 API", "environment": "patchedNewer", "status": "unknown", "evidence": "补丁能否 apply 未验证" },
+      { "id": "C-04", "capability": "注册数学渲染器 API", "environment": "mobile", "status": "unknown", "evidence": "移动构建未接入 math patch" },
+      { "id": "C-05", "capability": "内联公式渲染", "environment": "stock", "status": "untested" },
+      { "id": "C-06", "capability": "内联公式渲染", "environment": "patched", "status": "untested" },
+      { "id": "C-07", "capability": "内联公式渲染", "environment": "crossRealm", "status": "untested" },
+      { "id": "C-08", "capability": "内联公式渲染", "environment": "minDeclared", "status": "untested" },
+      { "id": "C-09", "capability": "内联公式渲染", "environment": "mobile", "status": "untested" },
+      { "id": "C-10", "capability": "块级公式渲染", "environment": "patched", "status": "untested" },
+      { "id": "C-11", "capability": "canRender/render 契约（同步首匹配；Promise<boolean>；false/异常→KaTeX 回退）", "environment": "patched", "status": "observed_source", "evidence": "补丁 interface/注释；回退语义为注释声明", "note": "行为未运行" },
+      { "id": "C-12", "capability": "bakeMathInHtml 导出/PDF 烘焙", "environment": "patched", "status": "observed_source", "evidence": "补丁函数 + window.__siyuanBakeMathForExport" },
+      { "id": "C-13", "capability": "bakeMathInHtml 导出/PDF 烘焙", "environment": "crossRealm", "status": "source_inferred", "evidence": "主 window 预烘焙 + 独立 realm（既有多源静态审阅）", "note": "未运行" },
+      { "id": "C-14", "capability": "按需加载 wasm（普通文档零下载）", "environment": "patched", "status": "historical", "evidence": "HEAD 提交说明", "note": "行为 untested" },
+      { "id": "C-15", "capability": "打包字体资源", "environment": "patched", "status": "observed_tool", "evidence": "public/fonts 23 文件 33954864 B", "note": "插件内加载未验证" },
+      { "id": "C-16", "capability": "ABI 校验", "environment": "patched", "status": "observed_source", "evidence": "scripts/check-abi.mjs 存在且可单独运行", "note": "本轮未执行" },
+      { "id": "C-17", "capability": "自动化测试", "environment": "stock", "status": "observed_source", "evidence": "package.json 无 test 脚本；release.yml 无测试 job", "note": "本仓无 e2e" },
+      { "id": "C-18", "capability": "平台声明 backends/frontends=all、minAppVersion=3.0.12", "environment": "minDeclared", "status": "declared", "evidence": "plugin.json" }
+    ],
+    "ci": {
+      "workflow": ".github/workflows/release.yml",
+      "trigger": "push tags v*",
+      "jobs": ["build: bun install → bun run build（fetch-assets 联网写 assets）→ 发布 package.zip，prerelease=true，GITHUB_TOKEN"],
+      "testJob": "none",
+      "class": "observed_source"
+    }
+  },
+  "permissions": {
+    "writeAllowlist": [
+      "docs/compatibility/engineering-baseline-2026-11-15.md",
+      "docs/engineering/evidence/E0-01/baseline.json"
+    ],
+    "patchRepoAccess": "read-only",
+    "noCommitNoBranch": true,
+    "forbiddenReads": [".workbuddy/", "credentials", "private notes"],
+    "commandsRun": [
+      { "command": "git rev-parse/status/log（两仓，只读）", "exit": 0, "sideEffects": "none" },
+      { "command": "node -v", "exit": 0, "sideEffects": "none" },
+      { "command": "typst --version", "exit": 0, "sideEffects": "none" },
+      { "command": "docker version", "exit": 1, "sideEffects": "none（daemon 未启动）" },
+      { "command": "Get-FileHash / JSON 解析 bun.lock / 目录与文件元数据", "exit": 0, "sideEffects": "none" },
+      { "command": "New-Item docs/engineering/evidence/E0-01", "exit": 0, "sideEffects": "仅创建本任务证据目录" }
+    ],
+    "commandsNotRun": [
+      "bun --version / bun install / bun run build",
+      "npm install / pnpm install",
+      "node scripts/check-abi.mjs",
+      "node scripts/fetch-assets.mjs",
+      "vite build / 任何 CI",
+      "启动 SiYuan / Docker Desktop / 任何服务",
+      "git commit / branch / checkout / push",
+      "网络访问"
+    ],
+    "pendingAuthorizations": [
+      "修改 patch 仓（重基/重生成 math 补丁或在新版本源码树试 apply）",
+      "本仓构建与资产抓取（联网、写 public/、可能改 dist/）",
+      "单独执行 node scripts/check-abi.mjs",
+      "启动 SiYuan（stock/patched）与 docker daemon 做运行期验证",
+      "修复 bun.lock 根依赖不一致（改锁/配置）",
+      "修改 docs/engineering/ 计划/状态/日志文件"
+    ]
+  },
+  "bugHeight001": {
+    "id": "BUG-HEIGHT-001",
+    "nature": "截图用户报告",
+    "status": "reported-not-reproduced",
+    "class": "declared + untested",
+    "regressionIn": ["E0-03", "E1-06"],
+    "notClaimed": ["fixed", "passed", "failed"],
+    "minimalEvidenceNeeded": ["可复现文档/最小公式样例", "stock/patched 宿主截图对比", "布局度量（高度/行高/滚动容器）"]
+  },
+  "openItems": [
+    { "id": "U-01", "topic": "dist 是否对应 HEAD", "status": "unknown", "possibleInRepo": false, "neededProof": "干净环境重建并比对哈希" },
+    { "id": "U-02", "topic": "本机 SiYuan 真实版本与补丁状态", "status": "unknown", "possibleInRepo": false, "neededProof": "解析真实安装路径/版本接口" },
+    { "id": "U-03", "topic": "math 补丁在 3.8.9/3.8.10 的可应用性", "status": "unknown", "possibleInRepo": false, "neededProof": "对应源码树 git apply --check + 构建" },
+    { "id": "U-04", "topic": "bun.lock 根依赖不一致的实际影响", "status": "risk", "possibleInRepo": true, "neededProof": "干净 bun install --frozen-lockfile 或锁文件重生成（需授权）" },
+    { "id": "U-05", "topic": "bun shim 失败根因", "status": "unknown", "possibleInRepo": false, "neededProof": "受控环境重装或改用 Node" },
+    { "id": "U-06", "topic": "插件 WASM 与 typst.ts ABI 对齐", "status": "unknown", "possibleInRepo": true, "neededProof": "node scripts/check-abi.mjs 输出（需执行授权）" },
+    { "id": "U-07", "topic": "跨 realm 烘焙真实行为", "status": "unknown", "possibleInRepo": false, "neededProof": "宿主导出/PDF 实测" },
+    { "id": "U-08", "topic": "minAppVersion 3.0.12 语义与 all 平台覆盖", "status": "declared", "possibleInRepo": false, "neededProof": "官方兼容矩阵/多版本实测" },
+    { "id": "U-09", "topic": "GPL-3.0-only 第三方许可证合规", "status": "unknown", "possibleInRepo": true, "neededProof": "依赖清单 + 许可证扫描" },
+    { "id": "U-10", "topic": "wasm/fonts 资产来源与版本绑定", "status": "unknown", "possibleInRepo": true, "neededProof": "抓取脚本输出/哈希清单" }
+  ],
+  "conclusions": {
+    "e0RuntimeAcceptance": "not-met",
+    "reason": "无运行宿主，runtime evidence = 0；本基线是工程事实基线，不是平台行为验收",
+    "repoTestableWork": [
+      "渲染器适配层与纯函数重构/本地单元测试基建",
+      "check-abi 增强与可单跑校验",
+      "bun.lock/manifest 一致性修复（需授权）",
+      "文档与证据补齐"
+    ],
+    "requiresExternalRuntime": [
+      "stock vs patched 渲染行为与 KaTeX 回退",
+      "跨 realm PDF/导出烘焙",
+      "最低版本与 all/移动端覆盖",
+      "3.8.9/3.8.10 补丁适用性",
+      "BUG-HEIGHT-001 回归（E0-03/E1-06）"
+    ]
+  },
+  "evidenceIndex": {
+    "inRepo": ["package.json", "bun.lock", "plugin.json", ".gitignore", "scripts/fetch-assets.mjs", "scripts/check-abi.mjs", ".github/workflows/release.yml", "docs/compatibility/siyuan-v3.8.8.md(HEAD, read-only)"],
+    "externalReadOnly": ["D:\\Projects\\GitHub\\siyuan-patch\\PATCHES.md", "D:\\Projects\\GitHub\\siyuan-patch\\scripts\\README.md", "D:\\Projects\\GitHub\\siyuan-patch\\patches\\siyuan\\math-renderer-registry.patch", "D:\\Projects\\GitHub\\siyuan-patch\\.github\\workflows\\release-docker.yml", "D:\\Projects\\GitHub\\siyuan-patch\\.github\\workflows\\watch-upstream.yml"]
+  }
+}

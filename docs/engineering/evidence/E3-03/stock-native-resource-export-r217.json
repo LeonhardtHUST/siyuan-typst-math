@@ -1,0 +1,135 @@
+{
+  "scope": "E3-03 native portable HTML and compact ZIP carry nested document-local import/CSV/PNG snapshot; native downloads opened in a genuinely offline browser",
+  "candidate": {
+    "file": "docs/engineering/evidence/E3-03/stock-native-resource-graph-r216.json",
+    "sha256": "d9c47b93302be67a41d94d9202f421164ac41734d6ce5f9cda16f9a7fe6048fa"
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r216-resource-diagnostic/package.zip",
+      "sha256": "9a420c7e8bccac598e6c559abc480223b622c1392c3282e33cf1f351c84eade6"
+    },
+    "entry": "ff292bcc4ad47bf9db033b64aa7b73219ff59942388df80cf5fc8b367d5f7c0e",
+    "worker": "07b520f052e48cb2aff55749dd1fe2f797f591d2eebc21a6e517a5850b07dad3"
+  },
+  "report": {
+    "file": "tmp/e303-export-r217/attempt-a/report.json",
+    "sha256": "dab09ca3bbebb7188eae6fc16a32cf20dbc975d5d8f0e4c253995a50cad9bf5d"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e303-export-r217/attempt-a/gate.mjs",
+      "sha256": "1fa88a21936c30ce207fd0ec9906c004865329a5a351600d60a3df2bdbc092d0"
+    },
+    {
+      "file": "tmp/e303-export-r217/attempt-a/export.mjs",
+      "sha256": "368c40c32f4798eebdeef078b4885653415cf89a042de7c97376e320b3a33171"
+    },
+    {
+      "file": "tmp/e303-export-r217/attempt-a/assemble.mjs",
+      "sha256": "106eb9605f4d4bf894e5269675ba90d3ae90884161afe7bb51161e766ed0dd87"
+    },
+    {
+      "file": "tmp/e303-export-r217/attempt-a/observe-formulas.js",
+      "sha256": "597d4b9b5665e2423b478d0835907d56b9627183a6eb6fba68fccc9fc36ea2ff"
+    },
+    {
+      "file": "tmp/e303-export-r217/attempt-a/run.sh",
+      "sha256": "8a44748d110c90ac31e4e466a5afb54b26c76284b9cef5713b1f403a345f94c9"
+    }
+  ],
+  "runLog": {
+    "file": "tmp/e303-export-r217/run-a.log",
+    "sha256": "1bb292f219fc883ab15db3e7dfc990837ed3a79b6daf84a2377e059decbee57d"
+  },
+  "host": "stock SiYuan 3.8.12 / Electron 44.11.5, private loopback namespace",
+  "outputs": [
+    {
+      "phase": "portable-before",
+      "download": {
+        "file": "tmp/e303-export-r217/attempt-a/portable-before.html",
+        "sha256": "f40141931e23fa4d31adf3ed6121c2af800cb5e40d80a44373c406a224c0039e"
+      },
+      "bytes": 3055,
+      "viewBox": "0 0 24.000 9.000",
+      "svgSha256": "41fdb1ecd8a2d529ad19fced72eb3ce904c065bd3863e9989620e5c691eedee7",
+      "embeddedPngSha256": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679",
+      "graphReads": 8
+    },
+    {
+      "phase": "portable-after",
+      "download": {
+        "file": "tmp/e303-export-r217/attempt-a/portable-after.html",
+        "sha256": "fa15008f29a4411bcfb1b7de635e52e8b596afcc530c794173a3bf77afaf1d96"
+      },
+      "bytes": 3055,
+      "viewBox": "0 0 67.000 9.000",
+      "svgSha256": "32528921c9a097ad8cf2edf2334250275cff59de992c38d7f0d319f228b5d175",
+      "embeddedPngSha256": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679",
+      "graphReads": 8
+    },
+    {
+      "phase": "compact-after",
+      "download": {
+        "file": "tmp/e303-export-r217/attempt-a/compact-after.zip",
+        "sha256": "de7799e8322a206d84d95fb34a31984e768e58235e45801ef0f35e8874847ecb"
+      },
+      "bytes": 3063,
+      "viewBox": "0 0 67.000 9.000",
+      "svgSha256": "32528921c9a097ad8cf2edf2334250275cff59de992c38d7f0d319f228b5d175",
+      "embeddedPngSha256": "fce481932ea5d07a91c7991c09fdadb4bf78f9b4cc8f927188384231f9d12679",
+      "graphReads": 8
+    }
+  ],
+  "graphReadsPerExport": {
+    "capture": 4,
+    "verify": 4
+  },
+  "native": {
+    "downloads": 3,
+    "externalObservedRequests": 0,
+    "workspaceNoteHashesUnchanged": true,
+    "pluginPutFileWrites": 0,
+    "nativeSafeQuit": true,
+    "remainingAppProcesses": 0
+  },
+  "offline": {
+    "runner": {
+      "file": "tmp/e303-export-r217/offline-load.mjs",
+      "sha256": "5a6eebad9952157670fef05733a5d70d60f6a073ee64a5fabe8858255f0bfdf6"
+    },
+    "report": {
+      "file": "tmp/e303-export-r217/offline/report.json",
+      "sha256": "68329395cecac4a946888a91a70dfa6e8b9b552eec92ff02552096b8c5e24c15"
+    },
+    "browser": "Chrome/158.0.8127.88",
+    "dimensions": [
+      [
+        24,
+        9
+      ],
+      [
+        67,
+        9
+      ],
+      [
+        67,
+        9
+      ]
+    ],
+    "updatedHtmlZipIdenticalPixels": true,
+    "externalObservedRequests": 0,
+    "exitCode": 0
+  },
+  "limits": [
+    "Same-size replacement is between native exports. Snapshot drift during export was not injected in this native run; prior host-double test remains separate.",
+    "Portable HTML and compact ZIP only; no new native PDF/print claim.",
+    "Second host and independent parent acceptance still pending."
+  ],
+  "rootZip": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

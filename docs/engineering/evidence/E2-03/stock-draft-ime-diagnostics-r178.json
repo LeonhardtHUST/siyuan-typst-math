@@ -1,0 +1,39 @@
+{
+  "scope": "Exact staged E2-03 draft only on original Linux SiYuan Electron 3.8.12",
+  "report": {
+    "file": "tmp/e203-stock-r178-evidence/run03-pass.json",
+    "sha256": "283b951564ba2dd361275105a415ca01b8fea6ea82d65d2fadac36ecf907f097"
+  },
+  "proof": {
+    "file": "tmp/e203-stock-r178-evidence/final-proof.json",
+    "sha256": "4a1dc99986e5020be61767725ef2c8564358d4d2e23577df87f89387547be2d6"
+  },
+  "candidate": {
+    "file": "docs/engineering/evidence/E2-03/draft-interaction-p0-r178.json",
+    "sha256": "9f4ee5cc57e9a8827dc18ffe35df4a2d2407dee6f1fac881ca79a1352936c1c8"
+  },
+  "verified": {
+    "browserSimulatedIme": true,
+    "osIme": false,
+    "singleCommitCompile": 1,
+    "draftUndoAndRedo": true,
+    "bidirectionalBracketJump": true,
+    "trustedTabEnterAndClick": true,
+    "mappedWorkerDiagnosticSelection": [
+      7,
+      34
+    ],
+    "oldDiagnosticCleared": true,
+    "unchangedFixtureCount": 2,
+    "noteWrites": 0,
+    "safeQuit": true
+  },
+  "notAccepted": [
+    "OS IME/Windows/mobile",
+    "Full draft syntax highlighting",
+    "E2-02 conditional save or native document undo"
+  ],
+  "promoted": false,
+  "reportMissing": true,
+  "reportMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

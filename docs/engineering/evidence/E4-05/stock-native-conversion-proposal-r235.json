@@ -1,0 +1,11 @@
+{
+  "scope":"E4-05 scoped version-bound conversion suggestion only; partial parent proof",
+  "candidate":{"file":"tmp/e108-ci-r235-agent-proposal/package.zip","sha256":"d28a996e6d1d857f030f9a74f765d5c1b95360746d2fce304503cf339d801f63"},
+  "p0":{"file":"tmp/e108-ci-r235-agent-proposal/ci-p0.json","sha256":"81b130f135203c181a0a09862c455dbfd24369aee6f710db0b2b30eebc2457be","passed":1863,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-d28a996e6d1d/strict-browser-r235-agent-proposal/result.json","sha256":"4a360dfc0845bbd790304edd52d6260db07fdc8e9b696fa04760159715ca8abd"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e405-native-r235/attempt-b/report.json","sha256":"54656229687b05043e76dcf89cc865a48246e9be19503e8066a919077b785860"},"driver":{"file":"tmp/e405-native-r235/attempt-b/gate.mjs","sha256":"fb4e644d93c8c23dc3282e49d3536898f1929aba58769bb2bd6c8f69911ca339"},"outcomes":["LaTeX to Typst fraction suggestion","Typst to LaTeX fraction suggestion","Raw Typst refused with exact original retained"],"proposalRevisionMatched":true,"mutationRoutesObserved":0,"undoStateReadOnlyQueriesObserved":1,"documentHashUnchanged":true,"safeQuit":true,"remainingProcesses":0},
+  "separateRegression":["Invalid direction, substituted caller source, confirmation operation, out-of-scope, changed revision, ambiguity and revoked session all reject.","Suggestions carry no write authority and make no mathematical semantic-equivalence claim."],
+  "limits":["No confirmation writeback, inverse receipt or batch recovery; E2-02 conditional host writer remains a prerequisite.","Only plugin-local snapshot path. No external agent transport, second host or independent signoff."],
+  "promoted":false,
+  "published":false
+}

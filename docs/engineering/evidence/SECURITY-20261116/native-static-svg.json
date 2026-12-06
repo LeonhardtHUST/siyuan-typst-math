@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-16",
+  "scope": "Narrow static SVG preview profile in local Chrome. Synthetic hostile inputs and newly compiled fixed SDK formulas only; no old restricted SVG files are part of the evidence.",
+  "firstPolicyProbe": {
+    "artifact": "tmp/native-svg-sanitizer-20261116-round5-1.html",
+    "structuralChecksPassed": 12,
+    "structuralChecksTotal": 12,
+    "safetyAccepted": false,
+    "finding": "Chrome reported script-src-attr CSP violations during DOMParser parsing of source event attributes before whitelist reconstruction.",
+    "isolatedPhaseChecks": {"rawParserViolations": 2, "sanitizerParserViolations": 2, "additionalSafeImportViolations": 0},
+    "unexpectedHandlerExecutionObserved": false,
+    "interpretation": "No handler execution was observed, but blocked compilation/CSP checks must not be counted as a sanitizer boundary or a safety pass.",
+    "review": "task-87 FAIL B0, plus stylesheet scope and dangling-reference B1"
+  },
+  "fixedPolicyProbeWithDefaultSdkOutput": {
+    "artifact": "tmp/native-svg-sanitizer-20261116-round5-2.html",
+    "total": 15,
+    "passed": 12,
+    "syntheticPolicyChecksPassed": 12,
+    "sdkCompatibilityCasesFailed": 3,
+    "cspViolations": 0,
+    "externalResources": 0,
+    "defaultSdkFailure": {
+      "cases": ["simple", "riemann", "matrix"],
+      "sanitizerReason": "root-not-svg",
+      "nativeParserDocumentRoot": "html",
+      "nativeParserDocumentNamespace": "http://www.w3.org/1999/xhtml",
+      "nestedParserError": "Unexpected token inside entity: &",
+      "cause": "The default SDK SVG includes interactive JavaScript containing unescaped ampersands and is not a well-formed XML document.",
+      "decision": "Reject this default output; no HTML-parser fallback, relaxed root check or CSP weakening."
+    },
+    "notASdkCompatibilityPass": true
+  },
+  "staticSdkOutputProbe": {
+    "artifact": "tmp/native-svg-sanitizer-20261116-round5-3-static.html",
+    "selection": {"body": true, "defs": true, "css": false, "js": false},
+    "sourceApiEvidence": [
+      "node_modules/@myriaddreamin/typst.ts/dist/esm/options.render.d.mts:64-82",
+      "node_modules/@myriaddreamin/typst.ts/dist/esm/renderer.mjs:530-551"
+    ],
+    "sdkVersion": "0.6.1-rc3",
+    "verifiedLocalAssetRequests": 25,
+    "httpRequests": 0,
+    "total": 15,
+    "passed": 15,
+    "cspViolations": 0,
+    "unexpectedExecution": 0,
+    "externalResources": 0,
+    "consoleErrors": 0,
+    "syntheticChecks": {
+      "onloadUppercaseAndQualifiedEventsRejectedBeforeParserFactory": true,
+      "parserFactoryCallsForEventInputs": 0,
+      "hostDecoyOpacity": "1",
+      "hostStylesUnchanged": true,
+      "danglingStyleReferencesRemoved": true,
+      "separateSvgIdSetsDisjoint": true,
+      "twelveCacheNormalizationsSelfContained": true,
+      "maximumObservedRemappedIdLength": 13,
+      "inlineVerticalAlignPreserved": "-0.6018em",
+      "doctypePiAndWrongNamespaceRejected": true
+    },
+    "freshSdkGoldenChecks": [
+      {
+        "name": "simple",
+        "sourceSvgBytes": 3927,
+        "sourceSvgSha256": "a40701c2509d56ef370c0e3afb593c8be55b31ac2905157584334d8a4c03bd21",
+        "root": "svg",
+        "namespace": "http://www.w3.org/2000/svg",
+        "parserError": null,
+        "beforeAndAfterGeometry": {"x": 0.5199999809265137, "y": 0.00000095367431640625, "width": 27.644001007080078, "height": 10.101000785827637},
+        "geometryEqualWithinUserUnits": 0.01,
+        "visiblePaintObserved": true
+      },
+      {
+        "name": "riemann",
+        "sourceSvgBytes": 14758,
+        "sourceSvgSha256": "3345f60ab97d1f3cac03045dc178435ccc3c0cba616f417c830e38d5fe711941",
+        "root": "svg",
+        "namespace": "http://www.w3.org/2000/svg",
+        "parserError": null,
+        "beforeAndAfterGeometry": {"x": 0.6890000104904175, "y": -1.4039993286132812, "width": 207.46102905273438, "height": 13.975000381469727},
+        "geometryEqualWithinUserUnits": 0.01,
+        "visiblePaintObserved": true,
+        "unresolvedInputFragmentReferenceCount": 4,
+        "unresolvedInputReferenceMeaning": "Observed in this new in-memory compile. The semantic cause is unknown; dropping unavailable references did not change the measured static geometry. This is not evidence that all source glyphs or export semantics are correct."
+      },
+      {
+        "name": "matrix",
+        "sourceSvgBytes": 6246,
+        "sourceSvgSha256": "7febe129f6699506f23ddf475a188ef6a5f8eeadca456cd1a5e0c76e09fb2d41",
+        "root": "svg",
+        "namespace": "http://www.w3.org/2000/svg",
+        "parserError": null,
+        "beforeAndAfterGeometry": {"x": 2.937999963760376, "y": 0, "width": 31.85000228881836, "height": 31.09600067138672},
+        "geometryEqualWithinUserUnits": 0.01,
+        "visiblePaintObserved": true
+      }
+    ],
+    "comparisonCaveat": "Known fixed vendor outputs were compared in isolated shadow roots after removing non-static layers. Positive computed paint and equal geometry do not prove pixel identity or full formula semantics."
+  },
+  "acceptedBoundary": {
+    "review": "task-94 PASS",
+    "profile": "static geometry and local emitted references only",
+    "genericSvgSupport": false,
+    "interactiveSelectionScriptsAuthorStylesImagesAndLinksSupported": false,
+    "allInputStylesheetsRemoved": true,
+    "generatedThemeRootScoped": true,
+    "eventAttributesRejectedBeforeNativeParser": true,
+    "localReferenceMappingUsesActuallyEmittedTargets": true,
+    "cspUsedAsSafetyFallback": false
+  },
+  "productionIntegration": {
+    "task-97": "implemented",
+    "task-98": "FAIL: invalid geometry can replace last-good before checking and invalid block markup may enter success cache; re-sanitized old SVG needs theme before compile-error preservation",
+    "task-103": "completed geometry precommit, invalid-cache rollback and legacy preview theme repair",
+    "task-104": "PASS incremental review; actual local candidate checks recorded separately in production-fixture.json",
+    "actualSiYuanHostAccepted": false
+  },
+  "processDeviation": {
+    "implementationOldSampleClaimsDiscarded": true,
+    "statement": "Two implementers reported reading old temporary SVG samples despite the task restriction. Those sample-specific assertions were withdrawn and are not accepted as evidence. Root native validation compiled new fixed sources in memory and did not read the restricted old samples."
+  },
+  "notClaims": ["all SVG safety", "arbitrary imported images/resources", "actual SiYuan host", "full lifecycle", "all source text rendered correctly", "Worker execution", "public release"],
+  "frozenReleaseCandidateUnmodified": true
+}

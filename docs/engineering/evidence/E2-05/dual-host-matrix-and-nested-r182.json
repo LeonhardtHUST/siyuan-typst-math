@@ -1,0 +1,53 @@
+{
+  "scope": "Exact r181 draft matrix/cases/nested history on Linux stock Electron 3.8.12 and frozen Windows patched Web 3.8.10",
+  "stock": {
+    "file": "docs/engineering/evidence/E2-05/stock-matrix-and-nested-draft-r181.json",
+    "sha256": "e0571595ecb8dc947fef0628d68e1c7a1a1e3da42d13ff1ab105f3aaf8f13ab2"
+  },
+  "web": {
+    "host": {
+      "file": "tmp/e205-native-web-r182-a/host.json",
+      "sha256": "6da0a6408797b4ed2bc821b92953acf866f692bd794af9358962d6889ed2eae4"
+    },
+    "report": {
+      "file": "tmp/e205-native-web-r182-a/result.json",
+      "sha256": "228a357242212b4784680e8191fea7b433fd819282a6630a8ec477ec62d976b4"
+    },
+    "wire": {
+      "file": "tmp/e205-native-web-r182-a/wire.jsonl",
+      "sha256": "efdc77fa06c57905170de8dbffcf8797f2fac41d0c628c5d661236139bfcbfb6"
+    },
+    "actualSelectors": 3,
+    "counts": [
+      3,
+      3,
+      3
+    ],
+    "matrixFields": 9,
+    "casesFields": 6,
+    "nestedDraftUndoRedo": true,
+    "nativeTabExit": true,
+    "renderCases": 5,
+    "unchangedSyntheticNotes": 2,
+    "observedNoteWrites": 0
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r181-snippets/package.zip",
+      "sha256": "5e7d54092b986ee66c8f47b24f5db0bb3f240ef588ee642eb5913b1a39912590"
+    },
+    "entry": "6d27d78647f552bdcfbbdb61a3a44f512340d62b744189a5232d538470262dba",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "notVerified": [
+    "OS-level IME",
+    "User preference persistence (separate candidate)",
+    "E2-02 host document edit/undo",
+    "Full parent acceptance"
+  ]
+}

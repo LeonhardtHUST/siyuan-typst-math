@@ -1,0 +1,30 @@
+--- /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/../../../../../source-before.sha256	2026-12-03 16:51:28.821413093 +0800
++++ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/../../../../../source-after.sha256	2026-12-03 16:51:28.965413120 +0800
+@@ -139,7 +139,7 @@
+ 055dcd6c95dd83deaf88086e0977a22c5bb0ee34c9ce257e9b8828cad63494f7 crates/reflexo/src/vector/ir.rs
+ e3af90cf25c1d4a82f62ab1a60be558afcece2780df9220e90a1a812dfe69e52 crates/reflexo/src/vector/stream.rs
+ a85e5045713d496bce2ecc3cdb6434a457484a00259422e888cdc7862b5ec048 crates/reflexo/src/vector/vm.rs
+-dd462499ea5c993709da065f12ef59c0db138733f39cebbcdc248f6080271bee crates/reflexo-typst/Cargo.toml
++54830adfb82dd576ddb751b839440c8a68447e45bb887cd95c0b5c3b01877c00 crates/reflexo-typst/Cargo.toml
+ 8f46478ece0438891b5e474cfa6dc866a04d1c6c195327c9928484bf4fa0a64a crates/reflexo-typst/README.md
+ 969adba9a12345b0a28ae9bb235ccc75e3dcda39fdf23aeeaf675e80bb5463b8 crates/reflexo-typst/src/compile.rs
+ e07f6f90a983d26af70039157551dd457e79ccc323b4c5f753b68f6f5ffa2ab1 crates/reflexo-typst/src/concepts.rs
+@@ -153,7 +153,8 @@
+ ebaf24baf154dc7d33779a90005e5bde51a09379de63cb6503922c82ac6ef1a2 crates/reflexo-typst/src/exporter/svg.rs
+ 7ec8b3b4cb00e7673de089345fa478292eb669e1bfe1cfca8fcf0bebe22b32bb crates/reflexo-typst/src/exporter/text.rs
+ 1c724e56ed8ab1be78e5e09fcfcda4b8290227b4554b103a3074f77ca6034c3b crates/reflexo-typst/src/exporter.rs
+-98de3d5253951fa682dc3dbcafebb8ec484e6faa456bfceccb98878a49eee916 crates/reflexo-typst/src/lib.rs
++b33b738866772db5b98ce4a1c76f68de44d641dc615220be8f6950fd8ffdc706 crates/reflexo-typst/src/lib.rs
++0998c498a57f08289d2f20e49fabdba18eabf8b2230e0b9715e66328d6d825ee crates/reflexo-typst/src/pdf_range.rs
+ d67fc6e30014fc3c2a5e42b40ff044f3e198c247a53dc0ebc6e137b133c432c1 crates/reflexo-typst/src/query.rs
+ aa8073510bb64a5ac35d6fd0caab31724b4ea3f22961b1fd5706d6a5668be810 crates/reflexo-typst/src/task/cache.rs
+ d1a4e4eaa230abb55e9029816521944346528278b62f6c40e7032994e7271a6e crates/reflexo-typst/src/task.rs
+@@ -1133,7 +1134,7 @@
+ a2cf963b41d3cc7519ad7e657c7373ffbfb8ec83d4b6b7d0d224e40e29cc8f22 packages/compiler/package.json
+ 9ed38ba7564624ffacfeab4ed644e85f97c3cddfd92751051f687a67f2cbe2ea packages/compiler/src/builder.rs
+ 854df4d748183210a47823e6db33010f306d80e4db4670181979221bf7409cfb packages/compiler/src/incr.rs
+-050705edbac0219cef5ca879c3a258a308d28c7030e33d69c6736a489d7a10b2 packages/compiler/src/lib.rs
++493a7205e87552e72b2d3d228e5042057dd035aae55fa21a81752f589cdda1e3 packages/compiler/src/lib.rs
+ 5d3baed71b52060cdf5d7ee5152c54e20bcdd6c685e63e53ac7ed1006ab33c23 packages/compiler/src/utils.rs
+ 977860ef07abf419bf371cb1b9cb4dde99616fb1b1c655062ba5f4a8f96aede7 packages/compiler/turbo.json
+ 72e7c64840ea74e3525f3c506e2987a71b0d8e5b3b32da5bf6fbb9056d135a1e packages/enhanced-typst-svg/package.json

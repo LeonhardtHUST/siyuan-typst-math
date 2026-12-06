@@ -1,0 +1,83 @@
+{
+  "scope": "One-formula bidirectional preview: retires reachable multi-view scan and the old read-then-updateBlock mutation route. Backend helper tests do not authorize enabling that writer.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "270764693b803aebc557a55d504afed7ab8a6029d331c1a5ac2284ef2bfa8fd1"
+    },
+    {
+      "file": "src/features/conversion/preview.ts",
+      "sha256": "38573adc6aa8e3d49534cac6e68901e4be17f51ca036763364d500c0ebcd015b"
+    },
+    {
+      "file": "tests/features/conversion-preview.test.mjs",
+      "sha256": "a6e305f054ac989e27cad4ca5f0cc2fdacdb2fd9249b534bbdfd3547dfb31634"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "3130b6d88be2d95efb0106c3078dc3b9417097231fe05abd81195794a8c5c84f"
+    },
+    {
+      "file": "tests/renderer/compiler-integration.test.mjs",
+      "sha256": "3dae38622e815dd8c84e5f81fe849d6a706cf89f8415ae0f189a439539780091"
+    },
+    {
+      "file": "tests/typst/index-entry.test.mjs",
+      "sha256": "5fcc199cc7328b7eadf0f6120b96cddd5dc3752f6fe4d78fae82223796fc22e5"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r189-bidirectional-preview-b/package.zip",
+      "sha256": "9450a33a23eb6ff369e11b987bde9777df34ce682de9325ad1e297db2aba28ba"
+    },
+    "entry": "496d7f21421a39cc8967594a9d618565169219d9b1ac66760acd429235df14d3",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r189-bidirectional-preview-b/ci-p0.json",
+      "sha256": "dd9599775df9f53b97ca2b86180f1db517aeb741fbde203852236f96a28ed733"
+    },
+    "passed": 1791,
+    "failed": 0,
+    "skipped": 0
+  },
+  "compiler": {
+    "report": {
+      "file": "tmp/e302-r189/compile.log",
+      "sha256": "b9c68508754c52d0773dbd9e1a30707da533a57d031ec0f0b1c1444686538ec0"
+    },
+    "declaredCases": 22,
+    "subsetExamples": 15
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-9450a33a23eb/strict-browser-v189-bidirectional-preview/result.json",
+    "sha256": "11163982cc6f8f70f314a06c5ff92c44221a7e9efba7634f209148c14d159608"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e302-r189/focused-b.log",
+      "sha256": "1dd4d14f36814d1f0f793bbb15fe76dfe275e4bc21873c86cc0c9caa7404b33a"
+    },
+    "passed": 253
+  },
+  "verified": [
+    "Toolbar requires one selection target, no visible-view scan",
+    "Block menu opens an explicit bidirectional preview with original bytes",
+    "Copy-only, refusal for raw/wrong explicit dialect, lossy unchecked on opening",
+    "Source, root and containing block checked immediately before copying",
+    "Simulated integration exercised zero kernel calls from preview, cancel, copy and source drift"
+  ],
+  "notVerified": [
+    "Actual browser clipboard/menu on each native host",
+    "Confirmed conditional replacement and undo not implemented; do not count E3-02 complete",
+    "R1 integration/product decision remains separate"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

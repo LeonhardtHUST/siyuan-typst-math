@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-04/strict-csp-current-artifact",
+  "recordedAt": "2026-11-25T15:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "用仓库自带 loopback 夹具宿主（严格 CSP：script-src 无 unsafe-eval，含 wasm-unsafe-eval）对**当前产物**复跑，回应审计『strict-CSP 证据仍是旧产物』的缺口。",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 196636,
+      "sha256Prefix": "67f0695cf98cbe64"
+    },
+    "dist/typst-worker.mjs": {
+      "bytes": 208115,
+      "sha256Prefix": "a43604ce"
+    }
+  },
+  "result": {
+    "cspMode": "strict",
+    "hostMode": "legacy",
+    "errors": [],
+    "cases": [
+      {
+        "id": "block-a-b",
+        "nodes": 1,
+        "shadow": true,
+        "svgs": 1
+      },
+      {
+        "id": "block-riemann",
+        "nodes": 1,
+        "shadow": true,
+        "svgs": 1
+      },
+      {
+        "id": "inline-a-b",
+        "nodes": 1,
+        "shadow": true,
+        "svgs": 1
+      },
+      {
+        "id": "block-mat",
+        "nodes": 1,
+        "shadow": true,
+        "svgs": 1
+      },
+      {
+        "id": "block-raw",
+        "nodes": 1,
+        "shadow": true,
+        "svgs": 1
+      },
+      {
+        "id": "block-error",
+        "nodes": 1,
+        "shadow": true,
+        "svgs": 0,
+        "note": "错误案例：容器存在但无 SVG，符合预期（显示诊断）"
+      },
+      {
+        "id": "block-duplicate",
+        "nodes": 2,
+        "shadow": true,
+        "svgs": 1,
+        "note": "重复案例：两节点共用一次渲染结果"
+      }
+    ]
+  },
+  "conclusion": "当前产物在严格 CSP 夹具下可加载并渲染全部固定案例，无错误；但夹具是 mock 宿主，仍不替代真实 SiYuan/Electron 验收。",
+  "notCovered": [
+    "真实 SiYuan 的 CSP（内核不发 CSP 头）",
+    "Electron 桌面壳",
+    "移动端"
+  ],
+  "gate": "scripts/test/host/siyuan-fixture-csp-gate.ps1"
+}

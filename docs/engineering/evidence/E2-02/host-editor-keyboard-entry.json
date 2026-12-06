@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-editor-keyboard-entry",
+  "recordedAt": "2026-11-26T01:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 211684,
+      "sha256Prefix": "470bf182b64544b0"
+    }
+  },
+  "scope": "E2-02/E2-07 的『无鼠标可完成主要操作』第一步：聚焦已渲染公式后按 Ctrl/Cmd+Enter 打开编辑器。",
+  "implementation": "document 级 keydown 捕获；只处理 (ctrlKey||metaKey)+Enter；只接管带 data-render-typst 的公式；unload 时移除监听（与 dblclick 入口并列，各自独立清理）",
+  "result": {
+    "vmTest": "tests/renderer/render-preview.test.mjs『entry 的键盘入口』：Ctrl+Enter 打开并带入当前源；单独 Enter 不拦截；卸载后监听归零",
+    "realDomSynthetic": {
+      "focused": true,
+      "open": true,
+      "title": "编辑块级公式",
+      "value": "\\t{ a + b }"
+    },
+    "realTrustedKeyViaCdp": {
+      "delivered": false,
+      "note": "Input.dispatchKeyEvent 未触发页面监听器，判断为无头页面未获得窗口焦点；这是工具限制，不是功能缺失"
+    }
+  },
+  "conclusion": "键盘入口在真实 DOM 中生效（合成事件即可，因为监听器是插件自己的）；可信按键注入受限，未作为通过依据。",
+  "notCovered": [
+    "真实键盘（人手按键）未验",
+    "编辑器内的键盘操作（Tab 切换按钮、Esc 关闭、Ctrl+S 保存）尚未实现",
+    "无鼠标完成完整工作流（E2-07）还差编辑器内部键盘支持"
+  ],
+  "gate": "scripts/test/host/siyuan-formula-editor-keyboard-gate.ps1（可信按键部分受限于焦点）"
+}

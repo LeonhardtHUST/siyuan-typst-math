@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 1,
+  "status": "native-input-observations-pass-code-review-failed-fix-pending",
+  "recordedAt": "2026-11-17T05:34:09.928Z",
+  "tasks": [
+    "task-48",
+    "task-49",
+    "task-50",
+    "task-51",
+    "task-52",
+    "task-53",
+    "task-56",
+    "task-57",
+    "task-58",
+    "task-59",
+    "task-61"
+  ],
+  "scope": "Real stock SiYuan 3.8.8 native math textarea, native plugin loader and synthetic workspace only. The candidate below predates task-61 and is not accepted as the final R2/R3 implementation.",
+  "host": {
+    "origin": "http://127.0.0.1:16806",
+    "version": "3.8.8",
+    "katex": "0.19.0",
+    "kernelPidStopped": 49508,
+    "job": "pwsh-dc9ba5b132904834",
+    "workspace": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/workspace"
+  },
+  "candidateRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\r23-native-build-20261117-130921",
+  "artifacts": [
+    {
+      "path": "tmp/r23-native-build-20261117-130921/dist/index.js",
+      "bytes": 128632,
+      "sha256": "49d107d15fa04ce31b125be25fcc29a8872e2ceb6101691cf22ef08d05d9c196"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/package.zip",
+      "bytes": 35517192,
+      "sha256": "014f68a5b0307f8853dfa738d86a193316edb17b46fc864fdfdede4106fb9de6"
+    }
+  ],
+  "candidateInputSnapshotAvailable": false,
+  "candidateInputQualification": "The built bundle and test logs are byte-identified. Current source is being repaired under task-61 and must not be substituted as this earlier candidate input.",
+  "observations": {
+    "wrappingPairs": [
+      {
+        "pair": "()",
+        "trustedInsertEvents": 1,
+        "direction": "backward",
+        "oneUndoRestoredSource": true
+      },
+      {
+        "pair": "[]",
+        "trustedInsertEvents": 1,
+        "direction": "backward",
+        "oneUndoRestoredSource": true
+      },
+      {
+        "pair": "{}",
+        "trustedInsertEvents": 1,
+        "direction": "backward",
+        "oneUndoRestoredSource": true
+      },
+      {
+        "pair": "<>",
+        "trustedInsertEvents": 1,
+        "direction": "backward",
+        "oneUndoRestoredSource": true
+      },
+      {
+        "pair": "\"\"",
+        "trustedInsertEvents": 1,
+        "direction": "backward",
+        "oneUndoRestoredSource": true
+      },
+      {
+        "pair": "||",
+        "trustedInsertEvents": 1,
+        "direction": "backward",
+        "oneUndoRestoredSource": true
+      }
+    ],
+    "wrappingRedo": true,
+    "typstCompletion": {
+      "source": "\\t{sqrt(x)}",
+      "selectedPlaceholder": "x",
+      "tabAddedNoLiteralTab": true
+    },
+    "katexCompletion": {
+      "source": "\\mathcal{x}",
+      "selectedPlaceholder": "x",
+      "placeholderRange": [
+        9,
+        10
+      ],
+      "tabAddedNoLiteralTab": true
+    },
+    "nativeSave": {
+      "formulas": [
+        {
+          "id": "20261117131640-23kjhcq",
+          "code": 0,
+          "data": {
+            "id": "20261117131640-23kjhcq",
+            "kramdown": "$$\n\\t{sqrt(x)}\n$$\n{: id=\"20261117131640-23kjhcq\" updated=\"20261117132127\"}"
+          }
+        },
+        {
+          "id": "20261117131640-x5nniff",
+          "code": 0,
+          "data": {
+            "id": "20261117131640-x5nniff",
+            "kramdown": "$$\n\\mathcal{A}\n$$\n{: id=\"20261117131640-x5nniff\" updated=\"20261117132444\"}"
+          }
+        }
+      ],
+      "untouchedNeighborBlocks": [
+        {
+          "id": "20261117131640-c3p48ty",
+          "code": 0,
+          "data": {
+            "id": "20261117131640-c3p48ty",
+            "kramdown": "Synthetic keyboard and undo test only.\n{: id=\"20261117131640-c3p48ty\" updated=\"20261117131640\"}"
+          }
+        },
+        {
+          "id": "20261117131640-2p30okn",
+          "code": 0,
+          "data": {
+            "id": "20261117131640-2p30okn",
+            "kramdown": "Inline $\\t{x+y}$ test.\n{: id=\"20261117131640-2p30okn\" updated=\"20261117131640\"}"
+          }
+        },
+        {
+          "id": "20261117131640-wfbdsl7",
+          "code": 0,
+          "data": {
+            "id": "20261117131640-wfbdsl7",
+            "kramdown": "Synthetic syntax completion test only.\n{: id=\"20261117131640-wfbdsl7\" updated=\"20261117131640\"}"
+          }
+        },
+        {
+          "id": "20261117131640-v8jlyrg",
+          "code": 0,
+          "data": {
+            "id": "20261117131640-v8jlyrg",
+            "kramdown": "Inline $a+b$ test.\n{: id=\"20261117131640-v8jlyrg\" updated=\"20261117131640\"}"
+          }
+        }
+      ],
+      "sameTargetIds": true
+    },
+    "independentSyntaxProbe": {
+      "noNoteWrites": true,
+      "typst": {
+        "pass": 56,
+        "total": 56
+      },
+      "katex": {
+        "pass": 56,
+        "total": 56
+      },
+      "qualification": "Separate locked Worker and stock KaTeX engine calls, not all 112 snippets accepted through the popup UI."
+    },
+    "cleanup": {
+      "recordedAt": "2026-11-17T13:31:58.8789225+08:00",
+      "browserClosed": true,
+      "testKernelPid": 49508,
+      "testKernelStopped": true,
+      "defaultHomeDirectoryMetadataUnchanged": true,
+      "privateDefaultContentsRead": false,
+      "pluginUnloadCalled": false,
+      "reason": "Owned synthetic host cleanup while task61 code repair proceeds"
+    }
+  },
+  "reviews": [
+    {
+      "taskId": "task-51",
+      "verdict": "PASS",
+      "scope": "Initial selection wrapping controller only; browser undo/IME not inferred."
+    },
+    {
+      "taskId": "task-53",
+      "verdict": "FAIL",
+      "issues": [
+        "Invalid Typst bar(x)",
+        "Two wrong KaTeX placeholder offsets",
+        "Multiline string context"
+      ]
+    },
+    {
+      "taskId": "task-58",
+      "verdict": "PASS",
+      "scope": "task-57 corrected model issues; real-engine syntax separately observed above."
+    },
+    {
+      "taskId": "task-59",
+      "reviewer": "r23-editor-sol-review",
+      "verdict": "FAIL",
+      "issues": [
+        {
+          "severity": "P1",
+          "summary": "focus synchronous source mutation before accept can be overwritten by stale replacement range",
+          "syntheticReproducer": "al at cursor2; focus changes source to NEW at cursor3; accepting completion yields alphaW before mismatch is reported"
+        },
+        {
+          "severity": "P2",
+          "summary": "Option mousedown/click listeners retain old option trees until the entire editor is disposed instead of on suggestion close"
+        }
+      ],
+      "fixTask": "task-61"
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "tmp/r23-native-build-20261117-130921/commands.json",
+      "bytes": 493,
+      "sha256": "c44e1599d460cf1381288d9450677e23635d908a6e527b67345aacfd53ad5a6d"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/tests.tap",
+      "bytes": 190485,
+      "sha256": "266d1a6bd4a39604ed4f48d81ee927df9a6f6dab8bf63a585efa8dcb1d6a3cab"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/typecheck.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/build.log",
+      "bytes": 4868,
+      "sha256": "49220abef56fa101b9053e97e70bb34c4705e876249515d6e9eee877be350448"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/abi.log",
+      "bytes": 403,
+      "sha256": "921642fc33a89f20bf325744b79d6afad15397f1aeb03ac7468a904908926ea6"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/plugin-copy.json",
+      "bytes": 11122,
+      "sha256": "2bc9860b0ea67595825be7d3fe534c20b8e82a0b9907fdbfff400e74708d02e4"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-fixture.json",
+      "bytes": 1608,
+      "sha256": "5f2cce9871e690abd458662c30e85ac2904db037845b212266d25b5064b3408e"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-popup-first-output.json",
+      "bytes": 1717,
+      "sha256": "96e5954a00f19a9240766b78d60c12073bb469300a990cd4d778e8e923b948e9"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-popup-first.png",
+      "bytes": 58428,
+      "sha256": "f032a513c80201711e1f5317e67084bc33f9b3e276e823749ca5097f477740bc"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-wrap.json",
+      "bytes": 231,
+      "sha256": "cfeaf165a85fd7e0a111bd34ef8070dfbf78ad00fbc50d1a78a6ef6cec5add2d"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-wrap-undo.json",
+      "bytes": 272,
+      "sha256": "979f0d14f79f54dd5fd5954d4f78476cc05f8f2a5e5154f1a3d6022446462006"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-wrap-redo.json",
+      "bytes": 374,
+      "sha256": "16e99f9bd13eaa945f23ec73061b5eaa1e52b68c6c460f7df3b351d48deb55ec"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-all-wrap-pairs.json",
+      "bytes": 3979,
+      "sha256": "87afe68fed4f5e7f83aea4cf330116f70c3004113b437d5fea4e1452397693e7"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-wrap.png",
+      "bytes": 57221,
+      "sha256": "a15c3598b66494dfdfadee29e28c2dbd8be6ebe641995dc3bb1cbe09d5b7f31a"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-typst-suggestion.json",
+      "bytes": 314,
+      "sha256": "e47dce9772716d813c275f789a16f444190c0a068a5f889c37ce676e8b824ab0"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-typst-suggestion.png",
+      "bytes": 67644,
+      "sha256": "b0ab91e7f5a29c48ed9150926599549a56023cc8feaa21aaf5a14ad648c617e1"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-typst-completion-tab.json",
+      "bytes": 431,
+      "sha256": "1b1351747dcb618080d571e46fb69ca51ce8d3e84725e92797b7c74317e1e497"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-completion-undo.json",
+      "bytes": 460,
+      "sha256": "a2375a56ae773dbb7a63ef569b7298a0dcd03b1e95076c2fbb0c1a94b0b8c5bc"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-completion-redo.json",
+      "bytes": 565,
+      "sha256": "c0f214fc6ef19a59379dcdd346875a2172ad5d43c41a23cf281f5074f67a302a"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-typst-save-readback.json",
+      "bytes": 484,
+      "sha256": "2f9a2f3a82a467038511ec9ac3b7806b8d0bd276c6ff01a8ffe5ef09283330e1"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-katex-suggestion.png",
+      "bytes": 64404,
+      "sha256": "9485d3535a1ee54ebaeed40173527924ea33b2c3365f613b73c69b89e7720a9b"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-katex-completion-tab.json",
+      "bytes": 804,
+      "sha256": "e07eb48cf0686afab634b95b19f2f0ec5a2ef3324e62d1740eb627a8a0ccc6d2"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-katex-saved.png",
+      "bytes": 52131,
+      "sha256": "0eefda0febbe89a8f1d99760f46cbda442f6152479b86beb06e753d52e89763d"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-saved-sources-readback.json",
+      "bytes": 1793,
+      "sha256": "18213d831689a022c0a389ec2b1de0307c9c5896478ff863bd7f9bef5494e204"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/native-snippet-engine-probe.json",
+      "bytes": 14353,
+      "sha256": "410fe1043e19e241e290f50a7f2866b5f7fc0c794eb6d0698e025c6fd0bc3103"
+    },
+    {
+      "path": "tmp/r23-native-build-20261117-130921/cleanup-before-focus-fix.json",
+      "bytes": 343,
+      "sha256": "5700a9491b17d82b49a6a541b4ca26488862c59bcda5a836e5e35e9e10ca7f4f"
+    }
+  ],
+  "limits": [
+    "No real OS Chinese IME session, mobile device, Electron desktop shell, or cross-platform undo has been tested.",
+    "The review failure blocks R2/R3 acceptance despite successful native input observations. A rebuilt task-61 candidate and independent review are required.",
+    "Native open/close/hide does not equal plugin unload; no plugin unload was invoked.",
+    "Initial PowerShell six-pair driver used nested array values and failed its harness assertion; readback showed correct source and one input event. The fixed script uses pair strings and all six cases pass. No production fix was attributed to that harness failure.",
+    "No real notes or private default configuration contents were read; default-home directory metadata was compared only."
+  ],
+  "acceptance": {
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "R2Signed": false,
+    "R3Signed": false
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "task": "E1-05",
+  "scope": "staged actual Web and strict fixture then independent scoped check; no root artifact promoted",
+  "isolatedCandidateRoot": "tmp/e105-plugin-candidate-r158",
+  "candidate": {
+    "package.zip": "2c2542767ffd6cf5a292e6a061957669d33fca12385eb23701bebb8fc6933425",
+    "dist/index.js": "07637b6a66eb2fc657144b5f30392de5e6c6a45c462fe1cb4ce5b1096dfc1c14",
+    "dist/typst-worker.mjs": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f",
+    "dist/wasm/typst_ts_web_compiler_bg.wasm": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+  },
+  "raw": {
+    "native": {
+      "file": "tmp/e105-native-diag-r158-b.json",
+      "sha256": "16343702f73bb3d4e5349e8dbde8c57d89d806575960b97fcdf78e1d55a1303b"
+    },
+    "nativeAssertTrial": {
+      "file": "tmp/e105-native-diag-r158-a.json",
+      "sha256": "0fc7a15ff5902e4cfab75b8c27dbdd2448b126bace9827144ccd1e46b905e205"
+    },
+    "strict": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-2c2542767ffd/strict-browser-v158-e105-csp-serial/result.json",
+      "sha256": "9cc6bb17cc1029f561d11c5ff3f0e200e80507d29534c2ad296cc9740fafe3af"
+    },
+    "strictStartupTrial": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-2c2542767ffd/strict-browser-v158-e105-wasm-warning/result.json",
+      "sha256": "a878fc9b39228174d078a3a92a25f036f5d6c999e9f74b23c6e11bad3a679e6b"
+    },
+    "testSuite": {
+      "file": "tmp/e105-plugin-candidate-r158/full-suite-loopback.log",
+      "sha256": "cda2bbac3b1ae44b1782db416c173765db73fa84264dc0ddb64c32a8293c7967"
+    },
+    "testSuiteTrial": {
+      "file": "tmp/e105-plugin-candidate-r158/full-suite.log",
+      "sha256": "c677c1822ae89abfd2c4bf73945f69bf567aaf4847ed1352f59d352165b30eb6"
+    },
+    "lock": {
+      "file": "tmp/e105-plugin-candidate-r158/scripts/assets-lock.json",
+      "sha256": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232"
+    },
+    "bunLock": {
+      "file": "tmp/e105-plugin-candidate-r158/bun.lock",
+      "sha256": "7514b45258c8ba82a335b2d620458bfcc4ecfef636ccfdf2d214cefeb85a6636"
+    }
+  },
+  "web": {
+    "version": "3.8.10",
+    "trace": [
+      {
+        "stage": "warning",
+        "widget": "warning",
+        "geometry": {
+          "width": 30,
+          "height": 10
+        },
+        "lines": [
+          "Typst 编译提示",
+          "[warning] <用户公式 1:17-1:42>: unknown font family: e1warningprobe-571fbc1e"
+        ],
+        "workerTuple": "[\"typst-1-cd1393f2-d63f-4804-803f-940f87b1017f\",1,3]"
+      },
+      {
+        "stage": "unknown-variable",
+        "widget": "compile-error",
+        "geometry": {
+          "width": 30,
+          "height": 10
+        },
+        "lines": [
+          "Typst 编译失败：1 个错误",
+          "上次成功渲染的预览已过期，当前显示旧内容",
+          "[error] <用户公式 2:9-2:14>: unknown variable: nope4, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `n o p e 4`, or if you meant to display this as text, try placing it in quotes: `\"nope4\"`"
+        ],
+        "retainedLastGoodSvg": true,
+        "workerTuple": "[\"typst-1-cd1393f2-d63f-4804-803f-940f87b1017f\",1,4]"
+      },
+      {
+        "stage": "literal-markup",
+        "widget": "compile-error",
+        "geometry": {
+          "width": 30,
+          "height": 10
+        },
+        "lines": [
+          "Typst 编译失败：1 个错误",
+          "上次成功渲染的预览已过期，当前显示旧内容",
+          "[error] <用户公式 1:6-1:40>: panicked with: \"<img src=\\\"e105-marker\\\">\""
+        ],
+        "retainedLastGoodSvg": true,
+        "markerLiteralTextNode": true,
+        "workerTuple": "[\"typst-1-cd1393f2-d63f-4804-803f-940f87b1017f\",1,5]"
+      },
+      {
+        "stage": "corrected",
+        "widget": null,
+        "geometry": {
+          "width": 142,
+          "height": 12
+        },
+        "lines": [],
+        "workerTuple": "[\"typst-1-cd1393f2-d63f-4804-803f-940f87b1017f\",1,6]"
+      },
+      {
+        "stage": "reenter-unknown-variable",
+        "widget": "compile-error",
+        "geometry": {
+          "width": 142,
+          "height": 12
+        },
+        "lines": [
+          "Typst 编译失败：1 个错误",
+          "上次成功渲染的预览已过期，当前显示旧内容",
+          "[error] <用户公式 2:9-2:14>: unknown variable: nope4, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `n o p e 4`, or if you meant to display this as text, try placing it in quotes: `\"nope4\"`"
+        ],
+        "retainedLastGoodSvg": true,
+        "workerTuple": "[\"typst-1-cd1393f2-d63f-4804-803f-940f87b1017f\",1,7]"
+      },
+      {
+        "stage": "restore-seed",
+        "widget": null,
+        "geometry": {
+          "width": 29,
+          "height": 11
+        },
+        "lines": []
+      }
+    ],
+    "controlUnchanged": true,
+    "storageSnapshotsMatch": true,
+    "markerRequests": [],
+    "cleanup": {
+      "browser": true,
+      "kernel": true
+    }
+  },
+  "strict": {
+    "browser": "Chrome/158.0.8127.37",
+    "workerPolicy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'",
+    "evalCanary": "EvalError",
+    "lockedAssets": 25,
+    "visible": {
+      "initial": 7,
+      "edited": 8
+    },
+    "cleanup": {
+      "browserExit": {
+        "code": 0,
+        "signal": null
+      },
+      "serverListening": false,
+      "profileExists": false
+    }
+  },
+  "unit": {
+    "passed": 1678,
+    "skipped": 0
+  },
+  "observedFailureLimits": [
+    "Earlier native trial wrong expected wire mode math; actual prepared protocol uses document. Product warning SVG was present and trial retained.",
+    "First strict Chrome trial failed before Browser.getVersion. Separate serial trial succeeded.",
+    "Earlier full suite failed 2 stale old compiler byte totals and 16 network-namespace loopback-down tests; staged expected totals updated and loopback-only namespace passed.",
+    "The candidate still needs desktop, clean reproducible durable promotion and licensing/source closure checks."
+  ]
+}

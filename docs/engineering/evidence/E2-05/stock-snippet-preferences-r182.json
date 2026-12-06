@@ -1,0 +1,38 @@
+{
+  "scope": "Native stock Linux Electron preference editing on exact B. One explicit plugin preference write only.",
+  "report": {
+    "file": "tmp/e205-stock-preferences-r182-evidence/run02-pass.json",
+    "sha256": "d65e7f2fb026e977cee01d71cb1f6ed2a6382bf3ae32c70bec28038324b3166d"
+  },
+  "proof": {
+    "file": "tmp/e205-stock-preferences-r182-evidence/final-proof.json",
+    "sha256": "611d37be19b77b01716e14a6f5e63887e41a3230956f3d97dc56f4733a097628"
+  },
+  "artifactAndP0": {
+    "file": "docs/engineering/evidence/E2-05/draft-snippet-preferences-p0-r182.json",
+    "sha256": "46b31c6ecaf66541d5659314621830b6ce44be2778a185900b18acc213210047"
+  },
+  "verified": {
+    "getMissing": [
+      202,
+      404
+    ],
+    "duplicateWrites": 0,
+    "authorizedPreferenceWrites": 1,
+    "freshMatchingReads": 2,
+    "preferenceDiskSha256": "95c99730a6acd0b0e14ba91bdb76477de42fc82e818bff62b0dbe05ef906b283",
+    "literalCategory": true,
+    "shortcutRebound": true,
+    "disabledAndOldNotIntercepted": true,
+    "fixtureNotesUnchanged": 2,
+    "otherPrivateSettingsUnchanged": true
+  },
+  "limitations": [
+    "Fresh editor reopen, not application restart",
+    "No OS IME or actual Windows preference lane on B",
+    "Not a document write or atomic CAS; E2-02 unchanged"
+  ],
+  "promoted": false,
+  "reportMissing": true,
+  "reportMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

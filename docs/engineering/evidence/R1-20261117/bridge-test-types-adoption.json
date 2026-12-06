@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-142",
+  "date": "2026-11-20",
+  "scope": "本地采用桥接测试类型修正；没有改变桥接产品代码，不替代 R1/R5 验收。",
+  "review": { "implementationTaskId": "task-138", "independentReviewTaskId": "task-140", "verdict": "PASS (test-only candidate)", "identicalDiffSections": 26, "changedDiffSections": 1, "appliedFileHashesMatched": 78, "typecheckProjectsPassed": 4, "controlDiagnosticsBeforeFix": 13 },
+  "externalCheckout": {
+    "path": "D:/Projects/GitHub/siyuan-patch",
+    "branch": "main",
+    "head": "68fc10c83123a5bcdb861366916e442d724a8764",
+    "target": "patches/siyuan/math-conversion-bridge.patch",
+    "before": { "bytes": 123508, "sha256": "41717e449e6c3f3bcd65e4d65274a35695571b7b50bffe90938b41068eed77e6" },
+    "after": { "bytes": 123541, "sha256": "c4d08027c1aa938c7fc6ded26b047f32a4fea32780944ae9dcffa3965a7f95aa" },
+    "archivedBefore": "tmp/r1-bridge-test-types-20261120/adoption/math-conversion-bridge.41717E44.patch",
+    "patchRevision": { "headCommit": 1, "existingLocalDraft": 2, "draftSha256Unchanged": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3" },
+    "localRevisionCheck": { "command": "node scripts/check-image-version.mjs ci --base-sha 68fc10c83123a5bcdb861366916e442d724a8764 --changed-path patches/siyuan/math-conversion-bridge.patch", "exitCode": 0, "scope": "仅本地显式路径校验，非 CI 集成或发布通过" }
+  },
+  "frozenHost": {
+    "upstreamCommit": "be17ed1e0510bb6371cb8a162e16898a697fa118",
+    "testFileSha256": "a5eff194b9cea951c59fe872aeb7df486becc698d5461f0ef0c8d5be2fc26780",
+    "matchesCandidateTestFile": true,
+    "rootRerun": { "command": "TSX_DISABLE_CACHE=1 node --import tsx --experimental-test-module-mocks --test --test-reporter=spec src/protyle/render/mathConversionBridge.test.ts", "nodeVersion": "24.22.3", "passed": 24, "failed": 0, "skipped": 0 },
+    "existingHostArtifactsAndHistoricalPatchLockReplaced": false
+  },
+  "notPerformed": ["真实 SiYuan/Electron 或 WebSocket 验收", "Petal 同步或外部工作流集成", "提交、版本标签、推送或发布", "访问真实笔记或凭据"]
+}

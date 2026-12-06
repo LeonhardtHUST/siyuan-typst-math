@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "status": "dom-to-ast-contract-research-complete-implementation-open",
+  "task": "task-76",
+  "recordedAt": "2026-11-17T20:35:00+08:00",
+  "baseline": {"version": "3.8.10", "commit": "be17ed1e0510bb6371cb8a162e16898a697fa118"},
+  "facts": [
+    {"path": "tmp/r1-math-menu-patch/verify2/app/src/protyle/index.ts:724-734", "fact": "flushPendingTransactions awaits title/input and queue tail but queue wait catches prior rejection; return is not proof the prior save succeeded."},
+    {"path": "tmp/r1-math-menu-patch/verify2/app/src/protyle/util/transactionQueue.ts:27-41,68-75", "fact": "transactions are tail-serialized; waiting from inside a queued task would self-wait."},
+    {"path": "tmp/r1-math-menu-patch/verify2/app/src/protyle/wysiwyg/index.ts:464-475", "fact": "pending input callbacks and running tasks are drained in a loop."},
+    {"path": "tmp/r1-math-menu-patch/verify2/app/src/protyle/wysiwyg/index.ts:3962-3965", "fact": "inline math menu target is the closest data-type inline-math element; no AST path is exposed."},
+    {"path": "tmp/r1-math-menu-patch/verify2/app/src/protyle/wysiwyg/transaction.ts:2575-2584", "fact": "transaction completion can be Promise or void; awaitResponse is the explicit response boundary."},
+    {"path": "tmp/r1-math-menu-patch/verify2/app/src/protyle/util/transactionContract.ts:121-128", "fact": "the existing client bridge only applies known transaction actions; convertMath is not wired."}
+  ],
+  "contract": {
+    "mapping": "Use a bounded whole-paragraph canonical signature and ordinal only after the kernel verifies block/root/path/source/neighbor structure; never search the first equal source.",
+    "signature": "Compare complete ordered text, marks, attributes and formula positions; exclude only proven runtime rendering decorations. Do not globally strip user zero-width characters, whitespace or entities, and do not inject server HTML.",
+    "queue": "Flush outside the queued conversion task, recheck element/root/readonly/connected state after every await, then enqueue exactly one conversion task that does not wait for its own tail.",
+    "reject": ["duplicate same-source formulas without proven ordinal", "recreated or disconnected target", "pending unsaved input/active IME without a safe lease", "nested/wrapped/compound marks not proven by both sides", "root/block/path/source signature mismatch"]
+  },
+  "unknowns": ["rawFileVersion and snapshot API are not present in the fixed host", "exact DOM-to-AST preorder equivalence needs dual-side fixtures", "IME active-state public getter", "public convertMath sync/API decoder and broadcast/local undo route"],
+  "limits": ["Read-only source research only; no host was started or modified.", "Does not sign R1, API, CAS, DOM mapping or client concurrency."]
+}

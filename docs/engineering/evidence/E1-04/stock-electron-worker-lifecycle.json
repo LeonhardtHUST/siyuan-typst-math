@@ -1,0 +1,942 @@
+{
+  "task": "E1-04",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "host lifecycle slice PASS; parent open",
+  "candidate": {
+    "package.zip": "681bb72357fb4e46cfdd6efb4ba381ed5be0471631aadd683d813843bbc143fc",
+    "dist/index.js": "f138dbf260e3f5451e0d1ff9d8ced4069f41b7727bcb4543db0bc8cb7c675b91",
+    "dist/typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e"
+  },
+  "host": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+  "raw": {
+    "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.jaYJ7Q/fixture/report.json",
+    "sha256": "0c78a6252ca8e1cf069b2fc15064ffdca227811a96fc5b347b13ca75bb60650f"
+  },
+  "sourceSha256": {
+    "src/typst/worker-client.ts": "1da30947a5f415acf60c968e1aecb30217cab9ebb629d022facb0802d5174b24",
+    "tests/typst/worker-client.test.mjs": "29339f61ff7211bd2c340e44c8746e30bd26c53c957a0ad8d57c99e1179ad0fe",
+    "scripts/test/host/siyuan-electron-cache-gate.sh": "1613a5345844a1439b3aa91015957821217b923f451f99a2cce5d69892029644",
+    "scripts/test/host/siyuan-electron-cache-gate.mjs": "accfa031f30531014f1c88683523ea89512ea5c9cd35ee28b2d3adb1fe2c4a7d",
+    "scripts/test/host/probe-e1-04-worker-lifecycle.js": "5ebafe2d39ce08acc3e451b8e6fb89bd31b8972acd2ee2d31c527eb054f4b835"
+  },
+  "loadedPlugin": {
+    "url": "plugin:siyuan-typst-plugin-next",
+    "scriptSha256": "6b8b006cdcae1ca664e50d19ac3b6b6adea512801748546c20ac553ecde463d8"
+  },
+  "documentResponse": {
+    "status": 200,
+    "contentSecurityPolicy": null
+  },
+  "workerResponse": {
+    "status": 200,
+    "mime": "text/javascript; charset=utf-8",
+    "csp": null
+  },
+  "lazy": {
+    "preProbeAssetEntries": [],
+    "nativeKatexOnly": {
+      "workerConstructs": 0,
+      "wasmRequests": 0,
+      "fontRequests": 0,
+      "nativeVisible": true
+    }
+  },
+  "timeout": {
+    "sent": {
+      "kind": "worker-compile",
+      "seq": 4,
+      "time": 8732.70000000298,
+      "actor": 1,
+      "workerInstanceId": "typst-1-c36f7f1d-4a5d-4246-81f5-da1b23c9eb6d",
+      "generation": 1,
+      "jobId": 1,
+      "tag": "E104_HARD_TIMEOUT"
+    },
+    "withheld": {
+      "kind": "worker-result-withheld",
+      "seq": 6,
+      "time": 8838.5,
+      "actor": 1,
+      "workerInstanceId": "typst-1-c36f7f1d-4a5d-4246-81f5-da1b23c9eb6d",
+      "generation": 1,
+      "jobId": 1,
+      "tag": "E104_HARD_TIMEOUT"
+    },
+    "terminated": {
+      "kind": "worker-terminate",
+      "seq": 7,
+      "time": 38733.29999999702,
+      "actor": 1,
+      "pending": "1/typst-1-c36f7f1d-4a5d-4246-81f5-da1b23c9eb6d/1/1"
+    },
+    "elapsedMs": 30001,
+    "retry": {
+      "kind": "worker-compile",
+      "seq": 11,
+      "time": 39152,
+      "actor": 2,
+      "workerInstanceId": "typst-2-c638c7c0-ba84-4cdd-bf44-a4ea3dfc7186",
+      "generation": 2,
+      "jobId": 2,
+      "tag": "E104_HARD_TIMEOUT"
+    },
+    "svg": {
+      "width": 41,
+      "height": 9
+    }
+  },
+  "rotation": {
+    "completedBeforeReplacement": 400,
+    "lastQualifying": {
+      "kind": "worker-result",
+      "seq": 810,
+      "time": 47494.90000000596,
+      "actor": 2,
+      "workerInstanceId": "typst-2-c638c7c0-ba84-4cdd-bf44-a4ea3dfc7186",
+      "generation": 2,
+      "jobId": 401,
+      "tag": "E104_ROTATE_399",
+      "outcome": "success",
+      "width": 43,
+      "height": 9
+    },
+    "rotateTermination": {
+      "kind": "worker-terminate",
+      "seq": 811,
+      "time": 47515,
+      "actor": 2,
+      "pending": null
+    },
+    "replacementFailure": {
+      "kind": "injected-constructor-failure",
+      "seq": 812,
+      "time": 47515.09999999404,
+      "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "subsequentActor": 3
+    },
+    "diagnostic": "Typst 编译基础设施错误：TypstCompileServiceError: Cannot create Worker上次成功渲染的预览已过期，当前显示旧内容",
+    "missingDiagnostic": null,
+    "recovered": {
+      "kind": "worker-compile",
+      "seq": 816,
+      "time": 48286.79999999702,
+      "actor": 3,
+      "workerInstanceId": "typst-3-409a9e3e-9c43-4721-b8e9-81815bdb9b23",
+      "generation": 3,
+      "jobId": 403,
+      "tag": "E104_RECOVER"
+    },
+    "svg": {
+      "width": 59,
+      "height": 9
+    },
+    "sameDocumentStillVisible": true
+  },
+  "targetTransitions": [
+    {
+      "stage": "attached",
+      "targetId": "7EFE926AD27758E1800FCDE982994CFF",
+      "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "A2BD2557FBDA0EC547241A04E177313D"
+    },
+    {
+      "stage": "detached",
+      "targetId": "7EFE926AD27758E1800FCDE982994CFF",
+      "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "A2BD2557FBDA0EC547241A04E177313D"
+    },
+    {
+      "stage": "attached",
+      "targetId": "A01A1AB0F47AB6F8197420A0B6D66F6D",
+      "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "A2BD2557FBDA0EC547241A04E177313D"
+    },
+    {
+      "stage": "detached",
+      "targetId": "A01A1AB0F47AB6F8197420A0B6D66F6D",
+      "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "A2BD2557FBDA0EC547241A04E177313D"
+    },
+    {
+      "stage": "attached",
+      "targetId": "EF551B05540DF997B87C12A5CA5A7E5B",
+      "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "A2BD2557FBDA0EC547241A04E177313D"
+    }
+  ],
+  "assets": {
+    "reads": [
+      {
+        "path": "fonts/DejaVuSansMono-Bold.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf"
+      },
+      {
+        "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf"
+      },
+      {
+        "path": "fonts/DejaVuSansMono-Oblique.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf"
+      },
+      {
+        "path": "fonts/DejaVuSansMono.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf"
+      },
+      {
+        "path": "fonts/InriaSerif-Bold.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf"
+      },
+      {
+        "path": "fonts/InriaSerif-BoldItalic.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf"
+      },
+      {
+        "path": "fonts/InriaSerif-Italic.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf"
+      },
+      {
+        "path": "fonts/InriaSerif-Regular.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Bold.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf"
+      },
+      {
+        "path": "fonts/LibertinusSerif-BoldItalic.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Italic.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Regular.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Semibold.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf"
+      },
+      {
+        "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf"
+      },
+      {
+        "path": "fonts/NewCM10-Bold.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf"
+      },
+      {
+        "path": "fonts/NewCM10-BoldItalic.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf"
+      },
+      {
+        "path": "fonts/NewCM10-Italic.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf"
+      },
+      {
+        "path": "fonts/NewCM10-Regular.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf"
+      },
+      {
+        "path": "fonts/NewCMMath-Bold.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf"
+      },
+      {
+        "path": "fonts/NewCMMath-Book.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf"
+      },
+      {
+        "path": "fonts/NewCMMath-Regular.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf"
+      },
+      {
+        "path": "fonts/NotoSerifCJKsc-Regular.otf",
+        "status": 200,
+        "mime": "application/vnd.oasis.opendocument.formula-template",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf"
+      },
+      {
+        "path": "fonts/Roboto-Regular.ttf",
+        "status": 200,
+        "mime": "font/ttf",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf"
+      },
+      {
+        "path": "wasm/typst_ts_renderer_bg.wasm",
+        "status": 200,
+        "mime": "application/wasm",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm"
+      },
+      {
+        "path": "wasm/typst_ts_web_compiler_bg.wasm",
+        "status": 200,
+        "mime": "application/wasm",
+        "url": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm"
+      }
+    ],
+    "initializations": [
+      {
+        "kind": "worker-initialize",
+        "seq": 2,
+        "time": 8349.59999999404,
+        "actor": 1,
+        "workerInstanceId": "typst-1-c36f7f1d-4a5d-4246-81f5-da1b23c9eb6d",
+        "generation": 1,
+        "jobId": null,
+        "assetBaseUrl": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/",
+        "manifest": [
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-Bold.ttf",
+            "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+            "actualByteLength": 331992,
+            "sizeBytes": 331992,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-BoldOblique.ttf",
+            "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+            "actualByteLength": 253580,
+            "sizeBytes": 253580,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-Oblique.ttf",
+            "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+            "actualByteLength": 251932,
+            "sizeBytes": 251932,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono.ttf",
+            "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+            "actualByteLength": 340712,
+            "sizeBytes": 340712,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Bold.ttf",
+            "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+            "actualByteLength": 95832,
+            "sizeBytes": 95832,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-BoldItalic.ttf",
+            "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+            "actualByteLength": 98104,
+            "sizeBytes": 98104,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Italic.ttf",
+            "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+            "actualByteLength": 100352,
+            "sizeBytes": 100352,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Regular.ttf",
+            "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+            "actualByteLength": 98456,
+            "sizeBytes": 98456,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Bold.otf",
+            "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+            "actualByteLength": 293908,
+            "sizeBytes": 293908,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-BoldItalic.otf",
+            "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+            "actualByteLength": 259176,
+            "sizeBytes": 259176,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Italic.otf",
+            "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+            "actualByteLength": 332312,
+            "sizeBytes": 332312,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Regular.otf",
+            "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+            "actualByteLength": 337132,
+            "sizeBytes": 337132,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Semibold.otf",
+            "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+            "actualByteLength": 291640,
+            "sizeBytes": 291640,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-SemiboldItalic.otf",
+            "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+            "actualByteLength": 343148,
+            "sizeBytes": 343148,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Bold.otf",
+            "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+            "actualByteLength": 517332,
+            "sizeBytes": 517332,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-BoldItalic.otf",
+            "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+            "actualByteLength": 465316,
+            "sizeBytes": 465316,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Italic.otf",
+            "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+            "actualByteLength": 607160,
+            "sizeBytes": 607160,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Regular.otf",
+            "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+            "actualByteLength": 586328,
+            "sizeBytes": 586328,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Bold.otf",
+            "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+            "actualByteLength": 1073052,
+            "sizeBytes": 1073052,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Book.otf",
+            "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+            "actualByteLength": 1277868,
+            "sizeBytes": 1277868,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Regular.otf",
+            "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+            "actualByteLength": 1150844,
+            "sizeBytes": 1150844,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NotoSerifCJKsc-Regular.otf",
+            "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+            "actualByteLength": 24543080,
+            "sizeBytes": 24543080,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/Roboto-Regular.ttf",
+            "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+            "actualByteLength": 305608,
+            "sizeBytes": 305608,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/wasm/typst_ts_renderer_bg.wasm",
+            "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+            "actualByteLength": 981128,
+            "sizeBytes": 981128,
+            "role": "asset"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/wasm/typst_ts_web_compiler_bg.wasm",
+            "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+            "actualByteLength": 21732903,
+            "sizeBytes": 21732903,
+            "role": "asset"
+          }
+        ]
+      },
+      {
+        "kind": "worker-initialize",
+        "seq": 9,
+        "time": 38822.5,
+        "actor": 2,
+        "workerInstanceId": "typst-2-c638c7c0-ba84-4cdd-bf44-a4ea3dfc7186",
+        "generation": 2,
+        "jobId": null,
+        "assetBaseUrl": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/",
+        "manifest": [
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-Bold.ttf",
+            "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+            "actualByteLength": 331992,
+            "sizeBytes": 331992,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-BoldOblique.ttf",
+            "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+            "actualByteLength": 253580,
+            "sizeBytes": 253580,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-Oblique.ttf",
+            "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+            "actualByteLength": 251932,
+            "sizeBytes": 251932,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono.ttf",
+            "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+            "actualByteLength": 340712,
+            "sizeBytes": 340712,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Bold.ttf",
+            "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+            "actualByteLength": 95832,
+            "sizeBytes": 95832,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-BoldItalic.ttf",
+            "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+            "actualByteLength": 98104,
+            "sizeBytes": 98104,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Italic.ttf",
+            "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+            "actualByteLength": 100352,
+            "sizeBytes": 100352,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Regular.ttf",
+            "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+            "actualByteLength": 98456,
+            "sizeBytes": 98456,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Bold.otf",
+            "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+            "actualByteLength": 293908,
+            "sizeBytes": 293908,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-BoldItalic.otf",
+            "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+            "actualByteLength": 259176,
+            "sizeBytes": 259176,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Italic.otf",
+            "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+            "actualByteLength": 332312,
+            "sizeBytes": 332312,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Regular.otf",
+            "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+            "actualByteLength": 337132,
+            "sizeBytes": 337132,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Semibold.otf",
+            "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+            "actualByteLength": 291640,
+            "sizeBytes": 291640,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-SemiboldItalic.otf",
+            "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+            "actualByteLength": 343148,
+            "sizeBytes": 343148,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Bold.otf",
+            "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+            "actualByteLength": 517332,
+            "sizeBytes": 517332,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-BoldItalic.otf",
+            "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+            "actualByteLength": 465316,
+            "sizeBytes": 465316,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Italic.otf",
+            "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+            "actualByteLength": 607160,
+            "sizeBytes": 607160,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Regular.otf",
+            "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+            "actualByteLength": 586328,
+            "sizeBytes": 586328,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Bold.otf",
+            "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+            "actualByteLength": 1073052,
+            "sizeBytes": 1073052,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Book.otf",
+            "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+            "actualByteLength": 1277868,
+            "sizeBytes": 1277868,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Regular.otf",
+            "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+            "actualByteLength": 1150844,
+            "sizeBytes": 1150844,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NotoSerifCJKsc-Regular.otf",
+            "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+            "actualByteLength": 24543080,
+            "sizeBytes": 24543080,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/Roboto-Regular.ttf",
+            "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+            "actualByteLength": 305608,
+            "sizeBytes": 305608,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/wasm/typst_ts_renderer_bg.wasm",
+            "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+            "actualByteLength": 981128,
+            "sizeBytes": 981128,
+            "role": "asset"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/wasm/typst_ts_web_compiler_bg.wasm",
+            "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+            "actualByteLength": 21732903,
+            "sizeBytes": 21732903,
+            "role": "asset"
+          }
+        ]
+      },
+      {
+        "kind": "worker-initialize",
+        "seq": 814,
+        "time": 48014.79999999702,
+        "actor": 3,
+        "workerInstanceId": "typst-3-409a9e3e-9c43-4721-b8e9-81815bdb9b23",
+        "generation": 3,
+        "jobId": null,
+        "assetBaseUrl": "https://127.0.0.1:39147/plugins/siyuan-typst-plugin-next/",
+        "manifest": [
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-Bold.ttf",
+            "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+            "actualByteLength": 331992,
+            "sizeBytes": 331992,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-BoldOblique.ttf",
+            "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+            "actualByteLength": 253580,
+            "sizeBytes": 253580,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono-Oblique.ttf",
+            "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+            "actualByteLength": 251932,
+            "sizeBytes": 251932,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/DejaVuSansMono.ttf",
+            "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+            "actualByteLength": 340712,
+            "sizeBytes": 340712,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Bold.ttf",
+            "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+            "actualByteLength": 95832,
+            "sizeBytes": 95832,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-BoldItalic.ttf",
+            "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+            "actualByteLength": 98104,
+            "sizeBytes": 98104,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Italic.ttf",
+            "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+            "actualByteLength": 100352,
+            "sizeBytes": 100352,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/InriaSerif-Regular.ttf",
+            "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+            "actualByteLength": 98456,
+            "sizeBytes": 98456,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Bold.otf",
+            "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+            "actualByteLength": 293908,
+            "sizeBytes": 293908,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-BoldItalic.otf",
+            "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+            "actualByteLength": 259176,
+            "sizeBytes": 259176,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Italic.otf",
+            "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+            "actualByteLength": 332312,
+            "sizeBytes": 332312,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Regular.otf",
+            "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+            "actualByteLength": 337132,
+            "sizeBytes": 337132,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-Semibold.otf",
+            "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+            "actualByteLength": 291640,
+            "sizeBytes": 291640,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/LibertinusSerif-SemiboldItalic.otf",
+            "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+            "actualByteLength": 343148,
+            "sizeBytes": 343148,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Bold.otf",
+            "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+            "actualByteLength": 517332,
+            "sizeBytes": 517332,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-BoldItalic.otf",
+            "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+            "actualByteLength": 465316,
+            "sizeBytes": 465316,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Italic.otf",
+            "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+            "actualByteLength": 607160,
+            "sizeBytes": 607160,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCM10-Regular.otf",
+            "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+            "actualByteLength": 586328,
+            "sizeBytes": 586328,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Bold.otf",
+            "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+            "actualByteLength": 1073052,
+            "sizeBytes": 1073052,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Book.otf",
+            "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+            "actualByteLength": 1277868,
+            "sizeBytes": 1277868,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NewCMMath-Regular.otf",
+            "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+            "actualByteLength": 1150844,
+            "sizeBytes": 1150844,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/NotoSerifCJKsc-Regular.otf",
+            "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+            "actualByteLength": 24543080,
+            "sizeBytes": 24543080,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/fonts/Roboto-Regular.ttf",
+            "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+            "actualByteLength": 305608,
+            "sizeBytes": 305608,
+            "role": "font"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/wasm/typst_ts_renderer_bg.wasm",
+            "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+            "actualByteLength": 981128,
+            "sizeBytes": 981128,
+            "role": "asset"
+          },
+          {
+            "virtualPath": "/project/.typst-assets/wasm/typst_ts_web_compiler_bg.wasm",
+            "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+            "actualByteLength": 21732903,
+            "sizeBytes": 21732903,
+            "role": "asset"
+          }
+        ]
+      }
+    ],
+    "lockedAndInstalled": {
+      "fonts/DejaVuSansMono-Bold.ttf": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+      "fonts/DejaVuSansMono-BoldOblique.ttf": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+      "fonts/DejaVuSansMono-Oblique.ttf": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+      "fonts/DejaVuSansMono.ttf": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+      "fonts/InriaSerif-Bold.ttf": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+      "fonts/InriaSerif-BoldItalic.ttf": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+      "fonts/InriaSerif-Italic.ttf": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+      "fonts/InriaSerif-Regular.ttf": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+      "fonts/LibertinusSerif-Bold.otf": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+      "fonts/LibertinusSerif-BoldItalic.otf": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+      "fonts/LibertinusSerif-Italic.otf": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+      "fonts/LibertinusSerif-Regular.otf": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+      "fonts/LibertinusSerif-Semibold.otf": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+      "fonts/LibertinusSerif-SemiboldItalic.otf": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+      "fonts/NewCM10-Bold.otf": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+      "fonts/NewCM10-BoldItalic.otf": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+      "fonts/NewCM10-Italic.otf": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+      "fonts/NewCM10-Regular.otf": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+      "fonts/NewCMMath-Bold.otf": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+      "fonts/NewCMMath-Book.otf": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+      "fonts/NewCMMath-Regular.otf": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+      "fonts/NotoSerifCJKsc-Regular.otf": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+      "fonts/Roboto-Regular.ttf": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+      "wasm/typst_ts_renderer_bg.wasm": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+      "wasm/typst_ts_web_compiler_bg.wasm": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a"
+    },
+    "noRepeatFetch": true
+  },
+  "storage": {
+    "readbackAndByteHashesUnchanged": true,
+    "safeQuit": {
+      "via": "stock-safeQuit",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    "remaining": []
+  },
+  "unit": {
+    "focusedPassed": 205,
+    "skipped": 0,
+    "fullNode24StrictSdkRealFonts": 1658,
+    "strictTypeAndOfflineBuildAbiExitCode": 0
+  },
+  "independentReview": {
+    "agent": "worker-lifecycle-review (gpt-6.2-sol/high)",
+    "verdict": "PASS for this stock Electron slice",
+    "checked": "Recomputed ZIP, served entries, all 25 locked assets and loaded V8 wrapper; reconciled 402 compile/success tuples, exact native timeout, retirement/diagnostic/recovery, actual CDP Worker identities, both stored document/attachment pairs and Safe Quit.",
+    "mimeLimit": "Stock serves 9 TTF as font/ttf, but 14 OTF as application/vnd.oasis.opendocument.formula-template; the verified raw-byte loading path works. This is not evidence that stock serves font/otf."
+  },
+  "notCovered": [
+    "Document and Worker responses in stock Electron carry no CSP policy; strict Worker must pass separately. Root plugin subpath is not a reverse-proxy prefix.",
+    "Normal empirical rotation exercise uses 400 actual successful results; implementation counts any validated matching terminal. The loop itself issues one job at a time; previous same-Worker upstream-saturation report separately shows native serialization under real pressure on prior entry/identical Worker.",
+    "Hold initial exact input result for genuine timeout; does not prove total UI unload."
+  ],
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

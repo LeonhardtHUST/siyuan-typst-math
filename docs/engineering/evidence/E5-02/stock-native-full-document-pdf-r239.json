@@ -1,0 +1,11 @@
+{
+  "scope":"E5-01 main-source compiler diagnostic and E5-02 full PDF download, partial functional evidence",
+  "candidate":{"file":"tmp/e108-ci-r239-document-pdf/package.zip","sha256":"736c9fd61a490f9f9880bd5fb01c7d9639748991168719e2ceef75395964ae8e"},
+  "p0":{"file":"tmp/e108-ci-r239-document-pdf/ci-p0.json","sha256":"1dea7b3dfb362cc04a350cd46a8d53a064f94ee860dbd2e8dd71c8c370c4ec10","passed":1869,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-736c9fd61a49/strict-browser-r239-document-pdf/result.json","sha256":"6ca36ad78a225d1b3262fa162b6693247aa2030c43dee9a7cc20bba86d7a8e39"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e502-native-r239/attempt-a/report.json","sha256":"87a04ec1e786ad9a7d9e5e96fdb6d9b68cabe0c763882400f3085e0c5b99f2b7"},"driver":{"file":"tmp/e502-native-r239/attempt-a/gate.mjs","sha256":"75d936ce88963a5f6375eb1f0cb71c0e33c95776e85bfd0205158ef5cf7c38d8"},"selectedDiagnostic":"2:10-2:32 definitelyMissingValue","unselectedImportFailedWithoutRequest":true,"editRevokedPdf":true,"explicitBrowserDownloadCompleted":true,"noteHashUnchanged":true,"safeQuit":true,"remainingProcesses":0},
+  "pdf":{"file":"tmp/e502-native-r239/attempt-a/native-two-pages.pdf","sha256":"76ed3800ff3f741252f38c35f8756370be915bc0035ab581d77eeda15f2b19f6","bytes":9681,"checkedWith":"independent Office PDF renderer at 144 DPI","pages":[{"sizePx":[300,184],"visibleText":"First PDF page 中文","imageSha256":"dc46278d2fec3faed05b756c36d8915bef12a8657693bbf171a08cd0e5ec1f0e"},{"sizePx":[300,184],"visibleText":"Second PDF page 结束","imageSha256":"2e9d832bb5c56ab8b7a853948fb67d99ce96829ea87127a60f9ad773e5e46133"}]},
+  "limits":["PDF is full document only. No inline pagination/preview, page ranges, high-resolution SVG/PNG, image fixture or page-limit verification.","No project mount, imported fonts/packages, attachment transaction or highlighter. Second host and independent parent acceptance remain pending."],
+  "promoted":false,
+  "published":false
+}

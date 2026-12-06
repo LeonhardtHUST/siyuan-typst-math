@@ -1,0 +1,391 @@
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc: OK
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo: OK
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen: OK
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt: OK
+/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node: OK
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/Cargo.lock: OK
+preflight: empty target/output and config-only Cargo home; reviewed debundle script confirmed; pinned binary fingerprints rechecked
++ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo --config /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/cargo-home/config.toml build --manifest-path /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/Cargo.toml -p typst-ts-web-compiler --release --target wasm32-unknown-unknown --no-default-features --features web,misc --locked --offline --jobs 4
+   Compiling proc-macro2 v1.0.101
+   Compiling unicode-ident v1.0.18
+   Compiling serde v1.0.219
+   Compiling cfg-if v1.0.3
+   Compiling memchr v2.7.5
+   Compiling autocfg v1.5.0
+   Compiling version_check v0.9.5
+   Compiling once_cell v1.21.3
+   Compiling libm v0.2.15
+   Compiling rustversion v1.0.22
+   Compiling itoa v1.0.15
+   Compiling smallvec v1.15.1
+   Compiling quote v1.0.40
+   Compiling syn v2.0.106
+   Compiling crossbeam-utils v0.8.21
+   Compiling stable_deref_trait v1.2.0
+   Compiling ryu v1.0.20
+   Compiling num-traits v0.2.19
+   Compiling tinyvec_macros v0.1.1
+   Compiling simd-adler32 v0.3.7
+   Compiling crc32fast v1.5.0
+   Compiling tinyvec v1.10.0
+   Compiling adler2 v2.0.1
+   Compiling thiserror v2.0.16
+   Compiling miniz_oxide v0.8.9
+   Compiling equivalent v1.0.2
+   Compiling siphasher v1.0.1
+   Compiling hashbrown v0.15.5
+   Compiling flate2 v1.1.2
+   Compiling core_maths v0.1.1
+   Compiling log v0.4.27
+   Compiling bitflags v1.3.2
+   Compiling arrayvec v0.7.6
+   Compiling heck v0.5.0
+   Compiling bytemuck v1.23.2
+   Compiling serde_json v1.0.143
+   Compiling lock_api v0.4.13
+   Compiling unicode-bidi v0.3.18
+   Compiling base64 v0.22.1
+   Compiling parking_lot_core v0.9.11
+   Compiling writeable v0.5.5
+   Compiling synstructure v0.13.2
+   Compiling ttf-parser v0.24.1
+   Compiling crossbeam-epoch v0.9.18
+   Compiling slotmap v1.0.7
+   Compiling aho-corasick v1.1.3
+   Compiling thiserror v1.0.69
+   Compiling regex-syntax v0.8.5
+   Compiling serde_derive v1.0.219
+   Compiling displaydoc v0.2.5
+   Compiling zerofrom-derive v0.1.6
+   Compiling yoke-derive v0.7.5
+   Compiling zerofrom v0.1.6
+   Compiling zerovec-derive v0.10.3
+   Compiling thiserror-impl v2.0.16
+   Compiling yoke v0.7.5
+   Compiling indexmap v2.11.0
+   Compiling zerovec v0.10.4
+   Compiling litemap v0.7.5
+   Compiling bitflags v2.9.3
+   Compiling cobs v0.3.0
+   Compiling icu_provider_macros v1.5.0
+   Compiling postcard v1.1.3
+   Compiling tinystr v0.7.6
+   Compiling scopeguard v1.2.0
+   Compiling rayon-core v1.13.0
+   Compiling float-cmp v0.9.0
+   Compiling icu_locid v1.5.0
+   Compiling strict-num v0.1.1
+   Compiling regex-automata v0.4.9
+   Compiling thiserror-impl v1.0.69
+   Compiling icu_provider v1.5.0
+   Compiling crossbeam-deque v0.8.6
+   Compiling unicode-normalization v0.1.24
+   Compiling fdeflate v0.3.7
+   Compiling zerocopy v0.8.26
+   Compiling icu_locid_transform_data v1.5.1
+   Compiling arrayref v0.3.9
+   Compiling num-conv v0.1.0
+   Compiling unicode-script v0.5.7
+   Compiling same-file v1.0.6
+   Compiling powerfmt v0.2.0
+   Compiling time-core v0.1.4
+   Compiling time-macros v0.2.22
+   Compiling deranged v0.4.0
+   Compiling walkdir v2.5.0
+   Compiling tiny-skia-path v0.11.4
+   Compiling regex v1.11.1
+   Compiling png v0.17.16
+   Compiling kurbo v0.11.3
+   Compiling unicode-bidi-mirroring v0.3.0
+   Compiling unicode-properties v0.1.3
+   Compiling color_quant v1.1.0
+   Compiling either v1.15.0
+   Compiling byteorder-lite v0.1.0
+   Compiling paste v1.0.15
+   Compiling portable-atomic v1.11.1
+   Compiling unicode-ccc v0.3.0
+   Compiling zune-core v0.4.12
+   Compiling memmap2 v0.9.8
+   Compiling bit-vec v0.6.3
+   Compiling rand_core v0.6.4
+   Compiling percent-encoding v2.3.2
+   Compiling weezl v0.1.10
+   Compiling form_urlencoded v1.2.2
+   Compiling gif v0.13.3
+   Compiling bit-set v0.5.3
+   Compiling rand v0.8.5
+   Compiling phf_shared v0.11.3
+   Compiling fontdb v0.21.0
+   Compiling zune-jpeg v0.4.20
+   Compiling rustybuzz v0.18.0
+   Compiling time v0.3.41
+   Compiling rayon v1.11.0
+   Compiling svgtypes v0.15.3
+   Compiling idna v0.5.0
+   Compiling parking_lot v0.12.4
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling tinystr v0.8.1
+   Compiling strum_macros v0.26.4
+   Compiling simplecss v0.2.2
+   Compiling quick-xml v0.38.2
+   Compiling half v2.6.0
+   Compiling xmlwriter v0.1.0
+   Compiling linked-hash-map v0.5.6
+   Compiling icu_properties_data v1.5.1
+   Compiling wasmparser v0.221.3
+   Compiling pico-args v0.5.0
+   Compiling unscanny v0.1.0
+   Compiling ciborium-io v0.2.2
+   Compiling downcast-rs v1.2.1
+   Compiling roxmltree v0.20.0
+   Compiling data-url v0.3.2
+   Compiling wasm-bindgen-shared v0.2.100
+   Compiling toml_write v0.1.2
+   Compiling imagesize v0.13.0
+   Compiling unicode-vo v0.1.0
+   Compiling winnow v0.7.13
+   Compiling usvg v0.43.0
+   Compiling wasmi_core v0.40.0
+   Compiling ciborium-ll v0.2.2
+   Compiling yaml-rust v0.4.5
+   Compiling strum v0.26.3
+   Compiling plist v1.7.4
+   Compiling toml_edit v0.22.27
+   Compiling unic-langid-impl v0.9.6
+   Compiling ppv-lite86 v0.2.21
+   Compiling url v2.5.2
+   Compiling icu_locid_transform v1.5.0
+   Compiling phf_generator v0.11.3
+   Compiling fancy-regex v0.11.0
+   Compiling icu_collections v1.5.0
+   Compiling ecow v0.2.6
+   Compiling bincode v1.3.3
+   Compiling quick-xml v0.36.2
+   Compiling enum-ordinalize-derive v4.3.1
+   Compiling num-integer v0.1.46
+   Compiling codex v0.1.1
+   Compiling numerals v0.1.4
+   Compiling unsafe-libyaml v0.2.11
+   Compiling fnv v1.0.7
+   Compiling palette v0.7.6
+   Compiling unicode-math-class v0.1.0
+   Compiling by_address v1.2.1
+   Compiling rust_decimal v1.37.2
+   Compiling az v1.2.1
+   Compiling unicode-segmentation v1.12.0
+   Compiling thin-vec v0.2.14
+   Compiling typst-utils v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling palette_derive v0.7.6
+   Compiling syntect v5.2.0
+   Compiling citationberg v0.5.0
+   Compiling biblatex v0.10.0
+   Compiling num-bigint v0.4.6
+   Compiling enum-ordinalize v4.3.0
+   Compiling phf_macros v0.11.3
+   Compiling toml v0.8.23
+   Compiling rand_chacha v0.3.1
+   Compiling unic-langid v0.9.6
+   Compiling wasmi_ir v0.40.0
+   Compiling ciborium v0.2.2
+   Compiling typst-timing v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling image v0.25.6
+   Compiling zerotrie v0.1.3
+   Compiling comemo-macros v0.4.0
+   Compiling approx v0.5.1
+   Compiling csv-core v0.1.12
+   Compiling chinese-variant v1.1.3
+   Compiling bumpalo v3.19.0
+   Compiling multi-stash v0.2.0
+   Compiling mutate_once v0.1.2
+   Compiling fast-srgb8 v1.0.0
+   Compiling spin v0.9.8
+   Compiling wasmi_collections v0.40.0
+   Compiling wasmi v0.40.0
+   Compiling kamadak-exif v0.6.1
+   Compiling typst-syntax v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling wasm-bindgen-backend v0.2.100
+   Compiling chinese-number v0.7.7
+   Compiling csv v1.3.1
+   Compiling phf v0.11.3
+   Compiling comemo v0.4.0
+   Compiling icu_provider_blob v1.5.0
+   Compiling lipsum v0.9.1
+   Compiling hayagriva v0.8.1
+   Compiling icu_properties v1.5.1
+   Compiling two-face v0.4.3
+   Compiling typst-macros v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling typst-assets v0.13.1
+   Compiling qcms v0.3.0
+   Compiling typed-arena v2.0.2
+   Compiling wasm-bindgen-macro-support v0.2.100
+   Compiling typst-library v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling syn v1.0.109
+   Compiling wasm-bindgen v0.2.100
+   Compiling wasm-bindgen-macro v0.2.100
+   Compiling icu_segmenter_data v1.5.1
+   Compiling js-sys v0.3.77
+   Compiling ident_case v1.0.1
+   Compiling strsim v0.11.1
+   Compiling darling_core v0.20.11
+   Compiling ptr_meta_derive v0.1.4
+   Compiling ahash v0.7.8
+   Compiling utf8_iter v1.0.4
+   Compiling xmlparser v0.13.6
+   Compiling rustc-hash v2.1.1
+   Compiling typenum v1.18.0
+   Compiling bytecheck v0.6.12
+   Compiling icu_segmenter v1.5.0
+   Compiling ptr_meta v0.1.4
+   Compiling darling_macro v0.20.11
+   Compiling bytecheck_derive v0.6.12
+   Compiling icu_provider_adapters v1.5.0
+   Compiling generic-array v0.14.7
+   Compiling radium v0.7.0
+   Compiling rend v0.4.2
+   Compiling hypher v0.1.5
+   Compiling if_chain v1.0.2
+   Compiling simdutf8 v0.1.5
+   Compiling anyhow v1.0.99
+   Compiling darling v0.20.11
+   Compiling rkyv v0.7.45
+   Compiling tap v1.0.1
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v0.2.7
+   Compiling wyz v0.5.1
+   Compiling hashbrown v0.12.3
+   Compiling serde_with_macros v3.14.0
+   Compiling rkyv_derive v0.7.45
+   Compiling serde_repr v0.1.20
+   Compiling seahash v4.1.0
+   Compiling byteorder v1.5.0
+   Compiling anstyle v1.0.11
+   Compiling anstyle-query v1.1.4
+   Compiling colorchoice v1.0.4
+   Compiling is_terminal_polyfill v1.70.1
+   Compiling hashbrown v0.14.5
+   Compiling funty v2.0.0
+   Compiling dashmap v5.5.3
+   Compiling bitvec v1.0.1
+   Compiling anstream v0.6.20
+   Compiling fxhash v0.2.1
+   Compiling lsp-types v0.95.0
+   Compiling serde_with v3.14.0
+   Compiling web-time v1.1.0
+   Compiling filetime v0.2.26
+   Compiling unicase v2.8.1
+   Compiling clap_lex v0.7.5
+   Compiling triomphe v0.1.14
+   Compiling pathdiff v0.2.3
+   Compiling unicode-width v0.2.1
+   Compiling terminal_size v0.4.3
+   Compiling path-clean v1.0.1
+   Compiling archery v1.2.1
+   Compiling block-buffer v0.10.4
+   Compiling clap_builder v4.5.44
+   Compiling crypto-common v0.1.6
+   Compiling web-sys v0.3.77
+   Compiling tiny-skia v0.11.4
+   Compiling clap_derive v4.5.45
+   Compiling clap v4.5.45
+   Compiling digest v0.10.7
+   Compiling rpds v1.1.1
+   Compiling tar v0.4.44
+   Compiling unicode-width v0.1.14
+   Compiling nohash-hasher v0.2.0
+   Compiling termcolor v1.4.1
+   Compiling quick-error v2.0.1
+   Compiling image-webp v0.1.3
+   Compiling codespan-reporting v0.11.1
+   Compiling typst-svg v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling typst-realize v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling typst-html v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling typst-layout v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling typst-eval v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling sha2 v0.10.9
+   Compiling serde-wasm-bindgen v0.6.5
+   Compiling chrono v0.4.41
+   Compiling typst v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling typst-shim v0.13.24-rc1
+   Compiling tinymist-std v0.13.24-rc1
+   Compiling tinymist-vfs v0.13.24-rc1
+   Compiling tinymist-package v0.13.24-rc1
+   Compiling rgb v0.8.52
+   Compiling hex v0.4.3
+   Compiling pin-project-lite v0.2.16
+   Compiling tinymist-world v0.13.24-rc1
+   Compiling resvg v0.43.0
+   Compiling libc v0.2.174
+   Compiling subsetter v0.2.2
+   Compiling pdf-writer v0.12.1
+   Compiling futures-sink v0.3.31
+   Compiling option-ext v0.2.0
+   Compiling futures-core v0.3.31
+   Compiling semver v1.0.26
+   Compiling svg2pdf v0.12.0
+   Compiling futures-channel v0.3.31
+   Compiling dirs-sys v0.5.0
+   Compiling pixglyph v0.5.1
+   Compiling futures-macro v0.3.31
+   Compiling tokio-macros v2.5.0
+   Compiling crossbeam-channel v0.5.15
+   Compiling pin-utils v0.1.0
+   Compiling slab v0.4.11
+   Compiling xmp-writer v0.3.2
+   Compiling futures-io v0.3.31
+   Compiling futures-task v0.3.31
+   Compiling futures-util v0.3.31
+   Compiling typst-pdf v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling notify v6.1.1
+   Compiling tokio v1.47.1
+   Compiling typst-render v0.13.1 (https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e5)
+   Compiling dirs v6.0.0
+   Compiling reflexo v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/crates/reflexo)
+   Compiling tinymist-derive v0.13.24-rc1
+   Compiling crossbeam-queue v0.3.12
+   Compiling tinymist-task v0.13.24-rc1
+   Compiling futures-executor v0.3.31
+   Compiling reflexo-typst2vec v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/crates/conversion/typst2vec)
+   Compiling tinymist-l10n v0.13.24-rc1
+   Compiling tinymist-project v0.13.24-rc1
+   Compiling reflexo-vec2svg v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/crates/conversion/vec2svg)
+   Compiling futures v0.3.31
+   Compiling ansi_term v0.12.1
+   Compiling wasm-bindgen-futures v0.4.50
+   Compiling console_error_panic_hook v0.1.7
+   Compiling ansi-to-html v0.2.2
+   Compiling reflexo-typst v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/crates/reflexo-typst)
+   Compiling typst-ts-web-compiler v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/packages/compiler)
+    Finished `release` profile [optimized] target(s) in 6m 49s
++ set +x
+7f18fc800f7ff446759a3a95f2a8978794450fc4fdf207fdd1bdc2e9db2b7685  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/typst_ts_web_compiler.wasm
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/Cargo.lock: OK
+cargo-build: raw WASM staged; lockfile still byte-exact
++ mkdir -p -- /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web
++ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen --target web --out-name typst_ts_web_compiler --out-dir /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/typst_ts_web_compiler.wasm
++ cp -- /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler.d.ts /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler.js /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm.d.ts /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web/
++ set +x
+55a24869ae82bf798a6daf016418b60e8d13f71f51675e7aff25bfd203571fa3  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web/typst_ts_web_compiler.d.ts
+151444c14209565d83fb8db14e60da0f2beacedf4041e348b574f89dad451842  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web/typst_ts_web_compiler.js
+b14454fb428d762cbde2d83008bcabec55c848c34fc1f34f994463add9b1496f  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web/typst_ts_web_compiler_bg.wasm
+b22d5076ae9a04ce9c45c98cef03dd905dd600b8d8f5d6b4365b3823d0440ed1  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web/typst_ts_web_compiler_bg.wasm.d.ts
+bindgen: bindgen WASM, web JS, and declarations staged
++ BINARYEN_CORES=4
++ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt -O --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/bindgen-web/typst_ts_web_compiler_bg.wasm -o /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm
++ set +x
+2b8e938329fd30ba21273a34803b835928c67df65c783032b93c42b500db209a  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm
+wasm-opt: optimized WASM staged
++ cd /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline
++ /root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/packages/tools/wasm-debundle.mjs
+Found wasm file name: typst_ts_web_compiler_bg.wasm
+48208 74
+[ [ 48208, 74, 'typst_ts_web_compiler_bg.wasm' ] ]
+Processed typst_ts_web_compiler_bg.wasm...
++ set +x
+76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler.mjs
+0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/wasm-pack-shim.mjs
+55a24869ae82bf798a6daf016418b60e8d13f71f51675e7aff25bfd203571fa3  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler.d.ts
+b22d5076ae9a04ce9c45c98cef03dd905dd600b8d8f5d6b4365b3823d0440ed1  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm.d.ts
+4d44c3c2046805e1902352ced20571bba547ea88d670785dd4d4b03f3f11fca2  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/wasm-pack-shim.d.mts
+debundle: debundled glue plus unchanged generated declarations staged

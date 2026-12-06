@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-135",
+  "task": "E1-03.d destroy-protyle 生命周期释放（d1/d2 最小安全路径）",
+  "worker": "e1-destroy-lifecycle",
+  "recordedAt": "2026-11-18T20:24:00+08:00",
+  "status": "implemented-and-locally-verified-independent-review-pending",
+  "parentState": "E1-03 父任务未签；累计进度仍 4/43。本文件只覆盖 d1/d2 的最小实现与本地验证，不签 E1-03、E1-04、E1-06。",
+  "scope": {
+    "inScope": [
+      "src/index.ts：destroy-protyle 对受影响节点执行范围化 release_claim（invalidate 在途 request.signal + 释放 scheduler consumer + 清预览/标记），旧结果不提交。",
+      "src/index.ts：认领时记录所属 protyle 根，destroy 时按归属回收懒加载已摘出 DOM 的节点。",
+      "tests/renderer/render-preview.test.mjs：VM 宿主扩展多视图、多监听器事件总线、适配器 releaseConsumer 观测；新增 d1/d2 集成用例。",
+      "tests/typst/index-entry.test.mjs：新增 destroy 边界静态断言，保留既有 cleanup_claim_output 负向断言。",
+      "docs/engineering/evidence/E1-03/lifecycle.json：本证据。"
+    ],
+    "outOfScope": [
+      "E1-03.e 卸载后的强引用清理与执行断言（unload/stop_runtime 未改）。",
+      "E1-03.c 已完成项（task-131/task-133），本任务未触碰 worker-client/worker-service/protocol。",
+      "真实宿主/SiYuan/Electron、WebSocket、多窗口真实页签生命周期。",
+      "export-image / export-window 的 surface 证明与调度优先级（沿用 task-128/129 的未完成结论）。"
+    ]
+  },
+  "baselineSnapshot": {
+    "path": "tmp/e1-03-task-135-baseline/",
+    "note": "实施前复制；新目录，未删除 tmp/e1-03-task-124-baseline、tmp/e1-03-task-126-baseline、tmp/e1-03-task-128-baseline、tmp/e1-03-task-131-verification、tmp/e1-03-task-133。保留目录结构。",
+    "files": [
+      { "path": "src/index.ts", "copiedAs": "src/index.ts", "bytes": 83914, "sha256": "976b125571634abfda31f97e829418c8afad58b1966fb05c96b831f0bef04286" },
+      { "path": "tests/renderer/render-preview.test.mjs", "copiedAs": "tests/renderer/render-preview.test.mjs", "bytes": 70148, "sha256": "fe7dd0990e2d2b3e433c63a4e006dc31288de1289a02a4e647130c3880955dc0" },
+      { "path": "tests/typst/index-entry.test.mjs", "copiedAs": "tests/typst/index-entry.test.mjs", "bytes": 15374, "sha256": "aa3c50f17fe162582754168fff7b858e8a4d582129a575a9089810b9996c08b0" },
+      { "path": "docs/engineering/evidence/E1-03/export-priority.json", "copiedAs": "docs/engineering/evidence/export-priority.json", "bytes": 22134, "sha256": "4952f7cacf02ed913e70051bc653f85d4f76ba02cd1c8fdb63413e29be7f8d98" },
+      { "path": "docs/engineering/evidence/E1-03/production-wiring.json", "copiedAs": "docs/engineering/evidence/production-wiring.json", "bytes": 25098, "sha256": "0e4cfb3b92a54b89c479881f2fc421bacbcd6bfd7b1f4ce1db0230cb67f8b808" },
+      { "path": "docs/engineering/evidence/E1-03/scheduler-adapter-followup.json", "copiedAs": "docs/engineering/evidence/scheduler-adapter-followup.json", "bytes": 1943, "sha256": "0258738929f5ee5b6a97642c5c47d61a2cb316b31bd3dc14ed81719ffb386a38" },
+      { "path": "docs/engineering/evidence/E1-03/scheduler-adapter.json", "copiedAs": "docs/engineering/evidence/scheduler-adapter.json", "bytes": 13748, "sha256": "1958d56dd4d5f2b7b41e534e57b02729334e0be5e40373c9efcf7ca4dc370de6" },
+      { "path": "docs/engineering/evidence/E1-03/timeout-retry.json", "copiedAs": "docs/engineering/evidence/timeout-retry.json", "bytes": 30078, "sha256": "f2622f00507772107124515321227fd7f4d873ae96addf0c7dfbe9c484abbfe8" }
+    ]
+  },
+  "implementation": {
+    "destroyHandler": {
+      "path": "src/index.ts",
+      "line": 2088,
+      "anchor": "this.eventBus.on(\"destroy-protyle\", (event) => {",
+      "before": "observer.disconnect() 后仅遍历 claimed_elements 删除已断连节点，scheduler consumer 与在途编译保留。",
+      "after": "observer.disconnect() 后调用 release_destroyed_protyle_claims(p)，只释放该 protyle 范围内的认领/在途节点；不做全局 release_claims。"
+    },
+    "helper": {
+      "path": "src/index.ts",
+      "line": 1637,
+      "name": "release_destroyed_protyle_claims",
+      "candidates": "claimed_elements ∪ registry_claims ∪ active_render_requests.keys() ∪ active_render_keys.keys()，不遍历整棵 DOM。",
+      "ownership": "claimed_protyle_roots（WeakMap，认领时 element.closest('.protyle-wysiwyg')）等于销毁 scope，或 scope.contains(element)。覆盖懒加载把节点摘出 DOM 后 destroy 的事件顺序。",
+      "releaseAction": "release_claim(element, { clearFallbackExemption: true })：render_gate.invalidate 触发 request.signal abort；compile_scheduler.releaseConsumer 取消订阅；clearRenderPreview + 清 data-render-typst/data-typst-layout/豁免标记。",
+      "deferRule": "不使用 deferToActiveRender：被销毁范围内仍在途的请求正是要取消的对象。",
+      "unrelatedRules": "连接且不在 scope、或 detached 的 export-bake/无归属记录且无在途请求的节点一律不动；destroy 不触发宿主 re-render。"
+    },
+    "claimOwnership": {
+      "path": "src/index.ts",
+      "lines": [356, 357, 1031, 1327, 1506, 1567, 1747, 2039],
+      "detail": "claimed_protyle_roots + remember_claim_scope 定义于 356-361；mark_katex_fallback(1031)、render_block_once(1327)、render_inline_once(1506)、render_claim(1747)、canRender(2039) 认领时记录；release_claim(1567) 在真正释放边界删除归属记录。"
+    },
+    "constraintsPreserved": {
+      "cleanup_claim_output": "未改；仍不调用 releaseConsumer（index-entry 负向断言保留并通过）。",
+      "stop_runtime": "未改；卸载顺序仍为 release_claims → unsubscribe_worker_sessions → compile_scheduler.dispose → compile_service.dispose。",
+      "workerLayer": "未改 src/typst/*、src/renderer/*、scheduler/adapter；未改 package.json/构建配置/CI/发布脚本。",
+      "host": "未启动真实 SiYuan/Electron；未读取真实 workspace/凭据；未碰 .workbuddy 或外部补丁仓库。"
+    }
+  },
+  "tests": {
+    "harnessChanges": [
+      "createHost 新增 views 选项：同一文档根下可创建多个 protyle（各自 root/element/protyle），loaded/destroy 事件分别触发。",
+      "假 eventBus 支持同名多个监听器，events.get(name) 返回按当前列表分发的函数，既有单监听测试调用方式不变。",
+      "createCompileSchedulerAdapter 包装记录 adapter 实例与 releaseConsumer(target) 调用，不改变适配器语义。",
+      "新增返回 views / scanView(index) / destroyView(index) / adapters / releaseCalls。"
+    ],
+    "newCases": [
+      {
+        "file": "tests/renderer/render-preview.test.mjs",
+        "name": "destroy-protyle aborts the destroyed view while a shared compile still serves another view",
+        "asserts": "两视图同 key 只产生 1 次 worker execute；destroy A 前 subscriptions=2，destroy 后=1 且仅释放 A 的 consumer；A pending=false 立即退出；共享 relay signal 未被 abort；settle 后 B pending=true 且 SVG 提交，A 无预览/无标记；最终 subscriptions=0。"
+      },
+      {
+        "file": "tests/renderer/render-preview.test.mjs",
+        "name": "destroy-protyle releases a disconnected in-flight node and drops its late output",
+        "asserts": "节点先被宿主摘出 DOM（isConnected=false）后 destroy：仍释放 consumer，在途 relay signal aborted，subscriptions=0；迟到的 success 不重建预览、不写 data-render-typst/data-typst-layout。"
+      },
+      {
+        "file": "tests/renderer/render-preview.test.mjs",
+        "name": "destroy-protyle releases committed claims of the destroyed view only",
+        "asserts": "两视图均提交后 destroy A：A 释放 consumer 并清预览/标记，B 预览和标记保留，不触发宿主 re-render，subscriptions 保持 0。"
+      },
+      {
+        "file": "tests/renderer/render-preview.test.mjs",
+        "name": "destroy-protyle releases a committed node virtualized out of the destroyed view",
+        "asserts": "已提交节点被懒加载摘出 DOM 后 destroy 所属视图：按认领归属释放 consumer 与预览，另一视图保持不变。"
+      },
+      {
+        "file": "tests/renderer/render-preview.test.mjs",
+        "name": "destroy-protyle leaves detached export-bake renders outside the destroyed protyle alone",
+        "asserts": "无关 detached export-bake 在途渲染不释放 consumer、不 abort，settle 后仍提交 SVG。"
+      },
+      {
+        "file": "tests/typst/index-entry.test.mjs",
+        "name": "entry releases destroyed protyle claims at the destroy boundary only",
+        "asserts": "destroy 分支调用 release_destroyed_protyle_claims(p)，不调用 release_claims/cleanup_claim_output；helper 只从 claimed/registry/active 集合取候选，按 claimed_protyle_roots===scope 或 scope.contains 判归属，export-bake detached 保持运行，复用 release_claim 且不出现 deferToActiveRender / compile_scheduler.releaseConsumer 直调；归属记录在 release_claim 内清除。"
+      }
+    ],
+    "preserved": "render-preview 原有全部用例与 index-entry 原有全部断言（含 cleanup_claim_output 不得调用 releaseConsumer 的负向断言、stop_runtime 顺序、两处 compileSvg 字面形状）未删除、未弱化。",
+    "targeted": {
+      "command": "node --test tests/renderer/render-preview.test.mjs tests/typst/index-entry.test.mjs",
+      "tests": 133,
+      "pass": 133,
+      "fail": 0,
+      "skipped": 0,
+      "log": "tmp/e1-03-task-135-targeted.log",
+      "logSha256": "122a0c6deae6b43a54539e41cd42310cd57618d54dd15097223ba449d6f44f7e",
+      "note": "基线定向为 127 项（task-126 起 render-preview + index-entry 的既有集合），新增 6 项后 133。"
+    },
+    "full": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "tests": 1151,
+      "pass": 1151,
+      "fail": 0,
+      "skipped": 0,
+      "log": "tmp/e1-03-task-135-full.log",
+      "logSha256": "4bce8af7ea067f69d80dc146cb6c8066e36f471e8620169c3c97c77124eb8339",
+      "note": "task-133 基线下 1145；本轮新增 6 个用例后 1151。"
+    },
+    "mutation": {
+      "command": "临时把 src/index.ts 替换为 tmp/e1-03-task-135-baseline/src/index.ts，运行 node --test --test-name-pattern \"destroy\" tests/renderer/render-preview.test.mjs tests/typst/index-entry.test.mjs，随后恢复并校验 hash",
+      "result": "新用例 5 fail / 1 pass（最终源码重跑）；唯一通过的是“无关 detached export-bake 保持运行”——该断言在旧实现下也成立，属保护性反例，不是 destroy 释放能力的证据。",
+      "restored": "src/index.ts 恢复后 sha256 与改动后完全一致（0bfa83cfb9dfa9558db660cf876b07a3f4a73a2248514c28434fbc083f5fcaa6）。",
+      "log": "tmp/e1-03-task-135-mutation.log",
+      "logSha256": "8784635916fb2f4667f764e70a845ef889fdc98f0dce8470c0d840bb47f9b1ee"
+    },
+    "tsc": {
+      "command": "npx tsc --noEmit",
+      "exit": 0,
+      "output": "empty (no diagnostics)",
+      "log": "tmp/e1-03-task-135-tsc.log",
+      "logSha256": "3bdd76a898b4a5a8ed69a47776f2d7cb264ab59d111a1cf4aec97dba5aa230f3"
+    }
+  },
+  "build": {
+    "command": "npm run build:offline",
+    "exit": 0,
+    "abi": "typst_ts_web_compiler_bg.wasm 80 imports / typst_ts_renderer_bg.wasm 153 imports，全部由胶水提供；ABI 自检通过。",
+    "artifacts": [
+      { "path": "dist/index.js", "bytes": 160176, "sha256": "0a76d80f0470d9c8233cc21c00af38dd9b8b8eccddd64ff3f4142fc4596f611f" },
+      { "path": "dist/typst-worker.mjs", "bytes": 208115, "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc" },
+      { "path": "package.zip", "bytes": 35561644, "sha256": "2a8a505c6084ef4cb9fae4d8c0c21450eb40ee7f02ddb4bdb13d9bbd6ebc9bbf" }
+    ],
+    "log": "tmp/e1-03-task-135-build.log",
+    "logSha256": "ab794db1ae4b2ba8eadf3f835c43a9bc428c2bbf72983a4a900dbe47e823c156",
+    "note": "Worker 产物与 task-126/133 一致（a43604ce…，未改 Worker）；index.js 因组合根变化重新生成（0a76d80f…，注释改动后重建 hash 不变）。dist/package.zip 属构建产物，未提交/未发布。"
+  },
+  "releaseCheck": {
+    "command": "npm run check:release",
+    "exit": 0,
+    "result": "release check passed: siyuan-typst-plugin-next@0.1.0",
+    "warnings": [
+      "warning [publish] plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing",
+      "warning [preview] packaged preview is 2120x1608; the recommended size is 1024x768"
+    ],
+    "log": "tmp/e1-03-task-135-release.log",
+    "logSha256": "55e1e5cb7d3228ba8147df086094faf3dcbd3a2b26f7d9e783799f1837cc5b19"
+  },
+  "hashes": {
+    "src/index.ts": { "bytes": 88835, "sha256": "0bfa83cfb9dfa9558db660cf876b07a3f4a73a2248514c28434fbc083f5fcaa6" },
+    "tests/renderer/render-preview.test.mjs": { "bytes": 78129, "sha256": "f15c54ad56c12c0e9e831c9b2d690426c7b991dc603c7199eb71fdc2551ed809" },
+    "tests/typst/index-entry.test.mjs": { "bytes": 17987, "sha256": "e487f91a6686376768a7ec215c0979a384965f94752c73e56ebd8b9fc3469059" }
+  },
+  "preservedEvidence": {
+    "scheduler-adapter.json": "1958d56dd4d5f2b7b41e534e57b02729334e0be5e40373c9efcf7ca4dc370de6（未改）",
+    "scheduler-adapter-followup.json": "0258738929f5ee5b6a97642c5c47d61a2cb316b31bd3dc14ed81719ffb386a38（未改）",
+    "production-wiring.json": "0e4cfb3b92a54b89c479881f2fc421bacbcd6bfd7b1f4ce1db0230cb67f8b808（未改）",
+    "export-priority.json": "4952f7cacf02ed913e70051bc653f85d4f76ba02cd1c8fdb63413e29be7f8d98（未改）",
+    "timeout-retry.json": "f2622f00507772107124515321227fd7f4d873ae96addf0c7dfbe9c484abbfe8（未改）",
+    "priorBaselines": "tmp/e1-03-task-124-baseline、-126-baseline、-128-baseline、-131-verification、-133 均未读取/未修改/未删除。"
+  },
+  "notDone": [
+    "E1-03.e 未做：卸载后仍持有 claimed_elements/registry_claims/active_render_keys/active_render_requests/katex_fallback_keys/retry_marked_roots/fallback_notice_roots/timers/observer 的强引用清理与执行断言；本任务只让 destroy 释放 consumer，不改 stop_runtime 顺序或 onunload。",
+    "真实宿主未测：未启动 SiYuan/Electron/真实 protyle，未验证真实 destroy-protyle 的事件顺序（DOM 移除 vs 事件派发）、宿主 host release 与插件 release 的竞态。",
+    "WebSocket/多窗口未测：未启动 WS 客户端，未验证真实多页签、浮窗、导出窗口之间的广播与生命周期隔离；本任务的多视图是同一 VM 文档内的两个 protyle 根。",
+    "consumer 枚举缺口：CompileSchedulerAdapter 未暴露 consumer 枚举，destroy 只能覆盖 claimed/active 范围；若某节点已被 cleanup_claim_output 清除认领但 consumer 仍在调度器中，且没有 claimed_protyle_roots 记录，本路径无法发现它，仍可能保留 scheduler 强引用。该缺口列入 E1-03.e 的卸载清理或后续 adapter 枚举任务。",
+    "已提交但断连、无归属记录且非 export-bake 在途的节点：destroy 不释放（避免误杀导出流程中的输出），交由宿主 release/卸载路径。",
+    "export-image/export-window surface 仍未证明（沿用 task-128/129 结论）；真实宿主上 detached/烘焙元素的 destroy 归属未验证。",
+    "E1-03.c 的 Worker 换池/超时重排未触碰；本任务不改变 generation/reset 语义。",
+    "未做发布/提交/推送；未修改 package.json、bun.lock、CI、scripts、外部补丁仓库、凭据或 .workbuddy。"
+  ],
+  "boundaries": {
+    "independentReview": "无。本文件是实施者本地验证证据，PASS/FAIL 待独立复审（task-135 的 reviewer）。",
+    "signoff": "不签 E1-03 父任务；累计 4/43 不变；不签 E1-04/E1-06。",
+    "realHost": "不宣称真实宿主、CSP、WS、多窗口、Electron 验收。",
+    "mockLimit": "VM 宿主使用 FakeElement/fake worker-job；断言的是 index.ts 的 destroy 分支行为与调度适配器计数，不是真实 Worker/SiYuan 行为。"
+  }
+}
+

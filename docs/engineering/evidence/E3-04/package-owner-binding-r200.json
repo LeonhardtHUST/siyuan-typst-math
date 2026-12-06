@@ -1,0 +1,71 @@
+{
+  "scope": "Versioned owner-bound package registry and proposed effective dependency graph validation",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "e1fbfb8687d04f5d30dc2415a31f13683e0ed6be4f9f01df4a9d01d417ce27f5"
+    },
+    {
+      "file": "src/features/packages/integrity.ts",
+      "sha256": "599608c3911d446f8e469445433ea75c81bd57d8c01cc6e52308a2f2a84dfd6c"
+    },
+    {
+      "file": "src/features/packages/dependencies.ts",
+      "sha256": "0251640d7250f5f004bfd01a0921698e934f6699bd02207c66bace46046d1ac0"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "025955c3d1f638b1e1adba626f81df6d41aa7a74a79e3a5b6a11dbec29fd606d"
+    },
+    {
+      "file": "tests/features/packages-integrity.test.mjs",
+      "sha256": "866033ed8421e92c3e31558f97fe22cfac0c791722999e47783e949b55b4f8e2"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r200-package-binding/package.zip",
+      "sha256": "ea0cf603345a4c369a5a8998c8dbd95648d5391178965fb37df89b6605e58992"
+    },
+    "entry": "2422570be358c76b64ce2fc7950d3a68b41ee54d043ed1b6fc0703cd64549e41",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r200-package-binding/ci-p0.json",
+      "sha256": "55ecfa295f5245b86b051e15436c4a189e9a59eccfab493584355ad753764813"
+    },
+    "passed": 1824,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-ea0cf603345a/strict-browser-v200-package-binding/result.json",
+    "sha256": "8cbd62d51c423a6fd5403d1c8c8bf6b83264e7d12d3ef9c508f6bb386933f312"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r200/focused-b.log",
+      "sha256": "d0cc68b1c0dd95f1b88de09ed39df2621875c33105814b6359183f24fedb3d40"
+    },
+    "passed": 311
+  },
+  "verified": [
+    "V2 digest binds namespace, package and version, original archive pin, scope owner, normalized file paths and stored bytes. Removing owner and lock metadata cannot downgrade a V2 digest to a legacy record",
+    "Original legacy global integrity-only records can still load; unbound archival/scoped legacy records preserved and not activated",
+    "Simulated host observes no package injected globally when owner metadata is missing; no startup write",
+    "Installation uses exact effective graph; global dependency removal prevented for an inheriting document; private explicit override permits global removal; after simulated cold restart the private dependency is still protected",
+    "State and mutation lock view publish together only on acknowledged write/readback"
+  ],
+  "limits": [
+    "The v2 digest is integrity, not a signature; archive pin must remain independently trusted",
+    "Cold restart is a new host fixture, not a native process restart",
+    "Document-scope package target UI, code-block route, live Universe download and dual-host acceptance remain"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "typst-second-host-dialogs/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container over the SSH tunnel (secure context)",
+  "conversionPreview": {
+    "openedVia": "formula block menu → 转换公式预览… (real click)",
+    "autoDirection": "typst-to-latex",
+    "rows": 1,
+    "verdict": "不支持，保留原文 · unsupported, kept as-is",
+    "detail": "不支持：不支持的字符 #（23）",
+    "copyButtonDisabled": true,
+    "closeButtonEnabled": true,
+    "meaning": "the reverse conversion refuses instead of dropping the command: the row says kept as-is and copy is disabled, so a user cannot accidentally paste a lossy result"
+  },
+  "draftEditor": {
+    "openedVia": "double-click on the rendered formula (real event)",
+    "textareaValue": "\\t{#docprobe + 1}",
+    "previewRendered": true,
+    "diagnostics": 0,
+    "actions": [
+      "矩阵 mat(r,c)",
+      "分段 casesn(n)",
+      "对齐式 Aligned",
+      "向量 Vector",
+      "片段设置 Snippet",
+      "复制源 Copy source",
+      "取消 Cancel",
+      "保存 Save"
+    ],
+    "escWriteCheck": {
+      "kramdownUnchanged": true,
+      "note": "Escape closed the draft and the block source and attributes were unchanged on readback"
+    }
+  },
+  "notDone": [
+    "no IME or keyboard-only path exercised (E2-07 needs a real input method)",
+    "no save-through-editor attempt on this host"
+  ],
+  "limits": [
+    "one formula",
+    "headless browser, so OS-level clipboard was not exercised"
+  ]
+}

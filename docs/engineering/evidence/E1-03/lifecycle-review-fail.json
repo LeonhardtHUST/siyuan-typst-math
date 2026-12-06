@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-136",
+  "reviewedTaskId": "task-135",
+  "reviewer": "e1-destroy-review-retry",
+  "reviewDate": "2026-11-20",
+  "verdict": "FAIL",
+  "scope": "E1-03.d 视图销毁与共享编译的组合根复审；不对其他子项签收。",
+  "reviewedEvidenceSha256": "36ee9f7a64f040b5f04b62dae40f14923f47886d8a111dda1a92a25ba03f2ea0",
+  "reviewedIndexSha256": "0bfa83cfb9dfa9558db660cf876b07a3f4a73a2248514c28434fbc083f5fcaa6",
+  "blockingFinding": {
+    "id": "E1-03-D-OWNERSHIP-001",
+    "location": "src/index.ts:1673-1688（task-135 候选）",
+    "reproduction": "VM 中 A/B 两个编辑视图共享一次编译，各有一个订阅。摘出 B 的公式节点（保留 B 的认领记录），触发 A 的 destroy-protyle，再把 B 节点挂回并发送 Worker 成功结果。根会话和独立复审员分别复现。",
+    "expected": { "releasedB": false, "subscriptionsAfterDestroy": 1, "workerAborted": false, "committedB": true },
+    "observed": { "releasedB": true, "subscriptionsAfterDestroy": 0, "workerAborted": true, "committedB": false },
+    "cause": "!owned 将无归属和明确属于另一个视图混为一谈；断连且在途的兜底未检查实际归属。",
+    "followupTaskId": "task-139",
+    "followupReviewTaskId": "task-141"
+  },
+  "verification": {
+    "focused": { "passed": 133, "failed": 0, "skipped": 0 },
+    "full": { "passed": 1146, "failed": 0, "skipped": 5, "skipReason": "当前 Windows 环境不允许创建测试所需的文件符号链接" },
+    "typecheckExitCode": 0,
+    "existingArtifactAndLogsVerifiedByHash": true,
+    "independentRebuild": false,
+    "newRealHostRun": false
+  },
+  "hostSourceBoundary": "固定 v3.8.10 页签关闭源码先移除面板，再触发编辑器销毁；同时验证整棵编辑树已断连、公式仍在该树内的路径。源码阅读不等于真实宿主运行。",
+  "notAccepted": ["E1-03.d", "E1-03.e", "E1-03 父任务", "真实宿主与发布门禁"]
+}

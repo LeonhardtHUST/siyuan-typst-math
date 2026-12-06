@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/host-preamble-injection",
+  "recordedAt": "2026-11-26T11:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 233133,
+      "sha256Prefix": "8181f426184771e5"
+    }
+  },
+  "scope": "E3-01 的渲染接入：预设 preamble 注入编译模板，宏在公式里可用；预设换空后同一公式立刻失效（正反两侧都验）。",
+  "implementation": {
+    "template": "math-source-template.ts 的 MathSourceVariant 新增可选 preamble，注入到 pagePreamble 之后、cjkTextRule 之前；无预设时前缀与历史版本逐字节一致",
+    "offset": "userOffset 由前缀长度直接得出，注入后自动平移（实测 +14 = preamble 长度）",
+    "wiring": "index.ts 读取 presets.json → migratePresetPayload/readPresetLayers → resolvePresets → 三条模板合成路径（块/行内/编辑预览）都带 preamble；offset 计算同步带 preamble",
+    "cacheKey": "渲染键新增 presetFingerprint，宏变化只失效受影响的结果"
+  },
+  "result": {
+    "withPreset": {
+      "content": "\\t{ RRset + 1 }",
+      "layout": "measured",
+      "hasSvg": true,
+      "diagnostic": null
+    },
+    "withoutPreset": {
+      "content": "\\t{ RRset + 1 }",
+      "layout": "invalid",
+      "hasSvg": false,
+      "diagnostic": "compile-error",
+      "message": "unknown variable: RRset",
+      "userRange": "1:2-1:7"
+    },
+    "offsetSanity": "无预设时的诊断仍给出用户相对位置 <用户公式 1:2-1:7>，说明注入 preamble 后偏移没有漂移"
+  },
+  "tests": {
+    "total": "1393 通过 / 0 失败",
+    "template": "prepareMathSource 带 preamble 的偏移断言（临时探针，见 notCovered）"
+  },
+  "notCovered": [
+    "模板注入的单元测试尚未正式加入套件（本轮用临时探针验证）",
+    "设置 UI 中编辑预设",
+    "预设变更后已有渲染的主动失效（当前靠缓存键在下次渲染生效）"
+  ]
+}

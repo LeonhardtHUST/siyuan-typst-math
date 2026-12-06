@@ -1,0 +1,116 @@
+{
+  "scope": "Rendered-contribution module ledger bound to the same local build capture. Not an SBOM, not a license review, not a publication approval.",
+  "producedBy": [
+    "scripts/publication/capture-build-evidence.mjs",
+    "scripts/publication/module-ledger.mjs"
+  ],
+  "privacy": [
+    "package names, versions and lock integrity strings only",
+    "no absolute paths, raw module ids, sourcemaps or logs"
+  ],
+  "archive": {
+    "sha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98",
+    "files": 67
+  },
+  "captureFields": [
+    "assetLock",
+    "assetsBefore",
+    "bunLock",
+    "outputs",
+    "schema"
+  ],
+  "reconciliation": {
+    "reconcile": {
+      "ok": true,
+      "archiveSha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98"
+    },
+    "reconcileWithAssetLock": {
+      "ok": true,
+      "archiveSha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98"
+    }
+  },
+  "stages": {
+    "main": {
+      "workspace": {
+        "modules": 117,
+        "renderedBytes": 909993
+      },
+      "generated": {
+        "modules": 0,
+        "renderedBytes": 0
+      },
+      "packages": []
+    },
+    "worker": {
+      "workspace": {
+        "modules": 13,
+        "renderedBytes": 109151
+      },
+      "generated": {
+        "modules": 0,
+        "renderedBytes": 0
+      },
+      "packages": [
+        {
+          "name": "@myriaddreamin/typst-ts-renderer",
+          "version": "0.6.1-rc3",
+          "modules": 2,
+          "renderedBytes": 94554
+        },
+        {
+          "name": "@myriaddreamin/typst-ts-web-compiler",
+          "version": "0.6.1-rc3",
+          "modules": 2,
+          "renderedBytes": 48515
+        },
+        {
+          "name": "@myriaddreamin/typst.ts",
+          "version": "0.6.1-rc3",
+          "modules": 10,
+          "renderedBytes": 63371
+        },
+        {
+          "name": "idb",
+          "version": "7.1.1",
+          "modules": 2,
+          "renderedBytes": 9219
+        }
+      ]
+    }
+  },
+  "packages": [
+    {
+      "name": "@myriaddreamin/typst-ts-renderer",
+      "version": "0.6.1-rc3",
+      "integrity": "sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+      "inLock": true
+    },
+    {
+      "name": "@myriaddreamin/typst-ts-web-compiler",
+      "version": "0.6.1-rc3",
+      "integrity": "sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+      "inLock": true
+    },
+    {
+      "name": "@myriaddreamin/typst.ts",
+      "version": "0.6.1-rc3",
+      "integrity": "sha512-pGzaJ5SV0JjrNWn14Bicy0nPTtfD5+4kHwGUDYSebSMbfAtNHfi+Et7k4PiXqunwRm7Obkk5iZufiRM2jOlfbg==",
+      "inLock": true
+    },
+    {
+      "name": "idb",
+      "version": "7.1.1",
+      "integrity": "sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==",
+      "inLock": true
+    }
+  ],
+  "observations": [
+    "All third-party rendered code in this build sits in the Worker chunk; the main chunk is workspace-only.",
+    "Every package in the ledger resolves to the current bun.lock with an integrity string."
+  ],
+  "limits": [
+    "Rendered contribution is not post-minification byte attribution.",
+    "A listed package is not thereby license-reviewed; OBL-14/15 and a final SBOM remain open.",
+    "Default builds write no capture and stay byte-identical."
+  ]
+}

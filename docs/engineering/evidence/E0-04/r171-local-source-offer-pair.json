@@ -1,0 +1,39 @@
+{
+  "scope": "Local-only distribution pairing gate; OBL-14/15 remain open",
+  "verifier": {
+    "file": "scripts/publication/verify-source-offer.py",
+    "sha256": "48452c294aa619a9921c7ad006695a31e6949746fd0a5bce59f09d0e6661ee7d"
+  },
+  "raw": {
+    "file": "tmp/e108-ci-r170-notices/r171-final/pass.json",
+    "sha256": "40e44193d017456c92fe99b0dec24d09d315aef72f2c96c8aea701afae7ad87e",
+    "missing": true,
+    "missingNote": "The raw run log lived under tmp/ and was removed with scratch space; this record keeps the verdict, artifact identity and observations, but the original log cannot be re-read."
+  },
+  "candidateSha256": "84af07db4def94694b3a41ea45696a072ae61413734f3c46d530961eb1f9c907",
+  "sourceSha256": "beef6323699ed6b5a0cdb7a9bcbb5c64a20d2fc62c77436b00c0ea277782294b",
+  "verifiedMplEntries": 139,
+  "verifiedAttributionCounts": {
+    "locales": 56,
+    "styles": 81
+  },
+  "nestedEntries": 34389,
+  "negative": [
+    {
+      "file": "tmp/e108-ci-r170-notices/r171-final/root.log",
+      "sha256": "a02f7bc0138ee6af7fff46407accd9fd020d9d335822583537abff74fb37ac8c"
+    },
+    {
+      "file": "tmp/e108-ci-r170-notices/r171-final/tamper.log",
+      "sha256": "7a72880751522426be6d02ad17827466c08c474ff8f0383f33b9dfe29cc9fb65"
+    },
+    {
+      "file": "tmp/e108-ci-r170-notices/r171-final/disallowed-attribution.log",
+      "sha256": "238244b5463f603d4b1a8317304ca3bca8857a8cab4a1902eca48bde94040408"
+    }
+  ],
+  "publicAvailability": false,
+  "published": false,
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; this record keeps the verdict, artifact identity and observations, but the original log cannot be re-read."
+}

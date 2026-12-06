@@ -1,0 +1,37 @@
+{
+  "schema": "typst-second-host-kernel-probe/1",
+  "base": "http://localhost:17809",
+  "passed": true,
+  "checks": [
+    {
+      "id": "version",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "version": "3.8.10"
+      }
+    },
+    {
+      "id": "private-getFile-missing",
+      "ok": true,
+      "detail": {
+        "status": 202,
+        "code": 404
+      }
+    },
+    {
+      "id": "create-document",
+      "ok": true,
+      "detail": {
+        "docId": "20261206191214-ts7auze"
+      }
+    },
+    {
+      "id": "read-back-contains-formula",
+      "ok": true,
+      "detail": {
+        "bytes": 186
+      }
+    }
+  ]
+}

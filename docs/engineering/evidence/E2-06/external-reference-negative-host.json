@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/external-reference-negative-host",
+  "recordedAt": "2026-11-26T11:28:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246724,
+      "sha256Prefix": "79fa162fcf0cee62"
+    }
+  },
+  "scope": "E2-06『不泄漏未授权资源』的真机负向：构造一个含外部 href 的公式 SVG，走真实导出读取路径，必须被拒绝。",
+  "method": "页面内造一个『块 → 预览容器（attachShadow）→ 含 <image href=https://…> 的 SVG』，调用 window.__typstNextExport.read；再用不含外链的同类结构做对照",
+  "result": {
+    "external": {
+      "threw": true,
+      "message": "导出内容引用了外部资源，已拒绝导出"
+    },
+    "control": {
+      "ok": true,
+      "length": 124
+    }
+  },
+  "verdict": "含外部引用的 SVG **抛错『导出内容引用了外部资源，已拒绝导出』**；对照组（无外链）成功读出 124 字符 —— 拒绝不是靠单测，真实代码路径也成立",
+  "tests": {
+    "total": "1437 通过 / 0 失败"
+  },
+  "limitationRecordedElsewhere": "可信按键（CDP Input.dispatchKeyEvent）在 headless 下仍未送达；本轮一次重试被策略层拒绝，未再重试。E2-07『无鼠标』仍以『聚焦宿主 + 页面内同路径 keydown』为证据，无书面 waiver。"
+}

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-16",
+  "kind": "integration-prep-checkpoint",
+  "baseHead": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+  "acceptedPureModules": {
+    "cache": {
+      "path": "src/renderer/cache.ts",
+      "tests": 50,
+      "testsPassed": 50,
+      "review": "task-69 PASS",
+      "integrated": false
+    },
+    "serialContext": {
+      "path": "src/typst/serial-context.ts",
+      "tests": 31,
+      "testsPassed": 31,
+      "review": "task-67 PASS",
+      "integrated": false
+    },
+    "renderRequests": {
+      "path": "src/renderer/render-requests.ts",
+      "tests": 24,
+      "testsPassed": 24,
+      "review": "task-64 PASS within renderer scope",
+      "integrated": true
+    }
+  },
+  "currentCandidateBeforeIntegration": {
+    "unitTests": 331,
+    "passed": 331,
+    "failed": 0,
+    "skipped": 0,
+    "typecheckExit": 0,
+    "distIndexSha256": "233815a5d56551bb3bcd0f7c292b8c1401f8992c7a9c7f8b1066cb6911373a50",
+    "packageZipSha256": "d244e9bc70c17b2dff159495ff740db3af9e42d0c05d89c6f0054b7b9b7f87f9",
+    "offlineBuildExit": 0,
+    "abiExit": 0,
+    "assetCount": 25,
+    "assetBytes": 56668895
+  },
+  "integrationPlan": {
+    "cache": "replace QuickLRU with byte-budget StringLruCache only after preserving complete render context identity",
+    "serial": "run compiler/query/render/finally under one executor lease; no fake SDK dispose",
+    "worker": "not part of this integration; CJS/Worker/CSP remains E1-04",
+    "unload": "stop new work, dispose executor cooperatively, clear cache and disconnect owned observers/style/timers, then unregister registry",
+    "releasePolicy": "no commit, push, remote install, production deploy or public release"
+  },
+  "notEstablished": [
+    "The candidate artifacts predate cache/serial integration and must not be reused after integration.",
+    "Real SiYuan remote rendering and the original screenshot remain unverified.",
+    "Large 3200-formula compilation and browser performance budgets remain unmeasured.",
+    "E1-01/E1-02/E1-03/E1-04/E1-05/E1-06 are not complete because pure modules and candidate integration are separate gates."
+  ]
+}

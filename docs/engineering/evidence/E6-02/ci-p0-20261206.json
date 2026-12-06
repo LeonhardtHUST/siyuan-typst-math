@@ -1,0 +1,80 @@
+{
+  "pass": true,
+  "node": "v24.22.3",
+  "isolation": "private loopback-only network namespace",
+  "steps": [
+    {
+      "label": "strict-types",
+      "args": [
+        "--run",
+        "typecheck:strict"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 6511.630253,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/strict-types.log"
+    },
+    {
+      "label": "offline-build-and-abi",
+      "args": [
+        "--run",
+        "build:offline"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 12206.901008,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/offline-build-and-abi.log"
+    },
+    {
+      "label": "all-tests",
+      "args": [
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=30000",
+        "tests/**/*.test.mjs",
+        "scripts/test/fonts-ttf-real.test.mjs"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 23926.088767,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/all-tests.log"
+    },
+    {
+      "label": "real-compiler-smoke",
+      "args": [
+        "scripts/test/compiler-smoke.mjs",
+        "--out-dir",
+        "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/compiler-smoke"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 1207.9807079999955,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/real-compiler-smoke.log"
+    },
+    {
+      "label": "real-worker-capability-matrix",
+      "args": [
+        "scripts/test/engine-capability-gate.mjs",
+        "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/dist"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 1238.680435999995,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-200632/real-worker-capability-matrix.log"
+    }
+  ],
+  "tests": {
+    "passed": 2372,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifact": {
+    "archive": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c",
+    "entry": "c22b37368a80bfd0e2dfab131c42e61e962c09d6c51babff59362715a385e5ef",
+    "worker": "1db2fab707751d4a4f8cd5ed24b20cd57dbf89a3ed127dcd876fd7e05f747c27"
+  },
+  "inputs": {
+    "assetLock": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232",
+    "bunLock": "155ea0d4b093e73c5bd3c445866076fff38a99e881d12def7306463b6286e505"
+  }
+}

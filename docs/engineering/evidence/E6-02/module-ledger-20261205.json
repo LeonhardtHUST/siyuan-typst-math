@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "bunLock": "155ea0d4b093e73c5bd3c445866076fff38a99e881d12def7306463b6286e505",
+  "stages": {
+    "worker-chunk": {
+      "workspace": {
+        "modules": 13,
+        "renderedBytes": 109151
+      },
+      "generated": {
+        "modules": 0,
+        "renderedBytes": 0
+      },
+      "packages": [
+        {
+          "name": "@myriaddreamin/typst-ts-renderer",
+          "version": "0.6.1-rc3",
+          "modules": 2,
+          "renderedBytes": 94554
+        },
+        {
+          "name": "@myriaddreamin/typst-ts-web-compiler",
+          "version": "0.6.1-rc3",
+          "modules": 2,
+          "renderedBytes": 48515
+        },
+        {
+          "name": "@myriaddreamin/typst.ts",
+          "version": "0.6.1-rc3",
+          "modules": 10,
+          "renderedBytes": 63371
+        },
+        {
+          "name": "idb",
+          "version": "7.1.1",
+          "modules": 2,
+          "renderedBytes": 9219
+        }
+      ]
+    },
+    "main-chunk": {
+      "workspace": {
+        "modules": 117,
+        "renderedBytes": 909993
+      },
+      "generated": {
+        "modules": 0,
+        "renderedBytes": 0
+      },
+      "packages": []
+    }
+  },
+  "packages": [
+    {
+      "name": "@myriaddreamin/typst-ts-renderer",
+      "version": "0.6.1-rc3",
+      "integrity": "sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+      "inLock": true
+    },
+    {
+      "name": "@myriaddreamin/typst-ts-web-compiler",
+      "version": "0.6.1-rc3",
+      "integrity": "sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+      "inLock": true
+    },
+    {
+      "name": "@myriaddreamin/typst.ts",
+      "version": "0.6.1-rc3",
+      "integrity": "sha512-pGzaJ5SV0JjrNWn14Bicy0nPTtfD5+4kHwGUDYSebSMbfAtNHfi+Et7k4PiXqunwRm7Obkk5iZufiRM2jOlfbg==",
+      "inLock": true
+    },
+    {
+      "name": "idb",
+      "version": "7.1.1",
+      "integrity": "sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==",
+      "inLock": true
+    }
+  ]
+}

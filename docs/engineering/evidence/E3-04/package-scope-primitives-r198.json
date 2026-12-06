@@ -1,0 +1,81 @@
+{
+  "scope": "Scoped package snapshot and bounded Worker lease pool only, not yet imported by the SiYuan composition root",
+  "source": [
+    {
+      "file": "src/features/packages/snapshot.ts",
+      "sha256": "4b4e95980eded32de8efc4390136230dff459eabb82682932456dbeebd2a12a9"
+    },
+    {
+      "file": "src/typst/document-worker-pool.ts",
+      "sha256": "d9b781ed39bca58993863bbf2af5f0f82f5a1dbb6997d092c43e23f048f11c9c"
+    },
+    {
+      "file": "tests/features/packages-snapshot.test.mjs",
+      "sha256": "e33b88fd325c6524fe87ea7898c93dd161323322a21bc5b287bc2c277800db03"
+    },
+    {
+      "file": "tests/typst/document-worker-pool.test.mjs",
+      "sha256": "036f8cdbe401e9500b03c0c8327a933c303e4753836ae4b30956bbf7699adb37"
+    },
+    {
+      "file": "tmp/e304-r198/scoped-wasm.mjs",
+      "sha256": "570914a3d99eb9eb5f046a198250d4a27c53927729ce7ba9389e54918189e9a7"
+    }
+  ],
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r198-document-worker-pool/ci-p0.json",
+      "sha256": "908d75a1df1ea0d8a4cf841ed717797dff4492b84173e540ffe7679e3d5b4812"
+    },
+    "passed": 1816,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r198-document-worker-pool/package.zip",
+      "sha256": "34ded35ec76b573cd7ac452042420d0b6546e9aa9580e41bfd12e0ecc5257bd9"
+    },
+    "entry": {
+      "file": "tmp/e108-ci-r198-document-worker-pool/dist/index.js",
+      "sha256": "bed3b46ace4168e64e27f604f88ceb0e63a6dce4561566bf0d9be22d79e2e15b"
+    },
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f",
+    "sameRuntimeEntryAndWorkerAsR197": true
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r198/focused.log",
+      "sha256": "9e62311a7e9c3fe05757958e84fea7d804a8e654d7eebc7c5dfb277b8a9610f5"
+    },
+    "passed": 7
+  },
+  "wasm": {
+    "report": {
+      "file": "tmp/e304-r198/scoped-wasm-b.log",
+      "sha256": "e5833863865fe8940ab24b78e4b6cbb0276eab99a4653f53a3b2841fea8be748"
+    },
+    "interleaved": [
+      12,
+      25,
+      12
+    ],
+    "global": 30,
+    "reopenA": 12,
+    "reopenB": 25,
+    "compilerInstances": 4,
+    "attemptedNetwork": 0,
+    "standaloneClientFactory": true
+  },
+  "review": {
+    "file": "docs/engineering/evidence/E3-04/DOCUMENT_PACKAGE_RUNTIME.md",
+    "sha256": "8853c0ef135f518e226afae643ef0619cd49c6cf1d3b785191c773a6b2c1be33"
+  },
+  "nativeLaunched": false,
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

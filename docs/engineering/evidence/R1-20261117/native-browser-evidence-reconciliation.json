@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "recordedAt": "2026-11-24T11:32:00+08:00",
+  "subject": "R1 native-menu browser evidence: one shared path was written by two attempts",
+  "detectedWhen": "Re-reading the evidence path after task-151 completed",
+  "path": "docs/engineering/evidence/R1-20261117/native-browser-gutter-redo.json",
+  "sequence": [
+    { "time": "2026-11-20T22:34:19+08:00", "writer": "r1-redo-gutter-retry (task-146, attempt 5)", "effect": "wrote the consolidated attempt-5 evidence at the shared path", "sha256": "c9246c2e60b232384794478a2dc88bee32676f856985fe54355f9b0bb2a4bb19", "preserved": false },
+    { "time": "2026-11-20T22:45+08:00", "writer": "lead", "effect": "read that path and recorded the SHA in the task-151 review and in EXECUTION_STATE; hashes of five attempt-5 artifacts were re-verified", "preserved": true },
+    { "time": "2026-11-20T23:10:30+08:00", "writer": "r1-gutter-redo (task-146, attempt 4)", "effect": "wrote its own attempt-4 evidence to the same path, replacing the attempt-5 bytes", "sha256": "5d554dbfef340eb6ee7de0ff5237190966b395b5fc4976ca55d92982a311fa12", "preserved": true }
+  ],
+  "rootCause": "Two attempts of the same task were handed the same evidence path. Neither worker was told the path was single-writer, and the task board edit that switched attempt-4 to attempt-5 did not revoke the earlier worker's write scope, so both considered the path theirs.",
+  "survivingEvidence": {
+    "attempt4Summary": { "path": "native-browser-gutter-redo-attempt4.json", "sha256": "5d554dbfef340eb6ee7de0ff5237190966b395b5fc4976ca55d92982a311fa12", "note": "byte-identical copy of what is on disk; the attempt-4 run is intact but is implementer-reported only and was not independently reviewed" },
+    "attempt5PrimaryArtifacts": "all five artifacts named by the task-151 review still match their recorded hashes: observations.json 07dd39b8…, smoke.ps1 f337a244…, run-kernel.ps1 580fe44e…, fixture.js 4ce24b7d…, watchdog.ps1 a09da7a3…",
+    "attempt5ConsolidatedSummary": { "path": "native-browser-gutter-redo-attempt5-reconstructed.json", "status": "reconstructed from surviving step records; not the reviewed bytes" }
+  },
+  "impact": [
+    "No runtime claim is lost: attempt-4 and attempt-5 both passed the same seven browser scenarios on the same frozen build, with different synthetic documents.",
+    "The reviewed SHA c9246c2e can no longer be recomputed from disk, so the task-151 review's hash binding is void as a file-integrity statement. Its substantive claims remain checkable against the five surviving attempt-5 artifacts and were re-verified after the overwrite.",
+    "The canonical path is now an index rather than run evidence, so no reader can mistake one attempt for the whole record."
+  ],
+  "correctiveRules": [
+    "An evidence path is single-writer. Re-assigning a task must also revoke the previous worker's write scope or move the path.",
+    "Per-attempt artifacts use attempt-specific filenames; shared evidence files are indexes that reference them.",
+    "A review binds to artifact hashes it can recompute, not only to a consolidated summary that a later run can replace."
+  ]
+}

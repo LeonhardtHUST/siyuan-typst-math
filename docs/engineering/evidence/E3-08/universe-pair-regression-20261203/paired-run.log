@@ -1,0 +1,174 @@
+{
+  "status": "measured",
+  "initialized": [
+    "old",
+    "candidate",
+    "renderer"
+  ],
+  "networkAttempts": 0,
+  "failures": [],
+  "cases": [
+    {
+      "id": "geometry",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": true,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    },
+    {
+      "id": "flow",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    },
+    {
+      "id": "curve",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    },
+    {
+      "id": "curve-updated",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    },
+    {
+      "id": "curve-restored",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    },
+    {
+      "id": "ordinary-before-package-failure",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    },
+    {
+      "id": "missing-fletcher",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": false
+      },
+      "status": {
+        "old": "expected-error",
+        "candidate": "expected-error"
+      }
+    },
+    {
+      "id": "ordinary-after-package-failure",
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": true,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "status": {
+        "old": "rendered",
+        "candidate": "rendered"
+      }
+    }
+  ]
+}

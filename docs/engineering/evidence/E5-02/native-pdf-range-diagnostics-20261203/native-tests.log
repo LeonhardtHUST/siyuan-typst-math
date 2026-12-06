@@ -1,0 +1,151 @@
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no full-fixed - - auto no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/auto-full-fixed.pdf
+wrote 13592 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 3 auto no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/auto-range-2-3.pdf
+wrote 12240 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 1 3 auto no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/auto-range-1-3.pdf
+wrote 13592 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no full-fixed - - preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-full-fixed.pdf
+wrote 13558 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-range-2-3.pdf
+wrote 12206 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 1 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-range-1-3.pdf
+wrote 13558 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no full-fixed - - none no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/none-full-fixed.pdf
+wrote 13419 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 3 none no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/none-range-2-3.pdf
+wrote 12067 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 1 3 none no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/none-range-1-3.pdf
+wrote 13419 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no full - - auto no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/auto-full-now.pdf
+wrote 13592 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range-now 2 3 auto no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/auto-range-now.pdf
+wrote 12240 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no writer-control - - auto no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/auto-writer-no-timestamp.pdf
+wrote 13419 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no full - - preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-full.pdf
+wrote 13558 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no writer-control - - preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-writer-control.pdf
+wrote 13558 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 3 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-range-3-3.pdf
+wrote 9426 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 3 preset yes /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/warning-range-2-3.pdf
+wrote 12206 bytes
+compile_calls=1
+layout_pages=3 warning_count=1 warnings=[SourceDiagnostic { severity: Warning, span: Span(287756045103973), message: "the `path` function is deprecated, use `curve` instead", trace: [], hints: [] }]
+utc_window=1796285930..1796285930 injected_clock_calls=1
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf yes full - - preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/preset-full-embedded.pdf
+wrote 14121 bytes
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+exit=0 file_exists=True
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf yes range 2 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/guard-embed-subset.pdf
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285930..1796285930 injected_clock_calls=0
+[SourceDiagnostic { severity: Error, span: Span(314234417027881), message: "PDF range export does not support embedded files", trace: [], hints: [] }]
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf yes range 1 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/guard-embed-all.pdf
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285931..1796285931 injected_clock_calls=0
+[SourceDiagnostic { severity: Error, span: Span(314234417027881), message: "PDF range export does not support embedded files", trace: [], hints: [] }]
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 0 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/zero-first.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 0 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/zero-last.pdf
+last must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range -1 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/negative.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 1.5 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/fraction.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range NaN 3 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/nan.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 inf preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/infinite.pdf
+last must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 4294967296 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/overflow.pdf
+last must be a positive u32 integer
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 3 2 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/reversed.pdf
+first must not exceed last
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 2 4 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/out-of-bounds-2-4.pdf
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285931..1796285931 injected_clock_calls=0
+[SourceDiagnostic { severity: Error, span: Span(1), message: "last page exceeds the document page count", trace: [], hints: [] }]
+exit=2 file_exists=False
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/target/debug/examples/e502_parity_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/fixtures /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf no range 4 4 preset no /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/outputs/out-of-bounds-4-4.pdf
+compile_calls=1
+layout_pages=3 warning_count=0 warnings=[]
+utc_window=1796285931..1796285931 injected_clock_calls=0
+[SourceDiagnostic { severity: Error, span: Span(1), message: "last page exceeds the document page count", trace: [], hints: [] }]
+exit=2 file_exists=False
+29 cases passed, 17 PDFs, exit=0

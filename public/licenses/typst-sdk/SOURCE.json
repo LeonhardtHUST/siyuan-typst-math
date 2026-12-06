@@ -1,0 +1,161 @@
+{
+  "schemaVersion": "1.0",
+  "task": "task-58 (offline SDK Apache-2.0 license accompaniment)",
+  "component": "@myriaddreamin Typst JavaScript SDK (four installed npm packages)",
+  "declaredSpdxLicense": "Apache-2.0",
+  "storedFiles": {
+    "license": {
+      "path": "public/licenses/typst-sdk/LICENSE",
+      "bytes": 11548,
+      "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0",
+      "encoding": "UTF-8 (ASCII subset, no BOM)",
+      "lineEndings": "CRLF",
+      "lines": 201,
+      "terminatedWithNewline": false,
+      "appendixByteOffset": 10354,
+      "copiedFrom": "node_modules/@myriaddreamin/typst.ts/LICENSE",
+      "copyIsByteIdentical": true,
+      "alsoByteIdenticalTo": "node_modules/@myriaddreamin/typst-all-in-one.ts/LICENSE",
+      "content": "Verbatim Apache License 2.0 text, including the APPENDIX section whose copyright line ('Copyright 2023-2025 Myriad-Dreamin') was already filled in by the package publisher. This file is a resource copy of the installed package text, not a newly authored header, and no legal text was rewritten."
+    }
+  },
+  "packages": [
+    {
+      "name": "@myriaddreamin/typst.ts",
+      "version": "0.6.1-rc3",
+      "manifestLicenseField": "Apache-2.0",
+      "sourceTextFile": "node_modules/@myriaddreamin/typst.ts/LICENSE",
+      "sourceTextBytes": 11548,
+      "sourceTextSha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0",
+      "sourceTextOrigin": "license-file-in-installed-npm-package",
+      "noticeFile": null,
+      "noticeEvidence": "Recursive scan of the installed package directory found no NOTICE or COPYING file.",
+      "declarationOnly": false
+    },
+    {
+      "name": "@myriaddreamin/typst-all-in-one.ts",
+      "version": "0.6.1-rc3",
+      "manifestLicenseField": "Apache-2.0",
+      "sourceTextFile": "node_modules/@myriaddreamin/typst-all-in-one.ts/LICENSE",
+      "sourceTextBytes": 11548,
+      "sourceTextSha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0",
+      "sourceTextOrigin": "license-file-in-installed-npm-package",
+      "noticeFile": null,
+      "noticeEvidence": "Recursive scan of the installed package directory found no NOTICE or COPYING file.",
+      "declarationOnly": false
+    },
+    {
+      "name": "@myriaddreamin/typst-ts-web-compiler",
+      "version": "0.6.1-rc3",
+      "manifestLicenseField": "Apache-2.0",
+      "sourceTextFile": null,
+      "sourceTextBytes": null,
+      "sourceTextSha256": null,
+      "sourceTextOrigin": null,
+      "noticeFile": null,
+      "declarationOnly": true,
+      "missingUpstreamLicenseCopy": {
+        "status": "open",
+        "observedLicenseFiles": [],
+        "evidence": "A recursive scan of the installed package directory found no LICENSE, NOTICE or COPYING file; only package.json declares \"license\": \"Apache-2.0\".",
+        "limitation": "A manifest license field is a declared SPDX identifier, not upstream license text. No original text is asserted for this package."
+      }
+    },
+    {
+      "name": "@myriaddreamin/typst-ts-renderer",
+      "version": "0.6.1-rc3",
+      "manifestLicenseField": "Apache-2.0",
+      "sourceTextFile": null,
+      "sourceTextBytes": null,
+      "sourceTextSha256": null,
+      "sourceTextOrigin": null,
+      "noticeFile": null,
+      "declarationOnly": true,
+      "missingUpstreamLicenseCopy": {
+        "status": "open",
+        "observedLicenseFiles": [],
+        "evidence": "A recursive scan of the installed package directory found no LICENSE, NOTICE or COPYING file; only package.json declares \"license\": \"Apache-2.0\".",
+        "limitation": "A manifest license field is a declared SPDX identifier, not upstream license text. No original text is asserted for this package."
+      }
+    }
+  ],
+  "packageOutcomeSummary": {
+    "packagesWithOriginalLicenseTextAccompaniedHere": [
+      "@myriaddreamin/typst.ts",
+      "@myriaddreamin/typst-all-in-one.ts"
+    ],
+    "packagesWithManifestDeclarationOnly": [
+      "@myriaddreamin/typst-ts-web-compiler",
+      "@myriaddreamin/typst-ts-renderer"
+    ],
+    "allFourPackagesHaveOriginalLicenseText": false
+  },
+  "embeddedBinaryObservation": {
+    "observedFiles": [
+      {
+        "path": "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm",
+        "bytes": 21732903
+      },
+      {
+        "path": "node_modules/@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm",
+        "bytes": 981128
+      },
+      {
+        "path": "node_modules/@myriaddreamin/typst-all-in-one.ts/dist/esm/index.js",
+        "bytes": 30486146,
+        "note": "Single bundled library; whether and how it embeds the WASM modules was not inspected."
+      }
+    ],
+    "wasmAssociationToSourceUnverified": true,
+    "verifiedInThisTask": false
+  },
+  "metadataSource": {
+    "readFrom": "Installed npm packages under node_modules/@myriaddreamin (package.json manifests and package LICENSE files).",
+    "networkUsed": false,
+    "upstreamRepositoryAuthenticated": false,
+    "note": "This metadata records what the installed packages contain. It is not an upstream repository or registry authentication; no tarball provenance, signature or commit binding was checked."
+  },
+  "buildAndDistribution": {
+    "publicDirectoryCopiedByDefaultBuild": true,
+    "buildRunInThisTask": false,
+    "statement": "Vite copies public/ into the build output, so a future build would ship this license directory by default. No build, install or fetch was run in task-58."
+  },
+  "scopeAndBoundary": {
+    "covers": "Apache-2.0 accompaniment for the four listed @myriaddreamin packages only.",
+    "doesNotEstablish": [
+      "license compliance for any transitive dependency",
+      "that all four packages ship an original license text",
+      "authenticity or provenance of the embedded WASM binaries",
+      "upstream repository identity or version pinning"
+    ],
+    "repositoryLicense": "GPL-3.0-only (declared in package.json)",
+    "repositoryLicenseModified": false,
+    "wording": "This Apache-2.0 text accompanies the SDK packages named above under their own declared license. It does not relicense the plugin, whose repository license remains GPL-3.0-only, and it is not a conclusion about every transitive dependency."
+  },
+  "legalBoundary": {
+    "statements": [
+      "This bundle is an offline engineering license accompaniment prepared for independent review; it is not a legal opinion and does not certify repository-wide compliance.",
+      "No lawyer review or signature was requested for this engineering artifact, and none is required for the plugin to keep shipping; unresolved license items remain recorded as open instead of being declared resolved.",
+      "The LICENSE body was copied byte for byte from the installed typst.ts package. It was not rewritten, reflowed or supplemented.",
+      "Two of the four packages ship no license text; their entries state manifest-only declarations and do not fabricate an original text for them.",
+      "The repository GPL-3.0-only license, the font OFL texts and the existing public/licenses metadata are unchanged by this task."
+    ]
+  },
+  "openItems": [
+    "typst-ts-web-compiler and typst-ts-renderer ship no LICENSE/NOTICE/COPYING text; only their package.json license fields are observed.",
+    "The embedded WASM binaries' association with these packages' sources, and the licenses of transitive dependencies, are unverified.",
+    "Upstream repository/registry authentication was not performed; all metadata comes from the installed packages.",
+    "Whether an upstream NOTICE file exists for the two text-bearing packages was not checked beyond the installed package contents."
+  ],
+  "generation": {
+    "tool": "Node.js v26.13.1",
+    "networkUsed": false,
+    "installBuildAbiOrFetchRun": false,
+    "existingLegalTextsModified": false,
+    "createdFiles": [
+      "public/licenses/typst-sdk/LICENSE",
+      "public/licenses/typst-sdk/SOURCE.json",
+      "tests/build/sdk-license.test.mjs"
+    ]
+  }
+}

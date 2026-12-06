@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/document-relative-resolution",
+  "recordedAt": "2026-11-26T22:58:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 295578,
+      "sha256Prefix": "6718dbd36aba1c01"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-03 最后一项：文档相对解析（此前 baseDir 恒空，只相对 data/ 根）。",
+  "implemented": {
+    "docDir": "features/resources/doc-dir.ts：storageDirOf(path, box) + resourceCandidates(ref, baseDir)",
+    "wiring": "渲染前用内核 SQL（SELECT path, box FROM blocks WHERE id=?）解析文档目录并按 docId 缓存",
+    "candidates": "文档目录优先，其次工作区根；命中判定按**内容**（内核不存在也返回 200），非按 HTTP 状态",
+    "vfsPath": "挂载用的是**公式里写的引用**（Typst 相对主文件目录解析），effectivePath 只用于诊断"
+  },
+  "factsLearnedOnRealHost": [
+    "SQL 的 path **不含笔记本 id**：根文档 `/doc.sy`，子文档 `/probe/sub-doc.sy`；笔记本在 `box` 列（第一版误以为 path 自带笔记本段 → 根文档被判为无法识别）",
+    "createDocWithMd 的 path 是 **HPath**，真实存储目录是 `<box>/<时间戳目录>/`，不是 HPath 目录",
+    "候选命中不能用 HTTP 状态判断：内核缺文件也返回 200 + JSON 错误 → 会在第一个候选上假命中，导致根路径回退失效（真机回归）",
+    "VFS 挂载路径必须是引用本身，用解析后的工作区路径 Typst 找不到文件"
+  ],
+  "realHost": {
+    "rootFallback": {
+      "formula": "json(\"assets/probe-json-res.json\")",
+      "result": {
+        "viewBox": "0 0 16.000 9.000",
+        "layout": "skipped"
+      }
+    },
+    "docRelative": {
+      "formula": "csv(\"data.csv\") 位于 <box>/<时间戳目录>/data.csv",
+      "result": {
+        "layout": "skipped",
+        "diag": null,
+        "viewBox": "0 0 76.000 9.000",
+        "text": ".typst-safe-t103979f9a{fill:none}.typst-safe-t103979f9a .outline_glyph path,.typ"
+      }
+    },
+    "verdict": "根文档仍走工作区根（16×9，回退未破）��子目录文档引用同级 data.csv 成功（76×9、无诊断）"
+  },
+  "tests": {
+    "total": "1578 通过 / 0 失败",
+    "new": [
+      "resources-doc-dir 3 例",
+      "行为：文档相对解析优先命中文档目录，未命中再退回工作区根"
+    ]
+  },
+  "mutationProof": {
+    "mutation": "resourceCandidates 的 baseDir 传 null",
+    "result": "红",
+    "method": "/tmp 隔离副本"
+  },
+  "hostFixtureNote": "为验证子目录解析，在测试工作区用 createDocWithMd 建了文档 20261126223850-f96yt0x 与其同级 data.csv；未删除（删除属破坏性操作），后续清理时一并处理。",
+  "corrections": [
+    {
+      "recordedAt": "2026-11-27T00:15:00+08:00",
+      "note": "第三轮复核指出两处问题，均已处理：①verdict 里有一处乱码（『（回退未破）✁✁子目录文档』），本文件保留原文但在更正里说明原意是『根回退未破；子目录文档相对解析成立』；②本文件 tests.new 声称的『未命中再退回工作区根』用例当时只覆盖了命中侧——真正的根回退用例已在 render-preview.test.mjs 补上（『行为：文档目录缺该文件时退回到工作区根』），并做了变异验证（把候选集截断为 1 个 → 红）。"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+diff --git a/crates/reflexo-typst/Cargo.toml b/crates/reflexo-typst/Cargo.toml
+--- a/crates/reflexo-typst/Cargo.toml
++++ b/crates/reflexo-typst/Cargo.toml
+@@ -79,7 +79,7 @@
+ __web_render = ["__web", "tinymist-world/web"]
+ 
+ ast = ["ansi_term"]
+-pdf = ["tinymist-task/pdf"]
++pdf = ["tinymist-task/pdf", "dep:typst-pdf"]
+ html = ["typst-html", "typst-svg"]
+ svg = ["dep:reflexo-vec2svg"]
+ hast = ["html", "dep:reflexo-typst2hast"]
+diff --git a/crates/reflexo-typst/src/lib.rs b/crates/reflexo-typst/src/lib.rs
+--- a/crates/reflexo-typst/src/lib.rs
++++ b/crates/reflexo-typst/src/lib.rs
+@@ -32,6 +32,8 @@
+ 
+ pub mod config;
+ pub mod error;
++#[cfg(feature = "pdf")]
++pub mod pdf_range;
+ pub mod query;
+ pub mod task;
+ 
+diff --git a/crates/reflexo-typst/src/pdf_range.rs b/crates/reflexo-typst/src/pdf_range.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/reflexo-typst/src/pdf_range.rs
+@@ -0,0 +1,55 @@
++//! Isolated PDF page-range experiment; the default PDF task is untouched.
++
++use std::num::NonZeroUsize;
++
++use typst::diag::{bail, SourceResult};
++use typst::foundations::NativeElement;
++use typst::layout::{PageRanges, PagedDocument};
++use typst::pdf::EmbedElem;
++use typst::syntax::Span;
++use typst_pdf::PdfOptions;
++
++/// Validated shape of a closed, 1-based physical-page range.
++#[derive(Debug, Clone, Copy)]
++pub struct PdfRange {
++    first: NonZeroUsize,
++    last: NonZeroUsize,
++}
++
++impl PdfRange {
++    /// Validate numeric inputs before layout, without rounding or JS ToUint32.
++    pub fn new(first: f64, last: f64) -> Result<Self, &'static str> {
++        fn index(x: f64) -> Option<NonZeroUsize> {
++            if (1.0..=f64::from(u32::MAX)).contains(&x) && x.fract() == 0.0 {
++                NonZeroUsize::new(x as usize)
++            } else {
++                None
++            }
++        }
++        let first = index(first).ok_or("first must be a positive u32 integer")?;
++        let last = index(last).ok_or("last must be a positive u32 integer")?;
++        if first > last {
++            return Err("first must not exceed last");
++        }
++        Ok(Self { first, last })
++    }
++
++    /// Check the intact layout and invoke the pinned PDF writer only on success.
++    pub fn write(self, doc: &PagedDocument) -> SourceResult<Vec<u8>> {
++        if self.last.get() > doc.pages.len() {
++            bail!(Span::detached(), "last page exceeds the document page count");
++        }
++        // Same document-wide query as typst-pdf's write_embedded_files. Even
++        // embeds on omitted pages would otherwise be copied into the PDF catalog.
++        if let Some(elem) = doc.introspector.query(&EmbedElem::elem().select()).first() {
++            bail!(elem.span(), "PDF range export does not support embedded files");
++        }
++        typst_pdf::pdf(
++            doc,
++            &PdfOptions {
++                page_ranges: Some(PageRanges::new(vec![Some(self.first)..=Some(self.last)])),
++                ..PdfOptions::default()
++            },
++        )
++    }
++}
+diff --git a/packages/compiler/src/lib.rs b/packages/compiler/src/lib.rs
+--- a/packages/compiler/src/lib.rs
++++ b/packages/compiler/src/lib.rs
+@@ -385,6 +385,25 @@
+         Ok(serde_json::to_string_pretty(&mapped).map_err(|e| format!("{e:?}"))?)
+     }
+ 
++    /// Experimental, closed 1-based physical page interval; no PDF on error.
++    #[cfg(feature = "pdf")]
++    pub fn compile_pdf_range(
++        &mut self,
++        main_file_path: String,
++        inputs: Option<Vec<js_sys::Array>>,
++        first: JsValue,
++        last: JsValue,
++    ) -> Result<Uint8Array, JsValue> {
++        let first = first.as_f64().ok_or("first must be a JS number")?;
++        let last = last.as_f64().ok_or("last must be a JS number")?;
++        let range = pdf_range::PdfRange::new(first, last)?;
++        self.set_compiler_options(main_file_path, inputs)?;
++        let g = self.verse.computation();
++        let doc = g.compile().output.map_err(|e| format!("{e:?}"))?;
++        let bytes = range.write(&doc).map_err(|e| format!("{e:?}"))?;
++        Ok(Uint8Array::from(bytes.as_slice()))
++    }
++
+     pub fn compile(
+         &mut self,
+         main_file_path: String,

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-inline-index-safety",
+  "recordedAt": "2026-11-26T01:15:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 211187,
+      "sha256Prefix": "22e25ce30fc1c86d"
+    }
+  },
+  "scope": "行内公式写回的两个风险点：同段落多条时的索引正确性；索引被外部改动打乱时不得错写。",
+  "scenarioMulti": {
+    "setup": "一 $\\t{ a }$ 二 $\\t{ b }$ 三 $\\t{ c }$ 四（三条行内公式，全部已被插件接管）",
+    "action": "双击第 2 条（索引 1）→ 对话框带入 `\\t{ b }` → 改为 `\\t{ b2 }` → 保存",
+    "result": "段落变为 `一 $\\t{ a }$ 二 $\\t{ b2 }$ 三 $\\t{ c }$ 四` —— **只有第 2 条变化**，其余两条与正文均未受影响",
+    "verdict": "PASS"
+  },
+  "scenarioShift": {
+    "setup": "同上，回到 `一 $\\t{ a }$ 二 $\\t{ b }$ 三 $\\t{ c }$ 四`",
+    "action": "双击第 2 条打开对话框（草稿改为 `b3`）→ 由内核 API 在**开头插入**一条公式，段落变成 `零 $\\t{ z }$ 一 $\\t{ a }$ 二 $\\t{ b }$ 三 $\\t{ c }$ 四` → 点保存",
+    "result": {
+      "dialogStatus": "源已被外部修改（当前为 \"\\t{ a }\"），为避免覆盖已中止保存",
+      "paragraphAfter": "零 $\\t{ z }$ 一 $\\t{ a }$ 二 $\\t{ b }$ 三 $\\t{ c }$ 四"
+    },
+    "verdict": "PASS（拒绝写入，且没有错写到第 3 条或覆盖别人的改动）",
+    "why": "写回前会把『第 N 条内容』与打开时比对；索引偏移后第 1 条变成 `\\t{ a }` ≠ 期望的 `\\t{ b }`，于是走 stale 分支"
+  },
+  "harnessBugsFound": [
+    "Invoke-RestMethod 对字符串 body 默认不按 UTF-8 发送，会把中文写成 `?`——必须带 charset 且传 UTF-8 字节；本轮因此污染过测试文档（已恢复）",
+    "Get-Content -Raw 也会按 ANSI 解码中文，读 JSON 应改用 [System.IO.File]::ReadAllText(path, UTF8)"
+  ],
+  "conclusion": "行内写回的索引语义在真机成立：正常多条只改目标；索引被打乱时拒绝而不是错写。",
+  "gate": "scripts/test/host/siyuan-inline-index-gate.ps1 -Scenario multi|shift"
+}

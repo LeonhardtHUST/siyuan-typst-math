@@ -1,0 +1,99 @@
+diff --git a/packages/compiler/src/lib.rs b/packages/compiler/src/lib.rs
+index d008071..7525e50 100644
+--- a/packages/compiler/src/lib.rs
++++ b/packages/compiler/src/lib.rs
+@@ -25,9 +25,10 @@ use crate::utils::console_log;
+ use incr::IncrServer;
+ 
+ macro_rules! take_diag {
+-    ($diagnostics_format:expr, $world:expr, $e:expr) => {
+-        match $e.output {
+-            Ok(v) => v,
++    ($diagnostics_format:expr, $world:expr, $e:expr) => {{
++        let compiled = $e;
++        match compiled.output {
++            Ok(v) => (v, compiled.warnings),
+             Err(e) => {
+                 if $diagnostics_format >= 2 {
+                     return Ok(convert_diag(e, Some($world), $diagnostics_format));
+@@ -36,7 +37,7 @@ macro_rules! take_diag {
+                 }
+             }
+         }
+-    };
++    }};
+ }
+ 
+ /// In format of
+@@ -109,6 +110,26 @@ fn convert_diag(
+     res.into()
+ }
+ 
++// Keep the existing result formats and expose engine warnings using the same
++// diagnostic adapter as errors. Do not compile a second time to get warnings.
++fn attach_artifact_diagnostics(
++    bytes: JsValue,
++    warnings: EcoVec<TypstSourceDiagnostic>,
++    world: &dyn TypstWorld,
++    diagnostics_format: u8,
++) -> Result<JsValue, JsValue> {
++    if diagnostics_format == 0 {
++        return Ok(bytes);
++    }
++    let result = if diagnostics_format >= 2 && !warnings.is_empty() {
++        convert_diag(warnings, Some(world), diagnostics_format)
++    } else {
++        js_sys::Object::new().into()
++    };
++    js_sys::Reflect::set(&result, &"result".into(), &bytes)?;
++    Ok(result)
++}
++
+ #[wasm_bindgen]
+ pub struct TypstCompiler {
+     pub(crate) verse: TypstBrowserUniverse,
+@@ -311,8 +332,7 @@ impl TypstCompiler {
+         let g = self.verse.computation();
+         let world = &g.snap.world;
+ 
+-        // todo: warning is ignored here.
+-        let doc = take_diag!(diagnostics_format, &world, g.compile());
++        let (doc, warnings) = take_diag!(diagnostics_format, &world, g.compile());
+ 
+         let artifact_bytes: Bytes = match fmt.as_str() {
+             #[cfg(feature = "svg")]
+@@ -328,13 +348,7 @@ impl TypstCompiler {
+ 
+         let v: JsValue = Uint8Array::from(artifact_bytes.as_slice()).into();
+ 
+-        Ok(if diagnostics_format != 0 {
+-            let result = js_sys::Object::new();
+-            js_sys::Reflect::set(&result, &"result".into(), &v)?;
+-            result.into()
+-        } else {
+-            v
+-        })
++        attach_artifact_diagnostics(v, warnings, &world, diagnostics_format)
+     }
+ 
+     pub fn set_compiler_options(
+@@ -411,16 +425,11 @@ impl TypstCompiler {
+     ) -> Result<JsValue, JsValue> {
+         self.set_compiler_options(main_file_path, inputs)?;
+         let g = self.verse.computation();
+-        let doc = take_diag!(diagnostics_format, &g.snap.world, g.compile());
++        let world = &g.snap.world;
++        let (doc, warnings) = take_diag!(diagnostics_format, world, g.compile());
+ 
+         let v = Uint8Array::from(state.update(doc).as_slice()).into();
+-        Ok(if diagnostics_format != 0 {
+-            let result = js_sys::Object::new();
+-            js_sys::Reflect::set(&result, &"result".into(), &v)?;
+-            result.into()
+-        } else {
+-            v
+-        })
++        attach_artifact_diagnostics(v, warnings, world, diagnostics_format)
+     }
+ }
+ 

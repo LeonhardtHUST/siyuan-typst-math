@@ -1,0 +1,73 @@
+{
+  "task": "E1-01",
+  "scope": "Frozen patched SiYuan 3.8.10, Windows Chromium Web child gate only",
+  "recordedAt": "2026-11-29T02:39:00+08:00",
+  "verdict": "PASS for the recorded child gate; parent remains open",
+  "rawRun": "../../../../tmp/e1-01-patched-gate-7.json",
+  "commands": {
+    "harness": "pwsh -File scripts/test/host/siyuan-patched-registry-gate.ps1 -RunRoot <new temp workspace> -OutFile <new JSON path>",
+    "exitCode": 0,
+    "negativeControl": "Using the unchanged runner assertion on the real report with the fallback-batch event removed in memory: rejected with Unexpected registry sequence"
+  },
+  "sha256": {
+    "kernel": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+    "frontend": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+    "package": "5dee5d2256d065d32fefbb83af863114e40d8897655ab51c11f55fcd866b45b9",
+    "index.js": "9dace49c0b0d04ae4f314f2cdd0539cacb72eb6cd6acdd171a42d078ab44f947",
+    "typst-worker.mjs": "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d"
+  },
+  "fixture": {
+    "docId": "20261129023857-yvz0mno",
+    "capturedStorageEqual": true,
+    "mode": "typst-first"
+  },
+  "observations": {
+    "resolvedHostLogpoints": 7,
+    "typst": {
+      "claim": 1,
+      "renderResult": true,
+      "svgCount": 1,
+      "viewBoxDimensions": [
+        29,
+        11
+      ],
+      "katex": false
+    },
+    "fallback": {
+      "claim": 2,
+      "renderResult": false,
+      "signalAborted": true,
+      "claimAbsent": true,
+      "hostRenderMarkCleared": true,
+      "failedBatch": true,
+      "nativeKatexReturnedHtml": true,
+      "nativeKatexVisible": true,
+      "typstPreviewCount": 0
+    },
+    "ownedProcessWaitForExit": {
+      "browser": true,
+      "kernel": true
+    }
+  },
+  "independentReview": {
+    "reviewer": "patched-gate-review",
+    "route": "gpt-6.2-sol/medium",
+    "verdict": "PASS for this record, read-only review, no host rerun",
+    "checked": [
+      "Seven compiled host logpoint resolutions and two relocated columns",
+      "Expected claim and fallback order",
+      "Exact fixture IDs and retained DOM",
+      "Capture before/after equality",
+      "Five full SHA-256 values, ZIP members and installed plugin copies",
+      "Loopback workspace and owned process cleanup evidence"
+    ],
+    "limits": [
+      "Native fallback batch and KaTeX events correlate through exact DOM node and its last claim context, not a registry token passed to KaTeX; no intervening claim was recorded",
+      "Positive SVG viewBox is not a pixel or math-correctness check",
+      "Cleanup flags are owned process exits, not an independent descendant or port scan",
+      "No Electron, mobile, newer patched versions, or full adapter surface coverage"
+    ]
+  },
+  "rawRunMissing": true,
+  "rawRunMissingNote": "The raw run file lived under tmp/ and was removed when scratch space was cleaned; this attestation keeps the verdict, artifact hashes and observations, but the original run log cannot be re-read."
+}

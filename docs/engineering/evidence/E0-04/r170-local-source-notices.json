@@ -1,0 +1,63 @@
+{
+  "scope": "Local distribution notice preparation; no public release or obligation closure",
+  "gate": {
+    "p0": {
+      "file": "tmp/e108-ci-r170-notices/ci-p0.json",
+      "sha256": "bb0d57ae9a70911f6d003f59924810d1c6de26a870a78c65a35e4c52615360a0"
+    },
+    "tests": {
+      "passed": 1743,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focused": {
+      "file": "tests/build/license-attestation.test.mjs",
+      "sha256": "0fd7ba38a232b871954a2bb1fee555035ee4febecf39859da96ef5413a6a94b8"
+    }
+  },
+  "MPL": {
+    "locked": 5,
+    "releaseNotes": {
+      "file": "RELEASE_NOTES.md",
+      "sha256": "0ced15caedc9600ec502f1db25ffc95eba3b1d73dec71298cf6852b080c4c636"
+    },
+    "notice": {
+      "file": "public/licenses/wasm-third-party/THIRD-PARTY-LICENSES.txt",
+      "sha256": "25413c5c7f405511d3713fc97de3cbde16e87d1f85215864b8e05297b324849a"
+    },
+    "archiveContainsExactNotesAndNotice": true,
+    "liveURLAvailabilityVerified": false
+  },
+  "CSL": {
+    "styles": 81,
+    "locales": 56,
+    "attribution": {
+      "file": "public/licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md",
+      "sha256": "d91a1f04fa644bb0523e92990cb73b5074d7e8f507f6df404588d4d1d04daedb"
+    },
+    "priorIndependentReviewNotSuperseded": true
+  },
+  "GPL": {
+    "sourceSupplement": {
+      "file": "tmp/e105-source-supplement-r158/e105-rc3-warning-source.tar.gz",
+      "sha256": "beef6323699ed6b5a0cdb7a9bcbb5c64a20d2fc62c77436b00c0ea277782294b"
+    },
+    "publicAvailabilityEstablished": false
+  },
+  "artifact": {
+    "priorDraft": {
+      "file": "tmp/e202-draft-stage-r167-b/package.zip",
+      "sha256": "0390ba80e2eb3f6ce9e15cc1bf5f74e4188991d43b01546f08073dcb00e659d9"
+    },
+    "candidate": {
+      "file": "tmp/e108-ci-r170-notices/package.zip",
+      "sha256": "84af07db4def94694b3a41ea45696a072ae61413734f3c46d530961eb1f9c907"
+    },
+    "onlyMemberChangedFromDraft": "RELEASE_NOTES.md",
+    "acceptedRoot": {
+      "file": "package.zip",
+      "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+    },
+    "promoted": false
+  }
+}

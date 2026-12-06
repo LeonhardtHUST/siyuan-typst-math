@@ -1,0 +1,61 @@
+{
+  "scope": "Editor Typst code preview routes jobs by verified document package set; owned mounted output governs SVG/PNG availability",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "ef8bc86ebebe578ac6e544190e68a93ad487cab359ab321cf79784b91c113ad8"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "abbda7e9abbf722bd583082c4b05d8ae36a31050edc9451bce33ac2c31e0183e"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r202-scoped-code-preview/package.zip",
+      "sha256": "3deb0388ff667146ae5f9cbb4f5b8ec730b52ae7e84b2f7aae2ccb3ea835feac"
+    },
+    "entry": "e2f6bc95f2efe8c6dd2ad968dec26641c6314716251c479c06196dc1a84c319f",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r202-scoped-code-preview/ci-p0.json",
+      "sha256": "cff2037701154aeb8fc68a6a3ece9161057ef08564afac3a0d02a7a4cc964513"
+    },
+    "passed": 1827,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-3deb0388ff66/strict-browser-v202-scoped-code-preview/result.json",
+    "sha256": "935f666777d700dd55ee24b1809c6db075988949cfcc990ed5c6f94732b4a6f9"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r202/focused.log",
+      "sha256": "350984dc085fb2fcecee3887543bab77278ee3005e1cccd1a5870c4da4d7d6fe"
+    },
+    "passed": 316
+  },
+  "verified": [
+    "Matching code sources receive different document package payloads from the common scheduler",
+    "Old committed output is rejected by SVG and PNG before observer clears it after ownership changes",
+    "Moving to a matching scope can reuse only that scope’s in-flight job; source toggle aborts its waiting request without erasing another view; destroyed view drops its preview",
+    "Scoped document route requires a live editor root; the export reader uses the exact committed container"
+  ],
+  "implementedNotSeparatelyProbed": [
+    "PNG provenance recheck after asynchronous rasterization"
+  ],
+  "limits": [
+    "Renderer integration runs in a simulated host with captured Worker payloads, not native SiYuan",
+    "Strict CSP test is generic packaged Worker smoke, not actual native scoped code export",
+    "Real Universe download and dual-host installation and edit/save/reopen/compile verification remain pending"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

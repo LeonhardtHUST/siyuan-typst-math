@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-03/host-stale-diagnostic-no-flashback",
+  "recordedAt": "2026-11-26T08:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 226063,
+      "sha256Prefix": "aa7ceb9f161a50cb"
+    }
+  },
+  "scope": "E2-03『实时预览只消费最新 revision』与『过期提示』：改草稿后旧诊断必须立刻消失，且不会在旧编译结果返回时闪回。",
+  "codeChange": "input 时立即 setPreviewDiagnostics([]) 并把状态置为「编译中…」——此前防抖 350ms 内上一次的错误信息会继续挂着",
+  "result": {
+    "afterInvalidDraft": {
+      "state": "diagnostics",
+      "diagnostics": 1,
+      "hasSvg": false
+    },
+    "immediatelyAfterValidDraft": {
+      "state": "text",
+      "diagnostics": 0,
+      "hasSvg": false,
+      "note": "状态『编译中…』，旧诊断已清空"
+    },
+    "samples": {
+      "count": 8,
+      "intervalMs": 600,
+      "observed": "全部 idle / 0 诊断 / 有 SVG"
+    },
+    "final": {
+      "state": "idle",
+      "diagnostics": 0,
+      "hasSvg": true
+    },
+    "verdict": "旧编译结果返回时没有把错误诊断写回 UI（revision 过滤生效）"
+  },
+  "tests": {
+    "total": "1363 通过 / 0 失败"
+  },
+  "notCovered": [
+    "并发多条编译同时返回的极端场景",
+    "warning 级诊断的过期行为"
+  ]
+}

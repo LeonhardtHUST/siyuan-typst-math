@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3/second-review-fixes-and-mutation-proof",
+  "recordedAt": "2026-11-26T21:16:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 287553,
+      "sha256Prefix": "f081f47810fb6a31"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "回应第二轮独立复核：修掉 4 个『修复无效/假覆盖』问题，并用变异实验证明新用例能挡回归。",
+  "reviewerFindings": [
+    "E3-01 中高：渲染键只按正文取宏 → 仅 preamble 引用的宏不进键 → 改宏值不重编译",
+    "E3-04 中：加载侧不校验 packages.json → 坏条目仍能让每次 initialize 失败",
+    "E3-04 中：『非法包』用例在下载阶段就失败，从未走到校验（假覆盖）",
+    "E3-05 中：fontStackFingerprint 用文件名当 family → 恒 `:missing`，指纹无效",
+    "E3-05 中：settings.fonts 覆盖面导入字体（导入了也不在栈里）"
+  ],
+  "fixed": [
+    {
+      "id": "key-union",
+      "what": "渲染键的宏取值改用与注入侧同口径（正文 ∪ preamble）"
+    },
+    {
+      "id": "load-validation",
+      "what": "加载 packages.json 时逐条校验，坏条目丢弃 + showMessage 告警（不静默、不瘫痪）"
+    },
+    {
+      "id": "fingerprint-family",
+      "what": "指纹改用**家族名**（entries 携带 family，避免与 families 数组错位）"
+    },
+    {
+      "id": "font-stack-combination",
+      "what": "settings.fonts 与导入家族**组合**而非覆盖"
+    }
+  ],
+  "newTests": [
+    "行为：仅在 preamble 里被引用的宏也进渲染键",
+    "行为：导入字体的指纹随内容变化（同名不同文件必须区分）",
+    "行为：非法版本在**校验分支**被拒（真实 gzip tar + 正确摘要，排除下载/解包原因）",
+    "行为：合法包安装成功并落盘（对照组）",
+    "行为：packages.json 里的坏条目在加载侧被丢弃并告警",
+    "行为：切换渲染档位时 settings.json 合并写并保留 fonts/未知字段（语义断言）",
+    "行为：预置 fonts.json 时导入家族进入字体栈并与 settings.fonts 组合"
+  ],
+  "mutationProof": {
+    "method": "在 /tmp 隔离副本上逐条回退修复，运行对应用例，要求必须变红（不触碰工作树）",
+    "results": [
+      {
+        "mutation": "键口径回退成只看正文",
+        "verdict": "红（断言消息『preamble 引用的宏必须进键，实际：[]』）"
+      },
+      {
+        "mutation": "加载侧校验禁用",
+        "verdict": "红"
+      },
+      {
+        "mutation": "settings.fonts 覆盖导入字体",
+        "verdict": "红"
+      },
+      {
+        "mutation": "合并写回退成 { mode }",
+        "verdict": "红"
+      },
+      {
+        "mutation": "指纹 family 回退成文件名",
+        "verdict": "红"
+      }
+    ],
+    "conclusion": "本轮新增用例不是假覆盖：破坏实现即变红"
+  },
+  "realHost": {
+    "probe": {
+      "before": {
+        "installed": [
+          "goodpkg@1.0.0"
+        ],
+        "families": [
+          "Configured Font",
+          "Roboto",
+          "Libertinus Serif",
+          "Noto Serif CJK SC"
+        ]
+      },
+      "layout": null,
+      "diagnostic": null,
+      "text": null
+    },
+    "knownBlock": {
+      "found": true,
+      "content": "\\t{ a + b }",
+      "layout": "measured",
+      "hasSvg": true,
+      "diag": null
+    }
+  },
+  "realHostVerdict": "坏包条目被丢弃（installed 只剩 goodpkg@1.0.0）；families 组合为 [Configured Font, Roboto, Libertinus Serif, Noto Serif CJK SC]；切换档位后 settings.json = {mode:typst-first, fonts:[Configured Font], keepme:7}（字体与未知字段都保留）；已知公式块 measured/有 SVG/无诊断",
+  "gates": {
+    "unit": "1556 通过 / 0 失败（+7）",
+    "tsc": "0",
+    "strict": "0"
+  },
+  "stillOpen": [
+    "宏名与 Typst builtin 同名（#let text = 1pt → expected function, found length）无冲突提示",
+    "文档/公式层仍是全局单槽（无 docId/blockId 作用域）",
+    "locatePreambleLine 未接运行时；preamble 报错仍暴露 /project/.jobs/job-N.typ",
+    "E3-03：CSV/import 零证据、无文档相对解析、越权边界未定义",
+    "E3-04：锁定/离线/文档隔离三条仍未达成（已撤回表述）",
+    "E3-05：字体栈无 UI、缺字提示对导入字体覆盖的字仍可能误报",
+    "E3-08：零接线"
+  ]
+}

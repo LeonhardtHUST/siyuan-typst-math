@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/uninstall-and-dependency-order",
+  "recordedAt": "2026-11-26T19:47:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 282269,
+      "sha256Prefix": "64b619c7b2fd384c"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-04 的卸载与依赖安装顺序。",
+  "dependencyOrder": {
+    "file": "src/features/packages/topo.ts",
+    "rules": [
+      "依赖先装",
+      "根包必须在锁里",
+      "先查循环再查深度（循环图会让深度遍历一直递归到上限，从而误报 too-deep）",
+      "多个根共享依赖只装一次",
+      "同层按锁文件顺序输出，保证可复现"
+    ],
+    "tests": "packages-topo 6 例"
+  },
+  "uninstall": {
+    "ui": "设置面板已安装列表每行带『卸载』按钮",
+    "hook": "__typstNextPackages.uninstall(name, version)",
+    "semantics": "移除同名同版本；不存在时返回明确失败（不静默成功）"
+  },
+  "realHost": {
+    "install": {
+      "ok": true,
+      "entrypoint": "lib.typ"
+    },
+    "afterInstall": [
+      "uiinst@0.3.0"
+    ],
+    "uninstall": {
+      "ok": true,
+      "remaining": 0
+    },
+    "afterUninstall": [],
+    "idempotent": {
+      "ok": false,
+      "detail": "没有这个包（或版本不匹配）"
+    }
+  },
+  "verdict": "安装 → 列表 [uiinst@0.3.0] → 卸载 → 列表 [] → 再次卸载返回『没有这个包（或版本不匹配）』；packages.json 落盘为 {\"packages\":[]}",
+  "tests": {
+    "total": "1530 通过 / 0 失败",
+    "new": "packages-topo 6 例"
+  },
+  "bugFound": "拓扑检查初版把『深度』放在『循环』之前，环形依赖被报成 too-deep；调换顺序后正确报 cycle 并给出链路",
+  "stillOpen": [
+    "依赖自动安装尚未接到 UI（拓扑排序已就绪，UI 仍按单包安装）"
+  ]
+}

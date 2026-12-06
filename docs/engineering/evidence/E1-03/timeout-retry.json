@@ -1,0 +1,396 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-131",
+  "task": "E1-03.c 超时/换会话重排与服务超时契约",
+  "worker": "e1-timeout-retry",
+  "recordedAt": "2026-11-18T20:05:00+08:00",
+  "status": "implemented-local-verified-independent-review-pending",
+  "followupTaskId": "task-133",
+  "auditInput": {
+    "taskId": "task-130",
+    "summary": "e1-lifecycle-audit 的只读结论（lead 转述）：c1 初始化超时当前清空整队，需最多重试一次；活动 job 超时 fail-fast，不无限重试；c2 显式 job 30s / init 180s / cancel grace 10s；c3 index 可见 compile 对 compile-timeout / initialization-timeout 至多一次重排且防循环，scan 路径也需定义；c4 session restart generation 回调，adapter.reset 仅不可恢复态。现有 worker-client/session generation/旧结果丢弃/取消宽限/排队重放组件级已有；生产 index 的 adapter generation 恒为 1、没有 reset 或 restart 回驱。d1 destroy-protyle 未 releaseConsumer/abort，d2 多视图仅组件单测，e 卸载顺序正确但缺执行断言——d/e 不在本任务范围。",
+    "addressed": ["c1", "c2", "c3", "c4"],
+    "outOfScope": ["d1 destroy-protyle 消费者释放/在途取消", "d2 index 级多视图隔离", "e 卸载强引用清理与执行断言"]
+  },
+  "scope": "src/typst/worker-client.ts、src/typst/worker-service.ts、src/index.ts、src/renderer/compile-scheduler-adapter.ts（仅旧代际守卫）；测试 tests/typst/worker-client.test.mjs、tests/typst/worker-service.test.mjs、tests/renderer/compile-scheduler-adapter.test.mjs、tests/renderer/render-preview.test.mjs、tests/typst/index-entry.test.mjs、tests/renderer/render-requests.test.mjs、tests/renderer/compiler-integration.test.mjs。未修改 worker-protocol.ts、worker-runtime.ts、render-requests.ts（实现）、scheduler.ts、cache.ts、render-preview.ts；未启动真实 SiYuan/浏览器/Worker/WASM；未伪造 E1-03.d/e 或父任务签收，累计进度仍 4/43。",
+  "files": [
+    {
+      "path": "src/typst/worker-client.ts",
+      "bytes": 22638,
+      "sha256": "020750bcaf64151361765bddd4b367fd6269101219d09f3f1464b5abad59b227",
+      "before": {
+        "bytes": 18539,
+        "sha256": "cc678e028fc7b06a4b649bc30d9973bf55e537972553a60cb8e69d7000972f56",
+        "source": "docs/engineering/evidence/M1-20261117/stock-web-regression-final.json sourceFingerprints；task-122～130 未改此文件"
+      }
+    },
+    {
+      "path": "src/typst/worker-service.ts",
+      "bytes": 19641,
+      "sha256": "0fb17bc05bcea0578ef738220866997a7c952a045a29179af3dbb4d84d1ef43a",
+      "before": {
+        "bytes": 17505,
+        "sha256": "f7b65380d6376fc31e5f2e02e6470bb1c5c63bb5b0668e8caae41e5cf8be6bc5",
+        "source": "docs/engineering/evidence/E1-03/production-wiring.json files（task-126 签收后版本）；task-128 未改此文件"
+      }
+    },
+    {
+      "path": "src/index.ts",
+      "bytes": 83914,
+      "sha256": "976b125571634abfda31f97e829418c8afad58b1966fb05c96b831f0bef04286",
+      "before": {
+        "bytes": 81291,
+        "sha256": "e992889e74f2c9a8bc07d8a3bedeef16a2acfcf2651139ede72efb4d57118618",
+        "source": "docs/engineering/evidence/E1-03/export-priority.json files.after（task-128 签收后版本）"
+      }
+    },
+    {
+      "path": "src/renderer/compile-scheduler-adapter.ts",
+      "bytes": 12220,
+      "sha256": "b990915436e9a67aabb9a0756352e7b82d6e7f87fddbf7b24b34f8d0e51e26e8",
+      "before": {
+        "bytes": 11869,
+        "sha256": "3771829a6818d8f2f3f8abbd6729957ead711dc9e3a6fa837f73424fcf8a4777",
+        "source": "docs/engineering/evidence/E1-03/production-wiring.json unchangedProtectedInputs；task-128 未改此文件"
+      }
+    },
+    {
+      "path": "tests/typst/worker-client.test.mjs",
+      "bytes": 27079,
+      "sha256": "2a0ec6f01ea7f95cc08ec1e03fc7831c93ec6e835a61bcd4b66c5398cdb74aaf",
+      "before": {
+        "bytes": 22624,
+        "sha256": "db816eb95767688dbf07d415b390f5029d0b1e7b59544b18d7cfc2ca60935fd1",
+        "source": "docs/engineering/evidence/M1-20261117/stock-web-regression-final.json sourceFingerprints"
+      }
+    },
+    {
+      "path": "tests/typst/worker-service.test.mjs",
+      "bytes": 23130,
+      "sha256": "9ded8bad8bf4fe646b1bfeecf2fce2d298041fcb2e16844ec202365258e479e3",
+      "before": {
+        "bytes": 19471,
+        "sha256": "c06a8ac1c0e5f716223dc2eab3677bfff4fd69c06faa5996785456fb25e6e5b4",
+        "source": "docs/engineering/evidence/M1-20261117/stock-web-regression-final.json sourceFingerprints；task-120 之后未再改"
+      }
+    },
+    {
+      "path": "tests/renderer/compile-scheduler-adapter.test.mjs",
+      "bytes": 28374,
+      "sha256": "1e847bfe3a3428afa93500d1ff14dc51016bd037f88f48343be75ccf3eb7f025",
+      "before": {
+        "bytes": 26914,
+        "sha256": "b90e0e550381d8c4021fa41351bbdfad68e8db3a86f9a0ac4364e58c0f6a78be",
+        "source": "docs/engineering/evidence/E1-03/export-priority.json files.after（task-128 签收后版本）"
+      }
+    },
+    {
+      "path": "tests/renderer/render-preview.test.mjs",
+      "bytes": 70148,
+      "sha256": "fe7dd0990e2d2b3e433c63a4e006dc31288de1289a02a4e647130c3880955dc0",
+      "before": {
+        "bytes": 65714,
+        "sha256": "b1287b691b58263f426a8156ba0f10bb74693e3454ac468a52f593583353115b",
+        "source": "docs/engineering/evidence/E1-03/export-priority.json files.after（task-128 签收后版本）"
+      }
+    },
+    {
+      "path": "tests/typst/index-entry.test.mjs",
+      "bytes": 15374,
+      "sha256": "aa3c50f17fe162582754168fff7b858e8a4d582129a575a9089810b9996c08b0",
+      "before": {
+        "bytes": 15226,
+        "sha256": "621bfc33190178287342dd2d2ee7bec4a2872746a8a1da0b9a6cc58a2198d2df",
+        "source": "docs/engineering/evidence/E1-03/production-wiring.json files.after（task-126 签收后版本）"
+      }
+    },
+    {
+      "path": "tests/renderer/render-requests.test.mjs",
+      "bytes": 18422,
+      "sha256": "866e36ffb6c2ebb42a99b98911a0aec99a19b49473de70e8cdbb43719ce6951e",
+      "before": {
+        "bytes": 18302,
+        "sha256": "2d8b4ef9b015c4648aeb45ddd7c4180c8ec7a1e92a363f5246ef3553bfce2fe8",
+        "source": "docs/engineering/evidence/E1-03/production-wiring.json unchangedProtectedInputs"
+      }
+    },
+    {
+      "path": "tests/renderer/compiler-integration.test.mjs",
+      "bytes": 28618,
+      "sha256": "e4af555a0f51ec4fbe11958683179d2f215e09d8f209c90e6476a204ce418a50",
+      "before": {
+        "bytes": 28618,
+        "sha256": "e6ac3047e0db96181a3131e9d4a491502fd2b03ae33f2739e40417d3ea8aa03c",
+        "source": "docs/engineering/evidence/E1-03/production-wiring.json unchangedProtectedInputs"
+      }
+    }
+  ],
+  "baselineNote": "本批次未再复制实施前字节副本（旧副本 tmp/e1-03-task-126-baseline 与 tmp/e1-03-task-128-baseline 原样保留、未读取未修改）。上表 before 哈希全部来自既有签收证据，可按来源文件复算；worker-client.ts 与 worker-client.test.mjs 自 M1 后未被其他任务修改，因此 M1 指纹即本批次实施前状态。",
+  "clientInitRetry": {
+    "applied": true,
+    "mechanism": "TypstWorkerClient.failSession 在会话尚未 ready 时区分失败码：初始化超时（initialization-timeout）且 initializationRetryUsed=false 时，关闭当前会话并 pump 到新会话，保留队列中所有 pending promise；新会话 ready 后按 FIFO 继续。第二次初始化超时（或重试用尽后的任何初始化失败）才 drainQueue，整队以原 failure 结算。",
+    "budget": "每回合最多一次新会话重试；ready 或整体放弃后重置 initializationRetryUsed 与 initializationAttempt，下一次显式请求重新获得一回合预算。自动路径不会自循环：只有 queue 非空才会 pump，重试后失败即清空队列。",
+    "unchanged": "初始化失败的其他形态（资产 HTTP/大小/SHA 失败、engine identity 失败、worker error/messageerror、postMessage 失败、workerFactory 抛错）仍立即整队失败，不自动重试；既有失败后由下一次显式 execute 新建会话的行为不变。",
+    "events": "每次重试产生 session-closed(reason=initialization-timeout, recoverable=true) 与 session-started(generation=N+1, attempt=2)。"
+  },
+  "jobTimeoutFailFast": {
+    "applied": true,
+    "mechanism": "活动 job 的 jobTimeoutMs 到期仍走 failSession：活动 promise 以 infrastructure-error/compile-timeout 结算，不再重发该 job；会话关闭后 pump 用新会话继续排队任务。",
+    "evidence": "worker-client 用例断言旧 worker 只收到 1 条 compile、新会话收到的是排队中的第二个 context、settledJobs=2、旧 jobId 不会重现。"
+  },
+  "sessionObservability": {
+    "clientType": "export type WorkerSessionEvent = { type: \"session-started\", generation, attempt } | { type: \"session-closed\", generation, reason, recoverable }",
+    "clientOption": "onSessionEvent?: (event: WorkerSessionEvent) => void；观察者异常被吞掉，不影响状态机。",
+    "serviceApi": "TypstCompileService.subscribeSessionEvents(listener): () => void；WorkerCompileService 通过 client onSessionEvent 转发，dispose 后订阅返回 no-op 取消函数，dispose 时清理监听集合。",
+    "recoverableMeaning": "true：client 保留队列并会用新会话继续（轮换 rotated、活动 job 超时、worker error、协议错误、初始化超时自动重试）；false：client 已整体放弃（初始化失败、初始化超时重试用尽、worker-create-failed、dispose）。"
+  },
+  "serviceTimeouts": {
+    "constants": {
+      "compileServiceInitializationTimeoutMs": 180000,
+      "compileServiceJobTimeoutMs": 30000,
+      "compileServiceCancelGraceMs": 10000
+    },
+    "explicit": "WorkerCompileService 在 clientOptions 展开之后分别用 ?? 显式设置 initializationTimeoutMs / jobTimeoutMs / cancelGraceMs；调用方显式传 undefined 也落到服务默认值。三值互不相同。",
+    "verifiedBy": "worker-service 新增用例用记录型 timers 观察到 180000 → 30000 → 10000 三个不同延时，并断言常量集合大小为 3；abort 活动任务时不得回落到 client 的 500ms 默认值。"
+  },
+  "indexWiring": {
+    "adapterResetOnlyUnrecoverable": "index 在 stopped=false 时订阅 compile_service.subscribeSessionEvents；只有 event.type===\"session-closed\" 且 recoverable===false 才 compile_scheduler.reset(`worker-session-${reason}`)。正常轮换/活动 job 超时重启不会 reset，避免取消正常队列。stop_runtime 先取消订阅，再 compile_scheduler.dispose，再 compile_service.dispose。",
+    "visibleRetryOnce": "compile_through_scheduler 对 priority===\"visible\" 的 compile-timeout / initialization-timeout 最多重排一次（attempt 上界 2）；export-bake（export）与其他非可见路径直接抛出。重排前后都要求 stopped=false、signal 未 abort、request.isCurrent()===true、compile_scheduler.generation 未变（reset 过的旧代际不再重排）。",
+    "staleGenerationDrop": "成功结果只有在 outcome.generation === compile_scheduler.generation 时才返回；否则映射为 { kind: \"cancelled\" }，不提交到节点。适配器 mapOutcome 对 success 结果增加同一守卫作为纵深防御（正常路径由 scheduler 在 finishExecution 阶段按 generation 丢弃）。",
+    "scanPathDefinition": "扫描（loaded-protyle-static / MutationObserver / 宿主回填）与 registry render 共用 render_*_once → render_*_request → compile_through_scheduler。因此 scan 的重排也受“每个 gate request 最多一次”约束；既有 registry 失败后 3s 单次重扫（schedule_registry_retry，root 级 data-typst-retry 去重）仍存在，但每次重扫是新的 revision，最多再触发一次编译重排，不会形成编译重排自循环。",
+    "retryBoundaryRethrow": "重排边界在预算用尽、非可见 priority 或非 timeout 错误时 `throw error`，沿用两个 render 路径的 presentInfrastructureFailure + mark_katex_fallback + throw 语义。"
+  },
+  "tests": {
+    "client": [
+      "initialization timeout keeps the queue and retries once on a new session（两个排队请求、旧会话 terminated、workers=2、队列仍为 2、事件序列 started1/closed1/started2、新会话按 FIFO 完成两个请求）",
+      "a second initialization timeout fails the whole queue and resets the retry budget（两次超时后整队 fail、workers=2、jobs=0、timer=0；下一次 execute 重新获得一回合重试 → workers=4）",
+      "active job timeout is fail-fast and never re-executes the timed-out request（旧 worker 只有 1 条 compile、新会话收到第二个请求、settledJobs=2）",
+      "recoverable session restarts are observable and do not drop the queue（轮换事件 closed(rotated, recoverable=true) + started(gen2)；dispose 的 closed(disposed, recoverable=false)）",
+      "替换旧用例 “initialization timeout differs from compile timeout and retries”：旧断言是首次超时立即失败、第二次显式调用成功；新契约同一 Promise 重试成功后成功，超时码区分仍在（第二次超时才返回 initialization-timeout），断言数量增加。"
+    ],
+    "service": [
+      "service keeps initialization, job and cancel-grace timeouts explicit and distinct（常量 180000/30000/10000 互异；记录型 timers 观察到三个延时；abort 不回落 500ms）",
+      "service forwards session generation events and unsubscribes cleanly（started gen1/attempt1 转达给两个订阅者；轮换 closed gen1 rotated recoverable=true + started gen2；取消订阅后 dispose 事件不再送达；非函数监听器抛 TypeError）"
+    ],
+    "adapter": [
+      "a pre-reset success is dropped instead of committing to the new generation（reset 后旧执行器迟到 resolve success，调用方只得到 cancelled、generation=1、active=0；新代际 generation=2 正常 success）"
+    ],
+    "indexVm": [
+      "entry retries one compile-timeout on the visible path and commits the retried output",
+      "entry retries one initialization-timeout on the visible path and commits the retried output",
+      "entry gives up after one retried visible timeout without looping（第二次超时后 jobs 停在 2、KaTeX 豁免标记可见、无 data-render-typst）",
+      "entry does not retry an export-priority compile timeout（export-bake 首超时后 jobs=1、registry render 返回 false）",
+      "entry resets the scheduler only for unrecoverable worker sessions（recoverable=true 不取消在途 job 且仍提交 SVG；recoverable=false 使在途任务取消、节点回到未认领；新代际继续接受扫描并提交 SVG）"
+    ],
+    "staticWiringUpdates": [
+      "tests/typst/index-entry.test.mjs：throw error; 2→3（两处渲染路径 + 调度重排边界）；stop_runtime 窗口从 600 放宽到 900 字符并显式断言 unsubscribe_worker_sessions 位于 compile_scheduler.dispose 之前；编译调用字面形状、signal、diagnostics、cleanup、计数断言全部保留。",
+      "tests/renderer/render-requests.test.mjs：throw error; 2→3，附注释说明第三处是重排边界；其余 baseline/signal/cleanup 断言不变。",
+      "tests/renderer/compiler-integration.test.mjs：仅 stop_runtime → compile_service.dispose 的字符窗口 600→900（新增取消订阅一步），不删改任何语义断言。"
+    ],
+    "notWeakened": "未删除或跳过任何既有用例；render-preview 原 106 项行为断言、index-entry 原接线断言、adapter 原 15+ 项断言全部保留。仅有上述三处计数/字符窗口随新增真实逻辑更新，并都补充了等价或更强的语义断言。",
+    "counts": {
+      "beforeSuite": 1132,
+      "afterSuite": 1143,
+      "added": 11,
+      "targetedFiles": "worker-client + worker-service + compile-scheduler-adapter + render-preview",
+      "targetedTests": 203
+    }
+  },
+  "mutationChecks": [
+    {
+      "mutation": "worker-client failSession 中把初始化超时重试条件改为 false",
+      "result": "node --test tests/typst/worker-client.test.mjs exit 1，fail 2（重试用例与事件序列用例失败）",
+      "log": "tmp/e1-03-task-131-verification/mutation-init-retry.log",
+      "restored": "源码恢复后 worker-client.ts sha256=020750bc… 与原实现一致"
+    },
+    {
+      "mutation": "index compile_through_scheduler 重排预算 attempt >= 2 改为 attempt >= 1",
+      "result": "node --test tests/renderer/render-preview.test.mjs exit 1，fail 3（两条重排成功用例 + 一条防循环用例失败）",
+      "log": "tmp/e1-03-task-131-verification/mutation-index-retry.log",
+      "restored": "源码恢复后 index.ts sha256=976b1255… 与原实现一致；恢复后 worker-client + render-preview 160/160 pass"
+    }
+  ],
+  "verification": [
+    {
+      "command": "node --test tests/typst/worker-client.test.mjs tests/typst/worker-service.test.mjs tests/renderer/compile-scheduler-adapter.test.mjs tests/renderer/render-preview.test.mjs",
+      "exitCode": 0,
+      "tests": 203,
+      "pass": 203,
+      "fail": 0,
+      "skipped": 0,
+      "durationMs": 1619.5055,
+      "log": "tmp/e1-03-task-131-verification/targeted.log"
+    },
+    {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "runs": [
+        {
+          "exitCode": 0,
+          "tests": 1143,
+          "pass": 1143,
+          "fail": 0,
+          "skipped": 0
+        },
+        {
+          "exitCode": 0,
+          "tests": 1143,
+          "pass": 1143,
+          "fail": 0,
+          "skipped": 0,
+          "durationMs": 34988.6374,
+          "log": "tmp/e1-03-task-131-verification/full-tests.log"
+        }
+      ],
+      "baseline": "task-129 全仓 1132/1132；本批次新增 11 个测试，无删除/跳过。"
+    },
+    {
+      "command": "npx tsc --noEmit",
+      "exitCode": 0,
+      "output": "",
+      "note": "构建记录中的 tsc 也在 build:offline 内通过。"
+    },
+    {
+      "command": "npm run build:offline（TYPST_OUTPUT_DIR=C:\\Users\\Leon\\AppData\\Local\\Temp\\e1-03c-check-20261118-1952\\dist）",
+      "exitCode": 0,
+      "detail": "fetch-assets --offline 检查 25 项资产；verify-assets 25/25；tsc 0；vite 生产构建成功；check-abi：compiler 80 imports、renderer 153 imports 全部由胶水提供，220 个 import key。",
+      "log": "tmp/e1-03-task-131-verification/build.log"
+    },
+    {
+      "command": "node scripts/check-release.mjs --root <isolated>/dist --archive <isolated>/package.zip --json",
+      "exitCode": 0,
+      "ok": true,
+      "errors": 0,
+      "warnings": 2,
+      "warningDetail": [
+        "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing",
+        "packaged preview is 2120x1608; the recommended size is 1024x768"
+      ],
+      "archive": {
+        "entries": 82,
+        "files": 67,
+        "compressedBytes": 35563727,
+        "uncompressedBytes": 61601587
+      },
+      "log": "tmp/e1-03-task-131-verification/release.json",
+      "note": "隔离根 <isolated> = C:\\Users\\Leon\\AppData\\Local\\Temp\\e1-03c-check-20261118-1952；该根含 dist 与实际产物，sourceRoot 由 check-release 按 dirname(root) 推导。"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "dist/index.js",
+      "bytes": 159214,
+      "sha256": "657a6b8e25584b2758ece906e7eae2beaff692140b67fe318b0ccf90714e919a",
+      "baselineBefore": {
+        "bytes": 157013,
+        "sha256": "ede3ca2d7fd54b62c9668c41f586407154e4702dc86422c90c5635e9f9d00c2b",
+        "source": "docs/engineering/evidence/E1-03/export-priority.json artifacts"
+      },
+      "note": "新增 session 事件订阅/重排/代际守卫代码，故 bundle 增大；worker 侧未变。"
+    },
+    {
+      "path": "dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc",
+      "note": "与 task-122/124/126/128 证据逐字节一致：worker-runtime/protocol 未改。"
+    },
+    {
+      "path": "package.zip",
+      "bytes": 35563727,
+      "sha256": "c34eeb4be8c626bf0627570699aeeefaeca1d76ca7b8f7702ba22e19415cb9bc",
+      "note": "ZIP 哈希随打包时间戳变化；check-release 复算 archive 条目字节与 dist 一致（82 entries / 67 files）。"
+    }
+  ],
+  "evidencePreservation": {
+    "scheduler-adapter.json": "1958d56dd4d5f2b7b41e534e57b02729334e0be5e40373c9efcf7ca4dc370de6（13748B，未修改）",
+    "scheduler-adapter-followup.json": "0258738929f5ee5b6a97642c5c47d61a2cb316b31bd3dc14ed81719ffb386a38（1943B，未修改）",
+    "production-wiring.json": "0e4cfb3b92a54b89c479881f2fc421bacbcd6bfd7b1f4ce1db0230cb67f8b808（25098B，未修改）",
+    "export-priority.json": "4952f7cacf02ed913e70051bc653f85d4f76ba02cd1c8fdb63413e29be7f8d98（22134B，未修改）",
+    "baselineDirs": "tmp/e1-03-task-126-baseline/ 与 tmp/e1-03-task-128-baseline/ 未读取、未修改、未删除。",
+    "verificationLogs": "tmp/e1-03-task-131-verification/ 为本批次新建目录：targeted.log、full-tests.log、build.log、release.json、mutation-init-retry.log、mutation-index-retry.log、post-mutation-restore.log。"
+  },
+  "provenBehaviors": [
+    "初始化超时会保留整队并在新会话上最多重试一次；第二次超时才整体失败，且之后显式请求重新获得一次预算。",
+    "活动 job 超时 fail-fast：超时请求不重发，排队请求由新会话继续。",
+    "会话 generation/restart 通过 client onSessionEvent 与 service subscribeSessionEvents 可观察，事件区分 recoverable。",
+    "服务显式设置 180s/30s/10s 三个互不相同的超时，abort 不会回落到 500ms。",
+    "生产可见路径对 compile-timeout/initialization-timeout 最多重排一次，第二次失败不循环；export-bake 不重排。",
+    "不可恢复的会话关闭才重置调度代际；可恢复轮换不取消在途/排队请求。",
+    "旧 generation 的成功结果不会提交（adapter 组合测试 + index generation 守卫）。",
+    "无真实宿主/浏览器/Worker/WASM 参与验证。"
+  ],
+  "limitations": [
+    "未实现 d1/d2/e：destroy-protyle 仍未 releaseConsumer/abort，index 级多视图隔离与卸载后 active_render_keys/active_render_requests/registry/fallback_notice_roots 强引用清理不在本批次。",
+    "初始化超时重试只在 client 组件层（VM 假 Worker/假 timers）验证；没有真实 54MiB 资产慢网络下的重试回归。",
+    "job 30s 超时与 cancel grace 10s 只用记录型 timers 验证调度值；没有真实挂起 WASM 编译的端到端超时实验。",
+    "index 的 session 事件回驱用 VM 假 service 触发；真实 WorkerClient 到 service 到 index 的完整链路仍属组件级拼接，不是真实宿主证据。",
+    "扫描路径的重排定义是“每个 gate request 最多一次”；registry 失败后的 3s 根级重扫仍可能产生第二次编译请求，只是不会形成编译重排自循环。",
+    "适配器 mapOutcome 的 generation 守卫与 scheduler.finishExecution 的代际丢置是纵深防御；正常路径主要由 scheduler 负责，守卫只在 reset 与 promise continuation 竞争时兜底。",
+    "check-release 在隔离根运行时额外复制了 CREDITS.md、plugin.json、package.json、scripts/assets-lock.json 作为 sourceRoot 元数据；未修改这些源文件。",
+    "本文件不声称独立复审通过；E1-03.c 待 reviewer 复核，E1-03 父任务未签、总进度仍 4/43。"
+  ],
+  "notClaimed": [
+    "E1-03.c 独立复审 PASS；E1-03.d/e 完成。",
+    "真实 SiYuan/浏览器/Worker/WASM 或慢网络超时行为验收。",
+    "E1-03 父任务签收、总进度变化、E1-04/E1-06 门禁关闭。",
+    "E6-02 分发义务或任何发布动作。"
+  ],
+  "p2Followup": {
+    "taskId": "task-133",
+    "worker": "e1-init-budget-fix",
+    "recordedAt": "2026-11-18T20:07:00+08:00",
+    "origin": "task-132 独立复审 P2（只读复审结论，lead 转述）：初始化重试期间第二次 workerFactory 抛 worker-create-failed 时没有复位 initializationRetryUsed/attempt；后续显式请求首次 init timeout 直接无重试，违背“下一显式请求新预算”。",
+    "rootCause": "src/typst/worker-client.ts 的 startSession workerFactory catch 分支只 drainQueue + emit session-closed(worker-create-failed, recoverable=false)，未结束初始化回合。此时上一回合因 initialization-timeout 已把 initializationRetryUsed 置 true、initializationAttempt 停在 1/2；下一个显式请求 startSession 先递增 attempt，首次 initialization-timeout 命中 !initializationRetryUsed 为 false，于是直接 drainQueue 整体失败。",
+    "fix": {
+      "helper": "新增 private resetInitializationBudget()，同时复位 initializationRetryUsed=false 与 initializationAttempt=0。",
+      "createFailure": "workerFactory 抛错分支在 drainQueue 之后、emit session-closed 之前调用 resetInitializationBudget()；该路径本来就 recoverable=false 且不再 pump，因此不会形成自动重试死循环，也不吞任何错误。",
+      "reuse": "ready 成功结束回合、failSession 整体放弃（重试用尽或非超时的初始化失败）改为调用同一 helper，语义与 task-131 一致。",
+      "notChanged": "重试判定仍是 !session.ready && code===\"initialization-timeout\" && !initializationRetryUsed；没有给 create failure 增加自动重试、没有新增 timer/pump，也没有把 worker-create-failed 改成 recoverable。"
+    },
+    "files": [
+      {
+        "path": "src/typst/worker-client.ts",
+        "before": { "bytes": 22638, "sha256": "020750bcaf64151361765bddd4b367fd6269101219d09f3f1464b5abad59b227" },
+        "after": { "bytes": 23189, "sha256": "90b343f12176ce09bf4ca5f5874edb8d5438fdf6e2a15b985d898aeca8f292e3" }
+      },
+      {
+        "path": "tests/typst/worker-client.test.mjs",
+        "before": { "bytes": 27079, "sha256": "2a0ec6f01ea7f95cc08ec1e03fc7831c93ec6e835a61bcd4b66c5398cdb74aaf" },
+        "after": { "bytes": 33096, "sha256": "22a013db7ba00e27329becc93fa70f4c8ead822034797db0d8ebae8cd9b9384e" }
+      }
+    ],
+    "testsAdded": [
+      {
+        "name": "a worker factory failure during the automatic retry restores the next request's initialization budget",
+        "covers": "首请求 init timeout → 自动重试的 workerFactory 抛错：整队 worker-create-failed、无残留 timer、无新 generation、事件为 started(1,attempt1)/closed(initialization-timeout,recoverable=true)/closed(worker-create-failed,recoverable=false)；下一显式请求 started(gen2,attempt1)，首次 init timeout 仍重试到 gen3(attempt2)；锁资产只 fetch 1 次；旧 gen2 ready 被拒；gen3 按 FIFO 完成第二个请求。"
+      },
+      {
+        "name": "a create failure during the retried session drains the queue and still bounds the next episode",
+        "covers": "两个排队请求在重试 create 失败时全部 drain 为 worker-create-failed，factory 总调用 2 次且不再自动尝试；下一回合 attempt1→2 后第二次 init timeout 仍整队 initialization-timeout 且不创建新会话；事件 attempts 有界为 1/1/2，随后显式请求重新从 attempt1（gen4）开始。"
+      }
+    ],
+    "preservedSemantics": [
+      "worker generation 只在新会话创建成功时单调递增；create 失败不消耗 generation（事件沿用当前 generation）。",
+      "锁资产 byteCache 跨失败与新高代际复用，不重新 fetch；新会话仍带同一份资产。",
+      "旧 generation 的 ready/result 仍按 workerInstanceId+generation 丢弃，不能落到新请求。",
+      "队列失败语义未变：create failure 与重试用尽的 init timeout 都 drainQueue 原 outcome；没有吞错、没有无限自动重试。"
+    ],
+    "verification": [
+      { "command": "node --test --test-reporter=spec tests/typst/worker-client.test.mjs", "exitCode": 0, "tests": 48, "pass": 48, "fail": 0, "skipped": 0, "log": "tmp/e1-03-task-133/worker-client.log" },
+      { "command": "node --test --test-reporter=spec tests/typst/worker-client.test.mjs tests/typst/worker-service.test.mjs", "exitCode": 0, "tests": 71, "pass": 71, "fail": 0, "skipped": 0, "durationMs": 479.0217, "log": "tmp/e1-03-task-133/targeted.log" },
+      { "command": "node --test \"tests/**/*.test.mjs\"", "exitCode": 0, "tests": 1145, "pass": 1145, "fail": 0, "skipped": 0, "durationMs": 17197.5918, "log": "tmp/e1-03-task-133/full-tests.log", "baseline": "task-131 全仓 1143/1143；本批次新增 2 个用例，无删除/跳过。" },
+      { "command": "npx tsc --noEmit", "exitCode": 0, "output": "", "log": "tmp/e1-03-task-133/tsc.log" }
+    ],
+    "mutationCheck": {
+      "mutation": "删除 worker-create-failed 分支中的 resetInitializationBudget() 调用（模拟 task-132 发现的原缺陷），保留 ready 与整体放弃处的复位。",
+      "result": "只跑两条新用例 exit 1、fail 2；首个失败断言是 attempt 2 !== 1（新请求未从 attempt1 开始）。恢复源码后 worker-client 48/48 pass。",
+      "mutatedSha256": "9980c19d86973fd0859046ee08cc7ee3ece27899fa97f566e04c95e730679165",
+      "restoredSha256": "90b343f12176ce09bf4ca5f5874edb8d5438fdf6e2a15b985d898aeca8f292e3",
+      "logs": ["tmp/e1-03-task-133/mutation-reset-budget.log", "tmp/e1-03-task-133/post-mutation-restore.log"]
+    },
+    "logs": "tmp/e1-03-task-133/ 新建目录：worker-client.log、targeted.log、full-tests.log、tsc.log、mutation-reset-budget.log、post-mutation-restore.log、worker-client.fixed.ts（恢复副本）。旧的 tmp/e1-03-task-126-baseline、tmp/e1-03-task-128-baseline、tmp/e1-03-task-131-verification 未读取未修改未删除。",
+    "notClaimed": [
+      "E1-03.c 独立复审 PASS（本 follow-up 仍需 reviewer 复核）。",
+      "E1-03.d/e 完成；真实宿主/慢网络行为；父任务签收或总进度变化。"
+    ]
+  }
+}

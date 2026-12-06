@@ -1,0 +1,12 @@
+{
+  "scope":"E5-02 full multi-page SVG, native geometry readback and real 33-page cap; partial parent proof",
+  "correctedPriorAssumption":"The pinned SDK renderSvg has no page selector but actually returns all pages stacked in one SVG. Raw two-page probe from the locked WASM separately observed both page groups and both renderer-session size entries. Existing formula SVG stays single-page; only the standalone document artifact accepts verified multi-page SVG.",
+  "candidate":{"file":"tmp/e108-ci-r247-stacked-svg/package.zip","sha256":"0f15e8d402180aece58a082b00680e934194a19f7be7e77a50ffea9d2f14b91d"},
+  "p0":{"file":"tmp/e108-ci-r247-stacked-svg/ci-p0.json","sha256":"5ecc01d02923fc211d20a7952e53d7debffe57f7676bb2d5296d9796f67ecdba","passed":1884,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-0f15e8d40218/strict-browser-r247-stacked-svg/result.json","sha256":"5cdafec85b98fdbea6b9022ddf3ae1120a2021d3f8c7cceb9823c69387a86150"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e502-native-r247/attempt-a/report.json","sha256":"3b2eda849d30c5d84deb66495ebb27f942211dda2a9331e3f4383932c362e435"},"driver":{"file":"tmp/e502-native-r247/attempt-a/gate.mjs","sha256":"9fb7bc9ce7465f0d95f925f7194bf1caac5b3e3c35be93d59c0564c50d847be9"},"explicitDownloadOnly":true,"editingRevokedSvg":true,"actual33PageDocumentSvgAndPngRefused":true,"noNoteOrAssetWrites":true,"safeQuit":true,"remainingProcesses":0},
+  "svg":{"file":"tmp/e502-native-r247/attempt-a/document.svg","sha256":"7990b06bc8b2bb1b384542cc4cb70336c00e63d7872866889d93b3de9052e594","viewBox":[0,0,180,168],"orderedPages":[{"sizePt":[128,72],"topPt":0},{"sizePt":[180,96],"topPt":72}],"paths":17,"embeddedImages":1,"activeNodes":0,"allLinksLocalOrEmbeddedPng":true,"independentChromiumScreenshot":{"file":"tmp/e502-native-r247/attempt-a/document.png","sha256":"c705e012218a59295ab86dfa57c8aaf67ac4f51d4c4fdfff5d31ff198954769a","visible":"First SVG 中文 and red embedded square above Second SVG 结束"}},
+  "limits":["Complete stacked SVG capped at 32 pages and 8 MiB; does not export SVG page ranges. Visual structure must match independent session geometry before download.","Selected-page PDF, second host and independent parent signoff remain pending."],
+  "promoted":false,
+  "published":false
+}

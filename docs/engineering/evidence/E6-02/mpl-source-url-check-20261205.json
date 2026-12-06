@@ -1,0 +1,64 @@
+{
+  "scope": "OBL-15 item (3): the five MPL-2.0 crate source addresses printed in RELEASE_NOTES.md were fetched once and hashed. This verifies reachability and byte identity at check time only; it is not a permanent availability guarantee and does not close OBL-15.",
+  "checkedAt": "2026-12-05",
+  "method": "curl -L <url> -o <file>; sha256sum <file>; compare with the Cargo.lock checksum recorded in docs/licenses/CORRESPONDING_SOURCE.md section 5",
+  "crates": [
+    {
+      "crate": "resvg",
+      "version": "0.43.0",
+      "url": "https://crates.io/api/v1/crates/resvg/0.43.0/download",
+      "httpStatus": 200,
+      "bytes": 78694,
+      "sha256": "c7314563c59c7ce31c18e23ad3dd092c37b928a0fa4e1c0a1a6504351ab411d1",
+      "cargoLockChecksum": "c7314563c59c7ce31c18e23ad3dd092c37b928a0fa4e1c0a1a6504351ab411d1",
+      "matchesLockChecksum": true
+    },
+    {
+      "crate": "usvg",
+      "version": "0.43.0",
+      "url": "https://crates.io/api/v1/crates/usvg/0.43.0/download",
+      "httpStatus": 200,
+      "bytes": 136347,
+      "sha256": "6803057b5cbb426e9fb8ce2216f3a9b4ca1dd2c705ba3cbebc13006e437735fd",
+      "cargoLockChecksum": "6803057b5cbb426e9fb8ce2216f3a9b4ca1dd2c705ba3cbebc13006e437735fd",
+      "matchesLockChecksum": true
+    },
+    {
+      "crate": "rpds",
+      "version": "1.1.1",
+      "url": "https://crates.io/api/v1/crates/rpds/1.1.1/download",
+      "httpStatus": 200,
+      "bytes": 75894,
+      "sha256": "a7f89f654d51fffdd6026289d07d1fd523244d46ae0a8bc22caa6dd7f9e8cb0b",
+      "cargoLockChecksum": "a7f89f654d51fffdd6026289d07d1fd523244d46ae0a8bc22caa6dd7f9e8cb0b",
+      "matchesLockChecksum": true
+    },
+    {
+      "crate": "archery",
+      "version": "1.2.1",
+      "url": "https://crates.io/api/v1/crates/archery/1.2.1/download",
+      "httpStatus": 200,
+      "bytes": 21224,
+      "sha256": "eae2ed21cd55021f05707a807a5fc85695dafb98832921f6cfa06db67ca5b869",
+      "cargoLockChecksum": "eae2ed21cd55021f05707a807a5fc85695dafb98832921f6cfa06db67ca5b869",
+      "matchesLockChecksum": true
+    },
+    {
+      "crate": "option-ext",
+      "version": "0.2.0",
+      "url": "https://crates.io/api/v1/crates/option-ext/0.2.0/download",
+      "httpStatus": 200,
+      "bytes": 7345,
+      "sha256": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d",
+      "cargoLockChecksum": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d",
+      "matchesLockChecksum": true
+    }
+  ],
+  "allResolved": true,
+  "allMatchLock": true,
+  "limits": [
+    "Reachability was observed once; a registry outage or yank later is not covered.",
+    "The complete WASM corresponding-source bundle still has no verified public download; OBL-15 stays open.",
+    "Downloaded archives were not unpacked or compared with the vendored tree."
+  ]
+}

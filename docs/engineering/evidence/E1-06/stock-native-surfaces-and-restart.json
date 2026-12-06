@@ -1,0 +1,76 @@
+{
+  "task": "E1-06",
+  "scope": "Stock Electron native popup and saved two-tab restoration; earlier combined ZIP pending final preview integration rerun",
+  "run": {
+    "file": "tmp/e106-stock-surfaces-r160-c/report.json",
+    "sha256": "dac44861473638b3bba0183a3fd9d58b6f04ca3b72722cecf46334d9a728f996"
+  },
+  "candidate": "588fb6feaba5ddb125264a0188aa63430de0e10387ca3a73d79771b5f180dc5d",
+  "nativePopup": {
+    "doc": "20261129080905-x8aw5pk",
+    "root": null,
+    "nestedInTab": false,
+    "math": [
+      {
+        "source": "s+t",
+        "block": "20261129080905-qwsvg35",
+        "type": "NodeMathBlock",
+        "table": false,
+        "claimed": true,
+        "nodeVisible": true,
+        "svgVisible": true,
+        "svgs": 1,
+        "katexVisible": false
+      }
+    ]
+  },
+  "processes": [
+    {
+      "ui": 84,
+      "kernel": 156,
+      "mode": "typst-first",
+      "openedManually": true,
+      "quit": "stock-safeQuit"
+    },
+    {
+      "ui": 256,
+      "kernel": 325,
+      "mode": "typst-first",
+      "openedManually": false,
+      "quit": "stock-safeQuit"
+    }
+  ],
+  "restart": {
+    "activeRecovered": "20261129080905-ryd1omq",
+    "inactiveHeaderRestored": "89d37cff-1331-43eb-915c-7cb21b2ba990",
+    "lazyPaneNotMountedAtBoot": true,
+    "selectedBViaNativeHeader": "20261129080905-x8aw5pk",
+    "retainedMath": [
+      {
+        "source": "s+t",
+        "block": "20261129080905-qwsvg35",
+        "type": "NodeMathBlock",
+        "table": false,
+        "claimed": true,
+        "nodeVisible": true,
+        "svgVisible": true,
+        "svgs": 1,
+        "katexVisible": false
+      },
+      {
+        "source": "i+j",
+        "block": "20261129080905-937gmb6",
+        "type": "inline-math",
+        "table": true,
+        "claimed": true,
+        "nodeVisible": true,
+        "svgVisible": true,
+        "svgs": 1,
+        "katexVisible": false
+      }
+    ],
+    "returnA": "20261129080905-ryd1omq"
+  },
+  "storageUnchanged": true,
+  "remainingKernelPids": []
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "status": "model-guards-independent-pass-api-host-open",
+  "recordedAt": "2026-11-17T21:56:00+08:00",
+  "tasks": {"implementation": "task-78", "interruptedPredecessor": "r1-transaction-guards (connection lost, partial edits continued by r1-guards-finish)", "review": "task-82"},
+  "patch": {"path": "../siyuan-patch/patches/siyuan/math-conversion-transaction-guards.patch", "bytes": 28287, "sha256": "1c9ce99be869944e941de06af0ab1daf3227759e53381fde5c3da4d88334fb5c", "files": ["kernel/model/math_conversion.go", "kernel/model/math_conversion_fts5_test.go"], "applyOrder": ["math-conversion-core.patch", "math-conversion-transaction.patch", "math-conversion-transaction-guards.patch"]},
+  "stage": "tmp/r1-math-transaction-guards/kernel",
+  "verification": {
+    "implementer": {"mathConversionPass": 35, "topLevel": 23, "subtests": 12, "fail": 0, "race": "35 pass", "gofmt": "clean", "vet": "exit 0", "freshChainApply": "exit 0, 2827 files byte-identical to stage"},
+    "reviewer": {"mathConversionPass": 35, "fail": 0, "race": "35 pass, no DATA RACE", "gofmt": "clean", "vet": "exit 0", "applyCheckOnFrozenTransactionStage": "exit 0", "stageDiffVsFrozen": "only the two patched files", "originalNineteenPresent": true}
+  },
+  "closedResiduals": [
+    "Snapshot scans at most 1024 direct children and 32 inline candidates before any planner Build; overflow rejects the whole snapshot without partial targets.",
+    "Undo fingerprint keeps updated, refcount, dynamic block-reference text and Properties; only IAL order is normalized. External edits to those fields in the replaced run make undo conflict and preserve file bytes.",
+    "External edits limited to neighbor blocks let undo succeed while keeping the neighbor's new content.",
+    "A nil operation returns a typed invalid error before any dereference."
+  ],
+  "nonBlocking": [
+    "1025 direct children rejected only at unit level, not end-to-end snapshot.",
+    "The commit path Build is not routed through the bounded scan (single Build, no amplification).",
+    "Cycle/shared detection in the scan inspects only direct children; IAL sort comparator is not a total order for empty or duplicate keys.",
+    "No direct Properties-only fingerprint test.",
+    "go test appends kernel/model/logging.log in both stages; it is outside every patch and is evidence-only drift."
+  ],
+  "limits": ["No API contract, generated declarations, frontend bridge, native Ctrl+Z, broadcast or client concurrency.", "Encrypted successful write still unverified without sqlcipher build tags.", "No production kernel build or host run.", "Does not sign R1."],
+  "acceptance": {"modelGuardsSigned": true, "R1Signed": false, "requiredTasksCompleted": 4, "requiredTasksTotal": 43}
+}

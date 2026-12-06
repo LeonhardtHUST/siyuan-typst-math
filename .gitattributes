@@ -1,0 +1,6 @@
+public/licenses/**/LICENSE text eol=lf
+public/licenses/**/NOTICE text eol=lf
+public/licenses/**/COPYRIGHT text eol=lf
+public/LICENSE text eol=lf
+public/licenses/typst-sdk/LICENSE -text
+public/licenses/wasm-third-party/** -text

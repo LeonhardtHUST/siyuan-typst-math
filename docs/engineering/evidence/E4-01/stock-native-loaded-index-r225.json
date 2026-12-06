@@ -1,0 +1,11 @@
+{
+  "scope":"E4-01 read-only loaded-view lookup and identity preconditions, partial parent proof",
+  "package":{"file":"tmp/e108-ci-r225b-loaded-index/package.zip","sha256":"ae7ed7ebf39c480f62df557505503393f6f1b6778b3270243a8fef3237def2c0"},
+  "p0":{"file":"tmp/e108-ci-r225b-loaded-index/ci-p0.json","sha256":"f7cfef0125b8ae5e5cb68af1c0290237e8f8898df6314617a177b1b9aea3c883","passed":1849,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-ae7ed7ebf39c/strict-browser-r225b-index/result.json","sha256":"677b9fe527ef2abdcf9d6d91db13eb8f64f3bbba422e72e736ec2d96b493ecd0"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 isolated loopback and Xvfb","report":{"file":"tmp/e401-native-r225/attempt-a/report.json","sha256":"9ca8cda7da4e66552b80d067781bc280b4aac3ebe9f7c53f06ee1e98fd56b0ff"},"driver":{"file":"tmp/e401-native-r225/attempt-a/gate.mjs","sha256":"d2981615a9d77e7c88d03addc56515d76213a5a6ba1004147330f436f684e669"},"initialRows":4,"blockRows":1,"inlineRows":3,"disabledDuplicateInlineRows":2,"searchResultRows":1,"nativeActionClosesDialog":true,"documentUnchanged":true,"pluginWrites":0,"safeQuit":true,"remainingAppProcesses":0},
+  "separateRegression":["Block identity and exact source preconditions across reordered/rebuilt snapshots; copied block with a new ID does not alias the source.","Inline locator depends on observed owner sequence and fails closed on stale or ambiguous snapshots.","Host-double menu uses only its origin view, declines stale click, refreshes after an observed mutation, and releases the observer on close or owner destruction."],
+  "limits":["Search indexes only formulas materialized in the selected editor view. Closed documents and unloaded sections are not included.","No durable formula registry, workspace-wide rebuild/synchronization, stable inline ID, or native cross-client edit/move/delete/copy witness yet.","No Agent API or native write authority granted. Earlier E3-09 dependency and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

@@ -1,0 +1,75 @@
+{
+  "scope": "Exact isolated WIP kernel/mathconversion package only, no product kernel build",
+  "from": {
+    "file": "docs/engineering/evidence/R4-20261117/v3812-p8-wip-rebase-r175.json",
+    "sha256": "9e416d705de440b773f168ee8656c6090105cea2a5905505ad41ef1223c1cceb"
+  },
+  "upstream": "c901a60323f3ad22867145f16ace0cface627b5a",
+  "inputs": {
+    "files": [
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/bounds.go",
+        "sha256": "69187a2901b9099c6587a34fcf0fddc1f6fed89d93321ca482b9c7de7504ac68"
+      },
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/bounds_test.go",
+        "sha256": "06540e2ef5d99fb14ae85a3f76d62ceb61c98383804098ac2348b8203cef63d5"
+      },
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/planner.go",
+        "sha256": "701d18eb6d514c28a9190b1197d09d37f5f21c7e24a7641c8e3c38a7d98aaeb1"
+      },
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/planner_test.go",
+        "sha256": "978f1317b5e38d2ae17dab1d804566437de04be8c0a82c6b1b5291765e1d50e5"
+      },
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/preservation_test.go",
+        "sha256": "02fb45819fed73187d7094e512314c2034aa92bd450204d2120bcf1a762dc45c"
+      },
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/reload_test.go",
+        "sha256": "76a43cc438c97ae1a2622f3b58c8d5ba715db8d1bc0fb3b96e44ecf59fdbef70"
+      },
+      {
+        "file": "tmp/r5-v3812-r175/isolated-core-v3812/roundtrip.go",
+        "sha256": "0cc45b0ad2c41df35e271b01c2ec89e9e5dae1180b4e9463338a334b0bf2c593"
+      }
+    ],
+    "hostGoMod": {
+      "file": "tmp/r5-v3812-r175/core-contract/go.mod",
+      "sha256": "5d6c73960c3509a7ec7b7646fb371b6c5b5ad04b01a175a27e831ca1c200c178"
+    },
+    "subsetGoMod": {
+      "file": "tmp/r5-v3812-r175/isolated-core-v3812/go.mod",
+      "sha256": "c953616ce3f69a564fde3ddaad6fea7e6cab557446446fe8db7221af745fb233"
+    },
+    "hostGoSum": {
+      "file": "tmp/r5-v3812-r175/isolated-core-v3812/go.sum",
+      "sha256": "577b34cb8cff438366d5bc2983e73bd959fd3cac0be268c96d74f2aebb9c3523"
+    }
+  },
+  "test": {
+    "top": 17,
+    "sub": 115,
+    "skip": 0,
+    "fail": 0,
+    "dataraceMode": true,
+    "percent": 91.1,
+    "go": "1.26.10 linux/amd64",
+    "raceLog": {
+      "file": "tmp/r5-v3812-r175/isolated-core-v3812/race.jsonl",
+      "sha256": "2c003689118b8c688176c6f11ba73e7c57f92aac437c0ab765ed71c8ba65c706"
+    },
+    "vetAndModuleVerification": {
+      "file": "tmp/r5-v3812-r175/isolated-core-v3812/vet-and-mod-verify.log",
+      "sha256": "b4537ed75f533f993f371954de47e42a793b8e5b0587577de7e27fb3e50696bd"
+    }
+  },
+  "notVerified": [
+    "Model transaction and persistence integration",
+    "Host permission guards, API/runtime",
+    "E2-02 single-formula edit and undo",
+    "Public rollout"
+  ]
+}

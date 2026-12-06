@@ -1,0 +1,62 @@
+{
+  "scope": "Staged single formula PNG options and added upload/no-fake-receipt guards. No native PNG test was executed for this candidate.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "26fa3d38d14963d02009f91068a08cd43d481ca977071c326e14d61d8783d4f5"
+    },
+    {
+      "file": "src/features/formula-export/export-actions.ts",
+      "sha256": "365c96ffe1361cd781b653ef0b00cec35818ce4f18815a755cc0b92c9e40df6e"
+    },
+    {
+      "file": "src/features/formula-export/single-formula-options.ts",
+      "sha256": "d785236f8e7be0d0d4d08307db47e8e306b8ca76ef03f7b6e0f77fd3614108ca"
+    },
+    {
+      "file": "tests/features/single-formula-options.test.mjs",
+      "sha256": "29f95cb4e5d8217713076ce0b4639c93baaedcd4c33dab398e7c8d6e238be38a"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "545981928b2dde26d69baf5302ba4b85094007dd539be1bc338ef8942465c221"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r183-png-options-b/package.zip",
+      "sha256": "98773aa913ff9e6d0e74d3f4d305a1ac701b4469610b0159c3fa2908b22e6adf"
+    },
+    "entry": "956da892d253fd8a00a051bbdd96cb7ea3f7068b2ca872a037dddc987b62e64a",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "p0": {
+      "file": "tmp/e108-ci-r183-png-options-b/ci-p0.json",
+      "sha256": "93d4124e97191e696d9215f3a7d87e8aca83052c2ab2a2e69c8536cef07f7e4f"
+    },
+    "passed": 1775,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-98773aa913ff/strict-browser-v183-single-formula-png/result.json",
+    "sha256": "16234d4dec22e18dba880bcf58a54f17d6a98916ab383c08462f00673bac33b9"
+  },
+  "capabilities": [
+    "1x..4x resolution, transparent/white/current theme",
+    "Clipboard starts within user activation; no synthetic success; download fallback",
+    "Cap raster allocations; exact local upload receipt and live target rechecks"
+  ],
+  "open": [
+    "Task-78 native driver operation denied by host policy (not executed)",
+    "Real PNG output/clipboard/download and explicit asset insertion on this exact package",
+    "E2-02 predecessor and independent signoff"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

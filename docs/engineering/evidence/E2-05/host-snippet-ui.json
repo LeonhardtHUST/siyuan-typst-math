@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-05/host-snippet-ui",
+  "recordedAt": "2026-11-26T07:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 222592,
+      "sha256Prefix": "c5c48421fb13b857"
+    }
+  },
+  "scope": "E2-05 的 UI 接线：编辑器里的片段按钮与 Alt+数字快捷键，插入后选中首个占位符。",
+  "implementation": {
+    "buttons": "编辑器面板新增 4 个片段按钮（矩阵 mat(r,c) / 分段 casesn(n) / 对齐式 / 向量），title 标注 Alt+1..4",
+    "shortcut": "textarea keydown 里 Alt+数字触发（isComposing 或 keyCode 229 时不触发）",
+    "insertion": "在光标/选区处插入 expandSnippet 结果，并把选区设为第一个占位符，随后通知 onInput"
+  },
+  "result": {
+    "buttons": {
+      "count": 4,
+      "ids": [
+        "mat",
+        "casesn",
+        "aligned",
+        "vector"
+      ]
+    },
+    "insert": {
+      "before": "x + ",
+      "after": "x + mat(11, 12; 21, 22)",
+      "selection": [
+        8,
+        10
+      ],
+      "meaning": "首个占位符 `11` 被选中，可直接覆盖输入"
+    }
+  },
+  "tests": {
+    "total": "1357 通过 / 0 失败",
+    "dialogSnippets": "2 例（按钮插入 + Alt+数字与组合期忽略）；既有 3 例按钮断言改为限定 footer 作用域"
+  },
+  "notCovered": [
+    "与宿主撤销栈联动（Tab 跳占位符后的 Ctrl+Z 行为）",
+    "用户自定义分类/快捷键持久化",
+    "真实 IME 下的 Alt+数字"
+  ]
+}

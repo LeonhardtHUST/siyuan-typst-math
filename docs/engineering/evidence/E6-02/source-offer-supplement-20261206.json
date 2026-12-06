@@ -1,0 +1,50 @@
+{
+  "schema": "typst-source-offer-supplement/1",
+  "recordedAt": "2026-12-06",
+  "status": "built-locally-not-published",
+  "archive": {
+    "path": "/tmp/e105-source-supplement-20261206/typst-ts-web-compiler-corresponding-source.tar.gz",
+    "bytes": 123966025,
+    "sha256": "6918dc17fc3749749715d1799864f7bbb671cb8a899fe1bfbcf73ec64f142769"
+  },
+  "replacePriorRecord": {
+    "priorPath": "tmp/e105-source-supplement-r158/e105-rc3-warning-source.tar.gz",
+    "priorSha256": "beef6323699ed6b5a0cdb7a9bcbb5c64a20d2fc62c77436b00c0ea277782294b",
+    "why": "the prior archive is gone from this workspace and its digest could not be reproduced; this is a newly built bundle from inputs that still exist"
+  },
+  "contents": {
+    "baseSourceArchive": {
+      "sha256": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0",
+      "bytes": 124611625
+    },
+    "patches": [
+      "typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch (c87f76df…)",
+      "typst-ts-web-compiler-0.6.1-rc3-wasm-bindgen.patch (d3dc4b27…)"
+    ],
+    "recipe": "scripts/test/rebuild-typst-rc3-warning-candidate.sh (b9f58ac5…)",
+    "toolRecords": "rustc 1.88.0 / wasm-bindgen 0.2.100 / wasm-opt 123 / node 24.22.3, hashes in receipts/inputs.sha256",
+    "hyphenationSource": {
+      "file": "hyph-sk.tex",
+      "bytes": 20919,
+      "sha256": "a3d18dada329f0893c55d56b456877472234304ce9c63480325dfe9ce211e257",
+      "upstreamCommit": "typst/hypher 6b40344866f2d7b2e156db93e91cf105cb75f7a2"
+    },
+    "manifest": "MANIFEST.json inside the bundle"
+  },
+  "verification": {
+    "membersReReadFromArchive": 10,
+    "mismatches": 0,
+    "manifestPresent": true,
+    "slovakPatternSourceMatchesRecordedDigest": true
+  },
+  "pairedArtifact": "public/wasm/typst_ts_web_compiler_bg.wasm (4c99d98b4dbe…, 21,678,478 bytes)",
+  "notDone": [
+    "the bundle has not been uploaded or made publicly retrievable",
+    "the pairing verifier has not been run against it and a candidate ZIP (scripts/publication/verify-source-offer.py)",
+    "the publisher has not accepted the licence position it documents"
+  ],
+  "limits": [
+    "the rebuild does not reproduce the shipped bytes (see compiler-reproducibility-20261206.json); the bundle therefore ships the source actually used, not a reproducible build claim",
+    "the other 34 hyphenation pattern files are referenced by upstream commit and their notices are included, not their bytes"
+  ]
+}

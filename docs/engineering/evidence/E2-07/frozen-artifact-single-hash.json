@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07+E2-06+E3-02/frozen-artifact-single-hash",
+  "recordedAt": "2026-11-26T02:12:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 245003,
+      "sha256Prefix": "b3039fb4d0ce105f"
+    },
+    "note": "本轮全部门禁（工作流/并发/导出/双栏几何/写入/e2e）都在这一份产物上运行，未重新构建"
+  },
+  "scope": "回应复核两次点名的问题：证据跨多个产物哈希。本轮冻结产物后一次性重跑 E2-07 / E2-06 / E3-02 的真机门禁。",
+  "e2_07_workflow": {
+    "gate": "siyuan-editor-workflow-gate.ps1",
+    "doc": "20261125203531-a5sqv0y",
+    "blocks": [
+      {
+        "index": 0,
+        "save": "{\"ok\":true}",
+        "layout": "measured",
+        "hasSvg": true,
+        "dialogOpen": false
+      },
+      {
+        "index": 1,
+        "save": "{\"ok\":true}",
+        "layout": "measured",
+        "hasSvg": true,
+        "dialogOpen": false
+      },
+      {
+        "index": 2,
+        "save": "{\"ok\":true}",
+        "layout": "measured",
+        "hasSvg": true,
+        "dialogOpen": false
+      },
+      {
+        "index": 3,
+        "save": "{\"ok\":true}",
+        "layout": "measured",
+        "hasSvg": true,
+        "dialogOpen": false
+      }
+    ],
+    "verdict": "四类全部 save ok / measured / 有 SVG / 对话框关闭"
+  },
+  "e2_07_multiview": {
+    "gate": "siyuan-editor-multiview-gate.ps1",
+    "before": "\\t{ AA + 25799 }",
+    "afterA": "\\t{ AA + 29879 }",
+    "afterB": "\\t{ AA + 29879 }",
+    "dialogB": {
+      "open": true,
+      "draft": "\\t{ AA - 29879 }",
+      "status": "源已被外部修改（当前为 \"\\\\t{ AA + 29879 }\"），为避免覆盖已中止保存 · Changed elsewhere; save aborted"
+    },
+    "verdict": "A 写入成功；B 被 stale 拒绝；内核保留 A 的写入"
+  },
+  "e2_06_export": {
+    "probe": "window.__typstNextExport.read/download",
+    "result": {
+      "ok": true,
+      "width": 29,
+      "height": 11,
+      "svgLength": 3383,
+      "hasVar": false,
+      "hasXmlns": true,
+      "hasSize": true,
+      "hasScript": false,
+      "externalRef": false,
+      "download": {
+        "ok": true,
+        "fileName": "typst-formula-cde1929b.svg"
+      },
+      "createdUrls": 1
+    },
+    "verdict": "SVG 无 var 残留、有 xmlns/px、无 script/外链，下载成功"
+  },
+  "e3_02_diff_geometry": {
+    "gate": "siyuan-conversion-diff-geometry-gate.ps1",
+    "rows": 1,
+    "columns": [
+      "424px 424px"
+    ],
+    "refusedHasCheckbox": null,
+    "verdict": "双栏几何与拒绝行不可勾选符合预期",
+    "correction": {
+      "issue": "verdict 曾写『拒绝行不可勾选符合预期』，但该夹具只有 1 条 converted 行，没有拒绝行；原 refusedHasCheckbox=[true] 无来源，已置 null",
+      "correctReference": "拒绝行不可勾选的实测见 E2-07/delivery-artifact-gates.json（两行夹具，refused hasCheckbox=false）与 tmp/j-mixed3.json / tmp/e-mixed.json"
+    }
+  },
+  "notCovered": [
+    "键盘全流程仍受 headless 可信按键限制（另见 focus-and-keyboard-real-host.json）",
+    "本文件的几何结论只覆盖 1 行夹具；混合行结论见 delivery-artifact-gates.json"
+  ],
+  "tests": {
+    "total": "1432 通过 / 0 失败"
+  },
+  "e3_02_write": {
+    "gate": "siyuan-conversion-write-gate.ps1",
+    "fixture": "createDocWithMd 新建文档（块内容 `\\frac{1}{2}`，DOM 与会话读值一致）",
+    "modal": "{\"open\":true,\"rows\":1,\"checkboxes\":1,\"checked\":1}",
+    "confirm": "{\"clicked\":true}",
+    "message": "[\"共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 0；已写入 1 条，失败 0 条\"]",
+    "contentBefore": "\\frac{1}{2}",
+    "contentAfter": "frac(1, 2)",
+    "verdict": "打开不写、勾选后确认写入，内容 \\frac{1}{2} → frac(1, 2)，失败 0 条"
+  },
+  "e3_02_e2e": {
+    "gate": "siyuan-conversion-e2e.ps1",
+    "steps": {
+      "readBefore": "\\frac{a}{b}",
+      "readBeforeMatchesSource": true,
+      "writeCode": 0,
+      "readAfterWrite": "frac(a, b)",
+      "readAfterMatchesTarget": true,
+      "readAfterExternalChange": "y + 2",
+      "externalChangeVisible": true,
+      "restored": "\\frac{a}{b}",
+      "restoreMatchesSource": true
+    },
+    "verdict": "写前读值=计划源；写入后读回=目标；外部改动立即可见（stale 检测前提）；结束后恢复原值"
+  },
+  "corrections": [
+    {
+      "field": "recordedAt",
+      "issue": "本文件 recordedAt 02:12 而实际写出 02:09:32，超前约 2.5 分钟",
+      "policy": "此后 recordedAt 一律用实际 date -Iseconds，且与文件 mtime 相差不超过 1 分钟"
+    }
+  ],
+  "supersededBy": {
+    "evidenceId": "E2-07/delivery-artifact-gates",
+    "artifact": "c49382af3e423e0f",
+    "reason": "该文件绑定的是旧产物 b3039fb4；C1 指出的『拒绝行不可勾选』字段无来源"
+  }
+}

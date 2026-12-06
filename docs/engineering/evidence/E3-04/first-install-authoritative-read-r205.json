@@ -1,0 +1,105 @@
+{
+  "scope": "Package startup admission reads authoritative bounded private file response, never ambiguous host cache",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "74c946af1c32369c98f986d102c8ab9189d89bbdd02d64f7563e111a8645beb6"
+    },
+    {
+      "file": "src/features/resources/plugin-private-json.ts",
+      "sha256": "b70e8a72f1575bddb1c823261d40a0b032c26fa6b752dd9830b3753595b718cd"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "dd0a0d21211cb137ecb988cec9c4d6259658f321c6067f76b3804eb7a201ed00"
+    },
+    {
+      "file": "tmp/e304-r205-browser/gate.mjs",
+      "sha256": "fe85e53023ab73db86b7a2176ab97f75681b2eb45d7665081cde7800423a4fd8"
+    },
+    {
+      "file": "tmp/e304-r205-browser/scoped-fixture-server.mjs",
+      "sha256": "568ea10936cb78419f3f45961d7139569a298251a09b011d98a03fa2405a8284"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r205-first-install-b/package.zip",
+      "sha256": "50ef28ae0ee7c1b676354850200fb84c9f1555a5c5df4a80412d2d22c30b9a4e"
+    },
+    "entry": "41bc37e1d12423bb9abb65ef78cb9ae99620a99c9826eda44c003281da5b46ad",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r205-first-install-b/ci-p0.json",
+      "sha256": "73e2ff6bfe416a464ea01221fd6e9b9da3ce94466a17406fe3d53996810b67df"
+    },
+    "passed": 1832,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r205-browser/focused.log",
+      "sha256": "4c2ebfc925b286e2845b940b0e1e003f483cb16a78995e23e8c294ae18260eeb"
+    },
+    "passed": 318
+  },
+  "browser": {
+    "report": {
+      "file": "tmp/e304-r205-browser/scoped-first-install/result.json",
+      "sha256": "3f0490d252a03a609fb0b33a80a508e4322e4191005b7b2386a3aa4eccfbf0cd"
+    },
+    "strictCsp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'",
+    "startup": {
+      "method": "POST",
+      "path": "/api/file/getFile",
+      "bytes": 954,
+      "headers": {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "content-length": "954"
+      },
+      "status": 200,
+      "sha256": "723a7fbe9cb515920f7d9a2f330d6f9b910358fe370955e58d7d4c414e72bcb4"
+    },
+    "missing": "Typst 编译失败：1 个错误缺少 @preview/scopewitness:1.0.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/scopewitness:1.0.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:38>: package not found (searched for @preview/scopewitness:1.0.0)",
+    "actualSvgWidths": [
+      14,
+      28,
+      null
+    ],
+    "workers": 3,
+    "external": 0,
+    "cleanup": {
+      "browserExit": {
+        "code": 0,
+        "signal": null
+      },
+      "serverListening": false,
+      "profileExists": false
+    }
+  },
+  "nativePriorFailure": {
+    "file": "docs/engineering/evidence/E3-04/stock-first-install-negative-r204.json",
+    "sha256": "3063ec79c281c56e664d34524e694608fb1c6371cbc48ee16184b681c525fbf5"
+  },
+  "checks": [
+    "Kernel-confirmed absence with stale empty-string plugin cache permits genuine first install; wrong pin still blocks before save",
+    "Invalid 200 file content (including JSON that looks like a 404 envelope), unknown 202 error, and HTTP 403 deny installs and cannot bootstrap cached packages",
+    "Packaged Chromium uses direct POST to startup storage fixture and feeds corresponding verified documents to real Workers"
+  ],
+  "limitations": [
+    "Browser startup route has a simulated SiYuan endpoint; native task-80 and patched host are independent gates",
+    "No conditional atomic write added; package writes still use existing fresh before/after verification"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

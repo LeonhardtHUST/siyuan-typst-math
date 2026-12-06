@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/presets-core-and-compile",
+  "recordedAt": "2026-11-26T10:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 229689,
+      "sha256Prefix": "7face977633e7eaf"
+    },
+    "note": "预设模块尚未接入组合根，产物未变"
+  },
+  "scope": "E3-01『分层预设、Preamble/Processor、版本迁移』的规则层 + 编译级校验，逐条对应验收口径。",
+  "acceptanceMapping": {
+    "内置/全局/笔记本/文档/公式覆盖和重置测试通过": "resolvePresets 按 builtin→global→notebook→document→formula 合并（宏窄层覆盖宽层）；resetScope 移除指定层且内置层不可重置；6 例单测",
+    "修改宏后只失效相关结果": "presetFingerprint 只对 preamble+宏（排序后）取指纹；changedMacros 返回新增/删除/修改的宏名（单测覆盖）",
+    "预设错误能定位": "locatePreambleLine 把合并 preamble 行号映射回具体层与层内行；编译级校验里坏 preamble 的错误定位到 document:2（合并行号 6）",
+    "数学/线代/电磁场/信号示例可编译": "scripts/test/presets-compile.mjs 用真实 wasm 编译四个示例（各含 5 个宏），全部 exit 0"
+  },
+  "compileFacts": {
+    "typstCodeModeSymbols": "实测：`#let grad = math.grad` 报 module math does not contain grad；`#let grad = nabla` 报 unknown variable；正确写法是 `#let grad = sym.nabla`（或 `$nabla$`）。`math.vec` / `math.dif` / `1/2` 在代码模式可用。",
+    "whyRecorded": "这类写法差异只有真引擎能确认，写进证据避免后续凭印象编宏"
+  },
+  "tests": {
+    "total": "1385 通过 / 0 失败",
+    "presets": 6,
+    "compileGate": "4 示例 + 1 坏 preamble 定位"
+  },
+  "notCovered": [
+    "设置 UI 与存储（preamble 落盘、按文档/公式覆盖的读写）",
+    "版本迁移（旧预设结构升级）",
+    "Processor（自定义处理器）尚未设计",
+    "预设变更后缓存失效与渲染联动"
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06+E2-07+E3-02/round3-fixes-frozen",
+  "recordedAt": "2026-11-26T02:38:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 245511,
+      "sha256Prefix": "7c3befafb9f17ee6"
+    },
+    "note": "冻结后未再构建；以下门禁都在这一份上运行"
+  },
+  "trigger": "第三轮复核（signoff-audit-round3.json）判定三者均不可签收，指出 11 项；本文件记录修复与**同一哈希**复跑。",
+  "fixes": [
+    {
+      "id": "C3",
+      "was": "声称编辑器三个按钮已双语，实测只有 Cancel 改了",
+      "now": "复制源 · Copy source / 取消 · Cancel / 保存 · Save 全部双语，测试同步",
+      "class": "事实性错误（同类第二次）"
+    },
+    {
+      "id": "C1",
+      "was": "冻结证据里 refusedHasCheckbox=[true] 无来源且与结论相反",
+      "now": "该字段置为 null 并追加 correction 说明；拒绝行行为改引两行夹具证据",
+      "class": "证据失真"
+    },
+    {
+      "id": "C5",
+      "was": "USAGE 写『导出尚未适配』且无导出章节",
+      "now": "新增『3b. 导出公式』一节（五项菜单、三项导出保证、失败语义、已知限制），并改写已知限制行",
+      "class": "文档与实现冲突"
+    },
+    {
+      "id": "C4",
+      "was": "反向只处理两字符运算符，`==>`/`-->`/`<=>`/`--` 被拆错",
+      "now": "三字符优先匹配并映射（\\Longrightarrow/\\longrightarrow/\\Longleftrightarrow），`--` 明确拒绝；补 1 例测试",
+      "class": "逻辑缺陷"
+    },
+    {
+      "id": "C6",
+      "was": "导出菜单遇到未解析 CSS 变量直接抛、用户零提示；rasterizePng 的 blob URL 从不释放",
+      "now": "菜单导出统一包 try/catch 并提示；rasterizePng 在 finally 里 revoke",
+      "class": "健壮性/泄漏"
+    },
+    {
+      "id": "C2",
+      "was": "工作流门禁 0 块也 OK；键盘门禁两次 open:false 仍 exit 0",
+      "now": "工作流门禁 count<=0 直接 throw；键盘门禁**断言**打开、activeElement===textarea、保存后内容=草稿，任一不满足 exit 1",
+      "class": "门禁空心"
+    },
+    {
+      "id": "N4",
+      "was": "编译门禁失败时打印 `undefined: undefined`",
+      "now": "errors 是字符串，直接打印",
+      "class": "可诊断性"
+    },
+    {
+      "id": "reverse-asymmetry",
+      "was": "『双向』未限定，往返不保证未写明",
+      "now": "subset.ts 头注释明确：反向是库能力、UI 只做正向、双向不等价",
+      "class": "表述"
+    }
+  ],
+  "frozenRerun": {
+    "e2_07_keyboard": {
+      "gate": "siyuan-editor-keyboard-flow-gate.ps1",
+      "exit": 0,
+      "trustedKeys": {
+        "hostFocused": true,
+        "openedByTrustedKey": false
+      },
+      "fallbackDispatch": "in-page keydown on focused host",
+      "opened": true,
+      "activeIsTextarea": true,
+      "contentAfter": "\\t{ kbd_31745 }",
+      "note": "可信按键未送达已显式记录；断言覆盖焦点与保存结果"
+    },
+    "e2_07_workflow": {
+      "gate": "siyuan-editor-workflow-gate.ps1",
+      "exit": 0,
+      "blocks": 4
+    },
+    "e2_06_export": {
+      "probe": "window.__typstNextExport.read/download",
+      "result": {
+        "ok": true,
+        "width": 29,
+        "height": 11,
+        "svgLength": 3383,
+        "hasVar": false,
+        "hasXmlns": true,
+        "hasSize": true,
+        "hasScript": false,
+        "externalRef": false,
+        "download": {
+          "ok": true,
+          "fileName": "typst-formula-e911dbf7.svg"
+        },
+        "createdUrls": 1
+      },
+      "verdict": "无 var 残留、有 xmlns、无 script/外链、下载成功"
+    },
+    "e3_02_write": {
+      "gate": "siyuan-conversion-write-gate.ps1",
+      "exit": 0,
+      "contentBefore": "\\frac{a}{b}",
+      "contentAfter": "frac(a, b)",
+      "message": "[\"共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 0；已写入 1 条，失败 0 条\"]"
+    }
+  },
+  "knownStillOpen": [
+    "PNG 与『保存为图片并插入』的真机证据仍绑旧哈希（a5a730ab/244376），需在本哈希重跑",
+    "E3-02 混合行（可替换+拒绝同时出现）在冻结哈希上未跑",
+    "插入图片未写宽高，屏显尺寸约为原公式 1.9 倍（C10）",
+    "__typstNextExport 随生产发布，属加固项（C8）",
+    "E2-07 前置 E2-06 尚未签收"
+  ],
+  "tests": {
+    "total": "1433 通过 / 0 失败",
+    "conversionCompile": "22/22 + 15 条清单示例"
+  },
+  "supersededBy": {
+    "evidenceId": "E2-07/delivery-artifact-gates",
+    "artifact": "c49382af3e423e0f"
+  }
+}

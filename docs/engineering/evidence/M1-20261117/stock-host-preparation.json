@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-17T10:26:27.9391608+08:00",
+  "authorization": "User selected prepare a new isolated stock SiYuan test environment; synthetic workspace only, no default user workspace and no production install.",
+  "source": {
+    "release": "https://github.com/siyuan-note/siyuan/releases/tag/v3.8.8",
+    "tag": "v3.8.8",
+    "commit": "bfe36100477b7bbd66db1a8b8cff5547b2ccdb59",
+    "officialInstallerSha256": "dd96a360af003257caa41eaa8332b723bf3bb9bfae0b6a37e4be8b2c16a046d2"
+  },
+  "root": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\stock-siyuan-3.8.8-20261117-1022",
+  "extraction": {
+    "method": "Read inert NSIS package; locate embedded 7z with valid StartHeader and NextHeader CRC; validate paths and file types; extract with system bsdtar",
+    "installerExecuted": false,
+    "linksOrSpecialEntries": 0,
+    "pathTraversalEntries": 0,
+    "archiveEntries": 1591
+  },
+  "files": [
+    {
+      "path": "unpacked/SiYuan.exe",
+      "bytes": 247193080,
+      "sha256": "b8e2268ac97caaf1d941555d96cb80a61a6a5cd0cfc460166680feaba0543973"
+    },
+    {
+      "path": "unpacked/resources/kernel/SiYuan-Kernel.exe",
+      "bytes": 147052536,
+      "sha256": "929ab25c8dd19378e0cd97e377047b5c912e513e6a38d11284b6aa68f4559954"
+    },
+    {
+      "path": "unpacked/resources/stage/build/desktop/index.html",
+      "bytes": 1959,
+      "sha256": "60ca885d595dfa408380035b6c042f4d7c9e115632f6fcd493c3d6aa264e1feb"
+    },
+    {
+      "path": "unpacked/resources/app/package.json",
+      "bytes": 759,
+      "sha256": "01f82654b285816313f760c687d2faa5b3b3c3aecd4664093bb35e5560ea24e9"
+    }
+  ],
+  "runtimeStatus": "not-started",
+  "safetyPlanTask": "task-28",
+  "realHostAcceptance": false,
+  "completedRequiredTasks": 4,
+  "requiredTasks": 43
+}

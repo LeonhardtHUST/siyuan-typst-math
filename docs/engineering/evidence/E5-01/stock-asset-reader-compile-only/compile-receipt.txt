@@ -1,0 +1,7 @@
+go_exit=0
+elapsed_ms=237437
+kernel/go.mod: OK
+kernel/go.sum: OK
+artifact_bytes=208459440
+f97abc7d27b5cf8e9f640692d30aa7899201bbc13bef9ced1a4de54d44f07310  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e501-stock-asset-reader-compile/server.test
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e501-stock-asset-reader-compile/server.test: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=40b7bc3f5fe8fc9cd0d82428a634916da47590eb, for GNU/Linux 3.2.0, with debug_info, not stripped

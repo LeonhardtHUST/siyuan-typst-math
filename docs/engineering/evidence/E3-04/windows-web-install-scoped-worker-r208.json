@@ -1,0 +1,93 @@
+{
+  "scope": "E3-04 exact r208 on the frozen patched Windows Web 3.8.10, run directly on the user-authorized NTFS host",
+  "report": {
+    "file": "tmp/e304-web-r208-host/e304-web-r208-host-j/report.json",
+    "sha256": "57a553dd10d6c3d3aad5ca7e7c5ce16392cdd3f22ece283e2d4285d39de4d3c4"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e304-web-r208-host/e304-web-r208-host-j/../gate.mjs",
+      "sha256": "5b5e123957d122b87078b742b6bb69d045708d17e77a0a8ec0fdef66665a5534"
+    },
+    {
+      "file": "tmp/e304-web-r208-host/e304-web-r208-host-j/../probe.mjs",
+      "sha256": "4d94188360cf53d24bf62dfbc25eff40c616a5927fe33f1b9312f8736f83395f"
+    }
+  ],
+  "artifact": {
+    "zip": "d5c6a1988fce82f3a7f74f91ed0af091b4551293d92db2127da7b8de2f4f0192",
+    "entry": "e11faa54b0d67e0cdfacab616616ab284e6d67e3feb0e584adb9b0cca292558e",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0Candidate": {
+    "file": "docs/engineering/evidence/E3-05/verified-font-import-r207.json",
+    "sha256": "6b45b5aac192164db24e7a124a594d775057b36cfe10063354cda898447f612b"
+  },
+  "host": {
+    "kind": "frozen patched SiYuan 3.8.10 Web (browser-desktop) in real Chrome 158",
+    "kernelPin": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+    "bundlePin": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+    "networkMode": "direct-host-loopback-browser"
+  },
+  "install": {
+    "wrongPinWrites": 0,
+    "wrongIdentityWrites": 0,
+    "validWrites": 1,
+    "validWriteHttp": [
+      200,
+      0
+    ],
+    "readbackStatus": 200,
+    "scope": "one document",
+    "freshStartupStatus": 202,
+    "freshStartupCode": 404
+  },
+  "restart": {
+    "profiles": 2,
+    "pids": [
+      30992,
+      164
+    ],
+    "sameRegistry": true,
+    "registrySha256": "8d7bf5e9b980e50cbd099b1398d2ab65e30a6eac0873895a5301fd909209d587"
+  },
+  "scopedRender": {
+    "sameSource": true,
+    "ownerViewBox": "0 0 51.000 9.000",
+    "ownerSvg": true,
+    "otherSvg": false,
+    "otherDiagnostic": "Typst 编译失败：1 个错误缺少 @preview/e304witness:0.3.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/e304witness:0.3.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:37>: package not found (searched for @preview/e304witness:0.3.0)",
+    "workers": 2
+  },
+  "network": {
+    "externalOrUnexpected": 0,
+    "browserPinnedBy": "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"
+  },
+  "cleanup": {
+    "shutdown": "terminated-owned-child",
+    "kernelExit": {
+      "code": 0,
+      "signal": null
+    },
+    "remainingProcesses": 0,
+    "remainingListeners": 0,
+    "notesUnchanged": true,
+    "rootZipUnchanged": true
+  },
+  "limits": [
+    "Chrome ignores Browser.close in this build, so the harness terminates its own child and records it",
+    "The direct host lane is not an OS network sandbox; only browser egress is observed and asserted empty",
+    "Frozen host is the patched 3.8.10 Web bundle, not stock Electron; stock Linux is a separate evidence file",
+    "Uninstall, real Universe release and native PDF are not covered here"
+  ],
+  "published": false,
+  "reviewCorrections": [
+    {
+      "finding": "compile.B.worker in the raw report was labelled with the first matching worker target (A)",
+      "correction": "workerTargets holds two distinct native Worker targets; the B result itself is the package-not-found negative. The label is a harness field bug, not evidence of a shared worker.",
+      "harnessFixAppliedIn": "tmp/e304-web-r208-host/probe.mjs (future runs label the phase worker explicitly)"
+    }
+  ],
+  "reportMissing": true,
+  "reportMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

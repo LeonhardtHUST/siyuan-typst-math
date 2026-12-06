@@ -1,0 +1,86 @@
+{
+  "schema": "typst-second-host-upgrade-drill/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container on the user-provided Debian 13 host, over the SSH tunnel",
+  "drill": {
+    "before": {
+      "pluginBuild": "ed3936d2… (tmp/candidate-approved/dist)",
+      "version": "0.1.0",
+      "presets": {
+        "global": "#let hostprobe = 42",
+        "scopedDocument": "#let docprobe = 7"
+      },
+      "fonts": [
+        "HostProbe-Bold.ttf"
+      ],
+      "loaded": true,
+      "petalsLog": "loaded petals […,siyuan-typst-math,…]"
+    },
+    "upgrade": {
+      "installedBuild": "5c8f44cc… (tmp/consolidated-184339/dist)",
+      "version": "0.1.1",
+      "method": "stop container → copy dist over data/plugins/siyuan-typst-math → bump plugin.json and petals.json version → start"
+    },
+    "after": {
+      "dataPreserved": {
+        "presets": "identical to before",
+        "fonts": "1 font intact"
+      },
+      "loaded": false,
+      "petalsLog": "loaded petals [siyuan-plugin-copilot,dummy-probe,probe-a,…] — the plugin is absent"
+    }
+  },
+  "rootCause": {
+    "finding": "backends [\"linux\"] is not accepted by the kernel when SiYuan runs in the alpine Docker image; adding \"docker\" makes it load again",
+    "experiment": {
+      "backendsLinuxOnly": "plugin absent from /api/petal/loadPetals",
+      "backendsLinuxAndDocker": "plugin present, count 6"
+    },
+    "whyItMatters": "the narrowed compatibility floor introduced earlier in this session would have excluded the most common container deployment, and no local test could have caught it"
+  },
+  "fixAppliedInRepo": {
+    "change": "plugin.json backends -> [\"linux\",\"docker\"]",
+    "readme": "en/zh disclosure updated",
+    "tests": "identity-sources expects both values",
+    "state": "OPEN-DECISIONS records the correction",
+    "localVerification": "2361/2361 tests, strict tsc 0, gate ok, archive 4bd76795…"
+  },
+  "notDone": [
+    "install from a packaged archive",
+    "downgrade across a schema change",
+    "second host image"
+  ],
+  "limits": [
+    "one host, one image"
+  ],
+  "correctedDrill": {
+    "upgrade": {
+      "from": "0.1.1 (fixed manifest, backends linux+docker)",
+      "to": "0.1.2 (fresh build from the corrected tree, archive 4bd76795…)",
+      "loaded": true,
+      "petalCount": 6,
+      "styleInjected": true,
+      "formulaRendered": true,
+      "svgViewBox": "0 0 28.000 10.000",
+      "dataPreserved": {
+        "presets": "identical",
+        "fonts": "1 font intact"
+      }
+    },
+    "rollback": {
+      "from": "0.1.2",
+      "to": "0.1.1 (restored directory copy)",
+      "loaded": true,
+      "petalRecord": "version 0.1.1 present",
+      "dataPreserved": {
+        "presets": "identical"
+      }
+    },
+    "meaning": "with the corrected manifest the upgrade loads and renders, and a rollback to the previous directory restores a loading, rendering plugin with the user data untouched. The earlier failure was the narrowed backends value, not the upgrade mechanism.",
+    "remainingGaps": [
+      "still a file-replacement drill, not an install from a packaged release archive",
+      "no downgrade across a preset schema change",
+      "one host, one image"
+    ]
+  }
+}

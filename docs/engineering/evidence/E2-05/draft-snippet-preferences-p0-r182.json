@@ -1,0 +1,68 @@
+{
+  "scope": "Per-workspace built-in snippet labels and draft-local Alt preferences, no note writer",
+  "source": [
+    {
+      "file": "src/features/snippets/preferences.ts",
+      "sha256": "0f99c8529d16dceb70509cbcc4366fe0eb92cb7808276e91e52ae86afde58ecf"
+    },
+    {
+      "file": "src/features/formula-editor/dialog.ts",
+      "sha256": "4d3674ce9edcaaf2344c66834e713a89305cf0989099da495d5044e038619bcc"
+    },
+    {
+      "file": "src/index.ts",
+      "sha256": "83b81a8ffbac5af0210cb4beee0ff38e930ff82f8edbc44a20d218c8f91a2fe2"
+    },
+    {
+      "file": "tests/features/formula-editor-dialog.test.mjs",
+      "sha256": "ef7723a2f19f3bb946700e9236247c5e204c7a4e7e75975da7e907c3412e21da"
+    },
+    {
+      "file": "tests/features/snippet-preferences.test.mjs",
+      "sha256": "7fc76e588ca851279bf8c19bc5dc845d11639c3502cabe6f76107fafd5204995"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "34b580a2d82984fb2526cdad7dca4f227ec7e74d6b617dab9a5495ba8b2d1e94"
+    }
+  ],
+  "rules": [
+    "Versioned plugin-private store; malformed or stale state refuses overwrite",
+    "Only Alt+1..9 or Off, strict duplicate rejection, not global or OS IME keys",
+    "User category is literal text only. No script.",
+    "Acknowledged write then readback; not CAS"
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r182-snippet-preferences-b/package.zip",
+      "sha256": "276c3350a26088a3cfd420e4c29746048b70e13ace151417e300cd7b82a61a73"
+    },
+    "entry": "a22fd20576a5b2a763c12918ccedf46b4141714ee119ecfd8cb99a78e8fd0a95",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r182-snippet-preferences-b/ci-p0.json",
+      "sha256": "5a15ba3e2f4e4f5ecf36f7ace76a2c5a1c4cf238b35489356afa0cf5af342ff0"
+    },
+    "passed": 1771,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e205-preferences-r182/focused.log",
+      "sha256": "610670413e7350c576fbd9c8b9ee646f0d501f278f278f4e4c2a11d06101821a"
+    },
+    "passed": 257
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-276c3350a260/strict-browser-v182-snippet-preferences/result.json",
+    "sha256": "7116b5774bcac23c38aa2f64186fdd95a0dee0c8239cf9371e61dfbb9b3e4201"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false
+}

@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-cmap-notdef-and-scoped-diagnostic",
+  "recordedAt": "2026-11-27T00:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 300790,
+      "sha256Prefix": "c334fb7922690978"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "第三轮复核剩余中危：①cmap 解析未校验 glyph id（.notdef 过报）；②错误映射用全局合并态（跨文档失配）；③current_doc_dir 共享可变状态。",
+  "fixes": [
+    {
+      "id": "cmap-notdef",
+      "what": "readFormat4 现在按 idDelta / idRangeOffset 计算**真实 glyph id**，为 0（.notdef）不计入覆盖；readFormat12 检查 startGlyphID 为 0 的组整组跳过",
+      "proof": "构造最小 TTF（format 4 + idRangeOffset 指向 glyph 数组 [5, 0]）：A(0x41)→glyph5 计入、B(0x42)→glyph0 不计入；整段 .notdef 时视为无法解析（返回 null 而不是『覆盖一切』）",
+      "effect": "内置 23 个字体重新生成后覆盖数据**无变化**（这些字体没有 .notdef 映射），说明修复不改变既有行为、只堵住理论漏洞"
+    },
+    {
+      "id": "scoped-diagnostic-mapping",
+      "what": "presetLineMappingFor 改为接收**该元素**解析出的 preamble 与 resolved（此前用全局合并态，别的文档的作用域层会让本模板里找不到子串 → 反而拿不到层/行）",
+      "realHost": {
+        "rows": [
+          {
+            "diag": "compile-error",
+            "hasLayerHint": true,
+            "exposesJobPath": false,
+            "tail": "try adding spaces around the minus signs: `totally - undefined - name`（预设 document 层第 1 行）"
+          },
+          {
+            "diag": "compile-error",
+            "hasLayerHint": true,
+            "exposesJobPath": false,
+            "tail": "try adding spaces around the minus signs: `totally - undefined - name`（预设 document 层第 1 行）"
+          }
+        ]
+      },
+      "verdict": "文档层 preamble 出错 → 「预设 document 层第 1 行」，且不暴露 job 路径"
+    },
+    {
+      "id": "doc-dir-per-element",
+      "what": "文档目录改为按元素 WeakMap 缓存，并在进入编译的**同步调用前**再取一次，消除多文档并发时的共享可变状态窗口"
+    }
+  ],
+  "gates": {
+    "unit": "1586 通过 / 0 失败（+2 构造字体用例）",
+    "coverageCheck": "build-font-coverage.mjs --check exit 0（与字体一致）",
+    "manifestCheck": "build-font-manifest.mjs --check exit 0",
+    "tsc": "0 / strict 0"
+  },
+  "stillOpen": [
+    "E3-01：笔记本层无可达路径（无 notebookId 来源）、removeLayerForTarget 死代码、pagePreambleLineCount 常量与注释待清理",
+    "E3-04：『锁定版本和摘要/离线可操作报错/文档隔离』三条验收未达成",
+    "E3-05：字体栈 UI 仍无元素级验证；导入/移除仍需重载"
+  ]
+}

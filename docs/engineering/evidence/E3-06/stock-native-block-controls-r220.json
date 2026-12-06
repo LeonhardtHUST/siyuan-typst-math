@@ -1,0 +1,90 @@
+{
+  "scope": "E3-06 Typst block source/preview, visible infrastructure errors and clipboard receipt; partial parent proof",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r220b-code-block/package.zip",
+      "sha256": "2a360e36168a29d318a4bb7d997e4d9b11629ccf92dea77bcc1c1cc7e405ae77"
+    },
+    "entry": "d76b788abdb4005264614c3add4aa1d87f5454d13400a306cc2403b22fddd30d",
+    "worker": "07b520f052e48cb2aff55749dd1fe2f797f591d2eebc21a6e517a5850b07dad3"
+  },
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "366d2a4c8792deb01f231610fdbbe3f556e56de4fe3875e31622862c05b8824e"
+    },
+    {
+      "file": "src/features/typst-block/preview.ts",
+      "sha256": "e929e9850a699b501407463700bb7cd7a17be05af8bf18800e5ab0c5579da0d8"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "65bf7cf81921e7ebc82f66b80cbf83cadbd650f55f1e7a680a23482b3f967476"
+    }
+  ],
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r220b-code-block/ci-p0.json",
+      "sha256": "ca52803eb097509a5a4c5b81adc2049949a56d3990c84c7e1da08c3043d9b698"
+    },
+    "passed": 1845,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-2a360e36168a/strict-browser-r220b-code/result.json",
+    "sha256": "4768d6e6dbdb0b8bc659c4fefcdf8664dafd92ac080827e3362b768fa7e375ab"
+  },
+  "native": {
+    "report": {
+      "file": "tmp/e306-native-r220/attempt-d/report.json",
+      "sha256": "a424fe2ef601fec1712a4d5c523bf108184fbf7d84b21710e82b478404d522f8"
+    },
+    "drivers": [
+      {
+        "file": "tmp/e306-native-r220/attempt-d/gate.mjs",
+        "sha256": "f33ade4be5257d9cd0905e67d38f497659598b44b54ea05f08a9a210d019b166"
+      },
+      {
+        "file": "tmp/e306-native-r220/attempt-d/run.sh",
+        "sha256": "a5879588f01b15d7587195fcbcd4360ae54c383de910d34fce94339b3c34db33"
+      },
+      {
+        "file": "tmp/e306-native-r220/attempt-d/blocks.mjs",
+        "sha256": "4bb9dae4dc2134cd2091ad08bce4aab1f89505f0f0dbfe05190c525e5a3444b7"
+      },
+      {
+        "file": "tmp/e306-native-r220/attempt-d/assemble.mjs",
+        "sha256": "c85b5aef35d147a36edf1d066a0cb6c4552e0b0a3ce52209f7f28875e87a20ba"
+      }
+    ],
+    "host": "stock Linux SiYuan 3.8.12 / Electron 44.11.5, nonroot isolated loopback",
+    "trustedPointerToggles": 4,
+    "viewBox": "0 0 720.000 27.000",
+    "multipageDiagnostic": "Typst 编译基础设施错误：TypstCompileServiceError: document spans 2 pages; preview renders single page only (set a taller page height or split the block)",
+    "multipageSvg": false,
+    "mathControl": "0 0 33.000 7.000",
+    "nonTypstControlUntouched": true,
+    "safeQuit": true,
+    "remainingProcesses": 0,
+    "notesUnchanged": true,
+    "externalObservedRequests": 0,
+    "pluginPutFileWrites": 0
+  },
+  "clipboardHostDouble": [
+    "Refuse source changed since menu activation",
+    "Refuse detached block",
+    "Report failure after rejected writeText; do not claim success before resolution"
+  ],
+  "limits": [
+    "The stock language label also opens the host picker; the fixture uses native Escape to close it between actions.",
+    "Native save and reload, native code-block clipboard/SVG download on this candidate, and second host remain untested in this run.",
+    "No multi-page SVG rendering, independent parent acceptance, promotion or publication."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

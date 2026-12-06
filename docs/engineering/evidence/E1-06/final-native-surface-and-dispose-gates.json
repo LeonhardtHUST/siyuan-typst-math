@@ -1,0 +1,189 @@
+{
+  "task": "E1-06",
+  "verdict": "PASS",
+  "candidate": {
+    "package": "a044519ec6b9a6e52599117d7be7d0daf1f58b42794935b94232b4a829c22402",
+    "entry": "e6c0ea3cde2fb21a1bbd6829c95a4150553d3462746c02f5602935342107b137",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f",
+    "compiler": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+  },
+  "scope": "Stock Linux Electron 3.8.12 and frozen patched Web 3.8.10, final exact ZIP promoted locally. Not R6 publication or full platform matrix.",
+  "raw": {
+    "patchedWeb": {
+      "file": "tmp/e106-patched-final-r160-a.json",
+      "sha256": "fda717770be11533b1aecb1978eaecdd4388c601e65480d14e0e2e8ccb36ae86"
+    },
+    "stockRestart": {
+      "file": "tmp/e106-stock-final-restart-r160-b/report.json",
+      "sha256": "6822958d97bdbc444a0b23c2c8ce2f62e75abab2acbf4842cf76b3755a03018c"
+    },
+    "stockHeight": {
+      "file": "tmp/e106-stock-final-height-r160/report.json",
+      "sha256": "e1c7d01e2866c6074fe8ae62e872b4a63f51e20bc04813dceb7c0dbde536a198"
+    },
+    "stockUnload": {
+      "file": "tmp/e106-stock-final-unload-r160/report.json",
+      "sha256": "27e7d3875d4e16389510b4b531eb2b01b0667bab0584f76b53fa065661791bf6"
+    },
+    "legacy": {
+      "file": "tmp/e106-height-historical/trial-e/result.json",
+      "sha256": "081279f3408889f188f064fe8cfaeb4e4f46a7f8f3fc0adca2b5be2f6847905a"
+    },
+    "strictWorker": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-a044519ec6b9/strict-browser-v160-e106-final/result.json",
+      "sha256": "e1ec8139dade36c859cace001c5bcdcafd4350f5119a8b5394d0fd9dd79dc6db"
+    },
+    "rootReproduction": {
+      "file": "tmp/e106-root-rebuild-r160/member-reproduction.json",
+      "sha256": "b80ae82eaa708df70b722be81641d4c1078527d94dfc0ad16094926e06ed8ea7"
+    },
+    "localBuildCheck": {
+      "file": "tmp/e106-root-rebuild-r160/local-release-check.log",
+      "sha256": "ff5c46e54668fef4f432c21a9c09a17c40a40b103acab62415df88d99aafad3b"
+    },
+    "fullNode24": {
+      "file": "tmp/e106-patched-mode-candidate-native-preview-lwMATr/full-suite-lead.log",
+      "sha256": "42e7a27879055cdb4570099c7c03c9fb015d09ef660d8e249048752b8226dada"
+    },
+    "previousArchive": {
+      "file": "tmp/e106-root-before-promotion-r160/package.zip",
+      "sha256": "5cd575bc198d790147050bf614e9d8b2bc6d640ab6dcbf9617c7106915de255c"
+    }
+  },
+  "patched": {
+    "startup": {
+      "restoredMode": "typst-first",
+      "restoredTabs": true
+    },
+    "surfaces": [
+      "native inline",
+      "native block",
+      "ordinary table cell",
+      "native hover popup",
+      "two tabs with same-node repair",
+      "connected native readonly Export Preview"
+    ],
+    "preview": {
+      "passed": true,
+      "failure": null,
+      "enteredPassed": true,
+      "liveDownPassed": true,
+      "liveUpPassed": true,
+      "nativeReached": true,
+      "visibleKatexOnly": false
+    },
+    "afterPreviewTab": true,
+    "modeRoundtrip": true,
+    "retiredReply": {
+      "viewBox": {
+        "x": 0,
+        "y": 0,
+        "width": 82,
+        "height": 11
+      },
+      "trusted": true,
+      "replayedAfterDisableAndEnable": true,
+      "workerTerminatedBeforeReplay": true
+    },
+    "pureKatex": {
+      "runtimeRequests": 0,
+      "workers": 0,
+      "fontMetadataRequests": 1
+    },
+    "documentsUnchanged": true
+  },
+  "stock": {
+    "restart": {
+      "firstPid": 84,
+      "secondPid": 254,
+      "secondOpenedManually": false,
+      "realHoverPopup": true,
+      "lazyRestoredTab": true
+    },
+    "realLateReply": {
+      "held": {
+        "seq": 15,
+        "time": 12701.499999999069,
+        "kind": "held",
+        "actor": 1,
+        "tuple": "typst-1-403b0cd8-1170-4b6f-84e4-a95f431f2f27/1/4",
+        "source": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ g+h+1234 $\n",
+        "outcome": "success",
+        "width": 70,
+        "height": 12
+      },
+      "replayCount": 2,
+      "workerTargets": [
+        {
+          "stage": "attached",
+          "targetId": "99AA9B321B35DA23960B8951A39F79DB"
+        },
+        {
+          "stage": "detached",
+          "targetId": "99AA9B321B35DA23960B8951A39F79DB"
+        },
+        {
+          "stage": "attached",
+          "targetId": "3A7093941F249300D2174FEAE331153C"
+        },
+        {
+          "stage": "detached",
+          "targetId": "3A7093941F249300D2174FEAE331153C"
+        }
+      ],
+      "observersReleased": true,
+      "listenersRemoved": true
+    },
+    "pureKatexRuntimeRequests": 0,
+    "documentsUnchanged": true,
+    "geometry": {
+      "archiveTopClipCssPx": 3.121045082807541,
+      "archiveUsesExplicitOptIn": true,
+      "finalInkY": -1.4040002822875977,
+      "finalViewBox": {
+        "x": 0,
+        "y": -1.4040002822875977,
+        "width": 210,
+        "height": 14.404000282287598
+      },
+      "finalOuterBlockCssPx": 36.9375,
+      "finalSvgViewportCssPx": 20.9375,
+      "rawControlHeightCssPx": 70,
+      "containment": {
+        "viewBoxContainsInk": true,
+        "svgViewportContainsInk": true,
+        "svgOverflowClipsInk": false,
+        "rectangularAncestorsDoNotClip": true,
+        "svgHasNoSpecialClip": true,
+        "noSpecialAncestorClip": true,
+        "visiblyStyled": true,
+        "scaleIsUniform": true,
+        "blockHasBoundedVerticalSlack": true
+      },
+      "controlledClipSensitivity": true
+    }
+  },
+  "strict": {
+    "noStringEval": true,
+    "assets": 25
+  },
+  "tests": {
+    "node": "24.22.3",
+    "passed": 1686,
+    "failed": 0,
+    "skipped": 0,
+    "strictTypes": true,
+    "offlineRebuildMemberPayloads": 82
+  },
+  "review": {
+    "verdict": "PASS",
+    "agent": "e106-baseline-review (gpt-6.2-sol/medium)",
+    "basis": "Independently checked original genuine clipping, stock lifecycle, evidence and arm guards, exact candidate SHA, real native preview/modes/restoration/unload results, and preview admission, request and editor exclusion. No blocker in exercised scope."
+  },
+  "limits": [
+    "Legacy archive is not identified as the screenshot installation. Exact underlying formula ran with the archive’s explicit \\t{...} opt-in.",
+    "Native preview is the connected read-only pane, not detached baking, portable/compact replacement or cross-window PDF. A never-admitted pane opened in KaTeX-first requires native refresh/reopen to opt into Typst.",
+    "Held Worker reply used active editor math on both adapters. Preview replacement rejection is unit-tested; immediate reclaim on close alone or close/reopen while pending was not timed in a native gate.",
+    "Only local promotion occurred; OBL-14/15, R6 and other platforms remain open."
+  ]
+}

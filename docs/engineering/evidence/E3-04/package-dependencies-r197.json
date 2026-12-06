@@ -1,0 +1,103 @@
+{
+  "scope": "Bounded package dependency checks in settings and cold bootstrap; actual locked Typst WASM with production memory package registry, outside SiYuan",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "b6144d6241b6711bb035124e6cd798ab97afb984f63d278a6edd585c1f70e9c2"
+    },
+    {
+      "file": "src/features/packages/install.ts",
+      "sha256": "45dcbf87fbc7046082f9aaa63724749300b57592d34f83fc082fe2886370a5bc"
+    },
+    {
+      "file": "src/features/packages/dependencies.ts",
+      "sha256": "c611c6fdbb0c939d6a9850d40c58af5040f1779dec5ae6d3510b3127b9180bb8"
+    },
+    {
+      "file": "tests/features/packages-dependencies.test.mjs",
+      "sha256": "78b4a831035c2fbb8db968ac69b5173f0b11e162e9a52b0d1ab1bbc38de2f99e"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "a71bb459ac36738955732cdb46ffff8662d08802d26b7aa20943aa65bd8cdbcb"
+    },
+    {
+      "file": "tmp/e304-r197/real-registry.mjs",
+      "sha256": "de8edf63065af3a7cf0f51a84e57876f8f055ccb88b122627d9ed73fec6a33c3"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r197-package-dependencies/package.zip",
+      "sha256": "33d6bdce94ee782f620b36b2d6d8af866d202fcfd7b9f23352c5458761640072"
+    },
+    "entry": "bed3b46ace4168e64e27f604f88ceb0e63a6dce4561566bf0d9be22d79e2e15b",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r197-package-dependencies/ci-p0.json",
+      "sha256": "969018ae64a50dae2d5635d914650c934200c5bf6fbf90300599061bc1675ccb"
+    },
+    "passed": 1809,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-33d6bdce94ee/strict-browser-v197-package-dependencies/result.json",
+    "sha256": "db1d5489dd7b125cd1d52e5b87445e7e63a249e9c89414a7488efddf0c58291c"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r197/focused.log",
+      "sha256": "bb404aef3b36dcb950209ab85e6ec695f0ae342a17558f00b90f2ceb9861936d"
+    },
+    "passed": 301
+  },
+  "compiler": {
+    "report": {
+      "file": "tmp/e304-r197/real-registry.log",
+      "sha256": "07cf7b0d4f75d49f476422c38dd05817bd5788c0e294b58506d3b75d4be0cd17"
+    },
+    "withDependency": {
+      "calls": [
+        "preview/parentpkg@1.0.0",
+        "preview/parentpkg@1.0.0",
+        "preview/childpkg@2.0.0",
+        "preview/childpkg@2.0.0"
+      ],
+      "value": 25,
+      "vectorBytes": 528
+    },
+    "wrongVersionOnly": {
+      "calls": [
+        "preview/childpkg@2.0.0",
+        "preview/parentpkg@1.0.0",
+        "preview/parentpkg@1.0.0",
+        "preview/childpkg@2.0.0"
+      ],
+      "missingExactVersion": true,
+      "diagnostic": "package not found (searched for @preview/childpkg:2.0.0)"
+    },
+    "traffic": {
+      "network": 0
+    }
+  },
+  "checks": [
+    "Reject missing exact locked dependency before save, then install child and parent in order",
+    "Prevent uninstall of still-required global dependency",
+    "Fresh cold package snapshot excludes a locked parent with missing child",
+    "Detect literal cycles and excessive depth; no implicit fetch or accidental fallback from 2.0.0 to 1.0.0"
+  ],
+  "limitations": [
+    "Not a full Typst parser; supports static literal import/include forms only",
+    "No document-specific compile runtime, live Universe download or actual SiYuan install/restart this round",
+    "Existing legacy records without archive pins remain compatible but do not satisfy exact locked dependencies"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/host-browser-desktop-blocker",
+  "recordedAt": "2026-11-24T21:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "首次在真实 SiYuan 3.8.10 前端（browser-desktop，内核 siyuan serve + 隔离合成工作区）加载本插件并渲染公式。只覆盖 Web/browser-desktop 一种前端、stock 未打补丁内核、单窗口；不含 Electron、移动端、加密笔记本。",
+  "host": {
+    "app": "SiYuan 3.8.10（Microsoft Store 包，89C2A984.SiYuan_3.8.10.0_x64__1qfd3tsw4ngc2）",
+    "kernel": "siyuan.exe serve --workspace <隔离合成工作区> --port 6810 --mode prod",
+    "frontend": "browser-desktop（无头 Chrome 149 headless=new + CDP 驱动）",
+    "workspace": "tmp/siyuan-host-20261124/ws2（合成，无真实笔记）",
+    "trust": "bazaar.trust 必须为 true，否则内核不加载任何插件（IsPetalsEnabled 在 desktop 容器要求 Trust）"
+  },
+  "positive": {
+    "pluginLoaded": "页面注入 #siyuan-typst-plugin-next-style，window.__typstNextRenderMode 存在（katex-first）",
+    "mime": "内核按正确 MIME 提供资源：typst-worker.mjs → text/javascript; charset=utf-8；wasm → application/wasm；index.js → text/javascript",
+    "assets": "26 个插件资源全部 200（worker 1 + 字体 24 + renderer wasm 1），worker 另拉取 21.7MB 编译器 wasm（页面 performance 中可见）",
+    "registryApi": "stock 3.8.10 无 registerMathRenderer（该 API 来自 siyuan-patch），因此本次走 DOM 观察器路径——正是 E1-04/E1-06 此前缺失的真实宿主路径"
+  },
+  "defect": {
+    "summary": "4/4 条公式被认领但永不提交：data-render-typst 始终存在，无 shadow root、无 SVG、无 data-typst-diagnostic、无 data-typst-katex-fallback",
+    "observedAfter": "首次导航后 30s、45s 与约 2 分钟复查结果一致；无任何插件 console 输出（已用 installOnNewDocument 挂钩 console，marker 可捕获，说明钩子有效）",
+    "symptom": "CDP target 列表中 worker 数量持续增长（3 → 7），符合\"会话初始化反复失败并被重建\"的表现",
+    "severity": "P0（真实宿主下功能不可用），但仅为 stock 3.8.10 + browser-desktop 单环境首次观察"
+  },
+  "reproduction": {
+    "harness": "docs/engineering/HOST-HARNESS.md",
+    "steps": [
+      "启动内核：siyuan.exe serve --workspace <ws> --port 6810",
+      "把 dist/ 拷进 <ws>/data/plugins/siyuan-typst-plugin-next/（须在内核启动前）",
+      "conf.json 设 bazaar.trust=true 后重启内核",
+      "POST /api/petal/setPetalEnabled {packageName, enabled:true, app}",
+      "POST /api/notebook/createNotebook、/api/filetree/createDocWithMd 建含 \\t{...} 公式的文档",
+      "无头 Chrome + CDP 打开 http://127.0.0.1:6810/?id=<doc>，读 DOM/shadowRoot/console"
+    ]
+  },
+  "caveats": [
+    "本轮未逐条验证\"stock 3.8.10 无 registry API\"这一结论对 patched 3.8.11 的影响；patched 路径仍未在真实宿主验证。",
+    "合成工作区的 conf.json 手工设了 bazaar.trust=true；真实用户工作区默认 false，插件在此之前不会运行。",
+    "未排除无头 Chrome 特有的 Worker/字体加载差异；需在真实桌面浏览器复现一次才能定级。"
+  ],
+  "nextSteps": [
+    "通过 CDP 附着 worker target（先 Runtime.enable 再 evaluate）读取 worker 内部错误与初始化进度",
+    "在 worker 初始化路径上对比 fixture 宿主（scripts/test/plugin-fixture-server.mjs）与真实内核的差异",
+    "若确认为产品缺陷：优先查 Worker 实例化/协议握手/资产校验在真实内核下的行为"
+  ]
+}

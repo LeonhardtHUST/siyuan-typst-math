@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-diff-modal",
+  "recordedAt": "2026-11-25T14:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E3-02 的双栏 diff + 逐项勾选 UI 在真实宿主端到端验证：打开模态 → 勾选 → 写入 → 自动重渲染。",
+  "setup": {
+    "doc": "合成文档，块 `\\frac{1}{2}` + custom-typstmath=1（LaTeX 写法对 Typst 非法，因此修复前后对比明显）",
+    "gate": "scripts/test/host/siyuan-conversion-write-probe.ps1"
+  },
+  "result": {
+    "before": {
+      "content": "\\frac{1}{2}",
+      "layout": "invalid",
+      "containerSvg": false
+    },
+    "entryClick": {
+      "modalOpen": true,
+      "rows": 1,
+      "checkboxes": 1,
+      "checked": 1,
+      "buttons": [
+        "取消",
+        "写入选中项"
+      ],
+      "visible": true
+    },
+    "note": "该行没有不可逆构造，因此默认勾选；含不可逆构造的行默认不勾（单测覆盖）",
+    "confirmClick": {
+      "message": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 0；已写入 1 条，失败 0 条"
+    },
+    "after": {
+      "content": "frac(1, 2)",
+      "layout": "measured",
+      "containerSvg": true
+    },
+    "conclusion": "双栏 diff 模态可打开、结构正确（行/复选框/按钮/可见）、确认后写入生效、插件自动重渲染"
+  },
+  "unitCoverage": {
+    "files": [
+      "tests/conversion/diff-view.test.mjs",
+      "tests/renderer/render-preview.test.mjs"
+    ],
+    "cases": [
+      "diff 行：状态/可勾选/默认勾选/徽标/说明（4 例）",
+      "渲染结构：可转换行有复选框、拒绝行无复选框且右栏显示『保留原文，不替换』",
+      "勾选交互：默认只勾可逆项，用户切换反映到 selectedIds 并触发 onToggle",
+      "入口：打开模态不调内核；取消不写；确认后写入并报告；stale 时拒绝覆盖"
+    ]
+  },
+  "notCovered": [
+    "逐项勾选的『不可逆项显式确认』在真机未构造（单测覆盖；真机文档只用了无 loss 的公式）",
+    "模态的视觉细节（CSS 真机截图未取）",
+    "UI 路径上的并发（两窗口同时写）",
+    "撤销单元、跨窗口广播、Electron/移动端"
+  ],
+  "artifacts": {
+    "dist/index.js": {
+      "bytes": 195179,
+      "sha256Prefix": "0b294a9c6b3cdf86"
+    }
+  }
+}

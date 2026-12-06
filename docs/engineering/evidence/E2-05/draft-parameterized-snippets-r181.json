@@ -1,0 +1,88 @@
+{
+  "scope": "E2-05 declarative snippet working-copy controls only; no storage or host history",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "3129fd655bb94fa145f76531fb39916bfcf529f2ec2742ea4dd8d2d3c2c55368"
+    },
+    {
+      "file": "src/features/formula-editor/dialog.ts",
+      "sha256": "020406b0c21d00be8041348e5355f862ed1a3328622e398819e3f0ba2c9376dd"
+    },
+    {
+      "file": "src/features/formula-editor/history.ts",
+      "sha256": "a9aa2dae74779d761aa349e3228a942ab8234eeb61f72266580d8bf9ce13dbcd"
+    },
+    {
+      "file": "src/features/snippets/draft-session.ts",
+      "sha256": "bbf2d32d76b1d5e8730b7b122cc493b6304526d6a40c61a439a6abb9b0b16d13"
+    },
+    {
+      "file": "src/features/snippets/snippets.ts",
+      "sha256": "04268f86518fb1bc02a1f53b8efc4bc9421bf686857e144169d9b1acc2bce758"
+    },
+    {
+      "file": "scripts/test/snippets-compile.mjs",
+      "sha256": "030d8add9d7f2e65855a196caad26625dff9570760871a1ef589c75f8582b99e"
+    },
+    {
+      "file": "tests/features/formula-editor-dialog.test.mjs",
+      "sha256": "580c85e20df89428cf26c903bc7d49399806688a84be4411eef7cadef12edf03"
+    },
+    {
+      "file": "tests/features/snippet-draft-session.test.mjs",
+      "sha256": "b940d0d45604268b82ec7bfdab3fa2cd761293add14d1095937a1cedcff48182"
+    }
+  ],
+  "verify": {
+    "focused": {
+      "report": {
+        "file": "tmp/e205-r181/focused.log",
+        "sha256": "d87ad454ae3106a19691147d6419c501adcc71514b49938af2c83d1cb853e7fc"
+      },
+      "passed": 37
+    },
+    "originalTypstNegative": {
+      "file": "tmp/e205-r181/original-engine.json",
+      "sha256": "888d6eac9f0aed634fab6794968afd03f03011dd60d58848327987e40b81c7d7"
+    },
+    "finalTypst": {
+      "report": {
+        "file": "tmp/e205-r181/final-engine.json",
+        "sha256": "ad8fb5fb86bd97f1cbc2bad2de91015598604ef04b68684d2957e0230863f7dd"
+      },
+      "passed": 5
+    },
+    "p0": {
+      "report": {
+        "file": "tmp/e108-ci-r181-snippets/ci-p0.json",
+        "sha256": "a99136815761854a456f97aab04e16b563d2bcce4b8849688849ccb99cecd6e8"
+      },
+      "passed": 1766,
+      "failed": 0,
+      "skipped": 0
+    },
+    "strictWorker": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-5e7d54092b98/strict-browser-v181-draft-snippets/result.json",
+      "sha256": "b1e81a50c6aaa61d3a70ad16aefaf4aa9df0689e27fa474bc7f17ffebd3dfa7a"
+    }
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r181-snippets/package.zip",
+      "sha256": "5e7d54092b986ee66c8f47b24f5db0bb3f240ef588ee642eb5913b1a39912590"
+    },
+    "entry": "6d27d78647f552bdcfbbdb61a3a44f512340d62b744189a5232d538470262dba",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "remaining": [
+    "User-defined categories and shortcut preferences/conflict UI",
+    "Cross-platform and E2-02 conditional save",
+    "Independent full E2-05 acceptance"
+  ]
+}

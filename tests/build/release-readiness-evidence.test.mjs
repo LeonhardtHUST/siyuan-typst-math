@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The evidence predicates now live in their own module and are tested behaviourally
+// (tests/build/readiness-checks.test.mjs). What still needs pinning here is the wiring:
+// readiness must actually use those predicates rather than falling back to a file
+// existence check.
+
+const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
+const source = readFileSync(join(repositoryRoot, 'scripts', 'publication', 'release-readiness.mjs'), 'utf8');
+
+test('readiness imports the shape checks instead of reimplementing them', () => {
+  assert.match(source, /from '\.\/readiness-checks\.mjs'/);
+  for (const name of ['validFinalCandidate', 'validSourceOfferPair', 'validCandidateSbom', 'validHostDrill', 'isSha256']) {
+    assert.equal(source.includes(name), true, `readiness must use ${name}`);
+  }
+});
+
+test('each evidence-backed check calls a validator against a parsed record', () => {
+  // The pairing check now goes through a wrapper that also verifies a present artifact.
+  assert.match(source, /const pair = readJson\('docs\/engineering\/evidence\/E6-02\/source-offer-pair\.json'\)/);
+  assert.match(source, /validSourceOfferPair\(pair\)/);
+  assert.match(source, /referencedArtifactStatus\(pair/);
+  assert.match(source, /return status === 'match';/, 'a missing bundle must not count as paired');
+  for (const call of ['validFinalCandidate(readJson(', 'validCandidateSbom(readJson(', 'validHostDrill(readJson(']) {
+    assert.equal(source.includes(call), true, `missing validation call: ${call}`);
+  }
+  // A missing or malformed file must read as null rather than throwing.
+  assert.match(source, /catch \{\s*return null;\s*\}/);
+});
+
+test('no evidence check is left as a bare existence test', () => {
+  // The four evidence items must not be decided by filePresent alone.
+  for (const id of ['final-candidate.json', 'source-offer-pair.json', 'sbom-final-candidate.json', 'synthetic-upgrade-rollback-run.json']) {
+    const line = source.split('\n').find((entry) => entry.includes(id) && entry.includes('ok:'));
+    if (line !== undefined) assert.equal(line.includes('filePresent'), false, `bare existence check for ${id}: ${line.trim()}`);
+  }
+});

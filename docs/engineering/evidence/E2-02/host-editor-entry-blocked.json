@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-editor-entry-blocked",
+  "recordedAt": "2026-11-25T23:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "scope": "E2-02 真机门禁第一轮：验证『块图标菜单 → 编辑公式 → 对话框』能否被自动化驱动。结论是 UI 自动化受阻，不是功能缺失，故如实记录而不是记成通过。",
+  "whatWorked": {
+    "blockIconAppears": "hover 块后 .protyle-gutters 由 fn__none 变为可见，出现 button[data-type=\"NodeMathBlock\"]",
+    "menuItemPresent": "点击块图标后菜单里出现我们的项，文本『编辑公式（支持预览与保存）』",
+    "vmLevelWiring": "VM 用例证明接线正确：单条公式→提供入口；多选→不提供；点入口→对话框出现且带入当前源"
+  },
+  "whatFailed": {
+    "syntheticEvents": "对菜单项 dispatch click / pointerdown / mousedown / pointerup / mouseup 序列均无效（插件侧计数器仍为 0）",
+    "trustedInputEvents": "改用 CDP Input.dispatchMouseEvent（可信事件）点击，但菜单项 getBoundingClientRect() 返回 {x:0,y:0}——该项所在菜单不可见/已重建，点击坐标无从计算",
+    "noExceptions": "页面未捕获任何异常（window.onerror / console.error 均为空），说明不是插件代码抛错"
+  },
+  "diagnosis": [
+    "宿主菜单大概率在每次打开时重建，addItem 得到的元素与用户实际点击的可视项不是同一个节点；",
+    "因此『能不能被脚本点中』是自动化限制，不代表真实用户点不动。"
+  ],
+  "nextOptions": [
+    "用真实鼠标轨迹（在菜单可见坐标区域连续移动后再点击）",
+    "或引入不依赖宿主菜单的入口（公式块浮层按钮 / 双击）",
+    "或接受『该路径靠人工点一次』并在证据里标注为人工验收"
+  ],
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 208175,
+      "sha256Prefix": "24761eebf102232c"
+    }
+  },
+  "gates": {
+    "tests": "1319 通过 / 0 失败",
+    "tsc": 0,
+    "typecheck:strict": 0,
+    "build:offline": 0
+  }
+}

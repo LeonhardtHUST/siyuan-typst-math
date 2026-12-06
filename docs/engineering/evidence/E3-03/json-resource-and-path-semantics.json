@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/json-resource-and-path-semantics",
+  "recordedAt": "2026-11-26T20:24:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 284900,
+      "sha256Prefix": "9b942432e7e23f9f"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "修复独立复核指出的 E3-03 两个真实缺陷：JSON 资源被启发式误判、路径语义与单测不一致（含死分支）。",
+  "fixes": [
+    {
+      "id": "json-heuristic",
+      "before": "`head.startsWith(\"{\")` 即判缺失 → 合法 JSON 资源（`#json(\"data.json\")`）被当成不存在，用户看到误导性的 `failed to load file`",
+      "after": "新增 `features/resources/kernel-file.ts`：只有响应体**能解析成带数字 code 与字符串 msg 的对象**才判内核错误；其它内容一律视为文件",
+      "test": "resources-kernel-file 3 例（含合法 JSON、数组、中文 JSON、`{ not json`）"
+    },
+    {
+      "id": "path-semantics",
+      "before": "三元两个分支完全相同（死分支）；运行时恒 `resolveResourcePath(\"\", ref)` + 统一拼 `data/`，`data/t.csv` 会变成 `data/data/t.csv`",
+      "after": "新增 `toWorkspacePath`：相对 `data/` 解析，**已带 `data/` 前缀不重复拼**；绝对路径/`..` 返回 null 并计入 rejected",
+      "test": "resources-kernel-file 用例覆盖 4 条接受 + 4 条拒绝"
+    },
+    {
+      "id": "rejected-refs-reporting",
+      "before": "被安全策略拒绝的引用静默 `continue`，用户只看到无意义的编译错误",
+      "after": "拒绝项单独收集并提示『以下资源引用被安全策略拒绝（远程/绝对路径/跳出工作区）』，与『缺失』区分"
+    }
+  ],
+  "realHost": {
+    "jsonResource": {
+      "formula": "\\traw{ #let d = json(\"assets/probe-json-res.json\"); [#d.k] }",
+      "result": {
+        "missing": [],
+        "layout": "skipped",
+        "hasSvg": true,
+        "viewBox": "0 0 16.000 9.000",
+        "diagnostic": null,
+        "text": ".typst-safe-t1b21341ae{fill:none}.typst-safe-t1b21341ae .outline_glyph path,.typst-safe-t1b21341ae path.outline_glyph{fi"
+      }
+    },
+    "dataPrefixed": {
+      "formula": "\\traw{ #let d = json(\"data/assets/probe-json-res.json\"); [#d.k] }",
+      "result": {
+        "missing": [],
+        "layout": "skipped",
+        "hasSvg": true,
+        "viewBox": "0 0 16.000 9.000",
+        "diagnostic": null,
+        "text": ".typst-safe-t19e9d1105{fill:none}.typst-safe-t19e9d1105 .outline_glyph path,.typst-safe-t19e9d1105 path.outline_glyph{fi"
+      }
+    },
+    "missingStillReported": {
+      "formula": "\\traw{ #let d = json(\"assets/definitely-missing.json\"); [#d.k] }",
+      "result": {
+        "missing": [
+          "assets/definitely-missing.json"
+        ],
+        "layout": "invalid",
+        "hasSvg": false,
+        "viewBox": null,
+        "diagnostic": "compile-error",
+        "text": "Typst 编译失败：1 个错误[error] <用户公式 1:16-1:48>: failed to load file (is a directory)"
+      }
+    },
+    "verdict": "合法 JSON 资源 loads（missing=[]，16×9，无诊断）；`data/` 前缀变体同样可用（证明不重复拼）；不存在的资源仍被报告（证明没有矫枉过正）"
+  },
+  "tests": {
+    "total": "1539 通过 / 0 失败",
+    "new": "resources-kernel-file 3 例"
+  },
+  "stillOpen": [
+    "E3-03 未覆盖 CSV/import 的编译级与真机证据（复核指出）",
+    "越权边界（可读 data/ 下任意路径）未定义/未测",
+    "资源依赖图（diffResourceRefs/resolveSourceResources）仍是死代码",
+    "组合根五条用户路径仍无行为测试"
+  ]
+}

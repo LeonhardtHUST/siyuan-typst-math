@@ -1,0 +1,13 @@
+{
+  "scope":"E4-02 explicit whole saved document chapter numbering; host heading move and exact label backlink readback",
+  "candidate":{"file":"tmp/e108-ci-r228-saved-equations/package.zip","sha256":"f7d177b5c15d5994a83acd07fa8b84bcc99fe9231f1d896cde3e00283f8e2ed7"},
+  "p0":{"file":"tmp/e108-ci-r228-saved-equations/ci-p0.json","sha256":"ef4f5ad26bba83a920f0dd85bfa260ee1fb3a23b549161eac7b6d91e38f4bd2a","passed":1852,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-f7d177b5c15d/strict-browser-r228-saved-eq/result.json","sha256":"2aef72c66c36e5976ccabbf1c3c5843aecf98fefe64f6b194db2fbe8aa4061ae"},
+  "host":"stock Linux SiYuan 3.8.12 / Electron 44.11.5 in private loopback",
+  "nativeReport":{"file":"tmp/e402-native-r228/attempt-b/report.json","sha256":"7965a18a1312902895c134450dba7b7fffb1f7014487738e6463c18eb0e1a016"},
+  "driver":{"file":"tmp/e402-native-r228/attempt-b/gate.mjs","sha256":"ad600a2603a5ea490ec74e6a91b06c46b7ee3bcc1cdc2410e372cbff7f00715f"},
+  "asserted":{"initialLoadedRows":5,"savedRows":6,"beyondLoadedExample":"(3.1) eq:far","documentTitleNotCounted":true,"hostHeadingMoveActions":1,"authoritativeHeadingOrderConfirmed":true,"dftBefore":"1.1","dftAfter":"2.1","dftTargetIdentityUnchanged":true,"backlinkUpdated":true,"duplicateLabelStillUnresolved":true,"nativeBlockReferenceUnchanged":true,"documentHashStableAfterMove":true,"observedPluginFileWrites":0,"safeQuit":true,"remainingProcesses":0},
+  "limits":["The isolated fixture driver deliberately moved one heading through the stock host API; the plugin only reads snapshots and does not move or edit notes.","Numbering is based on one saved document, not cross-document label resolution or live parsing of unloaded editor content.","Numbered copy/export, second host and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

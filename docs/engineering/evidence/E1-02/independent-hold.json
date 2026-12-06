@@ -1,0 +1,19 @@
+{
+  "task": "E1-02",
+  "status": "HOLD",
+  "reviewer": "e1-02-final-review (gpt-6.2-sol/high)",
+  "date": "2026-11-29 Asia/Shanghai",
+  "normativeRequirement": "ENGINEERING_MASTER_PLAN.md §3.3: preset, font and attachment updates propagate invalidation",
+  "confirmed": {
+    "hostResult": "electron-cache-gate.json passes independently; original report a4221f68a04038507157b9b88ceb5569b81fdf8421a2b4aafaf9a59a06adf334, cold 1/1, presentation hit 0/0, artifact hit 1/0; both source and asset preservation checked",
+    "focusedTests": { "pass": 330, "fail": 0, "skip": 0 },
+    "scope": "Read-only independent review; no product files or host processes modified. No later milestone is signed."
+  },
+  "blocker": {
+    "repro": "Warm and render the same explicit formula in the real composition VM (stock and registry paths), then use production save_presets to change the global preamble from #let n = 1 to #let n = 2. Do not issue a manual registry render.",
+    "stockObserved": "New Worker service request dispatched (total 2); old presentation key replaced",
+    "registryObserved": "No new service request (total 1); old preview and key retained and registry isRendered returns true. A subsequent explicit registry render does use the new preamble.",
+    "cause": "Saving and reloading presets scan only DOM; the scan deliberately skips registry-owned nodes. Key isolation alone does not propagate invalidation to already-claimed nodes.",
+    "closure": "Use an authoritative registry context when refreshing affected live claims; keep current host ownership and fallback/lifecycle semantics intact, use current source rather than replaying stale claim text, compare effective preset and preserve unaffected cache hits. Regress both stock and registry production save and reload paths without an explicit follow-up render."
+  }
+}

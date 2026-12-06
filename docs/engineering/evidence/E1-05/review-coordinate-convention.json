@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-05/review-coordinate-convention",
+  "kind": "independent-review",
+  "recordedAt": "2026-11-24T20:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "对 2026-11-24 的「引擎 range 口径修正」（src/renderer/diagnostic-source-map.ts 及两个测试文件）做独立只读复核。任务：独立测定引擎 range 的行/列口径、审实现边界、审测试是否被削弱、查其他调用点。不含 SiYuan 宿主端到端，不签 E1-05 父任务。",
+  "workspace": "D:\\Projects\\GitHub\\siyuan-typst-plugin（WSL，Node v26.13.1）",
+  "conclusion": {
+    "verdict": "PASS-with-nits",
+    "summary": "被复核的结论成立：真实 WASM 实测引擎 diagnostics[i].range = 0 基行号 + 0 基 Unicode 代码点列；修复前按 1 基/UTF-16 解析确实是 P1 级缺陷（单行公式恒判 template，多行整体错一行）。新实现与我独立推导的 20 条人工边界完全一致，无功能缺陷。发现 3 条非阻断问题：模块头注释与证据 JSON 的示例列号数字有误、测试并未真正钉住「代码点 vs UTF-16」这一维（染色实验可全绿通过）、以及 lone CR 行分隔与引擎不一致（修复前既有、CRLF 不受影响）。",
+    "claimAccepted": true,
+    "claimSeverity": "P1 成立：修复前单行公式的引擎 range 一律被判为 template（功能静默失效），多行公式整体错一行并错列。可见症状是回退显示虚拟路径 + 引擎原始行列，诊断文本本身不丢失。",
+    "notRejectedItems": []
+  },
+  "method": {
+    "probeFiles": [
+      "tmp/review-e1-05/probe.mjs（口径判定：行基/列单位，12 例）",
+      "tmp/review-e1-05/probe2.mjs（CRLF / lone CR / 多诊断 / 未闭合 / 尾随换行，6 例）",
+      "tmp/review-e1-05/probe3.mjs（lone CR 与 inline+CRLF，2 例）",
+      "tmp/review-e1-05/probe4.mjs（lone CR 静默错行构造性反例）",
+      "tmp/review-e1-05/edge-cases.mjs（20 条人工边界直接打生产函数）"
+    ],
+    "harness": "Node 内真实 WASM @myriaddreamin/typst.ts@0.6.1-rc3 + @myriaddreamin/typst-ts-web-compiler@0.6.1-rc3；compiler.init({getModule, beforeBuild:[preloadFontAssets(...)]})；globalThis.fetch 替换为只允许 file: 且限定 public/ + scripts/assets-lock.json 清单的桥（http 次数 0）。生产模板直接调用 src/renderer/math-source-template.ts 的 prepareMathSource。",
+    "expectedValues": "所有期望值只用「内容自身上下文 + 独立三口径计量（[...spread] 代码点 / .length UTF-16 / Buffer.byteLength UTF-8）」推导，不调用被测实现的任何 helper。",
+    "commands": [
+      "node tmp/review-e1-05/probe.mjs  → tmp/review-e1-05/probe-output.json",
+      "node tmp/review-e1-05/probe2.mjs → tmp/review-e1-05/probe2-output.json",
+      "node tmp/review-e1-05/probe3.mjs → tmp/review-e1-05/probe3-output.json",
+      "node tmp/review-e1-05/probe4.mjs",
+      "node tmp/review-e1-05/edge-cases.mjs",
+      "node --test tests/renderer/diagnostic-source-map.test.mjs tests/renderer/compiler-integration.test.mjs",
+      "node --test \"tests/**/*.test.mjs\"",
+      "npx tsc --noEmit"
+    ]
+  },
+  "engineConventionMeasured": {
+    "lineBase": "0 基",
+    "columnUnit": "Unicode 代码点（非 UTF-16 代码单元、非 UTF-8 字节）",
+    "columnBase": "0 基",
+    "endColumn": "排他（end 指向 token 后一列）",
+    "lineSplitters": "\\n、\\r\\n、以及单个 \\r（三者都被引擎当作换行）",
+    "decisive": [
+      {
+        "caseId": "bare-line0-three-way",
+        "source": "#let pair = (\"😀中𝕏\", nopeB)\\n",
+        "engineRange": "0:20-0:25",
+        "atToken": {
+          "codepoint0": 20,
+          "utf160": 22,
+          "utf80": 28
+        },
+        "reading": "引擎列 20 只等于 0 基代码点列；行 0 说明行号 0 基。同一行同时放了 😀(4B/2 单元)、中(3B/1 单元)、𝕏(4B/2 单元)，三口径互不相同。"
+      },
+      {
+        "caseId": "bare-line0-ascii",
+        "source": "#let y = zz\\n",
+        "engineRange": "0:9-0:11",
+        "reading": "错误在文本第 1 行，引擎报行 0 → 行号 0 基（1 基会是 1）。"
+      },
+      {
+        "caseId": "bare-line1",
+        "source": "#let a = 1\\n#let s = \"中😀\"\\n#let y = nopeC\\n",
+        "engineRange": "2:9-2:14",
+        "reading": "错误在文本第 3 行（0 基 2），前两行含非 ASCII → 行基 0、列基 0 同时成立。"
+      },
+      {
+        "caseId": "bare-math-astral",
+        "source": "$ a + 𝕏 + nopeD $\\n",
+        "engineRange": "0:10-0:15",
+        "atToken": {
+          "codepoint0": 10,
+          "utf160": 11,
+          "utf80": 13
+        },
+        "reading": "代码点 10 vs UTF-16 11 vs UTF-8 13：引擎 10 → 代码点列。"
+      },
+      {
+        "caseId": "bare-math-cjk",
+        "source": "$ a + 中 + nopeE $\\n",
+        "engineRange": "0:10-0:15",
+        "atToken": {
+          "codepoint0": 10,
+          "utf160": 10,
+          "utf80": 12
+        },
+        "reading": "排除 UTF-8 字节列。"
+      },
+      {
+        "caseId": "pinned-single-line",
+        "template": "生产 block 变体（prepareMathSource）",
+        "content": "a 𝕏 nopeF",
+        "engineRange": "6:6-6:11",
+        "atToken": {
+          "codepoint0": 6,
+          "utf160": 7,
+          "utf80": 9
+        },
+        "reading": "与 tests/renderer/diagnostic-source-map.test.mjs:314 钉死的 6:6-6:11 逐字一致，说明该字面量是真实引擎输出，不是手写。"
+      },
+      {
+        "caseId": "pinned-multi-line",
+        "template": "生产 block 变体",
+        "content": "a + b\\nc + 𝕏 + nope4",
+        "engineRange": "7:8-7:13",
+        "atToken": {
+          "codepoint0": 8,
+          "utf160": 9,
+          "utf80": 11
+        },
+        "reading": "与 tests/renderer/diagnostic-source-map.test.mjs:333 钉死的 7:8-7:13 一致。"
+      },
+      {
+        "caseId": "bare-crlf",
+        "source": "#let a = 1\\r\\n#let y = zz\\r\\n",
+        "engineRange": "1:9-1:11",
+        "reading": "CRLF 只算一次换行，第二行列号从 0 重新计。"
+      },
+      {
+        "caseId": "bare-lone-cr",
+        "source": "#let a = 1\\r#let y = zz\\r",
+        "engineRange": "1:9-1:11",
+        "reading": "文件里一个 \\n 都没有（按 \\n 切分只有 1 行），引擎仍报行 1 → 单个 \\r 也被引擎当作换行。"
+      }
+    ],
+    "fetchAudit": {
+      "bridgeCalls": 24,
+      "localFetches": 24,
+      "httpFetches": 0,
+      "note": "全部走 file: 桥，无 http/网络，无 DOM/宿主。"
+    }
+  },
+  "beforeAfterFirstHand": {
+    "note": "用 git show backup/20261124:src/renderer/diagnostic-source-map.ts 还原修复前实现（tmp/review-e1-05/old-map.ts，仅重写 import 路径），喂同一批真实引擎 range，与本机核判定的期望值对比。",
+    "rows": [
+      {
+        "content": "a + zz",
+        "engineRange": "6:6-6:8",
+        "expectedUserRange": "1:5-1:7",
+        "before": {
+          "origin": "template",
+          "userRange": null
+        },
+        "after": {
+          "origin": "user",
+          "userRange": "1:5-1:7"
+        },
+        "reading": "单行公式修复前恒判 template → 功能静默失效，确认成立。"
+      },
+      {
+        "content": "a + 𝕏 + nopeF",
+        "engineRange": "6:10-6:15",
+        "expectedUserRange": "1:9-1:14",
+        "before": {
+          "origin": "template",
+          "userRange": null
+        },
+        "after": {
+          "origin": "user",
+          "userRange": "1:9-1:14"
+        }
+      },
+      {
+        "content": "a + b\\nc + 𝕏 + nope4",
+        "engineRange": "7:8-7:13",
+        "expectedUserRange": "2:9-2:14",
+        "before": {
+          "origin": "user",
+          "userRange": "1:6-2:15"
+        },
+        "after": {
+          "origin": "user",
+          "userRange": "2:9-2:14"
+        },
+        "reading": "多行公式修复前整体错一行并错列（1:6 vs 2:9），确认成立；与 engine-range-convention.json 的 beforeAfter 表一致。"
+      }
+    ],
+    "command": "node -e '…old-map.ts vs 生产 mapDiagnosticRange…'"
+  },
+  "implementationReview": {
+    "verdict": "无功能缺陷",
+    "evidence": [
+      "tmp/review-e1-05/edge-cases.mjs：20 条人工边界与手算期望 20/20 一致（userOffset=0、零长内容、零宽区间、终点早于起点同行/跨行、起点越行尾、起点恰好在内容末尾后一列、10 位全 0 数字、11 位数字、超长行号、终点行越界收敛、内容尾随换行末行为空、inline 前缀内起点/内容起点、raw 变体首列起点、模板区起点、无后缀、context 越界、起点在内容首行之前）。",
+      "inline 前缀偏移：内容从 `$pin(\"l1\")` 之后同列开始，首行减前缀列、后续行不减（src/renderer/diagnostic-source-map.ts:100-123、156-159）；真实引擎 inline 用例 17:14-17:19 → 1:5-1:10、18:4-18:9 → 2:5-2:10，与手算一致。",
+      "raw 变体（userStartColumn = 0，内容在 0 基第 4 行）：首列起点映射正确（edge-cases raw-first-column）。",
+      "终点越界收敛语义：真实引擎未闭合错误 content \"mat(1, 2; 3, 4\" → 6:5-6:6 → 1:4-1:5（指向 `(`），不误退回模板。",
+      "终点早于起点/非法格式/上下文不一致一律 template（src/renderer/diagnostic-source-map.ts:161-168），未发现把模板位置误判成用户的路径。"
+    ],
+    "acceptedTolerances": [
+      "起点恰在内容末尾后一列（行内终点式位置）仍判 user 并显示为 contentLen+1 列。这是排他终点语义的必然容差，与修复前行为一致，未改动，属可接受取舍。"
+    ]
+  },
+  "testIntegrity": {
+    "verdict": "未被削弱；但『代码点 vs UTF-16』维度实际没有钉住",
+    "counting": "git show backup/20261124:tests/renderer/diagnostic-source-map.test.mjs 为 13 个 test；当前 15 个（tests/renderer/diagnostic-source-map.test.mjs:1-341），净增 2 条实测钉死，无删除。",
+    "assertionDiff": "全部断言由 1 基/UTF-16 迁移到 0 基/代码点，强度不变（同形式 deepEqual / equal）；『非法 range』清单删掉 `0:1-2:2` 与 `2:0-2:2`（修复后行 0、列 0 合法），新增 `1:8-1:9`、`12345678901:0-1:2`（>10 位）、`1:2-1:1`（终点早于起点），并用『range 整体落在模板区』用例继续覆盖 `2:0-2:2` 这一模板位置。compiler-integration.test.mjs 只把 helper 改成 0 基代码点、把模板区字面量 4:1-4:20 改成 3:0-3:19（同一用例，模板来源 passthrough 显示），无断言删除。",
+    "mutationExperiments": [
+      {
+        "mutant": "回退到修复前整份实现（1 基 + UTF-16）",
+        "how": "git show backup/20261124:src/renderer/diagnostic-source-map.ts > tmp/review-e1-05/old-map.ts（重写 import）；sed 把测试 import 指向该文件",
+        "command": "node --test tmp/review-e1-05/new-test-vs-old-impl.mjs",
+        "result": "tests 15 / pass 4 / fail 11（含两条实测钉死）"
+      },
+      {
+        "mutant": "新实现仅把行列改回 1 基（其余不变）",
+        "how": "tmp/review-e1-05/mutant-1based.ts（parsePosition 要求 >=1，parse 后 line-1/column-1）",
+        "command": "node --test tmp/review-e1-05/test-vs-mutant-1based.mjs",
+        "result": "tests 15 / pass 4 / fail 11（含两条实测钉死）→ 1 基回归会被抓住"
+      },
+      {
+        "mutant": "新实现仅把列改回 UTF-16 代码单元（行仍 0 基）",
+        "how": "tmp/review-e1-05/mutant-utf16-cols.ts（codePointLength → text.length）",
+        "command": "node --test tmp/review-e1-05/test-vs-mutant-utf16-cols.mjs",
+        "result": "tests 15 / pass 15 / fail 0 → UTF-16 列回归不会被现有测试发现（详解见 finding test-gap-utf16）"
+      }
+    ],
+    "pinnedTestsAuthentic": "两条『真实引擎实测』的 range 字面量被我独立复现（6:6-6:11、7:8-7:13），不是手写自证；tests/renderer/diagnostic-source-map.test.mjs:314-341。",
+    "suite": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "result": "tests 1193 / pass 1193 / fail 0 / skipped 0，exit 0",
+      "typecheck": "npx tsc --noEmit → exit 0"
+    }
+  },
+  "callSiteAudit": {
+    "verdict": "没有别处仍按 1 基或 UTF-16 解释 range",
+    "items": [
+      "src/typst/worker-runtime.ts:204-221：range 原样透传，只做 UTF-8 字节预算，不解析行列。",
+      "src/typst/worker-protocol.ts:873-876：range 只做 nullOrString + maxDiagnosticTextBytes 限制，无格式/基准约束。",
+      "src/typst/worker-service.ts:284：range 原样回传主线程。",
+      "src/renderer/compile-outcome.ts:116-140：range 只做长度截断判定，原样保留。",
+      "src/renderer/diagnostic-view.ts:48-56：user 来源只拼接显示 userRange；template 来源原样显示 package/path/range，不解析。",
+      "src/index.ts:1255-1286、1454-1483：block/inline 两条路径各自用 mathSourceContentOffset + typst_content.length 构造上下文，与 prepareMathSource 的拼接位置同源；worker-runtime.ts:569-573 用 /project/.jobs/job-${id}.typ 原样 addSource，同一字符串，无偏移漂移。该接线在 backup/20261124 中已存在，本次未改动。",
+      "grep 结果：range 的解析实现只有 src/renderer/diagnostic-source-map.ts:61-87 一处；其余命中都是 passthrough/显示/测试夹具。"
+    ],
+    "otherTests": "tests/renderer/compile-outcome.test.mjs:15、tests/renderer/diagnostic-view.test.mjs:106、tests/typst/worker-service.test.mjs:264、tests/typst/worker-runtime.test.mjs:664 等处的 range 字面量都不参与映射（package 非 null 或根本不调 locate），不构成口径耦合。"
+  },
+  "findings": [
+    {
+      "id": "doc-example-numbers-wrong",
+      "class": "一般改进（文档错误，非功能缺陷）",
+      "severity": "P3",
+      "location": "src/renderer/diagnostic-source-map.ts:14-15；docs/engineering/evidence/E1-05/engine-range-convention.json finding.decisiveObservations[1]",
+      "detail": "模块头注释称 `$ a + 𝕏 + nopeF $` 里 nopeF 的『代码点下标为 6、UTF-16 下标为 8、UTF-8 字节下标为 10，引擎报 6』；实测该组合行 nopeF 的 0 基下标是代码点 10 / UTF-16 11 / UTF-8 13（引擎报 10，即 evidence JSON 里写的 10 才是对的）。evidence JSON 同一条又说 UTF-16 12、UTF-8 16，也与实测 11/13 不符。",
+      "impact": "只影响文档可信度；口径结论与实现不受影响，但错误数字恰好出现在『证明列单位』的句子里，容易被下一位读者当成反证。",
+      "minimalFix": "把两处示例数字统一为实测值：组合行代码点 10 / UTF-16 11 / UTF-8 13（若按内容相对则 8 / 9 / 11）；或直接引用 tmp 探针的 0:20 vs 22 vs 28 那组三口径数据。",
+      "evidenceCommand": "node -e '…Buffer.byteLength / [...s] …'（探针 probe.mjs 的 bare-line0-three-way 与 bare-math-astral 两例）"
+    },
+    {
+      "id": "test-gap-utf16",
+      "class": "待验证风险（测试覆盖缺口）",
+      "severity": "P3",
+      "location": "tests/renderer/diagnostic-source-map.test.mjs:99-109、311-341（注释里的『若实现退回 1 基或 UTF-16 列，这两条会立刻失败』）",
+      "detail": "把生产实现的列单位改成 UTF-16（其余不变）后，15 条测试全绿。原因：引擎给的列只与模板前缀做减法或直接 +1，而生产模板前缀行全是 ASCII，所以单位差异只在『终点越界收敛』的阈值上可观察；现有 15 例 + 两条钉死用例都没踩到这个阈值。",
+      "impact": "『列按代码点』这一半的修复目前没有回归保护；将来若被改回 UTF-16，测试不会报警。",
+      "minimalRepro": "content = \"a 𝕏 nopeF\"（生产 block 模板），range = \"6:6-6:13\"：生产实现 → 1:5-1:10；UTF-16 列实现 → 1:5-1:11。",
+      "minimalFix": "加一条断言：assert.deepEqual(mapped(context, \"6:6-6:13\"), { origin: \"user\", userRange: \"1:5-1:10\" })，并把注释里『UTF-16 也会立刻失败』改成实际覆盖范围。",
+      "evidenceCommand": "node --test tmp/review-e1-05/test-vs-mutant-utf16-cols.mjs → 15 pass / 0 fail；tmp/review-e1-05/edge-cases.mjs 末段显示 prod 1:10 vs utf16 1:11"
+    },
+    {
+      "id": "lone-cr-line-splitting",
+      "class": "一般改进（修复前既有；第 2 轮已修）",
+      "severity": "P3",
+      "location": "src/renderer/diagnostic-source-map.ts:21（注释『行只按 \\n 切分』）、156-159",
+      "detail": "引擎把单个 \\r 也当换行；pre-splitLines 实现只按 \\n 切行，导致引擎行数 > 按 \\n 切出的行数时起点被判 template（回退，不是错行），以及 CRLF 行尾 \\r 被算进行长让越界终点多收敛 1 列。",
+      "minimalRepro": "content \"a\\rb + nopeZ\"（block）→ 引擎 7:4-7:9：pre=template / now=2:5-2:10；content \"ab\\r\\ncd\" + range \"6:2-6:9\"：pre=1:1-1:4 / now=1:1-1:3。",
+      "impact": "仅影响含 lone CR（老式 Mac 换行）的内容与越界终点的收敛列；CRLF 的行号/列号本来正确。SiYuan 公式源码正常是 \\n，实际风险低。",
+      "minimalFix": "若想闭合：prefix 与 contentLines 都按 /\\r\\n|\\r|\\n/ 切分（并相应处理 \\r 的列占位）；否则把注释改成『引擎也会按 \\r 换行，本实现只处理 \\n（lone CR 回退/误差已知）』。",
+      "evidenceCommand": "node tmp/review-e1-05/probe3.mjs；node tmp/review-e1-05/probe4.mjs",
+      "status": "已修：src/renderer/diagnostic-source-map.ts 新增 splitLines(/\\r\\n|\\r|\\n/)（第 2 轮复核通过）",
+      "correction": "前一轮把本例写成『静默错行』并给了错误期望值 2:5-2:10，已撤回：映射行号 = 引擎行号 - 前缀行数，与内容如何切分无关，内容内的 lone CR 不会算错行号；前一轮 probe4 的例子（\"a\\rb\\nc + nopeZ\\n\"+40z）正确值本就是 3:5-3:10（引擎行 a/b/c + nopeZ/zzz…），pre 与 now 都给 3:5-3:10，不构成反例。"
+    },
+    {
+      "id": "stale-old-evidence",
+      "class": "一般改进（文档）",
+      "severity": "P3",
+      "location": "docs/engineering/evidence/E1-05/diagnostic-source-map-fragment.json（implementation.design[1] 仍写『行列 → UTF-16 偏移』，sourceFingerprints 里 diagnostic-source-map.ts 的 sha256/字节数已过期）",
+      "detail": "旧证据是追加型历史，本身不应改写；但新证据没有显式指认它已被 engine-range-convention.json 取代。",
+      "impact": "后来者可能同时读到两套口径。",
+      "minimalFix": "在新证据或 WORK_LOG 里加一句『fragment 证据的坐标口径已被 engine-range-convention.json 取代』。",
+      "evidenceCommand": "node -e 'JSON.parse(readFileSync(docs/engineering/evidence/E1-05/diagnostic-source-map-fragment.json))'"
+    }
+  ],
+  "notVerified": [
+    "警告（warning）/ info 级诊断的 range 口径：本轮只实测 error。二者走同一条 SDK range 通道，风险低但未实测。",
+    "真实 SiYuan 宿主 + Worker 线程内的 Worker 诊断是否与 Node 内逐字节同构（同 SDK/WASM 版本、同 diagnostics: full 入口，但线程/打包形态不同）。",
+    "宿主面板最终显示观感（本轮只到 userRange 字符串与 diagnostic-view 文案层）。",
+    "本次未运行 npm run build（按约束避免覆盖 dist），因此 dist 产物仍是修复前构建。"
+  ],
+  "rejectedOrUncertain": {
+    "rejected": [],
+    "uncertain": [
+      "P1 的严重度定级：功能层面确实失效（映射恒回退模板），但用户仍能看到诊断文本与引擎原始行列；是否算 P1 取决于该功能是否属验收硬指标，复核只确认『失效』这一事实。"
+    ]
+  },
+  "artifacts": {
+    "probeDir": "tmp/review-e1-05/",
+    "logs": [
+      "tmp/review-e1-05/probe-output.json",
+      "tmp/review-e1-05/probe2-output.json",
+      "tmp/review-e1-05/probe3-output.json",
+      "tmp/review-e1-05/full-suite.log"
+    ],
+    "mutants": [
+      "tmp/review-e1-05/old-map.ts",
+      "tmp/review-e1-05/mutant-1based.ts",
+      "tmp/review-e1-05/mutant-utf16-cols.ts"
+    ]
+  },
+  "notAccepted": "本文件只是对本次坐标口径修复的独立复核，不签 E1-05 父任务；父任务仍需真实宿主端到端与完整调试面板验收。",
+  "incrementalReview": {
+    "round": 2,
+    "recordedAt": "2026-11-24T20:20:00+08:00",
+    "verdict": "PASS",
+    "scope": "只看第 2 轮 delta：判别式用例、splitLines、两条 CR 实测用例、探针与文档数字。不重做全量口径测定。",
+    "delta": [
+      "tests/renderer/diagnostic-source-map.test.mjs：15 → 18 例（判别式 1 条 + 真实引擎 lone-CR / CRLF 各 1 条）",
+      "src/renderer/diagnostic-source-map.ts：新增 splitLines(/\\r\\n|\\r|\\n/)，前缀行/列与内容行统一使用；口径注释数字改为 10/11/13",
+      "scripts/test/engine-diagnostic-range.mjs：5 → 7 例，期望 helper 改为与引擎同口径切分（split(/\\r\\n|\\r|\\n/)）",
+      "docs/engineering/evidence/E1-05/engine-range-convention.json：decisiveObservations 改为 代码点 10 / UTF-16 11 / UTF-8 13"
+    ],
+    "independentVerification": [
+      {
+        "item": "判别式是否真能杀出纯 UTF-16 实现",
+        "method": "自己重新染色：tmp/review-e1-05/inc-mutant-utf16.ts（仅 codePointLength → text.length），用 sed 把测试 import 指向它",
+        "command": "node --test tmp/review-e1-05/test-vs-inc-mutant-utf16.mjs",
+        "result": "18 tests / 17 pass / 1 fail，唯一失败项＝『判别式：列必须是代码点而不是 UTF-16』；直接调用对照 prod 1:5-1:10 vs 变异体 1:5-1:11（content 代码点长 9 / UTF-16 长 10）。生产实现 18/18。",
+        "verdict": "有效（不是空转，也不是靠别的用例兜住）",
+        "note": "用例里的 end 列 13 是刻意的边界值（引擎对该 content 实际报 6:6-6:11，见第 1 轮实测）；它钉的是『终点越界收敛』这条路径的阈值——终点行越过内容时收敛也复用同一 lineLength，因此这条路径对真实引擎可达，不是伪造引擎输出。"
+      },
+      {
+        "item": "splitLines 是否有回归（CRLF 行长少 1 对收敛阈值的影响、userOffset 落在含 \\r 前缀中）",
+        "method": "构造 /\\r\\n|\\r|\\n/ vs split(\"\\n\") 两个实现对照 + 手工上下文前缀含 \\r",
+        "command": "node tmp/review-e1-05/inc-edges.mjs；node tmp/review-e1-05/handcraft.mjs；node --test tmp/review-e1-05/test-vs-inc-mutant-splitlf.mjs",
+        "result": "split(\"\\n\") 变异体 17/18（唯一失败＝孤立 CR 用例，CRLF 用例对切分不敏感）；CRLF 收敛阈值：range 6:2-6:9 pre=1:1-1:4 vs now=1:1-1:3（now 与引擎行长 2 一致），range 6:2-6:4（引擎可达最大终点列）两者同为 1:1-1:3，range 6:4-6:5 pre=1:3-1:4 vs now=1:3-1:3；手工前缀 \"x\\r\" → 1:1-1:2、\"x\\r\\n\" → 1:1-1:2、userOffset 落在 CRLF 中间（\"x\\r\"+\"\\ny\"）→ 1:1-2:2，均无异常。",
+        "verdict": "无回归；CRLF 越界终点的收敛列反而更准（不再把 \\r 当内容列）"
+      },
+      {
+        "item": "新加两条 CR 用例的 range 是否真实引擎输出",
+        "method": "用我自己的探针（tmp/review-e1-05/inc-probe.mjs，不读 lead 产物）重新编译真实 WASM 并直接看 diagnostics",
+        "command": "node tmp/review-e1-05/inc-probe.mjs；node scripts/test/engine-diagnostic-range.mjs",
+        "result": "content \"a\\rb + nopeZ\" → 引擎 7:4-7:9；content \"a\\r\\nb + nopeY\" → 引擎 7:4-7:9；映射均 2:5-2:10；扩展后的探针 7/7 ok=true。与测试字面量逐字一致，也和 tmp/e1-05-column-convention/e2e2.json 的 engineRange 一致。",
+        "verdict": "真实"
+      },
+      {
+        "item": "文档数字与注释",
+        "method": "对照我第 1 轮 bare-math-astral 实测（代码点 10 / UTF-16 11 / UTF-8 13）",
+        "result": "模块头注释与 engine-range-convention.json 现均为 10/11/13，一致。",
+        "verdict": "已改正"
+      },
+      {
+        "item": "回归面",
+        "command": "node --test \"tests/**/*.test.mjs\"；npx tsc --noEmit",
+        "result": "1196 pass / 0 fail / 0 skipped；tsc exit 0。本轮未跑 build（按约束不改 dist）。",
+        "verdict": "通过"
+      }
+    ],
+    "remainingNits": [
+      {
+        "id": "stale-pinned-comment",
+        "location": "tests/renderer/diagnostic-source-map.test.mjs:349",
+        "detail": "注释仍写『若实现退回 1 基或 UTF-16 列，这两条会立刻失败』；实测两条钉死用例对 UTF-16 不敏感（UTF-16 染色下 18 例里只有『判别式』失败，两条钉死仍通过）。建议改成『1 基会让这两条失败；UTF-16 由判别式用例覆盖』。",
+        "severity": "P3（注释，不影响行为）"
+      },
+      {
+        "id": "probe-contentLineCount-cosmetic",
+        "location": "scripts/test/engine-diagnostic-range.mjs:177",
+        "detail": "报告字段 contentLineCount 仍用 split(\"\\n\").length，含 lone CR 的内容会写成 1 行（引擎看到 2 行）。纯展示字段，不参与 pass/fail。",
+        "severity": "P3（cosmetic）"
+      }
+    ],
+    "correctionsToPreviousRound": [
+      "第 1 轮 findings[lone-cr-line-splitting] 的『静默错行』结论撤回并更正（见该条 correction 字段）：内容内 lone CR 不会算错行号，pre-splitLines 的实际症状是 template 回退 + CRLF 越界终点多 1 列。"
+    ]
+  }
+}

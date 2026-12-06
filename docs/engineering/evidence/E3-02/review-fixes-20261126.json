@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/review-fixes-20261126",
+  "recordedAt": "2026-11-26T02:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 212711,
+      "sha256Prefix": "620ee12ff2617a06"
+    }
+  },
+  "trigger": "独立复核（docs/engineering/evidence/E3-02/signoff-audit.json）判定不可签收，指出的缺陷全部确认属实。",
+  "defectsConfirmedAndFixed": [
+    {
+      "id": "cases-invalid",
+      "was": "发射 `cases(a, x > 0; b, x <= 0)` —— 真实引擎报 `expected content, found array`",
+      "whyMissed": "测试把这个非法输出当成了期望值；没有任何编译级校验",
+      "now": "发射 `cases(a & x > 0, b & x lt.eq 0)`（真机验证的合法形式）；反向同时接受新写法（& 分列）与旧写法（; 分行），`&` 已进 tokenizer",
+      "verified": "tests/conversion 61 例 + 编译级门禁 22 例"
+    },
+    {
+      "id": "multi-letter-run",
+      "was": "`ab` → `ab`、`\\frac{ab}{cd}` → `frac(ab, cd)`：Typst 里 `ab` 是单个未定义标识符，编译报 unknown variable",
+      "whyMissed": "测试只覆盖单字母（`x^2`）",
+      "now": "字母串按字符拆分：`ab` → `a b`、`frac(a b, c d)`；数字/运算符不受影响",
+      "verified": "编译级门禁逐例断言 0 error 且产出非空"
+    },
+    {
+      "id": "inline-conversion-writeback",
+      "was": "转换入口收集行内公式并用 `inline-N` 假 id，却走块级 `$$…$$` 写回，真机必失败",
+      "now": "转换只收集**块级**公式；只有行内公式时提示改用双击/ Ctrl+Enter 的编辑器（编辑器的行内写回是独立且已验证的路径）",
+      "verified": "VM 用例（转换入口三条已改为带块 id）+ 行内编辑真机证据另存"
+    },
+    {
+      "id": "tautological-assertion",
+      "was": "`assert.ok(reason.includes(hint) || reason.length > 0)` 恒真",
+      "now": "改为必须命中关键词；并补齐 pmatrix/cases/left-right/overset/underset 各自的失败语料",
+      "verified": "tests/conversion 61 例（对齐关键词时顺带发现 4 处文案与预期不一致）"
+    }
+  ],
+  "newGuard": {
+    "script": "scripts/test/conversion-compile.mjs",
+    "what": "把转换器输出真正喂给锁定的 wasm 编译器：22 条语料逐条断言 0 error 且产出非空；可逆构造再做一次往返后编译",
+    "result": "all 22 cases compiled（exit 0）",
+    "whyItMatters": "此前所有转换测试都是字符串级；这类 bug 只有真实引擎能挡住"
+  },
+  "notYetAddressed": [
+    "证据绑定单一产物：本文件的 620ee12f 是最新构建，但此前的真机证据分散在多个哈希上，需按新产物重跑再签",
+    "双栏 diff 的几何/截图未量",
+    "前置 E2-07 仍 pending"
+  ],
+  "gates": {
+    "tests": "1329 通过 / 0 失败",
+    "conversionTests": "61 通过",
+    "compileGate": "22/22",
+    "tsc": 0,
+    "typecheck:strict": 0,
+    "build": 0
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "scope": "Public Universe HTTP transport with production installer, then real offline locked Typst WASM",
+  "source": [
+    {
+      "file": "src/features/packages/archive.ts",
+      "sha256": "d36b71d0e2476f979e49b74a2f68e1c0b4bc2928ce5aba2c2c3d86e8eff3fcb4"
+    },
+    {
+      "file": "src/features/packages/manifest.ts",
+      "sha256": "47e9266e058b52d6bb47f38416d61e6aa0b6f9fe3a9bdfcbbe3f35d7ba13c6d4"
+    },
+    {
+      "file": "tests/features/packages-archive.test.mjs",
+      "sha256": "86a02df7e3238f8ca47e08a6f3cb572d16287b337e2ad999dce17217c89b347d"
+    },
+    {
+      "file": "tests/features/packages-manifest.test.mjs",
+      "sha256": "72f1cd2bb26b6b3efe5dd9c38ebc43ed8eed729ad26a79eab99c98fe3c1170a7"
+    },
+    {
+      "file": "tmp/e304-r203-universe/try-install.mjs",
+      "sha256": "8daec9340d3bd1f9e1381105c987ea61229045c8f70c983f8fce328835383e1c"
+    },
+    {
+      "file": "tmp/e304-r203-universe/compile-cetz.mjs",
+      "sha256": "930c0a703818aa9b8828f47e3531e7270835ab50e8e92de798bb5e0f58586a7f"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r203-universe-compat/package.zip",
+      "sha256": "27ec775c79500b39a5bf7b403190d6710e54a431146e27071c3be0195cbbb05d"
+    },
+    "entry": "92559dbb584e3f07760c0b90d33f61d58082d498d83637b541c310b806446fc5",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r203-universe-compat/ci-p0.json",
+      "sha256": "df4753f67421226a84be8861c98cf8e6d8d15cc8f56d4b23b6550832c3d6c95c"
+    },
+    "passed": 1829,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-27ec775c7950/strict-browser-v203-universe-compat/result.json",
+    "sha256": "c6d929526b2a3b2a08b477eed7a52b6f3f3ffbda40a2a72e43def8264f6968ce"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r203-universe/focused.log",
+      "sha256": "243dd66f068697831d4c46fadc07af6aa89fdbe8420268913c53ee6901f04ca2"
+    },
+    "passed": 316
+  },
+  "download": {
+    "url": "https://packages.typst.org/preview/cetz-0.3.4.tar.gz",
+    "live": {
+      "file": "tmp/e304-r203-universe/live.json",
+      "sha256": "af2e54872d269df77bdc9cbebb8cddf8562dca2fac293d5f97a0ac39bbc91092"
+    },
+    "local": {
+      "file": "tmp/e304-r203-universe/local.json",
+      "sha256": "25ebab0aab6105c803d7942ac1404df9be4eea9c9076490a61b0d417051c98fb"
+    },
+    "transport": {
+      "status": 200,
+      "redirected": false,
+      "origin": "*",
+      "length": "76903"
+    },
+    "registryResult": {
+      "ok": true,
+      "spec": {
+        "namespace": "preview",
+        "name": "cetz",
+        "version": "0.3.4"
+      },
+      "entrypoint": "src/lib.typ",
+      "fileCount": 39,
+      "hasLicense": true,
+      "dependencies": [
+        {
+          "namespace": "preview",
+          "name": "oxifmt",
+          "version": "0.2.1"
+        }
+      ]
+    },
+    "pinsDerivedFromObservedOfficialArchiveBytes": true
+  },
+  "compiler": {
+    "report": {
+      "file": "tmp/e304-r203-universe/compile-cetz.log",
+      "sha256": "7e209cf91eeb3fcd43844e543561d6cd0bd7163e9d68ed2344cd7ffe78b6426e"
+    },
+    "missing": {
+      "includeDependency": false,
+      "vectorBytes": 0,
+      "diagnostics": [
+        "package not found (searched for @preview/oxifmt:0.2.1)",
+        "import",
+        "import",
+        "import",
+        "import"
+      ],
+      "resolved": [
+        "preview/cetz@0.3.4",
+        "preview/oxifmt@0.2.1"
+      ]
+    },
+    "full": {
+      "includeDependency": true,
+      "vectorBytes": 1056,
+      "diagnostics": [],
+      "resolved": [
+        "preview/cetz@0.3.4",
+        "preview/oxifmt@0.2.1"
+      ]
+    },
+    "attemptedNetwork": 0,
+    "packages": [
+      {
+        "spec": {
+          "namespace": "preview",
+          "name": "oxifmt",
+          "version": "0.2.1"
+        },
+        "bytes": 11994,
+        "files": 4,
+        "archiveSha256": "16fac2923032c59727de01e84d42cac45e8790da28df56effca49f4de41b09d9"
+      },
+      {
+        "spec": {
+          "namespace": "preview",
+          "name": "cetz",
+          "version": "0.3.4"
+        },
+        "bytes": 76903,
+        "files": 39,
+        "archiveSha256": "4f4b5a8d311d519e749940a766fe50521e40c041129e1c91af0c42e61f307514"
+      }
+    ]
+  },
+  "regressions": [
+    "Official CeTZ archive included LICENSE lacking an extension; preserve named root-level licensing records without general extensionless allowance",
+    "Real manifest authors span multiple lines; consume supported string arrays without masking identity assignments"
+  ],
+  "stockHostAsset": {
+    "archive": {
+      "file": "tmp/e304-r203-stock-resume/siyuan-3.8.12-linux.tar.gz",
+      "sha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4"
+    },
+    "bytes": 280775807,
+    "independentInitialAttempt": {
+      "file": "tmp/e304-stock-r203-asset/report.md",
+      "sha256": "ce34699a90721084f2b3ce3327c00984ec34645a50e9137164b38a92e31d875e"
+    },
+    "rangeStatus": 206,
+    "suffixBytes": 20417845,
+    "nativeLaunched": false
+  },
+  "limits": [
+    "Runtime admission was Node calling production installer, not SiYuan host browser installed UI",
+    "Offline compilation runs standalone WASM using production memory registry, not native scoped Worker transport",
+    "No license acceptance or publication inferred from downloaded package fixtures",
+    "Dual-host persistence/restart and live scoped isolation remain unverified"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

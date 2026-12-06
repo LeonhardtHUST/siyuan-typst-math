@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/signoff-audit-round2",
+  "kind": "independent-readonly-signoff-audit-round2",
+  "recordedAt": "2026-11-26T01:28:24+08:00",
+  "recordedAtSource": "date -Iseconds（实际墙钟，写入后立即复核）",
+  "timezone": "Asia/Shanghai",
+  "auditor": "reviewer-6 (independent reviewer, read-only)",
+  "scope": "第二轮独立复核：判定 docs/ENGINEERING_MASTER_PLAN.md:227 的 E2-07 与 :234 的 E3-02 是否可签收，并逐条核查第一轮审计（docs/engineering/evidence/E2-07/signoff-audit.json，F-A～F-J）的修复是否真实落地。只读：未修改 src/、tests/、scripts/、docs/ 既有文件，唯一新增文件为本 JSON；未启动 Electron/浏览器/宿主内核（未触碰 6810/9222/9333）；未 git commit/push；变异实验在 /tmp 副本上完成。",
+  "acceptanceSource": {
+    "E2-07": "交付：编辑体验与写回独立验收；tests、使用文档。验收：常见矩阵/分段/长公式/CJK 完整工作流通过；多视图并发不丢数据；无鼠标可完成主要操作；入口/状态双语清楚。",
+    "E3-02": "交付：双向转换工具、语法子集清单、双栏 diff；features/conversion。验收：pmatrix/cases/left-right/overset/underset 与失败语料均有测试；逐项确认替换、失败留原文；非等价/不支持项提示，不承诺任意可逆。",
+    "prerequisites": {
+      "E2-07": "E2-01～E2-06",
+      "E3-02": "E2-07、E0-04"
+    }
+  },
+  "auditorRuns": {
+    "tests": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "attempts": [
+        { "run": 1, "result": "1413 tests / 1413 pass / 0 fail", "exit": 0, "durationMs": 7817 },
+        { "run": 2, "result": "1413 tests / 1413 pass / 0 fail", "exit": 0, "durationMs": 7989 }
+      ],
+      "note": "两次连续全量运行均全绿且计数一致（1413），本轮未见上一轮的 render-preview 瞬时失败。注意：计数与 usage-document.json、failure-corpus-per-construct.json 声称的 1413 一致，但 bilingual-entry-coverage.json 仍写 1398、content-normalization 写 1408、host-rerun 写 1404——各证据是不同时刻的快照，本身不算错误，但不能互相替代。"
+    },
+    "tsc": {
+      "command": "npx tsc --noEmit -p tsconfig.strict.json",
+      "exit": 0,
+      "output": "无输出"
+    },
+    "conversionCompile": {
+      "command": "node scripts/test/conversion-compile.mjs",
+      "exit": 0,
+      "printed": "subset examples compiled: 15 / conversion-compile: all 22 cases compiled",
+      "note": "确认脚本现在真的编译 structuralSubset 的全部 15 条 typst 示例（scripts/test/conversion-compile.mjs:147-155）。stderr 有 typst.ts 的一条 deprecated parameters 警告，与判定无关。"
+    },
+    "mutationTest": {
+      "procedure": "把 scripts/test/conversion-compile.mjs 复制到 /tmp/mut-<pid>/conv.mjs，仅把 subset 的 import 指向 /tmp 副本（其余 import 改成工作区绝对路径、REPO 常量指向工作区），subset 副本把 cases.typst 改成旧的非法形式。工作区文件未改动（subset.ts mtime 仍 01:16:24，git 状态无新增改动）。",
+      "baseline": { "exit": 0, "printed": "subset examples compiled: 15" },
+      "mutation": {
+        "mutation": "cases.typst: \"cases(a & x > 0, b & x lt.eq 0)\" → \"cases(a, x > 0; b, x lt.eq 0)\"",
+        "exit": 1,
+        "printed": "FAIL  清单示例 cases: cases(a, x > 0; b, x lt.eq 0) / subset examples compiled: 14 / conversion-compile: 1 failure(s)"
+      },
+      "verdict": "门禁确实能失败（非空转）；但失败行打印的是 `undefined: undefined`（error.range/error.message 取不到），新门禁在最需要诊断的时刻没有诊断信息。"
+    },
+    "staticChecks": [
+      "grep src/features/formula-editor/dialog.ts: 381 doc.body.append(overlay) → 384 textarea.focus?.()，顺序正确；379 overlay 也挂了 keydown。",
+      "grep dist/index.js（当前产物 0aea6602）：Convert formulas / Write selected / kept as-is / Math engine / Follow global / Force KaTeX / Formula override / Conversion preview 各命中 1 次 → 双语确实进了当前产物。",
+      "grep src/features/formula-editor/dialog.ts:146-152：编辑器底部三个按钮仍是纯中文「复制源 / 取消 / 保存」；dialog.ts:233-237 snippetLabels 仍是纯中文（矩阵 mat(r,c) / 分段 casesn(n) / 对齐式 / 向量）。"
+    ],
+    "probes": [
+      {
+        "id": "P1-reverse-operator",
+        "script": "/tmp/probe-rev2.mjs（只读 import 工作区 .ts）",
+        "result": "x <= 0 → converted, source `x <= 0`, notes []; x >= 0 / x != y / x == y / a -> b / a := b / a .. b / a +- b 同样 converted 且 notes 为空；`x in 0..1` → `x \\in 0..1`。"
+      },
+      {
+        "id": "P2-content-normalize",
+        "script": "只读 import src/features/conversion/content.ts",
+        "result": "\"中文\" + x → 原样（正确）；\"abc\" → abc（**丢掉合法 Typst 字符串的引号**）；\"中文\" → 中文（同上）；\" frac(1, 2) \" → ` frac(1, 2) `（怪癖场景，符合设计）。"
+      },
+      {
+        "id": "P3-keydown-duplication",
+        "script": "/tmp/probe-bubble.mjs（替身按真实 DOM 冒泡；stopPropagation 为空实现）",
+        "result": "keydown 传播链 TEXTAREA→DIV；一次 Ctrl+S 触发 onSave 2 次、一次 Esc 触发 onCancel 2 次。真实 DOM 上被 onKeydown 内的 event.stopPropagation() 挡住（各分支都调了），因此这是『冗余监听 + 未验证假设』而非已确认缺陷：一旦将来某个分支忘了 stopPropagation，就会双写/双关。"
+      }
+    ],
+    "notRun": [
+      "真机 SiYuan（本轮硬约束禁止启动内核/CDP，未触碰 6810/9222/9333）",
+      "vite build / build:offline（会改写 dist，且本轮只读）",
+      "scripts/test/host/*.ps1 全部真机门禁"
+    ]
+  },
+  "artifactBinding": {
+    "currentArtifact": {
+      "path": "dist/index.js",
+      "sha256": "0aea660238671153e9c5e0e26c865c56aa2c370d22650cdcfef9d617ce22ff59",
+      "sha256Prefix": "0aea660238671153",
+      "bytes": 235150,
+      "mtime": "2026-11-26T01:17:43+08:00",
+      "builtAfterAllSrcEdits": "src 最新 mtime 为 subset.ts 01:16:24 < dist 01:17:43，构建相对源码是最新的；但见下：真机证据绑的不是它。"
+    },
+    "claimedHashesThisRound": [
+      { "evidence": "E2-07/bilingual-entry-coverage.json", "artifact": "070e1bee5184e4af / 234311 B" },
+      { "evidence": "E2-07/review-fixes-20261126.json", "artifact": "f90adb51def9aef8 / 234763 B" },
+      { "evidence": "E2-07/host-rerun-current-artifact.json", "artifact": "a59eee098dec68c8 / 234902 B" },
+      { "evidence": "E2-07/usage-document.json, E3-02/content-normalization-and-quirk.json, E3-02/failure-corpus-per-construct.json", "artifact": "0aea660238671153 / 235150 B（= 当前产物）" }
+    ],
+    "verdict": "F-E 未修复：本轮一条修复链仍横跨 4 个不同产物（070e1bee → f90adb51 → a59eee09 → 0aea6602）。核心矛盾是本轮明确声称『在当前产物上重跑』的 host-rerun 绑 a59eee09（234902 B），而当前 dist 是 0aea6602（235150 B）；01:05 的 content.ts/index.ts 改动与 01:16 的 subset.ts 改动都在那次真机重跑之后。因此『当前产物已通过真机门禁』不成立。",
+    "supersedeDiscipline": "旧 E2-07 证据（host-editor-workflow.json 0a7f0655、host-multiview-concurrent-edit.json ab5584fa、bilingual-entry-coverage.json）均未标 supersededBy；只有 E3-02/host-gates-current-artifact.json 有 supersedes 字段。第一轮要求的『旧证据标 supersededBy』未执行。"
+  },
+  "timestampAudit": {
+    "method": "比对每份证据的 recordedAt 与文件 mtime、以及本轮实际墙钟（01:20—01:28）。",
+    "rows": [
+      { "file": "E2-07/host-rerun-current-artifact.json", "recordedAt": "2026-11-26T01:02:00+08:00", "mtime": "01:02:14", "selfConsistent": true },
+      { "file": "E3-02/content-normalization-and-quirk.json", "recordedAt": "2026-11-26T01:14:00+08:00", "mtime": "01:14:17", "selfConsistent": true },
+      { "file": "E3-02/failure-corpus-per-construct.json", "recordedAt": "2026-11-26T01:18:00+08:00", "mtime": "01:18:12", "selfConsistent": true },
+      { "file": "E2-07/review-fixes-20261126.json", "recordedAt": "2026-11-26T00:55:00+08:00", "mtime": "00:51:55", "selfConsistent": false, "delta": "+3min（文件早于其自称的记录时间写入）" },
+      { "file": "E2-07/usage-document.json", "recordedAt": "2026-11-26T01:30:00+08:00", "mtime": "01:20:01", "selfConsistent": false, "delta": "+10min，且复核时墙钟 01:27:35 仍早于该 recordedAt —— 仍是未来时间" },
+      { "file": "E2-07/bilingual-entry-coverage.json", "recordedAt": "2026-11-26T13:20:00+08:00", "mtime": "00:51:55", "selfConsistent": false, "delta": "+12h28m，与第一轮指出的同类问题完全一样（只是从别的条目挪到了这条）" },
+      { "file": "E3-02/host-gates-current-artifact.json", "recordedAt": "2026-11-26T02:55:00+08:00", "mtime": "2026-11-25 20:32", "selfConsistent": false, "delta": "+18h（历史条目，仍冒充 current artifact）" },
+      { "file": "E3-02/review-fixes-20261126.json", "recordedAt": "2026-11-26T02:30:00+08:00", "mtime": "2026-11-25 20:30", "selfConsistent": false, "delta": "+14h" }
+    ],
+    "verdict": "部分修复：本轮新建的三份（host-rerun、content-normalization、failure-corpus）自洽；但两份最关键的『结论性』证据（usage-document、bilingual-entry-coverage）仍自相矛盾/超前，review-fixes 也早写 3 分钟。review-fixes 里『本轮起 recordedAt 一律取自实际 date -Iseconds』这句话本身就不成立。"
+  },
+  "firstRoundFindingsStatus": [
+    {
+      "id": "F-A",
+      "title": "编辑器打开不聚焦",
+      "status": "代码已修 / 证据不足",
+      "detail": "dialog.ts:381 append 后 384 focus?.()，顺序正确；keydown 也挂到 overlay（379）。但 tests/features/formula-editor-dialog.test.mjs:413-420 的断言只是替身计数 `input.focusCalls >= 1`——替身没有 activeElement，也不校验『调用 focus 时节点已在 document 里』。真机键盘全流程（Ctrl+Enter 打开 → 盲打 → Ctrl+S → Esc）本轮没有重跑：唯一的键盘真机证据 E2-02/host-editor-keyboard-entry.json 自己写着 CDP 可信按键受焦点限制未送达页面。"
+    },
+    {
+      "id": "F-B",
+      "title": "双语证据谎称菜单已双语",
+      "status": "已修",
+      "detail": "src/index.ts:818/864/872/875/2532/2750/2816、document-mode/mode.ts:98-100/156-158、conversion/diff-view.ts:73-76/139 均为 `中文 · English`；当前产物 dist/index.js 中 Convert formulas / Write selected / kept as-is / Math engine / Follow global / Force KaTeX / Formula override / Conversion preview 各命中 1 次；bilingual-entry-coverage.json 追加了 correction 且保留原文。残留：编辑器底部按钮与片段按钮仍纯中文（见 N5）。"
+    },
+    {
+      "id": "F-C",
+      "title": "子集清单 cases 示例非法、无编译守护",
+      "status": "已修（我独立复现了变异检验）",
+      "detail": "subset.ts:147 已改为 `cases(a & x > 0, b & x lt.eq 0)`；subset-examples.test.mjs 断言清单完整性/反向可接受/无占位符；conversion-compile.mjs:147-155 编译全部 15 条并打印 `subset examples compiled: 15`；我在 /tmp 副本上把 cases 改回旧非法形式后门禁 exit 1。"
+    },
+    {
+      "id": "F-D",
+      "title": "反向拆开多字符运算符",
+      "status": "只修了『拆开』，没修『非等价』",
+      "detail": "typst-to-latex.ts:23/95 先按两字符匹配，`x <= 0` 不再变成 `x < = 0`。但它只是把运算符原样吐回 LaTeX：probe 显示 `x <= 0`→`x <= 0`、`a -> b`→`a -> b`、`a +- b`→`a +- b`、`a .. b`→`a .. b`，全部 status=converted、notes=[]。LaTeX 里 `x <= 0` 渲染成 `<` 后面跟 `=`（不是 ≤），`a +- b` 不是 ±，`a .. b` 不是范围——静默非等价原样存在，而且新测试 tests/conversion/typst-to-latex.test.mjs:124-137 把这个错误期望**锁死**了。第一轮建议的两条路（映射到 \\le/\\ge/\\neq/\\to，或显式拒绝+理由）一条都没走。"
+    },
+    {
+      "id": "F-E",
+      "title": "证据跨多产物 + 时间戳不可信",
+      "status": "未修（见 artifactBinding / timestampAudit）",
+      "detail": "本轮 4 个产物哈希；真机重跑绑 a59eee09 而当前是 0aea6602；旧证据无 supersededBy；两份结论性证据 recordedAt 仍超前。"
+    },
+    {
+      "id": "F-F",
+      "title": "E2-06 未实现，E2-07 前置不满足",
+      "status": "未修",
+      "detail": "src/features/ 下仍无 formula-export；EXECUTION_STATE.md:253 仍为 `E2-06 | pending`；全仓 grep 无 waiver/豁免记录。EXECUTION_STATE 的 E2-07/E3-02 状态行仍是 pending（这点没有过度声称）。"
+    },
+    {
+      "id": "F-G",
+      "title": "逐构造失败语料名存实亡（4/5 同因）",
+      "status": "已修",
+      "detail": "latex-to-typst.test.mjs:166-210 现在有构造特有断言：pmatrix 未闭合、begin/end 错配、cases 未闭合、\\left 缺 \\right、\\right 缺 \\left、`\\left( x \\right]` 定界符不匹配、overset/underset 空参数、花括号未闭合/缺参，各断言具体文案。/tmp mutation 与全量测试均通过。"
+    },
+    {
+      "id": "F-H",
+      "title": "空参数产出不可编译的可替换项",
+      "status": "已修",
+      "detail": "latex-to-typst.ts:259-271 对空 mark/body 抛 Refusal；测试 `\\overset{}{b}` / `\\underset{a}{}` / `\\overset{ }{ }` / `\\overset{}{}` 都被拒且原样返回。"
+    },
+    {
+      "id": "F-I",
+      "title": "使用文档缺失",
+      "status": "已修（有内容错误）",
+      "detail": "docs/USAGE.md 六节齐全，README.md:34 与 README_zh_CN.md:34 均有链接；我用脚本核对了三份文档的相对链接，0 断链。错误见 N6。"
+    },
+    {
+      "id": "F-J",
+      "title": "门禁脚本不设退出码",
+      "status": "未修",
+      "detail": "siyuan-editor-workflow-gate.ps1 / siyuan-editor-multiview-gate.ps1 / siyuan-conversion-diff-geometry-gate.ps1 / siyuan-conversion-write-gate.ps1 四个脚本内 `exit` 出现次数均为 0，结尾仍只 `Write-Output \"OK\"`；失败与通过无法在退出码上区分。"
+    }
+  ],
+  "newFindings": [
+    {
+      "id": "N1",
+      "severity": "major",
+      "title": "『窄化引号』的防御本身会改坏合法的整串 Typst 字符串公式，且该场景正是它声称要保护的那一类",
+      "location": "src/features/conversion/content.ts:12-30；调用点 src/index.ts:836（转换计划取源）、src/index.ts:2543（编辑器草稿取源）；src/features/conversion/writeback.ts:67/85（stale 与写后 verify 两侧归一化）",
+      "trigger": "公式内容整块就是一个 Typst 字符串字面量，例如 `\\t{ \"牛顿第二定律\" }`、`\\t{ \"abc\" }`",
+      "evidence": "只读 probe：normalizeMathContent('\"abc\"') → 'abc'，normalizeMathContent('\"中文\"') → '中文'（`\"中文\" + x` 因为不以引号结尾而安全）。content.test.mjs:5-16 只测了 `\"\\\\frac{1}{2}\"`、`\" frac(1, 2) \"`、含内层引号、普通内容，**没有**测整串字符串——正好绕过这个 false positive。",
+      "impact": "双击这类公式打开编辑器时草稿就丢了引号；Ctrl+S 会把 `abc`（标识符/未定义变量）写回，原公式被静默破坏。转换预览同样按去引号的源出计划并可能写回。更矛盾的是：module 注释写『Typst 字符串 \"abc\" 是合法公式内容，粗暴 strip 会把合法内容改坏』，实现却恰好把它改坏；而它要防的宿主怪癖，E3-02/content-normalization-and-quirk.json 自己记录了四组干净序列**无法复现**。",
+      "suggestion": "最小修法：归一化只用于『比较』而绝不用于『取源写回』（读源保持原样，比较时才归一化）；或把判定条件再收紧为『外层引号内不含 \\\\ 与 Typst 结构标记且原文不在 kramdown 中出现』这类可区分条件——做不到就不要剥。至少补 `\"abc\"` / `\"中文\"` 两条测试明确取舍。"
+    },
+    {
+      "id": "N2",
+      "severity": "major",
+      "title": "反向转换对 Typst 运算符别名仍静默产出非等价 LaTeX，测试已把错误期望固定下来",
+      "location": "src/features/conversion/typst-to-latex.ts:23, 95；tests/conversion/typst-to-latex.test.mjs:124-137",
+      "trigger": "Typst 源里出现 `<=` `>=` `!=` `==` `=>` `->` `:=` `..` `+-`（cases 条件、函数签名、区间都很常见）",
+      "evidence": "probe 输出见 P1；`x in 0..1` → `x \\\\in 0..1`。E3-02/failure-corpus-per-construct.json 的 stillOpen 只说『反向的失败语料仍偏薄』，没提这条。",
+      "impact": "违反 E3-02『非等价/不支持项提示』：用户（或将来接入反向 UI 的调用方）拿到 converted + notes=[]，实际 LaTeX 语义已变（`<=` 在 LaTeX 不是 ≤，`+-` 不是 ±，`..` 不是范围）。当前插件 UI 只走 latex→typst（src/index.ts:895），所以是库层缺陷而非今日用户可见的破坏——但这正是『不承诺任意可逆』要求被守住的地方。",
+      "suggestion": "要么把 `<=`/`>=`/`!=` 映射到 `\\\\le`/`\\\\ge`/`\\\\neq`、`->`/`=>` 映射到 `\\\\to`/`\\\\Rightarrow`、`+-` 映射 `\\\\pm`，要么对 `:=`/`..` 这种无 LaTeX 对应的直接 Refusal；并把测试期望改成正确值，而不是把 `x <= 0` 当期望。"
+    },
+    {
+      "id": "N3",
+      "severity": "medium",
+      "title": "『在当前产物上重跑』的结论与当前产物不一致，且台账两次声称『产物未变』所指基准相互矛盾",
+      "location": "docs/engineering/evidence/E2-07/host-rerun-current-artifact.json:artifact；docs/engineering/evidence/E2-07/usage-document.json:artifact.note（『本轮只增文档，产物未变』）；docs/engineering/EXECUTION_STATE.md:11/15",
+      "trigger": "以这些证据签收 E2-07 / E3-02",
+      "evidence": "host-rerun 绑 a59eee09/234902（01:02），当前 dist 实测 0aea6602/235150（01:17）。01:05 改的 content.ts + index.ts、01:16 改的 subset.ts 都在那次真机重跑之后。usage-document 说『产物未变』但其 artifact 字段是 0aea6602，与上一份 234902/a59eee09 不同。",
+      "impact": "真机门禁（四类工作流、multiview、diff 几何、写回）证明的是一个已经被替换的产物；当前产物里新增的引号归一化路径从未在任何真机上跑过（而这恰恰是 N1 的风险面）。",
+      "suggestion": "冻结 → 单次构建 → 记录全值 sha256+bytes+构建时间 → 在同一哈希上重跑全部真机门禁，并把旧证据标 supersededBy；之后不要再改 src。"
+    },
+    {
+      "id": "N4",
+      "severity": "low",
+      "title": "新编译门禁的失败输出没有诊断信息",
+      "location": "scripts/test/conversion-compile.mjs:147-155",
+      "trigger": "清单里任一 typst 示例编译失败",
+      "evidence": "我的 /tmp 变异运行打印 `FAIL  清单示例 cases: ...` 后跟两行 `undefined: undefined`；第一轮同类失败曾能打出 `6:8-6:16 expected content, found array`。",
+      "impact": "门禁能红，但红的时候不告诉你为什么，后续排查会退化成手工复现。",
+      "suggestion": "打印前对 error 做形状兜底（range/message/diagnostics 任一为空时 JSON.stringify 原始对象）。"
+    },
+    {
+      "id": "N5",
+      "severity": "low",
+      "title": "『四类入口口径一致』成立，但编辑器自身控件仍单语",
+      "location": "src/features/formula-editor/dialog.ts:146-152（复制源/取消/保存）、:233-237（snippetLabels）",
+      "trigger": "非中文用户打开编辑器",
+      "evidence": "当前产物 dist/index.js 中仍可 grep 到纯中文按钮文案；bilingual-entry-coverage.json 的 alreadyBilingual/notCovered 都未提这批控件。",
+      "impact": "验收口径『入口/状态双语清楚』按字面已达成（入口=顶栏/文档菜单/块菜单/块覆盖/转换模态，状态=9 种状态），但『统一为 中文 · English』的说法会被读者理解为整个 UI，实际不是。",
+      "suggestion": "要么把这 7 个控件也双语，要么在证据 notCovered 里列出『编辑器内部控件不在双语范围』。"
+    },
+    {
+      "id": "N6",
+      "severity": "low",
+      "title": "使用文档有一处与实现不符（Esc 不提示即丢弃）",
+      "location": "docs/USAGE.md:52（`Esc` 行：『关闭编辑器（未保存会提示/放弃）』）；实现 src/index.ts:2602 `onCancel: () => close_editor()`、:2612-2619",
+      "trigger": "改过草稿后按 Esc",
+      "evidence": "全仓 src/index.ts 无 confirm/dialog 确认调用；onCancel 直接 destroy()。",
+      "impact": "文档承诺了一个不存在的二次确认，用户可能以为『按 Esc 会被拦一下』而丢掉草稿。usage-document.json 声称『文档不写未实现的能力』，此处不成立。",
+      "suggestion": "改成『Esc 直接关闭并丢弃未保存草稿（保存中除外）』，或真的加确认。"
+    }
+  ],
+  "residualRisks": [
+    "本轮禁止启动宿主，四类工作流/multiview/diff 几何/写回的真机结论只能核对证据一致性，不能复现；证据绑的产物又不是当前产物（N3）。",
+    "overlay 与 textarea 挂了同一个 keydown handler：真实 DOM 上靠各分支的 stopPropagation 才没双触发（我用空实现 stopPropagation 的冒泡替身复现出 onSave/onCancel 各 2 次）。现在是冗余但无害，一旦新增分支忘了 stopPropagation 就会双写/双关，而测试替身不冒泡、无法发现。",
+    "单元测试全部直接 import .ts（Node 类型擦除）并以 dist 之外的源码为对象；『测试全绿』不能证明当前 dist 的行为（本轮无 build 权限，未复核构建一致性）。",
+    "反向转换无用户入口（src/index.ts:895 只传 latex-to-typst）；若 E3-02 以『双向转换工具』签收，需要明确它是库能力或补一个入口。",
+    "N1 的破坏面取决于宿主在 data-content 上到底给不给引号；本轮无法启动宿主，只能按代码路径判定。"
+  ],
+  "acceptanceE207": [
+    {
+      "item": "常见矩阵/分段/长公式/CJK 完整工作流通过",
+      "verdict": "部分",
+      "basis": "曾两次真机通过，但分别绑 0a7f0655（213009 B，11-26 03:25 条目）与 a59eee09（234902 B，01:02）；当前产物 0aea6602（235150 B，01:17）从未跑过。01:05 的 content.ts/index.ts 改动改变了公式取源与写回比较，属于工作流路径本身。"
+    },
+    {
+      "item": "多视图并发不丢数据",
+      "verdict": "部分",
+      "basis": "host-rerun 的 multiview 门禁（A 写 AA+25799 成功、B 被 stale 拒绝、内核保持 A 的写入）语义正确且修掉了首轮『草稿与现内容相同构不出并发』的门禁缺陷；但同一产物过期问题：绑 a59eee09，非当前产物。另：写回两侧归一化（N1 相关）会让『只差外层引号』的外部改动被判为未变化，理论上削弱 stale 检测，未测。"
+    },
+    {
+      "item": "无鼠标可完成主要操作",
+      "verdict": "部分",
+      "basis": "代码层这次真的修了：append 后 focus（dialog.ts:384）、keydown 同时挂 overlay、Ctrl/Cmd+Enter 在 document 级打开编辑器、Esc/Ctrl+S/Ctrl+Z/Ctrl+B/Alt+J/Alt+1..4/方向键+Enter 都有实现。但验证层弱：单测用录 focusCalls 的替身，不校验 activeElement，也不模拟冒泡/stopPropagation；真机键盘全流程本轮没跑过，唯一的键盘真机证据自述 CDP 可信按键未送达页面。"
+    },
+    {
+      "item": "入口/状态双语清楚",
+      "verdict": "满足",
+      "basis": "顶栏按钮、文档菜单三项、块菜单编辑项、块级覆盖三项、转换模态标题/按钮、diff 徽标与拒绝行文案、编辑器标题与 9 种状态均为 `中文 · English`，且当前产物里能 grep 到对应英文串。残留（N5）：编辑器内部按钮与片段按钮仍单语，不影响该条口径。"
+    },
+    {
+      "item": "交付物：使用文档",
+      "verdict": "满足（有内容错误）",
+      "basis": "docs/USAGE.md 六节，覆盖渲染档位/编辑器/转换/预设/排障/已知限制，README 双语各有一条链接，三份文档相对链接 0 断链；plugin.json name/version 与文档标注一致。内容错误见 N6。"
+    },
+    {
+      "item": "前置 E2-01～E2-06",
+      "verdict": "不满足",
+      "basis": "src/features/ 下无 formula-export；EXECUTION_STATE.md:253 `E2-06 | pending`；无 waiver 记录。第一轮 F-F 未处理。"
+    }
+  ],
+  "acceptanceE302": [
+    {
+      "item": "pmatrix/cases/left-right/overset/underset 与失败语料均有测试",
+      "verdict": "满足",
+      "basis": "五构造各有正向与构造特有失败断言（未闭合、begin/end 错配、缺 left、缺 right、定界符不匹配、空参数、未闭合花括号、缺参），断言命中具体文案；清单 15 条示例全部进编译门禁，我在 /tmp 上做的变异检验证明门禁会红。"
+    },
+    {
+      "item": "逐项确认替换、失败留原文",
+      "verdict": "满足（测试层）／证据层部分",
+      "basis": "plan.defaultAcceptance 只默认勾选可逆项、applyConversionPlan 拒绝项永不写入、写入前核对源、写后读回；diff-view 拒绝行无复选框且右栏『（保留原文，不替换）· kept as-is』；测试覆盖。真机端到端（1 行/1 复选框/写入 1 失败 0）绑 a59eee09，非当前产物。"
+    },
+    {
+      "item": "非等价/不支持项提示，不承诺任意可逆",
+      "verdict": "部分",
+      "basis": "不可逆构造有 notes；但 Typst 运算符别名（<= >= != == => -> := .. +-）仍 converted + notes=[]，产出的是非等价 LaTeX（N2/F-D），测试还把错误期望固定下来。不承诺任意可逆这半句成立（子集外命令/环境/函数调用一律拒绝）。"
+    },
+    {
+      "item": "前置 E2-07（及 E0-04）",
+      "verdict": "不满足",
+      "basis": "E2-07 本轮仍不可签收；E2-06 未做且无 waiver，串行依赖未解除。"
+    },
+    {
+      "item": "交付物：双向转换工具",
+      "verdict": "部分",
+      "basis": "latex→typst 有用户入口（顶栏）；typst→latex 只有库层（convertMathSource 的 direction 分支，UI 恒传 latex-to-typst）。台账与证据没有把『双向=库能力』写成显式限定。"
+    }
+  ],
+  "verdicts": {
+    "E2-07": {
+      "signable": false,
+      "verdict": "不可签收",
+      "reasons": [
+        "前置 E2-06 未做且无 waiver（F-F 未修）",
+        "真机证据不在当前产物（N3，F-E 未修）",
+        "『无鼠标可完成主要操作』只有替身级证据，真机键盘全流程未跑（F-A 修复但验证不足）",
+        "第二批改动（content.ts 引号归一化）引入 N1 的静默改坏路径，且该改动完全没有真机证据"
+      ]
+    },
+    "E3-02": {
+      "signable": false,
+      "verdict": "不可签收",
+      "reasons": [
+        "前置 E2-07 未签收",
+        "『非等价/不支持提示』仍被 Typst 运算符别名的静默非等价击穿，测试把错误期望固定（N2/F-D 半修）",
+        "真机 UI/写回证据绑在 a59eee09，当前产物是 0aea6602",
+        "『双向转换』缺反向用户入口，仅库能力且未在证据里限定"
+      ]
+    }
+  },
+  "minimumMissing": {
+    "E2-07": [
+      "结清 N1：归一化只用于比较、不用于取源/写回（或收紧到可区分条件），并补 `\"abc\"` / `\"中文\"` 两条测试。",
+      "冻结 src → 单次构建 → 用 dist 全值 sha256 记录 → 在同一哈希上重跑四类工作流 + multiview + 键盘全流程（Ctrl+Enter 打开 → 盲打 → Ctrl+S → Esc），旧证据标 supersededBy。",
+      "给键盘全流程一条可判定的真机门禁（脚本要能非零退出），或明确记录 CDP 可信按键不可用的替代验证方式（例如页面内合成事件 + activeElement 断言）。",
+      "修 N6（文档 Esc 语义）与 N5 的口径说明；修正 usage-document / bilingual-entry-coverage 的 recordedAt，并在 review-fixes 里撤掉『此后一律实际时间』的表述或真正执行。",
+      "E2-06 落地或取得书面 waiver；E2-01～E2-06 逐个签收。"
+    ],
+    "E3-02": [
+      "N2：运算符别名映射到 \\\\le/\\\\ge/\\\\neq/\\\\to/\\\\pm 或拒绝+理由，测试期望改正（不要锁死 `x <= 0`）。",
+      "在当前产物哈希上重跑 diff 几何（含双语文案）、不可逆勾选、stale 拒绝、『一个可替换 + 一个拒绝同时写入、拒绝块 kramdown 不变』。",
+      "把『反向=库能力』写成显式限定，或补反向用户入口。",
+      "修门禁脚本退出码（F-J）与 N4 的诊断打印，让真机门禁能作为通过凭据。",
+      "等 E2-07 签收或书面 waiver。"
+    ]
+  },
+  "overclaimsNoted": [
+    "review-fixes-20261126.json 的 timestampCorrection：『本轮起 recordedAt 一律取自实际 date -Iseconds』——同批的 bilingual-entry-coverage 仍写 13:20（+12.5h），usage-document 写 01:30 而文件 01:20 写出、复核墙钟 01:27 仍早于它。",
+    "EXECUTION_STATE.md:15『真机门禁已在当前产物 a59eee09 上重跑』：此处『当前』只在 01:02 那一刻成立，01:17 后已过期，但文字没有过期标记，读者会当成现状。",
+    "usage-document.json『本轮只增文档，产物未变』：其 artifact 是 0aea6602/235150，与上一份证据的 a59eee09/234902 不同，『未变』只在『相对 01:14 那条』的意义上成立。",
+    "review-fixes-20261126.json 的 reverse-operator-split『now』只说『整体保留』，标题叫『静默产出错误 LaTeX』却没说清『保留』不等于『映射到正确 LaTeX』——这条修复的验收标准被悄悄降级了。",
+    "content-normalization-and-quirk.json 把 content.ts 描述成『窄化防御』，但没写它会剥掉合法整串字符串的引号（N1），也没写该防御针对的怪癖在四组干净序列里无法复现。",
+    "E3-02/failure-corpus-per-construct.json 的 mutationTest 说『打印 FAIL 清单示例 cases』——属实，但省略了随后两行 `undefined: undefined`（N4）。"
+  ],
+  "methodology": "读取第一轮审计与全部 E2-07/E3-02 证据 → 逐条对照源码与测试（grep + read）→ 实跑测试两次、tsc strict、conversion-compile → 在 /tmp 副本上做门禁变异检验（工作区未改）→ 三个只读探针（反向运算符、引号归一化、keydown 冒泡重复触发）→ 计算当前 dist 哈希并与每条证据的 artifact 字段比对 → 逐条比对 recordedAt 与 mtime/墙钟。所有真机结论均为『核对证据』而非复现。",
+  "auditorDeclaration": "本审计只读；除本文件外未创建/修改任何文件；/tmp 下的临时目录与脚本不属于工作区。未启动 Electron/浏览器/宿主内核，未触碰 6810/9222/9333，未执行 git commit/push/build。"
+}

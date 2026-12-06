@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06+E3-02/round3-remaining-on-frozen",
+  "recordedAt": "2026-11-26T02:44:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 245511,
+      "sha256Prefix": "7c3befafb9f17ee6"
+    },
+    "note": "冻结未再构建"
+  },
+  "scope": "补齐第三轮复核点名的两项：E3-02 混合行、E2-06 PNG/资源插入，且都在同一冻结产物上。",
+  "e3_02_mixed_row": {
+    "gate": "siyuan-conversion-mixed-row-gate.ps1（新增，带断言，失败 exit 1）",
+    "fixture": "两行：`\\frac{1}{2}`（可替换）与 `\\unknowncmd{x}`（拒绝）",
+    "rows": "{\"open\":true,\"rows\":[{\"cls\":\"typst-conversion-diff__row typst-conversion-diff__row--converted\",\"hasCheckbox\":true,\"checked\":true,\"texts\":[\"可替换 · convertible\",\"\\\\frac{1}{2}\",\"frac(1, 2)\"]},{\"cls\":\"typst-conversion-diff__row typst-conversion-diff__row--refused\",\"hasCheckbox\":false,\"checked\":null,\"texts\":[\"不支持，保留原文 · unsupported, kept as-is\",\"\\\\unknowncmd{x}\",\"（保留原文，不替换）· kept as-is\",\"不支持：不支持的 LaTeX 命令 \\\\unknowncmd（不在声明的子集内）\"]}]}",
+    "kramdown": {
+      "convertedBefore": "$$\n\\frac{1}{2}\n$$\n{: id=\"20261126023846-rrahpjj\" updated=\"20261126023846\"}",
+      "convertedAfter": "$$\nfrac(1, 2)\n$$\n{: id=\"20261126023846-rrahpjj\" updated=\"20261126024106\"}",
+      "refusedBefore": "$$\n\\unknowncmd{x}\n$$\n{: id=\"20261126023846-xaslihq\" updated=\"20261126023846\"}",
+      "refusedAfter": "$$\n\\unknowncmd{x}\n$$\n{: id=\"20261126023846-xaslihq\" updated=\"20261126023846\"}"
+    },
+    "assertions": [],
+    "verdict": "2 行：converted 有复选框且默认勾选；refused 无复选框、右栏『（保留原文，不替换）· kept as-is』；确认后拒绝行 kramdown 逐字节未变，可替换行被写入"
+  },
+  "e2_06_png": {
+    "probe": "downloadPng(el, {background:'#ffffff'})",
+    "result": {
+      "png": {
+        "ok": true,
+        "fileName": "typst-formula-7ea86c7c.png"
+      },
+      "urlTypes": [
+        "image/svg+xml;charset=utf-8",
+        "image/png"
+      ],
+      "revoked": 2
+    },
+    "verdict": "PNG 生成并下载成功（typst-formula-7ea86c7c.png）；blob URL 创建 2 次、撤销 2 次——C6 的泄漏已修"
+  },
+  "e2_06_assets": {
+    "probe": "saveToAssets(el)",
+    "messages": [
+      "已插入图片：assets/typst-formula-7ea86c7c-20261126024148-7iis8ew.png",
+      "已插入图片：assets/typst-formula-7ea86c7c-20261126024148-7iis8ew.png",
+      "已插入图片：assets/typst-formula-7ea86c7c-20261126024148-7iis8ew.png"
+    ],
+    "assetFile": "assets/typst-formula-7ea86c7c-20261126024148-7iis8ew.png",
+    "insertedBlocks": [
+      "p: ![](assets/typst-formula-7ea86c7c-...)",
+      "p: ![](assets/typst-formula-78c53fd8-...)"
+    ],
+    "verdict": "上传到 assets/ 并在公式块之后插入图片块"
+  },
+  "gateFixesThisRound": [
+    "新增 mixed-row 门禁：顶栏入口是仅图标元素，文案在 aria-label 上——按 textContent 找不到（首次失败即此因）",
+    "混合行断言：行数=2、converted 有勾选/refused 无复选框、拒绝行 kramdown 逐字节不变、可替换行已写入"
+  ],
+  "knownStillOpen": [
+    "插入的图片未写宽高，屏显约为原公式 1.9 倍（C10）",
+    "__typstNextExport 随生产发布（C8 加固项）",
+    "E2-06 无『背景/倍率』以外的用户选项（倍率固定 3x）",
+    "E2-07 前置 E2-06 仍未签收"
+  ],
+  "tests": {
+    "total": "1433 通过 / 0 失败"
+  }
+}

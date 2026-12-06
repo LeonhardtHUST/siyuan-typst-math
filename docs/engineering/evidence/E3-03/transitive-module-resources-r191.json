@@ -1,0 +1,73 @@
+{
+  "scope": "Transitive literal local imports in interactive math rendering. Worker manifest checked with a simulated host and virtual-path semantics checked separately using locked Typst.",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r191-module-graph/package.zip",
+      "sha256": "8f62369fc74364e19bee601bd36857fd702c2b0d346ccbbc94ac7f37dc27014c"
+    },
+    "entry": "190c3e4a6b33a7b096b105b27c67c534d5c0b5c44ef02f77d7c02479588a383e",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "ce551a5dd9f4be03ad5807ee14b381f44a745a3b973ac2829792ba16953a9788"
+    },
+    {
+      "file": "src/features/resources/paths.ts",
+      "sha256": "2c8c604845cb51ea3a07729b9600ec4ffafc2628592a786d625b63949326f1bd"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "a9102f2cd36e5ace32a31aaee6797962bf8fb357e36628fd4c33f6ae03db3ce7"
+    },
+    {
+      "file": "tmp/e303-r191/real-compiler.mjs",
+      "sha256": "631e58d907d9e932ad3fd87d2aa4415be93403123ea52aea94debe98fafcd2ef"
+    }
+  ],
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r191-module-graph/ci-p0.json",
+      "sha256": "384b657b98103a2c21a6c83d97a47ef7496eb2c6066d25534add7d29b0e37d83"
+    },
+    "passed": 1796,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-8f62369fc743/strict-browser-v191-module-graph/result.json",
+    "sha256": "51ac63615a023524f18b5cda90e62bcc20943d0f236a83be868f7fdf106fd0aa"
+  },
+  "compiler": {
+    "report": {
+      "file": "tmp/e303-r191/real-compiler-final.log",
+      "sha256": "13e52287388c0b943c76f3de110531e3ea0e13eca3ee8b4ae45f325b4040eb68"
+    },
+    "passed": 3
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e303-r191/focused-b.log",
+      "sha256": "58de15c3f78ce012a34494be28e7f2c2634bb8aaa262f22608193f53f780c2d1"
+    },
+    "passed": 254
+  },
+  "verified": [
+    "Importer-owned resolution with no nested root fallback",
+    "Only imported or included .typ files are scanned, not plain read() payloads",
+    "The expected nested virtual paths and changed child SHA-256 reach the Worker manifest",
+    "Nested CSV changes compiler metadata and absent CSV fails without vector output"
+  ],
+  "pending": [
+    "Exact dual-host import and asset-change rendering acceptance",
+    "Document-export snapshot graph, parent-directory sibling modules and dynamic paths not covered",
+    "The isolated compiler’s missing-file message is imperfect; host resource diagnostics are distinct"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,50 @@
+{
+  "scope": "Stock Linux Electron compatibility, staged draft-only and no registry; not E2-02 full acceptance",
+  "report": {
+    "file": "tmp/e202-stock-draft-r177-evidence/run01-pass.json",
+    "sha256": "ce07ca25157418e8ba7fbf694c98bded537b22103159f4f8795da0f7216c1bbe"
+  },
+  "proof": {
+    "file": "tmp/e202-stock-draft-r177-evidence/final-proof.json",
+    "sha256": "3688db7ea449cc2a43e91b6208b56f2c7d01f4977c7ff5ea3373eacae0b1a911"
+  },
+  "plugin": {
+    "file": "tmp/e108-ci-r173-readonly/package.zip",
+    "sha256": "747bc0469e8c3c2b50bb4ddc66ce86d9b209b876f0f034c2173759afae4f41de"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "verified": {
+    "nativeMenuAndDoubleClick": true,
+    "realWorker": true,
+    "rawInk": {
+      "block": [
+        47,
+        19
+      ],
+      "inline": [
+        29,
+        13
+      ]
+    },
+    "nativeClipboard": true,
+    "noRegistry": true,
+    "noDraftWrite": true,
+    "seedStorageRestored": true,
+    "safeQuit": true
+  },
+  "alsoTestedSameZip": {
+    "file": "docs/engineering/evidence/R4-20261117/combined-native-readonly-and-embed-r174.json",
+    "sha256": "47b856d4ff29e7eb509fff370d59a92726f1bb41b530f01d213c7f9e56875131"
+  },
+  "doesNotEstablish": [
+    "Save or document undo/redo",
+    "Stock/mobile source features that require registry",
+    "Production deployment"
+  ],
+  "promoted": false,
+  "reportMissing": true,
+  "reportMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

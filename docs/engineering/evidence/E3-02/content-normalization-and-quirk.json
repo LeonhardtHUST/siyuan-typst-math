@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/content-normalization-and-quirk",
+  "recordedAt": "2026-11-26T01:14:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 235150,
+      "sha256Prefix": "0aea660238671153"
+    }
+  },
+  "scope": "上一轮发现的『宿主给 data-content 加引号』怪癖：复现实验、窄化防御、以及随之修正的写回判定。",
+  "reproduction": {
+    "attempts": [
+      {
+        "sequence": "干净块 → updateBlock `\\frac{1}{2}`",
+        "result": "DOM data-content = `\\frac{1}{2}`（无引号），未复现"
+      },
+      {
+        "sequence": "干净块 → updateBlock `frac(1, 2)` → updateBlock `\\frac{1}{2}`",
+        "result": "无引号，未复现"
+      },
+      {
+        "sequence": "updateBlock `\" frac(1, 2) \"`（用户真的写入引号）",
+        "result": "DOM = `\" frac(1, 2) \"`，引号被原样保留"
+      }
+    ],
+    "conclusion": "四组干净序列均**无法复现**自动加引号；引号要么来自更早的某次异常写入，要么来自宿主对特定历史的处理。不能据此断言宿主必然加引号。"
+  },
+  "defense": {
+    "module": "src/features/conversion/content.ts → normalizeMathContent",
+    "rule": "仅当内容**以双引号开头且以双引号结尾**、内层非空、且内层不含未转义双引号时，剥掉这一对引号；其余原样返回",
+    "whyNarrow": "Typst 字符串 `\"abc\"` 是合法公式内容，粗暴 strip 会把合法内容改坏"
+  },
+  "derivedFix": {
+    "problem": "窄化后写回把**归一化过的计划源**与**宿主原始内容**比较，导致误判『源已变化』而拒绝写入（真机踩到：`源已变化（计划为 \" frac(1, 2) \"，当前为 …）`）",
+    "fix": "writeback 的 stale 判定与写后 verify 都改为**两侧归一化后再比较**；表示层差异不再算失败",
+    "tests": "新增 writeback 1 例（宿主始终回读带引号内容仍应 written）、content 3 例"
+  },
+  "verification": {
+    "quotedContentConversion": {
+      "before": "\" frac(1, 2) \"",
+      "result": "共 4 条：可替换 3、拒绝 0、无变化 1、含不可逆 1；已写入 2 条，失败 0 条"
+    },
+    "cleanFixtureConversion": {
+      "doc": "20261126011341-no11w10",
+      "before": "\\frac{1}{2}",
+      "after": "frac(1, 2)",
+      "message": "已写入 1 条，失败 0 条"
+    }
+  },
+  "tests": {
+    "total": "1408 通过 / 0 失败",
+    "conversionCompile": "22/22"
+  },
+  "notCovered": [
+    "引号产生的真实触发条件仍未确定（需要宿主源码或更长时间序列实验）",
+    "反向（Typst→LaTeX）路径未做同样的窄化验证"
+  ]
+}

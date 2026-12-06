@@ -1,0 +1,158 @@
+{
+  "task": "E1-06",
+  "scope": "Stock 3.8.12 Linux Electron isolated first candidate; parent remains open",
+  "packageSha256": "5cd575bc198d790147050bf614e9d8b2bc6d640ab6dcbf9617c7106915de255c",
+  "run": {
+    "file": "tmp/e106-stock-unload-r159-d/report.json",
+    "sha256": "24c884d03f734d6347c3d43c7bee6d9786934da302cf5c28793d373e28257e71"
+  },
+  "native": {
+    "formulaSurfaces": [
+      {
+        "source": "e+f",
+        "type": "inline-math",
+        "table": false
+      },
+      {
+        "source": "g+h",
+        "type": "NodeMathBlock",
+        "table": false
+      },
+      {
+        "source": "i+j",
+        "type": "inline-math",
+        "table": true
+      }
+    ],
+    "restoredStartupMode": "katex-first",
+    "cold": {
+      "coreResourceRequests": 0,
+      "attributedModuleWorkerConstructs": 0,
+      "automaticLoadingBeforeExplicitFingerprintFetches": 0
+    },
+    "stages": [
+      "typst-first",
+      "mode-katex-restored",
+      "mode-typst-restored",
+      "disable-in-flight",
+      "disabled-late-result-ignored",
+      "enabled-persisted-typst",
+      "native-two-tab-return",
+      "second-native-disable",
+      "reenabled-persisted-katex"
+    ],
+    "realWorkerTargets": [
+      {
+        "stage": "attached",
+        "targetId": "4E4A0C4AACFCC1F7139792C9D678026A"
+      },
+      {
+        "stage": "detached",
+        "targetId": "4E4A0C4AACFCC1F7139792C9D678026A"
+      },
+      {
+        "stage": "attached",
+        "targetId": "7FA47C33A9442EE3402A0AC22D09BC6D"
+      },
+      {
+        "stage": "detached",
+        "targetId": "7FA47C33A9442EE3402A0AC22D09BC6D"
+      }
+    ],
+    "retiredReply": {
+      "svg": {
+        "seq": 15,
+        "time": 8421.300000000745,
+        "kind": "held",
+        "actor": 1,
+        "tuple": "typst-1-82be8677-7838-4734-ab8a-c9e62893891b/1/4",
+        "source": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ g+h+1234 $\n",
+        "outcome": "success",
+        "width": 70,
+        "height": 12
+      },
+      "replays": [
+        {
+          "seq": 20,
+          "time": 8483,
+          "kind": "replayed-old-listener",
+          "actor": 1,
+          "tuple": "typst-1-82be8677-7838-4734-ab8a-c9e62893891b/1/4",
+          "originalEventTrusted": true
+        },
+        {
+          "seq": 33,
+          "time": 10710.600000000559,
+          "kind": "replayed-old-listener",
+          "actor": 1,
+          "tuple": "typst-1-82be8677-7838-4734-ab8a-c9e62893891b/1/4",
+          "originalEventTrusted": true
+        }
+      ]
+    },
+    "firstLifetimeObservers": [
+      {
+        "lifetime": 1,
+        "observes": 1,
+        "disconnects": 1,
+        "callbacks": 6
+      }
+    ],
+    "secondLifetime": {
+      "observed": [
+        {
+          "lifetime": 2,
+          "observes": 1,
+          "disconnects": 1,
+          "callbacks": 2
+        },
+        {
+          "lifetime": 2,
+          "observes": 1,
+          "disconnects": 1,
+          "callbacks": 0
+        }
+      ],
+      "listeners": [
+        {
+          "lifetime": 2,
+          "type": "click",
+          "target": "document",
+          "removed": true
+        },
+        {
+          "lifetime": 2,
+          "type": "dblclick",
+          "target": "document",
+          "removed": true
+        },
+        {
+          "lifetime": 2,
+          "type": "keydown",
+          "target": "document",
+          "removed": true
+        },
+        {
+          "lifetime": 2,
+          "type": "storage",
+          "target": "window",
+          "removed": true
+        }
+      ]
+    },
+    "stockSafeQuit": {
+      "via": "stock-safeQuit",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    "remainingProcesses": [],
+    "sourceUnchanged": true
+  },
+  "limits": [
+    "Lifecycle tested with synthetic persisted docs; only test instrumentation delayed delivery of a genuine successful Worker event. No persistence API was used for the transient DOM source edit.",
+    "First-run test exercised restored settings at boot and persisted re-enable. No OS restart with open tabs or stock hover popup claimed.",
+    "Asset byte checks themselves fetch Worker JavaScript to fingerprint it; the measured zero-load lane uses previous lifecycle observations and excludes explicit verification fetches."
+  ]
+}

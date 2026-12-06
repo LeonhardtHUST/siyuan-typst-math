@@ -1,0 +1,32 @@
+{
+  "task": "E1-05",
+  "verdict": "Root cause reproduced; genuine warning + SVG not accepted on current artifact",
+  "date": "2026-11-29 Asia/Shanghai",
+  "candidateZipSha256": "9f13b9e0203a3bdfbbe6105d0a71d278bf5d745f8bd1f89247081a0aba436c22",
+  "sdk": {
+    "npm": "0.6.1-rc3",
+    "typst": "0.13.1",
+    "compilerWasmSha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+    "correspondingSourceCommit": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+    "sourceFile": "tmp/e602-corresponding-source/typst.ts/packages/compiler/src/lib.rs",
+    "sourceFileSha256": "050705edbac0219cef5ca879c3a258a308d28c7030e33d69c6736a489d7a10b2",
+    "sourceProof": "take_diag! lines 27–40 consumes only output. get_artifact lines 311–337 explicitly says warning is ignored and sets only result on success. incr_compile lines 413–423 does the same. Existing structured error support does not convey successful warnings."
+  },
+  "reproduction": {
+    "source": "a + #text(font: \"e1warningprobe-571fbc1e\")[x]",
+    "wrapper": "actual prepareMathSource block template, audited pinned fonts and native compiler/renderer WASM",
+    "observedEngineWarning": "unknown font family: e1warningprobe-571fbc1e",
+    "output": "one page, 4114-byte SVG",
+    "svgSha256": "45bbcefaed62ec6a798d4329667be03c7fd7e98b135d87d730d8f459851321e8",
+    "sdkSuccessKeys": ["result"],
+    "negativeControls": "Exact dynamically formatted string absent after initialization or addSource and after successful compile of the same warning expression under if false. Structured compile error does traverse diagnostics channel.",
+    "matrix": { "cases": 15, "calls": 201, "nonemptyResults": 106, "successWarningsExposed": 0 },
+    "review": "engine-warning-repro (gpt-6.2-sol/high) exercised unmodified binaries offline under Node 24.22.3 and 26.13.1; lead compared exact corresponding source and immutable asset SHA. Memory examination was research only, not a production remedy."
+  },
+  "raw": [
+    { "file": "tmp/e1-05-warning-discovery/engine-repro/memory-v24.22.3/memory-report.json", "sha256": "d2dfb50236e5d837565d7ebf9cd4375d651a5ccaf51db3afe3cd0eeed6c65b2e" },
+    { "file": "tmp/e1-05-warning-discovery/engine-repro/memory-report.json", "sha256": "69669d96dadeb9194f0a2f388b0ec0d4b26b28464b32eee6fa9d9262ba3afb80" },
+    { "file": "tmp/e1-05-warning-discovery/engine-repro/report.json", "sha256": "986ed544aa6e265f424b5530bcacdd098ac07d4976a24176464782b7bb16e64e" }
+  ],
+  "limits": "No dependency/binary change, publication, product patch, or isolated host warning acceptance. Do not infer warnings from raw bytes in product, guess from source, or count synthetic warning tests as engine acceptance."
+}

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-preview-diagnostics",
+  "recordedAt": "2026-11-26T08:25:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 226000,
+      "sha256Prefix": "a7b9cf61659b3b41"
+    }
+  },
+  "scope": "E2-02/E2-03 的『预览诊断 + 错误行跳转』：编辑器里写错公式能定位到源码中的具体字符区间。",
+  "implementation": {
+    "mapping": "编译失败时用 locateCompileOutcome 把引擎坐标映射回用户源码（复用 E1-05 的映射），再经 features/formula-editor/diagnostics.ts 把『行:列（1 基、按码点）』换算成 textarea 偏移",
+    "ui": "预览区按条列出诊断；点击某条把 textarea 选区移到对应区间",
+    "crlfAndAstral": "行起点按真实换行长度计算（CRLF 记 2），列按码点计——单测覆盖代理对与 CRLF"
+  },
+  "result": {
+    "draft": "\\t{ nope_undefined }",
+    "diagnostics": {
+      "state": "diagnostics",
+      "count": 1,
+      "text": "[错误] unknown variable: nope, hints: ..."
+    },
+    "jump": {
+      "selection": [
+        4,
+        8
+      ],
+      "selected": "nope",
+      "meaning": "点击诊断后选区精确落在出错标识符上"
+    }
+  },
+  "tests": {
+    "total": "1363 通过 / 0 失败",
+    "new": "diagnostics 5 例（解析/单行/多行/CRLF/代理对/越界/批量）+ dialog 诊断渲染与点击跳转 1 例"
+  },
+  "notCovered": [
+    "warning 级诊断的真实用例（引擎难以构造）",
+    "多诊断时的排序与折叠",
+    "过期提示（编译中途修改草稿时旧诊断的清理）——当前用 revision 过滤结果，但未单独断言 UI 上不会闪回"
+  ]
+}

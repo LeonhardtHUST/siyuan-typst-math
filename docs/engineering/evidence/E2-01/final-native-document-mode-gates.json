@@ -1,0 +1,146 @@
+{
+  "id": "E2-01",
+  "status": "accepted",
+  "independentReview": {
+    "agent": "e108-evidence-review",
+    "verdict": "PASS",
+    "exactArchive": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c",
+    "scope": "Persisted math blocks/document policy, stock Linux Electron 3.8.12 and frozen patched Web 3.8.10"
+  },
+  "local": {
+    "package": {
+      "file": "package.zip",
+      "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+    },
+    "entry": {
+      "file": "dist/index.js",
+      "sha256": "85f01c5b3e7b3e2258c099cf30a96bfce6485e4f217def2e7fcf4c3f6267c8ea"
+    },
+    "worker": {
+      "file": "dist/typst-worker.mjs",
+      "sha256": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+    },
+    "onlyChangedMember": "index.js",
+    "priorArchive": "0e12a5c4ef7be7fb5145347d617fb4d69d523349bc03232e42f28574d3a58ecc",
+    "rollback": {
+      "file": "tmp/e201-root-before-promotion-r166/root-package-and-entry.tar",
+      "sha256": "ae74f30002803e131736949e25af1c4593077667ae7569c0840ef3c413f85f28"
+    },
+    "publication": false
+  },
+  "ci": {
+    "offline": {
+      "file": "tmp/e108-ci-e201-r166-e-final/ci-p0.json",
+      "sha256": "df0ea052205636af0f8e13d39597c8b18a7448d2731de764f9939ef475b1e716"
+    },
+    "counts": {
+      "passed": 1733,
+      "failed": 0,
+      "skipped": 0
+    },
+    "matchedPayloads": 82,
+    "archiveByteIdentical": false,
+    "proof": {
+      "file": "tmp/e201-r164/candidate-e-final/package-delta.json",
+      "sha256": "471f3bda3c24879cf93fe700e05a881cbebff5a94764e845dddb88c0101f544d"
+    },
+    "exactCsp": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-930a54f0bd07/strict-browser-v166-e201-final/result.json",
+      "sha256": "8b252cd2bab59b4532e0240ece0506bf9d4dcfd87adb6316f2dc4c20ba7daedb"
+    },
+    "hosted": false
+  },
+  "stock": {
+    "raw": {
+      "file": "tmp/e201-stock-evidence/e-final-run01-pass.json",
+      "sha256": "f4cd00e6fa9dd01d1f341db3601a01d00d125cbf00e9183a68853857bece11d8"
+    },
+    "proof": {
+      "file": "tmp/e201-stock-evidence/e-final-proof.json",
+      "sha256": "72071232f658c9a78ef8ac9f3450ed9958b8f3311241aaf26a57ec044079caf9"
+    },
+    "nativeWrites": 14,
+    "sameDocPeerReads": 7,
+    "unrelatedCrossWindowReads": {
+      "B/document typst": 0,
+      "B/plain katex": 0
+    },
+    "persistedReopen": {
+      "nativeVisible": true,
+      "rect": {
+        "x": 100,
+        "y": 260,
+        "width": 686,
+        "height": 24
+      },
+      "writes": 0
+    }
+  },
+  "patchedWeb": {
+    "raw": {
+      "file": "tmp/e201-patched-e-final-r1.json",
+      "sha256": "a89d2f48c4f474cdb93d2579c44b91abbe41a24d758ab8a73e4cc848e5e99fb5"
+    },
+    "nativeRoutes": [
+      "global-katex-follow",
+      "global-typst-follow",
+      "doc-force-typst",
+      "block-force-katex",
+      "reopen-persisted-block-katex",
+      "block-force-typst",
+      "block-follow-doc",
+      "explicit-block-beats-override",
+      "explicit-block-reset",
+      "doc-force-katex",
+      "doc-follow-global",
+      "legacy-marker",
+      "same-doc-native-split",
+      "split-block-sync",
+      "split-block-reset",
+      "split-doc-sync",
+      "split-doc-reset"
+    ],
+    "confirmedTransactions": 12,
+    "strictRegistryObservation": true,
+    "storagePreserved": true,
+    "cleanup": {
+      "browser": true,
+      "kernel": true,
+      "listenersGone": true
+    }
+  },
+  "failureControls": {
+    "initial": {
+      "file": "docs/engineering/evidence/E2-01/verified-writeback-before-native-r164.json",
+      "sha256": "85f090a41b40c48132166a49434bfc83674e7f71c084d5af8c27b8a5f992632e"
+    },
+    "missingPeerSync": {
+      "file": "tmp/e201-stock-evidence/a-run02-baseline-gap.json",
+      "sha256": "6d24289f928d35b831435dc8c44c020731a552b7c59ecb715fe9296b7211d90b"
+    },
+    "staleRegistry": {
+      "file": "tmp/e201-patched-a-r3.json",
+      "sha256": "4130e8046df200c77bc0414dbbba10e19efe9ac9930263be7cdba99ef0fdc6e9"
+    },
+    "noReopenExemption": {
+      "file": "tmp/e201-patched-b-link-control.json",
+      "sha256": "52ac16084018df3d6da76f1fb311e1c5a9b256fbe3536b02f0db631640ac1b0a"
+    }
+  },
+  "ordering": {
+    "regression": {
+      "file": "tmp/e201-r164/r166-reopen-order-after.log",
+      "sha256": "4a8dcf250b8dc1118694af44eba08327dd948c5e33416d26e3ac08075fe0f109"
+    },
+    "samePane": true,
+    "lastPaneClosesAndReopens": true,
+    "artificialDeferredResponses": true,
+    "nativeReplaysDidNotInjectRace": true
+  },
+  "scopeLimits": [
+    "No inline independent persisted overrides.",
+    "No cross-profile synchronization, native PDF, print or mobile claim.",
+    "Atomic two-key update with readback is not compare-and-swap.",
+    "No public release or remote action."
+  ]
+}

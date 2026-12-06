@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "registry": "https://packages.typst.org/preview/",
+  "packages": [
+    {"name":"oxifmt","version":"0.2.1","sha256":"16fac2923032c59727de01e84d42cac45e8790da28df56effca49f4de41b09d9","bytes":11994},
+    {"name":"cetz","version":"0.3.4","sha256":"4f4b5a8d311d519e749940a766fe50521e40c041129e1c91af0c42e61f307514","bytes":76903},
+    {"name":"fletcher","version":"0.5.8","sha256":"a61883a4af4ca923a37c597900e674f40dad3f7bde3f2a3d8fe8042e6ca8a66b","bytes":50668},
+    {"name":"tiptoe","version":"0.3.0","sha256":"e5e0c0eeea18ef16bc2e75f35d93b5d3209065bb0c00cc20630f1976a321b5e0","bytes":14720},
+    {"name":"zero","version":"0.3.3","sha256":"de8d081c9f47d0d4b9087f5cc3cb9323fe3966dc33a034655da996775c7e5096","bytes":16546},
+    {"name":"lilaq","version":"0.3.0","sha256":"0c203c6e99d4072b5e954323785774e8e0c45200b87b07e0d53cb22a0876ca9c","bytes":119229}
+  ]
+}

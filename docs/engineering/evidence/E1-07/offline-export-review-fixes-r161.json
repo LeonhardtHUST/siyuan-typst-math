@@ -1,0 +1,92 @@
+{
+  "task": "E1-07",
+  "scope": "Core review mitigation and browser pipeline smoke; not acceptance of the production command. Compiler adapter provided illustrative SVG/MathML rather than real native formulas.",
+  "review": [
+    "No verified active content escape; identified aggregate reads, image integrity, freshness, missing formula totals and final work cancellation.",
+    "Per-run attachment transfer has a conservative reservation and exact per-read cap; PNG/JPEG/WebP/GIF have header bounds and actual browser decode where available. The second read verifies SHA and sizes with an equivalent bounded budget.",
+    "Missing-source slots count as failures; queued cancel after assembly prevents publication. Encoding/CRC are still synchronous within configured caps and not claimed as responsive during an individual synchronous step."
+  ],
+  "previousCore": {
+    "file": "docs/engineering/evidence/E1-07/offline-export-core-r161.json",
+    "sha256": "b9a0da6fd3a134b45369133f9574f3d7ebfb19dc3b25347f01fd8744da9ae703"
+  },
+  "raw": {
+    "file": "tmp/e107-offline-export-r161-h/report.json",
+    "sha256": "eeed259008d14528d8592d45a64c8c7dce317725760684fe0939966de30983c1"
+  },
+  "suite": {
+    "file": "tmp/e107-unit-r161/full-core-final.log",
+    "sha256": "03e9ddeb63d395f4cceefda2a1ff998bb2aa81df7117e8c66e6f722cc2d4bb93",
+    "passed": 1714,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifacts": {
+    "html": {
+      "sha256": "46d9925d107509d69f4cd3f51caeb5c1d6f53efa91bc760e943b81c8ce38fb18",
+      "bytes": 302093
+    },
+    "zip": {
+      "sha256": "4abadb4e058abee12208058b705280679c3778516a08e88634784348dcc5aa73",
+      "bytes": 26073
+    },
+    "reduction": 0.9136921411618276,
+    "formulas": {
+      "formulas": 131,
+      "exportedFormulas": 129,
+      "failedFormulas": 2,
+      "cachedOrRepeated": 126,
+      "rendered": 4,
+      "uniqueSvgFiles": 2,
+      "failures": [
+        {
+          "id": "f-129",
+          "code": "compile"
+        },
+        {
+          "id": "f-131",
+          "code": "presentation"
+        }
+      ]
+    }
+  },
+  "publicationFence": {
+    "stages": [
+      "read",
+      "compile",
+      "assemble",
+      "verify"
+    ],
+    "read": 4,
+    "stale": "stale",
+    "report": {
+      "formulas": 1,
+      "exportedFormulas": 0,
+      "failedFormulas": 1,
+      "cachedOrRepeated": 0,
+      "rendered": 0,
+      "uniqueSvgFiles": 0,
+      "failures": [
+        {
+          "id": "f-1",
+          "code": "missing-math-source"
+        }
+      ]
+    }
+  },
+  "rasterDecodes": {
+    "failures": [],
+    "encoded": [
+      "jpeg",
+      "webp"
+    ]
+  },
+  "browser": "Chrome/158.0.8127.88",
+  "equalScreenshot": "cc14a11e802227e955bea1ad85162d45030f7740897dfffb2ef88c0f4d54d6a1",
+  "limits": [
+    "Archive writer is deterministic for identical entries; report counters differ between cold and cached artifact runs.",
+    "No production UI, native compilation, or archived host work occurred. Active goal retains E1-07 in progress."
+  ],
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

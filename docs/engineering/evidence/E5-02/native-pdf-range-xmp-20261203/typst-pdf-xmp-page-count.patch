@@ -1,0 +1,12 @@
+diff --git a/crates/typst-pdf/src/catalog.rs b/crates/typst-pdf/src/catalog.rs
+--- a/crates/typst-pdf/src/catalog.rs
++++ b/crates/typst-pdf/src/catalog.rs
+@@ -117,7 +117,7 @@
+     xmp.format("application/pdf");
+     xmp.pdf_version("1.7");
+     xmp.language(ctx.resources.languages.keys().map(|lang| LangId(lang.as_str())));
+-    xmp.num_pages(ctx.document.pages.len() as u32);
++    xmp.num_pages(ctx.globals.pages.iter().filter_map(Option::as_ref).count() as u32);
+     xmp.rendition_class(RenditionClass::Proof);
+ 
+     if let Some(xmp_date) = date.and_then(|date| xmp_date(date, tz)) {

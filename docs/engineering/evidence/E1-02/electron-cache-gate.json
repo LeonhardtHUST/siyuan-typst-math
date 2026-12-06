@@ -1,0 +1,652 @@
+{
+  "task": "E1-02",
+  "date": "2026-11-29 Asia/Shanghai",
+  "pass": true,
+  "scope": "Actual stock Linux desktop cache integration; this evidence is not a parent sign-off",
+  "raw": {
+    "path": "/tmp/typst-linux-electron-3812.WUyWJE/cache.vaej23/fixture/report.json",
+    "sha256": "a4221f68a04038507157b9b88ceb5569b81fdf8421a2b4aafaf9a59a06adf334"
+  },
+  "firstAttempt": {
+    "path": "/tmp/typst-linux-electron-3812.WUyWJE/cache.emnzf7/fixture/report.json",
+    "sha256": "0aa6a93ef7fff2ca0a2e9e810a905a400074c162b2c15a7ff8dec4c03cb21a36",
+    "pass": false,
+    "reason": "Control check incorrectly selected the title wysiwyg for the text sentinel; no cache probe ran. Corrected to select the visible body containing native KaTeX."
+  },
+  "runnerSha256": {
+    "scripts/test/host/siyuan-electron-cache-gate.sh": "e56133ee16e14d92a3935b68eca89d10e72800772ecdad1a5ca19c90c6e3a4a3",
+    "scripts/test/host/siyuan-electron-cache-gate.mjs": "1145b11f73a93e1f70edc8d71e9e8d90e5d13350b370a7cae89149df787edaac",
+    "scripts/test/host/probe-e1-02-cache.js": "71cea2b92ec4dcfe603f1989ae67329eef910432d451e28fca6ae24fd6a8adda"
+  },
+  "candidate": {
+    "archiveSha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "electronSha256": "25ab04dfd586b5061ff2250fcb5f587764e0327f263e34111e14733f5b4fd149",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "nodeSha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "lockSha256": {
+      "assets": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680",
+      "bun": "593b119a1a355b95891da538331fc34c48978cc2e3acb155358e10449dea7349"
+    },
+    "runnerSha256": {
+      "siyuan-electron-cache-gate.sh": "e56133ee16e14d92a3935b68eca89d10e72800772ecdad1a5ca19c90c6e3a4a3",
+      "siyuan-electron-cache-gate.mjs": "1145b11f73a93e1f70edc8d71e9e8d90e5d13350b370a7cae89149df787edaac",
+      "probe-e1-02-cache.js": "71cea2b92ec4dcfe603f1989ae67329eef910432d451e28fca6ae24fd6a8adda"
+    },
+    "sourceSha256": {
+      "src/index.ts": "fb91c65d475fbeebaf4dc47c8fe925d74d21fc4dbd0b540bbe9ff65749a90fa3",
+      "src/typst/worker-runtime.ts": "57c9b86d603a2e7b899622266a81292f6904cd19aa983b3b853079e076521cb5",
+      "src/typst/worker-service.ts": "b2a53b2ea5ab9cad903d4f0fc7de805e91bdb893195e123090fcec9b7d85d0e0",
+      "src/features/resources/paths.ts": "6892abc3d2741f7eb8611c195dcdcd2ea3fdbaec73b0c3ac7d33c70c89a69a60"
+    },
+    "plugin": {
+      "archiveSha256": "0a932007112966da7658030c7dcf41fd785dcbd85ed3cccfca6380913566bb6f",
+      "distSha256": {
+        "index.js": "448af02c761ea3dfaebb5f83954dbe7ea6da3d2422f345ffe982eea8617a2727",
+        "typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e",
+        "plugin.json": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+      },
+      "lockedAssetsSha256": {
+        "fonts/DejaVuSansMono-Bold.ttf": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+        "fonts/DejaVuSansMono-BoldOblique.ttf": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+        "fonts/DejaVuSansMono-Oblique.ttf": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+        "fonts/DejaVuSansMono.ttf": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+        "fonts/InriaSerif-Bold.ttf": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+        "fonts/InriaSerif-BoldItalic.ttf": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+        "fonts/InriaSerif-Italic.ttf": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+        "fonts/InriaSerif-Regular.ttf": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+        "fonts/LibertinusSerif-Bold.otf": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+        "fonts/LibertinusSerif-BoldItalic.otf": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+        "fonts/LibertinusSerif-Italic.otf": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+        "fonts/LibertinusSerif-Regular.otf": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+        "fonts/LibertinusSerif-Semibold.otf": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+        "fonts/LibertinusSerif-SemiboldItalic.otf": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+        "fonts/NewCM10-Bold.otf": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+        "fonts/NewCM10-BoldItalic.otf": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+        "fonts/NewCM10-Italic.otf": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+        "fonts/NewCM10-Regular.otf": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+        "fonts/NewCMMath-Bold.otf": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+        "fonts/NewCMMath-Book.otf": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+        "fonts/NewCMMath-Regular.otf": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+        "fonts/NotoSerifCJKsc-Regular.otf": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+        "fonts/Roboto-Regular.ttf": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+        "wasm/typst_ts_renderer_bg.wasm": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+        "wasm/typst_ts_web_compiler_bg.wasm": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a"
+      },
+      "version": "0.1.0"
+    }
+  },
+  "isolation": {
+    "uid": 1000,
+    "namespaces": {
+      "pid": "pid:[4026532226]",
+      "mnt": "mnt:[4026532223]",
+      "net": "net:[4026532228]"
+    },
+    "interfaces": {
+      "lo": [
+        {
+          "address": "127.0.0.1",
+          "netmask": "255.0.0.0",
+          "family": "IPv4",
+          "mac": "00:00:00:00:00:00",
+          "internal": true,
+          "cidr": "127.0.0.1/8"
+        },
+        {
+          "address": "::1",
+          "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+          "family": "IPv6",
+          "mac": "00:00:00:00:00:00",
+          "internal": true,
+          "cidr": "::1/128",
+          "scopeid": 0
+        }
+      ]
+    }
+  },
+  "desktop": {
+    "version": "3.8.12",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "origin": "https://127.0.0.1:46731",
+    "servedSha256": {
+      "index.js": "448af02c761ea3dfaebb5f83954dbe7ea6da3d2422f345ffe982eea8617a2727",
+      "typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e",
+      "plugin.json": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+    },
+    "serviceLogpoint": {
+      "url": "plugin:siyuan-typst-plugin-next",
+      "scriptSha256": "37c04d5da08f5a973cf95936fd330da8cad94f39fcb8a231fa95ed3af0d313ac",
+      "condition": "(globalThis.__e102CacheGate.hitService(), false)",
+      "breakpointId": "4:53:52210:160",
+      "requestedLocation": {
+        "scriptId": "160",
+        "lineNumber": 53,
+        "columnNumber": 52210
+      },
+      "actualLocation": {
+        "scriptId": "160",
+        "lineNumber": 53,
+        "columnNumber": 52218
+      }
+    },
+    "controlBefore": {
+      "dispatch": true,
+      "state": {
+        "frontend": "desktop",
+        "activeDocIds": [
+          "20261128201114-00wikqg"
+        ],
+        "hasText": true,
+        "hasBlockMath": false,
+        "math": [
+          {
+            "content": "c+d",
+            "katexVisible": true,
+            "claimed": false,
+            "preview": false
+          }
+        ]
+      }
+    },
+    "controlsAfter": {
+      "A": {
+        "dispatch": true,
+        "state": {
+          "frontend": "desktop",
+          "activeDocIds": [
+            "20261128201114-00wikqg"
+          ],
+          "hasText": true,
+          "hasBlockMath": false,
+          "math": [
+            {
+              "content": "c+d",
+              "katexVisible": true,
+              "claimed": false,
+              "preview": false
+            }
+          ]
+        }
+      },
+      "B": {
+        "dispatch": true,
+        "state": {
+          "frontend": "desktop",
+          "activeDocIds": [
+            "20261128201117-rr5wq45"
+          ],
+          "hasText": true,
+          "hasBlockMath": false,
+          "math": [
+            {
+              "content": "c+d",
+              "katexVisible": true,
+              "claimed": false,
+              "preview": false
+            }
+          ]
+        }
+      }
+    },
+    "quit": {
+      "via": "stock-safeQuit",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    "remainingAppProcesses": []
+  },
+  "fixtures": [
+    {
+      "label": "A",
+      "notebook": "20261128201114-kdt4f3s",
+      "docId": "20261128201114-00wikqg",
+      "blockIds": [
+        "20261128201114-00wikqg",
+        "20261128201114-kfes0ys"
+      ],
+      "kernelStateSha256": "4b9ca7656c3544b906a365f47004b6775b7a4f560cbe7ad81c3a0869ca7d3b1d",
+      "documentSha256": "cc34008b91845f77168c40814db87f3a7dfa165279eff98a683b0812dcf1604e",
+      "attachmentSha256": "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25",
+      "storageAndBytesUnchanged": true
+    },
+    {
+      "label": "B",
+      "notebook": "20261128201117-t0goqs3",
+      "docId": "20261128201117-rr5wq45",
+      "blockIds": [
+        "20261128201117-g1sugai",
+        "20261128201117-rr5wq45"
+      ],
+      "kernelStateSha256": "3bd44799c4c5dfa8a7cdf5aeb65d633c2a236307108601fc31833fffcfb000fd",
+      "documentSha256": "26bf67fa6e5e78d8ef62a10688cee544215a04d898bc67568eb4ecd2cc936b85",
+      "attachmentSha256": "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a",
+      "storageAndBytesUnchanged": true
+    }
+  ],
+  "signals": {
+    "service": "V8 non-pausing conditional breakpoint resolved within first executable statement of exact compiled compileSvg in stock plugin source wrapper; counter must fire on cold case.",
+    "worker": "Original Worker.prototype.postMessage executes with this/transfer intact; track Typst protocol initialize then compile for the corresponding actual Worker; output measured in browser SVG."
+  },
+  "probe": {
+    "passed": true,
+    "docId": "20261128201114-00wikqg",
+    "docBId": "20261128201117-rr5wq45",
+    "stages": [
+      {
+        "name": "cold-editor",
+        "keySha256": "4ce31e785c29be6f37ea133d10595e8126eee959c7855d0ead001c919722b7de",
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01",
+        "ink": [
+          0.17550000548362732,
+          -0.5200004577636719,
+          115.31000518798828,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [],
+        "width": 116,
+        "height": 12.116000175476074,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 1,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "presented-editor-hit",
+        "keySha256": "4ce31e785c29be6f37ea133d10595e8126eee959c7855d0ead001c919722b7de",
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01",
+        "ink": [
+          0.17550000548362732,
+          -0.5200004577636719,
+          115.31000518798828,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [],
+        "width": 116,
+        "height": 12.116000175476074,
+        "serviceDelta": 0,
+        "compiled": []
+      },
+      {
+        "name": "artifact-cross-surface-hit",
+        "keySha256": "1a6072348fcdcd6bf9c5451d3c1a14935b01f548b0380ebd7e1bdbd485de5547",
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01",
+        "ink": [
+          0.17550000548362732,
+          -0.5200004577636719,
+          115.31000518798828,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "block",
+        "surface": "table-cell",
+        "attachments": [],
+        "width": 116,
+        "height": 12.116000175476074,
+        "serviceDelta": 1,
+        "compiled": []
+      },
+      {
+        "name": "presented-table-cell-hit",
+        "keySha256": "1a6072348fcdcd6bf9c5451d3c1a14935b01f548b0380ebd7e1bdbd485de5547",
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01",
+        "ink": [
+          0.17550000548362732,
+          -0.5200004577636719,
+          115.31000518798828,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "block",
+        "surface": "table-cell",
+        "attachments": [],
+        "width": 116,
+        "height": 12.116000175476074,
+        "serviceDelta": 0,
+        "compiled": []
+      },
+      {
+        "name": "block-first-inline-second",
+        "keySha256": "dc03379b9f57a99394647107e55f29a15d1345c70f89dbf3db7c93ce35728fb7",
+        "inkSha256": "86856d65a74cd4d6d891bc4552971d454e6cef69c0daee9f0371fa4809980b4f",
+        "ink": [
+          0.17550000548362732,
+          6.304999351501465,
+          115.31000518798828,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "inline",
+        "surface": "editor",
+        "attachments": [],
+        "width": 116,
+        "height": 22,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 2,
+            "generation": 1,
+            "display": "inline",
+            "baselinePolicy": "inline-metadata",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "inline-first",
+        "keySha256": "a59e746fe535a2721f3151fd17f3eab65a00c2b3497133d28102c318a0d4afa1",
+        "inkSha256": "cea4ef4873f432e2223824bd38676ec0d81dc1e012bc75a523717b610fc69037",
+        "ink": [
+          0.17550000548362732,
+          6.304999351501465,
+          123.83800506591797,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "inline",
+        "surface": "editor",
+        "attachments": [],
+        "width": 125,
+        "height": 22,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 3,
+            "generation": 1,
+            "display": "inline",
+            "baselinePolicy": "inline-metadata",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "inline-first-block-second",
+        "keySha256": "647580841efefa75ffd4c9c6cffab37cb1cc09a641a05a1ee1d73a88c020f84e",
+        "inkSha256": "cb4dacf0ef08724eb13dc3d6b5e9b1456beb15736d6f906eeaff02d6a5c1bcb9",
+        "ink": [
+          0.17550000548362732,
+          -0.5200004577636719,
+          123.83800506591797,
+          12.116000175476074
+        ],
+        "mode": "math",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [],
+        "width": 125,
+        "height": 12.116000175476074,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 4,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "math-first-raw-second",
+        "keySha256": "c841641b0c000f3721d434d5b87efe7190e5817bb80fd7a86fb10f406dc54a0b",
+        "inkSha256": "ba3938bbb3b40bd1e86bdcc068db7d10e34d6c916a3f6d08c71d42f19e40c83e",
+        "ink": [
+          0.6240000128746033,
+          -1.0139999389648438,
+          124.05900573730469,
+          12.609999656677246
+        ],
+        "mode": "raw",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [],
+        "width": 126,
+        "height": 9,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 5,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "raw-first",
+        "keySha256": "be7731b2d7694eb805e8c420bf6c789cb10ca734dbb5c6e465238be15209b0e8",
+        "inkSha256": "960c7e7a9bec746aa92554c511fb86df8b3a2482ae427a86f93a20f5fbaae68d",
+        "ink": [
+          0.6240000128746033,
+          -1.0139999389648438,
+          105.7030029296875,
+          9.723999977111816
+        ],
+        "mode": "raw",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [],
+        "width": 107,
+        "height": 9,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 6,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "raw-first-math-second",
+        "keySha256": "b89e660dc4d8c6b3cdacce19b3ab3f24ea6e8597e7efcb31532f81edc4ed0434",
+        "inkSha256": "a2c40e361838e25cb0af6dd1ff18e4f00552f7fdef0edc91ad42a55b1b9c3a6e",
+        "ink": [
+          0.17550000548362732,
+          -0.5200004577636719,
+          96.9540023803711,
+          9.230000495910645
+        ],
+        "mode": "math",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [],
+        "width": 98,
+        "height": 9.520000457763672,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 7,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "resource-a-cold",
+        "keySha256": "aa6ea3e12f5fde110c57addb860fe97dce983e24e208df0c2b1251e2a91b2cf2",
+        "inkSha256": "27d0a7bf2fd3cb97ca47f03bf1abf9f5637fb39e29d4d1ee5ed750f8b56f523b",
+        "ink": [
+          0,
+          0,
+          37,
+          9
+        ],
+        "mode": "raw",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [
+          [
+            "e102-cache-size.txt",
+            2,
+            "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25",
+            "asset"
+          ]
+        ],
+        "width": 37,
+        "height": 9,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 8,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [
+              {
+                "virtualPath": "/project/e102-cache-size.txt",
+                "sha256": "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25",
+                "sizeBytes": 2
+              }
+            ],
+            "containsSource": true
+          }
+        ]
+      },
+      {
+        "name": "resource-a-new-surface-artifact-hit",
+        "keySha256": "191e030a9e06d57f5469b84059a2e3a297078f1d365cf6096a1863c8e8599967",
+        "inkSha256": "27d0a7bf2fd3cb97ca47f03bf1abf9f5637fb39e29d4d1ee5ed750f8b56f523b",
+        "ink": [
+          0,
+          0,
+          37,
+          9
+        ],
+        "mode": "raw",
+        "display": "block",
+        "surface": "table-cell",
+        "attachments": [
+          [
+            "e102-cache-size.txt",
+            2,
+            "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25",
+            "asset"
+          ]
+        ],
+        "width": 37,
+        "height": 9,
+        "serviceDelta": 1,
+        "compiled": []
+      },
+      {
+        "name": "resource-b-same-relative-name",
+        "keySha256": "31bd8cd242378cc7e39ebece452434020de000179db5ca90cd511610932f292a",
+        "inkSha256": "2cfaae01bd38efad3d10f60f22491b7415650e5946f63ef414f351e1bcc8ec74",
+        "ink": [
+          0,
+          0,
+          79,
+          9
+        ],
+        "mode": "raw",
+        "display": "block",
+        "surface": "editor",
+        "attachments": [
+          [
+            "e102-cache-size.txt",
+            2,
+            "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a",
+            "asset"
+          ]
+        ],
+        "width": 79,
+        "height": 9,
+        "serviceDelta": 1,
+        "compiled": [
+          {
+            "kind": "compile",
+            "jobId": 9,
+            "generation": 1,
+            "display": "block",
+            "baselinePolicy": "none",
+            "templateVersion": "prepared-v1",
+            "resources": [
+              {
+                "virtualPath": "/project/e102-cache-size.txt",
+                "sha256": "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a",
+                "sizeBytes": 2
+              }
+            ],
+            "containsSource": true
+          }
+        ]
+      }
+    ],
+    "error": null,
+    "nativeControl": {
+      "visible": true,
+      "noTypstWorker": true
+    },
+    "theme": {
+      "red": "rgb(171, 23, 41)",
+      "blue": "rgb(23, 87, 155)",
+      "noCompile": true
+    },
+    "resources": {
+      "reference": "/project/e102-cache-size.txt",
+      "shaA": "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25",
+      "shaB": "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a",
+      "widthA": 37,
+      "widthB": 79
+    },
+    "initializations": [
+      {
+        "kind": "initialize",
+        "generation": 1,
+        "instance": "typst-1-21e1ab3b-e8f8-4c42-85e3-3f5a9feb34aa"
+      }
+    ],
+    "totals": {
+      "service": 11,
+      "compile": 9
+    }
+  },
+  "limits": [
+    "Connected transient formula DOM in actual two synthetic notes; persistence checked, no edits to real notes or workstation profiles. Inferred table-cell is a synthetic second presentation surface, not approval of real editor table behavior.",
+    "Local host CSS paint variable changes on remounted cached SVG; not a real dark-mode switch.",
+    "Template/font/preset version, collision and byte budget are covered by separate focused gates; full E1-02 acceptance requires independent assessment.",
+    "No supported claims about Windows/macOS/mobile or patched-host cache coverage."
+  ]
+}

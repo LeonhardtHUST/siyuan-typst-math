@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/white-bg-theme-external-probes",
+  "recordedAt": "2026-11-26T11:26:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246724,
+      "sha256Prefix": "79fa162fcf0cee62"
+    }
+  },
+  "scope": "补齐第六轮复核要求的三项在**当前产物**上的证据：白底 PNG、主题色解析、外部引用/脚本负向。",
+  "result": {
+    "whiteBackgroundPng": {
+      "run": {
+        "ok": true
+      },
+      "messages": [
+        "已下载 typst-formula-6e3dc0b8.png",
+        "已下载 typst-formula-6e3dc0b8.png",
+        "已下载 typst-formula-6e3dc0b8.png"
+      ],
+      "fileName": "typst-formula-6e3dc0b8.png"
+    },
+    "blobLifecycle": {
+      "types": [
+        "image/svg+xml;charset=utf-8",
+        "image/png"
+      ],
+      "revoked": 2
+    },
+    "svgSanity": {
+      "noCssVar": true,
+      "hasXmlns": true,
+      "noScript": true,
+      "noExternalRef": true,
+      "hasFillColor": true
+    }
+  },
+  "verdict": "白底 PNG 真机下载成功（.png）；blob 类型顺序 svg→png 且撤销 2 次（不泄漏）；导出的 SVG 无 CSS 变量残留、有 xmlns、无 script、无外部引用、且含已解析的具体 fill 颜色（主题色生效）",
+  "tests": {
+    "total": "1437 通过 / 0 失败"
+  },
+  "notCovered": [
+    "外部引用拒绝的真机负向（仅单测：构造含 href 的 SVG 会被 buildExportSvg 抛错）"
+  ]
+}

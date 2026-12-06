@@ -1,0 +1,22 @@
+{
+  "scope": "E3-07 production installer and real Worker runtime with frozen SDK in offline namespace",
+  "candidate": {"file":"tmp/e108-ci-r220b-code-block/package.zip","sha256":"2a360e36168a29d318a4bb7d997e4d9b11629ccf92dea77bcc1c1cc7e405ae77"},
+  "lock": {"file":"examples/universe/packages.lock.json","sha256":"0de47f647740ff8fef9b93424e7667374cb12f83616249603cc5f3eff0b4a197"},
+  "script": {"file":"scripts/test/universe-examples-gate.mjs","sha256":"213d7567f6360696ad0635e47e837bfbda1f3faa9ae27df8c1965c064f7ead6b"},
+  "report": {"file":"tmp/e307-examples-c/report.json","sha256":"d6c147ad9415efc4b450a86ad8be14ec8607ad9275c43ba1661d52e29c3adc6a"},
+  "archivesVerified": 6,
+  "casesPassed": 7,
+  "fetchAttempts": 0,
+  "observations": [
+    "CeTZ 0.3.4, Fletcher 0.5.8, Lilaq 0.3.0 produce vector geometry in the same Worker world.",
+    "The 16-byte CSV edit changes the curve path digest; restoring the bytes restores the original SVG.",
+    "Missing exact Fletcher package is a compile-error; the same Worker still renders an ordinary formula.",
+    "Fletcher 0.5.0 archive is admitted but the frozen compiler rejects its style() call; the selected official 0.5.8 bytes run unchanged."
+  ],
+  "limits": [
+    "Worker SVG is not native menu export. Text selection overlays in raw artifacts include foreignObject elements.",
+    "No native attachment change, second host, or independent acceptance proven by this run."
+  ],
+  "promoted": false,
+  "published": false
+}

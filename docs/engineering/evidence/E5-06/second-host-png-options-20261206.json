@@ -1,0 +1,105 @@
+{
+  "schema": "typst-second-host-png-options/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container over the SSH tunnel (secure context)",
+  "dialog": {
+    "openedVia": "formula block menu → PNG 导出选项…, real click",
+    "defaults": {
+      "scale": "3",
+      "background": "transparent"
+    },
+    "equationNumber": {
+      "present": true,
+      "checked": false,
+      "disabled": true,
+      "title": "该公式没有唯一编号 · No unique number"
+    },
+    "buttons": [
+      "copy",
+      "download",
+      "insert",
+      "close"
+    ]
+  },
+  "downloads": [
+    {
+      "settings": {
+        "scale": 2,
+        "background": "white"
+      },
+      "bytes": 777,
+      "sha256": "ba72b1744f1e195b63a9b034",
+      "size": "56x20",
+      "firstPixelRGBA": [
+        255,
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "settings": {
+        "scale": 2,
+        "background": "transparent"
+      },
+      "bytes": 581,
+      "sha256": "a866ec1094ec2ac4ae1ab4a8",
+      "size": "56x20",
+      "firstPixelRGBA": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "meaning": "the options are not cosmetic: at the same scale the white-background PNG really has an opaque white first pixel while the transparent one has alpha 0, and the decoded IDAT confirms both files are 8-bit RGBA 56x20. The equation-number switch is present but disabled with an explanatory title because this formula has no unique number — the negative path of the opt-in design.",
+  "limits": [
+    "one formula",
+    "no copy-to-clipboard attempt (headless clipboard permissions)"
+  ],
+  "numberedPositivePath": {
+    "preparation": {
+      "documentId": "20261206182926-m2vjxsi",
+      "formulaBlockId": "20261206182926-j1smmo8",
+      "attribute": {
+        "custom-typst-equation-label": "eq:host-probe"
+      },
+      "how": "set through /api/attr/setBlockAttrs, then page reload; the formula still compiles because the label only feeds the outline"
+    },
+    "dialogState": {
+      "equationNumberEnabled": true,
+      "checked": false,
+      "label": "包含编号 (1) · Include number"
+    },
+    "downloads": [
+      {
+        "settings": {
+          "scale": 2,
+          "background": "transparent",
+          "equationNumber": true
+        },
+        "bytes": 720,
+        "sha256": "d3d07d8d7a6491eb",
+        "size": "176x20"
+      },
+      {
+        "settings": {
+          "scale": 2,
+          "background": "transparent",
+          "equationNumber": false
+        },
+        "bytes": 581,
+        "sha256": "a866ec1094ec2ac4",
+        "size": "56x20"
+      }
+    ],
+    "measured": {
+      "widthDeltaPx": 120,
+      "widthDeltaViewBoxUnits": 60,
+      "expectedFromDesign": "GAP 12 + COLUMN 48 = 60 units",
+      "heightUnchanged": true
+    },
+    "meaning": "with a unique label the option becomes selectable and the exported raster is exactly the formula plus the reserved number column; without it the image is unchanged. This is the end-to-end proof of the opt-in design on a real host, both positive and negative."
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.0",
+  "task": "E0-04 GAP-01 (idb ISC notice accompaniment)",
+  "component": "idb",
+  "version": "7.1.1",
+  "declaredSpdxLicense": "ISC",
+  "whyShipped": "idb is a transitive dependency of @myriaddreamin/typst.ts and is bundled into typst-worker.mjs (about 3.5 KB of code, per docs/engineering/evidence/E0-04/bundle-composition.json). The ISC license requires the copyright and permission notice to appear in all copies.",
+  "storedFiles": {
+    "license": {
+      "path": "public/licenses/idb/LICENSE",
+      "bytes": 776,
+      "sha256": "873a2f333fda393ec3464f4579209b019d98e97c3bf498b10e85f630162fd708",
+      "encoding": "UTF-8 (ASCII subset, no BOM)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "copiedFrom": "node_modules/idb/LICENSE",
+      "copyIsByteIdentical": true,
+      "content": "Verbatim ISC license text with the publisher copyright line 'Copyright (c) 2016, Jake Archibald'. No legal text was rewritten."
+    }
+  },
+  "installedFrom": "bun.lock (lockfileVersion 1); node_modules/idb/package.json version 7.1.1, license field ISC",
+  "boundary": "This file records accompaniment of the notice for the bundled copy. It is not a legal compatibility opinion."
+}

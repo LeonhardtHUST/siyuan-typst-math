@@ -1,35 +1,393 @@
-name: Create Release on Tag Push
+name: Release
 
+# Version bumps on main are validated and, only when the checked-in policy in
+# docs/engineering/PUBLICATION_POLICY.json allows it, published through OIDC.
+# Manual dispatch is the validation/retry entry point: without explicit
+# publish=true it stops after validation.
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+    paths:
+      - package.json
+      - plugin.json
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the current version after validation
+        required: false
+        type: boolean
+        default: false
+      tag:
+        description: Release tag to publish, for example v0.1.0
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  # Never cancel a release that already started publishing.
+  cancel-in-progress: false
 
 jobs:
-  build:
+  plan:
+    name: Plan release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      shouldValidate: ${{ steps.plan.outputs.shouldValidate }}
+      canPublish: ${{ steps.plan.outputs.canPublish }}
+      versionChanged: ${{ steps.plan.outputs.versionChanged }}
+      commit: ${{ github.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      reasonCodes: ${{ steps.plan.outputs.reasonCodes }}
     steps:
-      # Checkout
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          # The parent commit supplies the previously released version.
+          fetch-depth: 2
+          persist-credentials: false
 
-      # Install Bun
-      - name: Install Bun
+      - name: Build release plan input
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REPOSITORY: ${{ github.repository }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          REQUESTED_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish || false }}
+          REQUESTED_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || '' }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+          const eventName = process.env.EVENT_NAME;
+          const isManual = eventName === 'workflow_dispatch';
+          const initialPush = eventName === 'push' && /^0+$/.test(process.env.EVENT_BEFORE ?? '');
+          // For push events compare against the commit the branch pointed to before
+          // this push (github.event.before), so a multi-commit push cannot hide a
+          // downgrade behind an intermediate commit. Manual runs compare with HEAD^.
+          // Any failure leaves previousVersion undefined and the plan fails closed.
+          const readVersionAt = (revision) => {
+            try {
+              return JSON.parse(execFileSync('git', ['show', `${revision}:package.json`], { encoding: 'utf8' })).version;
+            } catch {
+              return undefined;
+            }
+          };
+          const readParentVersion = () => {
+            if (eventName !== 'push') return readVersionAt('HEAD^');
+            const before = process.env.EVENT_BEFORE ?? '';
+            if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(before)) return undefined;
+            try {
+              execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', before], { stdio: 'ignore' });
+            } catch {
+              return undefined;
+            }
+            return readVersionAt(before);
+          };
+          const event = {
+            name: eventName,
+            repository: process.env.EVENT_REPOSITORY,
+            ref: process.env.EVENT_REF,
+            sha: process.env.EVENT_SHA,
+            before: process.env.EVENT_BEFORE,
+          };
+          if (isManual) {
+            event.requestedPublish = process.env.REQUESTED_PUBLISH === 'true';
+            event.requestedTag = process.env.REQUESTED_TAG;
+          }
+          const input = {
+            packageManifest: readJson('package.json'),
+            pluginManifest: readJson('plugin.json'),
+            previousVersion: initialPush ? null : readParentVersion(),
+            event,
+            policy: readJson('docs/engineering/PUBLICATION_POLICY.json'),
+          };
+          writeFileSync(join(process.env.RUNNER_TEMP, 'release-plan-input.json'), `${JSON.stringify(input, null, 2)}\n`);
+          NODE
+
+      - name: Evaluate release plan
+        run: |
+          node scripts/publication/release-plan.mjs \
+            --input "${RUNNER_TEMP}/release-plan-input.json" \
+            > "${RUNNER_TEMP}/release-plan.json"
+
+      - name: Publish plan outputs
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish || false }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const plan = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, 'release-plan.json'), 'utf8'));
+          const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+          const outputs = {
+            shouldValidate: plan.shouldValidate,
+            canPublish: plan.canPublish,
+            versionChanged: plan.versionChanged,
+            tag: plan.tag ?? '',
+            version,
+            reasonCodes: plan.reasonCodes.join(','),
+          };
+          for (const [key, value] of Object.entries(outputs)) {
+            appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
+          }
+          console.log(JSON.stringify(outputs));
+
+          // Policy gates and an unchanged version are expected skip states; any
+          // other reason code is a broken input and must fail loudly.
+          const manualPublish =
+            process.env.EVENT_NAME === 'workflow_dispatch' && process.env.REQUESTED_PUBLISH === 'true';
+          const fatal = plan.reasonCodes.filter((code) => {
+            if (code.startsWith('policy-')) return false;
+            if (code === 'version-unchanged' || code === 'manual-publish-not-requested') return false;
+            if (code === 'manual-tag-mismatch') return manualPublish;
+            return true;
+          });
+          if (fatal.length > 0) {
+            console.error(`error: release plan is invalid: ${fatal.join(', ')}`);
+            process.exitCode = 1;
+          }
+          NODE
+
+  validate:
+    name: Validate release candidate
+    needs: plan
+    if: needs.plan.outputs.shouldValidate == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      stageDigest: ${{ steps.stage-digest.outputs.digest }}
+      artifactDigest: ${{ steps.artifact-digest.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Use Bun 1.3.2
         uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.2"
 
-      # Install dependencies
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
-      # Build for production, 这一步会生成一个 package.zip
-      - name: Build for production
+      - name: Run unit tests
+        run: node --test "tests/**/*.test.mjs"
+
+      - name: Type-check
+        run: bunx tsc --noEmit
+
+      - name: Build production package
         run: bun run build
 
-      - name: Release
-        uses: ncipollo/release-action@v1
+      - name: Check worker ABI
+        run: node scripts/check-abi.mjs
+
+      - name: Check release package
+        run: node scripts/check-release.mjs
+
+      - name: Stage npm package
+        run: node scripts/publication/npm-stage.mjs --dist dist --out npm-stage
+
+      - name: Verify npm stage
+        id: stage-digest
+        run: |
+          set -euo pipefail
+          output="$(node scripts/publication/npm-stage.mjs --verify npm-stage)"
+          echo "$output"
+          digest="$(printf '%s' "$output" | sed -n 's/.*stageDigest \([0-9a-f]\{64\}\).*/\1/p')"
+          if [ -z "$digest" ]; then
+            echo "error: npm stage verification printed no stageDigest" >&2
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Generate SHA256SUMS
+        id: artifact-digest
+        run: |
+          set -euo pipefail
+          sha256sum package.zip > SHA256SUMS
+          digest="$(cut -d' ' -f1 SHA256SUMS)"
+          if [ -z "$digest" ]; then
+            echo "error: SHA256SUMS has no digest" >&2
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Upload validated artifacts
+        uses: actions/upload-artifact@v4
         with:
-          allowUpdates: true
-          artifactErrorsFailBuild: true
-          artifacts: "package.zip"
-          token: ${{ secrets.GITHUB_TOKEN }}
-          prerelease: true
+          name: release-artifacts
+          path: |
+            npm-stage
+            package.zip
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs:
+      - plan
+      - validate
+    if: needs.plan.outputs.canPublish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          fetch-depth: 0
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Download validated artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-artifacts
+          path: .
+
+      - name: Verify release package checksum
+        env:
+          EXPECTED_ARTIFACT_DIGEST: ${{ needs.validate.outputs.artifactDigest }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          if [ -z "${EXPECTED_ARTIFACT_DIGEST:-}" ]; then
+            echo "error: validate produced no artifactDigest; refusing to publish an unbound package.zip" >&2
+            exit 1
+          fi
+          actual="$(sha256sum package.zip | cut -d' ' -f1)"
+          if [ "$actual" != "$EXPECTED_ARTIFACT_DIGEST" ]; then
+            echo "error: package.zip digest $actual does not match the validated $EXPECTED_ARTIFACT_DIGEST" >&2
+            exit 1
+          fi
+
+      - name: Re-verify downloaded npm staging
+        env:
+          EXPECTED_STAGE_DIGEST: ${{ needs.validate.outputs.stageDigest }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPECTED_STAGE_DIGEST:-}" ]; then
+            echo "error: validate produced no stageDigest; refusing to publish an unbound stage" >&2
+            exit 1
+          fi
+          output="$(node scripts/publication/npm-stage.mjs --verify npm-stage)"
+          echo "$output"
+          actual="$(printf '%s' "$output" | sed -n 's/.*stageDigest \([0-9a-f]\{64\}\).*/\1/p')"
+          if [ "$actual" != "$EXPECTED_STAGE_DIGEST" ]; then
+            echo "error: downloaded npm stage digest $actual does not match the validated $EXPECTED_STAGE_DIGEST" >&2
+            exit 1
+          fi
+
+      - name: Verify release identity
+        env:
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          PLUGIN_VERSION: ${{ needs.plan.outputs.version }}
+          BUILT_COMMIT: ${{ needs.plan.outputs.commit }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ "${RELEASE_TAG}" != "v${PLUGIN_VERSION}" ]; then
+            echo "tag ${RELEASE_TAG} does not match version v${PLUGIN_VERSION}" >&2
+            exit 1
+          fi
+          HEAD_COMMIT="$(git rev-parse HEAD)"
+          if [ "${HEAD_COMMIT}" != "${BUILT_COMMIT}" ]; then
+            echo "checked-out commit ${HEAD_COMMIT} is not the validated commit ${BUILT_COMMIT}" >&2
+            exit 1
+          fi
+          PLUGIN_URL="$(jq -r .url plugin.json)"
+          PLUGIN_REPOSITORY="${PLUGIN_URL#https://github.com/}"
+          PLUGIN_REPOSITORY="${PLUGIN_REPOSITORY%/}"
+          PLUGIN_REPOSITORY="${PLUGIN_REPOSITORY%.git}"
+          if [ "${PLUGIN_REPOSITORY}" != "${GH_REPOSITORY}" ]; then
+            echo "plugin.json url ${PLUGIN_URL} does not match repository ${GH_REPOSITORY}" >&2
+            exit 1
+          fi
+          STAGED_NAME="$(jq -r .name npm-stage/package.json)"
+          STAGED_VERSION="$(jq -r .version npm-stage/package.json)"
+          if [ "${STAGED_NAME}" != "$(jq -r .name plugin.json)" ] || [ "${STAGED_VERSION}" != "${PLUGIN_VERSION}" ]; then
+            echo "staged npm package ${STAGED_NAME}@${STAGED_VERSION} does not match ${PLUGIN_VERSION}" >&2
+            exit 1
+          fi
+
+      # A 404 means absent; 401/403/429/5xx and network failures fail the job
+      # instead of being treated as "not published yet".
+      - name: Refuse to overwrite an existing release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          node scripts/publication/remote-state.mjs \
+            --repository "${GITHUB_REPOSITORY}" \
+            --package "$(jq -r .name npm-stage/package.json)" \
+            --version "${RELEASE_VERSION}" \
+            --tag "${RELEASE_TAG}"
+
+      - name: Create and push the release tag
+        env:
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          BUILT_COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          git tag "${RELEASE_TAG}" "${BUILT_COMMIT}"
+          TAG_COMMIT="$(git rev-parse --verify "refs/tags/${RELEASE_TAG}^{commit}")"
+          if [ "${TAG_COMMIT}" != "${BUILT_COMMIT}" ]; then
+            echo "tag ${RELEASE_TAG} points at ${TAG_COMMIT}, not the built commit ${BUILT_COMMIT}" >&2
+            exit 1
+          fi
+          # No --force: a concurrently created tag must fail instead of move.
+          git push origin "refs/tags/${RELEASE_TAG}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          if [ -f RELEASE_NOTES.md ]; then
+            gh release create "${RELEASE_TAG}" package.zip SHA256SUMS \
+              --repo "${GITHUB_REPOSITORY}" \
+              --verify-tag \
+              --latest \
+              --title "Typst Next ${RELEASE_TAG}" \
+              --notes-file RELEASE_NOTES.md
+          else
+            gh release create "${RELEASE_TAG}" package.zip SHA256SUMS \
+              --repo "${GITHUB_REPOSITORY}" \
+              --verify-tag \
+              --latest \
+              --title "Typst Next ${RELEASE_TAG}" \
+              --generate-notes
+          fi
+
+      # Trusted publishing: the npm CLI exchanges the GitHub OIDC token from
+      # this job's id-token permission. No long-lived npm token is stored.
+      - name: Publish to npm with provenance
+        working-directory: npm-stage
+        run: npm publish --provenance --access public

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/typst-toml-entrypoint",
+  "recordedAt": "2026-11-26T19:14:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 268265,
+      "sha256Prefix": "0dd69a6c2398ac79"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-04 的 typst.toml 解析与 entrypoint 校验（含真机非默认 entrypoint 验证）。",
+  "implementation": {
+    "file": "src/features/packages/manifest.ts",
+    "parse": "只解析 [package] 节；字符串/数字/布尔/数组/内联表都接受（真实 typst.toml 常见 authors = [...]），无法解析的行明确报错而不是忽略",
+    "entrypoint": "缺省 lib.typ；必须是包内相对路径（绝对路径拒绝、.. 被规范化裁掉，解包层已先阻止 .. 进入文件列表）",
+    "checkEntrypoint": "校验 entrypoint 确实在包内文件里；缺 typst.toml 时退回 lib.typ 约定"
+  },
+  "realHost": {
+    "package": {
+      "spec": "@preview/entry:0.2.0",
+      "typst.toml": "entrypoint = \"src/main.typ\"",
+      "files": [
+        "typst.toml",
+        "src/main.typ"
+      ]
+    },
+    "formula": "\\traw{ #import \"@preview/entry:0.2.0\": g; #g(6) }",
+    "result": {
+      "layout": "skipped",
+      "hasSvg": true,
+      "viewBox": "0 0 13.000 9.000",
+      "diagnostic": null,
+      "text": ".typst-safe-t150de12f7{fill:none}.typst-safe-t150de12f7 .outline_glyph path,.typst-safe-t150de12f7 path.outline_glyph{fi"
+    },
+    "verdict": "编译成功（viewBox 13×9、无诊断）—— 说明多文件/子目录插入正确，且 Typst 确实读取了我们插入的 typst.toml 的 entrypoint"
+  },
+  "bugFound": "第一版解析把 `authors = [\"...\"]` 判成 bad-line，会把合法包挡在门外；改为接受数组/内联表（按原样保留）",
+  "tests": {
+    "total": "1520 通过 / 0 失败",
+    "new": "packages-manifest 5 例"
+  },
+  "stillOpen": [
+    "真实网络下载与落盘",
+    "包管理 UI"
+  ]
+}

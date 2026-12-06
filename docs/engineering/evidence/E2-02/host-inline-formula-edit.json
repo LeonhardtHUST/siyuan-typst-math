@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-inline-formula-edit",
+  "recordedAt": "2026-11-26T00:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 211187,
+      "sha256Prefix": "22e25ce30fc1c86d"
+    }
+  },
+  "scope": "E2-02 行内公式编辑的端到端验证：双击 → 对话框（标题为行内）→ 改源 → 保存 → 只替换该条 `$…$`，正文完整。",
+  "implementation": {
+    "module": "src/features/formula-editor/inline-writeback.ts",
+    "strategy": "行内公式没有 data-node-id，写回对象是**父块**，粒度是『该块第 N 条行内公式』：读父块 kramdown → 定位第 N 条 `$…$` → 与打开时内容比对（不一致即 stale）→ 只替换该段 → 写回父块 → 读回校验",
+    "hostBridge": "createHostMarkdownDeps（原样读写父块 markdown）",
+    "tests": "tests/features/formula-editor-inline.test.mjs 7 例（扫描/多条/块级不误判/转义/代码围栏/未闭合/替换/stale/失败分支）"
+  },
+  "result": {
+    "before": {
+      "inlineContent": "\\t{ a + b }",
+      "paragraph": "前面文字 $\\t{ a + b }$ 后面文字"
+    },
+    "dialog": {
+      "open": true,
+      "title": "编辑行内公式",
+      "value": "\\t{ a + b }",
+      "status": "未修改"
+    },
+    "afterSave": {
+      "dialogOpen": false,
+      "inlineContent": "\\t{ a + d }",
+      "paragraph": "前面文字 $\\t{ a + d }$ 后面文字",
+      "bodyIntact": true
+    }
+  },
+  "conclusion": "行内公式编辑可打开、可保存，且正文与其它内容不被整块重写破坏。",
+  "notCovered": [
+    "同一段落里多条行内公式的索引稳定性（中途增删公式会让 index 偏移；当前按打开时的索引替换，索引失效会走 stale/failed 而不是错写）",
+    "行内公式的预览（与块级一样需接入调度器）",
+    "撤销/重做"
+  ],
+  "gate": "scripts/test/host/siyuan-formula-editor-inline-stale-gate.ps1 -Scenario inline"
+}

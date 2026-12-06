@@ -1,0 +1,16 @@
+#!/usr/bin/python3
+"""Add only the tested host compile flag; forward queries and WASM unchanged."""
+import json
+import os
+import sys
+
+exe, *args = sys.argv[1:]
+assert exe == os.environ['RUSTC'], (exe, os.environ['RUSTC'])
+compile_unit = any(a.startswith('--emit=') for a in args) and '--crate-type' in args
+explicit_target = any(a == '--target' or a.startswith('--target=') for a in args)
+route = 'wasm' if compile_unit and explicit_target else 'host' if compile_unit else 'query'
+if route == 'host':
+    args.append('--remap-path-prefix=' + os.environ['PROBE_INPUT_ROOT'] + '=' + os.environ['PROBE_MAP_ROOT'])
+with open(os.environ['PROBE_WRAPPER_LOG'], 'a', encoding='utf-8') as f:
+    f.write(json.dumps({'route': route, 'argv': [exe, *args]}, separators=(',', ':')) + '\n')
+os.execv(exe, [exe, *args])

@@ -1,0 +1,68 @@
+{
+  "scope": "First reconciliation of a real local build against real receipt bytes (not synthetic fixtures). Produced by an opt-in local capture plugin. Not a publication approval, not a host run, not an authorized release candidate.",
+  "capturedAt": "2026-12-05T14:15:42.502Z",
+  "capturePlugin": "scripts/publication/capture-build-evidence.mjs (disabled unless TYPST_CAPTURE_BUILD_EVIDENCE is set)",
+  "howToReproduce": [
+    "TYPST_OUTPUT_DIR=<dir>/dist TYPST_CAPTURE_BUILD_EVIDENCE=<dir>/capture.json NODE_ENV=production node node_modules/vite/bin/vite.js build",
+    "release = inventoryReleaseArchive(<dir>/package.zip); ci = {pass:true, artifact:{archive, entry=main-chunk, worker=worker-chunk}, inputs:{bunLock, assetLock}} from the capture",
+    "reconcileWithAssetLock(capture, ci, release, <exact bytes of scripts/assets-lock.json>)"
+  ],
+  "identity": {
+    "pluginName": "siyuan-typst-math"
+  },
+  "capture": {
+    "bunLock": "155ea0d4b093e73c5bd3c445866076fff38a99e881d12def7306463b6286e505",
+    "assetLock": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232",
+    "outputs": [
+      {
+        "path": "index.js",
+        "size": 511258,
+        "sha256": "3d348a8052b60ba3ae5ab8c5f313a55b1f8f7873b5d5e83ed3d551f01a1fdcb9",
+        "stage": "main-chunk"
+      },
+      {
+        "path": "typst-worker.mjs",
+        "size": 220208,
+        "sha256": "8f67c5d5c3989a6418544aac5b247c5d5ca52bdcb8f674b641e66c163d8b65ca",
+        "stage": "worker-chunk"
+      },
+      {
+        "path": "typst-worker.mjs",
+        "size": 220208,
+        "sha256": "8f67c5d5c3989a6418544aac5b247c5d5ca52bdcb8f674b641e66c163d8b65ca",
+        "stage": "main-worker-asset"
+      }
+    ],
+    "assetCount": 25
+  },
+  "workerChunkEqualsMainWorkerAsset": true,
+  "archive": {
+    "sha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98",
+    "files": 67,
+    "entries": 67
+  },
+  "assetLockBytes": {
+    "size": 4686,
+    "sha256": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232"
+  },
+  "result": {
+    "reconcile": {
+      "ok": true,
+      "archiveSha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98"
+    },
+    "reconcileWithAssetLock": {
+      "ok": true,
+      "archiveSha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98"
+    }
+  },
+  "defaultBuildNoOp": {
+    "captured": false,
+    "captureFileAbsent": true,
+    "distByteIdenticalToPreChangeBuild": true
+  },
+  "limits": [
+    "The capture observes the bytes this local build emitted; it does not prove the module graph, resolved package identities or license status.",
+    "No SBOM, corresponding-source route, OBL-14 shipped attribution or Trusted Publisher setup is covered.",
+    "Publication policy remains preparation-only; nothing was published or pushed."
+  ]
+}

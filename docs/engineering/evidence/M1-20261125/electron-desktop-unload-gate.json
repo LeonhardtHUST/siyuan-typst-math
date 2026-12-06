@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261125/electron-desktop-unload-gate",
+  "recordedAt": "2026-11-26T05:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12 桌面版（Electron 44.11.5 / Chrome 152.0.7977.169）",
+  "electronShellLaunched": true,
+  "whyItMatters": "E1-04 的验收逐字要求『Web/桌面验证』，§5.1 禁止用 Web 结果替代桌面。此前全仓 host 证据的 electronShellLaunched 恒为 false，这是 M1 八个父任务签收的硬阻断。",
+  "howLaunched": {
+    "exe": "C:\\Program Files\\WindowsApps\\89C2A984.SiYuan_3.8.12.0_x64__1qfd3tsw4ngc2\\app\\SiYuan.exe",
+    "args": [
+      "--remote-debugging-port=9333"
+    ],
+    "launcher": "PowerShell Start-Process（WSL 直接执行 AppX exe 会 Permission denied；应用别名 siyuan.exe 其实是内核 CLI）",
+    "workspaceSelection": "桌面版忽略 --workspace，停在 init.html 工作区选择页；改为写 C:\\Users\\Leon\\.config\\siyuan\\workspace.json = [\"<ws-electron 绝对路径>\"]（该文件是绝对路径数组）后重启即进入目标工作区",
+    "workspace": "D:\\projects\\github\\siyuan-typst-plugin\\tmp\\siyuan-host-20261124\\ws-electron（ws2 的副本，含本插件与测试文档）",
+    "embeddedKernel": "https://127.0.0.1:30413（桌面版随机端口，自签证书；门禁改在页面上下文里 fetch，避免证书问题）"
+  },
+  "gate": "scripts/test/host/electron-unload-gate.ps1",
+  "result": {
+    "rendered": {
+      "style": true,
+      "modeApi": "object",
+      "roots": 2,
+      "containers": 4,
+      "claimed": 4,
+      "measured": 4,
+      "svgs": 4,
+      "blocks": 4
+    },
+    "afterDisable": {
+      "style": false,
+      "modeApi": "undefined",
+      "containers": 0,
+      "claimed": 0,
+      "measured": 0,
+      "svgs": 0,
+      "blocks": 4
+    },
+    "afterEnable": {
+      "style": true,
+      "modeApi": "object",
+      "containers": 4,
+      "claimed": 4,
+      "measured": 4,
+      "svgs": 4
+    },
+    "verdict": "桌面壳内插件可加载并渲染；禁用后插件痕迹全部清除（块元素保留给宿主）；重启用后完全恢复"
+  },
+  "notCovered": [
+    "桌面壳内的行内公式（本次打开的是块级文档）",
+    "桌面壳的多窗口/浮窗",
+    "桌面壳的移动端（不存在）",
+    "启动恢复（重启应用后自动出图）"
+  ],
+  "sideEffects": [
+    "临时写入了 C:\\Users\\Leon\\.config\\siyuan\\workspace.json（内容为 ws-electron 绝对路径），并新建工作区副本 ws-electron"
+  ]
+}

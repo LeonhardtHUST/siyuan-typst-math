@@ -1,0 +1,1042 @@
+{
+  "task": "E1-03",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "pass-scoped",
+  "scope": "Real active-editor priority and native export aging in the frozen patched SiYuan 3.8.10 Web host, plus stock lifecycle reconfirmation; E1-03 parent remains open for production scan admission backpressure.",
+  "artifact": {
+    "zip": "4142f5b6dcc055875c8c0519032682c8bd704ca609822df9cd2d3ffffce0e1e7",
+    "index": "4f122646c4c73b5a2b04183a767d8d91290519fe08000313af065c3892767f93",
+    "worker": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e"
+  },
+  "sourceSha256": {
+    "src/index.ts": "44c48e4dc41e7a918a036f01528d8514a9a3cc6a1e1ceb438350eb154c939806",
+    "tests/renderer/render-preview.test.mjs": "958d0322270e328bff742186f51aefa1317d0e7451a7afd5b283938eb49b72f2",
+    "tests/typst/index-entry.test.mjs": "b9882973bc12173b055a9785a04ca9d1ea1c6dcde7683892f44534477a9783cd",
+    "scripts/test/host/siyuan-patched-registry-gate.ps1": "6a645623eb4c10887a1069ac57c2a3102364a91963fa93cac9d3ed140b83dbdc",
+    "scripts/test/host/probe-e1-03-export-aging.js": "db87df831bf5542149587e2cff35fceb4717ac20395d9485e8414e99d98512e8"
+  },
+  "patchHost": {
+    "raw": {
+      "file": "tmp/e1-03-export-aging-r152-b.json",
+      "sha256": "95515e85c8c11049f7f7655ade2fe9ea67be59c58ccb81ac8a68e042696e30d1"
+    },
+    "previousVisibleOnly": {
+      "file": "tmp/e1-03-export-aging-r152-a.json",
+      "sha256": "92f6d3a6cb228121ba87c86ee92e8a2b5f99d85906e02264002416b92a96281e",
+      "note": "Previous artifact used passive visible tasks only; preserved historical positive control."
+    },
+    "kernel": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+    "frontend": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+    "hooks": {
+      "installed": true,
+      "run": "function",
+      "schedulerSubmit": "function",
+      "exportHook": "function"
+    },
+    "logpoint": {
+      "url": "plugin:siyuan-typst-plugin-next",
+      "scriptSha256": "d9ea786031dc65f982f2e0d893159e5ac6fd1cdc12f1a55d03378199800fcf17",
+      "condition": "(globalThis.__e103ExportAging?.schedulerSubmit(e.target,u,f?.waiters,e.priority??'visible',e.source),false)",
+      "expression": "let p=!1",
+      "requestedLocation": {
+        "columnNumber": 22923,
+        "scriptId": "14",
+        "lineNumber": 11
+      },
+      "actualLocation": {
+        "scriptId": "14",
+        "lineNumber": 11,
+        "columnNumber": 22929
+      },
+      "breakpointId": "4:11:22923:14"
+    },
+    "caseDetails": {
+      "SHORT": {
+        "exportQueued": {
+          "seq": 5,
+          "clock": 8930.90000000596,
+          "wall": 1795900057985,
+          "kind": "scheduler-submit",
+          "tag": "E103AGE_SHORT_EXPORT",
+          "schedulerJob": 4,
+          "waiters": 1,
+          "priority": "export",
+          "connected": false,
+          "fixtureLabel": "E103AGE_SHORT_EXPORT"
+        },
+        "editorAdmissions": [
+          {
+            "seq": 6,
+            "clock": 8957.799999982119,
+            "wall": 1795900058012,
+            "kind": "scheduler-submit",
+            "tag": "E103AGE_SHORT_EDITOR1",
+            "schedulerJob": 5,
+            "waiters": 1,
+            "priority": "visible",
+            "connected": true,
+            "fixtureLabel": "E103AGE_SHORT_EDITOR1"
+          }
+        ],
+        "editAdmission": {
+          "seq": 7,
+          "clock": 9379.799999982119,
+          "wall": 1795900058434,
+          "kind": "scheduler-submit",
+          "tag": "E103AGE_SHORT_DRAFT",
+          "schedulerJob": 6,
+          "waiters": 1,
+          "priority": "edit",
+          "connected": null,
+          "fixtureLabel": null
+        },
+        "blockerHeld": {
+          "seq": 4,
+          "clock": 8914.799999982119,
+          "wall": 1795900057969,
+          "kind": "held",
+          "tag": "E103AGE_SHORT_ACTIVE",
+          "actor": 1,
+          "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+          "generation": 1,
+          "jobId": 3
+        },
+        "blockerReleased": {
+          "seq": 8,
+          "clock": 9404.199999988079,
+          "wall": 1795900058458,
+          "kind": "release-held",
+          "tag": "E103AGE_SHORT_ACTIVE"
+        },
+        "waitMs": 473,
+        "actualDispatch": [
+          {
+            "seq": 10,
+            "clock": 9408.40000000596,
+            "wall": 1795900058463,
+            "kind": "native-send",
+            "tag": "E103AGE_SHORT_DRAFT",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 4
+          },
+          {
+            "seq": 13,
+            "clock": 9442.699999988079,
+            "wall": 1795900058497,
+            "kind": "native-send",
+            "tag": "E103AGE_SHORT_EDITOR1",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 5
+          },
+          {
+            "seq": 16,
+            "clock": 9448,
+            "wall": 1795900058502,
+            "kind": "native-send",
+            "tag": "E103AGE_SHORT_EXPORT",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 6
+          }
+        ],
+        "nativeBake": {
+          "width": 47,
+          "viewBox": "0 0 47.000 8.000",
+          "hasMaxWidth": true,
+          "flattened": true
+        },
+        "visibleEditor": [
+          {
+            "tag": "E103AGE_SHORT_EDITOR1",
+            "width": 32,
+            "svg": true,
+            "visible": true,
+            "katex": false,
+            "diagnostic": false
+          }
+        ],
+        "activeDraft": {
+          "tag": "E103AGE_SHORT_DRAFT",
+          "width": 38,
+          "viewBox": "0 0 38.000 32.000"
+        }
+      },
+      "AGED": {
+        "exportQueued": {
+          "seq": 23,
+          "clock": 9606.59999999404,
+          "wall": 1795900058661,
+          "kind": "scheduler-submit",
+          "tag": "E103AGE_AGED_EXPORT",
+          "schedulerJob": 8,
+          "waiters": 1,
+          "priority": "export",
+          "connected": false,
+          "fixtureLabel": "E103AGE_AGED_EXPORT"
+        },
+        "editorAdmissions": [
+          {
+            "seq": 24,
+            "clock": 9633.90000000596,
+            "wall": 1795900058688,
+            "kind": "scheduler-submit",
+            "tag": "E103AGE_AGED_EDITOR1",
+            "schedulerJob": 9,
+            "waiters": 1,
+            "priority": "visible",
+            "connected": true,
+            "fixtureLabel": "E103AGE_AGED_EDITOR1"
+          },
+          {
+            "seq": 25,
+            "clock": 14610,
+            "wall": 1795900063664,
+            "kind": "scheduler-submit",
+            "tag": "E103AGE_AGED_EDITOR2",
+            "schedulerJob": 10,
+            "waiters": 1,
+            "priority": "visible",
+            "connected": true,
+            "fixtureLabel": "E103AGE_AGED_EDITOR2"
+          },
+          {
+            "seq": 26,
+            "clock": 19610.69999998808,
+            "wall": 1795900068665,
+            "kind": "scheduler-submit",
+            "tag": "E103AGE_AGED_EDITOR3",
+            "schedulerJob": 11,
+            "waiters": 1,
+            "priority": "visible",
+            "connected": true,
+            "fixtureLabel": "E103AGE_AGED_EDITOR3"
+          },
+          {
+            "seq": 27,
+            "clock": 24814.09999999404,
+            "wall": 1795900073868,
+            "kind": "scheduler-submit",
+            "tag": "E103AGE_AGED_FRESH",
+            "schedulerJob": 12,
+            "waiters": 1,
+            "priority": "visible",
+            "connected": true,
+            "fixtureLabel": "E103AGE_AGED_FRESH"
+          }
+        ],
+        "editAdmission": {
+          "seq": 28,
+          "clock": 25200,
+          "wall": 1795900074254,
+          "kind": "scheduler-submit",
+          "tag": "E103AGE_AGED_DRAFT",
+          "schedulerJob": 13,
+          "waiters": 1,
+          "priority": "edit",
+          "connected": null,
+          "fixtureLabel": null
+        },
+        "blockerHeld": {
+          "seq": 22,
+          "clock": 9586.699999988079,
+          "wall": 1795900058641,
+          "kind": "held",
+          "tag": "E103AGE_AGED_ACTIVE",
+          "actor": 1,
+          "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+          "generation": 1,
+          "jobId": 7
+        },
+        "blockerReleased": {
+          "seq": 29,
+          "clock": 25225.19999998808,
+          "wall": 1795900074279,
+          "kind": "release-held",
+          "tag": "E103AGE_AGED_ACTIVE"
+        },
+        "waitMs": 15619,
+        "actualDispatch": [
+          {
+            "seq": 31,
+            "clock": 25228.19999998808,
+            "wall": 1795900074282,
+            "kind": "native-send",
+            "tag": "E103AGE_AGED_EXPORT",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 8
+          },
+          {
+            "seq": 34,
+            "clock": 25234.29999998212,
+            "wall": 1795900074288,
+            "kind": "native-send",
+            "tag": "E103AGE_AGED_EDITOR1",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 9
+          },
+          {
+            "seq": 37,
+            "clock": 25238.90000000596,
+            "wall": 1795900074293,
+            "kind": "native-send",
+            "tag": "E103AGE_AGED_EDITOR2",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 10
+          },
+          {
+            "seq": 40,
+            "clock": 25243.40000000596,
+            "wall": 1795900074298,
+            "kind": "native-send",
+            "tag": "E103AGE_AGED_EDITOR3",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 11
+          },
+          {
+            "seq": 43,
+            "clock": 25247.09999999404,
+            "wall": 1795900074301,
+            "kind": "native-send",
+            "tag": "E103AGE_AGED_DRAFT",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 12
+          },
+          {
+            "seq": 46,
+            "clock": 25254.19999998808,
+            "wall": 1795900074308,
+            "kind": "native-send",
+            "tag": "E103AGE_AGED_FRESH",
+            "actor": 1,
+            "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+            "generation": 1,
+            "jobId": 13
+          }
+        ],
+        "nativeBake": {
+          "width": 67,
+          "viewBox": "0 0 67.000 8.000",
+          "hasMaxWidth": true,
+          "flattened": true
+        },
+        "visibleEditor": [
+          {
+            "tag": "E103AGE_AGED_EDITOR1",
+            "width": 32,
+            "svg": true,
+            "visible": true,
+            "katex": false,
+            "diagnostic": false
+          },
+          {
+            "tag": "E103AGE_AGED_EDITOR2",
+            "width": 33,
+            "svg": true,
+            "visible": true,
+            "katex": false,
+            "diagnostic": false
+          },
+          {
+            "tag": "E103AGE_AGED_EDITOR3",
+            "width": 34,
+            "svg": true,
+            "visible": true,
+            "katex": false,
+            "diagnostic": false
+          },
+          {
+            "tag": "E103AGE_AGED_FRESH",
+            "width": 35,
+            "svg": true,
+            "visible": true,
+            "katex": false,
+            "diagnostic": false
+          }
+        ],
+        "activeDraft": {
+          "tag": "E103AGE_AGED_DRAFT",
+          "width": 38,
+          "viewBox": "0 0 38.000 32.000"
+        }
+      }
+    },
+    "trace": [
+      {
+        "seq": 1,
+        "clock": 8904.59999999404,
+        "wall": 1795900057959,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_SHORT_ACTIVE",
+        "schedulerJob": 3,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_SHORT_ACTIVE"
+      },
+      {
+        "seq": 2,
+        "clock": 8906.59999999404,
+        "wall": 1795900057961,
+        "kind": "native-send",
+        "tag": "E103AGE_SHORT_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 3
+      },
+      {
+        "seq": 3,
+        "clock": 8914.799999982119,
+        "wall": 1795900057969,
+        "kind": "native-result",
+        "tag": "E103AGE_SHORT_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 3,
+        "outcome": "success",
+        "width": 30,
+        "height": 8
+      },
+      {
+        "seq": 4,
+        "clock": 8914.799999982119,
+        "wall": 1795900057969,
+        "kind": "held",
+        "tag": "E103AGE_SHORT_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 3
+      },
+      {
+        "seq": 5,
+        "clock": 8930.90000000596,
+        "wall": 1795900057985,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_SHORT_EXPORT",
+        "schedulerJob": 4,
+        "waiters": 1,
+        "priority": "export",
+        "connected": false,
+        "fixtureLabel": "E103AGE_SHORT_EXPORT"
+      },
+      {
+        "seq": 6,
+        "clock": 8957.799999982119,
+        "wall": 1795900058012,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_SHORT_EDITOR1",
+        "schedulerJob": 5,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_SHORT_EDITOR1"
+      },
+      {
+        "seq": 7,
+        "clock": 9379.799999982119,
+        "wall": 1795900058434,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_SHORT_DRAFT",
+        "schedulerJob": 6,
+        "waiters": 1,
+        "priority": "edit",
+        "connected": null,
+        "fixtureLabel": null
+      },
+      {
+        "seq": 8,
+        "clock": 9404.199999988079,
+        "wall": 1795900058458,
+        "kind": "release-held",
+        "tag": "E103AGE_SHORT_ACTIVE"
+      },
+      {
+        "seq": 9,
+        "clock": 9405.799999982119,
+        "wall": 1795900058460,
+        "kind": "client-result",
+        "tag": "E103AGE_SHORT_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 3,
+        "originalEvent": false,
+        "exactHeldMessage": true,
+        "returned": true
+      },
+      {
+        "seq": 10,
+        "clock": 9408.40000000596,
+        "wall": 1795900058463,
+        "kind": "native-send",
+        "tag": "E103AGE_SHORT_DRAFT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 4
+      },
+      {
+        "seq": 11,
+        "clock": 9437.699999988079,
+        "wall": 1795900058492,
+        "kind": "native-result",
+        "tag": "E103AGE_SHORT_DRAFT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 4,
+        "outcome": "success",
+        "width": 38,
+        "height": 32
+      },
+      {
+        "seq": 12,
+        "clock": 9438,
+        "wall": 1795900058492,
+        "kind": "client-result",
+        "tag": "E103AGE_SHORT_DRAFT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 4,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 13,
+        "clock": 9442.699999988079,
+        "wall": 1795900058497,
+        "kind": "native-send",
+        "tag": "E103AGE_SHORT_EDITOR1",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 5
+      },
+      {
+        "seq": 14,
+        "clock": 9445.199999988079,
+        "wall": 1795900058499,
+        "kind": "native-result",
+        "tag": "E103AGE_SHORT_EDITOR1",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 5,
+        "outcome": "success",
+        "width": 32,
+        "height": 8
+      },
+      {
+        "seq": 15,
+        "clock": 9445.5,
+        "wall": 1795900058500,
+        "kind": "client-result",
+        "tag": "E103AGE_SHORT_EDITOR1",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 5,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 16,
+        "clock": 9448,
+        "wall": 1795900058502,
+        "kind": "native-send",
+        "tag": "E103AGE_SHORT_EXPORT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 6
+      },
+      {
+        "seq": 17,
+        "clock": 9454.299999982119,
+        "wall": 1795900058508,
+        "kind": "native-result",
+        "tag": "E103AGE_SHORT_EXPORT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 6,
+        "outcome": "success",
+        "width": 47,
+        "height": 8
+      },
+      {
+        "seq": 18,
+        "clock": 9454.59999999404,
+        "wall": 1795900058509,
+        "kind": "client-result",
+        "tag": "E103AGE_SHORT_EXPORT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 6,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 19,
+        "clock": 9580.5,
+        "wall": 1795900058635,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_ACTIVE",
+        "schedulerJob": 7,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_AGED_ACTIVE"
+      },
+      {
+        "seq": 20,
+        "clock": 9581.5,
+        "wall": 1795900058636,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 7
+      },
+      {
+        "seq": 21,
+        "clock": 9586.699999988079,
+        "wall": 1795900058641,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 7,
+        "outcome": "success",
+        "width": 31,
+        "height": 8
+      },
+      {
+        "seq": 22,
+        "clock": 9586.699999988079,
+        "wall": 1795900058641,
+        "kind": "held",
+        "tag": "E103AGE_AGED_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 7
+      },
+      {
+        "seq": 23,
+        "clock": 9606.59999999404,
+        "wall": 1795900058661,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_EXPORT",
+        "schedulerJob": 8,
+        "waiters": 1,
+        "priority": "export",
+        "connected": false,
+        "fixtureLabel": "E103AGE_AGED_EXPORT"
+      },
+      {
+        "seq": 24,
+        "clock": 9633.90000000596,
+        "wall": 1795900058688,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_EDITOR1",
+        "schedulerJob": 9,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_AGED_EDITOR1"
+      },
+      {
+        "seq": 25,
+        "clock": 14610,
+        "wall": 1795900063664,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_EDITOR2",
+        "schedulerJob": 10,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_AGED_EDITOR2"
+      },
+      {
+        "seq": 26,
+        "clock": 19610.69999998808,
+        "wall": 1795900068665,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_EDITOR3",
+        "schedulerJob": 11,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_AGED_EDITOR3"
+      },
+      {
+        "seq": 27,
+        "clock": 24814.09999999404,
+        "wall": 1795900073868,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_FRESH",
+        "schedulerJob": 12,
+        "waiters": 1,
+        "priority": "visible",
+        "connected": true,
+        "fixtureLabel": "E103AGE_AGED_FRESH"
+      },
+      {
+        "seq": 28,
+        "clock": 25200,
+        "wall": 1795900074254,
+        "kind": "scheduler-submit",
+        "tag": "E103AGE_AGED_DRAFT",
+        "schedulerJob": 13,
+        "waiters": 1,
+        "priority": "edit",
+        "connected": null,
+        "fixtureLabel": null
+      },
+      {
+        "seq": 29,
+        "clock": 25225.19999998808,
+        "wall": 1795900074279,
+        "kind": "release-held",
+        "tag": "E103AGE_AGED_ACTIVE"
+      },
+      {
+        "seq": 30,
+        "clock": 25225.59999999404,
+        "wall": 1795900074280,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_ACTIVE",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 7,
+        "originalEvent": false,
+        "exactHeldMessage": true,
+        "returned": true
+      },
+      {
+        "seq": 31,
+        "clock": 25228.19999998808,
+        "wall": 1795900074282,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_EXPORT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 8
+      },
+      {
+        "seq": 32,
+        "clock": 25231.79999998212,
+        "wall": 1795900074286,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_EXPORT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 8,
+        "outcome": "success",
+        "width": 67,
+        "height": 8
+      },
+      {
+        "seq": 33,
+        "clock": 25232,
+        "wall": 1795900074286,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_EXPORT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 8,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 34,
+        "clock": 25234.29999998212,
+        "wall": 1795900074288,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_EDITOR1",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 9
+      },
+      {
+        "seq": 35,
+        "clock": 25236.29999998212,
+        "wall": 1795900074290,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_EDITOR1",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 9,
+        "outcome": "success",
+        "width": 32,
+        "height": 8
+      },
+      {
+        "seq": 36,
+        "clock": 25236.59999999404,
+        "wall": 1795900074291,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_EDITOR1",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 9,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 37,
+        "clock": 25238.90000000596,
+        "wall": 1795900074293,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_EDITOR2",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 10
+      },
+      {
+        "seq": 38,
+        "clock": 25241.19999998808,
+        "wall": 1795900074295,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_EDITOR2",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 10,
+        "outcome": "success",
+        "width": 33,
+        "height": 8
+      },
+      {
+        "seq": 39,
+        "clock": 25241.40000000596,
+        "wall": 1795900074296,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_EDITOR2",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 10,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 40,
+        "clock": 25243.40000000596,
+        "wall": 1795900074298,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_EDITOR3",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 11
+      },
+      {
+        "seq": 41,
+        "clock": 25245.40000000596,
+        "wall": 1795900074299,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_EDITOR3",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 11,
+        "outcome": "success",
+        "width": 34,
+        "height": 8
+      },
+      {
+        "seq": 42,
+        "clock": 25245.5,
+        "wall": 1795900074300,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_EDITOR3",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 11,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 43,
+        "clock": 25247.09999999404,
+        "wall": 1795900074301,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_DRAFT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 12
+      },
+      {
+        "seq": 44,
+        "clock": 25251,
+        "wall": 1795900074305,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_DRAFT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 12,
+        "outcome": "success",
+        "width": 38,
+        "height": 32
+      },
+      {
+        "seq": 45,
+        "clock": 25251.19999998808,
+        "wall": 1795900074305,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_DRAFT",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 12,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      },
+      {
+        "seq": 46,
+        "clock": 25254.19999998808,
+        "wall": 1795900074308,
+        "kind": "native-send",
+        "tag": "E103AGE_AGED_FRESH",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 13
+      },
+      {
+        "seq": 47,
+        "clock": 25256.90000000596,
+        "wall": 1795900074311,
+        "kind": "native-result",
+        "tag": "E103AGE_AGED_FRESH",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 13,
+        "outcome": "success",
+        "width": 35,
+        "height": 8
+      },
+      {
+        "seq": 48,
+        "clock": 25257,
+        "wall": 1795900074311,
+        "kind": "client-result",
+        "tag": "E103AGE_AGED_FRESH",
+        "actor": 1,
+        "instance": "typst-1-22279b53-c739-4681-8bca-59ebf18c9e01",
+        "generation": 1,
+        "jobId": 13,
+        "originalEvent": true,
+        "exactHeldMessage": false,
+        "returned": true
+      }
+    ],
+    "storageUnchanged": true,
+    "cleanup": {
+      "browser": true,
+      "kernel": true
+    }
+  },
+  "stock": {
+    "raw": {
+      "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.fjvMFG/fixture/report.json",
+      "sha256": "bd087e793cb7e397ffda47fd06d807581ca0f23ad81299aa93726fa246cd6e85"
+    },
+    "sameArtifact": true,
+    "host": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "cases": [
+      "sourceRace",
+      "modeRace",
+      "shared",
+      "deleted",
+      "nativeTabClose"
+    ],
+    "safeQuit": {
+      "via": "stock-safeQuit",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    "remaining": [],
+    "fixtures": [
+      {
+        "docId": "20261128210714-aped5xb",
+        "document": "80200a346ff17db8639da53c33e590bc80357a8ad1dc8e08bd75df4431f971e0",
+        "asset": "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25"
+      },
+      {
+        "docId": "20261128210717-4rg0gkm",
+        "document": "5cb2568766f9b7d3687bf4884bdc710179b0f0847abdbe779db704976b6ebc8a",
+        "asset": "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a"
+      }
+    ]
+  },
+  "checks": {
+    "node24StrictSdkAndRealFont": {
+      "passed": 1642,
+      "failed": 0,
+      "skipped": 0
+    },
+    "strictTypesOfflineBuildAbi": {
+      "exitCode": 0
+    },
+    "mutation": "Change only live formula dialog submit priority back to visible in a temporary copy; actual behavior test fails on visible vs edit."
+  },
+  "independentReview": {
+    "agent": "e1-03-signoff-review (gpt-6.2-sol/high)",
+    "verdict": "PASS for priority and real lifecycle slice; E1-03 parent HOLD for producer-side backpressure",
+    "checks": "Recomputed exact ZIP, entry and Worker and matched both isolated hosts, loaded V8 plugin wrapper, actual edit and bake geometry, priority order, and final stock lifecycle. E1-03 deletion criterion refers to DOM node and connection membership, not durable block delete."
+  },
+  "limits": [
+    "The one native Worker session is made busy by holding a genuine Typst Worker result and later releasing it. The 5s/15s scheduler timing uses actual time without changing Date.now or production configuration.",
+    "Editor formula draft is actual plugin dialog input; closed via Cancel, no formula writeback accepted here.",
+    "Native diagnostic bake wraps the genuine bakeMathInHtml entry and returns flattened SVG; no export UI, image/window round trip, or portable format claimed.",
+    "Transient DOM removal (scheduler acceptance) does not claim persistent-block deletion.",
+    "Preload priority is covered by the pure scheduler, no fake producer was introduced.",
+    "Giant document scan and mutations still need producer-level backpressure. Shared Worker FIFO use by the E3-06 code-block adapter is not evidence of priority guarantees for that producer."
+  ]
+}

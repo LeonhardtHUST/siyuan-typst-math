@@ -1,165 +1,353 @@
 #!/usr/bin/env node
-/**
- * 下载与本插件严格配套的运行时二进制资产到 public/：
- *   - public/wasm/  ：typst-ts 0.6.1-rc3 的 wasm（与 index.js 内联胶水同一次构建）
- *   - public/fonts/ ：Typst CJK 字体集（typst-dev-assets@v0.13.1）
- *
- * 背景：
- * 1. wasm-bindgen 的 import/export 符号（__wbindgen_closure_wrapper<N>、__wbg_<fn>_<hash>）
- *    每次构建都会变化，胶水 JS 与 wasm 二进制必须来自同一次构建，跨版本必产生 LinkError。
- *    详见 docs/compatibility/siyuan-v3.8.8.md 链路 A。
- * 2. 插件原实现 preloadFontAssets() 未传参数，不加载任何远程字体；公式内引用的中文
- *    （如 "Def. 4.3.1 (酉空间)"）因编译器缺 CJK 字体渲染为豆腐块。CJK 字体集很小
- *    （NotoSerifCJKsc 为子集版 ~1.3MB），随插件自托管。
- *
- * 用法：node scripts/fetch-assets.mjs
- * 校验失败时以非零码退出（已接入 npm run build 构建链）。
- */
-import { createHash } from "node:crypto";
-import { mkdir, writeFile, readFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { lstat, mkdir, realpath, rename, unlink, writeFile } from "node:fs/promises";
+import { Readable } from "node:stream";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { ASSET_SOURCES, SourceTableError, validateSourceTable } from "./asset-sources.mjs";
+import { DEFAULT_MANIFEST, DEFAULT_ROOT, ManifestError, loadManifest, validateManifest, verifyAsset } from "./verify-assets.mjs";
 
-const TYPST_TS_VERSION = "0.6.1-rc3";
-const FONT_ASSETS_VERSION = "v0.13.1";
+export const DEFAULT_TIMEOUT_MS = 120_000;
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
-const root = join(scriptDir, "..");
+const TEMPORARY_ATTEMPTS = 3;
+const REPLACEABLE_STATUSES = new Set(["missing", "size-mismatch", "hash-mismatch"]);
 
-const ASSETS = [
-  {
-    dir: "wasm",
-    items: [
-      {
-        url: `https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@${TYPST_TS_VERSION}/pkg/typst_ts_web_compiler_bg.wasm`,
-        file: "typst_ts_web_compiler_bg.wasm",
-        md5: "93129b48ea8f8a71a97536c74dbfc0d3",
-        size: 21732903,
-      },
-      {
-        url: `https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-renderer@${TYPST_TS_VERSION}/pkg/typst_ts_renderer_bg.wasm`,
-        file: "typst_ts_renderer_bg.wasm",
-        md5: "9dec3b7a5285da8840ac534b06dfd014",
-        size: 981128,
-      },
-    ],
-  },
-  {
-    dir: "fonts",
-    items: [
-      // text 集（typst-assets@v0.13.1）：含 NewCMMath 数学字体，缺它则
-      // 编译报 "current font does not support math"
-      ...[
-        "DejaVuSansMono-Bold.ttf",
-        "DejaVuSansMono-BoldOblique.ttf",
-        "DejaVuSansMono-Oblique.ttf",
-        "DejaVuSansMono.ttf",
-        "LibertinusSerif-Bold.otf",
-        "LibertinusSerif-BoldItalic.otf",
-        "LibertinusSerif-Italic.otf",
-        "LibertinusSerif-Regular.otf",
-        "LibertinusSerif-Semibold.otf",
-        "LibertinusSerif-SemiboldItalic.otf",
-        "NewCM10-Bold.otf",
-        "NewCM10-BoldItalic.otf",
-        "NewCM10-Italic.otf",
-        "NewCM10-Regular.otf",
-        "NewCMMath-Bold.otf",
-        "NewCMMath-Book.otf",
-        "NewCMMath-Regular.otf",
-      ].map((file) => ({
-        url: `https://cdn.jsdelivr.net/gh/typst/typst-assets@${FONT_ASSETS_VERSION}/files/fonts/${file}`,
-        file,
-      })),
-      // cjk 集（typst-dev-assets@v0.13.1）：公式内中文渲染
-      ...[
-        "InriaSerif-Bold.ttf",
-        "InriaSerif-BoldItalic.ttf",
-        "InriaSerif-Italic.ttf",
-        "InriaSerif-Regular.ttf",
-        "Roboto-Regular.ttf",
-      ].map((file) => ({
-        url: `https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@${FONT_ASSETS_VERSION}/files/fonts/${file}`,
-        file,
-      })),
-      // 全量 NotoSerifCJKsc（24.5MB）：typst-dev-assets 的子集版（cmap 42246→4382）
-      // 缺"酉""阈"等非高频字，公式标签会渲染为豆腐块，故改用 notofonts/noto-cjk 全量字体。
-      {
-        url: "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Regular.otf",
-        fallbackUrls: [
-          "https://gh-proxy.com/https://raw.githubusercontent.com/notofonts/noto-cjk/main/Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Regular.otf",
-        ],
-        file: "NotoSerifCJKsc-Regular.otf",
-        md5: "1b00b42cf7cf738611ad53442ea1ea7f",
-        size: 24543080,
-      },
-    ],
-  },
-];
-
-const md5 = (buf) => createHash("md5").update(buf).digest("hex");
-
-const verify = (item, buf) => {
-  if (!buf || buf.length === 0) return "空文件";
-  if (item.size && buf.length !== item.size) return `大小不符（期望 ${item.size}，实际 ${buf.length}）`;
-  if (item.md5 && md5(buf) !== item.md5) return `md5 不符（期望 ${item.md5}，实际 ${md5(buf)}）`;
-  return null;
-};
-
-let failed = false;
-for (const group of ASSETS) {
-  const outDir = join(root, "public", group.dir);
-  await mkdir(outDir, { recursive: true });
-  for (const item of group.items) {
-    const dest = join(outDir, item.file);
-    let buf = null;
-    try {
-      buf = await readFile(dest);
-      const problem = verify(item, buf);
-      if (problem) {
-        console.log(`已存在但校验不符（${problem}），重新下载 ${item.file}`);
-        buf = null;
-      } else {
-        console.log(`已存在 ${group.dir}/${item.file} (${(buf.length / 1048576).toFixed(2)} MB)`);
-      }
-    } catch {
-      // 不存在，走下载
-    }
-    if (!buf) {
-      const urls = [item.url, ...(item.fallbackUrls || [])];
-      for (const u of urls) {
-        try {
-          console.log(`下载 ${u} ...`);
-          const res = await fetch(u);
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
-          buf = Buffer.from(await res.arrayBuffer());
-          break;
-        } catch (e) {
-          console.warn(`  失败：${e.message}`);
-        }
-      }
-      if (!buf) {
-        console.error(`下载失败 ${item.file}（已尝试 ${urls.length} 个源）`);
-        failed = true;
-        continue;
-      }
-      await writeFile(dest, buf);
-      console.log(`已写入 ${group.dir}/${item.file} (${(buf.length / 1048576).toFixed(2)} MB)`);
-    }
-    const problem = verify(item, buf);
-    if (problem) {
-      console.error(`校验失败 ${item.file}: ${problem}`);
-      failed = true;
-    } else if (item.md5) {
-      console.log(`校验通过 ${item.file}`);
-    }
+export class FetchError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "FetchError";
   }
 }
 
-if (failed) {
-  console.error("\n资产获取或校验失败；请删除对应 public/ 子目录后重试，或手动放置文件。");
-  process.exit(1);
+const isInside = (rootPath, targetPath) => {
+  const relativePath = relative(rootPath, targetPath);
+  if (relativePath.length === 0 || relativePath === "..") return false;
+  if (relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath)) return false;
+  return true;
+};
+
+async function resolveAssetRoot(root) {
+  const requestedPath = resolve(root);
+  let rootInfo = null;
+  try {
+    rootInfo = await lstat(requestedPath);
+  } catch (cause) {
+    throw new FetchError(`cannot access asset root ${requestedPath}: ${cause.code ?? cause.message}`);
+  }
+  if (rootInfo.isSymbolicLink()) throw new FetchError(`asset root must not be a symbolic link: ${requestedPath}`);
+  if (!rootInfo.isDirectory()) throw new FetchError(`asset root is not a directory: ${requestedPath}`);
+  return realpath(requestedPath);
 }
-console.log("\n全部就绪：public/wasm（0.6.1-rc3，同构建）+ public/fonts（CJK 字体集）。");
+
+async function ensureDirectory(rootPath, segments) {
+  let currentPath = rootPath;
+  for (const segment of segments) {
+    currentPath = join(currentPath, segment);
+    let entryInfo = null;
+    try {
+      entryInfo = await lstat(currentPath);
+    } catch (cause) {
+      if (cause.code !== "ENOENT") {
+        throw new FetchError(`cannot inspect ${currentPath}: ${cause.code ?? cause.message}`);
+      }
+      try {
+        await mkdir(currentPath);
+      } catch (mkdirCause) {
+        if (mkdirCause.code !== "EEXIST") {
+          throw new FetchError(`cannot create ${currentPath}: ${mkdirCause.code ?? mkdirCause.message}`);
+        }
+      }
+      entryInfo = await lstat(currentPath);
+    }
+    if (entryInfo.isSymbolicLink()) throw new FetchError(`refusing to write through symbolic link ${currentPath}`);
+    if (!entryInfo.isDirectory()) throw new FetchError(`asset directory is not a directory: ${currentPath}`);
+    const resolvedPath = await realpath(currentPath);
+    if (!isInside(rootPath, resolvedPath)) throw new FetchError(`asset directory escapes the root: ${resolvedPath}`);
+  }
+  return currentPath;
+}
+
+async function prepareTarget(rootPath, assetPath) {
+  const segments = assetPath.split("/");
+  const directoryPath = await ensureDirectory(rootPath, segments.slice(0, -1));
+  const targetPath = join(directoryPath, segments[segments.length - 1]);
+  let targetInfo = null;
+  try {
+    targetInfo = await lstat(targetPath);
+  } catch (cause) {
+    if (cause.code !== "ENOENT" && cause.code !== "ENOTDIR") {
+      throw new FetchError(`cannot inspect ${targetPath}: ${cause.code ?? cause.message}`);
+    }
+  }
+  if (targetInfo !== null && targetInfo.isSymbolicLink()) throw new FetchError(`refusing to replace symbolic link ${targetPath}`);
+  if (targetInfo !== null && !targetInfo.isFile()) throw new FetchError(`asset target is not a regular file: ${targetPath}`);
+  return targetPath;
+}
+
+function abortable(operation, signal) {
+  if (signal.aborted) return Promise.reject(new FetchError("download timed out"));
+  return new Promise((resolveOperation, rejectOperation) => {
+    const onAbort = () => rejectOperation(new FetchError("download timed out"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(operation).then(
+      (value) => { signal.removeEventListener("abort", onAbort); resolveOperation(value); },
+      (error) => { signal.removeEventListener("abort", onAbort); rejectOperation(error); },
+    );
+  });
+}
+
+async function readResponse(response, asset, signal, budget) {
+  const digest = createHash("sha256");
+  const chunks = [];
+  let totalBytes = 0;
+  const collect = (chunk) => {
+    totalBytes += chunk.length;
+    if (totalBytes > asset.size) {
+      throw new FetchError(`stream exceeds the locked size ${asset.size} for ${asset.path}`);
+    }
+    if (totalBytes > budget.remaining) throw new FetchError(`download budget exhausted at ${asset.path}`);
+    digest.update(chunk);
+    chunks.push(chunk);
+  };
+  if (response.body !== null && response.body !== undefined && typeof response.body.getReader === "function") {
+    const reader = response.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await abortable(reader.read(), signal);
+        if (done) break;
+        collect(Buffer.from(value.buffer, value.byteOffset, value.byteLength));
+      }
+    } finally {
+      try {
+        const cancellation = reader.cancel();
+        if (cancellation !== undefined && typeof cancellation.catch === "function") cancellation.catch(() => {});
+      } catch {}
+    }
+  } else if (typeof response.arrayBuffer === "function") {
+    collect(Buffer.from(await abortable(response.arrayBuffer(), signal)));
+  } else {
+    throw new FetchError(`response body is not readable for ${asset.path}`);
+  }
+  budget.remaining -= totalBytes;
+  if (totalBytes !== asset.size) {
+    throw new FetchError(`size mismatch for ${asset.path}: expected ${asset.size} actual ${totalBytes}`);
+  }
+  const actualSha256 = digest.digest("hex");
+  if (actualSha256 !== asset.sha256) {
+    throw new FetchError(`sha256 mismatch for ${asset.path}: expected ${asset.sha256} actual ${actualSha256}`);
+  }
+  return Buffer.concat(chunks, totalBytes);
+}
+
+async function writeAtomically(targetPath, bytes) {
+  for (let attempt = 0; attempt < TEMPORARY_ATTEMPTS; attempt += 1) {
+    const temporaryPath = join(
+      dirname(targetPath),
+      `.${basename(targetPath)}.${process.pid}.${randomBytes(8).toString("hex")}.tmp`,
+    );
+    try {
+      await writeFile(temporaryPath, bytes, { flag: "wx" });
+    } catch (cause) {
+      if (cause.code === "EEXIST") continue;
+      await unlink(temporaryPath).catch(() => {});
+      throw new FetchError(`cannot create a temporary asset file: ${cause.code ?? cause.message}`);
+    }
+    try {
+      await rename(temporaryPath, targetPath);
+      return;
+    } catch (cause) {
+      await unlink(temporaryPath).catch(() => {});
+      throw new FetchError(`cannot atomically replace ${targetPath}: ${cause.code ?? cause.message}`);
+    }
+  }
+  throw new FetchError(`cannot create a unique temporary file for ${targetPath}`);
+}
+
+async function readCheckedInCompiler(signal) {
+  const repository = await realpath(fileURLToPath(new URL("../", import.meta.url)));
+  const input = fileURLToPath(new URL("../vendor/typst-compiler-rc3-warning/typst_ts_web_compiler_bg.wasm", import.meta.url));
+  const realInput = await realpath(input);
+  const info = await lstat(input);
+  if (!isInside(repository, realInput) || !info.isFile() || info.isSymbolicLink()) {
+    throw new FetchError("checked-in compiler must be a regular file in this checkout");
+  }
+  return { ok: true, body: Readable.toWeb(createReadStream(realInput, { signal })) };
+}
+
+async function downloadAsset(context, asset, url) {
+  const targetPath = await prepareTarget(context.rootPath, asset.path);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), context.timeoutMs);
+  try {
+    const response = await abortable(
+      Promise.resolve().then(() => url === null ? readCheckedInCompiler(controller.signal)
+        : context.fetchImpl(url, { signal: controller.signal, redirect: "error" })),
+      controller.signal,
+    );
+    if (response === null || typeof response !== "object") throw new FetchError(`download failed with no response`);
+    if (response.ok !== true) throw new FetchError(`download failed with HTTP ${String(response.status)}`);
+    const bytes = await readResponse(response, asset, controller.signal, context.budget);
+    await writeAtomically(targetPath, bytes);
+    return bytes.length;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchAssets({
+  root = DEFAULT_ROOT,
+  manifest,
+  sources = ASSET_SOURCES,
+  offline = false,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+} = {}) {
+  if (manifest === undefined || manifest === null) {
+    throw new ManifestError("fetchAssets needs a validated manifest");
+  }
+  const validated = validateManifest({
+    schemaVersion: manifest.schemaVersion,
+    sourceObservation: manifest.sourceObservation,
+    assets: manifest.assets,
+    totalBytes: manifest.totalBytes,
+  });
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+    throw new ManifestError("timeoutMs must be a positive safe integer");
+  }
+  if (!offline && typeof fetchImpl !== "function") throw new FetchError("fetch implementation is unavailable");
+  const sourceEntries = offline ? [] : validateSourceTable(validated.assets, sources);
+  const rootPath = await resolveAssetRoot(root);
+  const budget = { remaining: validated.declaredTotal };
+  const results = [];
+  for (const asset of validated.assets) {
+    const local = await verifyAsset(rootPath, asset);
+    if (local.status === "ok") {
+      results.push({ path: asset.path, status: "reused", size: local.size });
+      continue;
+    }
+    if (offline || !REPLACEABLE_STATUSES.has(local.status)) {
+      results.push({
+        path: asset.path,
+        status: "failed",
+        localStatus: local.status,
+        detail: offline ? "offline mode never downloads" : (local.detail ?? "local asset is not safely replaceable"),
+      });
+      continue;
+    }
+    const source = sourceEntries.find((entry) => entry.path === asset.path);
+    try {
+      const size = await downloadAsset({ rootPath, fetchImpl, timeoutMs, budget }, asset, source.url);
+      results.push({ path: asset.path, status: "downloaded", size, localStatus: local.status,
+        ...(source.url === null ? { source: "checked-in" } : {}) });
+    } catch (error) {
+      results.push({
+        path: asset.path,
+        status: "failed",
+        localStatus: local.status,
+        detail: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  const failures = results.filter((result) => result.status !== "reused" && result.status !== "downloaded");
+  return {
+    ok: failures.length === 0,
+    offline,
+    root: rootPath,
+    checked: results.length,
+    reused: results.filter((result) => result.status === "reused").length,
+    downloaded: results.filter((result) => result.status === "downloaded").length,
+    failed: failures.length,
+    declaredTotal: validated.declaredTotal,
+    results,
+    failures,
+  };
+}
+
+export function formatReport(report) {
+  const lines = [`${report.offline ? "offline " : ""}checked ${report.checked} assets under ${report.root}`];
+  for (const result of report.results) {
+    if (result.status === "reused") lines.push(`reused     ${result.path} (${result.size} bytes)`);
+    else if (result.status === "downloaded") lines.push(`${result.source === "checked-in" ? "restored  " : "downloaded"} ${result.path} (${result.size} bytes)`);
+    else {
+      const detail = result.detail === undefined ? "" : `: ${result.detail}`;
+      lines.push(`failed     ${result.localStatus} ${result.path}${detail}`);
+    }
+  }
+  lines.push(
+    report.ok ? `passed ${report.checked}/${report.checked} assets` : `failed ${report.failed}/${report.checked} assets`,
+  );
+  return lines.join("\n");
+}
+
+const usage = [
+  "usage: node scripts/fetch-assets.mjs [--offline] [--root <dir>] [--manifest <file>]",
+  "  default: reuse verified local assets, download only missing or corrupt ones",
+  "  --offline: never download; verify the local snapshot and exit non-zero on any gap",
+].join("\n");
+
+export function parseArguments(argv) {
+  const options = { root: DEFAULT_ROOT, manifest: DEFAULT_MANIFEST, offline: false, help: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === "--offline") options.offline = true;
+    else if (argument === "--root" || argument === "--manifest") {
+      const value = argv[index + 1];
+      if (value === undefined || value.length === 0 || value.startsWith("--")) {
+        throw new ManifestError(`${argument} requires a value`);
+      }
+      if (argument === "--root") options.root = value;
+      else options.manifest = value;
+      index += 1;
+    } else if (argument === "--help" || argument === "-h") options.help = true;
+    else throw new ManifestError(`unknown argument: ${argument}`);
+  }
+  return options;
+}
+
+async function runCli(argv) {
+  let options = null;
+  try {
+    options = parseArguments(argv);
+  } catch (error) {
+    console.error(error.message);
+    console.error(usage);
+    return 2;
+  }
+  if (options.help) {
+    console.log(usage);
+    return 0;
+  }
+  let manifest = null;
+  try {
+    manifest = await loadManifest(options.manifest);
+  } catch (error) {
+    if (!(error instanceof ManifestError)) throw error;
+    console.error(error.message);
+    for (const detail of error.details) console.error(`  ${detail}`);
+    return 2;
+  }
+  let report = null;
+  try {
+    report = await fetchAssets({ root: options.root, manifest, offline: options.offline });
+  } catch (error) {
+    if (error instanceof ManifestError || error instanceof SourceTableError || error instanceof FetchError) {
+      console.error(error.message);
+      return 2;
+    }
+    throw error;
+  }
+  console.log(formatReport(report));
+  return report.ok ? 0 : 1;
+}
+
+const invokedPath = process.argv[1] === undefined ? "" : resolve(process.argv[1]);
+if (invokedPath.length > 0 && invokedPath === resolve(fileURLToPath(import.meta.url))) {
+  runCli(process.argv.slice(2)).then(
+    (exitCode) => process.exit(exitCode),
+    (error) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exit(2);
+    },
+  );
+}

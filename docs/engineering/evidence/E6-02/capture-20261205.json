@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "bunLock": "155ea0d4b093e73c5bd3c445866076fff38a99e881d12def7306463b6286e505",
+  "assetLock": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232",
+  "outputs": [
+    {
+      "path": "index.js",
+      "size": 511258,
+      "sha256": "3d348a8052b60ba3ae5ab8c5f313a55b1f8f7873b5d5e83ed3d551f01a1fdcb9",
+      "stage": "main-chunk"
+    },
+    {
+      "path": "typst-worker.mjs",
+      "size": 220208,
+      "sha256": "8f67c5d5c3989a6418544aac5b247c5d5ca52bdcb8f674b641e66c163d8b65ca",
+      "stage": "worker-chunk"
+    },
+    {
+      "path": "typst-worker.mjs",
+      "size": 220208,
+      "sha256": "8f67c5d5c3989a6418544aac5b247c5d5ca52bdcb8f674b641e66c163d8b65ca",
+      "stage": "main-worker-asset"
+    }
+  ],
+  "assetsBefore": [
+    {
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "size": 331992,
+      "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769"
+    },
+    {
+      "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+      "size": 253580,
+      "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e"
+    },
+    {
+      "path": "fonts/DejaVuSansMono-Oblique.ttf",
+      "size": 251932,
+      "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0"
+    },
+    {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 340712,
+      "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582"
+    },
+    {
+      "path": "fonts/InriaSerif-Bold.ttf",
+      "size": 95832,
+      "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609"
+    },
+    {
+      "path": "fonts/InriaSerif-BoldItalic.ttf",
+      "size": 98104,
+      "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b"
+    },
+    {
+      "path": "fonts/InriaSerif-Italic.ttf",
+      "size": 100352,
+      "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53"
+    },
+    {
+      "path": "fonts/InriaSerif-Regular.ttf",
+      "size": 98456,
+      "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Bold.otf",
+      "size": 293908,
+      "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64"
+    },
+    {
+      "path": "fonts/LibertinusSerif-BoldItalic.otf",
+      "size": 259176,
+      "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Italic.otf",
+      "size": 332312,
+      "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Regular.otf",
+      "size": 337132,
+      "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Semibold.otf",
+      "size": 291640,
+      "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308"
+    },
+    {
+      "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+      "size": 343148,
+      "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101"
+    },
+    {
+      "path": "fonts/NewCM10-Bold.otf",
+      "size": 517332,
+      "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724"
+    },
+    {
+      "path": "fonts/NewCM10-BoldItalic.otf",
+      "size": 465316,
+      "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2"
+    },
+    {
+      "path": "fonts/NewCM10-Italic.otf",
+      "size": 607160,
+      "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1"
+    },
+    {
+      "path": "fonts/NewCM10-Regular.otf",
+      "size": 586328,
+      "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077"
+    },
+    {
+      "path": "fonts/NewCMMath-Bold.otf",
+      "size": 1073052,
+      "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7"
+    },
+    {
+      "path": "fonts/NewCMMath-Book.otf",
+      "size": 1277868,
+      "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693"
+    },
+    {
+      "path": "fonts/NewCMMath-Regular.otf",
+      "size": 1150844,
+      "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7"
+    },
+    {
+      "path": "fonts/NotoSerifCJKsc-Regular.otf",
+      "size": 24543080,
+      "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca"
+    },
+    {
+      "path": "fonts/Roboto-Regular.ttf",
+      "size": 305608,
+      "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174"
+    },
+    {
+      "path": "wasm/typst_ts_renderer_bg.wasm",
+      "size": 981128,
+      "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2"
+    },
+    {
+      "path": "wasm/typst_ts_web_compiler_bg.wasm",
+      "size": 21678478,
+      "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+    }
+  ]
+}

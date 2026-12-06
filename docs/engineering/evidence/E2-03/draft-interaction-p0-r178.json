@@ -1,0 +1,63 @@
+{
+  "scope": "E2-03 draft-only editor interaction implemented; E2-02 persistence unchanged",
+  "changes": [
+    "IME guards composition key events and commits once, without replacing provisional value",
+    "Bracket jump reaches the opposite delimiter, mixed/nested-comment matching",
+    "Keyboard diagnostic buttons reject invalid, superseded and composing targets"
+  ],
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "02699b1591ca0b12591a0d8c026db9f5668c5a280aeb3e7e2d3c1898ecf5611e"
+    },
+    {
+      "file": "src/features/formula-editor/dialog.ts",
+      "sha256": "d2d9a090027f0de41523b1bd390644ffb0efcf8d4f0893114391a1f8fe94c6c2"
+    },
+    {
+      "file": "src/features/formula-editor/brackets.ts",
+      "sha256": "3da2058e5c984e585eb6656e53bfb0dcf35eb094bf2ad5897b7163612b6f8b7b"
+    },
+    {
+      "file": "tests/features/formula-editor-dialog.test.mjs",
+      "sha256": "85ecee749e499d8d68c579e415e877a49b5c6e6b8d1f592f4139d76a779c5490"
+    },
+    {
+      "file": "tests/features/formula-editor-brackets.test.mjs",
+      "sha256": "b4c84192e1ed05ec9cca5a563b3a055955a050b7b28c95991ad8a08b5d617268"
+    }
+  ],
+  "verify": {
+    "focused": {
+      "log": {
+        "file": "tmp/e203-r178/focused.log",
+        "sha256": "f504dc57f05e97b786dcc36b8e509d5a23f3c6f29ec3f73000a1e7493c760be9"
+      },
+      "passed": 68
+    },
+    "p0": {
+      "file": "tmp/e108-ci-r178-ime-b/ci-p0.json",
+      "sha256": "a6949e3eb3dd8761fdb580ccf0ec2d59c1227c5398f4c6ef4385419d88862bda"
+    },
+    "tests": {
+      "passed": 1751,
+      "failed": 0,
+      "skipped": 0
+    },
+    "zip": {
+      "file": "tmp/e108-ci-r178-ime-b/package.zip",
+      "sha256": "3288468d08bdc582a9f29ee369c5b1b342c22a99e575e83b9f7964eebafb8065"
+    },
+    "entry": "bcd413c2790828f2264f59f2ad91fe3c93e2a2992aaa00377572331b08f64e94",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "notAccepted": [
+    "E2-02 conditional save and host undo",
+    "E2-03 native UI or OS input methods, complete editor highlighting and traps"
+  ]
+}

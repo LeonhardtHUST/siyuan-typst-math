@@ -1,0 +1,15 @@
+{
+  // 度量用配置（**不接入任何 npm script / CI**）：把 tests/**、scripts/** 也纳入类型检查，
+  // 用来量化"全 app"里 JS 侧的类型缺口。
+  // 实测（2026-11-25）：开启 checkJs 后共 795 个错误，集中在最重的几个 VM 测试
+  // （scheduler 139 / native-math-editor 103 / worker-client 92 / cache 89）。
+  // 结论：测试是 JS 且大量使用替身对象，强行 checkJs 收益低、噪声大，故不启用；
+  // 应用代码的类型保障改由 tsconfig.strict.json 承担（见 R4 证据）。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "checkJs": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
+  },
+  "include": ["tests/**/*.mjs", "scripts/**/*.mjs"]
+}

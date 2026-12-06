@@ -1,0 +1,23 @@
+# Vendored-source configuration produced by `cargo vendor --locked --versioned-dirs`
+# for typst.ts commit 6b489ea8c8f11e7cceb61386365a5c9d3b4cd699.
+#
+# Copy or merge this into `.cargo/config.toml` inside the typst.ts checkout, and
+# adjust `directory` so it points at the `vendor/` directory of this archive.
+# Then `cargo build --locked --offline ...` resolves every dependency from the
+# vendored copies instead of the network.
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts/v0.6.0"]
+git = "https://github.com/Myriad-Dreamin/typst.git"
+tag = "typst.ts/v0.6.0"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/typst/typst-dev-assets?rev=61aebe9"]
+git = "https://github.com/typst/typst-dev-assets"
+rev = "61aebe9"
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor"

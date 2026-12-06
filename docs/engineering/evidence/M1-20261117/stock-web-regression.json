@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-32",
+  "status": "historical-failure-preserved-final-retest-passed",
+  "finalRetestEvidence": "docs/engineering/evidence/M1-20261117/stock-web-regression-final.json",
+  "finalRetestReview": "task-43 PASS, stock Web sub-batch only; parent tasks remain open",
+  "followUp": {
+    "authenticationFixTask": "task-33",
+    "authenticationCodeReviewTask": "task-34",
+    "authenticationCodeReviewVerdict": "PASS (source and fake-fetch layer only)",
+    "fullRegressionAfterAuthenticationFix": { "tests": 813, "pass": 813, "fail": 0, "skipped": 0, "typecheckExit": 0, "buildExit": 0, "abiExit": 0 },
+    "fixedCandidate": "tmp/stock-authfix-build-20261117-104741/dist",
+    "browserToolInterference": {
+      "observed": "agent-browser --allowed-domains wraps Worker with a bootstrap, causing Worker location URL assumptions to fail. Stock serves typst-worker.mjs as 200 text/javascript.",
+      "evidence": "runtime/worker-wrapper-interference.json",
+      "userAuthorizedNormalNativeWorkerSession": true,
+      "productionEntryChangedToAccommodateWrapper": false
+    },
+    "normalNativeWorkerObservation": "Authenticated locked assets load successfully; 26 runtime paths (25 assets and Worker) each requested once. After a normal reload and bounded read-only sampling, both synthetic views automatically reach seven SVG and one compile-error each within the observed sample window, without manual rescan.",
+    "coldStartupQualification": "Earlier single snapshots had marks but no shadows; a manual rescan restored output. Later automatic cold-reload sampling recovered at approximately 1018ms after sampling began. Persistent startup failure is not established; task-35 records a source-inferred lost-notification race risk, not a reproduced persistent defect.",
+    "glyphRegression": {
+      "id": "STOCK-CJK-FRAGMENT-001",
+      "observed": "The CJK glyph for 间 is present as a non-empty raw SVG path id gx6V1En+n but its sanitized use loses href. The input fragment-ID allowlist rejects plus signs.",
+      "freshProbe": "runtime/fresh-cjk-raw-worker-output.json",
+      "nativeGeometry": "runtime/cjk-glyph-reference-geometry.json",
+      "fixTask": "task-36",
+      "codeReviewTask": "task-37",
+      "codeReview": "PASS",
+      "retest": "Glyph ID now maps to a fresh safe href with non-zero 817x922 glyph geometry; the visible CJK text is complete after a manual diagnostic rescan. This proves the glyph repair only, not cold startup.",
+      "fixedNativeEvidence": ["runtime/cjkfixed-glyph-after-rescan.json", "runtime/stock-cjkfixed-after-rescan.png"],
+      "fullSuiteAfterFix": { "tests": 817, "pass": 817, "fail": 0, "skipped": 0 }
+    },
+    "latestCleanup": { "browserClosed": true, "ownedKernelPidStopped": 37372, "pluginUnloadCalled": false, "defaultHomeDirectoryMetadataUnchanged": true, "record": "runtime/cleanup-before-preview-fix.json" },
+    "previewRace": { "task": "task-38", "status": "implementation-in-progress", "evidence": ["runtime/stock-final-cold-failure-bounded.json", "runtime/native-synthetic-edit-readback.json", "runtime/stock-native-after-edit.json"], "finding": "Final candidate cold startup and native edit can retain rendered marks after the host removes preview shadow roots. The a-b native edit did not recover within eight seconds, despite correct source readback; manual rescan is not accepted as a fix." },
+    "acceptance": "Follow-up history above describes intermediate candidates. The final task-38 candidate passed three unassisted native reloads and native edit recovery, accepted by task-43 in stock-web-regression-final.json. E1-01 is still not signed."
+  },
+  "recordedDate": "2026-11-17",
+  "host": {
+    "kind": "real stock SiYuan Web frontend and official kernel, not a mock",
+    "version": "3.8.8",
+    "sourceCommit": "bfe36100477b7bbd66db1a8b8cff5547b2ccdb59",
+    "origin": "http://127.0.0.1:16806",
+    "desktopShell": "not launched",
+    "kernelListeners": ["127.0.0.1:16806", "127.0.0.1:6806"],
+    "workspace": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/workspace",
+    "homeDirectory": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/home",
+    "auth": "A new temporary test-only access code was generated, set on this isolated kernel and entered through its native lock page. No user credentials were read or used.",
+    "cloudSyncEnabled": false,
+    "networkServe": false,
+    "defaultHomeDirectoryMetadataUnchanged": true
+  },
+  "candidate": {
+    "source": "tmp/m1-validation-20261117-0930/dist",
+    "copy": "isolated workspace/data/plugins/siyuan-typst-plugin-next",
+    "files": 64,
+    "allFilesVerifiedByteIdenticalBeforeLaunch": true,
+    "indexSha256": "edd0e86d52265467862aae00f97a41a0a866b1356e9b386f4e99f387108b6a44",
+    "workerSha256": "f5bbcc0e994cdedc470941f3e70ab28388df5ffa2076b27180c602d93cf8fbda"
+  },
+  "observed": [
+    "The native stock UI identified Typst Next from the copied directory. Trusting the marketplace and enabling the local candidate used only the newly created test workspace.",
+    "The native loader invoked the real plugin onload; __typstNextRenderMode was available and initially katex-first. No manual Plugin constructor, mock module or replacement renderer was injected.",
+    "The synthetic KaTeX control contained a normal inline and block formula rendered by KaTeX; no Typst fonts, WASM or Worker resource entries were present at this control observation.",
+    "The synthetic Typst document preserved explicit \\t{...} and \\traw{...} source. Native search preview and a native document tab displayed KaTeX fallback errors rather than successful Typst output.",
+    "Switching the isolated plugin's mode through its own API triggered scans but still produced no successfully marked Typst nodes. The first locked font URL was requested repeatedly."
+  ],
+  "failure": {
+    "id": "STOCK-AUTH-ASSETS-001",
+    "component": "src/typst/worker-client.ts bootstrap asset fetch",
+    "cause": "The client explicitly requested credentials: omit with redirect: error. Stock /plugins resources are authenticated when an access code is configured, so asset downloads failed despite the browser having a valid login session.",
+    "comparison": [
+      { "credentials": "omit", "status": 0, "type": "opaqueredirect", "ok": false },
+      { "credentials": "same-origin", "status": 200, "type": "basic", "ok": true, "contentType": "font/ttf" }
+    ],
+    "path": "/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+    "fixTask": "task-33",
+    "retest": "pending"
+  },
+  "evidenceDirectory": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime",
+  "evidenceFiles": [
+    "plugin-copy.json",
+    "runtime-verification.json",
+    "home-isolation-check.json",
+    "katex-control-browser-output.json",
+    "katex-control.png",
+    "first-typst-dom-output.json",
+    "asset-authentication-comparison.json",
+    "stock-initial-failure.png",
+    "native-failure-summary.json"
+  ],
+  "cleanup": {
+    "browserSessionClosed": true,
+    "verifiedOwnedKernelPidStopped": 43476,
+    "kernelJob": "pwsh-5d5a660412d04a87",
+    "kernelExitWasIntentionalStop": true,
+    "pluginUnloadCalled": false,
+    "note": "Stopping this owned synthetic test server and browser is cleanup, not a plugin unload/dispose acceptance."
+  },
+  "limits": [
+    "Native stock Web rendering did not pass; the authenticated asset failure remains visible until task-33 and a rebuilt candidate are retested.",
+    "No real user notebook, default workspace content or credentials were read or written.",
+    "No change to stock CSP, authentication settings outside this new workspace, system firewall or external patch repository was made.",
+    "Patched SiYuan and the Electron desktop shell are not covered.",
+    "The default config directory was checked by metadata only; exact UTC strings are equal. A first false inequality caused by PowerShell JSON DateTime coercion was investigated after stopping the first test kernel."
+  ],
+  "acceptance": { "completedRequiredTasks": 4, "totalRequiredTasks": 43, "E1_01Signed": false }
+}

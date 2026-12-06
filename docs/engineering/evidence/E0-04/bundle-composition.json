@@ -1,0 +1,851 @@
+{
+  "schemaVersion": "1.0",
+  "evidenceId": "E0-04/bundle-composition",
+  "task": "task-13 (E0-04c: dependency SBOM and bundle composition)",
+  "recordedAt": "2026-11-17T00:22:16+08:00",
+  "repository": {
+    "path": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+    "name": "siyuan-typst-plugin-next",
+    "pluginVersion": "0.1.0",
+    "declaredLicense": "GPL-3.0-only"
+  },
+  "toolchain": {
+    "node": "v26.13.1",
+    "bun": "1.4.4",
+    "vite": "5.4.20 (the version installed in node_modules; no npx download)",
+    "os": "win32 x64"
+  },
+  "commands": [
+    {
+      "id": "analysis-build-inline-sourcemap",
+      "environment": {
+        "TYPST_OUTPUT_DIR": "C:\\Users\\Leon\\AppData\\Local\\Temp\\e004c-srcmap-20261117-001532\\dist",
+        "VITE_SOURCEMAP": "inline",
+        "NODE_ENV": "production (set by cross-env inside the script)"
+      },
+      "command": "bun run build:offline",
+      "exitCode": 0,
+      "outputSummary": "vite 5.4.20; index.js 563.32 kB (with inline map), typst-worker.mjs 1230.84 kB (with inline map); ABI self-check passed (220 glue keys; web compiler 80 imports, renderer 153 imports)",
+      "purpose": "analysis only; the output is not a candidate artifact"
+    },
+    {
+      "id": "normal-build-offline",
+      "environment": {
+        "TYPST_OUTPUT_DIR": "C:\\Users\\Leon\\AppData\\Local\\Temp\\e004c-normal-20261117-001622\\dist",
+        "VITE_SOURCEMAP": "(unset)",
+        "NODE_ENV": "production (set by cross-env inside the script)"
+      },
+      "command": "bun run build:offline",
+      "exitCode": 0,
+      "outputSummary": "vite 5.4.20; index.js 96.95 kB (gzip 30.44 kB), typst-worker.mjs 208.10 kB; ABI self-check passed",
+      "purpose": "size/hash reference for the produced layout; still written only to the OS temp directory"
+    }
+  ],
+  "artifacts": {
+    "analysisBuild": {
+      "note": "inline sourcemaps are embedded in the emitted files; code bytes exclude the trailing sourceMappingURL comment",
+      "outputDirectory": "C:\\Users\\Leon\\AppData\\Local\\Temp\\e004c-srcmap-20261117-001532\\dist",
+      "files": [
+        {
+          "file": "index.js",
+          "bytes": 563867,
+          "sha256": "d6d9da693170c561df7621f4aeee9135ae14303708cf2532080dfa0ad079a9fa"
+        },
+        {
+          "file": "typst-worker.mjs",
+          "bytes": 1230837,
+          "sha256": "7154d171424d72fff7ba3303cf8a9ebb1f443506f285e1179208b7282016db60"
+        }
+      ]
+    },
+    "normalBuild": {
+      "outputDirectory": "C:\\Users\\Leon\\AppData\\Local\\Temp\\e004c-normal-20261117-001622\\dist",
+      "packageZip": {
+        "file": "package.zip",
+        "bytes": 35236214,
+        "sha256": "87b63f2ba2372798109095117bb9e586ed4183c2633524b1ec10086a79aae659"
+      },
+      "files": [
+        {
+          "file": "index.js",
+          "bytes": 97490,
+          "sha256": "7a221c42001b47358b697d07ee7f41046a44c97b649b273a854d67d3ece2778e"
+        },
+        {
+          "file": "typst-worker.mjs",
+          "bytes": 208096,
+          "sha256": "f5bbcc0e994cdedc470941f3e70ab28388df5ffa2076b27180c602d93cf8fbda"
+        }
+      ],
+      "consistencyCheck": {
+        "statement": "the normal build's emitted bytes equal the analysis build's bytes after the inline map is removed",
+        "indexJs": true,
+        "typstWorker": true
+      }
+    },
+    "distInventory": {
+      "totalFiles": 52,
+      "totalBytes": 57495296,
+      "byTopLevel": {
+        "asset": {
+          "files": 2,
+          "bytes": 119217
+        },
+        "(root)": {
+          "files": 12,
+          "bytes": 561525
+        },
+        "fonts": {
+          "files": 23,
+          "bytes": 33954864
+        },
+        "i18n": {
+          "files": 3,
+          "bytes": 3139
+        },
+        "licenses": {
+          "files": 10,
+          "bytes": 142520
+        },
+        "wasm": {
+          "files": 2,
+          "bytes": 22714031
+        }
+      },
+      "files": [
+        {
+          "path": "asset/display-style.png",
+          "bytes": 61553
+        },
+        {
+          "path": "asset/typst_showcase.png",
+          "bytes": 57664
+        },
+        {
+          "path": "CREDITS.md",
+          "bytes": 13813
+        },
+        {
+          "path": "fonts/DejaVuSansMono-Bold.ttf",
+          "bytes": 331992
+        },
+        {
+          "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+          "bytes": 253580
+        },
+        {
+          "path": "fonts/DejaVuSansMono-Oblique.ttf",
+          "bytes": 251932
+        },
+        {
+          "path": "fonts/DejaVuSansMono.ttf",
+          "bytes": 340712
+        },
+        {
+          "path": "fonts/InriaSerif-Bold.ttf",
+          "bytes": 95832
+        },
+        {
+          "path": "fonts/InriaSerif-BoldItalic.ttf",
+          "bytes": 98104
+        },
+        {
+          "path": "fonts/InriaSerif-Italic.ttf",
+          "bytes": 100352
+        },
+        {
+          "path": "fonts/InriaSerif-Regular.ttf",
+          "bytes": 98456
+        },
+        {
+          "path": "fonts/LibertinusSerif-Bold.otf",
+          "bytes": 293908
+        },
+        {
+          "path": "fonts/LibertinusSerif-BoldItalic.otf",
+          "bytes": 259176
+        },
+        {
+          "path": "fonts/LibertinusSerif-Italic.otf",
+          "bytes": 332312
+        },
+        {
+          "path": "fonts/LibertinusSerif-Regular.otf",
+          "bytes": 337132
+        },
+        {
+          "path": "fonts/LibertinusSerif-Semibold.otf",
+          "bytes": 291640
+        },
+        {
+          "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+          "bytes": 343148
+        },
+        {
+          "path": "fonts/NewCM10-Bold.otf",
+          "bytes": 517332
+        },
+        {
+          "path": "fonts/NewCM10-BoldItalic.otf",
+          "bytes": 465316
+        },
+        {
+          "path": "fonts/NewCM10-Italic.otf",
+          "bytes": 607160
+        },
+        {
+          "path": "fonts/NewCM10-Regular.otf",
+          "bytes": 586328
+        },
+        {
+          "path": "fonts/NewCMMath-Bold.otf",
+          "bytes": 1073052
+        },
+        {
+          "path": "fonts/NewCMMath-Book.otf",
+          "bytes": 1277868
+        },
+        {
+          "path": "fonts/NewCMMath-Regular.otf",
+          "bytes": 1150844
+        },
+        {
+          "path": "fonts/NotoSerifCJKsc-Regular.otf",
+          "bytes": 24543080
+        },
+        {
+          "path": "fonts/Roboto-Regular.ttf",
+          "bytes": 305608
+        },
+        {
+          "path": "i18n/en_US.yaml",
+          "bytes": 739
+        },
+        {
+          "path": "i18n/README.md",
+          "bytes": 1585
+        },
+        {
+          "path": "i18n/zh_CN.yaml",
+          "bytes": 815
+        },
+        {
+          "path": "icon.png",
+          "bytes": 10908
+        },
+        {
+          "path": "index.css",
+          "bytes": 0
+        },
+        {
+          "path": "index.js",
+          "bytes": 97490
+        },
+        {
+          "path": "LICENSE",
+          "bytes": 35149
+        },
+        {
+          "path": "licenses/noto-cjk/COPYRIGHT",
+          "bytes": 678
+        },
+        {
+          "path": "licenses/noto-cjk/LICENSE",
+          "bytes": 4128
+        },
+        {
+          "path": "licenses/noto-cjk/SOURCE.json",
+          "bytes": 8106
+        },
+        {
+          "path": "licenses/SOURCES.json",
+          "bytes": 25985
+        },
+        {
+          "path": "licenses/typst-assets/LICENSE",
+          "bytes": 9723
+        },
+        {
+          "path": "licenses/typst-assets/NOTICE",
+          "bytes": 22100
+        },
+        {
+          "path": "licenses/typst-dev-assets/LICENSE",
+          "bytes": 9723
+        },
+        {
+          "path": "licenses/typst-dev-assets/NOTICE",
+          "bytes": 42509
+        },
+        {
+          "path": "licenses/typst-sdk/LICENSE",
+          "bytes": 11548
+        },
+        {
+          "path": "licenses/typst-sdk/SOURCE.json",
+          "bytes": 8020
+        },
+        {
+          "path": "MARKETPLACE.md",
+          "bytes": 7943
+        },
+        {
+          "path": "plugin.json",
+          "bytes": 823
+        },
+        {
+          "path": "preview.png",
+          "bytes": 171246
+        },
+        {
+          "path": "README_zh_CN.md",
+          "bytes": 5586
+        },
+        {
+          "path": "README.md",
+          "bytes": 6161
+        },
+        {
+          "path": "RELEASE_NOTES.md",
+          "bytes": 4310
+        },
+        {
+          "path": "typst-worker.mjs",
+          "bytes": 208096
+        },
+        {
+          "path": "wasm/typst_ts_renderer_bg.wasm",
+          "bytes": 981128
+        },
+        {
+          "path": "wasm/typst_ts_web_compiler_bg.wasm",
+          "bytes": 21732903
+        }
+      ]
+    }
+  },
+  "method": {
+    "attribution": "inline sourcemap is decoded; per generated line, each segment owns the generated text from its own column to the next segment's column (last segment owns to end of line). Those character spans are summed per source and measured in UTF-8 bytes of the generated text.",
+    "grouping": "source paths under node_modules/<pkg> are grouped by package name; paths under src/ are grouped as 'src (this repository)'; paths starting with a NUL byte or 'vite:' would be grouped as vite virtual modules (none were present in these two bundles).",
+    "caveat": "spans are a mapping-based attribution of the minified output, not an exact 1:1 statement of which package author wrote each byte; unmapped bytes belong to no source (bundler wrappers, interop helpers)."
+  },
+  "bundles": [
+    {
+      "file": "index.js",
+      "role": "main CJS entry declared by build.lib",
+      "fileBytesWithInlineMap": 563867,
+      "codeBytes": 97490,
+      "inlineSourcemapBytes": 466377,
+      "sourcesCount": 15,
+      "mappingSegments": 17873,
+      "unmappedBundlerBytes": 208,
+      "thirdPartyBytes": 0,
+      "repositorySrcBytes": 97223,
+      "viteVirtualModuleBytes": 0,
+      "composition": [
+        {
+          "package": "src (this repository)",
+          "kind": "repo",
+          "generatedBytes": 97223,
+          "percentOfBundleCode": 99.7,
+          "sourcesContentBytesApprox": 221789,
+          "fileCount": 15,
+          "files": [
+            {
+              "path": "src/renderer/cache.ts",
+              "generatedBytes": 4849,
+              "sourcesContentBytes": 10205
+            },
+            {
+              "path": "src/renderer/svg-geometry.ts",
+              "generatedBytes": 1297,
+              "sourcesContentBytes": 2777
+            },
+            {
+              "path": "src/renderer/svg-layout.ts",
+              "generatedBytes": 3932,
+              "sourcesContentBytes": 9310
+            },
+            {
+              "path": "src/renderer/svg-sanitizer.ts",
+              "generatedBytes": 18887,
+              "sourcesContentBytes": 39861
+            },
+            {
+              "path": "src/renderer/svg-presentation.ts",
+              "generatedBytes": 3489,
+              "sourcesContentBytes": 8511
+            },
+            {
+              "path": "src/renderer/block-presentation.ts",
+              "generatedBytes": 2558,
+              "sourcesContentBytes": 8006
+            },
+            {
+              "path": "src/renderer/diagnostic-view.ts",
+              "generatedBytes": 1484,
+              "sourcesContentBytes": 3750
+            },
+            {
+              "path": "src/renderer/math-block-style.ts",
+              "generatedBytes": 419,
+              "sourcesContentBytes": 466
+            },
+            {
+              "path": "src/renderer/render-requests.ts",
+              "generatedBytes": 1317,
+              "sourcesContentBytes": 5659
+            },
+            {
+              "path": "src/typst/worker-protocol.ts",
+              "generatedBytes": 24774,
+              "sourcesContentBytes": 47957
+            },
+            {
+              "path": "src/typst/runtime-assets.ts",
+              "generatedBytes": 1198,
+              "sourcesContentBytes": 2559
+            },
+            {
+              "path": "src/typst/worker-client.ts",
+              "generatedBytes": 10554,
+              "sourcesContentBytes": 18532
+            },
+            {
+              "path": "src/typst/worker-service.ts",
+              "generatedBytes": 5850,
+              "sourcesContentBytes": 16600
+            },
+            {
+              "path": "src/typst/worker-url.ts",
+              "generatedBytes": 1818,
+              "sourcesContentBytes": 3304
+            },
+            {
+              "path": "src/index.ts",
+              "generatedBytes": 14797,
+              "sourcesContentBytes": 44292
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "file": "typst-worker.mjs",
+      "role": "ES module web worker (worker.rollupOptions.entryFileNames)",
+      "fileBytesWithInlineMap": 1230837,
+      "codeBytes": 208096,
+      "inlineSourcemapBytes": 1022741,
+      "sourcesCount": 23,
+      "mappingSegments": 32693,
+      "unmappedBundlerBytes": 5144,
+      "thirdPartyBytes": 134751,
+      "repositorySrcBytes": 62274,
+      "viteVirtualModuleBytes": 0,
+      "composition": [
+        {
+          "package": "@myriaddreamin/typst-ts-renderer",
+          "kind": "package",
+          "generatedBytes": 63235,
+          "percentOfBundleCode": 30.4,
+          "sourcesContentBytesApprox": 95463,
+          "fileCount": 2,
+          "files": [
+            {
+              "path": "node_modules/@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs",
+              "generatedBytes": 62963,
+              "sourcesContentBytes": 94823
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst-ts-renderer/pkg/wasm-pack-shim.mjs",
+              "generatedBytes": 272,
+              "sourcesContentBytes": 640
+            }
+          ]
+        },
+        {
+          "package": "src (this repository)",
+          "kind": "repo",
+          "generatedBytes": 62274,
+          "percentOfBundleCode": 29.9,
+          "sourcesContentBytesApprox": 114476,
+          "fileCount": 7,
+          "files": [
+            {
+              "path": "src/typst/runtime-assets.ts",
+              "generatedBytes": 1417,
+              "sourcesContentBytes": 2559
+            },
+            {
+              "path": "src/renderer/compile-outcome.ts",
+              "generatedBytes": 5832,
+              "sourcesContentBytes": 11665
+            },
+            {
+              "path": "src/renderer/render-requests.ts",
+              "generatedBytes": 862,
+              "sourcesContentBytes": 5659
+            },
+            {
+              "path": "src/typst/worker-protocol.ts",
+              "generatedBytes": 25647,
+              "sourcesContentBytes": 47957
+            },
+            {
+              "path": "src/typst/temporary-source.ts",
+              "generatedBytes": 550,
+              "sourcesContentBytes": 1368
+            },
+            {
+              "path": "src/typst/worker-runtime.ts",
+              "generatedBytes": 27403,
+              "sourcesContentBytes": 43878
+            },
+            {
+              "path": "src/typst/worker-entry.ts",
+              "generatedBytes": 563,
+              "sourcesContentBytes": 1390
+            }
+          ]
+        },
+        {
+          "package": "@myriaddreamin/typst.ts",
+          "kind": "package",
+          "generatedBytes": 39307,
+          "percentOfBundleCode": 18.9,
+          "sourcesContentBytesApprox": 285630,
+          "fileCount": 10,
+          "files": [
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/init.mjs",
+              "generatedBytes": 1520,
+              "sourcesContentBytes": 19887
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/internal.types.mjs",
+              "generatedBytes": 118,
+              "sourcesContentBytes": 3863
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/options.init.mjs",
+              "generatedBytes": 2631,
+              "sourcesContentBytes": 26826
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/wasm.mjs",
+              "generatedBytes": 373,
+              "sourcesContentBytes": 3887
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/compiler.mjs",
+              "generatedBytes": 3293,
+              "sourcesContentBytes": 31706
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/render/canvas/view.mjs",
+              "generatedBytes": 2677,
+              "sourcesContentBytes": 18033
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/contrib/dom/typst-doc.mjs",
+              "generatedBytes": 10630,
+              "sourcesContentBytes": 61129
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/contrib/dom/typst-cancel.mjs",
+              "generatedBytes": 594,
+              "sourcesContentBytes": 3665
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/dom.mjs",
+              "generatedBytes": 5460,
+              "sourcesContentBytes": 32799
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst.ts/dist/esm/renderer.mjs",
+              "generatedBytes": 12011,
+              "sourcesContentBytes": 83835
+            }
+          ]
+        },
+        {
+          "package": "@myriaddreamin/typst-ts-web-compiler",
+          "kind": "package",
+          "generatedBytes": 28685,
+          "percentOfBundleCode": 13.8,
+          "sourcesContentBytesApprox": 48318,
+          "fileCount": 2,
+          "files": [
+            {
+              "path": "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs",
+              "generatedBytes": 28413,
+              "sourcesContentBytes": 47666
+            },
+            {
+              "path": "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/wasm-pack-shim.mjs",
+              "generatedBytes": 272,
+              "sourcesContentBytes": 652
+            }
+          ]
+        },
+        {
+          "package": "idb",
+          "kind": "package",
+          "generatedBytes": 3524,
+          "percentOfBundleCode": 1.7,
+          "sourcesContentBytesApprox": 11019,
+          "fileCount": 2,
+          "files": [
+            {
+              "path": "node_modules/idb/build/wrap-idb-value.js",
+              "generatedBytes": 2636,
+              "sourcesContentBytes": 7495
+            },
+            {
+              "path": "node_modules/idb/build/index.js",
+              "generatedBytes": 888,
+              "sourcesContentBytes": 3524
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "thirdPartyPackagesDistributed": {
+    "question": "which third-party code is distributed with the plugin",
+    "javascriptBundles": [
+      {
+        "name": "@myriaddreamin/typst-ts-renderer",
+        "version": "0.6.1-rc3",
+        "scope": "prod",
+        "declaredLicense": "Apache-2.0",
+        "declaredLicenseSource": "node_modules/<pkg>/package.json license field",
+        "licenseFilesInPackage": [],
+        "packageLicenseText": null,
+        "noticeFileInPackage": false,
+        "bundleBytes": 63235,
+        "accompaniment": {
+          "shippedTextForThisPackage": false,
+          "shippedTextPath": "dist/licenses/typst-sdk/LICENSE (SDK-level text, not this package's own file)",
+          "requestedBy": "public/licenses/typst-sdk/SOURCE.json marks this package declaration-only"
+        },
+        "verdict": "partial: an Apache-2.0 license body is shipped at SDK level, but this package's own LICENSE file does not exist in the package and is not attested",
+        "note": "Only package.json declares Apache-2.0. SOURCE.json already records missingUpstreamLicenseCopy status open for this package."
+      },
+      {
+        "name": "@myriaddreamin/typst.ts",
+        "version": "0.6.1-rc3",
+        "scope": "prod",
+        "declaredLicense": "Apache-2.0",
+        "declaredLicenseSource": "node_modules/<pkg>/package.json license field",
+        "licenseFilesInPackage": [
+          "LICENSE"
+        ],
+        "packageLicenseText": {
+          "path": "node_modules/@myriaddreamin/typst.ts/LICENSE",
+          "bytes": 11548,
+          "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0"
+        },
+        "noticeFileInPackage": false,
+        "bundleBytes": 39307,
+        "accompaniment": {
+          "shippedTextForThisPackage": true,
+          "shippedTextPath": "dist/licenses/typst-sdk/LICENSE",
+          "byteIdenticalToInstalledText": true,
+          "provenance": "public/licenses/typst-sdk/SOURCE.json line 16 records copiedFrom node_modules/@myriaddreamin/typst.ts/LICENSE"
+        },
+        "verdict": "covered: the Apache-2.0 text shipped in dist/licenses/typst-sdk/LICENSE is a byte-identical copy of this package's own LICENSE",
+        "note": "The shipped Apache-2.0 text ends with the publisher copyright line 'Copyright 2023-2025 Myriad-Dreamin'."
+      },
+      {
+        "name": "@myriaddreamin/typst-ts-web-compiler",
+        "version": "0.6.1-rc3",
+        "scope": "prod",
+        "declaredLicense": "Apache-2.0",
+        "declaredLicenseSource": "node_modules/<pkg>/package.json license field",
+        "licenseFilesInPackage": [],
+        "packageLicenseText": null,
+        "noticeFileInPackage": false,
+        "bundleBytes": 28685,
+        "accompaniment": {
+          "shippedTextForThisPackage": false,
+          "shippedTextPath": "dist/licenses/typst-sdk/LICENSE (SDK-level text, not this package's own file)",
+          "requestedBy": "public/licenses/typst-sdk/SOURCE.json marks this package declaration-only"
+        },
+        "verdict": "partial: an Apache-2.0 license body is shipped at SDK level, but this package's own LICENSE file does not exist in the package and is not attested",
+        "note": "Only package.json declares Apache-2.0. SOURCE.json already records missingUpstreamLicenseCopy status open for this package."
+      },
+      {
+        "name": "idb",
+        "version": "7.1.1",
+        "scope": "prod",
+        "declaredLicense": "ISC",
+        "declaredLicenseSource": "node_modules/<pkg>/package.json license field",
+        "licenseFilesInPackage": [
+          "LICENSE"
+        ],
+        "packageLicenseText": {
+          "path": "node_modules/idb/LICENSE",
+          "bytes": 776,
+          "sha256": "873a2f333fda393ec3464f4579209b019d98e97c3bf498b10e85f630162fd708"
+        },
+        "noticeFileInPackage": false,
+        "bundleBytes": 3524,
+        "accompaniment": {
+          "shippedTextForThisPackage": false,
+          "shippedTextPath": null
+        },
+        "verdict": "gap: bundled code carries no license text in the distribution",
+        "note": "ISC requires the copyright and permission notice to appear in copies. The installed package has LICENSE (776 bytes) but nothing in dist/ reproduces it."
+      }
+    ],
+    "javascriptSummary": {
+      "packages": 4,
+      "bytesInWorkerBundle": 134751,
+      "bytesInMainBundle": 0,
+      "note": "all third-party JavaScript is in typst-worker.mjs; index.js contains only this repository's own src/ modules (tree-shaking removed solid-js and the unused libs/components tree)"
+    },
+    "wasmBinariesFromThesePackages": [
+      {
+        "path": "dist/wasm/typst_ts_web_compiler_bg.wasm",
+        "bytes": 21732903,
+        "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+        "package": "@myriaddreamin/typst-ts-web-compiler"
+      },
+      {
+        "path": "dist/wasm/typst_ts_renderer_bg.wasm",
+        "bytes": 981128,
+        "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+        "package": "@myriaddreamin/typst-ts-renderer"
+      }
+    ],
+    "noteOnWasm": "the JS attribution above counts the wasm-bindgen glue only; the two WASM binaries (22,714,031 bytes total) are shipped next to it and come from the same two packages. Fonts (23 files) are assets, not npm packages, and are covered by public/licenses/SOURCES.json."
+  },
+  "licenseAccompaniment": {
+    "shippedLegalFiles": [
+      {
+        "path": "dist/LICENSE",
+        "bytes": 35149,
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "content": "repository GPL-3.0 text (public/LICENSE copied by Vite)"
+      },
+      {
+        "path": "dist/licenses/noto-cjk/COPYRIGHT",
+        "bytes": 678,
+        "sha256": "9fb94a8b84149521a317a22c0eb81547a7fd20a5cdcc42e7e21cecfabf31c0e6"
+      },
+      {
+        "path": "dist/licenses/noto-cjk/LICENSE",
+        "bytes": 4128,
+        "sha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a"
+      },
+      {
+        "path": "dist/licenses/noto-cjk/SOURCE.json",
+        "bytes": 8106,
+        "sha256": "99eb049b91586747bc45a06583f15bab07e3f28ce93cbeaeab8f2624704bcd31"
+      },
+      {
+        "path": "dist/licenses/SOURCES.json",
+        "bytes": 25985,
+        "sha256": "a85a442f8d92e47bd3f81bd3fa3178d300b474eee1bea5227cc073c4793a6693"
+      },
+      {
+        "path": "dist/licenses/typst-assets/LICENSE",
+        "bytes": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "dist/licenses/typst-assets/NOTICE",
+        "bytes": 22100,
+        "sha256": "e33cd2ec7ac4730aff2497293c4012cfeb2560099563cc2fafc30ff120433d06"
+      },
+      {
+        "path": "dist/licenses/typst-dev-assets/LICENSE",
+        "bytes": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "dist/licenses/typst-dev-assets/NOTICE",
+        "bytes": 42509,
+        "sha256": "731867d8ad792758b7fe65f604088ad35e5853ab761b1d57e31a09379a98e38f"
+      },
+      {
+        "path": "dist/licenses/typst-sdk/LICENSE",
+        "bytes": 11548,
+        "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0"
+      },
+      {
+        "path": "dist/licenses/typst-sdk/SOURCE.json",
+        "bytes": 8020,
+        "sha256": "318c077a28d5949715d01ca45250bb1a116c284f070208a6fa2ac34c89e6548c"
+      }
+    ],
+    "sdkText": {
+      "shippedPath": "dist/licenses/typst-sdk/LICENSE",
+      "sourcePath": "node_modules/@myriaddreamin/typst.ts/LICENSE",
+      "identical": true,
+      "bytes": 11548,
+      "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0"
+    }
+  },
+  "gaps": [
+    {
+      "id": "GAP-01",
+      "severity": "blocking-for-notice-coverage",
+      "package": "idb@7.1.1",
+      "license": "ISC",
+      "bytesInBundle": 3524,
+      "problem": "ISC-licensed code is bundled into typst-worker.mjs, but the distribution ships no copy of idb's copyright and permission notice. The installed package has node_modules/idb/LICENSE (776 bytes, sha256 873a2f33...), which is not reproduced anywhere under dist/.",
+      "action": "add an ISC notice text for idb to the shipped legal-text bundle and record it in public/licenses/SOURCES.json"
+    },
+    {
+      "id": "GAP-02",
+      "severity": "open-upstream-text",
+      "package": "@myriaddreamin/typst-ts-renderer@0.6.1-rc3, @myriaddreamin/typst-ts-web-compiler@0.6.1-rc3",
+      "license": "Apache-2.0 (manifest declaration only)",
+      "bytesInBundle": 91920,
+      "problem": "Both packages ship no LICENSE/NOTICE/COPYING file of their own. The distribution carries an Apache-2.0 body at dist/licenses/typst-sdk/LICENSE, but its provenance is @myriaddreamin/typst.ts, not these two packages. public/licenses/typst-sdk/SOURCE.json already records this as declarationOnly / missingUpstreamLicenseCopy open.",
+      "action": "treat the SDK-level Apache-2.0 text as the license copy for the family, or obtain each package's own text; do not describe the gap as closed"
+    },
+    {
+      "id": "GAP-03",
+      "severity": "informational",
+      "package": "@myriaddreamin/typst-all-in-one.ts@0.6.1-rc3",
+      "license": "Apache-2.0",
+      "bytesInBundle": 0,
+      "problem": "declared as a production dependency in package.json but contributes zero bytes to either bundle; only scripts/tests reference it.",
+      "action": "either use it or drop the declaration; no distribution obligation follows from the current build"
+    },
+    {
+      "id": "GAP-04",
+      "severity": "informational",
+      "package": "solid-js@1.9.9 (devDependency), siyuan@1.0.3 (devDependency)",
+      "license": "MIT, none declared",
+      "bytesInBundle": 0,
+      "problem": "solid-js is imported by src/libs/dialog.ts, which nothing imports, so it is tree-shaken out; siyuan is listed in rollupOptions.external and is provided by the host. Neither contributes bytes, but both are dev-scope packages whose license/notice would matter if the dialog tree were re-enabled.",
+      "action": "re-run this analysis if the main entry starts importing the solid-js dialog tree"
+    }
+  ],
+  "notDistributed": {
+    "devScopeThirdParty": "none of the 247 installed dev-scope packages contribute bytes to index.js or typst-worker.mjs",
+    "viteVirtualModules": "no \\0vite/* or vite:* source appears in either sourcemap; the only unbucketed bytes are unmapped bundler output (208 bytes in index.js, 5,144 in typst-worker.mjs)"
+  },
+  "limitations": [
+    "Byte attribution comes from decoding the inline sourcemaps: each mapping segment owns the generated text from its column to the next segment's column, and those spans are summed per source. It is a mapping-based attribution of minified output, not an authorship proof for every byte.",
+    "The alternative approximation (sum of sourcesContent lengths per package) is reported alongside; it reflects original source size before tree-shaking/minification and is systematically larger than the shipped bytes.",
+    "The sourcemap build is a separate build from the normal one. Both ran the same script and Vite version; the emitted code bytes matched exactly (97,490 and 208,096), which is the consistency check for using the map build to describe the normal build.",
+    "Only the two declared build outputs are analysed. The package.zip, fonts and i18n files are inventoried by size/hash but their provenance is out of scope here.",
+    "License strings are publisher declarations. No upstream authentication, CVE/advisory scan or license-compatibility conclusion is included; this file is engineering evidence, not legal advice.",
+    "The analysis build and the normal build both wrote only to the OS temp directory; the repository gained no dist/ or package.zip."
+  ],
+  "boundaries": {
+    "createdFiles": [
+      "docs/licenses/sbom.json",
+      "docs/engineering/evidence/E0-04/bundle-composition.json"
+    ],
+    "modifiedExistingFiles": false,
+    "gitWriteOperations": false,
+    "networkUsed": false,
+    "readOrTouchedWorkbuddyDirectory": false
+  }
+}

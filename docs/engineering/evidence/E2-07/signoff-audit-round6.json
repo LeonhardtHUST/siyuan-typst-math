@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06+E2-07+E3-02/signoff-audit-round6",
+  "round": 6,
+  "reviewer": "independent (reviewer-10)",
+  "recordedAt": "2026-11-26T11:06:29+08:00",
+  "timezone": "Asia/Shanghai",
+  "mode": "readOnly",
+  "readOnlyDeclaration": "本轮未修改任何既有文件；未启动 Electron/浏览器/内核；未 git 提交；未做变异实验（无 pwsh 且宿主门禁需真实浏览器/内核）。本文件为唯一新建文件。",
+  "scope": "第六轮独立复核：复核第五轮后六项声称修复——(1) workflow/multiview 门禁按钮查找改 includes + 加断言；(2) 混合行干净夹具 + 目标值断言；(3) 键盘门禁默认草稿改合法表达式；(4) 菜单层抽 build_block_menu_items + __typstNextMenu 复用真实处理器；(5) 重构切坏后重建并删遗留注册；(6) 产物 79fa162f 上重跑五类门禁且“全部带断言”。",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246724,
+      "sha256": "79fa162fcf0cee622121d9ed4f30aefdff6310acb8a2a01bc6685e54169fb86b",
+      "sha256Prefix": "79fa162fcf0cee62",
+      "verdict": "与声明 246,724 B / 79fa162f… 逐字节一致"
+    },
+    "hostCopy": {
+      "path": "tmp/siyuan-host-20261124/ws2/data/plugins/siyuan-typst-plugin-next/index.js",
+      "sha256": "79fa162fcf0cee622121d9ed4f30aefdff6310acb8a2a01bc6685e54169fb86b",
+      "sameAsDist": true,
+      "verdict": "宿主加载副本与交付产物同哈希——门禁确实跑在这份产物上（静态同一性）"
+    },
+    "packageZipInnerIndex": {
+      "sha256": "79fa162fcf0cee622121d9ed4f30aefdff6310acb8a2a01bc6685e54169fb86b",
+      "sameAsDist": true,
+      "verdict": "package.zip 内 index.js 与交付产物同哈希"
+    },
+    "sourceFreshness": {
+      "src/index.ts mtime": "2026-11-26 10:50:18",
+      "dist/index.js mtime": "2026-11-26 10:51:15",
+      "verdict": "dist 晚于 src，产物由当前源码构建，不存在“证据绑旧构建”"
+    }
+  },
+  "commands": [
+    {
+      "command": "node --test \"tests/**/*.test.mjs\" (第 1 次)",
+      "exit": 0,
+      "observed": "tests 1437 / pass 1437 / fail 0 / skipped 0 / duration 14998ms",
+      "log": "/tmp/r6-test-run1.log"
+    },
+    {
+      "command": "node --test \"tests/**/*.test.mjs\" (第 2 次)",
+      "exit": 0,
+      "observed": "tests 1437 / pass 1437 / fail 0 / skipped 0 / duration 16876ms",
+      "log": "/tmp/r6-test-run2.log"
+    },
+    {
+      "command": "npx tsc --noEmit -p tsconfig.strict.json",
+      "exit": 0,
+      "observed": "无输出（0 错误）",
+      "log": "/tmp/r6-tsc.log"
+    },
+    {
+      "command": "node scripts/test/conversion-compile.mjs",
+      "exit": 0,
+      "observed": "conversion-compile: all 22 cases compiled；subset examples compiled: 15",
+      "log": "/tmp/r6-conv.log"
+    },
+    {
+      "command": "sha256sum dist/index.js; stat -c '%s' dist/index.js; sha256sum <host copy>; unzip -p package.zip index.js | sha256sum",
+      "exit": 0,
+      "observed": "dist=79fa162fcf0cee62… 246724B；host=79fa162fcf0cee62…；pkg=79fa162fcf0cee62…（三者一致）",
+      "log": "命令输出"
+    }
+  ],
+  "fixVerification": [
+    {
+      "id": "R6-1a",
+      "claim": "workflow 门禁按钮查找改 includes('保存')",
+      "verified": "yes",
+      "evidence": "scripts/test/host/siyuan-editor-workflow-gate.ps1:96 find((x)=>(x.textContent||'').includes('保存'))",
+      "residual": "无"
+    },
+    {
+      "id": "R6-1b",
+      "claim": "workflow 门禁加真断言（每块 save.ok / dialogOpen=false / layout=measured / hasSvg）",
+      "verified": "no",
+      "evidence": "脚本 :51 的 $report 只有 docId/suffix/blocks，无 assertionFailures；:105-119 仅把 dialogOpen/content/layout/hasSvg 采进 $entry.after；:125 `if ($failures.Count -gt 0)` 的 $failures 全文从未赋值（grep 仅命中 :125/:126 两处读取），且无 Set-StrictMode（grep 计数 0）→ $null.Count=0 → 分支恒假 → :129 无条件 exit 0。证据文件自身也写 `e2_07_workflow.assertions: null`。",
+      "residual": "workflow 门禁仍无法失败：若保存再次变成 ok:false/disabled，exit 仍为 0。这是第五轮『门禁空转』的同一缺陷，只改了查找、没落实断言。"
+    },
+    {
+      "id": "R6-2a",
+      "claim": "multiview 门禁加真断言",
+      "verified": "yes",
+      "evidence": "siyuan-editor-multiview-gate.ps1:130 `$failures=@()`；:131-139 逐条断言 saveA/内容=A 草稿/B 未覆盖/B 对话框仍开且草稿保留/状态含 stale；:140 写回 assertionFailures；:143-146 failures>0 exit 1。原始 tmp/siyuan-host-20261124/r81-multiview.json 含 assertionFailures: []。",
+      "residual": "无（与 workflow 形成对照：说明同一轮里一个门禁真加了断言、另一个没有）"
+    },
+    {
+      "id": "R6-3",
+      "claim": "混合行干净夹具 + 断言写入内容必须等于 frac(1, 2)",
+      "verified": "yes",
+      "evidence": "siyuan-conversion-mixed-row-gate.ps1:12 ExpectedTarget 默认 'frac(1, 2)'；:110 `写入内容不是期望目标 $ExpectedTarget` 断言；:102 拒绝行 kramdown 逐字节不变断言。原始 r81-mixed.json：converted `\\frac{1}{2}`→`frac(1, 2)`，refused `\\unknowncmd{x}` updated 时间戳不变，assertionFailures: []。",
+      "residual": "无"
+    },
+    {
+      "id": "R6-4",
+      "claim": "键盘门禁默认草稿改为合法表达式",
+      "verified": "yes",
+      "evidence": "siyuan-editor-keyboard-flow-gate.ps1:29 `\"\\t{ a + $([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() % 1000) }\"`；原始 r81-keyboard.json draft=`\\t{ a + 819 }`、contentAfter=expected、assertionFailures: []。",
+      "residual": "无"
+    },
+    {
+      "id": "R6-5",
+      "claim": "菜单层抽 build_block_menu_items，__typstNextMenu 触发同一批真实处理函数",
+      "verified": "yes",
+      "evidence": "src/index.ts:2917 定义 build_block_menu_items；:3032 生产处理器 on_block_icon_menu 调用它；:2198/:2212 调试分发 run()/list() 调用的也是它，且整块受 :2190 `?typst-debug=1` 守卫。不是另写一份处理器。",
+      "residual": "剪贴板拒绝是用 probe-menu2.js 覆写 navigator.clipboard 抛错『造』出来的（menu2.json 记 stubbed:true），属可接受的降级路径模拟，但不应表述为宿主真实权限拒绝。"
+    },
+    {
+      "id": "R6-6",
+      "claim": "重构切坏 index.ts（12 项）后已重建并删除遗留 on_block_math_menu",
+      "verified": "yes",
+      "evidence": "src/index.ts 中 on_block_math_menu 无任何出现；click-blockicon 只注册一次（:3034），unsubscribe 一次（:3035）；原始 menu.json labels 恰为 9 项，与 build_block_menu_items 的 1+3+1+1+1+1+1 相符。",
+      "residual": "无"
+    },
+    {
+      "id": "R6-7",
+      "claim": "五类门禁在 79fa162f 上重跑且“全部带断言”通过",
+      "verified": "partial",
+      "evidence": "产物哈希/字节一致（见 artifact）；multiview/mixed/width/keyboard 四类有真断言且原始 JSON assertionFailures 为空；workflow 无断言（见 R6-1b）。",
+      "residual": "“全部带断言”不成立：6 类里 workflow 断言缺失；docs/engineering/EXECUTION_STATE.md:9 与 round5-gate-repair.json:16 的同一表述均失实。"
+    }
+  ],
+  "deliveryEvidenceVsRaw": {
+    "rawDir": "tmp/siyuan-host-20261124",
+    "rows": [
+      {
+        "pair": "single-hash-79fa162f.e2_06_width ↔ r81-width.json",
+        "verdict": "逐字一致",
+        "detail": "ok/svgWidth 42/before 6/after 10/imgWidth 42/ratio 1/imgSrcTail 20261126105652-4um1g5u.png 全部相同"
+      },
+      {
+        "pair": "single-hash-79fa162f.e2_07_keyboard ↔ r81-keyboard.json",
+        "verdict": "一致",
+        "detail": "opened、contentAfter 相同；（raw 另有 trustedKeys.opened={\"open\":false} 与 fallbackDispatch=dispatched，evidence 未摘，但仍在 stillOpen 里点名）"
+      },
+      {
+        "pair": "single-hash-79fa162f.e3_02_mixed ↔ r81-mixed.json",
+        "verdict": "一致",
+        "detail": "before/after kramdown 逐字符相同；refusedUnchanged=true 与 raw 的 refused 行 updated 未变一致；目标 frac(1, 2) 与 raw expectedTarget 相同"
+      },
+      {
+        "pair": "single-hash-79fa162f.e2_07_multiview ↔ r81-multiview.json",
+        "verdict": "一致",
+        "detail": "afterA/afterB/dialogB 与 raw contentAfterA/contentAfterB/dialogBAfter 相同"
+      },
+      {
+        "pair": "single-hash-79fa162f.e2_07_workflow ↔ r81-workflow.json",
+        "verdict": "不完整（非逐字）",
+        "detail": "raw 每块含 open/draft/save/after（after 内含 dialogOpen=false、layout=measured、hasSvg=true），evidence 只摘了 save，四个关键断言字段全部丢弃，并写 assertions:null"
+      },
+      {
+        "pair": "single-hash-79fa162f.e2_06_menu ↔ menu.json / menu2.json",
+        "verdict": "一致（取 menu2）",
+        "detail": "9 个 label 同 menu.json；downloadPng 3 条已下载 …735dd236.png 与 copyMessages 同 menu2.json；注意 menu.json 首跑的 pngMessage 是 …47032240.svg（旧 bug），evidence 用的是修好的 menu2"
+      }
+    ],
+    "exitCodes": "本轮五类门禁我无法亲跑（禁止启动浏览器/内核），exit 0 来自证据文件与 tmp 原始 JSON 的存在性，未取得原始 shell 退出码落盘",
+    "recordedAtCheck": "single-hash-79fa162f.recordedAt=10:58:00，文件 mtime=10:57:42，超前约 18 秒；frozen-artifact 自定的『与 mtime 相差≤1 分钟』口径下已合规，不再构成本轮阻塞项（第五轮的超前 2.5 分钟已收敛）"
+  },
+  "acceptance": {
+    "E2_06": {
+      "source": "docs/ENGINEERING_MASTER_PLAN.md:226",
+      "items": [
+        {
+          "item": "透明/背景",
+          "verdict": "partial",
+          "basis": "79fa162f 上真机只跑了『下载公式 PNG』（透明）→ .png 成功（r81/menu2）；『下载公式 PNG（白底）』本轮未在本哈希触发，白底只有单测与旧哈希（245511）证据"
+        },
+        {
+          "item": "倍率/分辨率",
+          "verdict": "pass",
+          "basis": "r81-width.json（79fa162f）：svgWidth=42、imgWidth=42、ratio=1，宽度门禁有真断言（siyuan-export-width-gate.ps1:26-32）"
+        },
+        {
+          "item": "主题颜色正确",
+          "verdict": "partial",
+          "basis": "var() 解析为具体颜色只有单测（tests/features/svg-export.test.mjs）与旧哈希探针；79fa162f 上无 host 级证据"
+        },
+        {
+          "item": "资源失败不丢源",
+          "verdict": "partial",
+          "basis": "成功路径（上传+插入）在 79fa162f 上由宽度门禁间接触发并量到 42px；uploaded-not-inserted 失败分支仅单测（tests/features/export-actions.test.mjs:137），团队仍在 stillOpen 承认"
+        },
+        {
+          "item": "剪贴板受限有明确降级",
+          "verdict": "pass",
+          "basis": "menu2.json：『剪贴板不可用（denied）：请改用「下载公式 SVG」』；拒绝为覆写 clipboard 诱导并已在 E2-06/menu-handlers-real-host.json 标 stubbed:true，属声明过的模拟"
+        },
+        {
+          "item": "导出结果可外部打开",
+          "verdict": "partial",
+          "basis": "xmlns/px/无 script/外链的探针绑旧哈希（242393/245003），79fa162f 上未复跑"
+        },
+        {
+          "item": "不泄漏未授权资源",
+          "verdict": "partial",
+          "basis": "external-reference 拒绝只有单测；79fa162f 上无 host 级负向探针"
+        }
+      ]
+    },
+    "E2_07": {
+      "source": "docs/ENGINEERING_MASTER_PLAN.md:227",
+      "items": [
+        {
+          "item": "矩阵/分段/长公式/CJK 完整工作流",
+          "verdict": "partial",
+          "basis": "r81-workflow.json 原始数据本身是好的（4/4 save ok:true、dialogOpen=false、layout=measured、hasSvg=true，含 mat/cases/CJK/长公式），所以功能行为可认为成立；但门禁无断言（R6-1b），这份“全绿”是数据恰好对，不是门禁守住了，回归无法被拦"
+        },
+        {
+          "item": "多视图并发不丢数据",
+          "verdict": "pass",
+          "basis": "multiview 门禁真断言通过；raw 显示 A 写成功、内核=A 草稿、B 未覆盖、B 对话框保持且草稿保留、状态含 stale"
+        },
+        {
+          "item": "无鼠标可完成主要操作",
+          "verdict": "fail",
+          "basis": "r81-keyboard.json：trustedKeys.opened={\"open\":false} 且 fallbackDispatch=dispatched —— 可信按键未送达，靠页面内合成事件完成；仓库内无书面 waiver。这是本任务一条未满足的硬验收项，不是环境备注"
+        },
+        {
+          "item": "入口/状态双语清楚",
+          "verdict": "pass",
+          "basis": "9 个菜单项、编辑器标题/取消/保存、转换模态与 diff 徽标均为『中文 · English』；状态行 dialog.ts 渲染为 `${zh} · ${en}`"
+        },
+        {
+          "item": "使用文档",
+          "verdict": "pass",
+          "basis": "docs/USAGE.md 覆盖档位/编辑器键盘表/并发/转换/导出/预设/排障/已知限制"
+        }
+      ]
+    },
+    "E3_02": {
+      "source": "docs/ENGINEERING_MASTER_PLAN.md:234",
+      "items": [
+        {
+          "item": "pmatrix/cases/left-right/overset/underset 与失败语料均有测试",
+          "verdict": "pass",
+          "basis": "conversion-compile.mjs 我实跑 exit 0：22 用例全编译 + 15 条清单示例；失败语料在 E3-02/failure-corpus-per-construct.json"
+        },
+        {
+          "item": "逐项确认替换、失败留原文",
+          "verdict": "pass",
+          "basis": "r81-mixed.json（79fa162f，干净夹具）：可替换行复选框默认勾选并写入 1 条；拒绝行无复选框、提示保留原文、kramdown 逐字节不变（updated 未变）；门禁断言目标值 == frac(1, 2)"
+        },
+        {
+          "item": "非等价/不支持项提示",
+          "verdict": "pass",
+          "basis": "refused 行给出构造特有原因『不支持的 LaTeX 命令 \\unknowncmd（不在声明的子集内）』"
+        },
+        {
+          "item": "不承诺任意可逆",
+          "verdict": "pass",
+          "basis": "src/features/conversion/subset.ts:4 明文『只承诺经过测试的语法子集，不承诺任意可逆』；docs/USAGE.md 同步"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocking",
+      "task": "E2-07",
+      "title": "workflow 门禁的断言是死代码：$failures 从未赋值，脚本恒 exit 0",
+      "location": "scripts/test/host/siyuan-editor-workflow-gate.ps1:51, :105-119, :125-129",
+      "trigger": "任何一次 workflow 门禁运行；尤其当保存按钮再次失配、save 变 ok:false 或对话框不关时",
+      "evidence": "全文 grep `failures` 仅命中 :125（读）、:126（读）；:51 的 $report 无 assertionFailures；无 Set-StrictMode（计数 0）→ `$null.Count` 为 0 → if 恒假 → 跳过失败汇总 → :129 无条件 exit 0。证据文件 single-hash-79fa162f.json 自己也写 `e2_07_workflow.assertions: null`。",
+      "impact": "第五轮点名的『一次没点保存却 exit 0』只在按钮查找层修好，判定层仍空转。workflow 这条最核心的『保存真的生效』实际上没有任何自动化守门人；本轮的通过是原始 JSON 数据恰好正确，而非门禁判定通过。",
+      "suggestion": "定义 `$failures = @()`，逐块解析 $entry.save/$entry.after，断言 save.ok===true、dialogOpen===false、layout==='measured'、hasSvg===true，并在 $report 写 assertionFailures，failures>0 时 exit 1；随后在 79fa162f 重跑并落原始 r82-workflow.json。"
+    },
+    {
+      "id": "F2",
+      "severity": "blocking",
+      "task": "E2-07",
+      "title": "『无鼠标可完成主要操作』仍靠页面内合成事件，且无书面 waiver",
+      "location": "scripts/test/host/siyuan-editor-keyboard-flow-gate.ps1:29 及 tmp/siyuan-host-20261124/r81-keyboard.json",
+      "trigger": "真实键盘用户按 Ctrl+Enter 打开公式编辑器",
+      "evidence": "raw：trustedKeys.opened={\"open\":false}，fallbackDispatch=dispatched，之后才由合成 keydown 打开对话框；single-hash 的 stillOpen 也自认『无鼠标流程仍用页面内派发替代可信按键（headless 限制，无书面 waiver）』。",
+      "impact": "这是 E2-07 验收表里的一条硬项（无鼠标完成主要操作）。可信按键未送达时，真实用户路径是否成立仍是未证；仅靠合成事件不能证明。",
+      "suggestion": "要么补可信按键证据（真实聚焦 + CDP Input.dispatchKeyEvent 送达），要么在仓库内落一份书面 waiver 并在 E2-07 验收表中引用，而不是只在证据 stillOpen 里留一句。"
+    },
+    {
+      "id": "F3",
+      "severity": "risk",
+      "task": "E2-02/E2-03 关联",
+      "title": "另外四个宿主门禁仍在用 trim()==='保存' 且完全没有断言",
+      "location": "siyuan-formula-editor-gate.ps1:138、siyuan-formula-editor-dblclick-gate.ps1:117、siyuan-formula-editor-inline-stale-gate.ps1:128、siyuan-inline-index-gate.ps1:133",
+      "trigger": "这四个门禁中的任意一次保存点击",
+      "evidence": "四处均 `.trim() === \"保存\"`；而保存按钮文案已固定为『保存 · Save』（src/features/formula-editor/dialog.ts:152）→ 查找恒返回 undefined；四个脚本 grep `failures` 计数均为 0（无断言块）。",
+      "impact": "与第五轮根因完全同类，但本轮只修了 workflow/multiview 两处。若 E2-02/E2-03 的验收曾引用这四个门禁，那些证据同样空转。不影响本轮三任务的功能结论，但属未修完的同类隐患。",
+      "suggestion": "同批改为 includes('保存') 或 data-testid，并各自补最小断言；否则至少在这四个脚本头部标注『已知失效，勿作为证据』。"
+    },
+    {
+      "id": "F4",
+      "severity": "hygiene",
+      "task": "E2-07",
+      "title": "交付证据把 workflow 的四个断言字段整段丢弃，不是逐字摘录",
+      "location": "docs/engineering/evidence/E2-07/single-hash-79fa162f.json:18-36",
+      "trigger": "审阅者用证据文件而非 vp 原始 JSON 判断",
+      "evidence": "raw r81-workflow.json 每块有 open/draft/save/after，evidence 只留 index+save；after 里的 dialogOpen/layout/hasSvg 全部缺省。",
+      "impact": "单看证据文件无法判断对话框是否关闭、是否量到布局、是否有 SVG；且掩盖了『无断言』这一事实（用 assertions:null 表达，语义弱）。",
+      "suggestion": "证据按 raw 原样保留 after（或至少 dialogOpen/layout/hasSvg 三字段），并把 assertions 写成实际断言结果列表而非 null/[]。"
+    },
+    {
+      "id": "F5",
+      "severity": "hygiene",
+      "task": "交付卫生",
+      "title": "哈希/摘要链仍有两处未收口",
+      "location": "SHA256SUMS:1；docs/engineering/evidence/E2-07/delivery-artifact-gates.json:9-10",
+      "trigger": "分发/复核时按 SHA256SUMS 或按 delivery-artifact-gates 追溯当前产物",
+      "evidence": "SHA256SUMS 记 package.zip=f84722f3…，实际 package.zip=98c25edb…；delivery-artifact-gates.json 绑 c49382af（246584 B）且无 supersededBy，而最终产物已是 79fa162f。",
+      "impact": "追溯链在 c49382af 处断掉，当前交付物没有一条显式 supersedes 指引；发布校验若照 SHA256SUMS 会直接失败。",
+      "suggestion": "重算 SHA256SUMS（或在文件头注明由 CI 生成）；给 delivery-artifact-gates.json 加 supersededBy → single-hash-79fa162f。"
+    },
+    {
+      "id": "F6",
+      "severity": "note",
+      "task": "E2-06",
+      "title": "白底 PNG 未在本哈希触发；剪贴板拒绝为诱导模拟",
+      "location": "tmp/siyuan-host-20261124/probe-menu2.js、menu.json/menu2.json",
+      "trigger": "用户点『下载公式 PNG（白底）』；或把『剪贴板被拒』当作真实权限场景阅读",
+      "evidence": "probe-menu2.js 只 run 了『下载公式 PNG · Download PNG』一项；clipboard 被 Object.defineProperty 覆写成抛错实现（stubbed:true，已在 E2-06 证据声明）。menu.json 首跑的 pngMessage 甚至是 .svg 文件名（旧 bug），evidence 采用修好的 menu2。",
+      "impact": "低。白底与透明共用 download_export_png，风险小；但『真机剪贴板被拒』实际是模拟拒绝，措辞上不宜写成宿主真实拒权。",
+      "suggestion": "在 79fa162f 上补一次白底 PNG 点按，并在证据里把 clipboard 一条明确标为『注入拒绝』。"
+    }
+  ],
+  "conclusions": {
+    "E2_06": {
+      "verdict": "不可签收",
+      "summary": "菜单层这条最硬的骨头真修好了：build_block_menu_items 被生产处理器与调试分发共用，9 项齐备，下载 SVG→.svg、下载 PNG→.png（修掉上一轮 F1 的功能回退），剪贴板拒绝有明确降级提示（诱导模拟但已声明）。倍率/分辨率在 79fa162f 上有真机证据（42/42，ratio=1）。但『透明/背景』的白底分支、『主题颜色正确』、『可外部打开』、『不泄漏未授权资源』四项在交付哈希 79fa162f 上仍只有单测或旧哈希证据；uploaded-not-inserted 仍只有单测。按本团队前五轮一贯的『证据必须绑交付哈希』口径，尚未达到可签。功能风险不高，属证据收口问题。",
+      "blocking": [
+        "白底 PNG 未在 79fa162f 触发",
+        "主题色/外部打开/资源越权在 79fa162f 无 host 证据"
+      ]
+    },
+    "E2_07": {
+      "verdict": "不可签收",
+      "summary": "多视图并发这一项这次是真的：门禁有 $failures 真断言并 exit 1，raw 显示 A 写成功、内核=A 草稿、B 未覆盖、B 对话框保持且草稿保留、含 stale 提示。双语与文档通过。矩阵/分段/CJK/长公式的原始数据也是好的（4/4 save ok:true、dialogOpen=false、measured、hasSvg）。但两条挡住签收：①workflow 门禁断言是死代码（$failures 从未赋值，恒 exit 0），所谓『加断言』只加了一半——采集了字段却没判定，这正是前五轮反复出现、本轮又一次的『改一半说改全』；②『无鼠标可完成主要操作』仍靠页面内合成事件，可信按键 opened=false，仓库无书面 waiver。",
+      "blocking": [
+        "workflow 门禁断言未落实（恒 exit 0）",
+        "无鼠标仅合成事件、无 waiver"
+      ]
+    },
+    "E3_02": {
+      "verdict": "自身验收项已满足，但受前置阻塞，本轮不可签收",
+      "summary": "E3-02 是三者中最干净的一个：22 个用例 + 15 条清单示例我实跑 exit 0；混合行在干净夹具上 \frac{1}{2} → frac(1, 2)，门禁断言『写入内容必须等于 frac(1, 2)』且拒绝行 kramdown 逐字节不变（updated 未动）；不支持项给出构造特有原因；subset.ts 明文不承诺任意可逆。第五轮指出的混合行污染、不断言目标值、C1 残留三项均已落地。它自己可以签，但 E3-02 的前置是 E2-07，而 E2-07 本轮不可签——按依赖顺序，E3-02 需等 E2-07 收口后即可直接签，无需再改 E3-02 自身。",
+      "blocking": [
+        "前置 E2-07 未签收（自身无阻塞项）"
+      ]
+    }
+  },
+  "minimalChecklist": [
+    "改 scripts/test/host/siyuan-editor-workflow-gate.ps1：定义 $failures=@()，逐块解析 save/after，断言 save.ok===true、dialogOpen===false、layout==='measured'、hasSvg===true，写回 $report.assertionFailures，failures>0 时 exit 1；然后在 79fa162f 上重跑并把原始输出落成 tmp/siyuan-host-20261124/r82-workflow.json，再更新 single-hash 证据（保留 after 三字段）。",
+    "同批修掉 F3 的四个同类门禁（siyuan-formula-editor-gate.ps1:138、siyuan-formula-editor-dblclick-gate.ps1:117、siyuan-formula-editor-inline-stale-gate.ps1:128、siyuan-inline-index-gate.ps1:133）：改 includes('保存') 并各补最小断言，避免同类空转留在其他任务的证据里。",
+    "E2-07 的『无鼠标』与 E2-06 的收口：给出可信按键证据（真实聚焦 + CDP Input.dispatchKeyEvent）或在仓库落书面 waiver 并链到 E2-07；同时在 79fa162f 上补一次『下载公式 PNG（白底）』+ 主题色(var 解析)/外部引用负向探针，把 E2-06 剩余 partial 项收口。"
+  ],
+  "overestimates": [
+    "本轮我一条宿主门禁都没亲跑（硬约束禁止启动浏览器/内核），所以 F1『恒 exit 0』是静态推断：依据是全文 grep 证明 $failures 只在 :125/:126 被读、从未被写，且无 Set-StrictMode → $null.Count=0。我没有实际执行 PowerShell（本机无 pwsh），也没做变异实验。若存在 dot-source 或父作用域注入的 $failures，结论会变，但仓库内没有这种痕迹。",
+    "我对 79fa162f 上『门禁真的跑过』只有静态同一性支持（ws2 副本同哈希、dist 晚于 src），没有进程日志或退出码落盘。证据 JSON 可能是事后整理而非脚本原样输出——F4 已显示至少 workflow 那段不是逐字摘录。",
+    "我判 E2-06 不可签，是沿用本团队『证据必须绑交付哈希』的口径，不是发现了功能缺陷。白底/主题色/外部打开很可能真的能用（代码同路径、单测覆盖），只是没有在本哈希上被真机证明。若团队认可把旧哈希探针 + 单测作为充分证据，这一条可以立即转为可签。",
+    "E3-02 我说『自身可签』依据的是 79fa162f 上的 r81-mixed 与实跑的 conversion-compile；但我没有独立重跑任何转换门禁（需要宿主），也没有逐条核对 15 条清单示例之外的 LaTeX 构造语义，『不承诺任意可逆』的边界我按 subset.ts 与 USAGE 的声明接受，未做对抗性构造探测。",
+    "F3 的四个旧门禁我判为『risk』而非确认缺陷：它们确实查找恒失败，但我没有确认它们是否被任何已签收任务的证据引用；若未被引用，影响仅是该脚本本身失效，不回溯到 E2-02/E2-03。",
+    "menu2 里『下载公式 PNG』出现 3 条一模一样的消息，我按残留 snackbar 节点（slice(-4) 会混入旧节点）解释为 1 次真实下载，而非处理器三触发；这一点没有独立验证，若实为三触发则是一个新的重复执行缺陷。",
+    "recordedAt 我判为『已收敛』（超前 18 秒，在 frozen-artifact 自定的 ≤1 分钟口径内）；如果团队口径要求 recordedAt 不晚于文件 mtime，则仍算轻微超前。"
+  ]
+}

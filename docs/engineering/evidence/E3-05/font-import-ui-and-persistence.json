@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/font-import-ui-and-persistence",
+  "recordedAt": "2026-11-26T18:25:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 265044,
+      "sha256Prefix": "b66edee468c6212b"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "4bffee93224f58ca"
+    }
+  },
+  "scope": "E3-05 字体导入/移除的 UI 与持久化（含调试入口真机验证）。",
+  "implementation": {
+    "store": "features/fonts/imported-store.ts：解析（坏数据安全降级）/新增（扩展名、重复、空内容、16 MiB 上限）/移除（幂等）/序列化（只写 fileName+base64+family）",
+    "ui": "设置面板新增『导入字体（.ttf/.otf）』：file input 多选 + 已导入列表（每行带移除按钮）；失败项逐条提示，不静默",
+    "hooks": "__typstNextFonts.importFont(fileName, base64, family) / removeFont(fileName) / imported()，与 UI 共用同一套校验与落盘",
+    "effectTiming": "导入/移除后提示『重新加载页面后生效』——worker 的字体在初始化时装载，插件内即时重建会触碰 createTypstCompileService 的单一创建不变量，本轮不改"
+  },
+  "realHost": {
+    "imported": {
+      "ok": true,
+      "count": 1,
+      "note": "重新加载页面后生效"
+    },
+    "afterImport": [
+      "ProbeImport"
+    ],
+    "removed": {
+      "ok": true,
+      "count": 0,
+      "note": "重新加载页面后生效"
+    },
+    "afterRemove": []
+  },
+  "verdict": "导入 → ok（count=1，列表出现 ProbeImport）；移除 → ok（count=0，列表清空）；fonts.json 落盘为 {\"fonts\":[]}（持久化生效）",
+  "tests": {
+    "total": "1489 通过 / 0 失败",
+    "new": "imported-store 4 例"
+  },
+  "stillOpen": [
+    "即时生效（不重载页面）需要可重建的编译服务，涉及 createTypstCompileService 单一创建不变量",
+    "移除后未做 worker 重建的自动触发"
+  ]
+}

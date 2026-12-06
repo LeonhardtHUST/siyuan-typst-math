@@ -1,0 +1,435 @@
+{
+  "candidate_files": {
+    "bwrap": {
+      "bytes": 72160,
+      "path": "/usr/bin/bwrap",
+      "resolved": "/usr/bin/bwrap",
+      "sha256": "e318903862396f96de3df57264e0158682b952fd3fb53ac23d876413e7b30f71"
+    },
+    "cargo": {
+      "bytes": 38206480,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo",
+      "sha256": "de9be4299324f5c1f5d12103792d35e8b8ab195df3a374194b8ffc33562c7e3d"
+    },
+    "cc": {
+      "bytes": 1023032,
+      "path": "/usr/bin/cc",
+      "resolved": "/usr/bin/x86_64-linux-gnu-gcc-13",
+      "sha256": "1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26"
+    },
+    "collect2": {
+      "bytes": 336056,
+      "path": "/usr/libexec/gcc/x86_64-linux-gnu/13/collect2",
+      "resolved": "/usr/libexec/gcc/x86_64-linux-gnu/13/collect2",
+      "sha256": "4d1f341ae5b763b513258ee2812422a45e063c30a2f1924a0cf63d3699f3a158"
+    },
+    "elf_interpreter": {
+      "bytes": 236616,
+      "path": "/lib64/ld-linux-x86-64.so.2",
+      "resolved": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "sha256": "5fc0940888e9d2e1a00e66d6b1a559c36364ee867683652e1074fa576952cc3f"
+    },
+    "gcc_ld_lld": {
+      "bytes": 390136,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/ld.lld",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld/ld.lld",
+      "sha256": "1417dc5f741fa176e59f60c93a963fec5d6579713527f361797caa0a4644b9ec"
+    },
+    "gcc_lto_plugin": {
+      "bytes": 68296,
+      "path": "/usr/libexec/gcc/x86_64-linux-gnu/13/liblto_plugin.so",
+      "resolved": "/usr/libexec/gcc/x86_64-linux-gnu/13/liblto_plugin.so",
+      "sha256": "14469ff8498fca3871c29dbf678c2330123207fffb8308151314a08395309ddf"
+    },
+    "gdb": {
+      "bytes": 8920528,
+      "path": "/usr/bin/gdb",
+      "resolved": "/usr/bin/gdb",
+      "sha256": "3832cc070ae1716e322105d3b39fb398695e5f031c9d39224cf227a8c2b889f6"
+    },
+    "ld": {
+      "bytes": 1359128,
+      "path": "/usr/bin/ld",
+      "resolved": "/usr/bin/x86_64-linux-gnu-ld.bfd",
+      "sha256": "e9ceb054c12207970f2726dfc07e9a66b411602748628baf27399f02a9bbb31b"
+    },
+    "llvm": {
+      "bytes": 186158864,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/libLLVM.so.20.1-rust-1.88.0-stable",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/libLLVM.so.20.1-rust-1.88.0-stable",
+      "sha256": "e03afb05eeb8c5f3354ff7ea5a839bae7f7b79ec1a5096f4611072e7313ef72f"
+    },
+    "llvm_link_input": {
+      "bytes": 42,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/libLLVM-20-rust-1.88.0-stable.so",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/libLLVM-20-rust-1.88.0-stable.so",
+      "sha256": "ed3b1c9e76c49d5482a0f80c1182a316c945d3aed2fc997c7786ea12120d5d2e"
+    },
+    "rust_lld": {
+      "bytes": 10957464,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld",
+      "sha256": "f8caf232fdaf43adf032d0aff6fdbac45fe978645c37acc094592a575d7fd8dc"
+    },
+    "rustc": {
+      "bytes": 650600,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc",
+      "sha256": "ac3e92e45fe15c789939deedf7614f4f9578cc9609cb9ead39c9b1808a316c5b"
+    },
+    "rustc_driver": {
+      "bytes": 144531472,
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/librustc_driver-277627f6f3b9f29c.so",
+      "resolved": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/librustc_driver-277627f6f3b9f29c.so",
+      "sha256": "ce408ed4018b56fe4175475b516b1440946bcaf0edf33f957ac581b405c8a9b4"
+    },
+    "setpriv": {
+      "bytes": 39304,
+      "path": "/usr/bin/setpriv",
+      "resolved": "/usr/bin/setpriv",
+      "sha256": "62ec0120791f3afcfb689fed52384ec2b0accc6e118a6b9a1d6fcfa7450aaf37"
+    }
+  },
+  "checked_against_prior_receipts": {
+    "cargo": "de9be4299324f5c1f5d12103792d35e8b8ab195df3a374194b8ffc33562c7e3d",
+    "llvm": "e03afb05eeb8c5f3354ff7ea5a839bae7f7b79ec1a5096f4611072e7313ef72f",
+    "llvm_link_input": "ed3b1c9e76c49d5482a0f80c1182a316c945d3aed2fc997c7786ea12120d5d2e",
+    "rustc": "ac3e92e45fe15c789939deedf7614f4f9578cc9609cb9ead39c9b1808a316c5b",
+    "rustc_driver": "ce408ed4018b56fe4175475b516b1440946bcaf0edf33f957ac581b405c8a9b4"
+  },
+  "scope": "passive filesystem candidates; no executable observation",
+  "sysroot": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed",
+  "target_lib_dirs_nonrecursive": {
+    "wasm32-unknown-unknown": {
+      "count": 28,
+      "files": [
+        {
+          "bytes": 487758,
+          "name": "libaddr2line-1dacfdd20e8ad703.rlib",
+          "sha256": "326c57e7a00e524139460de99fa5185537b828f274984c20415b7ad32417a1a3"
+        },
+        {
+          "bytes": 26176,
+          "name": "libadler2-5a86486947b70069.rlib",
+          "sha256": "f90416f9f9acea6b522d0a9c1d6abe7be8c04d0b482fae3e5bdec9926bcc4190"
+        },
+        {
+          "bytes": 6942780,
+          "name": "liballoc-81e4e4ffae91d46d.rlib",
+          "sha256": "ac94b5d476fd597ad239e5d0472fbad02b5952dab65dbbfcfdd1eeea005de8a1"
+        },
+        {
+          "bytes": 8436,
+          "name": "libcfg_if-03eac9f62583e38b.rlib",
+          "sha256": "ec53f06d6a91b9d47c68db99fd3b7bfb94ffdd30af47f9d90262fae16af51079"
+        },
+        {
+          "bytes": 5871900,
+          "name": "libcompiler_builtins-d9967cf54db82271.rlib",
+          "sha256": "58875bd1420cf5f3e7e79a3c8d78ebaee57ec95c7946333fb7192fbb5f11d507"
+        },
+        {
+          "bytes": 38309536,
+          "name": "libcore-607bd7b379ce99af.rlib",
+          "sha256": "878ed01bd0bf031c51cd5fe1842bc3c85520a26f4c74e94baa9917f0b70bd300"
+        },
+        {
+          "bytes": 421162,
+          "name": "libdlmalloc-0d2641c5d3996025.rlib",
+          "sha256": "e3500b3bd14e0dd6a342c9eb0df0c983eba8d805c3ea1e07a60f1ac91d1c5bda"
+        },
+        {
+          "bytes": 697994,
+          "name": "libgetopts-d5bec897047d9a7f.rlib",
+          "sha256": "993811ec9d6abe3dc632af14865d89c895f77acdde6ba4d63ca14aedb8da3892"
+        },
+        {
+          "bytes": 5701966,
+          "name": "libgimli-d5632796fa812e91.rlib",
+          "sha256": "8ad4673c22aedef090b2e450abd71ad38c27be71fd20b21f6564d50858c87229"
+        },
+        {
+          "bytes": 1432394,
+          "name": "libhashbrown-845879ff3fd8f6f1.rlib",
+          "sha256": "014e0da041f64d34e330115e39990b9c17395228c1a4ff1704c12f995d65b76b"
+        },
+        {
+          "bytes": 33122,
+          "name": "liblibc-48d18ad5bfd22406.rlib",
+          "sha256": "e52ac5f84e18bf2ed9059342cf331448e5218e60da282d27412cd003bf31066c"
+        },
+        {
+          "bytes": 709226,
+          "name": "libmemchr-763cd5070c8bd6e4.rlib",
+          "sha256": "12db580e724839bb3be06c70aa90833a47af6adb33666fb9745ce13d8aa9aa0c"
+        },
+        {
+          "bytes": 213384,
+          "name": "libminiz_oxide-f655e86e975468d5.rlib",
+          "sha256": "3618bb1b2aa315cfe47e951c984d564a1ed81cf4bae55c0cb6b3b60ded1b0cb7"
+        },
+        {
+          "bytes": 8290042,
+          "name": "libobject-b22380bc6201f5da.rlib",
+          "sha256": "f7d6dc2ed0ff1e2c86c571c7a11bb723b41b0116ae12bc6ce4de67a2bb051b38"
+        },
+        {
+          "bytes": 9638,
+          "name": "libpanic_abort-766ddd7c9695cd75.rlib",
+          "sha256": "2db645d397714516fa7ba1ffbdd201f1366223b223efc9dfa414e62c4905e145"
+        },
+        {
+          "bytes": 24680,
+          "name": "libpanic_unwind-433a1ec198f06483.rlib",
+          "sha256": "ce698209db703e254b53db32868daa9fa5a220526ac21cedd9ac8ec8bd1e4b9e"
+        },
+        {
+          "bytes": 3266666,
+          "name": "libproc_macro-cc08d2f4c1c846b3.rlib",
+          "sha256": "5468a86909280d8ac42af808fbe7ae31e02666f292af44a206b413756d829c8b"
+        },
+        {
+          "bytes": 276144,
+          "name": "librustc_demangle-11863109a6212723.rlib",
+          "sha256": "f687a5fdb925b62418dec07d7461f359847f0331abeee332e9426123b62350ce"
+        },
+        {
+          "bytes": 114802,
+          "name": "librustc_literal_escaper-f3ed25bd81d235de.rlib",
+          "sha256": "a32023896e73aa50ee56809e3c1e5186990e4c2f575a3e94fe039641876d1515"
+        },
+        {
+          "bytes": 4964,
+          "name": "librustc_std_workspace_alloc-67f8f2705cf27d32.rlib",
+          "sha256": "3e052d6124c0ace8e7c5e11d0437e0e7c6863b66a1c6927cfcff09c6c12a81b5"
+        },
+        {
+          "bytes": 8140,
+          "name": "librustc_std_workspace_core-08385a1f5761de41.rlib",
+          "sha256": "94e792fd33227335d2e34bc2ae7575cc181662fabb2aaadbebf68fa0f91a51d7"
+        },
+        {
+          "bytes": 9386,
+          "name": "librustc_std_workspace_std-590a60c446f1b3bd.rlib",
+          "sha256": "b038d910b7b522042290e4a8dea048e74fea999a3d7e390254b54ee09d9afe1a"
+        },
+        {
+          "bytes": 9038846,
+          "name": "libstd-bb80c3e1fbc338c4.rlib",
+          "sha256": "1867607a6e5b3f90c0d7111f92dd623cf9edd769a213815ad19af4abcc39becc"
+        },
+        {
+          "bytes": 148030,
+          "name": "libstd_detect-115f44af6f85fba8.rlib",
+          "sha256": "5f1034309820a2a9053ab1f98303fe076ad80914d9f2681f1a318869316e936a"
+        },
+        {
+          "bytes": 4784,
+          "name": "libsysroot-8b09ed6546733f5c.rlib",
+          "sha256": "080d161cf4e23f61ba57eb8eec9b27afc951e9c2a2c1fad6d7ed48217a9a1e46"
+        },
+        {
+          "bytes": 4203000,
+          "name": "libtest-84edca641c261210.rlib",
+          "sha256": "2d9d5bf19a20a9633c1e1af4ba2d9fa623fc20b815355098e250f33e236fc014"
+        },
+        {
+          "bytes": 867964,
+          "name": "libunicode_width-4d51e1b4a8248032.rlib",
+          "sha256": "ae814ad26830882d5007d2d1a1b7829fef07478e7c3a15fc19393aee3376e197"
+        },
+        {
+          "bytes": 20918,
+          "name": "libunwind-d7e967fed5049629.rlib",
+          "sha256": "0a2b9097066ceeb2aa1c676e4672e6e1581e6cd9d96b20e07e057731b70baad7"
+        }
+      ],
+      "root": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/wasm32-unknown-unknown/lib",
+      "sha256_of_sorted_sha256sum_lines_utf8": "2866bb45e205916b9b0f46f39b2fd99cc43705a8c8e4e2e5f2f45c5aef6e9869"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "count": 35,
+      "files": [
+        {
+          "bytes": 472444,
+          "name": "libaddr2line-98301de5f7086436.rlib",
+          "sha256": "de89a79879aee7dc7a18c8e1c42621ef2ff49bf6d4b669240367d7a6f8674f24"
+        },
+        {
+          "bytes": 28694,
+          "name": "libadler2-1771173790878ec9.rlib",
+          "sha256": "0b361d369e11a754733bec7ba2316a96713a4d762a6f508f6ec1ed9f2f018af3"
+        },
+        {
+          "bytes": 7131904,
+          "name": "liballoc-dd4278716aec610d.rlib",
+          "sha256": "a0e6bfb7dfa27a95d008cf8a8bd414afbfe88d615136e7b1f7e704f515c9c571"
+        },
+        {
+          "bytes": 9486,
+          "name": "libcfg_if-bb9ca1ec3e4f14df.rlib",
+          "sha256": "31a6e701df8156f04ec03f920b2b35b5950ad3e38bd4e0b04bdb5fef60f963f4"
+        },
+        {
+          "bytes": 6319398,
+          "name": "libcompiler_builtins-5b527a916c3a9013.rlib",
+          "sha256": "68e25e04d2bc127824512dff14ab7d01506a33ec5551ad4fe9a10e5d0a680416"
+        },
+        {
+          "bytes": 58180506,
+          "name": "libcore-14c6c9cbfe9f3e2d.rlib",
+          "sha256": "4061e1e827a579a6cfcf361db858bb955a825190d81001dcaeca7700ba14704c"
+        },
+        {
+          "bytes": 914510,
+          "name": "libgetopts-a5810e86d1114b52.rlib",
+          "sha256": "38e0cb9d72690e6174ed1bca695a5ac83961a7242aa5b953286068f8b973e0a4"
+        },
+        {
+          "bytes": 5850498,
+          "name": "libgimli-c04b364b33261ab8.rlib",
+          "sha256": "9688f2774c40294a17288e3dbbf5f6e968e7821720e58373fbbcf7c501d6f295"
+        },
+        {
+          "bytes": 1449564,
+          "name": "libhashbrown-4b2c04502d3e324b.rlib",
+          "sha256": "20754c2cb44c53ffa690e5acc633aef977ac37ae3f0da76b26471784d3bfaeff"
+        },
+        {
+          "bytes": 3657570,
+          "name": "liblibc-06a8c693b4aab691.rlib",
+          "sha256": "73729f1bb914d7bcadeb52d1beae115c93bff2b592df7b336d33b7fcd84189be"
+        },
+        {
+          "bytes": 1784992,
+          "name": "libmemchr-4ab95264898e2f40.rlib",
+          "sha256": "71d57d6c27beaedc73a6552b25c616ef9d4d7c28e9d7f142ec30283374e5a153"
+        },
+        {
+          "bytes": 235558,
+          "name": "libminiz_oxide-e56d2a038e1f7798.rlib",
+          "sha256": "b288bc6f7d739dc4f42e73962798129133229418d142bd4d8106abc8ee97d8a3"
+        },
+        {
+          "bytes": 8279366,
+          "name": "libobject-293bc8e42ad97307.rlib",
+          "sha256": "4678a3cb7765cef41c472e64f3508818324d60b4afff27c50c800b5c59393e56"
+        },
+        {
+          "bytes": 13760,
+          "name": "libpanic_abort-a6672b8c17e51203.rlib",
+          "sha256": "cf7af706dd4558273ce76d7b1f39107a9380306f0027331ec673ffaf0f8063c5"
+        },
+        {
+          "bytes": 36178,
+          "name": "libpanic_unwind-e6943c8b7850575a.rlib",
+          "sha256": "50088931b722051ff637b439c565acb705ee4ca59e70e8cc67ecfd7735ce2960"
+        },
+        {
+          "bytes": 4182516,
+          "name": "libproc_macro-c1ed4634a1399598.rlib",
+          "sha256": "dfdc8885d315094dd53f851e3cd20d6c461c422d3c4bf8a26c367dd558ee770e"
+        },
+        {
+          "bytes": 476548,
+          "name": "libprofiler_builtins-c04de9df3d3fb223.rlib",
+          "sha256": "ecd1604abb95c118207d92298d0b87fe6654bae3c4739ad90bc40617525514b1"
+        },
+        {
+          "bytes": 5941700,
+          "name": "librustc-stable_rt.asan.a",
+          "sha256": "903c43107667c40a75f889648bfcce3aeedc4b5aeb6d68ededfe5912b4b7d1fd"
+        },
+        {
+          "bytes": 1976184,
+          "name": "librustc-stable_rt.dfsan.a",
+          "sha256": "0b06626d4999fc2ea660134851c9c733e3411befdebdfd5b6cb0829dee7e1cc8"
+        },
+        {
+          "bytes": 2057280,
+          "name": "librustc-stable_rt.lsan.a",
+          "sha256": "544a00715dcdd348bed514b7d1dae9c0eb3ade99642db042b8344ca19b03f6d7"
+        },
+        {
+          "bytes": 4631738,
+          "name": "librustc-stable_rt.msan.a",
+          "sha256": "3a3b1092ecc556c7c60c974bfd083406eec07d47d5f2beb82c9bceee314395af"
+        },
+        {
+          "bytes": 29116,
+          "name": "librustc-stable_rt.safestack.a",
+          "sha256": "a97b04cd2e7ea3e929447d56a67f282415f06b1f308bc19b590af9ff86338c56"
+        },
+        {
+          "bytes": 5560696,
+          "name": "librustc-stable_rt.tsan.a",
+          "sha256": "be153658dc8116db392d41a4b775cab3b67d8407cfa75f41e291f3e27b79e4d6"
+        },
+        {
+          "bytes": 315708,
+          "name": "librustc_demangle-7ab55e5a1abede85.rlib",
+          "sha256": "9dd2b942947eec6daf14aa8a4bd4cddcaeb48f1f7f1a02d85b73c99f819243b6"
+        },
+        {
+          "bytes": 127616,
+          "name": "librustc_literal_escaper-98d3f0cf3c563537.rlib",
+          "sha256": "76a83e54aa168c145a1657f36c4d86ebc10cd3fe02afb2e71a892452670997d8"
+        },
+        {
+          "bytes": 6044,
+          "name": "librustc_std_workspace_alloc-1aeb559ec68adac8.rlib",
+          "sha256": "ccceb875971befc0ed51cf89700bdb407d2c328ecc6344f1234cc045f56021b5"
+        },
+        {
+          "bytes": 9218,
+          "name": "librustc_std_workspace_core-21d8811a3176bd13.rlib",
+          "sha256": "10b922010baca718721e01d41429d3f6676815b7f54ad7dc08adb1ddfc944ca1"
+        },
+        {
+          "bytes": 10640,
+          "name": "librustc_std_workspace_std-4d7f32f0db1cd890.rlib",
+          "sha256": "97c5c20302d4da12ce2a5245f312e0a6e25a5a3a76892e03c786a64921ca1608"
+        },
+        {
+          "bytes": 18481022,
+          "name": "libstd-8df6be531efb3fd0.rlib",
+          "sha256": "d72ed382331f0f02b08824d38d712dec08a39c35d9af27a9c941593efe5e610e"
+        },
+        {
+          "bytes": 12899184,
+          "name": "libstd-8df6be531efb3fd0.so",
+          "sha256": "248c40144de82b73ee0fd24137df0128e82a376b06086897a3958b10dd238478"
+        },
+        {
+          "bytes": 558256,
+          "name": "libstd_detect-f9ea2d02cc19f59b.rlib",
+          "sha256": "dbb17517334c17f5648a3b9fb4ce095b6714135fd643983354bf8c7113c5ecdf"
+        },
+        {
+          "bytes": 6016,
+          "name": "libsysroot-7d230db447fb9ed4.rlib",
+          "sha256": "52ba9227bb7be1c18cb90160988150f7bbf30af1a4ef171fbbdb880cfed6a5ad"
+        },
+        {
+          "bytes": 7423188,
+          "name": "libtest-3180d4e8f9567e63.rlib",
+          "sha256": "2c617cb6468459a7b2e1ba5b91c0fd007a1e8777eba981372e5262221004d5be"
+        },
+        {
+          "bytes": 871532,
+          "name": "libunicode_width-00c1d01c52469360.rlib",
+          "sha256": "c83b4cc03b4c32091fb2a4d73bbaabe32d015cec329266033d8d51ed22e6280d"
+        },
+        {
+          "bytes": 26670,
+          "name": "libunwind-40a29baa8a137f0c.rlib",
+          "sha256": "b8ce1e41476573f008db0f55d26afb792cd914d43e0dd6387b08d15d5cc32592"
+        }
+      ],
+      "root": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/lib",
+      "sha256_of_sorted_sha256sum_lines_utf8": "ef18e630f5f898cacdeb5e97f58992642cc8d1ffd07c9dea91f7f9068f5b285c"
+    }
+  },
+  "task_id": "E5-02/task-75"
+}

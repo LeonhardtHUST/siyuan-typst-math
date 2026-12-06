@@ -1,0 +1,50 @@
+{
+  "candidateZip": "588fb6feaba5ddb125264a0188aa63430de0e10387ca3a73d79771b5f180dc5d",
+  "raw": {
+    "file": "tmp/e106-stock-unload-r159-combined-b/report.json",
+    "sha256": "c07da7c64efd28cb06ed67d922e40fa6e65d877e0f1aaf97f36150a3d1aa4dc6"
+  },
+  "methods": [
+    "Collect measured core URLs from startup through ordinary native KaTeX; explicit browser asset fingerprinting delayed until after whole probe; previous trial detected timing contamination, not runtime traffic.",
+    "Plain fresh tab/control, persisted modes, paired real worker/cdp attach-detach, actual trusted reply withheld then replayed against both old and new lifetimes.",
+    "Read-only durable Kramdown, attrs and .sy comparisons established no writes. Temporary late-scenario DOM source changed only in room."
+  ],
+  "actors": [
+    {
+      "stage": "attached",
+      "targetId": "015CA4F67893910FBE7AD5E262D92B08"
+    },
+    {
+      "stage": "detached",
+      "targetId": "015CA4F67893910FBE7AD5E262D92B08"
+    },
+    {
+      "stage": "attached",
+      "targetId": "07C0FC29AA353602DDB1D2C514E4A5BF"
+    },
+    {
+      "stage": "detached",
+      "targetId": "07C0FC29AA353602DDB1D2C514E4A5BF"
+    }
+  ],
+  "stockPhase": [
+    "typst-first",
+    "mode-katex-restored",
+    "mode-typst-restored",
+    "disable-in-flight",
+    "disabled-late-result-ignored",
+    "enabled-persisted-typst",
+    "native-two-tab-return",
+    "second-native-disable",
+    "reenabled-persisted-katex"
+  ],
+  "coreFetchOrConstructBeforeTypst": 0,
+  "stageSatisfiesTest": true,
+  "notYetCovered": [
+    "Actual stock hover popup",
+    "Process restart bringing an open editor tab back",
+    "Patched native Export Preview Typst"
+  ],
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

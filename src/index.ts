@@ -6,21 +6,288 @@
  * @LastEditTime : 2024-07-12 18:25:44
  * @Description  :
  */
-import { Plugin, Setting } from "siyuan";
-import SimpleHash from "./hash";
+import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
+import * as siyuanApi from "siyuan";
+import type { IEventBusMap } from "siyuan";
+import { createNativeMathEditorEnhancer } from "./editor/native-math-editor.ts";
+import type { ConversionDirection } from "./features/conversion/plan.ts";
+import { previewFormulaConversion } from "./features/conversion/preview.ts";
+import { buildDiffRows, renderDiff } from "./features/conversion/diff-view.ts";
 import {
-  createTypstCompiler,
-  TypstCompiler,
-} from "@myriaddreamin/typst.ts/dist/esm/compiler.mjs";
+  createFormulaEditorModel,
+  editDraft,
+  setComposing,
+  validateDraft,
+  type FormulaEditorModel,
+  type ValidationResult,
+} from "./features/formula-editor/editor.ts";
+import { createFormulaEditorDialog } from "./features/formula-editor/dialog.ts";
+import { libraryCompletionSource, readSymbolLibrary, type SymbolLibrary } from "./features/symbol-library/library.ts";
+import { createSnippetPreferenceStore, readSnippetPreferenceFile, snippetPreferencesFilename } from "./features/snippets/preferences.ts";
+import { privateFontRegistryMaxBytes, privatePackageRegistryMaxBytes, privateSettingsMaxBytes, readPluginPrivateJson } from "./features/resources/plugin-private-json.ts";
+import { checkDelimiterBalance } from "./features/formula-editor/syntax.ts";
+import { resolveEditorTypstDraft } from "./features/formula-editor/preview-source.ts";
+import { parseUserRange, resolveDiagnosticTargets } from "./features/formula-editor/diagnostics.ts";
+import { draftHighlightStyles } from "./features/formula-editor/highlight.ts";
+import { presetFingerprint, resolvePresets, type PresetLayer, type ResolvedPreset } from "./features/presets/presets.ts";
+import { selectLayersForContext, type PresetTarget } from "./features/presets/targets.ts";
+import { scopedDraft, scopedRevision, updateScopedPreset } from "./features/presets/scoped-editor.ts";
+import { showScopedPresetDialog, type ScopedPresetSaveResult, type ScopedPresetView } from "./features/presets/scoped-dialog.ts";
+import { describePresetLocation, isInternalJobPath, mapPreparedPreset, sanitizeDiagnosticMessage, type PresetLineMapping } from "./features/presets/diagnostic-hint.ts";
+import { migratePresetPayload, readPresetLayers, serializePresetState, type PresetState } from "./features/presets/storage.ts";
+import { applyGlobalLayer, parseMacroLines } from "./features/presets/editor-form.ts";
+import { buildFontStack, describeFontBudget, type FontFace } from "./features/fonts/stack.ts";
+import { installLocalPackage, installPackage } from "./features/packages/install.ts";
+import { findPackageDependencies, planPackageLockChange, verifyInstallDependencies, type LockedDependencyRecord } from "./features/packages/dependencies.ts";
+import { packageKey } from "./features/packages/manager.ts";
+import { createPackageSnapshot, type VerifiedPackageInput } from "./features/packages/snapshot.ts";
+import { createDocumentWorkerPool, type DocumentPackageSnapshot } from "./typst/document-worker-pool.ts";
+import { validate_installed_package, validatePackageSpec } from "./features/packages/validate.ts";
+import { computeBoundPackageDigest, isPackageDocumentId, verifyStoredPackageIntegrity } from "./features/packages/integrity.ts";
+import { describeVisiblePackages, selectPackagesForDocument } from "./features/packages/scope.ts";
+import { detectTypstBlock } from "./features/typst-block/detect.ts";
+import { typstBlockExportFileName, isTypstBlockRenderKey } from "./features/typst-block/isolation.ts";
 import {
-  createTypstRenderer,
-  TypstRenderer,
-} from "@myriaddreamin/typst.ts/dist/esm/renderer.mjs";
-import { preloadFontAssets } from "@myriaddreamin/typst.ts/dist/esm/options.init.mjs";
-import QuickLRU from "quick-lru";
+  buildTypstBlockPreviewRequest,
+  normalizeTypstBlockView,
+  toggleTypstBlockView,
+  typstBlockViewAttribute,
+} from "./features/typst-block/preview.ts";
+import { describeMissingGlyphs, missingGlyphsWithImported, parseCoverageIndex } from "./features/fonts/coverage-index.ts";
+import { readFontCoverage, readFontFamilyName } from "./features/fonts/ttf.ts";
+import { defaultCustomFontLimits } from "./features/fonts/custom.ts";
+import { formatFontBudgetSummary, parseFontManifest } from "./features/fonts/manifest.ts";
+import {
+  addImportedFont,
+  checkImportedFontSize,
+  decodeBase64Length,
+  emptyImportedFonts,
+  parseImportedFonts,
+  removeImportedFont,
+  serializeImportedFonts,
+  type ImportedFontState,
+} from "./features/fonts/imported-store.ts";
+import { collectResourceLiterals, resolveResourcePath, workerMainSourceFilename, type ResourceLiteral } from "./features/resources/paths.ts";
+import { classifyKernelFile, toWorkspacePath } from "./features/resources/kernel-file.ts";
+import { decideResourceAccess } from "./features/resources/policy.ts";
+import { resourceCandidates, storageDirOf } from "./features/resources/doc-dir.ts";
+import { formatPresetMacroDefinitions, preparePresetMacros, type PreparedPresetMacro } from "./features/presets/invalidation.ts";
+import { buildExportSvg, exportFileName, readThemeColors } from "./features/formula-export/svg-export.ts";
+import { openFormulaIndexDialog } from "./features/formula-index/dialog.ts";
+import { summarizeFormulaCompileError, type ObservedFormulaDiagnostic } from "./features/agent-api/diagnostics.ts";
+import { showTypstDocumentDialog } from "./features/typst-document/dialog.ts";
+import { copyToClipboard, rasterizePng, savePngToAssets, triggerDownload } from "./features/formula-export/export-actions.ts";
+import { copyFormulaPng, readFormulaPngOptions, uploadedFormulaPngPath } from "./features/formula-export/single-formula-options.ts";
+import { numberedDisplayWidth, withEquationNumber } from "./features/formula-export/numbered-svg.ts";
+import { resolveEquationNumber } from "./features/equation-reference/caption.ts";
+import { readLoadedEquationOutline } from "./features/equation-reference/outline.ts";
+import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
+import { createPortableDocumentExporter } from "./features/formula-export/document-export-pipeline.ts";
+import { FormulaExportFailure } from "./features/formula-export/document-export-job.ts";
+import { readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
+import { prepareNativeKatexExport, readExportKatexSettings } from "./features/formula-export/native-katex-export.ts";
+import { openDocumentExportDialog } from "./features/formula-export/document-export-dialog.ts";
+import type { DocumentExportFormat } from "./features/formula-export/document-export-files.ts";
+import { sanitizeSvg } from "./renderer/svg-sanitizer.ts";
+import { layoutBlockMathSvg } from "./renderer/svg-layout.ts";
+import { createDocumentModeHost } from "./features/document-mode/host.ts";
+import {
+  documentModeSignalKey,
+  parseDocumentModeSignal,
+  publishDocumentModeSignal,
+} from "./features/document-mode/sync.ts";
+import {
+  blockOverrideMenuItems,
+  documentModeAttributes,
+  documentModeMenuItems,
+  isAttributeEnabled,
+  readBlockOverride,
+} from "./features/document-mode/mode.ts";
+import type { DocumentMode, DocumentModeState } from "./features/document-mode/mode.ts";
+import { createKernelPost } from "./features/conversion/kernel-post.ts";
+import { createCompileContextKey, StringLruCache } from "./renderer/cache.ts";
+import { createCompileSchedulerAdapter } from "./renderer/compile-scheduler-adapter.ts";
+import { ScanAdmission } from "./renderer/scan-admission.ts";
+import type { JobPriority } from "./renderer/scheduler.ts";
+import {
+  applyBlockPresentationTheme,
+  beginBlockPresentation,
+  blockPresentationStateAttribute,
+  clearBlockPresentation,
+  blockPresentationThemeAttribute,
+  blockPresentationUnitsPerEm,
+  guardBlockPresentationPreview,
+  presentBlockMath,
+  shouldSkipBlockPresentation,
+} from "./renderer/block-presentation.ts";
+import type { CompileOutcome } from "./renderer/compile-outcome.ts";
+import { locateCompileDiagnostic, locateCompileOutcome, type UserSourceContext } from "./renderer/diagnostic-source-map.ts";
+import { presentCompileDiagnostic, presentCompileWarnings } from "./renderer/diagnostic-view.ts";
+import { typstMathBlockLayoutStyles } from "./renderer/math-block-style.ts";
+import {
+  cjkTextRule,
+  defaultFontFamilies,
+  prepareMathSource,
+  isFormulaProcessorName,
+} from "./renderer/math-source-template.ts";
+// 用户内容起始下标只取决于模板变体（前缀长度），与内容无关；
+// 与 prepareMathSource 返回的 source 共用同一套前缀/后缀常量。
+import {
+  RenderRequestGate,
+  type RenderRequest,
+} from "./renderer/render-requests.ts";
+import {
+  clearRenderPreview,
+  ensureRenderPreview,
+  isOwnedPreviewMutation,
+  renderPreviewOutputOf,
+  renderPreviewRootOf,
+} from "./renderer/render-preview.ts";
+import {
+  docEngineFromAttributes,
+  hasAssistantTypographyAncestor,
+  nativePreviewContentOf,
+  queryEmbedResultOf,
+  queryEmbedSourceRoot,
+  isEditableRenderSurface,
+  normalizeRenderSurface,
+  resolveRenderDocMode,
+  resolveRenderSurface,
+  type RenderDocMode,
+} from "./renderer/render-surface.ts";
+import {
+  createTypstCompileService,
+  createTypstDocumentCompileService,
+  measureTypstCompileOutput,
+  TypstCompileServiceError,
+  type TypstCompileRequest,
+  type TypstCompileResult,
+  type TypstCompileSessionEvent,
+} from "./typst/worker-service.ts";
+import {
+  getRuntimeEngineIdentity,
+  runtimeAssets,
+  runtimeSdkVersion,
+} from "./typst/runtime-assets.ts";
+import { getTypstWorkerUrl } from "./typst/worker-url.ts";
+import { resolveTypstPluginAssetBase, typstAssetPrefixMetaName } from "./typst/plugin-asset-base.ts";
+import type { ResourceManifestEntry } from "./typst/worker-protocol.ts";
+import {
+  mountSanitizedSvg,
+  secureExistingSvg,
+  serializePresentedSvg,
+  SvgPresentationError,
+  svgPresentationPolicyVersion,
+} from "./renderer/svg-presentation.ts";
+
+type RenderMode = "katex-first" | "typst-first";
+type RenderModeApi = {
+  get: () => RenderMode;
+  set: (mode: RenderMode) => Promise<void>;
+};
+
+/** 引擎判定来源；进入渲染键，避免同一源在刷新间反复切换引擎。 */
+type TypstEngineDecision =
+  | "raw-prefix"
+  | "t-prefix"
+  | "doc-attribute"
+  | "block-attribute"
+  | "doc-marker"
+  | "global-default";
+
+type ResolvedTypstSource = {
+  readonly raw: boolean;
+  readonly content: string;
+  readonly decision: TypstEngineDecision;
+  /** true 表示用户/文档显式要求 Typst；false 表示仅全局默认档。 */
+  readonly explicit: boolean;
+};
+
+/** patched 宿主可能传入的 registry context；旧补丁只有 element 等少量字段。 */
+type MathRenderContext = {
+  element: HTMLElement;
+  mathContent?: string;
+  source?: string;
+  isBlock?: boolean;
+  maxWidth?: boolean;
+  applyInlineMathBoundaries?: () => void;
+  signal?: AbortSignal;
+  surface?: string;
+  rootID?: string | null;
+  docMode?: string;
+  docAttributes?: Readonly<Record<string, string>>;
+};
+
+type RenderAttemptStatus = "committed" | "diagnostic" | "abandoned";
+
+type RenderAttempt = {
+  readonly status: RenderAttemptStatus;
+  readonly reason: string;
+};
+
+type RenderOnceOptions = {
+  readonly context?: MathRenderContext | null;
+  readonly resolved?: ResolvedTypstSource | null;
+  readonly allowDetached?: boolean;
+  readonly isProjectionCurrent?: () => boolean;
+  readonly scan?: { readonly signal: AbortSignal; readonly isCurrent: () => boolean };
+};
+
+type ClaimReleaseOptions = {
+  /** 旧宿主没有 releaseClaim；档位切换/卸载时由插件连宿主标记一起清掉。 */
+  readonly removeHostClaim?: boolean;
+  readonly rerender?: boolean;
+  /**
+   * 插件主动释放（档位切换/卸载）时清掉 KaTeX 回退豁免；宿主在 render=false
+   * 后调用的 release 要保留豁免，否则同一次 KaTeX 回退会被 CSS 再次隐藏。
+   */
+  readonly clearFallbackExemption?: boolean;
+  /** 宿主对已返回 false 的旧调用做 release 时，若新 run 已接管则让位。 */
+  readonly deferToActiveRender?: boolean;
+};
+
+const committedAttempt: RenderAttempt = { status: "committed", reason: "committed" };
+
+const abandonedAttempt = (reason: string): RenderAttempt => ({
+  status: "abandoned",
+  reason,
+});
+
+/**
+ * 行内公式判定：`data-type` 是**空格分隔的 token 列表**，加粗里的行内公式是
+ * `"strong inline-math"`。用精确相等会漏掉这一类（真机已证实），因此统一按 token 判定。
+ */
+const is_inline_math_element = (element: Element | null | undefined): element is HTMLElement => {
+  const type = element?.getAttribute?.("data-type");
+  return typeof type === "string" && type.split("\s+").includes("inline-math");
+};
+
+const is_block_math_element = (element: Element | null | undefined): element is HTMLElement =>
+  element?.getAttribute?.("data-type") === "NodeMathBlock";
+
+const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineDecision>([
+  "raw-prefix",
+  "t-prefix",
+  "doc-attribute",
+  "block-attribute",
+  "doc-marker",
+]);
 
 export default class TypstPlugin extends Plugin {
+  private runtimeStop: (() => void) | null = null;
+  private disposed = false;
+
   async onload() {
+    const previous_stop = this.runtimeStop;
+    this.runtimeStop = null;
+    if (previous_stop !== null) {
+      try {
+        previous_stop();
+      } catch (error) {
+        console.warn("[typst] 停止旧运行时失败:", error);
+      }
+    }
+    this.disposed = false;
     const decode = (encodedString: string) => {
       return encodedString
         .replace(/&quot;/g, '"')
@@ -30,175 +297,1007 @@ export default class TypstPlugin extends Plugin {
         .replace(/&amp;/g, "&");
     };
 
-    const randstr = (prefix?: string) => {
-      return Math.random()
-        .toString(36)
-        .replace("0.", prefix || "");
+    const lru_cache = new StringLruCache({
+      maxEntries: 1024,
+      maxBytes: 16 * 1024 * 1024,
+    });
+
+    // E1-02：缓存键还要绑定实际 runtime 资产身份。compiler/renderer 取锁定清单里的
+    // SHA-256；字体/资源清单摘要由 shared runtime-assets 的 WebCrypto 摘要提供。
+    // 摘要解析失败时退回明确的锁清单稳定版本和计数，不猜测动态文件哈希。
+    const locked_compiler_asset = runtimeAssets.find(
+      (asset) => asset.path === "wasm/typst_ts_web_compiler_bg.wasm",
+    );
+    const locked_renderer_asset = runtimeAssets.find(
+      (asset) => asset.path === "wasm/typst_ts_renderer_bg.wasm",
+    );
+    const locked_font_assets = runtimeAssets.filter((asset) =>
+      asset.path.startsWith("fonts/"),
+    );
+    let render_asset_identity: Readonly<Record<string, string | number>> =
+      Object.freeze({
+        sdkVersion: runtimeSdkVersion,
+        compilerSha256: locked_compiler_asset?.sha256 ?? "missing-compiler-asset",
+        rendererSha256: locked_renderer_asset?.sha256 ?? "missing-renderer-asset",
+        fontAssetCount: locked_font_assets.length,
+        fontAssetBytes: locked_font_assets.reduce(
+          (total, asset) => total + asset.size,
+          0,
+        ),
+        lockedAssetCount: runtimeAssets.length,
+        fontDigest: "font-digest-unavailable",
+        resourceLockDigest: "resource-lock-digest-unavailable",
+      });
+    try {
+      const engine_identity = await getRuntimeEngineIdentity();
+      render_asset_identity = Object.freeze({
+        ...render_asset_identity,
+        fontDigest: engine_identity.fontDigest,
+        resourceLockDigest: engine_identity.resourceLockDigest,
+      });
+    } catch (error) {
+      console.warn(
+        "[typst] 运行时资产摘要不可用，缓存键使用锁清单稳定版本:",
+        error,
+      );
+    }
+    if (this.disposed) {
+      return;
+    }
+
+    const RENDER_TEMPLATE_VERSION = "template-v1";
+    const RENDER_POSTPROCESS_VERSION = "svg-ink-v1-static-safe";
+    const RENDER_FONT_ASSETS_VERSION = "fonts-v0.13.1";
+    const RENDER_ENGINE_VERSION = runtimeSdkVersion;
+    const RENDER_OUTPUT_FORMAT = "svg";
+    const RENDER_PRESET_VERSION = "preset-v1";
+    const RENDER_THEME_VERSION = "siyuan-theme-v1";
+    // 预设是编译/呈现的稳定假设，不是运行时动态值；改这里必须同时改版本号。
+    const RENDER_PRESET = Object.freeze({
+      version: RENDER_PRESET_VERSION,
+      textSizePt: 13,
+      unitsPerEm: 11,
+      displayScale: 1,
+      colorMode: "theme",
+    });
+    // 主题替换发生在呈现完成、序列化进入缓存之前：applyBlockPresentationTheme 把
+    // --glyph_fill/--glyph_stroke 映射为宿主 CSS 变量。缓存里保存的 SVG 仍引用
+    // 宿主动态变量，因此浅色/深色切换不需要逐条失效；只有映射策略本身变化
+    // （版本或目标变量）才需要新缓存键。
+    const RENDER_THEME = Object.freeze({
+      version: RENDER_THEME_VERSION,
+      attribute: blockPresentationThemeAttribute,
+      glyphFillVariable: "--b3-graph-doc-point",
+      glyphStrokeVariable: "--b3-graph-doc-point",
+      application: "before-cache-serialization",
+    });
+    const RENDER_STYLE = {
+      textSizePt: 13,
+      unitsPerEm: 11,
+      postprocessVersion: RENDER_POSTPROCESS_VERSION,
+      presentationPolicyVersion: svgPresentationPolicyVersion,
+      presetVersion: RENDER_PRESET_VERSION,
     };
-
-    // 显式字体栈 + math.text 规则：公式内中文渲染的两个必要条件。
-    // 1) 字体集需随插件加载（见 init_context 的 preloadFontAssets），且需用全量
-    //    NotoSerifCJKsc（typst-dev-assets 的子集缺"酉"等非高频字）。
-    // 2) 数学模式内的引号文本（如 "Def. 4.3.1 (酉空间与酉变换)"）是单个 run：
-    //    以拉丁字符开头时整串会选中拉丁字体、不做逐字回退，中文渲染为豆腐块。
-    //    `#show math.text: set text(font: ...)` 把字体栈下推到该元素，中文才会落到 Noto。
-    //    纯 CJK 开头的 run 走默认回退本就能正确选中 Noto，因此这两条互补。
-    // 块级与行内两个渲染函数共用，须定义在公共作用域。
-    const cjkTextRule = `#set text(font: ("Libertinus Serif", "Noto Serif CJK SC"))
-#show math.text: set text(font: ("Libertinus Serif", "Noto Serif CJK SC"))`;
-
-    const lru_cache = new QuickLRU<string, string>({ maxSize: 1024 });
-
-    let context = {
-      compiler: createTypstCompiler(),
-      renderer: createTypstRenderer(),
+    const RENDER_DEPENDENCIES = {
+      "font-assets": RENDER_FONT_ASSETS_VERSION,
+      "web-compiler": `typst-ts-web-compiler@${RENDER_ENGINE_VERSION}`,
+      renderer: `typst-ts-renderer@${RENDER_ENGINE_VERSION}`,
     };
-
-    // 字体二进制做内存缓存：typst.ts 的 loadedFonts 是 per-builder 的，
-    // 每次换池重初始化都会重新 fetch 全部字体（含 24.5MB 全量 Noto），
-    // 在高并发渲染下极易 Failed to fetch。缓存后重初始化零网络开销。
-    const font_bytes_cache = new Map<string, Promise<Uint8Array>>();
-    const cached_font_fetcher = async (url: string) => {
-      let pending = font_bytes_cache.get(url);
-      if (!pending) {
-        pending = fetch(url).then(async (res) => {
-          if (!res.ok) {
-            throw new Error(`字体加载失败 ${url}: HTTP ${res.status}`);
-          }
-          return new Uint8Array(await res.arrayBuffer());
-        });
-        // 失败时清除缓存，允许后续重试
-        pending.catch(() => font_bytes_cache.delete(url));
-        font_bytes_cache.set(url, pending);
-      }
-      const bytes = await pending;
-      return new Response(bytes, {
-        headers: { "content-type": "application/octet-stream" },
+    type RenderKeyPresentation = {
+      readonly surface: string;
+      readonly maxWidth: boolean;
+    };
+    const render_key_presentation = (
+      element: HTMLElement,
+      context?: MathRenderContext | null,
+    ): RenderKeyPresentation => ({
+      // 旧调用点没有 surface 字段时由 DOM 推断；推断不出时写稳定的 "unknown"，
+      // 不省略字段，避免“缺字段”和“显式空值”共用缓存。
+      surface: resolveRenderSurface(context ?? null, element),
+      maxWidth: context?.maxWidth === true,
+    });
+    const createRenderKey = (
+      display: "inline" | "block",
+      raw: boolean,
+      source: string,
+      decision: TypstEngineDecision,
+      presentation: RenderKeyPresentation,
+      preset?: { readonly preamble: string; readonly macros: readonly PreparedPresetMacro[]; readonly processor?: string },
+    ) => {
+      const processor = preset === undefined ? preset_resolved_state?.processor : preset.processor;
+      return createCompileContextKey({
+        keyKind: "math-render",
+        source,
+        display,
+        mode: raw ? "raw" : "math",
+        engine: "typst",
+        engineDecision: decision,
+        surface: presentation.surface,
+        maxWidth: presentation.maxWidth,
+        templateVersion: RENDER_TEMPLATE_VERSION,
+        engineVersion: RENDER_ENGINE_VERSION,
+        fontVersion: RENDER_FONT_ASSETS_VERSION,
+        fontStack: font_families.join("\u0000"),
+        // 同一家族可以有多个字面；按 Worker 加载顺序绑定全部摘要，不能只取最后一个。
+        fontStackFingerprint: JSON.stringify(["math", font_families, imported_fonts.contentDigests]),
+        preambleVersion: cjkTextRule,
+        // 只把**该公式引用到的宏**放进键：改别的宏不会影响它的缓存命中（E3-01「只失效相关结果」）。
+        // 但"引用"必须与注入侧**同口径**（正文 ∪ preamble）：只按正文取会让"仅 preamble 引用的宏"
+        // 不进键 → 改宏值不重编译，屏幕停在旧效果（独立复核实测）。
+        // 必须用**该元素**解析出的预设（全局 + 命中的作用域层）：用全局合并态会让不同文档
+        // 得到同一个键（跨文档串味），也会让"改某个文档层 → 全部公式失效"（复核实测）。
+        presetPreamble: preset?.preamble ?? preset_preamble,
+        presetMacros: (preset?.macros ?? preparePresetMacros(`${preset_preamble}\n${source}\n${processor ?? ""}`,preset_macro_values))
+          .map(({name,value})=>`${name}=${value}`),
+        presetVersion: processor === undefined ? RENDER_PRESET_VERSION : `${RENDER_PRESET_VERSION}:processor=${processor}`,
+        preset: RENDER_PRESET,
+        themeVersion: RENDER_THEME_VERSION,
+        theme: RENDER_THEME,
+        style: RENDER_STYLE,
+        output: RENDER_OUTPUT_FORMAT,
+        postprocessVersion: RENDER_POSTPROCESS_VERSION,
+        assets: render_asset_identity,
+        dependencies: RENDER_DEPENDENCIES,
       });
     };
 
-    const init_context = async ({ compiler, renderer }) => {
-      await Promise.all([
-        compiler.init({
-          // 胶水 JS（打包进本插件）与 wasm 必须来自同一次 typst.ts 构建（0.6.1-rc3），
-          // wasm-bindgen 符号按构建变化，跨版本会产生 LinkError。
-          // wasm 与 CJK 字体由 scripts/fetch-assets.mjs 自托管到插件目录，不依赖 CDN。
-          getModule: () => `/plugins/${this.name}/wasm/typst_ts_web_compiler_bg.wasm`,
-          // 原实现不传参数，不加载任何远程字体：公式内引用的中文（如 "Def. 4.3.1 (酉空间)"）
-          // 因编译器缺 CJK 字体渲染为豆腐块。必须同时加载 text 与 cjk 两集：
-          // 加载字体集会替换编译器默认字体，只装 cjk（无数学字体）会令全部公式
-          // 报 "current font does not support math" 并产出空文档。
-          beforeBuild: [
-            preloadFontAssets({
-              assets: ["text", "cjk"],
-              assetUrlPrefix: `/plugins/${this.name}/fonts/`,
-              fetcher: cached_font_fetcher,
-            }),
-          ],
-        }),
-        renderer.init({
-          getModule: () => `/plugins/${this.name}/wasm/typst_ts_renderer_bg.wasm`,
-        }),
-      ]);
-    };
-    let _backup_context: {
-      compiler: TypstCompiler;
-      renderer: TypstRenderer;
-    } = {
-      compiler: createTypstCompiler(),
-      renderer: createTypstRenderer(),
-    };
-    // 修复链路 B2：初始化不再发生在 onload，事件监听得以先注册。
-    // 否则监听器注册晚于"启动时恢复页签"派发的 loaded-protyle-static，永远错过。
-    // 渲染函数内部各自 await ensure_wasm() 排队，就绪后统一放行。
-    //
-    // 修复链路 B3：wasm 上下文全部按需初始化。
-    // 原先主/备份两个上下文都在启动期初始化，等于开机为 21.7MB wasm + text/cjk 字体
-    // 各拉两遍、实例化两遍。远端反代链路上，这一个 21.7MB 请求会把同一条 h2 连接上
-    // 的其它请求饿死（实测 0 字节的小接口被拖到 20s），首屏 12s → 70s+。
-    // 现在：只有真正要渲染 Typst 公式时才建主上下文；备份上下文留到首次换池。
-    let wasm_init: Promise<void> | null = null;
-    const ensure_wasm = (): Promise<void> => {
-      if (!wasm_init) {
-        wasm_init = init_context(context).catch((e) => {
-          // 失败后置空，允许下次渲染重试
-          wasm_init = null;
-          throw e;
-        });
-      }
-      return wasm_init;
+    const previous_resource_keys = new WeakMap<HTMLElement, string>();
+    /** 最近一次仍有效的资源快照检查，仅用于调试。 */
+    let last_resource_check = { digestChanged: false, calls: 0, cacheHit: false };
+    type FormulaResources = NonNullable<TypstCompileRequest["resources"]>;
+    const resource_render_key = (baseKey: string, resources: FormulaResources): string =>
+      `math-resources/v1:${JSON.stringify([baseKey, resources.map(({ path, bytes, sha256, role }) =>
+        [path, bytes.byteLength, sha256, role ?? "asset"])])}`;
+    const apply_resource_render_key = (element: HTMLElement, baseKey: string, resources: FormulaResources): string => {
+      const key = resource_render_key(baseKey, resources);
+      const previous = previous_resource_keys.get(element);
+      last_resource_check = { digestChanged: previous !== undefined && previous !== key, calls: last_resource_check.calls + 1, cacheHit: lru_cache.has(key) };
+      previous_resource_keys.set(element, key);
+      return key;
     };
 
-    let backup_ready: Promise<void> | null = null;
-    const ensure_backup_context = (): Promise<void> => {
-      if (!backup_ready) {
-        backup_ready = init_context(_backup_context).catch((e) => {
-          // 失败后置空，允许后续（首次换池）重试
-          backup_ready = null;
-          throw e;
-        });
-      }
-      return backup_ready;
+    // Worker 承载 SDK/WASM/字体：主线程只合成源模板、门控请求、呈现诊断与 SVG。
+    // 客户端按需创建 Worker（首个公式才拉取并校验锁资产），这里不预热任何 wasm。
+    // 同一个绝对同源 base 用于 Worker、清单和字体元数据；不允许 HTML <base>
+    // 改写浏览器 Worker/fetch 的 URL 解析结果。协议仍独立校验 trustedOrigin。
+    let asset_base_url: string;
+    try {
+      const metadata = Array.from(document.head.querySelectorAll(`meta[name="${typstAssetPrefixMetaName}"]`));
+      const assetPath = resolveTypstPluginAssetBase(this.name, metadata.map((item) => item.getAttribute("content")));
+      asset_base_url = new URL(assetPath, location.origin).href;
+    } catch (error) {
+      // Invalid deployment metadata is an operator error, not permission to fall back to root.
+      const detail = error instanceof Error ? error.message : "invalid asset prefix";
+      console.error("[typst] 无效的资源部署配置:", detail);
+      showMessage(`Typst 资源部署配置错误：${detail}`, 8000);
+      return;
+    }
+    /**
+     * E3-05：导入字体的状态与下发。持久化格式由 imported-store 统一解析，
+     * 下发时把每条 base64 解成字节并算 SHA-256（worker 会校验摘要）。
+     */
+    let imported_font_state: ImportedFontState = emptyImportedFonts();
+    const read_font_store = () => readPluginPrivateJson(fetch, this.name, "fonts.json");
+    // Absence is equivalent to an empty registry only for startup and preflight.
+    const read_font_store_for_baseline = async (): Promise<unknown> => {
+      const read = await read_font_store();
+      return read.missing === true ? emptyImportedFonts() : read.data;
     };
-
-    const get_backup_context = async () => {
-      // 备份上下文已改为懒初始化：先确保可用（首次换池才付这笔开销），
-      // 成功后才把旧备份交出：
-      // 原实现先交出旧实例再初始化新实例，一旦初始化失败（双标签页并发渲染时
-      // wasm 实例创建可能 OOM/失败），主上下文会拿到未初始化实例，
-      // 后续所有渲染抛错 → 注册表回退 KaTeX → 整页公式退化为 KaTeX。
-      await ensure_backup_context();
-      const next = {
-        compiler: createTypstCompiler(),
-        renderer: createTypstRenderer(),
-      };
-      await init_context(next);
-      const prev = {
-        compiler: _backup_context.compiler,
-        renderer: _backup_context.renderer,
-      };
-      _backup_context.compiler = next.compiler;
-      _backup_context.renderer = next.renderer;
-      return prev;
-    };
-    const protyle_observer_map = new Map<object, MutationObserver>();
-    let current_parsed = 0;
-    // 换池阈值：双标签页同时渲染时，100 会导致频繁重建 wasm 实例（内存与失败风险）；
-    // 400 在单页数百公式的场景下仍能回收内存，同时显著降低多页并发时的换池频率。
-    const SWAP_THRESHOLD = 400;
-    // 换池（备份编译器热切换）必须串行：并行渲染下多个任务会同时到达阈值，
-    // 无锁时重复初始化同一份 _backup_context，拿到半初始化实例导致 add_source undefined。
-    let swap_in_flight: Promise<void> | null = null;
-    const maybe_swap_context = async () => {
-      current_parsed += 1;
-      if (current_parsed < SWAP_THRESHOLD) {
-        return;
-      }
-      if (swap_in_flight) {
-        await swap_in_flight;
-        return;
-      }
-      swap_in_flight = (async () => {
-        current_parsed = 0;
-        try {
-          const backup = await get_backup_context();
-          context.compiler = backup.compiler;
-          context.renderer = backup.renderer;
-        } catch (e) {
-          // 换池失败不应影响继续渲染：保留旧编译器，稍后重试
-          console.warn("[typst] 换池失败，继续使用现有编译器:", e);
+    let font_storage_baseline: string | undefined;
+    let font_save_pending = false;
+    const save_imported_font_state = async (state: ImportedFontState, base: ImportedFontState): Promise<void> => {
+      if (font_save_pending || base !== imported_font_state) throw Error("字体列表已变化，请重试");
+      if (font_storage_baseline === undefined) throw Error("无法确认字体注册表；未覆盖原文件，请重新加载");
+      font_save_pending = true;
+      let wrote = false;
+      try {
+        const text = serializeImportedFonts(state);
+        if (new Blob([text]).size > privateFontRegistryMaxBytes) throw Error("字体注册表超过 48 MiB");
+        if (JSON.stringify(await read_font_store_for_baseline()) !== font_storage_baseline) {
+          font_storage_baseline = undefined;
+          throw Error("字体注册表已从外部更改，请重新加载");
         }
-      })().finally(() => {
-        swap_in_flight = null;
-      });
-      await swap_in_flight;
+        if (stopped) throw Error("插件已停止；未写入字体注册表");
+        wrote = true;
+        const receipt: unknown = await this.saveData("fonts.json", JSON.parse(text));
+        if (typeof receipt !== "object" || receipt === null || (receipt as {code?: unknown}).code !== 0) {
+          throw Error("内核未确认写入字体注册表");
+        }
+        const readback = await read_font_store();
+        if (readback.missing === true || JSON.stringify(readback.data) !== text) throw Error("字体注册表回读不一致");
+        if (!stopped) {
+          font_storage_baseline = text;
+          imported_font_state = state;
+        }
+      } catch (error) {
+        if (wrote) font_storage_baseline = undefined;
+        throw error;
+      } finally { font_save_pending = false; }
     };
+    const load_imported_fonts = async () => {
+      // 家族名用于宿主缓存；严格的 Worker 资源清单不允许携带该字段。
+      const entries: { family: string | null; manifest: ResourceManifestEntry }[] = [];
+      const active: FontFace[] = [];
+      const failed: string[] = [];
+      try {
+        const saved = await read_font_store_for_baseline();
+        const raw = JSON.stringify(saved);
+        imported_font_state = parseImportedFonts(raw);
+        // `parseImportedFonts` is deliberately forgiving: garbage and "no fonts"
+        // both collapse to an empty list, which looks like the user's fonts vanished.
+        // Only the canonical empty shape is an acceptable "nothing saved"; anything
+        // else that yields no fonts is reported.
+        const isCanonicalEmpty = typeof saved === "object" && saved !== null && !Array.isArray(saved)
+          && Object.keys(saved).length === 1 && Array.isArray((saved as ImportedFontState).fonts)
+          && (saved as ImportedFontState).fonts.length === 0;
+        if (imported_font_state.fonts.length === 0 && !isCanonicalEmpty) {
+          console.warn("[typst] 字体注册表内容无法识别；未载入导入字体，且不会覆盖原文件");
+          try {
+            showMessage("字体注册表无法识别：本次未载入导入字体，也不会覆盖原文件；请检查 fonts.json 后重新加载。 · Font registry unreadable; imported fonts were skipped and the file will not be overwritten.", 12000);
+          } catch { /* a failed notice must not break startup */ }
+        }
+        if (typeof saved === "object" && saved !== null && !Array.isArray(saved) &&
+          Object.keys(saved).length === 1 && Array.isArray((saved as ImportedFontState).fonts) &&
+          (saved as ImportedFontState).fonts.length === imported_font_state.fonts.length &&
+          (saved as ImportedFontState).fonts.every(record => Object.keys(record).every(key => ["fileName","family","ranges","base64"].includes(key)))) {
+          font_storage_baseline = raw;
+        }
+      } catch {
+        // Same rule as presets and packages: an unreadable store must be visible, not
+        // silently empty, otherwise imported fonts look like they vanished.
+        console.warn("[typst] 无法确认字体注册表；不加载或覆盖缓存");
+        // `notify_user` is declared later in onload than this call site, so use the
+        // host hook directly (same guard) instead of hitting a temporal-dead-zone error.
+        try {
+          showMessage("字体注册表无法识别：本次未载入导入字体，也不会覆盖原文件；请检查 fonts.json 后重新加载。 · Font registry unreadable; imported fonts were skipped and the file will not be overwritten.", 12000);
+        } catch { /* a failed notice must not break startup */ }
+      }
+      let total = 0;
+      for (const record of imported_font_state.fonts) {
+        try {
+          const size = decodeBase64Length(record.base64);
+          if (size <= 0 || size > defaultCustomFontLimits.maxSingleBytes || total + size > defaultCustomFontLimits.maxTotalBytes) {
+            throw Error("超出导入字体预算或无效编码");
+          }
+          const binary = atob(record.base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+          // A legacy record can contain filename-derived aliases, stale ranges
+          // or invalid bytes. Verify the actual font before constructing a Worker asset.
+          const coverage = readFontCoverage(bytes);
+          if (coverage === null) throw Error("无法读取字体的 Unicode cmap");
+          const family = readFontFamilyName(bytes);
+          const digest = await crypto.subtle.digest("SHA-256", bytes);
+          const sha256 = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          entries.push({
+            family,
+            manifest: {
+              // The SDK only needs the bytes. Use an opaque, protocol-safe path even
+              // for legacy filenames containing reserved characters or duplicate bytes.
+              virtualPath: `/project/custom-fonts/${entries.length}-${sha256}`,
+              role: "font",
+              sizeBytes: bytes.byteLength,
+              sha256,
+              payload: { type: "bytes", bytes: bytes.buffer },
+            },
+          });
+          total += size;
+          active.push({family:family??"",digest:sha256,sizeBytes:bytes.byteLength,codepoints:coverage.codepoints});
+        } catch {
+          failed.push(record.fileName);
+        }
+      }
+      return { entries, failed, active, contentDigests: entries.map(({manifest})=>manifest.sha256) };
+    };
+    const imported_fonts = await load_imported_fonts();
+    if (imported_fonts.failed.length > 0) {
+      console.warn("[typst] 以下导入字体无法读取，已跳过:", imported_fonts.failed.join("、"));
+    }
+
+    // settings.json 里同时有渲染档位、字体栈等字段。宿主缓存读取失败会回退到
+    // 空串/旧值，拿它做合并写会静默丢掉其它字段，所以只信权威文件读取。
+    // Startup diagnostics must not depend on a host notification API: a missing
+    // showMessage must degrade to a console warning, never abort plugin load.
+    const notify_user = (message: string, timeout: number): void => {
+      // Use the `showMessage` that the plugin already imports from "siyuan". Looking
+      // it up on globalThis silently degraded every startup notice to a console
+      // warning, because the host exposes it through the module, not the global.
+      try {
+        showMessage(message, timeout);
+      } catch (error) {
+        console.warn("[typst] 提示显示失败:", error);
+        console.warn(message);
+      }
+    };
+    let settings_writable = true;
+    let settings_save_pending = false;
+    const write_settings_patch = async (patch: Record<string, unknown>): Promise<void> => {
+      if (!settings_writable) throw Error("设置文件未确认，未覆盖原文件；请重新加载");
+      if (settings_save_pending) throw Error("另一处设置正在保存");
+      settings_save_pending = true;
+      let wrote = false;
+      try {
+        const read = () => readPluginPrivateJson(fetch, this.name, "settings.json");
+        const before = await read();
+        if (before.missing !== true &&
+          (typeof before.data !== "object" || before.data === null || Array.isArray(before.data))) {
+          settings_writable = false;
+          throw Error("设置文件格式无效，未覆盖原文件；请重新加载");
+        }
+        const next = { ...(before.missing === true ? {} : before.data as Record<string, unknown>), ...patch };
+        const text = JSON.stringify(next);
+        if (new Blob([text]).size > privateSettingsMaxBytes) throw Error("设置文件超过 64 KiB");
+        if (stopped) throw Error("插件已停止；未写入设置");
+        wrote = true;
+        const receipt: unknown = await this.saveData("settings.json", next);
+        if (typeof receipt !== "object" || receipt === null || (receipt as { code?: unknown }).code !== 0) {
+          throw Error("内核未确认写入设置");
+        }
+        const after = await read();
+        if (after.missing === true || JSON.stringify(after.data) !== text) {
+          settings_writable = false;
+          throw Error("设置文件回读不一致，请重新加载");
+        }
+      } catch (error) {
+        if (wrote) settings_writable = false;
+        throw error;
+      } finally { settings_save_pending = false; }
+    };
+
+    /**
+     * E3-04：读取预置包（packages.json：spec + 文件 base64），交给 worker 装进内存 access model。
+     * 解包与校验在离线工具里完成，这里只负责"把它们送进去"；任何一项读取失败都跳过并记录。
+     */
+    const digestPackageBytes=async (bytes:Uint8Array)=>{
+      const copy=new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      const digest=await crypto.subtle.digest("SHA-256",copy.buffer);
+      return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+    };
+    const lockedGlobalPackages=new Map<string,LockedDependencyRecord>();
+    const mutationLocks=new Map<string|null,ReadonlyMap<string,LockedDependencyRecord>>([[null,lockedGlobalPackages]]);
+    type StartupPackage = VerifiedPackageInput & {readonly lock?:LockedDependencyRecord};
+    const globalStartupPackages:StartupPackage[]=[];
+    const privateStartupPackages=new Map<string,StartupPackage[]>();
+    const unusablePackageDocuments=new Set<string>();
+    const rejectPrivateArchive=(item:unknown)=>{
+      if(typeof item!=="object"||item===null)return;
+      const record=item as {documentId?:unknown};
+      // Any rejected document-scoped record forbids falling back to a global
+      // same-spec package for that document, including pre-v2 records.
+      if(isPackageDocumentId(record.documentId))unusablePackageDocuments.add(record.documentId);
+    };
+    const load_preset_packages = (verified: readonly unknown[]): { packages: { namespace: string; name: string; version: string; files: { path: string; bytes: ArrayBuffer }[] }[]; failed: string[] } => {
+      const packages: { namespace: string; name: string; version: string; files: { path: string; bytes: ArrayBuffer }[] }[] = [];
+      const failed: string[] = [];
+      const bootstrapKeys = new Set<string>();
+      const duplicateKeys = new Set<string>();
+      for (const item of verified) {
+        if (typeof item !== "object" || item === null || Object.prototype.hasOwnProperty.call(item,"documentId")) continue;
+        const candidate=item as {namespace?:string;name:string;version:string};
+        const key=JSON.stringify([candidate.namespace??"preview",candidate.name,candidate.version]);
+        if (bootstrapKeys.has(key)) duplicateKeys.add(key);
+        bootstrapKeys.add(key);
+      }
+      for (const item of verified) {
+        if (typeof item !== "object" || item === null) continue;
+        const record = item as { namespace?: unknown; name?: unknown; version?: unknown; files?: unknown; archiveSha256?:unknown;
+          documentId?:unknown;sha256:string };
+        const isScoped=Object.prototype.hasOwnProperty.call(record,"documentId");
+        const owner=isScoped&&isPackageDocumentId(record.documentId)?record.documentId:null;
+        if(isScoped&&owner===null)continue;
+        // Only newly locked private records can opt into document compilation.
+        if(isScoped&&record.archiveSha256===undefined)continue;
+        const namespace = typeof record.namespace === "string" ? record.namespace : "preview";
+        const name = typeof record.name === "string" ? record.name : "";
+        const version = typeof record.version === "string" ? record.version : "";
+        if (!isScoped && duplicateKeys.has(JSON.stringify([namespace,name,version]))) { failed.push(`${namespace}/${name}@${version}：重复包键`); continue; }
+        const files = Array.isArray(record.files) ? record.files : [];
+        if (name.length === 0 || version.length === 0 || files.length === 0) { failed.push(`${name || "<unnamed>"}@${version || "?"}`); continue; }
+        const decoded: { path: string; bytes: ArrayBuffer }[] = [];
+        for (const file of files) {
+          if (typeof file !== "object" || file === null) continue;
+          const fileRecord = file as { path?: unknown; base64?: unknown };
+          const path = typeof fileRecord.path === "string" ? fileRecord.path : "";
+          const base64 = typeof fileRecord.base64 === "string" ? fileRecord.base64 : "";
+          if (path.length === 0 || base64.length === 0) { failed.push(`${name}/${path || "?"}`); continue; }
+          try {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+            decoded.push({ path, bytes: bytes.buffer });
+          } catch {
+            failed.push(`${name}/${path}`);
+          }
+        }
+        if (decoded.length !== files.length) { failed.push(`${name}@${version}：文件解码不完整`);if(owner!==null)unusablePackageDocuments.add(owner);continue; }
+        const spec={namespace,name,version};
+        let lock:LockedDependencyRecord|undefined;
+        // Derive edges from validated file bytes; never trust a cached edge list.
+        if (record.archiveSha256!==undefined) {
+          try {
+            if(typeof record.archiveSha256!=="string"||!/^[a-f0-9]{64}$/i.test(record.archiveSha256))throw Error("Invalid archive lock");
+            const dependencies=findPackageDependencies(new Map(decoded.map(file=>[file.path,new Uint8Array(file.bytes)])));
+            lock={spec,archiveSha256:record.archiveSha256,dependencies};
+          } catch {failed.push(`${packageKey(spec)}：归档锁或依赖不可验证`);if(owner!==null)unusablePackageDocuments.add(owner);continue;}
+        }
+        const catalogEntry={spec,contentSha256:record.sha256,files:decoded,...(lock===undefined?{}:{lock})};
+        if(owner!==null){
+          const owned=privateStartupPackages.get(owner)??[];
+          owned.push({...catalogEntry,documentId:owner});
+          privateStartupPackages.set(owner,owned);
+        }else{
+          if(lock!==undefined)lockedGlobalPackages.set(packageKey(spec),lock);
+          globalStartupPackages.push(catalogEntry);
+          packages.push({ ...spec, files: decoded });
+        }
+      }
+      const locks=[...lockedGlobalPackages.values()];
+      const excluded = new Set<string>();
+      for (const lock of locks) {
+        const key=packageKey(lock.spec);
+        const issue=verifyInstallDependencies(lock,locks.filter(other=>other!==lock));
+        if(issue!==null){failed.push(`${key}：${issue}`);excluded.add(key);}
+      }
+      for(const key of excluded)lockedGlobalPackages.delete(key);
+      for(let i=globalStartupPackages.length-1;i>=0;i--)if(excluded.has(packageKey(globalStartupPackages[i].spec)))globalStartupPackages.splice(i,1);
+      return {packages:packages.filter(spec=>!excluded.has(packageKey(spec))),failed};
+    };
+    /** 已安装包的状态（与 packages.json 同形状）。 */
+    let installed_packages_state: { packages: unknown[] } = { packages: [] };
+    let packageRegistryWritable = true;
+    const bootstrapVerifiedPackages: unknown[] = [];
+    type PackageIdentity={name:string;version:string;namespace?:string;documentId?:string};
+    const matchingPackage = (item:unknown,target:PackageIdentity) => {
+      if (typeof item !== "object" || item===null) return false;
+      const record=item as PackageIdentity;
+      return record.name===target.name && record.version===target.version &&
+        (record.namespace??"preview")===(target.namespace??"preview") && record.documentId===target.documentId;
+    };
+    let packageSavePending=false;
+    const save_installed_packages = async (state: { packages: unknown[] },commitLocks:()=>void,
+      assertTarget?:()=>Promise<void>): Promise<void> => {
+      if (!packageRegistryWritable) throw Error("包列表含未确认条目，未覆盖原文件 · Unverified package records; registry preserved");
+      if (packageSavePending) throw Error("Another package save is pending");
+      packageSavePending=true;
+      let writeStarted=false;
+      try {
+        const expected=JSON.stringify(state);
+        if(new Blob([expected]).size>privatePackageRegistryMaxBytes) throw Error("包注册表存储超过 64 MiB · Package registry exceeds 64 MiB");
+        if(assertTarget)await assertTarget();
+        const read = () => readPluginPrivateJson(fetch,this.name,"packages.json");
+        const before=await read();
+        const disk=before.missing===true ? {packages:[]} : before.data;
+        if(JSON.stringify(disk)!==JSON.stringify(installed_packages_state)) {
+          packageRegistryWritable=false;
+          throw Error("包注册表已变化，请重新加载 · Package registry changed; reload to continue");
+        }
+        if(stopped)throw Error("Plugin stopped; registry not written");
+        writeStarted=true;
+        const receipt: unknown = await this.saveData("packages.json", state);
+        if (typeof receipt !== "object" || receipt===null || (receipt as {code?:unknown}).code!==0) throw Error("Package storage write not acknowledged");
+        const after=await read();
+        if(after.missing===true || JSON.stringify(after.data)!==expected) throw Error("包注册表回读不一致 · Package registry readback differs");
+        if(!stopped){installed_packages_state=state;commitLocks();}
+      } catch(error) {
+        if(writeStarted)packageRegistryWritable=false;
+        throw error;
+      } finally {packageSavePending=false;}
+    };
+    const uninstall_package = async (name: string, version: string, namespace="preview", documentId?:string): Promise<{ ok: boolean; detail?: string; remaining?: number }> => {
+      const current = installed_packages_state.packages;
+      const filtered = current.filter(item => !matchingPackage(item,{name,version,namespace,documentId}));
+      if (filtered.length === current.length) return { ok: false, detail: "没有这个包（或版本/作用域不匹配）" };
+      const key=packageKey({namespace,name,version});
+      const owner=documentId??null;
+      const plan=documentId===undefined||isPackageDocumentId(documentId)?planPackageLockChange(mutationLocks,owner,key,null):null;
+      if(plan?.ok===false) return {ok:false,detail:`仍有已锁定的包依赖此版本 · Other locked packages require this version: ${plan.issue}`};
+      try {
+        await save_installed_packages({ packages: filtered },()=>{if(plan)mutationLocks.set(owner,plan.world);});
+      } catch (error) {
+        return { ok: false, detail: `写入 packages.json 失败：${error instanceof Error ? error.message : String(error)}` };
+      }
+      return { ok: true, remaining: filtered.length };
+    };
+
+    /**
+     * E3-04 安装入口：下载 → 解包 → entrypoint 校验 → 写入 packages.json。
+     * 授权边界：远程包必须 https；**同源 http** 允许（就是宿主/插件自己的资产，信任级别等同站点本身）。
+     */
+    const install_selected_package = async (input: {
+      namespace?: string; name: string; version: string; url?: string; file?: File; sha256: string; maxBytes?: number;
+      /** 可选：只对该文档可见（缺省 = 全局可见）。 */
+      documentId?: string;
+      verifyTarget?: (documentId:string)=>Promise<void>;
+    }): Promise<{ ok: boolean; reason?: string; detail?: string; stage?: string; entrypoint?: string }> => {
+      if (!packageRegistryWritable) return {ok:false,reason:"registry-unverified",detail:"包注册表含未确认条目，未发起下载。 · Unverified registry; no download was started."};
+      const {documentId:owner,verifyTarget,file}=input;
+      if(owner!==undefined&&!isPackageDocumentId(owner))return {ok:false,reason:"invalid-document",detail:"包的文档作用域不是有效文档标识 · Invalid document ID"};
+      const identity={namespace:input.namespace??"preview",name:input.name,version:input.version,
+        expectedSha256:input.sha256,maxBytes:input.maxBytes??32*1024*1024};
+      const url=input.url?.trim()??"";
+      const assertTarget=owner!==undefined&&verifyTarget!==undefined?()=>verifyTarget(owner):undefined;
+      if(assertTarget){
+        try {await assertTarget();}
+        catch(error){return {ok:false,reason:"invalid-document",detail:error instanceof Error?error.message:String(error)};}
+      }
+      if(stopped)return {ok:false,reason:"stopped",detail:"插件已停止，未开始安装"};
+      let result;
+      if(file!==undefined){
+        result=await installLocalPackage(identity,file,digestPackageBytes);
+      }else{
+        if(url==="")return {ok:false,reason:"empty-url",detail:"请提供包地址"};
+        let parsed:URL;
+        try{parsed=new URL(url,location.href);}
+        catch{return {ok:false,reason:"bad-url",detail:"包地址无法解析"};}
+        const sameOriginHttp=parsed.protocol==="http:"&&parsed.origin===location.origin;
+        result=await installPackage({...identity,url:parsed.href,...(sameOriginHttp?{allowInsecure:true}:{})},{
+          fetch:(target,init)=>fetch(target,{signal:init.signal,redirect:"error",credentials:"same-origin"}),sha256:digestPackageBytes,
+        });
+      }
+      if(result.ok===false){
+        const hint=file===undefined&&["network","timeout","http-error"].includes(result.reason)
+          ? "；离线时可选择已校验的本地 .tar.gz 并点击『安装本地归档』。" : "";
+        return {ok:false,reason:result.reason,detail:`${result.stage} 阶段失败：${result.detail}${hint}`,stage:result.stage};
+      }
+      if (stopped) return {ok:false,reason:"stopped",detail:"插件已停止，未写入注册表"};
+      // 落盘前先校验：协议侧对 name/semver 是硬拒绝，若把坏值写进 packages.json，
+      // 之后每次 initialize 都会失败——整个插件的所有公式一起报错（复核发现的高危）。
+      const invalid = validate_installed_package(result.package.spec, result.package.files);
+      if (invalid !== null) {
+        return { ok: false, reason: "invalid-package", detail: invalid };
+      }
+      // A v2 digest binds the content, its archive pin and its exact owner.
+      const binding={...result.package.spec,archiveSha256:identity.expectedSha256.toLowerCase(),
+        ...(owner===undefined?{}:{documentId:owner})};
+      const entry={...binding,digestVersion:2 as const,files:result.package.files,
+        sha256:await computeBoundPackageDigest(binding,result.package.files,digestPackageBytes)};
+      const current=installed_packages_state.packages;
+      const previous=current.filter(item=>matchingPackage(item,entry)) as {archiveSha256?:string;sha256?:string;digestVersion?:number}[];
+      if (previous.length!==0) {
+        if (previous.length===1 && previous[0].digestVersion===2 && previous[0].archiveSha256===entry.archiveSha256 && previous[0].sha256===entry.sha256) {
+          return {ok:true,entrypoint:result.package.entrypoint};
+        }
+        return {ok:false,reason:"lock-conflict",detail:"同身份已有不同归档锁；未覆盖。 · This package identity already has a different archive lock."};
+      }
+      const lock={spec:result.package.spec,archiveSha256:entry.archiveSha256,dependencies:result.package.dependencies};
+      const targetOwner=owner??null;
+      const plan=planPackageLockChange(mutationLocks,targetOwner,packageKey(lock.spec),lock);
+      if(plan.ok===false) return {ok:false,reason:"dependency-lock",detail:`${plan.issue}；先安装对应的锁定归档。 · Install its locked archive first.`};
+      try {
+        await save_installed_packages({ packages: [...current, entry] },()=>mutationLocks.set(targetOwner,plan.world),assertTarget);
+      } catch (error) {
+        return { ok: false, reason: "persist-failed", detail: `写入 packages.json 失败：${error instanceof Error ? error.message : String(error)}` };
+      }
+      return { ok: true, entrypoint: result.package.entrypoint };
+    };
+
+    try {
+      // Plugin.loadData can return its cached empty string or a stale record
+      // on errors. Only the private file response can prove absence at startup.
+      const startup=await readPluginPrivateJson(fetch,this.name,"packages.json");
+      const savedPackages=startup.missing===true?{packages:[]}:startup.data;
+      if (savedPackages!==null&&typeof savedPackages==="object"&&!Array.isArray(savedPackages)&&Array.isArray((savedPackages as {packages?:unknown}).packages)) {
+        // 加载侧也用同一套校验：手改或旧版本留下的坏条目会让**每次** initialize 失败，
+        // 进而全插件公式一起报错（复核指出）。坏条目丢弃并告警，不静默放行。
+        const candidates = (savedPackages as { packages: unknown[] }).packages;
+        const kept: unknown[] = [];
+        const dropped: string[] = [];
+        for (const item of candidates) {
+          const record = item as { namespace?: unknown; name?: unknown; version?: unknown; files?: unknown };
+          const spec = {
+            namespace: typeof record?.namespace === "string" ? record.namespace : "preview",
+            name: typeof record?.name === "string" ? record.name : "",
+            version: typeof record?.version === "string" ? record.version : "",
+          };
+          const files = Array.isArray(record?.files)
+            ? (record.files as { path?: unknown; base64?: unknown }[]).map((file) => ({
+              path: typeof file?.path === "string" ? file.path : "",
+              base64: typeof file?.base64 === "string" ? file.base64 : "",
+            }))
+            : [];
+          const invalid = validate_installed_package(spec, files);
+          if (invalid === null) kept.push(item);
+          else {rejectPrivateArchive(item);dropped.push(`${spec.name || "<unnamed>"}@${spec.version || "?"}：${invalid}`);}
+        }
+        // 加载复核：摘要对不上（被手改/损坏）或没有摘要（旧记录）就丢弃，并明确告警。
+        const verified: unknown[] = [];
+        let unlockedLegacyCount = 0;
+        let unboundLockCount = 0;
+        for (const item of kept) {
+          const record = item as { name?: unknown; version?: unknown; files?: unknown; sha256?: unknown };
+          const name = typeof record?.name === "string" ? record.name : "";
+          const version = typeof record?.version === "string" ? record.version : "";
+          const files = Array.isArray(record?.files)
+            ? (record.files as { path?: unknown; base64?: unknown }[]).map((file) => ({
+              path: typeof file?.path === "string" ? file.path : "",
+              base64: typeof file?.base64 === "string" ? file.base64 : "",
+            }))
+            : [];
+          const integrity = await verifyStoredPackageIntegrity({...record,name,version,files},digestPackageBytes);
+          if (integrity.ok === true) {
+            verified.push(item);
+            bootstrapVerifiedPackages.push(item);
+            continue;
+          }
+          rejectPrivateArchive(item);
+          if (integrity.reason === "unbound-lock") {
+            // Keep the exact bytes and identity for deliberate removal/reinstall, not for compilation.
+            verified.push(item);
+            unboundLockCount+=1;
+            continue;
+          }
+          if (integrity.reason === "missing-digest") {
+            // Preserve the old record without turning an unpinned value into trust.
+            verified.push(item);
+            unlockedLegacyCount += 1;
+            continue;
+          }
+          dropped.push(`${name}@${version}：${integrity.detail}`);
+        }
+        installed_packages_state = { packages: verified };
+        if(unboundLockCount>0) showMessage(`有 ${unboundLockCount} 个旧归档锁未绑定所有权，原记录保留但不载入；请按正确作用域从可信归档重新安装。`,10000);
+        if (unlockedLegacyCount > 0) {
+          packageRegistryWritable = false;
+          showMessage(`有 ${unlockedLegacyCount} 个旧包缺少锁定摘要，原文件未改；共享编译器仅载入已验证包。`,10000);
+        }
+        if (dropped.length > 0) {
+          packageRegistryWritable = false;
+          console.warn("[typst] 以下包条目未载入，原文件保留:", dropped.join("；"));
+          showMessage(`未载入 ${dropped.length} 个无效包，原注册表未改：${dropped.slice(0, 2).join("；")}`, 10000);
+        }
+      } else {
+        packageRegistryWritable = false;
+        console.warn("[typst] 包注册表格式无效；不覆盖原文件。");
+        notify_user("包注册表无法识别，已停止载入和覆盖；请检查 packages.json 后重新加载。", 12000);
+      }
+    } catch {
+      installed_packages_state = { packages: [] };
+      bootstrapVerifiedPackages.length=0;
+      packageRegistryWritable=false;
+      console.warn("[typst] 不能确认包注册表读取；不使用缓存，不尝试写入。");
+      notify_user("无法确认包注册表，已停止载入和覆盖；请重新加载插件后再试。", 12000);
+    }
+    const preset_packages = load_preset_packages(bootstrapVerifiedPackages);
+    for(const [owner,records] of privateStartupPackages){
+      const locks=new Map<string,LockedDependencyRecord>();
+      for(const record of records)if(record.lock!==undefined)locks.set(packageKey(record.spec),record.lock);
+      if(locks.size!==0)mutationLocks.set(owner,locks);
+    }
+    if (preset_packages.failed.length > 0) {
+      console.warn("[typst] 以下预置包无法读取，已跳过:", preset_packages.failed.join("、"));
+    }
+
+    type PackageRoute = DocumentPackageSnapshot | {readonly key:string;readonly failure:string} | null;
+    const packageRoutes=new Map<string,PackageRoute>();
+    const routeForDocument=(docId:string|null):PackageRoute=>{
+      if(docId===null||(!privateStartupPackages.has(docId)&&!unusablePackageDocuments.has(docId)))return null;
+      if(packageRoutes.has(docId))return packageRoutes.get(docId)??null;
+      const owned=privateStartupPackages.get(docId)??[];
+      const fail=(reason:string)=>({key:JSON.stringify(["package-scope-rejected",docId]),failure:reason});
+      const selected=createPackageSnapshot([...globalStartupPackages,...owned],docId);
+      let route:PackageRoute=null;
+      if(unusablePackageDocuments.has(docId))route=fail("Document has unverifiable locked packages");
+      else if(selected.ok===false)route=fail(`Ambiguous document package lock: ${selected.conflict}`);
+      else if(selected.scoped){
+        const byKey=new Map([...globalStartupPackages,...owned].map(record=>[packageKey(record.spec),record.lock]));
+        const locks=[...byKey.values()].filter((item):item is LockedDependencyRecord=>item!==undefined);
+        const issue=locks.map(lock=>verifyInstallDependencies(lock,locks.filter(item=>item!==lock))).find(item=>item!==null);
+        route=issue==null?selected.snapshot:fail(issue);
+      }
+      packageRoutes.set(docId,route);
+      return route;
+    };
+    const scopedRenderKey=(key:string,route:PackageRoute):string=>route===null?key:JSON.stringify(["typst-scoped-render/v1",route.key,key]);
+    const compile_options = {
+      pluginName: this.name,
+      assetBaseUrl: asset_base_url,
+      trustedOrigin: location.origin,
+      workerUrl: getTypstWorkerUrl(asset_base_url),
+      hostPostProcessVersion: RENDER_POSTPROCESS_VERSION,
+      ...(imported_fonts.entries.length === 0 ? {} : {
+        extraFonts: imported_fonts.entries.map(({ manifest }) => manifest),
+      }),
+    };
+    const compile_service=createTypstCompileService({...compile_options,
+      ...(preset_packages.packages.length===0?{}:{extraPackages:preset_packages.packages})});
+    const scoped_worker_pool=createDocumentWorkerPool({create:route=>createTypstCompileService({...compile_options,extraPackages:route.packages})});
+    // E1-03.a：两处真实 compileSvg 调用统一经过调度适配层。适配层负责
+    // element→consumerId、gate revision→调度 revision、render_key/source 共享与
+    // request.signal 取消；模板、缓存键、呈现与诊断仍由本文件原有路径处理。
+    // 成功输出预算显式采用 success SVG 的 UTF-8 字节，compile-error/cancelled 计 0，
+    // 不把诊断文本冒充成功输出（见 measureTypstCompileOutput）。
+    const compile_scheduler = createCompileSchedulerAdapter<TypstCompileResult>({
+      measureOutput: measureTypstCompileOutput,
+    });
+
+    let stopped = false;
+    /** 渲染异常记录（调试入口 __typstErrors 读取；用来定位"块不被认领"这类静默失败）。 */
+    const typst_render_errors: { stage: string; message: string }[] = [];
+    const note_typst_render_error = (stage: string, error: unknown): void => {
+      typst_render_errors.push({ stage, message: error instanceof Error ? `${error.name}: ${error.message}` : String(error) });
+      if (typst_render_errors.length > 20) typst_render_errors.shift();
+    };
+    /** E2-01 的跨标签同步监听器；unload 时必须移除（window 级监听不看 eventBus）。 */
+    let storage_listener: ((event: StorageEvent) => void) | null = null;
+    /** E2-02 的双击入口监听器（document 级，unload 时必须移除）。 */
+    let dblclick_listener: ((event: MouseEvent) => void) | null = null;
+    /** E3-06 代码块源/预览切换的点击处理器（onunload 时移除）。 */
+    let typst_block_click_handler: ((event: Event) => void) | null = null;
+    /** 键盘入口监听器（document 级）。 */
+    let keydown_listener: ((event: KeyboardEvent) => void) | null = null;
+    /** 文档 id → 视图根；跨标签同步时用它定位要重扫的视图（DOM 里拿不到可靠的 doc id 选择器）。 */
+    const doc_root_map = new Map<string, Set<HTMLElement>>();
+    const root_doc_ids = new WeakMap<HTMLElement, string>();
+    const pending_mode_reads = new Map<string, object>();
+    const pending_mode_writes = new Set<string>();
+    const dirty_mode_reads = new Set<string>();
+
+    // E1-03.e：卸载时按注册时保存的精确回调退订 eventBus。只移除本插件注册的
+    // 函数引用，其他插件/宿主挂在同名事件上的监听器保持不动。
+    const stop_event_subscriptions = new Set<() => void>();
+    const track_event_unsubscribe = (
+      name: keyof IEventBusMap,
+      handler: (event: any) => void,
+    ): void => {
+      stop_event_subscriptions.add(() => this.eventBus.off(name, handler));
+    };
+
+    // Worker 会话代际可观察（E1-03.c4）。正常轮换/活动 job 超时重启时 client 保留
+    // 自己的排队任务（recoverable=true），此时重置调度器会把仍在排队的可见请求一起
+    // 取消，所以不 reset；只有初始化失败/重试用尽/Worker 创建失败这类 client 已整体
+    // 放弃的态才推进调度代际，让旧请求不再提交。
+    const unsubscribe_worker_sessions = compile_service.subscribeSessionEvents(
+      (event: TypstCompileSessionEvent) => {
+        if (stopped || privateStartupPackages.size!==0 || event.type !== "session-closed" || event.recoverable) {
+          return;
+        }
+        try {
+          compile_scheduler.reset(`worker-session-${event.reason}`);
+        } catch (error) {
+          console.warn("[typst] 重置编译调度代际失败:", error);
+        }
+      },
+    );
+
+    const protyle_observer_map = new Map<object, MutationObserver>();
+    const pending_timers = new Set<ReturnType<typeof setTimeout>>();
+    const retry_marked_roots = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+    const retired_scan_roots = new WeakSet<Element>();
+    const retired_protyles = new WeakMap<object, Element>();
+    const scan_root_of = (element: Element): Element | null => element.closest?.(".protyle-wysiwyg") ?? null;
+    const is_retired_scan_root = (root: Element | null): boolean => {
+      for (let ancestor = root; ancestor !== null; ancestor = ancestor.parentElement) {
+        if (retired_scan_roots.has(ancestor)) return true;
+      }
+      return false;
+    };
+    let stop_scan_admission = () => {};
+    let style: HTMLStyleElement | null = null;
+    let render_mode_api: RenderModeApi | null = null;
+    let stop_native_editor: (() => void) | null = null;
+    // 已认领节点（registry canRender 或插件自身扫描都会登记），用于档位切换、
+    // 卸载与 destroy-protyle 时释放，避免节点停留在空白或过期输出上。
+    const claimed_elements = new Set<HTMLElement>();
+    const registry_claims = new Set<HTMLElement>();
+    // 认领时记录所属 protyle 根：懒加载会把滚出视口的节点摘出 DOM，
+    // destroy-protyle 仍要能按归属释放这些不再 connected 的 consumer，
+    // 而不是只能靠 root.contains（脱离后也失去了归属证据）。
+    const claimed_protyle_roots = new WeakMap<HTMLElement, Element>();
+    const remember_claim_scope = (element: HTMLElement): void => {
+      try {
+        const root = element.closest?.(".protyle-wysiwyg") ?? null;
+        if (root !== null) {
+          claimed_protyle_roots.set(element, root);
+        }
+      } catch {
+        // closest 不可用时退回 scope.contains 判定，不影响主流程。
+      }
+    };
+    type NativePreviewClaim = {
+      readonly context: MathRenderContext;
+      readonly owner: Element;
+      readonly current: () => boolean;
+    };
+    const native_preview_contexts = new WeakMap<MathRenderContext, NativePreviewClaim>();
+    // Keep the admitted native options for the KaTeX → Typst roundtrip; never scan
+    // typography for new formulas. Stale entries are released on the next host pass.
+    const native_preview_claims = new Map<HTMLElement, NativePreviewClaim>();
+    const native_preview_prune_pending = new WeakSet<Element>();
+    const retired_native_preview_owners = new WeakSet<Element>();
+    // 当前请求的渲染键：gate 用它判断"同一元素是否已被新请求取代"，同时让
+    // detached 的 export-bake 认领与 context.docAttributes 决策也能参与键比较。
+    const active_render_keys = new Map<
+      HTMLElement,
+      { readonly key: string; readonly allowDetached: boolean; readonly isScanCurrent?: () => boolean;
+        readonly isProjectionCurrent?: () => boolean }
+    >();
+    // 同一个渲染键也可能被"释放后重扫"重复使用；用当前在途 request 区分新旧 run。
+    const active_render_requests = new Map<HTMLElement, RenderRequest>();
+    // 全局默认档回退 KaTeX 后记住该渲染键：同一源不得在刷新/复扫间反复切换引擎。
+    const katex_fallback_keys = new WeakMap<HTMLElement, string>();
+    // 正在被 registry render 等待的元素：扫描路径失败时由宿主同次调用回退，
+    // 插件只在这条路径之外主动触发一次 host.mathRender。
+    const active_registry_renders = new Set<HTMLElement>();
+    type RegistryRenderCall = {
+      readonly context: MathRenderContext;
+      result: Promise<boolean> | null;
+      resolvesDependencies: boolean;
+      finished: boolean;
+      presentationKey: string | null;
+    };
+    const latest_registry_render = new WeakMap<HTMLElement, RegistryRenderCall>();
+    const registry_refresh_pending = new WeakSet<HTMLElement>();
+    const fallback_notice_roots = new WeakSet<object>();
+    // patched 宿主存在时，全局默认档的编译失败交给宿主同次调用回退 KaTeX；
+    // 官方版没有 registry，保留可见诊断，避免节点直接空白。
+    let fallback_global_errors = false;
+    let release_claims: (options?: ClaimReleaseOptions) => void = () => {
+      claimed_elements.clear();
+    };
+
+    type RegistryRenderOptions = Pick<MathRenderContext, "surface" | "rootID" | "docMode" | "docAttributes">;
+    const host_math_render = (
+      element: HTMLElement,
+      replay?: { readonly options: RegistryRenderOptions; readonly maxWidth: boolean },
+    ): boolean => {
+      try {
+        // Contextual replay uses the public adapter first. Older stock builds can
+        // still expose only window.Protyle; frozen Web has only ProtyleMethod,
+        // including for plain KaTeX restoration on release or unload.
+        const api = (siyuanApi as { ProtyleMethod?: { mathRender?: unknown } }).ProtyleMethod;
+        const legacy = (window as any)?.Protyle;
+        const host = typeof api?.mathRender === "function" &&
+          (replay !== undefined || typeof legacy?.mathRender !== "function") ? api : legacy;
+        if (host !== null && host !== undefined && typeof host.mathRender === "function") {
+          const rendered = replay === undefined ? host.mathRender(element)
+            : host.mathRender(element, undefined, replay.maxWidth, replay.options);
+          if (rendered !== null && typeof rendered === "object" && typeof (rendered as Promise<unknown>).catch === "function") {
+            (rendered as Promise<unknown>).catch(() => undefined);
+          }
+          return true;
+        }
+      } catch (error) {
+        console.warn("[typst] 触发宿主重新渲染失败:", error);
+      }
+      return false;
+    };
+    let stop_document_export: (() => void) | null = null;
+    let close_formula_editor: (() => void) | null = null;
+    let close_formula_png_options: (() => void) | null = null;
+    let close_scoped_presets: (() => void) | null = null;
+    let close_conversion_preview: (() => void) | null = null;
+    let close_typst_document: (() => void) | null = null;
+    let retire_code_previews: (scope?:Element)=>void = ()=>{};
+    const stop_runtime = () => {
+      if (stopped) {
+        return;
+      }
+      stopped = true;
+      this.disposed = true;
+      close_formula_editor?.();
+      close_formula_png_options?.();
+      close_scoped_presets?.();
+      close_conversion_preview?.();
+      close_typst_document?.();
+      stop_scan_admission();
+      retire_code_previews();
+      const stopExport = stop_document_export;
+      stop_document_export = null;
+      stopExport?.();
+      // 先释放已认领节点：移除插件标记和预览子树，并把 data-render 交给宿主/KaTeX 重渲染。
+      try {
+        release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
+      } catch (error) {
+        console.warn("[typst] 释放已认领公式失败:", error);
+      }
+      // 先结算调度队列，再释放真实编译服务。
+      try {
+        unsubscribe_worker_sessions();
+      } catch (error) {
+        console.warn("[typst] 取消编译会话订阅失败:", error);
+      }
+      try {
+        compile_scheduler.dispose();
+      } catch (error) {
+        console.warn("[typst] 编译调度器释放失败:", error);
+      }
+      try {
+        scoped_worker_pool.dispose();
+        compile_service.dispose();
+      } catch (error) {
+        console.warn("[typst] 编译服务释放失败:", error);
+      }
+      const stop_editor = stop_native_editor;
+      stop_native_editor = null;
+      if (stop_editor !== null) {
+        try {
+          stop_editor();
+        } catch {
+          console.warn("[typst] 公式编辑增强释放失败");
+        }
+      }
+      lru_cache.clear();
+      // 精确退订本插件注册的事件监听器；同名的其他 owner 监听器保留。
+      for (const unsubscribe of stop_event_subscriptions) {
+        try {
+          unsubscribe();
+        } catch (error) {
+          console.warn("[typst] 取消事件订阅失败:", error);
+        }
+      }
+      stop_event_subscriptions.clear();
+      // 调度/会话遗留的强引用清零。katex_fallback_keys、claimed_protyle_roots
+      // 是 WeakMap，fallback_notice_roots 是 WeakSet：它们不阻止节点回收，也不可
+      // 枚举，因此不参与强引用清理（不是本轮要 clear 的对象）。
+      active_render_keys.clear();
+      active_render_requests.clear();
+      active_registry_renders.clear();
+      pending_mode_reads.clear();
+      pending_mode_writes.clear();
+      dirty_mode_reads.clear();
+      doc_root_map.clear();
+      for (const observer of protyle_observer_map.values()) {
+        observer.disconnect();
+      }
+      protyle_observer_map.clear();
+      for (const timer of pending_timers) {
+        clearTimeout(timer);
+      }
+      pending_timers.clear();
+      for (const marked_root of retry_marked_roots.keys()) {
+        marked_root.removeAttribute("data-typst-retry");
+      }
+      retry_marked_roots.clear();
+      style?.remove();
+      style = null;
+      // 只删除仍指向本插件对象的窗口 API；同名对象被其他 owner 接管时保留。
+      if (
+        render_mode_api !== null &&
+        (window as any).__typstNextRenderMode === render_mode_api
+      ) {
+        delete (window as any).__typstNextRenderMode;
+      }
+      render_mode_api = null;
+      try {
+        if (keydown_listener !== null) {
+          document.removeEventListener("keydown", keydown_listener, true);
+          keydown_listener = null;
+        }
+      } catch (error) {
+        console.warn("[typst] 移除键盘入口监听失败:", error);
+      }
+      try {
+        if (dblclick_listener !== null) {
+          document.removeEventListener("dblclick", dblclick_listener, true);
+          dblclick_listener = null;
+        }
+        if (typst_block_click_handler !== null) {
+          document.removeEventListener("click", typst_block_click_handler, true);
+          typst_block_click_handler = null;
+        }
+      } catch (error) {
+        console.warn("[typst] 移除双击入口监听失败:", error);
+      }
+      try {
+        if (storage_listener !== null) {
+          window.removeEventListener("storage", storage_listener);
+          storage_listener = null;
+        }
+      } catch (error) {
+        console.warn("[typst] 移除档位同步监听失败:", error);
+      }
+    };
+    this.runtimeStop = stop_runtime;
 
     // 文档级开关标记：文档头部（首个非空段落）为 `<!-- typst-math -->` 时，
     // 该文档内所有公式块（无论是否带 \t 前缀）都交由 Typst 渲染。
     // 允许标记前存在空段落；遇到第一个有实际内容的非标记块即停止查找（标记必须在"头部"）。
     const TYPST_MATH_MARKER = /^<!--\s*typst-math\s*-->$/;
     const MARKER_ATTR = "data-typst-math-marker";
+    // 全局默认档编译失败回退 KaTeX 后的豁免标记：CSS 的“未渲染公式隐藏”规则
+    // 必须放过这些节点，否则 KaTeX 输出会被 color:transparent 藏掉。
+    const KATEX_FALLBACK_ATTR = "data-typst-katex-fallback";
     // 思源在块内附带零宽字符占位（protyle-attr 的 \u200b），trim() 不会清除，
     // 必须显式剥掉，否则标记匹配永远失败。
     const clean_text = (s: string | null | undefined) =>
@@ -232,42 +1331,324 @@ export default class TypstPlugin extends Plugin {
     // katex-first：默认 KaTeX；文档加 custom-typstmath 才用 Typst
     // typst-first：默认 Typst；文档加 custom-katexmath 才用 KaTeX
     // 无论哪档，公式内容带 \t{} / \traw{} 前缀时一律 Typst（显式意图优先）
-    type RenderMode = "katex-first" | "typst-first";
+    /** E3-05：字体覆盖索引（懒加载一次；失败就跳过缺字检查，不阻断渲染）。 */
+    let font_coverage_index: Awaited<ReturnType<typeof parseCoverageIndex>> | null = null;
+    let font_coverage_pending: Promise<void> | undefined;
+    const reported_missing_glyphs = new Set<string>();
+    /** 调试：最近一次缺字提示文本（snackbar 8 秒后会消失，靠它才能核对）。 */
+    let last_glyph_warning: string | null = null;
+    const ensure_font_coverage = (): Promise<void> => font_coverage_pending ??= (async () => {
+      try {
+        const response = await fetch(`${asset_base_url}font-coverage.json`, { cache: "force-cache", redirect: "error" });
+        if (!response.ok || stopped) return;
+        const content = await response.text();
+        if (!stopped) font_coverage_index = parseCoverageIndex(content);
+      } catch (error) {
+        console.warn("[typst] 字体覆盖索引不可用，跳过缺字检查:", error);
+      }
+    })();
+    const check_missing_glyphs = async (text: string): Promise<void> => {
+      await ensure_font_coverage();
+      if (font_coverage_index === null || stopped) return;
+      const missing = missingGlyphsWithImported(text, font_families, font_coverage_index, imported_fonts.active);
+      const message = describeMissingGlyphs(missing);
+      if (message === null) return;
+      const signature = missing.map((entry) => entry.codePoint).join(",");
+      if (reported_missing_glyphs.has(signature)) return;
+      reported_missing_glyphs.add(signature);
+      last_glyph_warning = message;
+      showMessage(message, 8000);
+    };
+
+    /** E3-05：当前字体栈（显式配置优先，其次内置，最后是本次启动加载的导入字体）。 */
+    const boot_font_fallbacks = [
+      ...defaultFontFamilies,
+      ...imported_fonts.entries.flatMap(({ family }) => family === null ? [] : [family]),
+    ];
+    const resolve_font_stack = (primary: readonly string[]) => buildFontStack("math", primary, boot_font_fallbacks).families;
+    let font_families = resolve_font_stack([]);
     let render_mode: RenderMode = "katex-first";
     try {
       const saved = await this.loadData("settings.json");
+      if (saved !== null && saved !== undefined && Array.isArray((saved as { fonts?: unknown }).fonts)) {
+        font_families = resolve_font_stack((saved as { fonts: string[] }).fonts);
+      }
       if (saved && (saved.mode === "katex-first" || saved.mode === "typst-first")) {
         render_mode = saved.mode;
+      } else if (saved !== null && saved !== undefined && typeof saved === "object" &&
+        "mode" in (saved as Record<string, unknown>)) {
+        // A mode field that exists but is unusable would otherwise switch every
+        // formula to the default engine with no explanation.
+        console.warn("[typst] 设置里的渲染档位无法识别，已使用默认 katex-first");
+        notify_user("设置里的渲染档位无法识别，本次按默认（katex-first）渲染；原设置文件不会被覆盖。 · Unrecognised render mode in settings; using the default and leaving the file untouched.", 10000);
       }
     } catch (e) {
       console.warn("[typst] 读取渲染档位失败，使用默认 katex-first", e);
+      notify_user("读取设置失败，本次按默认（katex-first）渲染；请重新加载插件后再试。 · Could not read settings; using the default render mode until the plugin is reloaded.", 10000);
+    }
+    if (stopped) {
+      return;
     }
 
-    const typst_doc_cache = new WeakMap<HTMLElement, boolean>();
-    const is_typst_doc_root = (wysiwyg: HTMLElement | null): boolean => {
-      if (!wysiwyg) {
-        return false;
+    // E3-01 预设状态：preamble 全文 + 宏名与宏值（渲染键按"被引用的宏"取值）。
+    let preset_preamble = "";
+    let preset_fingerprint = "none";
+    let preset_macro_names: readonly string[] = [];
+    let preset_macro_values: Readonly<Record<string, string>> = {};
+    /** 最近一次解析出的预设结果（用于把编译错误映射回"哪一层第几行"）。 */
+    let preset_resolved_state: ResolvedPreset | null = null;
+    /** 全部预设层（含 v3 的文档/公式作用域层）；渲染时按元素上下文筛选。 */
+    let preset_all_layers: readonly (PresetLayer & { target?: { kind: "notebook" | "document" | "formula"; id: string } })[] = [];
+    /** 设置面板回填用：global 层的原始 preamble 与宏（不经过合并）。 */
+    let preset_global_preamble = "";
+    let preset_global_processor: string | null | undefined;
+    let preset_global_macros: Readonly<Record<string, string>> = {};
+
+    // E3-01 分层预设：读设置 → 迁移 → 合并，得到注入模板的 preamble 与指纹。
+    // 载入失败一律当作"没有预设"，不阻塞渲染，也不静默清空用户数据。
+    try {
+      const saved_presets = await this.loadData("presets.json");
+      if (saved_presets !== null && saved_presets !== undefined) {
+        const raw_json = typeof saved_presets === "string" ? saved_presets : JSON.stringify(saved_presets);
+        const layers = readPresetLayers(raw_json);
+        if (layers !== null) {
+          // 默认态（未指定元素上下文）只用"无作用域"的层；作用域层按元素参与（E3-01）。
+          const resolved = resolvePresets(selectLayersForContext(layers, {}));
+          preset_preamble = resolved.preamble;
+          preset_all_layers = layers;
+          preset_fingerprint = presetFingerprint(resolved);
+          preset_macro_names = Object.keys(resolved.macros);
+          preset_resolved_state = resolved;
+          preset_macro_values = { ...resolved.macros };
+          const global_layer = layers.find((layer) => layer.scope === "global");
+          preset_global_preamble = global_layer?.preamble ?? "";
+          preset_global_processor = global_layer?.processor;
+          preset_global_macros = { ...(global_layer?.macros ?? {}) };
+          if (resolved.droppedMacros.length > 0) {
+            // 静默忽略会让用户以为宏生效；这里明确告知（设置 UI 尚未提供，先用消息提示）。
+            const detail = resolved.droppedMacros.map((entry) => `${entry.name}（${entry.reason}）`).join("、");
+            console.warn(`[typst] 预设中有 ${resolved.droppedMacros.length} 个宏被丢弃：${detail}`);
+            showMessage(`预设里有 ${resolved.droppedMacros.length} 个宏无效，已忽略：${detail}`, 8000);
+          }
+        } else {
+          // Silent fallback would look like "my presets vanished". Say what happened
+          // and that the file is untouched, so a downgrade is diagnosable.
+          console.warn("[typst] 预设数据无法识别，已忽略（不改写原数据）");
+          showMessage("预设由更高版本写入或格式无法识别：已按默认设置渲染，且**不会**覆盖原文件。如需恢复，请使用升级前导出的预设备份。 · Presets unrecognised (possibly written by a newer version); using defaults and leaving the file untouched.", 9000);
+        }
       }
-      const attr_on = (name: string) => {
-        const v = wysiwyg.getAttribute(name);
-        return v !== null && v !== "0" && v !== "false";
+    } catch (error) {
+      console.warn("[typst] 读取预设失败，按无预设处理:", error);
+    }
+
+    let preset_save_pending = false;
+    const read_fresh_presets = async () => {
+      const saved = await readPluginPrivateJson(fetch,this.name,"presets.json");
+      // Absence is a valid creation baseline, but never confirms a write.
+      return {...migratePresetPayload(saved.missing === true ? {version:3,layers:{}} : saved.data),missing:saved.missing};
+    };
+    const accept_confirmed_presets = (layers: readonly PresetLayer[]): ResolvedPreset => {
+      const resolved = resolvePresets(selectLayersForContext(layers, {}));
+      const global = layers.find(layer=>layer.scope === "global");
+      preset_all_layers = layers;
+      preset_preamble = resolved.preamble;
+      preset_macro_names = Object.keys(resolved.macros);
+      preset_resolved_state = resolved;
+      preset_macro_values = { ...resolved.macros };
+      preset_global_preamble = global?.preamble ?? "";
+      preset_global_processor = global?.processor;
+      preset_fingerprint = presetFingerprint(resolved);
+      preset_global_macros = { ...global?.macros };
+      refresh_preset_presentations();
+      return resolved;
+    };
+    const get_global_preset_base = () => ({preamble:preset_global_preamble,macros:preset_global_macros,processor:preset_global_processor});
+    const save_presets = async (preamble: string, macrosText: string, base = get_global_preset_base(), processorField?: string): Promise<{ ok: boolean; dropped: readonly { name: string; reason: string }[]; reason?: string }> => {
+      const fail = (reason: string) => ({ok:false,dropped:[],reason});
+      if (stopped || preset_save_pending) return fail("已有保存待确认，或插件已停止 · Save pending or plugin stopped");
+      const macros = parseMacroLines(macrosText);
+      const name = processorField?.trim();
+      if (name !== undefined && name !== "" && name !== "-" && !isFormulaProcessorName(name)) {
+        return fail("处理器必须为 Typst 函数名称。 · Enter a Typst function name.");
+      }
+      const processor = name === undefined ? base.processor : name === "-" ? null : name || undefined;
+      preset_save_pending = true;
+      let confirmedLayers: readonly PresetLayer[];
+      try {
+        const before = await read_fresh_presets();
+        if (before.ok === false) return fail("预设版本或格式不受支持；未覆盖 · Unsupported presets; not overwritten");
+        const ordering = (record: Readonly<Record<string,string>>) => JSON.stringify(Object.entries(record).sort(([a],[b])=>a<b?-1:a>b?1:0));
+        const freshGlobal = before.state.layers.global;
+        if ((freshGlobal?.preamble ?? "") !== base.preamble || ordering(freshGlobal?.macros ?? {}) !== ordering(base.macros) || freshGlobal?.processor !== base.processor) {
+          return fail("全局预设已在别处改变；请重新加载插件 · Global presets changed; reload the plugin");
+        }
+        // Merge into the authoritative snapshot, never the startup view. This
+        // preserves scoped layers edited after this editor was opened.
+        const expected = serializePresetState(applyGlobalLayer(before.state,preamble,macros,{processor}));
+        if (new TextEncoder().encode(expected).length > 1024 * 1024 || stopped) return fail("预设超限或插件已停止 · Presets too large or plugin stopped");
+        const receipt: unknown = await this.saveData("presets.json",expected);
+        if (stopped || typeof receipt !== "object" || receipt === null || (receipt as {code?:unknown}).code !== 0) {
+          return fail("宿主未确认保存；请重新读取 · Host did not acknowledge save; reload to check");
+        }
+        const saved = await read_fresh_presets();
+        if (stopped || saved.missing || saved.ok === false || serializePresetState(saved.state) !== expected) {
+          return fail("回读与保存内容不符；保持当前渲染 · Save readback differs; rendering unchanged");
+        }
+        const layers = readPresetLayers(expected);
+        if (layers === null) return fail("无法重新载入已保存的预设 · Could not reload stored presets");
+        confirmedLayers = layers;
+      } catch {
+        return fail("无法确认预设保存 · Preset save could not be confirmed");
+      } finally {
+        preset_save_pending = false;
+      }
+      const resolved = accept_confirmed_presets(confirmedLayers);
+      const dropped = resolved.droppedMacros;
+      showMessage(
+        dropped.length === 0
+          ? `预设已保存（${Object.keys(resolved.macros).length} 个宏）`
+          : `预设已保存，但忽略了 ${dropped.length} 个无效宏：${dropped.map((d) => `${d.name}（${d.reason}）`).join("、")}`,
+        8000,
+      );
+      return { ok: true, dropped: dropped.map((d) => ({ name: d.name, reason: d.reason })) };
+    };
+
+    /** 公式的完整注入前缀：预设 preamble 文本 + 该公式用到的宏定义。 */
+    /**
+     * 从元素推断预设作用域上下文：公式 id 用块自身的 `data-node-id`，
+     * 文档 id 用最近的 `.protyle[data-doc-id]`（读不到就是不限定，退化为全局层）。
+     */
+    /** 元素所属文档 id：`data-doc-id` 优先，其次 `data-node-id`（真机实测后者才是 SiYuan 的写法）。 */
+    const docIdOf = (element: Element | null): string | null => {
+      const protyle = element?.closest?.(".protyle") ?? null;
+      const id = protyle?.getAttribute?.("data-doc-id") ?? protyle?.getAttribute?.("data-node-id") ?? null;
+      return typeof id === "string" && id.length > 0 ? id : null;
+    };
+
+    const renderDocumentId = (element: Element, context?: MathRenderContext | null): string | null => {
+      const embed = queryEmbedResultOf(element);
+      if (embed !== null) return queryEmbedSourceRoot(embed, context);
+      const rootID = context?.rootID;
+      return typeof rootID === "string" && rootID.length > 0 ? rootID : docIdOf(element);
+    };
+
+    const package_route_of=(element:Element,context?:MathRenderContext|null):PackageRoute=>{
+      const source=renderDocumentId(element,context);
+      if(queryEmbedResultOf(element)!==null)return routeForDocument(source);
+      const owner=element.closest?.(".protyle");
+      const live=docIdOf(element);
+      // An old host callback's rootID is not proof that an editor still owns a node.
+      if(owner!==null&&owner!==undefined){
+        if(!owner.isConnected||live===null||source!==live||!/^[0-9]{14}-[a-z0-9]{7}$/.test(live))return null;
+      }else if(context?.surface!=="export-bake"||source===null||!/^[0-9]{14}-[a-z0-9]{7}$/.test(source))return null;
+      return routeForDocument(source);
+    };
+    const mountedPackageRoutes=new WeakMap<Element,{key:string|null;current:()=>boolean}>();
+    const mounted_package_scope_current=(element:Element):boolean=>
+      mountedPackageRoutes.get(element)?.current()??package_route_of(element)===null;
+
+    const presetContextOf = (
+      element: Element | null,
+      documentId = docIdOf(element),
+      location?: DocLocation,
+    ): { documentId?: string; formulaId?: string; notebookId?: string } => {
+      const formulaId = element?.getAttribute?.("data-node-id");
+      const notebookId = location !== undefined ? location.box : documentId === null ? undefined : doc_location_cache.get(documentId)?.box;
+      return {
+        ...(typeof documentId === "string" && documentId.length > 0 ? { documentId } : {}),
+        ...(typeof formulaId === "string" && formulaId.length > 0 ? { formulaId } : {}),
+        ...(typeof notebookId === "string" && notebookId.length > 0 ? { notebookId } : {}),
       };
+    };
+
+    /**
+     * 该元素实际生效的预设：全局层 + 命中的笔记本/文档/公式层（不匹配的层完全不参与，
+     * 因此不同文档互不污染）。没有作用域层时，结果与"只用全局"逐字节一致。
+     */
+    const presetForElement = (
+      element: Element | null,
+      source: string,
+      context = presetContextOf(element),
+    ): { preamble: string; resolved: ResolvedPreset; macros: readonly PreparedPresetMacro[]; processor?: string } => {
+      const hasScoped = preset_all_layers.some((layer) => layer.target !== undefined);
+      const resolved = hasScoped ? resolvePresets(selectLayersForContext(preset_all_layers, context)) :
+        preset_resolved_state ?? resolvePresets([]);
+      const macros = preparePresetMacros(`${resolved.preamble}\n${source}\n${resolved.processor ?? ""}`,resolved.macros);
+      return {preamble:`${formatPresetMacroDefinitions(macros)}${resolved.preamble}`,resolved,macros,processor:resolved.processor};
+    };
+
+    const symbolLibraryFor = (documentId:string|null, formula?:HTMLElement) => {
+      let lease: {layers:readonly PresetLayer[]; notebookId:string|undefined; formulaId:string|undefined; library:SymbolLibrary} | null = null;
+      return () => {
+        if (formula && (!formula.isConnected || mode_document_id(formula)!==documentId || stopped)) return readSymbolLibrary([],{});
+        const context = presetContextOf(formula??null,documentId);
+        const {notebookId,formulaId}=context;
+        if (lease && lease.layers===preset_all_layers && lease.notebookId===notebookId && lease.formulaId===formulaId) return lease.library;
+        const library=readSymbolLibrary(preset_all_layers,context);
+        lease={layers:preset_all_layers,notebookId,formulaId,library};
+        return library;
+      };
+    };
+
+    /** 呈现前的诊断加工：剔除内部路径并标识预设层或宏。 */
+    const annotate_preset_diagnostics = (
+      outcome: CompileOutcome,
+      mapping: PresetLineMapping | null,
+      blocked: readonly string[] = [],
+      missing: readonly string[] = [],
+    ): CompileOutcome => {
+      if (outcome.diagnostics.length === 0) return outcome;
+      const missingHint = missing.length === 0 ? "" :
+        `（找不到公式资源：${missing.slice(0, 3).map(path => path.slice(0, 160)).join("、")}${missing.length > 3 ? " 等" : ""}；检查文件是否移动，再重试。）`;
+      const annotated = outcome.diagnostics.map((diagnostic) => {
+        const cleaned = sanitizeDiagnosticMessage(diagnostic.message);
+        const where = describePresetLocation(mapping, diagnostic.range);
+        // 资源被访问边界拒绝时，Typst 只会报 "failed to load file"；这里补一句可执行的原因。
+        const blockedHint = blocked.length > 0 && diagnostic.severity === "error"
+          ? `（已拒绝读入内核内部目录：${blocked.slice(0, 3).join("、")}${blocked.length > 3 ? " 等" : ""}）`
+          : "";
+        return {
+          ...diagnostic,
+          message: `${cleaned}${where ?? ""}${blockedHint}${diagnostic.severity === "error" ? missingHint : ""}`,
+          // 内部 job 路径不能给用户看：呈现层会把 path 拼在消息前面。
+          path: isInternalJobPath(diagnostic.path) ? null : diagnostic.path,
+        };
+      });
+      return { ...outcome, diagnostics: annotated };
+    };
+
+    const typst_doc_cache = new WeakMap<HTMLElement, boolean>();
+    type DocumentEngineDecision =
+      | { readonly engine: "katex" }
+      | {
+        readonly engine: "typst";
+        readonly decision: "doc-attribute" | "doc-marker" | "global-default";
+      };
+    // 文档级判定：属性（katex 优先）> 头部标记 > 全局档位。
+    const document_engine_decision = (wysiwyg: HTMLElement): DocumentEngineDecision => {
+      // 与 features/document-mode 共用同一判定，避免"菜单看到的"和"渲染用的"口径不同。
+      const attr_on = (name: string) => isAttributeEnabled(wysiwyg.getAttribute(name));
       // 文档级反向覆盖优先
       if (attr_on("custom-katexmath")) {
-        return false;
+        return { engine: "katex" };
       }
       if (attr_on("custom-typstmath")) {
-        return true;
+        return { engine: "typst", decision: "doc-attribute" };
       }
       const cached = typst_doc_cache.get(wysiwyg);
-      if (cached !== undefined) {
-        return cached || render_mode === "typst-first";
+      const marker = cached !== undefined ? cached : find_marker_block(wysiwyg) !== null;
+      if (cached === undefined) {
+        typst_doc_cache.set(wysiwyg, marker);
       }
-      // 兼容旧方式：正文头部写 <!-- typst-math -->（段落或 HTML 块）
-      const marker = find_marker_block(wysiwyg) !== null;
-      typst_doc_cache.set(wysiwyg, marker);
-      return marker || render_mode === "typst-first";
+      if (marker) {
+        return { engine: "typst", decision: "doc-marker" };
+      }
+      return render_mode === "typst-first"
+        ? { engine: "typst", decision: "global-default" }
+        : { engine: "katex" };
     };
+    const is_typst_doc_root = (wysiwyg: HTMLElement | null): boolean =>
+      wysiwyg !== null && document_engine_decision(wysiwyg).engine === "typst";
 
     const sync_typst_math_flag = (wysiwyg: HTMLElement | null | undefined) => {
       if (!wysiwyg) {
@@ -300,15 +1681,29 @@ export default class TypstPlugin extends Plugin {
 
     // 切换档位：保存 + 重扫所有已打开文档
     const set_render_mode = async (mode: RenderMode) => {
+      if (stopped) {
+        return;
+      }
       if (mode !== "katex-first" && mode !== "typst-first") {
         return;
       }
-      render_mode = mode;
       try {
-        await this.saveData("settings.json", { mode });
+        // 必须**合并写**：settings.json 里还有字体栈等其它字段，整文件覆盖会把它们静默删掉
+        // （独立复核实测：改一次渲染档位，下次启动字体栈就回默认值）。
+        // 写不确认就保持原档位，避免界面与下次启动不一致。
+        await write_settings_patch({ mode });
       } catch (e) {
-        console.warn("[typst] 保存渲染档位失败", e);
+        console.warn("[typst] 保存渲染档位失败，档位未切换", e);
+        showMessage(`渲染档位未切换：${e instanceof Error ? e.message : String(e)}`, 7000);
+        return;
       }
+      if (stopped) {
+        return;
+      }
+      render_mode = mode;
+      // 先释放已认领节点（清插件标记 + data-render，并触发宿主重渲染），
+      // 再按新档位重扫；否则从 typst-first 切回 katex-first 会留下空白节点（G4）。
+      release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
       document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((w) => {
         sync_typst_math_flag(w);
         scan_element(w);
@@ -323,10 +1718,11 @@ export default class TypstPlugin extends Plugin {
       }
     };
     // 供控制台/自动化切换与查询
-    (window as any).__typstRenderMode = {
+    render_mode_api = {
       get: () => render_mode,
-      set: (m: RenderMode) => set_render_mode(m),
+      set: (mode: RenderMode) => set_render_mode(mode),
     };
+    (window as any).__typstNextRenderMode = render_mode_api;
     // 顶栏按钮：点击切换档位（API 不存在时静默跳过）
     try {
       const add_top_bar = (this as any).addTopBar;
@@ -346,6 +1742,35 @@ export default class TypstPlugin extends Plugin {
       console.warn("[typst] 顶栏按钮不可用", e);
     }
 
+    // Read-only, explicit one-formula selection. Never scan other tabs or
+    // approximate the active document from a global list of visible views.
+    try {
+      this.addTopBar?.({
+        icon:"iconRefresh",
+        title:"公式转换预览（双向，不写回） · Conversion preview",
+        callback:()=>{
+          if (stopped) return;
+          const selection = window.getSelection?.();
+          const selected = (node: Node | null | undefined) =>
+            (node?.nodeType === 1 ? node as Element : node?.parentElement)?.closest<HTMLElement>('[data-type="NodeMathBlock"], span[data-type~="inline-math"]');
+          const anchor=selected(selection?.anchorNode), focus=selected(selection?.focusNode);
+          if (anchor && anchor===focus && editable_mode_node(anchor)) {
+            open_conversion_preview(anchor,"latex-to-typst");
+          } else showMessage("请将光标放在一条可编辑公式内，或使用公式块菜单。 · Place the cursor inside one editable formula or use its block menu.",7000);
+        },
+      });
+    } catch (error) { console.warn("[typst] 转换预览按钮不可用", error); }
+
+    try {
+      this.addTopBar?.({icon:'iconFile',title:'Typst 文档工作副本 · Document working copy',callback:()=>{
+        if(stopped||close_typst_document!==null)return;
+        try { close_typst_document=showTypstDocumentDialog(document,()=>{close_typst_document=null;},()=>createTypstDocumentCompileService({
+          pluginName:compile_options.pluginName,assetBaseUrl:compile_options.assetBaseUrl,trustedOrigin:compile_options.trustedOrigin,workerUrl:compile_options.workerUrl,
+        })); }
+        catch { showMessage('无法打开 Typst 文档工作副本。',6000); }
+      }});
+    } catch (error) { console.warn('[typst] 文档工作副本按钮不可用',error); }
+
     // ── 插件设置面板（设置 → 插件 → 本插件 → 设置）────────────────────────────
     try {
       const mode_select = document.createElement("select");
@@ -362,6 +1787,7 @@ export default class TypstPlugin extends Plugin {
       const setting = new Setting({
         confirmCallback: () => {
           void set_render_mode(mode_select.value as RenderMode);
+          void save_presets_from_form();
         },
       });
       setting.addItem({
@@ -372,6 +1798,570 @@ export default class TypstPlugin extends Plugin {
           "公式内容带反斜杠-t 前缀时始终用 Typst。",
         actionElement: mode_select,
       });
+      // 预设（E3-01）：只编辑 global 层，其它层保持不动——保存时读回原状态再替换 global。
+      const preset_preamble_area = document.createElement("textarea");
+      preset_preamble_area.id = "typst-preset-preamble";
+      preset_preamble_area.setAttribute("rows", "5");
+      preset_preamble_area.setAttribute("style", "width:100%;font-family:monospace;");
+      preset_preamble_area.value = preset_global_preamble;
+      const preset_macros_area = document.createElement("textarea");
+      preset_macros_area.id = "typst-preset-macros";
+      preset_macros_area.setAttribute("rows", "4");
+      preset_macros_area.setAttribute("style", "width:100%;font-family:monospace;");
+      preset_macros_area.value = Object.entries(preset_global_macros)
+        .map(([name, value]) => `${name} = ${value}`)
+        .join("\n");
+      setting.addItem({
+        title: "预设 Preamble（global 层）",
+        description: "注入到所有公式模板的 Typst 文本；留空表示不注入。",
+        actionElement: preset_preamble_area,
+      });
+      setting.addItem({
+        title: "预设宏（global 层，每行 `名字 = 值`）",
+        description: "只允许合法标识符与单行值；非法项会被丢弃并提示。",
+        actionElement: preset_macros_area,
+      });
+
+      const preset_processor_field = document.createElement("input");
+      preset_processor_field.type = "text";
+      preset_processor_field.id = "typst-preset-processor";
+      preset_processor_field.maxLength = 64;
+      preset_processor_field.value = preset_global_processor === null ? "-" : preset_global_processor ?? "";
+      setting.addItem({
+        title:"公式处理器 · Formula processor",
+        description:"填写 Preamble 中定义的 Typst 函数名；空白继承，- 关闭。 · Name a Typst function defined in the preamble; blank inherits, - disables.",
+        actionElement:preset_processor_field,
+      });
+      let form_preset_baseline = [preset_preamble_area.value,preset_macros_area.value,preset_processor_field.value] as const;
+      let form_global_base = get_global_preset_base();
+      const save_presets_from_form = async (): Promise<void> => {
+        const fields = [preset_preamble_area.value ?? "",preset_macros_area.value ?? "",preset_processor_field.value ?? ""] as const;
+        if (fields.every((value,index)=>value===form_preset_baseline[index])) return;
+        const result = await save_presets(fields[0],fields[1],form_global_base,fields[2]);
+        if (result.ok) { form_preset_baseline = fields; form_global_base = get_global_preset_base(); }
+        else if (!stopped) showMessage(result.reason ?? "预设保存未确认 · Preset save not confirmed", 7000);
+      };
+
+      // E4-03：预设备份/恢复。符号库是预设层的派生视图，所以备份对象就是预设文档本身。
+      // 恢复必须走与普通保存相同的验证路径（重读 → 保存 → 回读一致才算成功）。
+      const preset_backup_box = document.createElement("div");
+      preset_backup_box.id = "typst-preset-backup";
+      const preset_backup_export = document.createElement("button");
+      preset_backup_export.type = "button";
+      preset_backup_export.className = "b3-button b3-button--outline";
+      preset_backup_export.textContent = "导出预设备份 · Export preset backup";
+      preset_backup_export.setAttribute("data-preset-backup", "export");
+      const preset_backup_import = document.createElement("button");
+      preset_backup_import.type = "button";
+      preset_backup_import.className = "b3-button b3-button--outline";
+      preset_backup_import.textContent = "从备份恢复… · Restore from backup…";
+      preset_backup_import.setAttribute("data-preset-backup", "import");
+      const preset_backup_input = document.createElement("input");
+      preset_backup_input.type = "file";
+      preset_backup_input.accept = ".json,application/json";
+      preset_backup_input.hidden = true;
+      preset_backup_input.setAttribute("data-preset-backup-file", "1");
+      const preset_backup_status = document.createElement("p");
+      preset_backup_status.setAttribute("role", "status");
+      preset_backup_status.setAttribute("style", "margin-top:6px;font-size:12px;");
+      preset_backup_box.append(preset_backup_export, preset_backup_import, preset_backup_input, preset_backup_status);
+      setting.addItem({
+        title: "预设备份与恢复 · Preset backup and restore",
+        description: "备份文件就是 presets.json 本身；恢复会整体替换本插件的预设，且必须先回读一致才会提示成功。 · The backup is presets.json itself; restoring replaces this plugin's presets and only reports success after a matching readback.",
+        actionElement: preset_backup_box,
+      });
+      preset_backup_export.addEventListener("click", () => {
+        void (async () => {
+          if (preset_save_pending) { preset_backup_status.textContent = "另一个保存待确认，稍后再试。 · Another save is pending; try again."; return; }
+          const current = await read_fresh_presets();
+          if (stopped) return;
+          if (current.ok === false) { preset_backup_status.textContent = "预设结构无法识别，未导出。 · Unsupported preset data; nothing exported."; return; }
+          const text = buildPresetBackup(current.state);
+          const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+          const outcome = triggerDownload(new Blob([text], { type: "application/json;charset=utf-8" }), `presets-backup-${stamp}.json`, {
+            createObjectUrl: (blob) => URL.createObjectURL(blob),
+            revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+            createAnchor: () => document.createElement("a"),
+            appendToBody: (node) => { document.body.append(node as unknown as Node); },
+          });
+          const formDirty = [preset_preamble_area.value, preset_macros_area.value, preset_processor_field.value]
+            .some((value, index) => value !== form_preset_baseline[index]);
+          preset_backup_status.textContent = outcome.ok
+            ? `已请求下载备份 · Backup download requested: ${outcome.fileName}` +
+              (formDirty ? "（表单中的未保存修改不在备份内 · unsaved form edits are not in the backup）" : "")
+            : "无法发起下载，未改动预设。 · Download unavailable; presets unchanged.";
+        })();
+      });
+      preset_backup_import.addEventListener("click", () => {
+        if (preset_save_pending) { preset_backup_status.textContent = "另一个保存待确认，稍后再试。 · Another save is pending; try again."; return; }
+        preset_backup_input.value = "";
+        preset_backup_input.click();
+      });
+      preset_backup_input.addEventListener("change", () => {
+        const file = preset_backup_input.files?.[0];
+        preset_backup_input.value = "";
+        if (!file) return;
+        void (async () => {
+          if (preset_save_pending) { preset_backup_status.textContent = "另一个保存待确认，稍后再试。 · Another save is pending; try again."; return; }
+          let bytes: Uint8Array;
+          try {
+            bytes = new Uint8Array(await file.arrayBuffer());
+          } catch {
+            preset_backup_status.textContent = "无法读取备份文件。 · Could not read the backup file.";
+            return;
+          }
+          const parsed = readPresetBackup(bytes);
+          if (parsed.ok !== true) {
+            const reasons: Record<string, string> = {
+              empty: "文件为空", "too-large": "文件超过 1 MiB", encoding: "不是有效的 UTF-8 文本",
+              "invalid-json": "不是有效的 JSON", unsupported: "版本或结构不受支持", "no-layers": "备份中没有任何预设层",
+            };
+            preset_backup_status.textContent = `未恢复：${reasons[parsed.reason] ?? parsed.reason}。 · Not restored.`;
+            return;
+          }
+          const editsWerePending = [preset_preamble_area.value, preset_macros_area.value, preset_processor_field.value]
+            .some((value, index) => value !== form_preset_baseline[index]);
+          preset_save_pending = true;
+          preset_backup_export.disabled = preset_backup_import.disabled = true;
+          preset_backup_status.textContent = "正在写入并回读… · Writing and checking…";
+          try {
+            const receipt: unknown = await this.saveData("presets.json", parsed.canonical);
+            if (typeof receipt !== "object" || receipt === null || (receipt as { code?: unknown }).code !== 0) {
+              preset_backup_status.textContent = "宿主未确认保存；预设未改动。 · Host did not acknowledge the save; presets unchanged.";
+              return;
+            }
+            const confirmed = await read_fresh_presets();
+            // A restore that finishes after the plugin stopped must not touch the
+            // view: the host object may already be disposed.
+            if (stopped) return;
+            if (confirmed.missing || confirmed.ok === false || serializePresetState(confirmed.state) !== parsed.canonical) {
+              preset_backup_status.textContent = "回读不一致；当前渲染未改变。 · Readback differs; current rendering unchanged.";
+              return;
+            }
+            const layers = readPresetLayers(parsed.canonical);
+            if (layers === null) { preset_backup_status.textContent = "无法载入恢复结果。 · Restored presets could not be loaded."; return; }
+            accept_confirmed_presets(layers);
+            // Show the restored global layer in the form. Leaving the old text
+            // visible would make the settings page disagree with what is actually
+            // in effect, and the baseline below would then pin that stale text.
+            const restoredGlobal = layers.find((layer) =>
+              layer.scope === "global" && !("target" in layer));
+            preset_preamble_area.value = restoredGlobal?.preamble ?? "";
+            preset_macros_area.value = Object.entries(restoredGlobal?.macros ?? {})
+              .map(([name, value]) => `${name} = ${value}`)
+              .join("\n");
+            preset_processor_field.value = restoredGlobal?.processor == null ? "" : restoredGlobal.processor;
+            form_preset_baseline = [preset_preamble_area.value,preset_macros_area.value,preset_processor_field.value] as const;
+            form_global_base = get_global_preset_base();
+            preset_backup_status.textContent =
+              `已恢复 ${parsed.summary.scopes.length} 个作用域、${parsed.summary.scopedTargets} 个目标层、${parsed.summary.macroCount} 条宏。 · Restored.` +
+              (editsWerePending ? "（表单中的未保存修改已被覆盖 · unsaved form edits were replaced）" : "");
+          } catch {
+            preset_backup_status.textContent = "无法确认恢复。 · Restore could not be confirmed.";
+          } finally {
+            preset_save_pending = false;
+            preset_backup_export.disabled = preset_backup_import.disabled = false;
+          }
+        })();
+      });
+
+      // E3-05：导入字体（文件选择 + 移除）。导入后提示"重新加载页面生效"——worker 字体在初始化时装载。
+      const font_import_box = document.createElement("div");
+      font_import_box.id = "typst-font-import";
+      const font_file_input = document.createElement("input");
+      font_file_input.type = "file";
+      font_file_input.accept = ".ttf,.otf";
+      font_file_input.multiple = true;
+      const font_list = document.createElement("div");
+      font_list.setAttribute("style", "margin-top:6px;font-size:12px;");
+      const render_imported_list = () => {
+        font_list.replaceChildren();
+        if (imported_font_state.fonts.length === 0) {
+          font_list.textContent = "尚未导入字体";
+          render_import_budget();
+          return;
+        }
+        for (const record of imported_font_state.fonts) {
+          const row = document.createElement("div");
+          row.setAttribute("data-font", record.fileName);
+          row.textContent = `${record.family ?? record.fileName}（${record.fileName}）`;
+          const remove = document.createElement("button");
+          remove.setAttribute("class", "b3-button b3-button--outline");
+          remove.setAttribute("style", "margin-left:8px;padding:0 6px;font-size:12px;");
+          remove.textContent = "移除";
+          remove.addEventListener("click", () => {
+            void (async () => {
+              const base = imported_font_state;
+              const next = removeImportedFont(base, record.fileName);
+              if (next.fonts.length === base.fonts.length) return;
+              try {
+                await save_imported_font_state(next, base);
+                render_imported_list();
+                showMessage(`已移除 ${record.fileName}（重新加载页面后生效）`, 6000);
+              } catch (error) {
+                showMessage(`移除失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+              }
+            })();
+          });
+          row.append(remove);
+          font_list.append(row);
+        }
+        render_import_budget();
+      };
+      font_file_input.addEventListener("change", () => {
+        void (async () => {
+          const files = Array.from(font_file_input.files ?? []);
+          if (files.length === 0 || font_file_input.disabled) return;
+          font_file_input.disabled = true;
+          try {
+            const base = imported_font_state;
+            let state = base;
+            for (const file of files) {
+              const issue = checkImportedFontSize(state, file.name, file.size);
+              if (issue !== null) throw Error(`${file.name}：${issue}`);
+              const bytes = new Uint8Array(await file.arrayBuffer());
+              if (bytes.byteLength !== file.size) throw Error(`${file.name}：字体大小与预检不匹配`);
+              let binary = "";
+              for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+              const merged = prepare_font_record(state, file.name, btoa(binary), bytes);
+              if (merged.ok === false) throw Error(`${file.name}：${merged.reason}`);
+              state = merged.state;
+            }
+            await save_imported_font_state(state, base);
+            render_imported_list();
+            showMessage(`已导入 ${files.length} 个字体，重新加载页面后生效`, 8000);
+          } catch (error) {
+            showMessage(`导入未确认：${error instanceof Error ? error.message : String(error)}`, 8000);
+          } finally {
+            font_file_input.disabled = false;
+            font_file_input.value = "";
+          }
+        })();
+      });
+      const import_budget = document.createElement("div");
+      import_budget.setAttribute("style", "margin-top:6px;font-size:12px;color:var(--b3-theme-on-surface);");
+      font_import_box.append(font_file_input, font_list, import_budget);
+      const render_import_budget = () => {
+        const faces = imported_font_state.fonts.map((record) => ({
+          family: record.family ?? record.fileName,
+          digest: record.fileName,
+          sizeBytes: decodeBase64Length(record.base64),
+          license: undefined as string | undefined,
+        }));
+        if (faces.length === 0) {
+          import_budget.textContent = "";
+          return;
+        }
+        const budget = describeFontBudget(faces, 32 * 1024 * 1024);
+        const mib = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MiB`;
+        import_budget.textContent = `导入字体 ${budget.count} 个，合计 ${mib(budget.totalBytes)}${budget.exceeded ? "（已超上限）" : ""}`
+          + (budget.missingLicense.length > 0 ? `；未声明许可：${budget.missingLicense.join("、")}` : "");
+      };
+      render_imported_list();
+      setting.addItem({
+        title: "导入字体（.ttf/.otf）",
+        description: "选中的字体一起保存；单个 16 MiB，合计 32 MiB。请确认有权使用字体。导入和移除在重新加载后生效。",
+        actionElement: font_import_box,
+      });
+
+      // E3-05：字体栈（settings.fonts）——此前只能手改文件，现在有输入框（逗号分隔）。
+      const stack_box = document.createElement("div");
+      stack_box.id = "typst-font-stack";
+      const stack_input = document.createElement("input");
+      stack_input.setAttribute("class", "b3-text-field fn__block");
+      stack_input.setAttribute("placeholder", "字体栈（逗号分隔，顺序即回退顺序）");
+      stack_input.value = [...font_families].join(", ");
+      const stack_save = document.createElement("button");
+      stack_save.setAttribute("class", "b3-button b3-button--outline");
+      stack_save.textContent = "保存字体栈";
+      const stack_status = document.createElement("div");
+      stack_status.setAttribute("style", "margin-top:6px;font-size:12px;");
+      const render_stack_status = () => {
+        stack_status.textContent = `当前生效：${[...font_families].join(" → ")}`;
+      };
+      stack_save.addEventListener("click", () => {
+        void (async () => {
+          if (stack_save.disabled) return;
+          const families: string[] = [];
+          for (const raw of stack_input.value.split(",")) {
+            const name = raw.trim();
+            if (name.length === 0 || families.includes(name)) continue;
+            if (name.length > 128 || /[\u0000-\u001f\u007f]/.test(name)) {
+              stack_status.textContent = "字体名不能包含控制字符，且不超过 128 个字符";
+              return;
+            }
+            families.push(name);
+          }
+          if (families.length === 0) {
+            stack_status.textContent = "字体栈不能为空（至少要有一个字体）";
+            return;
+          }
+          if (families.length > 16) {
+            stack_status.textContent = "字体栈最多 16 个字体";
+            return;
+          }
+          stack_save.disabled = true;
+          try {
+            await write_settings_patch({ fonts: families });
+            font_families = resolve_font_stack(families);
+            render_stack_status();
+            // 渲染键包含字体栈，已认领的公式必须按新栈重编译，而不是留在旧字体上。
+            refresh_preset_presentations();
+            showMessage(`字体栈已保存：${families.join(" → ")}`, 6000);
+          } catch (error) {
+            stack_status.textContent = `保存字体栈失败：${error instanceof Error ? error.message : String(error)}`;
+          } finally {
+            stack_save.disabled = false;
+          }
+        })();
+      });
+      render_stack_status();
+      stack_box.append(stack_input, stack_save, stack_status);
+      setting.addItem({
+        title: "字体栈（数学与正文）",
+        description: "顺序即回退顺序，保存后已显示的公式按新栈重编译；导入的字体自动追加在后面。",
+        actionElement: stack_box,
+      });
+
+      // E3-04：安装包（URL + 摘要）——远程必须 https；同源 http 允许（宿主自身资产）。
+      const pkg_box = document.createElement("div");
+      pkg_box.id = "typst-package-install";
+      const pkg_name = document.createElement("input");
+      pkg_name.setAttribute("class", "b3-text-field fn__block");
+      pkg_name.setAttribute("placeholder", "包名（如 cetz）");
+      const pkg_version = document.createElement("input");
+      pkg_version.setAttribute("class", "b3-text-field fn__block");
+      pkg_version.setAttribute("placeholder", "版本（如 0.3.4）");
+      const pkg_url = document.createElement("input");
+      pkg_url.setAttribute("class", "b3-text-field fn__block");
+      pkg_url.setAttribute("placeholder", "包归档地址（https://…/x.tar.gz）");
+      const pkg_sha = document.createElement("input");
+      pkg_sha.setAttribute("class", "b3-text-field fn__block");
+      pkg_sha.setAttribute("placeholder", "SHA-256（64 位十六进制）");
+      const pkg_button = document.createElement("button");
+      pkg_button.setAttribute("class", "b3-button b3-button--outline");
+      pkg_button.type="button";
+      pkg_button.setAttribute("data-url-typst-install","1");
+      pkg_button.textContent = "查看下载详情 · Review download";
+      const scopeLabel=document.createElement("label");
+      scopeLabel.textContent="安装范围 · Install scope ";
+      const packageScope=document.createElement("select");
+      packageScope.setAttribute("data-typst-package-scope","1");
+      packageScope.className="b3-select";
+      for(const [value,text] of [["global","全局 · All documents"],["document","仅指定文档 · One document"]]){
+        const option=document.createElement("option");
+        option.value=value;option.textContent=text;packageScope.append(option);
+      }
+      packageScope.value="global";
+      scopeLabel.append(packageScope);
+      const targetDoc=document.createElement("input");
+      targetDoc.className="b3-text-field fn__block";
+      targetDoc.setAttribute("aria-label","目标文档 ID · Target document ID");
+      targetDoc.setAttribute("placeholder","粘贴文档 ID（不是公式块 ID）");
+      targetDoc.setAttribute("data-typst-package-document","1");
+      targetDoc.disabled=true;
+      const verifyTarget=async (id:string):Promise<void>=>{
+        const error=()=>new Error(`未确认目标文档 ${id}，未保存包 · Target document could not be verified`);
+        if(!isPackageDocumentId(id)||stopped)throw error();
+        const signal=AbortSignal.timeout(5000);
+        try{
+          const response=await fetch("/api/query/sql",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({stmt:`SELECT id, root_id, type FROM blocks WHERE id = '${id}' AND type = 'd' LIMIT 1`}),
+            credentials:"same-origin",cache:"no-store",redirect:"error",signal});
+          if(!response.ok||response.redirected)throw error();
+          const bytes=await readBoundedExportResponse(response,16*1024,signal);
+          const reply=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as {code?:unknown;data?:unknown};
+          const row=Array.isArray(reply?.data)&&reply.data.length===1?reply.data[0]:null;
+          if(reply?.code!==0||row?.id!==id||row?.root_id!==id||row?.type!=="d"||stopped)throw error();
+        }catch{throw error();}
+      };
+      const pkg_status = document.createElement("div");
+      pkg_status.setAttribute("style", "margin-top:6px;font-size:12px;");
+      const installed_list = document.createElement("div");
+      installed_list.setAttribute("style", "margin-top:6px;font-size:12px;");
+      const render_installed = () => {
+        const items = installed_packages_state.packages as (PackageIdentity & {sha256?:string;digestVersion?:number;archiveSha256?:string})[];
+        installed_list.replaceChildren();
+        if (items.length === 0) {
+          installed_list.textContent = "尚未安装包";
+          return;
+        }
+        for (const item of items) {
+          const row = document.createElement("div");
+          row.setAttribute("data-package", `${item.name ?? "?"}@${item.version ?? "?"}`);
+          const label=!item.sha256 ? "缺少锁定摘要，未载入 / Unpinned, not loaded" :
+            item.digestVersion!==2&&(item.archiveSha256!==undefined||Object.prototype.hasOwnProperty.call(item,"documentId"))
+              ? "旧锁未绑定归属，未载入 / Unbound lock, not loaded"
+              : item.documentId===undefined?"":`文档 / Document: ${item.documentId}`;
+          row.textContent = `${item.namespace ?? "preview"}/${item.name}@${item.version}${label?` · ${label}`:""}`;
+          const removeButton = document.createElement("button");
+          removeButton.setAttribute("class", "b3-button b3-button--outline");
+          removeButton.setAttribute("style", "margin-left:8px;padding:0 6px;font-size:12px;");
+          removeButton.textContent = "卸载";
+          removeButton.addEventListener("click", () => {
+            void (async () => {
+              const outcome = await uninstall_package(item.name,item.version,item.namespace,item.documentId);
+              if (outcome.ok === true) {
+                render_installed();
+                pkg_status.textContent = "已卸载；重新加载页面后生效";
+              } else {
+                pkg_status.textContent = `卸载失败：${outcome.detail ?? "未知原因"}`;
+              }
+            })();
+          });
+          row.append(removeButton);
+          installed_list.append(row);
+        }
+      };
+      const localArchive = document.createElement("input");
+      localArchive.type="file";
+      localArchive.accept=".tar.gz,.tgz,application/gzip";
+      localArchive.setAttribute("aria-label","选择本地 Typst 归档 · Select local Typst archive");
+      localArchive.setAttribute("data-local-typst-archive","1");
+      const localInstall=document.createElement("button");
+      localInstall.type="button";
+      localInstall.className="b3-button b3-button--outline";
+      localInstall.setAttribute("data-local-typst-install","1");
+      localInstall.textContent="安装本地归档 · Install local archive";
+      let installing=false;
+      const updateScope=()=>{targetDoc.disabled=installing||packageScope.value!=="document";};
+      const approval=document.createElement("div");
+      approval.hidden=true;
+      const approvalText=document.createElement("p");
+      approvalText.setAttribute("role","status");
+      approvalText.setAttribute("style","white-space:pre-wrap;overflow-wrap:anywhere");
+      const confirmDownload=document.createElement("button");
+      confirmDownload.type="button";
+      confirmDownload.className="b3-button b3-button--outline";
+      confirmDownload.setAttribute("data-confirm-typst-download","1");
+      confirmDownload.textContent="确认下载并安装 · Confirm download and install";
+      const cancelDownload=document.createElement("button");
+      cancelDownload.type="button";
+      cancelDownload.className="b3-button b3-button--outline";
+      cancelDownload.setAttribute("data-cancel-typst-download","1");
+      cancelDownload.textContent="取消 · Cancel";
+      approval.append(approvalText,confirmDownload,cancelDownload);
+      const readSelection=()=>({name:(pkg_name.value??"").trim(),version:(pkg_version.value??"").trim(),sha256:(pkg_sha.value??"").trim(),
+        url:(pkg_url.value??"").trim(),scope:packageScope.value,owner:packageScope.value==="document"?(targetDoc.value??"").trim():undefined});
+      type Selection=ReturnType<typeof readSelection>;
+      let pending:{selection:Selection;href:string}|null=null;
+      const clearDownload=()=>{pending=null;approval.hidden=true;approvalText.textContent="";};
+      const invalidateDownload=()=>{
+        if(pending===null)return;
+        clearDownload();
+        pkg_status.textContent="下载详情已更改，请重新查看。 · Download details changed; review again.";
+      };
+      for(const field of [pkg_name,pkg_version,pkg_url,pkg_sha,targetDoc])field.addEventListener("input",invalidateDownload);
+      packageScope.addEventListener("change",()=>{updateScope();invalidateDownload();});
+      const scopeError=({scope,owner}:Selection)=>scope!=="global"&&scope!=="document"
+        ? "请选择安装范围 · Select an installation scope"
+        : scope==="document"&&!isPackageDocumentId(owner)
+          ? "请粘贴有效的目标文档 ID · Enter a valid target document ID" : null;
+      const scopeLabelFor=(owner?:string)=>owner===undefined?"全局 / All documents":`文档 / Document: ${owner}`;
+      const startInstall=(selection:Selection,archive:{url:string}|{file:File})=>{
+        if(installing||stopped)return;
+        const issue=scopeError(selection);
+        if(issue!==null){pkg_status.textContent=issue;return;}
+        const {name,version,sha256,owner:documentId}=selection;
+        const file="file" in archive?archive.file:undefined;
+        const label=scopeLabelFor(documentId);
+        const fields=[pkg_name,pkg_version,pkg_url,pkg_sha,packageScope,pkg_button,localArchive,localInstall];
+        installing=true;
+        for(const field of fields)field.disabled=true;
+        updateScope();
+        pkg_status.textContent=`校验并安装：${label} · Checking and installing`;
+        void install_selected_package({name,version,sha256,...archive,
+          ...(documentId===undefined?{}:{documentId,verifyTarget})}).then(result=>{
+          if(stopped)return;
+          if(result.ok){
+            if(file!==undefined)localArchive.value="";
+            render_installed();
+            pkg_status.textContent=file!==undefined
+              ? `本地包已登记；重新加载后生效。 · Local package registered; reload to enable. (${label})`
+              : `已安装；重新加载后生效。 · Installed; reload to enable. (${label})`;
+          }else pkg_status.textContent=`安装失败 · Installation failed: ${result.detail??result.reason}`;
+        },()=>{if(!stopped)pkg_status.textContent="安装失败，未确认写入。 · Installation not confirmed.";}).finally(()=>{
+          installing=false;
+          for(const field of fields)field.disabled=false;
+          updateScope();
+        });
+      };
+      pkg_button.addEventListener("click",()=>{
+        if(installing||stopped)return;
+        clearDownload();
+        const selection=readSelection();
+        const issue=scopeError(selection)??validatePackageSpec({namespace:"preview",name:selection.name,version:selection.version});
+        if(issue!==null){pkg_status.textContent=issue;return;}
+        if(!/^[a-f0-9]{64}$/i.test(selection.sha256)){
+          pkg_status.textContent="请输入锁定的 64 位 SHA-256 · Enter the pinned SHA-256";return;
+        }
+        let url:URL;
+        try{if(selection.url==="")throw Error();url=new URL(selection.url,location.href);}
+        catch{pkg_status.textContent="请提供有效的包地址 · Enter a valid archive URL";return;}
+        if(url.username||url.password||url.hash||!(url.protocol==="https:"||(url.protocol==="http:"&&url.origin===location.origin))){
+          pkg_status.textContent="远程地址须为 HTTPS，不接受地址凭据或片段。 · Use HTTPS without URL credentials or fragments.";return;
+        }
+        pending={selection,href:url.href};
+        pkg_status.textContent="尚未开始下载 · No download started";
+        approval.hidden=false;
+        approvalText.textContent=`即将连接以下地址，下载并验证归档（不会自动下载依赖）。 · Connect to this URL to download and verify the archive. Dependencies are not fetched automatically.\n${url.href}\n@preview/${selection.name}:${selection.version} · ${scopeLabelFor(selection.owner)}\nSHA-256: ${selection.sha256.toLowerCase()}`;
+      });
+      cancelDownload.addEventListener("click",()=>{
+        if(pending===null)return;
+        clearDownload();
+        pkg_status.textContent="已取消；未开始下载。 · Cancelled; no download started.";
+      });
+      confirmDownload.addEventListener("click",()=>{
+        const proposal=pending;
+        if(proposal===null||installing||stopped)return;
+        if(JSON.stringify(proposal.selection)!==JSON.stringify(readSelection())){invalidateDownload();return;}
+        clearDownload();
+        startInstall(proposal.selection,{url:proposal.href});
+      });
+      localInstall.addEventListener("click",()=>{
+        if(installing||stopped)return;
+        clearDownload();
+        const file=localArchive.files?.[0];
+        if(!file){pkg_status.textContent="请先选择本地归档。 · Select an archive first.";return;}
+        startInstall(readSelection(),{file});
+      });
+      pkg_box.append(pkg_name,pkg_version,pkg_url,pkg_sha,scopeLabel,targetDoc,pkg_button,localArchive,localInstall,pkg_status,installed_list,approval);
+      render_installed();
+      setting.addItem({
+        title: "安装 Universe 包（@preview）",
+        description: "选择全局或粘贴目标文档 ID；不会根据当前页签推断。远程必须 HTTPS，仅在查看并确认下载详情后联网；离线可安装本地归档。安装后重新加载生效。",
+        actionElement: pkg_box,
+      });
+
+      // E3-05：字体现状（许可与资源预算）——数据来自随包的 font-manifest.json，可追溯到真实文件与许可清单。
+      const font_summary = document.createElement("pre");
+      font_summary.id = "typst-font-summary";
+      font_summary.setAttribute("style", "white-space:pre-wrap;margin:0;font-family:monospace;font-size:12px;");
+      font_summary.textContent = "字体现状加载中…";
+      setting.addItem({
+        title: "字体现状（许可与资源预算）",
+        description: "随包字体共 23 个文件；许可来自随包许可清单，匹配不到会显式提示。",
+        actionElement: font_summary,
+      });
+      void (async () => {
+        try {
+          const response = await fetch(`${asset_base_url}font-manifest.json`, { cache: "force-cache", redirect: "error" });
+          if (!response.ok) {
+            font_summary.textContent = "字体现状不可用（font-manifest.json 读取失败）";
+            return;
+          }
+          const manifest = parseFontManifest(await response.text());
+          if (manifest === null) {
+            font_summary.textContent = "字体现状不可用（清单格式无法识别）";
+            return;
+          }
+          // 预算上限：与随包体积同量级（40 MiB），超了才提示。
+          font_summary.textContent = formatFontBudgetSummary(manifest, 40 * 1048576).text;
+        } catch (error) {
+          font_summary.textContent = `字体现状加载失败：${error instanceof Error ? error.message : String(error)}`;
+        }
+      })();
+
       this.setting = setting;
     } catch (e) {
       console.warn("[typst] 设置面板创建失败", e);
@@ -380,313 +2370,2295 @@ export default class TypstPlugin extends Plugin {
       sync_typst_math_flag(p?.wysiwyg?.element);
 
     // 解析节点应由 Typst 渲染的内容；不适用时返回 null。
-    // 优先级：\traw{} > \t{} > 文档级 typst-math 开关（内容原样，无需前缀）。
+    // 优先级：\traw{} > \t{} > 文档属性 > 文档头标记 > 全局档位。
+    // context 只有 element 等旧字段时退回 closest(".protyle-wysiwyg") 判定。
+    const read_element_source = (
+      element: HTMLElement,
+      context?: MathRenderContext | null,
+    ): string => {
+      const attribute = element.getAttribute("data-content");
+      if (attribute !== null) {
+        return attribute;
+      }
+      if (typeof context?.source === "string") {
+        return context.source;
+      }
+      if (typeof context?.mathContent === "string") {
+        return context.mathContent;
+      }
+      return "";
+    };
+
+    const is_extended_context = (
+      context: MathRenderContext | null | undefined,
+    ): boolean =>
+      context !== null &&
+      context !== undefined &&
+      (typeof context.docMode === "string" ||
+        typeof context.surface === "string" ||
+        (context.docAttributes !== null &&
+          context.docAttributes !== undefined &&
+          typeof context.docAttributes === "object"));
+
     const resolve_typst = (
       element: HTMLElement,
-    ): { raw: boolean; content: string } | null => {
-      const raw_content = element.getAttribute("data-content") || "";
+      context?: MathRenderContext | null,
+    ): ResolvedTypstSource | null => {
+      const raw_content = read_element_source(element, context);
       if (raw_content.startsWith("\\traw{") && raw_content.endsWith("}")) {
-        return { raw: true, content: decode(raw_content.slice(6, -1)) };
+        return {
+          raw: true,
+          content: decode(raw_content.slice(6, -1)),
+          decision: "raw-prefix",
+          explicit: true,
+        };
       }
       if (raw_content.startsWith("\\t{") && raw_content.endsWith("}")) {
-        return { raw: false, content: decode(raw_content.slice(3, -1)) };
+        return {
+          raw: false,
+          content: decode(raw_content.slice(3, -1)),
+          decision: "t-prefix",
+          explicit: true,
+        };
+      }
+      // 单公式覆盖（ADR 方案 B）优先于一切文档级判定：真机验证块属性会镜像到数学块元素上。
+      const block_override = readBlockOverride({
+        [documentModeAttributes.typst]: element.getAttribute(documentModeAttributes.typst),
+        [documentModeAttributes.katex]: element.getAttribute(documentModeAttributes.katex),
+      });
+      if (block_override.override === "katex") {
+        return null;
+      }
+      if (block_override.override === "typst") {
+        return {
+          raw: false,
+          content: decode(raw_content),
+          decision: "block-attribute",
+          explicit: true,
+        };
+      }
+      // 查询嵌入投影不能继承外层编辑器的属性、头部标记或预设。只有宿主
+      // 提供匹配来源的 preview 上下文才读其 IAL，否则退到全局档位。
+      const embed = queryEmbedResultOf(element);
+      const use_context_attributes = embed === null || queryEmbedSourceRoot(embed, context) !== null;
+      const attribute_engine = use_context_attributes ? docEngineFromAttributes(context?.docAttributes) : null;
+      if (attribute_engine === "katex") {
+        return null;
+      }
+      if (attribute_engine === "typst") {
+        return {
+          raw: false,
+          content: decode(raw_content),
+          decision: "doc-attribute",
+          explicit: true,
+        };
       }
       const wysiwyg = element.closest(".protyle-wysiwyg") as HTMLElement | null;
-      if (is_typst_doc_root(wysiwyg)) {
-        return { raw: false, content: decode(raw_content) };
+      if (embed === null && wysiwyg !== null) {
+        const decision = document_engine_decision(wysiwyg);
+        if (decision.engine === "katex") {
+          return null;
+        }
+        return {
+          raw: false,
+          content: decode(raw_content),
+          decision: decision.decision,
+          explicit: explicitDecisions.has(decision.decision),
+        };
+      }
+      if (embed !== null || is_extended_context(context)) {
+        if (render_mode === "typst-first") {
+          return {
+            raw: false,
+            content: decode(raw_content),
+            decision: "global-default",
+            explicit: false,
+          };
+        }
+        return null;
       }
       return null;
     };
 
-    const render_block_once = async (element: HTMLElement) => {
-      // console.log("block", element);
+    const native_preview_content = (element: HTMLElement, context?: MathRenderContext | null) => {
+      if (element.ownerDocument !== document) return null;
+      const content = nativePreviewContentOf(element, context);
+      const owner = content?.parentElement?.parentElement;
+      return owner && !retired_native_preview_owners.has(owner) ? content : null;
+    };
+
+    // B9 remains fail-closed for typography except the host's live native preview.
+    const is_unclaimable_surface = (
+      element: HTMLElement,
+      context?: MathRenderContext | null,
+    ): boolean =>
+      resolveRenderSurface(context ?? null, element) === "ai-message" ||
+      (hasAssistantTypographyAncestor(element) && native_preview_content(element, context) === null);
+
+    const remember_native_preview = (context: MathRenderContext, content: HTMLElement): void => {
+      const element = context.element;
+      const pane = content.parentElement!;
+      const owner = pane.parentElement!;
+      const claim: NativePreviewClaim = {
+        context, owner,
+        current: () => content.parentElement === pane && pane.parentElement === owner &&
+          native_preview_content(element, context) === content,
+      };
+      native_preview_contexts.set(context, claim);
+      native_preview_claims.set(element, claim);
+      if (native_preview_prune_pending.has(owner)) return;
+      native_preview_prune_pending.add(owner);
+      void Promise.resolve().then(() => {
+        native_preview_prune_pending.delete(owner);
+        if (stopped) return;
+        for (const [target, known] of native_preview_claims) {
+          if (known.owner === owner && !known.current()) release_claim(target, { removeHostClaim: true });
+        }
+      });
+    };
+
+    const native_editor = createNativeMathEditorEnhancer({
+      resolveDialect: (context) => {
+        if (
+          context.source.startsWith("\\t{") ||
+          context.source.startsWith("\\traw{")
+        ) {
+          return "typst";
+        }
+        const root = context.renderElement.closest(".protyle-wysiwyg") as HTMLElement | null;
+        return is_typst_doc_root(root) ? "typst" : "katex";
+      },
+      onNotice: (reason) => {
+        if (stopped) {
+          return;
+        }
+        if (reason === "highlight-plain") {
+          showMessage("公式较长，编辑器暂以纯文本显示", 4000);
+        } else if (reason === "dialect-fallback") {
+          showMessage("无法识别编辑语法，暂使用 Typst 提示", 5000, "error");
+        } else {
+          showMessage("公式编辑操作未完成，请重试", 5000, "error");
+        }
+      },
+    });
+    const on_native_editor_open = (event: CustomEvent) => {
+      if (!stopped) {
+        native_editor.enhance(event.detail);
+      }
+    };
+    this.eventBus.on("open-noneditableblock", on_native_editor_open);
+    stop_native_editor = () => {
+      try {
+        this.eventBus.off("open-noneditableblock", on_native_editor_open);
+      } finally {
+        native_editor.dispose();
+      }
+    };
+
+    const finalizeBlockPresentation = (
+      element: HTMLElement,
+      shadowRoot: ShadowRoot,
+      raw: boolean,
+    ) =>
+      presentBlockMath(element, shadowRoot, {
+        raw,
+        onWarning: (warning) => {
+          console.warn(
+            "[typst] 块公式视口测量未完成，保留原始尺寸:",
+            warning.state,
+            warning.reason,
+          );
+        },
+      });
+
+    const render_gate = new RenderRequestGate<RenderAttempt>((target) => {
+      const element = target as HTMLElement;
+      if (stopped) {
+        return null;
+      }
+      const active = active_render_keys.get(element);
+      if (active?.isProjectionCurrent !== undefined) {
+        if (!active.isProjectionCurrent()) return null;
+      } else if (!element.isConnected) {
+        if (active === undefined || !active.allowDetached) {
+          return null;
+        }
+      } else if (active === undefined || !active.allowDetached) {
+        const root = element.closest(".protyle-wysiwyg");
+        if (root === null || !root.isConnected) {
+          return null;
+        }
+      }
+      if (active !== undefined) {
+        return active.isScanCurrent?.() === false ? null : active.key;
+      }
       const resolved = resolve_typst(element);
       if (!resolved) {
-        if (element.getAttribute("data-render-typst") !== null) {
-          // remove previous typst content
-          element.removeAttribute("data-render-typst");
-          element.firstElementChild.innerHTML = "";
-        }
-        return;
+        return null;
       }
-      // 只有确认要走 Typst 才初始化 wasm：整篇普通文档（KaTeX/无公式）零下载
-      await ensure_wasm();
-      const is_raw_typst = resolved.raw;
-      const typst_content = resolved.content;
-      const content_hash = SimpleHash.djb2(typst_content)
-        .toString()
-        .slice(0, 16);
-      // 修复链路 C1：思源插入公式块时先放 <div spin="1"></div> 空占位，KaTeX 内容后填。
-      if (!element.firstElementChild) {
-        return;
-      }
-      if (!element.firstElementChild.firstElementChild) {
-        // 常规路径（KaTeX 先渲染）：跳过，等回填后由观察器重试；
-        // 但注册表模式在 KaTeX 之前认领，不会有人回填——必须自建渲染容器，
-        // 否则 data-render 已被置位、KaTeX 被跳过，公式永久空白。
-        const claimed_container = document.createElement("div");
-        element.firstElementChild.replaceChildren(claimed_container);
-        claimed_container.attachShadow({ mode: "open" });
-      }
-      const first_time =
-        element.firstElementChild.firstElementChild?.shadowRoot === null;
-      if (
-        !first_time &&
-        element.getAttribute("data-render-typst") === content_hash
-      )
-        return;
-      element.setAttribute("data-render-typst", content_hash);
-      if (first_time) {
-        const container = document.createElement("div");
-        element.firstElementChild.replaceChildren(container);
-        container.attachShadow({
-          mode: "open",
-        });
-      }
-      const shadowRoot = element.firstElementChild.firstElementChild.shadowRoot;
-      if (lru_cache.has(content_hash)) {
-        shadowRoot.innerHTML = lru_cache.get(content_hash);
-        return;
-      }
+      const display = element.tagName === "DIV" ? "block" : "inline";
+      return scopedRenderKey(createRenderKey(
+        display,
+        resolved.raw,
+        resolved.content,
+        resolved.decision,
+        render_key_presentation(element),
+      ),package_route_of(element));
+    });
 
-      const displayMathTemplate = is_raw_typst
-        ? `
-#set page(height: auto, width: auto, margin: 0pt)
-#set text(size: 13pt)
+    const block_shadow_root_of = (element: HTMLElement): ShadowRoot | null =>
+      renderPreviewRootOf(element, "block");
 
-${typst_content}
-`
-        : `
-#set page(height: auto, width: auto, margin: 0pt)
-#set text(size: 13pt)
-${cjkTextRule}
+    const inline_shadow_root_of = (element: HTMLElement): ShadowRoot | null =>
+      renderPreviewRootOf(element, "inline");
 
-$ ${typst_content} $
-`;
-      const dest = `/tmp/${randstr()}.typ`;
-      await maybe_swap_context();
-      const compiler = context.compiler;
-      const renderer = context.renderer;
-      compiler.addSource(dest, displayMathTemplate);
-      const result = await compiler.compile({
-        mainFilePath: dest,
-        diagnostics: "full",
-      });
-      if (result.diagnostics) {
-        // render error! show it directly
-        const error_string = Array.from(result.diagnostics.values())
-          .map(
-            (error) =>
-              `[${error.severity}]<${error.package}, ${error.path}, ${error.range}>: ${error.message}`,
-          )
-          .join("\n");
-        shadowRoot.innerHTML = `<div style="color: red;">${error_string}</div>`;
-        // 编译失败时 result 为空，继续往下会令 renderer.manipulateData 收到 undefined
-        // 并抛 TypeError；错误信息已展示，此处缓存后直接返回（与行内分支一致）。
-        compiler.unmapShadow(dest);
-        lru_cache.set(content_hash, shadowRoot.innerHTML);
-        return;
-      }
-      const vec = result.result!;
-      const svg = await renderer.runWithSession(async (session) => {
-        renderer.manipulateData({
-          renderSession: session,
-          action: "reset",
-          data: vec,
-        });
-        const svg = await renderer.renderSvg({
-          renderSession: session,
-        });
-        return svg;
-      });
-      compiler.unmapShadow(dest);
-      shadowRoot.innerHTML = svg;
-      element.firstElementChild.setAttribute("class", "katex-display");
-      const svgElem = shadowRoot.firstElementChild;
-      const width = Number.parseFloat(svgElem.getAttribute("data-width"));
-      const height = Number.parseFloat(svgElem.getAttribute("data-height"));
-      const defaultEm = 11;
-      svgElem.firstElementChild.innerHTML =
-        `path {fill: var(--b3-graph-doc-point); stroke: var(--b3-graph-doc-point);}` +
-        svgElem.firstElementChild.innerHTML
-          .replace("var(--glyph_fill)", "var(--b3-graph-doc-point)")
-          .replace("var(--glyph_stroke)", "var(--b3-graph-doc-point)");
-      svgElem.setAttribute("width", `${width / defaultEm}em`);
-      // svgElem.setAttribute("style", "; display: block; margin: 0 auto;");
-      svgElem.setAttribute("style", "margin: 0 auto;display:block;");
-      svgElem.setAttribute("height", `${height / defaultEm}em`);
-      lru_cache.set(content_hash, shadowRoot.innerHTML);
+    const observed_formula_errors = new WeakMap<HTMLElement,{panel:Element;source:string;documentId:string;diagnostic:ObservedFormulaDiagnostic}>();
+    const remember_formula_error = (element:HTMLElement,shadow:ShadowRoot,source:string|null,documentId:string|null,outcome:CompileOutcome) => {
+      const panel=shadow.lastElementChild;
+      const diagnostic=summarizeFormulaCompileError(outcome);
+      if (panel?.getAttribute('data-typst-diagnostic')==='compile-error' && source!==null &&
+          element.getAttribute('data-content')===source && documentId!==null && diagnostic) {
+        observed_formula_errors.set(element,{panel,source,documentId,diagnostic});
+      } else observed_formula_errors.delete(element);
     };
-    const render_inline_once = async (element: HTMLElement) => {
-      // console.log("inline", element);
-      const resolved = resolve_typst(element);
+
+    const prepareExistingPreview = (shadowRoot: ShadowRoot): void => {
+      secureExistingSvg(shadowRoot);
+      const existing = shadowRoot.firstElementChild;
+      if (existing !== null && existing.tagName.toLowerCase() === "svg") {
+        applyBlockPresentationTheme(existing as unknown as SVGSVGElement);
+      }
+    };
+
+    const infrastructureOutcome = (error: unknown): CompileOutcome => ({
+      status: "infrastructure-error",
+      result: null,
+      diagnostics: [],
+      diagnosticCount: 0,
+      errorCount: 0,
+      warningCount: 0,
+      infoCount: 0,
+      reason: null,
+      message:
+        error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : "unknown rendering infrastructure error",
+    });
+
+    const presentInfrastructureFailure = (
+      element: HTMLElement,
+      shadowRoot: ShadowRoot | null,
+      error: unknown,
+    ) => {
+      if (shadowRoot !== null) {
+        presentCompileDiagnostic(shadowRoot, infrastructureOutcome(error));
+      }
+      element.removeAttribute("data-render-typst");
+      element.removeAttribute(blockPresentationStateAttribute);
+    };
+
+    const inline_svg_root_of = (shadowRoot: ShadowRoot): SVGSVGElement => {
+      const svgElem = shadowRoot.firstElementChild;
+      if (svgElem === null || svgElem.tagName.toLowerCase() !== "svg") {
+        throw new SvgPresentationError("invalid-root", "inline presentation requires an svg root");
+      }
+      return svgElem as unknown as SVGSVGElement;
+    };
+
+    const present_inline_svg_theme = (shadowRoot: ShadowRoot): SVGSVGElement => {
+      const svgElem = inline_svg_root_of(shadowRoot);
+      applyBlockPresentationTheme(svgElem);
+      return svgElem;
+    };
+
+    const apply_inline_svg_size = (
+      svgElem: SVGSVGElement,
+      raw: boolean,
+      baselinePosition: number | null,
+    ): void => {
+      const width = Number.parseFloat(svgElem.getAttribute("data-width") ?? "");
+      const height = Number.parseFloat(svgElem.getAttribute("data-height") ?? "");
+      if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+        throw new SvgPresentationError(
+          "invalid-geometry",
+          "inline svg data-width/data-height must be finite positive numbers",
+        );
+      }
+      if (raw) {
+        svgElem.setAttribute("width", `${width / blockPresentationUnitsPerEm}em`);
+        svgElem.setAttribute("height", `${height / blockPresentationUnitsPerEm}em`);
+        return;
+      }
+      if (baselinePosition === null || !Number.isFinite(baselinePosition)) {
+        throw new SvgPresentationError(
+          "invalid-geometry",
+          "inline baseline query must produce a finite number",
+        );
+      }
+      const shiftEm = (height - baselinePosition) / blockPresentationUnitsPerEm;
+      svgElem.setAttribute("style", `vertical-align: -${shiftEm}em;`);
+      svgElem.setAttribute("width", `${width / blockPresentationUnitsPerEm}em`);
+      svgElem.setAttribute("height", `${height / blockPresentationUnitsPerEm}em`);
+    };
+
+    // 主题替换（applyBlockPresentationTheme）已在序列化前完成：缓存保存的是仍引用
+    // 宿主主题 CSS 变量的已呈现 SVG。命中时再次 apply 是幂等的，浅色/深色切换不需要
+    // 逐条失效；只有映射策略（RENDER_THEME）变化才会换键，避免缓存前后语义分叉。
+    const cache_presented_svg = (render_key: string, svgElem: SVGSVGElement): void => {
+      try {
+        lru_cache.set(render_key, serializePresentedSvg(svgElem));
+      } catch (error) {
+        console.warn("[typst] SVG 缓存序列化失败，跳过缓存:", error);
+      }
+    };
+
+    const forget_active_render_key = (
+      element: HTMLElement,
+      render_key: string | null = null,
+    ): void => {
+      const active = active_render_keys.get(element);
+      if (active === undefined) {
+        return;
+      }
+      if (render_key === null || active.key === render_key) {
+        active_render_keys.delete(element);
+      }
+    };
+
+    /**
+     * 清理一次未提交成功的认领。render_key 非空时只清自己那一代：
+     * 同元素被新的 render 请求取代后，旧请求不能把新请求的输出一起抹掉。
+     */
+    const cleanup_claim_output = (
+      element: HTMLElement,
+      display: "block" | "inline",
+      render_key: string | null,
+      request?: RenderRequest,
+    ): void => {
+      if (request !== undefined && active_render_requests.get(element) !== request) {
+        // 更新的 run 已经接管；旧 run 只退出，不回滚新输出。
+        return;
+      }
+      if (request !== undefined && active_render_keys.get(element)?.isScanCurrent?.() === false &&
+          element.isConnected && !is_retired_scan_root(scan_root_of(element)) && !stopped) {
+        // A queued successor owns recovery. Keep any last-good output until it gets a slot.
+        return;
+      }
+      const marker = element.getAttribute("data-render-typst");
+      if (render_key !== null && marker !== null && marker !== render_key) {
+        claimed_elements.delete(element);
+        registry_claims.delete(element);
+        return;
+      }
+      clearRenderPreview(element, display);
+      if (display === "block") {
+        clearBlockPresentation(element);
+      }
+      element.removeAttribute("data-render-typst");
+      element.removeAttribute(blockPresentationStateAttribute);
+      element.removeAttribute(KATEX_FALLBACK_ATTR);
+      claimed_elements.delete(element);
+      registry_claims.delete(element);
+      // Resource snapshots refine the presentation key, not the gate's active key.
+      forget_active_render_key(element, request?.key ?? render_key);
+      if (request !== undefined && active_render_requests.get(element) === request) {
+        active_render_requests.delete(element);
+      }
+    };
+
+    // maxWidth 是宿主提示，不是 KaTeX fitMathWidth 的等价物：块级导出让 SVG 自行限宽。
+    const apply_export_width_hint = (svgElem: SVGSVGElement): void => {
+      const style = svgElem.getAttribute("style") ?? "";
+      if (/(^|;)\s*max-width\s*:/.test(style)) {
+        return;
+      }
+      const separator = style === "" || style.endsWith(";") ? "" : ";";
+      svgElem.setAttribute("style", `${style}${separator}max-width:100%;height:auto;`);
+    };
+
+    const notify_global_fallback_once = (element: HTMLElement): void => {
+      const document_root =
+        (element.closest(".protyle-wysiwyg") as HTMLElement | null) ?? element;
+      if (fallback_notice_roots.has(document_root)) {
+        return;
+      }
+      fallback_notice_roots.add(document_root);
+      try {
+        showMessage("该公式按 KaTeX 渲染", 3000);
+      } catch (error) {
+        console.warn("[typst] 回退提示发送失败:", error);
+      }
+    };
+
+    const mark_katex_fallback = (element: HTMLElement): void => {
+      if (stopped) {
+        return;
+      }
+      element.setAttribute(KATEX_FALLBACK_ATTR, "1");
+      // 豁免节点也要进入释放流程：卸载/档位切换时清掉属性，避免残留。
+      claimed_elements.add(element);
+      remember_claim_scope(element);
+    };
+
+    const expose_block_katex_override = (element: HTMLElement): void => {
+      if (is_block_math_element(element) && isAttributeEnabled(element.getAttribute(documentModeAttributes.katex)) &&
+          is_typst_doc_root(element.closest<HTMLElement>(".protyle-wysiwyg"))) mark_katex_fallback(element);
+    };
+
+    const request_katex_fallback = (
+      element: HTMLElement,
+      render_key: string,
+    ): void => {
+      if (stopped) {
+        // 卸载后在途编译的收尾不再打标、排队或触发宿主恢复；卸载自身的
+        // KaTeX 恢复由 release_claim 的 rerender 分支负责。
+        return;
+      }
+      katex_fallback_keys.set(element, render_key);
+      // 抵消 data-typst-math 的隐藏规则；宿主随后写进来的 KaTeX 子树才能显示。
+      mark_katex_fallback(element);
+      notify_global_fallback_once(element);
+      if (!active_registry_renders.has(element)) {
+        host_math_render(element);
+      }
+    };
+
+    const schedule_registry_retry = (element: HTMLElement): void => {
+      try {
+        const wysiwyg = element.closest(".protyle-wysiwyg") as HTMLElement | null;
+        if (
+          stopped ||
+          wysiwyg === null ||
+          is_retired_scan_root(wysiwyg) ||
+          wysiwyg.getAttribute("data-typst-retry") === "1"
+        ) {
+          return;
+        }
+        wysiwyg.setAttribute("data-typst-retry", "1");
+        const retry_timer = setTimeout(() => {
+          pending_timers.delete(retry_timer);
+          if (retry_marked_roots.get(wysiwyg) !== retry_timer) return;
+          retry_marked_roots.delete(wysiwyg);
+          wysiwyg.removeAttribute("data-typst-retry");
+          if (!stopped && wysiwyg.isConnected && !is_retired_scan_root(wysiwyg)) scan_element(wysiwyg);
+        }, 3000);
+        retry_marked_roots.set(wysiwyg, retry_timer);
+        pending_timers.add(retry_timer);
+      } catch {
+        // 忽略
+      }
+    };
+
+    // A surface request is not necessarily an active edit. Only the formula
+    // editor's owned draft below submits at edit priority; passive editor scans
+    // and previews remain visible. All explicit host export surfaces share aging.
+    const render_priority_of = (surface: string): JobPriority =>
+      surface === "export-bake" || surface === "export-image" || surface === "export-window" ? "export" : "visible";
+
+    /**
+     * 真实生产编译入口：把一处 compileSvg 调用接到调度器。
+     * - element → consumerId，gate revision → 调度 revision（同一元素单调递增）；
+     * - render_key/source 原样进入调度器：跨节点同 key/source 只执行一次；
+     * - 调用方 signal 只取消自己的订阅，不伤害同 key 的其他订阅者；
+     * - 调度取消/换代映射回 {kind:"cancelled"}，与旧 compileSvg 契约一致，
+     *   下游 stopped/isCurrent/诊断分支保持原样。
+     */
+    /**
+     * E3-03 宿主侧资源加载：把公式里引用的资源读成字节并算摘要，随编译请求带进 worker 的 VFS。
+     * - 只接受通过 `resolveResourcePath` 的工作区相对路径（远程/穿越/绝对路径一律不加载）；
+     * - 读不到就**跳过**并把缺失列表返回给调用方（由调用方决定是否提示），不阻断编译。
+     */
+    /** 最近一次编译发现的缺失资源（调试入口 __typstNextResources 会读它）。 */
+    let last_missing_resources: readonly string[] = [];
+    /** 最近一次解析的目录，仅用于调试；绝不能用它解析另一个请求。 */
+    let last_resource_doc_dir: string | null = null;
+
+    /**
+     * 预热：异步解析文档位置（目录 + 笔记本 id），成功后重扫该容器，
+     * 让文档层/笔记本层预设与文档相对资源解析真正生效。
+     */
+    const warm_document_location = (root: Element | null): void => {
+      if (root === null || is_retired_scan_root(root)) return;
+      const protyle = (root as Element & { closest?: (selector: string) => Element | null }).closest?.(".protyle")
+        ?? (root as Element & { querySelector?: (selector: string) => Element | null }).querySelector?.(".protyle")
+        ?? null;
+      const docId = protyle?.getAttribute?.("data-doc-id") ?? protyle?.getAttribute?.("data-node-id") ?? null;
+      if (typeof docId !== "string" || docId.length === 0) return;
+      if (doc_location_cache.has(docId)) return;
+      void (async () => {
+        const location = await resolve_doc_location(docId);
+        if (stopped || !root.isConnected || is_retired_scan_root(root)) return;
+        // 预热完成 → 重扫该容器（作用域层与相对资源候选这才可用）。
+        try {
+          if (typeof (root as Element & { querySelectorAll?: unknown }).querySelectorAll === "function") {
+            scan_element(root as Element);
+          }
+        } catch (error) {
+          console.warn("[typst] 预热后重扫失败:", error);
+        }
+        void location;
+      })();
+    };
+    /** 已提示过的缺失资源签名：同一批缺失只提示一次，避免每次重渲染都弹。 */
+    const reported_missing_resources = new Set<string>();
+    const notify_missing_resources = (missing: readonly string[]): void => {
+      last_missing_resources = [...missing];
+      if (missing.length === 0) return;
+      const signature = [...missing].sort().join("|");
+      if (reported_missing_resources.has(signature)) return;
+      reported_missing_resources.add(signature);
+      showMessage(
+        `公式引用的资源找不到：${missing.join("、")}（该公式会显示编译错误；补上文件后自动恢复）`,
+        8000,
+      );
+    };
+
+    /**
+     * 导入一个字体（UI 与调试入口共用）：**在这里解析覆盖区间**，
+     * 否则"导入字体覆盖的字"仍会被缺字检查误报（复核中危），且两条入口行为会不一致。
+     */
+    const prepare_font_record = (state: ImportedFontState, fileName: string, base64: string, bytes: Uint8Array) => {
+      try {
+        const coverage = readFontCoverage(bytes);
+        if (coverage === null) return { ok: false as const, reason: "不支持或无法读取字体的 Unicode cmap" };
+        return addImportedFont(state, { fileName, base64, family: readFontFamilyName(bytes), ranges: compressRanges(coverage.codepoints) });
+      } catch {
+        return { ok: false as const, reason: "字体表格式无效" };
+      }
+    };
+    const import_font_record = async (fileName: string, base64: string): Promise<{ ok: boolean; reason?: string; count?: number; note?: string }> => {
+      const base = imported_font_state;
+      const issue = checkImportedFontSize(base, fileName, decodeBase64Length(base64));
+      if (issue !== null) return { ok: false, reason: issue };
+      try {
+        const binary = atob(base64);
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        const merged = prepare_font_record(base, fileName, base64, bytes);
+        if (merged.ok === false) return { ok: false, reason: merged.reason };
+        await save_imported_font_state(merged.state, base);
+        return { ok: true, count: merged.state.fonts.length, note: "重新加载页面后生效" };
+      } catch (error) {
+        return { ok: false, reason: `导入未确认：${error instanceof Error ? error.message : String(error)}` };
+      }
+    };
+
+    /** 把码点集合压成区间（与 font-coverage.json 同一形态），避免存上万个数字。 */
+    const compressRanges = (codepoints: ReadonlySet<number>): [number, number][] => {
+      const sorted = [...codepoints].sort((a, b) => a - b);
+      const ranges: [number, number][] = [];
+      for (const code of sorted) {
+        const last = ranges[ranges.length - 1];
+        if (last !== undefined && code === last[1] + 1) last[1] = code;
+        else ranges.push([code, code]);
+      }
+      return ranges;
+    };
+
+    /** 文档 id → { 工作区相对目录, 笔记本 id }；两者都可能为 null（未知时不猜）。 */
+    type DocLocation = { readonly dir: string | null; readonly box: string | null };
+    const doc_location_cache = new Map<string, DocLocation>();
+    const doc_location_pending = new Map<string, Promise<DocLocation>>();
+    const doc_location_latest = new Map<string, object>();
+    const fetch_doc_location = async (docId: string, signal?: AbortSignal, exportBounded = false): Promise<DocLocation> => {
+      let location: DocLocation = { dir: null, box: null };
+      try {
+        const response = await fetch(exportBounded ? new URL("/api/query/sql",window.location.origin) : "/api/query/sql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ stmt: `SELECT path, box FROM blocks WHERE id = '${docId.replace(/'/g, "''")}' LIMIT 1` }),
+          ...(signal === undefined ? {} : { signal }),
+          ...(exportBounded ? {redirect:"error",credentials:"same-origin",cache:"no-store"}:{}),
+        });
+        if (response.ok && ! (exportBounded && response.redirected)) {
+          const value = exportBounded && signal ? JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(
+            await readBoundedExportResponse(response,64*1024,signal))) as unknown : await response.json() as unknown;
+          const payload = value as { data?: { path?: unknown; box?: unknown }[] };
+          const row = Array.isArray(payload?.data) ? payload.data[0] : undefined;
+          const box = typeof row?.box === "string" && row.box.length > 0 ? row.box : null;
+          location = {
+            dir: storageDirOf(typeof row?.path === "string" ? row.path : null, box),
+            // 笔记本 id 就是 SQL 的 `box`：用它让**笔记本层**预设可达（此前全仓没有 notebookId 来源）。
+            box,
+          };
+        }
+      } catch {
+        location = { dir: null, box: null };
+      }
+      return location;
+    };
+    const resolve_doc_location = async (docId: string | null | undefined, fresh = false, privateSignal?: AbortSignal): Promise<DocLocation> => {
+      if (typeof docId !== "string" || docId.length === 0) return { dir: null, box: null };
+      if (!fresh) {
+        const pending = doc_location_pending.get(docId);
+        if (pending !== undefined) return pending;
+        const cached = doc_location_cache.get(docId);
+        if (cached !== undefined) return cached;
+      }
+      // A superseding render may have followed a move while an older SQL response
+      // was already in flight. Only the most recent query may publish the location.
+      const token = {};
+      doc_location_latest.set(docId, token);
+      const operation = fetch_doc_location(docId, privateSignal).then((location) => {
+        if (doc_location_pending.get(docId) === operation) doc_location_pending.delete(docId);
+        if (doc_location_latest.get(docId) === token) {
+          doc_location_latest.delete(docId);
+          if (!stopped && !privateSignal?.aborted && (location.box !== null || location.dir !== null)) {
+            doc_location_cache.set(docId, location);
+          }
+        }
+        return location;
+      });
+      // A cancellable attempt must not poison another view's shared warm lookup.
+      if (privateSignal === undefined) doc_location_pending.set(docId, operation);
+      return operation;
+    };
+    const resolve_doc_dir = async (docId: string | null | undefined): Promise<string | null> =>
+      (await resolve_doc_location(docId)).dir;
+
+    const load_formula_resources = async (
+      refs: readonly (string | ResourceLiteral)[],
+      baseDir: string | null,
+      signal?: AbortSignal,
+      bounded?: Readonly<{ reserve: (cap?:number) => number; read: (response: Response, ceiling: number) => Promise<Uint8Array>;
+        cache?: Map<string,Uint8Array> }>,
+    ): Promise<{ resources: FormulaResources; missing: string[]; rejected: string[]; blocked: string[];
+      budgetExceeded: boolean; origins: readonly (readonly [string,string])[] }> => {
+      const resources: { path: string; bytes: Uint8Array; sha256: string }[] = [];
+      const missing: string[] = [];
+      /** 被安全策略拒绝（远程/穿越/绝对路径）：与"缺失"分开报告，否则用户只看到误导性的编译错误。 */
+      const rejected: string[] = [];
+      /** 命中访问边界（内核内部目录）的引用：单独报告，便于用户知道"不是文件不存在"。 */
+      const blocked: string[] = [];
+      const normalizedRefs = new Set<string>();
+      const mounted = new Map<string,{effectivePath:string;bytes:Uint8Array}>();
+      const moduleExpanded = new Set<string>();
+      const conflicts = new Set<string>();
+      const parentOf = (path:string) => path.slice(0,Math.max(0,path.lastIndexOf("/")));
+      const queue: {reference:string;module:boolean;depth:number;virtualDir:string;ownerDir:string|null}[] = refs.filter(ref=>
+        typeof ref==="string" || !(ref.module && ref.path.startsWith("@"))).map(ref=>({
+        reference:typeof ref==="string" ? ref : ref.path,module:typeof ref!=="string" && ref.module,depth:0,virtualDir:"",ownerDir:baseDir,
+      }));
+      let graphLimit = false;
+      let graphBytes = 0;
+      const hasModules = queue.some(item=>item.module);
+      const expand = (path:string,resource:{effectivePath:string;bytes:Uint8Array},depth:number) => {
+        if (!/\.typ$/i.test(path) || moduleExpanded.has(path)) return;
+        moduleExpanded.add(path);
+        if(depth>=6 || resource.bytes.byteLength>256*1024){ graphLimit=true; return; }
+        try {
+          const source=new TextDecoder("utf-8",{fatal:true}).decode(resource.bytes);
+          for(const token of collectResourceLiterals(source)){
+            if(token.module&&token.path.startsWith("@"))continue;
+            if(queue.length>=128){graphLimit=true;break;}
+            queue.push({reference:token.path,module:token.module,depth:depth+1,virtualDir:parentOf(path),ownerDir:parentOf(resource.effectivePath)});
+          }
+        } catch { missing.push(path); }
+      };
+      for (let cursor=0;cursor<queue.length;cursor++) {
+        const {reference,module,depth,virtualDir,ownerDir}=queue[cursor];
+        signal?.throwIfAborted();
+        const resolved = resolveResourcePath("", reference);
+        if (resolved.ok !== true) {
+          rejected.push(reference);
+          continue;
+        }
+        // The same relative reference has two different namespaces: virtual
+        // compiler path and the actual workspace directory of this importer.
+        const virtual = virtualDir ? `${virtualDir}/${resolved.path}` : resolved.path;
+        if (virtual === workerMainSourceFilename) continue;
+        const candidates = depth === 0 ? resourceCandidates(resolved.path, ownerDir) :
+          [ownerDir ? `${ownerDir}/${resolved.path}` : resolved.path];
+        const previous = mounted.get(virtual);
+        if (previous !== undefined) {
+          if (depth > 0 && toWorkspacePath(candidates[0]) !== `data/${previous.effectivePath}`) {
+            conflicts.add(virtual);
+            blocked.push(`${virtual}（依赖文件位置冲突 · conflicting module paths）`);
+          } else if (module) expand(virtual,previous,depth);
+          continue;
+        }
+        const fetchKey=JSON.stringify([virtual,candidates]);
+        if (normalizedRefs.has(fetchKey)) continue;
+        normalizedRefs.add(fetchKey);
+        if (candidates.length === 0) {
+          rejected.push(resolved.path);
+          continue;
+        }
+        let resolvedBytes: Uint8Array | null = null;
+        let effectivePath: string | null = null;
+        let blockedReason: string | null = null;
+        for (const candidate of candidates) {
+          signal?.throwIfAborted();
+          const candidatePath = toWorkspacePath(candidate);
+          if (candidatePath === null) continue;
+          const access = decideResourceAccess(candidatePath);
+          if (access.ok !== true) {
+            blockedReason = `${candidate}（${access.reason}）`;
+            continue; // 该候选被策略拒绝：换下一个候选（可能是合法的工作区根路径）
+          }
+          const cached = bounded?.cache?.get(candidatePath);
+          if (cached !== undefined) {
+            resolvedBytes = cached;
+            effectivePath = candidatePath.replace(/^data\//, "");
+            break;
+          }
+          const ceiling = bounded?.reserve(module && /\.typ$/i.test(virtual) ? 256*1024 : undefined);
+          try {
+            const attempt = await fetch(bounded ? new URL("/api/file/getFile",window.location.origin) : "/api/file/getFile", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ path: candidatePath }),
+              ...(signal === undefined ? {} : { signal }),
+              ...(bounded === undefined && !hasModules ? {} : {redirect: "error", credentials: "same-origin", cache: "no-store"}),
+            });
+            if (!attempt.ok || ((bounded || hasModules) && attempt.redirected)) {
+              if (bounded) void attempt.body?.cancel().catch(()=>{});
+              continue;
+            }
+            // 关键：内核在"文件不存在"时也返回 200（body 是 JSON 错误），所以必须按**内容**判定
+            // 是否命中；只看 HTTP 状态会在第一个候选上"假命中"，导致根路径回退失效（真机回归）。
+            const graphCeiling = Math.min(module && /\.typ$/i.test(virtual) ? 256*1024 : 64*1024*1024,128*1024*1024-graphBytes);
+            if (hasModules && graphCeiling<=0) {void attempt.body?.cancel().catch(()=>{});graphLimit=true;break;}
+            const rawBytes = bounded && ceiling !== undefined ? await bounded.read(attempt,ceiling) :
+              hasModules && signal && attempt.body ? await readBoundedExportResponse(attempt,graphCeiling,signal) :
+                new Uint8Array(await attempt.arrayBuffer());
+            if (hasModules) {
+              graphBytes += rawBytes.byteLength;
+              if (rawBytes.byteLength>graphCeiling) {graphLimit=true;break;}
+            }
+            const verdict = classifyKernelFile(rawBytes);
+            if (verdict.ok === true) {
+              bounded?.cache?.set(candidatePath,verdict.bytes);
+              resolvedBytes = verdict.bytes;
+              effectivePath = candidatePath.replace(/^data\//, "");
+              break;
+            }
+          } catch (error) {
+            if (hasModules && error instanceof FormulaExportFailure && error.code === "budget") {graphLimit=true;break;}
+            // 网络/异常：继续尝试下一个候选
+          }
+        }
+        signal?.throwIfAborted();
+        if (resolvedBytes === null || effectivePath === null) {
+          if (blockedReason !== null && candidates.length === 1) blocked.push(blockedReason);
+          else missing.push(virtual);
+          continue;
+        }
+        try {
+          const bytes = resolvedBytes;
+          const digestBytes = new Uint8Array(bytes.byteLength);
+          digestBytes.set(bytes);
+          const digest = await crypto.subtle.digest("SHA-256", digestBytes.buffer);
+          signal?.throwIfAborted();
+          const sha256 = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          // VFS 路径必须是**公式里写的引用**：Typst 相对主文件目录（/project/.jobs）解析引用，
+          // 用解析后的工作区路径去挂载，Typst 根本找不到（真机踩到：failed to load file）。
+          // Keep the resolved workspace origin separate from the VFS mount path.
+          resources.push({ path: virtual, bytes, sha256 });
+          const resource={effectivePath,bytes};
+          mounted.set(virtual,resource);
+          if(module) expand(virtual,resource,depth);
+        } catch {
+          missing.push(resolved.path);
+        }
+      }
+      if (graphLimit) rejected.push("传递依赖超限 · module dependency budget exceeded");
+      return { resources:resources.filter(entry=>!conflicts.has(entry.path)), missing, rejected, blocked,
+        budgetExceeded:graphLimit, origins: [...mounted].filter(([path])=>!conflicts.has(path)).map(([path,file])=>[path,file.effectivePath] as const) };
+    };
+    const notify_rejected_resources = ({ rejected, blocked }: { rejected: readonly string[]; blocked: readonly string[] }): void => {
+      if (rejected.length > 0) {
+        const signature = JSON.stringify([...rejected].sort());
+        if (!reported_missing_resources.has(`rejected:${signature}`)) {
+          reported_missing_resources.add(`rejected:${signature}`);
+          showMessage(`以下资源引用被安全策略拒绝（远程/绝对路径/跳出工作区）：${rejected.join("、")}`, 9000);
+        }
+      }
+      if (blocked.length > 0) {
+        const signature = JSON.stringify([...blocked].sort());
+        if (!reported_missing_resources.has(`blocked:${signature}`)) {
+          reported_missing_resources.add(`blocked:${signature}`);
+          showMessage(`以下资源引用了内核内部目录，已被拒绝：${blocked.join("、")}`, 9000);
+        }
+      }
+    };
+
+    /**
+     * **唯一**的编译出口：调度器里的每一次执行最终都走这里。
+     * 这样"编译路径只有一条漏斗"是可以用源码计数守住的不变量（见 compiler-integration 的钉死断言）。
+     */
+    /** 唯一的编译调度出口：所有请求最终都从这里进 compileSvg。 */
+    const dispatch_compile = (
+      request: TypstCompileRequest,
+      signal: AbortSignal,
+      route:PackageRoute=null,
+    ): Promise<TypstCompileResult> => route===null ? compile_service.compileSvg(request, signal) :
+      "failure" in route ? Promise.reject(new Error(route.failure)) : scoped_worker_pool.compileSvg(route,request,signal);
+
+    const run_compile = (
+      source: string,
+      display: "inline" | "block",
+      baseline: boolean,
+      sourceKind: "math" | "raw",
+      signal: AbortSignal,
+      resources?: FormulaResources,
+      route:PackageRoute=null,
+    ): Promise<TypstCompileResult> => dispatch_compile({ source, display, baseline, sourceKind, ...(resources === undefined ? {} : { resources }) }, signal,route);
+
+    // Read once from this request's document. Share the owned bytes with the Worker and use
+    // their digest before either presented-cache lookup or scheduler deduplication.
+    const read_render_resources = async (refs: readonly ResourceLiteral[], docId: string | null, location?: DocLocation, signal?: AbortSignal, privateLookup = false) => {
+      // Resources follow the live path of an already-open note after a move.
+      const dir = (location ?? await resolve_doc_location(docId, true, privateLookup ? signal : undefined)).dir;
+      signal?.throwIfAborted();
+      return { ...await load_formula_resources(refs, dir, signal), dir };
+    };
+    const note_render_resources = (snapshot: Awaited<ReturnType<typeof read_render_resources>>): void => {
+      last_resource_doc_dir = snapshot.dir;
+      notify_missing_resources(snapshot.missing);
+      notify_rejected_resources(snapshot);
+    };
+
+    const needs_notebook_lookup = (docId: string | null): docId is string =>
+      docId !== null && preset_all_layers.some((layer) => layer.target?.kind === "notebook");
+    const prepare_render_plan = (
+      element: HTMLElement, display: "inline" | "block", resolved: ResolvedTypstSource, options: RenderOnceOptions,
+      presentation = render_key_presentation(element, options.context),
+      privateSignal?: AbortSignal,
+    ) => {
+      const docId = renderDocumentId(element, options.context);
+      const packageRoute=package_route_of(element,options.context);
+      const packageScopeCurrent=()=>package_route_of(element,options.context)?.key===packageRoute?.key;
+      const build = (location?: DocLocation) => {
+        privateSignal?.throwIfAborted();
+        const preset = presetForElement(element, resolved.content, presetContextOf(element, docId, location));
+        const prepared = prepareMathSource({ content: resolved.content, raw: resolved.raw, display, preamble: preset.preamble, fonts: font_families, processor: preset.processor });
+        const key = scopedRenderKey(createRenderKey(display, resolved.raw, resolved.content, resolved.decision, presentation, preset),packageRoute);
+        return { preset, prepared, key, packageRoute, packageScopeCurrent, refs: collectResourceLiterals(prepared.source).filter(ref=>!(ref.module&&ref.path.startsWith("@"))), docId, location };
+      };
+      // Detached host contexts have no protyle ancestry. Resolve their notebook from rootID,
+      // before composing the scoped preamble and looking for dependency references.
+      return needs_notebook_lookup(docId)
+        ? resolve_doc_location(docId, true, privateSignal).then(build)
+        : build();
+    };
+    type MathRenderPlan = Awaited<ReturnType<typeof prepare_render_plan>>;
+    let unkeyed_render_sequence = 0;
+    const start_formula_render = (
+      element: HTMLElement,
+      display: "block" | "inline",
+      resolved: ResolvedTypstSource,
+      options: RenderOnceOptions,
+      render: (element: HTMLElement, request: RenderRequest, plan: MathRenderPlan, resolved: ResolvedTypstSource, options: RenderOnceOptions, indexedSource:string|null) => Promise<RenderAttempt>,
+    ): Promise<RenderAttempt> => {
+      const indexedSource=options.allowDetached===true || options.context ? null : element.getAttribute('data-content');
+      // Notebook SQL must start after the gate owns this revision, so even a
+      // superseding native registry request can abort the old scan's private read.
+      const plan = needs_notebook_lookup(renderDocumentId(element, options.context))
+        ? null : prepare_render_plan(element, display, resolved, options);
+      // A base source key isn't proof of equivalence while document scope or resource
+      // bytes are unknown. Treat those invocations as independent revisions. The
+      // content-keyed scheduler still joins equivalent jobs for different consumers.
+      const synchronous = plan !== null && !(plan instanceof Promise) ? plan : null;
+      const resolvesDependencies = synchronous === null || synchronous.refs.length > 0;
+      const registryCall = latest_registry_render.get(element);
+      if (registryCall !== undefined && registryCall.context === options.context) {
+        registryCall.resolvesDependencies = resolvesDependencies;
+        // A resource-free registry call may join an already-running DOM render. The
+        // gate won't run its callback, but this claim still owns the same plan key.
+        if (synchronous !== null) registryCall.presentationKey = synchronous.key;
+      }
+      const gateKey = synchronous === null || synchronous.refs.length > 0
+        ? `awaiting-dependencies:${++unkeyed_render_sequence}`
+        : synchronous.key;
+      const existing = active_render_keys.get(element);
+      if (options.scan === undefined && existing?.key === gateKey &&
+          (existing.isScanCurrent?.() === false || existing.isProjectionCurrent?.() === false ||
+            (existing.isProjectionCurrent === undefined) !== (options.isProjectionCurrent === undefined)) &&
+          render_gate.pendingKey(element) === gateKey) {
+        // A host claim can stay in the same presentation bucket after a move.
+        // Do not join an old DOM attempt whose own live document fence now fails.
+        render_gate.invalidate(element);
+      }
+      return render_gate.run(element, gateKey, (request) => {
+        const active = { key: gateKey, allowDetached: options.allowDetached === true,
+          isScanCurrent: options.scan?.isCurrent, isProjectionCurrent: options.isProjectionCurrent };
+        active_render_keys.set(element, active);
+        active_render_requests.set(element, request);
+        // Remember the owning protyle even if it is destroyed before preflight completes.
+        remember_claim_scope(element);
+        const abortScan = () => {
+          // Only invalidate the gate record created by this scan, never a newer registry call.
+          if (active_render_requests.get(element) === request) render_gate.invalidate(element);
+        };
+        options.scan?.signal.addEventListener("abort", abortScan, { once: true });
+        if (options.scan?.signal.aborted) abortScan();
+        const execute = (ready: MathRenderPlan) => {
+          if (stopped || !request.isCurrent() || !ready.packageScopeCurrent()) return abandonedAttempt("cancelled");
+          const priorScope=mountedPackageRoutes.get(element)?.key??null;
+          const nextScope=ready.packageRoute?.key??null;
+          if(priorScope!==nextScope){
+            // Never leave a preview from another document's package world in place.
+            clearRenderPreview(element,display);
+            if(display==="block")clearBlockPresentation(element);
+            element.removeAttribute("data-render-typst");
+          }
+          mountedPackageRoutes.set(element,{key:nextScope,current:ready.packageScopeCurrent});
+          const registryCall = latest_registry_render.get(element);
+          if (registryCall !== undefined && registryCall.context === options.context) {
+            registryCall.presentationKey = ready.key;
+          }
+          if (ready.refs.length === 0 && katex_fallback_keys.get(element) === ready.key) {
+            mark_katex_fallback(element);
+            return abandonedAttempt("katex-fallback");
+          }
+          element.removeAttribute(KATEX_FALLBACK_ATTR);
+          claimed_elements.add(element);
+          return render(element, request, ready, resolved, options, indexedSource);
+        };
+        const ownedPlan = plan ?? (request.isCurrent() ? prepare_render_plan(
+          element, display, resolved, options, undefined, options.scan === undefined ? undefined : request.signal,
+        ) : null);
+        const result = ownedPlan === null ? abandonedAttempt("cancelled")
+          : ownedPlan instanceof Promise ? ownedPlan.then(execute) : execute(ownedPlan);
+        return Promise.resolve(result).catch((error: unknown) => {
+          if (options.scan !== undefined && request.signal.aborted) return abandonedAttempt("cancelled");
+          throw error;
+        }).finally(() => {
+          options.scan?.signal.removeEventListener("abort", abortScan);
+          if (active_render_keys.get(element) === active) active_render_keys.delete(element);
+          if (active_render_requests.get(element) === request) active_render_requests.delete(element);
+        });
+      });
+    };
+
+    const compile_through_scheduler = async (
+      element: HTMLElement,
+      request: RenderRequest,
+      render_key: string,
+      source: string,
+      surface: string,
+      execute: (signal: AbortSignal) => Promise<TypstCompileResult>,
+      signal: AbortSignal,
+    ): Promise<TypstCompileResult> => {
+      const priority = render_priority_of(surface);
+      const start_generation = compile_scheduler.generation;
+      // 生产可见路径（editor/扫描/宿主回填共用 visible）对可恢复超时最多重排一次：
+      // - 只重排 compile-timeout / initialization-timeout，其余基础设施错误照旧抛出；
+      // - attempt 上界 2（首次 + 一次重排），调度器已 reset 到新代际时不再重排；
+      // - 旧 generation 的成功结果一律当取消，不提交到节点。
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          const outcome = await compile_scheduler.compile(
+            {
+              target: element,
+              revision: request.revision,
+              key: render_key,
+              source,
+              priority,
+              execute,
+            },
+            signal,
+          );
+          if (outcome.status !== "success") {
+            return { kind: "cancelled" };
+          }
+          if (outcome.generation !== compile_scheduler.generation) {
+            return { kind: "cancelled" };
+          }
+          return outcome.result;
+        } catch (error) {
+          const retryable_timeout =
+            error instanceof TypstCompileServiceError &&
+            (error.code === "compile-timeout" || error.code === "initialization-timeout");
+          if (
+            attempt >= 2 ||
+            priority !== "visible" ||
+            !retryable_timeout
+          ) {
+            throw error;
+          }
+          if (
+            stopped ||
+            signal.aborted ||
+            !request.isCurrent() ||
+            compile_scheduler.generation !== start_generation
+          ) {
+            return { kind: "cancelled" };
+          }
+          // 落到下一轮：同 revision/key/source 重新入队，执行器仍是同一个 worker 入口。
+        }
+      }
+    };
+
+    const render_block_request = async (
+      element: HTMLElement,
+      request: RenderRequest,
+      plan: MathRenderPlan,
+      resolved: ResolvedTypstSource,
+      options: RenderOnceOptions,
+      indexedSource:string|null,
+    ): Promise<RenderAttempt> => {
+      let render_key = plan.key;
+      try {
+        if (stopped || !request.isCurrent()) {
+          return abandonedAttempt("cancelled");
+        }
+        const is_raw_typst = resolved.raw;
+        const typst_content = resolved.content;
+        const { preset: blockPreset, prepared, refs, docId, location,packageRoute,packageScopeCurrent } = plan;
+        const displayMathTemplate = prepared.source;
+        const snapshot = refs.length === 0 ? undefined : await read_render_resources(refs, docId, location, request.signal, options.scan !== undefined);
+        if (snapshot !== undefined) {
+          if (stopped || !request.isCurrent() || !packageScopeCurrent()) return abandonedAttempt("cancelled");
+          note_render_resources(snapshot);
+          render_key = apply_resource_render_key(element, render_key, snapshot.resources);
+          if (katex_fallback_keys.get(element) === render_key) {
+            mark_katex_fallback(element);
+            return abandonedAttempt("katex-fallback");
+          }
+        }
+        // 缺字检查不阻塞渲染：只提示，不影响编译。
+        void check_missing_glyphs(typst_content);
+        const block_shadow_root = block_shadow_root_of(element);
+        if (
+          shouldSkipBlockPresentation(
+            {
+              renderedKey: element.getAttribute("data-render-typst"),
+              layoutState: element.getAttribute(blockPresentationStateAttribute),
+              hasShadowRoot: block_shadow_root?.firstElementChild?.tagName.toLowerCase() === "svg",
+            },
+            render_key,
+          )
+        ) {
+          return committedAttempt;
+        }
+        const shadowRoot = ensureRenderPreview(element, "block", request, options);
+        if (shadowRoot === null) {
+          cleanup_claim_output(element, "block", render_key, request);
+          return abandonedAttempt("preview-unavailable");
+        }
+        beginBlockPresentation(element, render_key);
+        prepareExistingPreview(shadowRoot);
+
+        if (lru_cache.has(render_key)) {
+          if (stopped || !request.isCurrent() || !packageScopeCurrent()) {
+            cleanup_claim_output(element, "block", render_key, request);
+            return abandonedAttempt("cancelled");
+          }
+          const cached_svg = lru_cache.get(render_key);
+          if (cached_svg === undefined) {
+            cleanup_claim_output(element, "block", render_key, request);
+            return abandonedAttempt("cache-miss");
+          }
+          const previousSvg = shadowRoot.firstElementChild;
+          try {
+            mountSanitizedSvg(shadowRoot, cached_svg);
+            const presentation = finalizeBlockPresentation(
+              element,
+              shadowRoot,
+              is_raw_typst,
+            );
+            guardBlockPresentationPreview(shadowRoot, previousSvg, presentation);
+            const presented_svg = shadowRoot.firstElementChild as SVGSVGElement | null;
+            if (options.context?.maxWidth === true && presented_svg !== null) {
+              apply_export_width_hint(presented_svg);
+            }
+          } catch (cache_error) {
+            lru_cache.delete(render_key);
+            throw cache_error;
+          }
+          return committedAttempt;
+        }
+
+        // 诊断只带 Worker 虚拟路径与模板内行列；呈现前用模板拼接位置把它映射回
+        // 用户公式源码（内容长度为 0、位置落在模板里时保持原样）。
+        const display_math_context: UserSourceContext = {
+          composedSource: displayMathTemplate,
+          userOffset: prepared.userOffset,
+          userLength: typst_content.length,
+        };
+        // 源模板仍是主线程合成的完整 Typst 程序；Worker 只执行，不重套模板。
+        // 真实编译入口交给调度适配层：同 key/source 在途只执行一次，request.signal
+        // 只取消自己的订阅；被取代/失效的请求在下游 isCurrent 分支清理。
+        const compiled_result = await compile_through_scheduler(
+          element,
+          request,
+          render_key,
+          displayMathTemplate,
+          resolveRenderSurface(options.context ?? null, element),
+          (signal) =>
+            run_compile(displayMathTemplate, "block", false, is_raw_typst ? "raw" : "math", signal, snapshot?.resources,packageRoute),
+          request.signal,
+        );
+        const compiled =
+          compiled_result.kind === "compile-error"
+            ? { ...compiled_result, outcome: locateCompileOutcome(compiled_result.outcome, display_math_context) }
+            : compiled_result;
+        if (compiled.kind === "cancelled" || !request.isCurrent() || !packageScopeCurrent()) {
+          cleanup_claim_output(element, "block", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        if (compiled.kind === "compile-error") {
+          // 只有全局默认档可以静默回退；显式 Typst 必须把诊断留在节点上。
+          if (!resolved.explicit && fallback_global_errors) {
+            cleanup_claim_output(element, "block", render_key, request);
+            request_katex_fallback(element, render_key);
+            return abandonedAttempt("global-default-fallback");
+          }
+          const current_shadow_root = ensureRenderPreview(element, "block", request, options);
+          if (current_shadow_root === null) {
+            cleanup_claim_output(element, "block", render_key, request);
+            return abandonedAttempt("preview-unavailable");
+          }
+          presentCompileDiagnostic(
+            current_shadow_root,
+            annotate_preset_diagnostics(compiled.outcome, mapPreparedPreset(displayMathTemplate, blockPreset.resolved, blockPreset.macros), snapshot?.blocked, snapshot?.missing),
+          );
+          remember_formula_error(element,current_shadow_root,indexedSource,docId,compiled.outcome);
+          element.setAttribute(blockPresentationStateAttribute, "invalid");
+          return { status: "diagnostic", reason: "compile-error" };
+        }
+        if (stopped || !request.isCurrent() || !packageScopeCurrent()) {
+          cleanup_claim_output(element, "block", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        const commit_shadow_root = ensureRenderPreview(element, "block", request, options);
+        if (commit_shadow_root === null) {
+          cleanup_claim_output(element, "block", render_key, request);
+          return abandonedAttempt("preview-unavailable");
+        }
+        const previousSvg = commit_shadow_root.firstElementChild;
+        const svgElem = mountSanitizedSvg(commit_shadow_root, compiled.svg);
+        const presentation = finalizeBlockPresentation(
+          element,
+          commit_shadow_root,
+          is_raw_typst,
+        );
+        guardBlockPresentationPreview(commit_shadow_root, previousSvg, presentation);
+        if (options.context?.maxWidth === true) {
+          apply_export_width_hint(svgElem);
+        }
+        if (request.isCurrent()) {
+          if (compiled.diagnostics?.length) {
+            // This cache stores SVG only. Keep warnings in the raw artifact
+            // cache and re-map them for each consumer rather than discarding them.
+            presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, display_math_context)));
+          } else {
+            cache_presented_svg(render_key, svgElem);
+          }
+        }
+        return committedAttempt;
+      } catch (error) {
+        if (stopped) {
+          // 卸载后遗留的在途 promise：不呈现诊断、不重新打 fallback 标记。
+          cleanup_claim_output(element, "block", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        if (!request.isCurrent()) {
+          cleanup_claim_output(element, "block", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        presentInfrastructureFailure(
+          element,
+          ensureRenderPreview(element, "block", request, options),
+          error,
+        );
+        // 基础设施错误也要走宿主 KaTeX 回退：保留豁免，避免回退落到隐藏规则里。
+        mark_katex_fallback(element);
+        throw error;
+      }
+    };
+
+    const render_block_once = (
+      element: HTMLElement,
+      options: RenderOnceOptions = {},
+    ): Promise<RenderAttempt> => {
+      if (stopped) {
+        return Promise.resolve(abandonedAttempt("stopped"));
+      }
+      const resolved = options.resolved ?? resolve_typst(element, options.context ?? null);
       if (!resolved) {
-        if (element.getAttribute("data-render-typst") !== null) {
-          // clear previous typst content
-          element.removeAttribute("data-render-typst");
-          // remove shadow root
-          element.removeChild(element.firstElementChild);
-        }
-        return;
+        render_gate.invalidate(element);
+        cleanup_claim_output(element, "block", null);
+        expose_block_katex_override(element);
+        return Promise.resolve(abandonedAttempt("not-typst"));
       }
-      // 只有确认要走 Typst 才初始化 wasm（同 block 分支）
-      await ensure_wasm();
-      const is_raw_typst = resolved.raw;
-      const typst_content = resolved.content;
-      const content_hash = SimpleHash.djb2(typst_content)
-        .toString()
-        .slice(0, 16);
-      const first_time = !element.firstElementChild?.shadowRoot; // on paste, hash doesn't change but shadow root won't be copied, so re-render
-      if (
-        !first_time &&
-        element.getAttribute("data-render-typst") === content_hash
-      )
-        return;
-      element.setAttribute("data-render-typst", content_hash);
-      // 修复链路 C3：思源在 KaTeX 解析失败时给行内公式打上 ft__error（红色样式）。
-      // 此处是所有成功渲染路径（含 LRU 缓存命中）的公共位置，统一移除，避免残留错误外观。
-      element.classList.remove("ft__error");
-      if (first_time) {
-        const container = document.createElement("span");
-        container.setAttribute("class", "typst-display");
-        element.replaceChildren(container);
-        container.attachShadow({ mode: "open" });
-      }
-      const shadowRoot = element.firstElementChild.shadowRoot;
-      if (lru_cache.has(content_hash)) {
-        shadowRoot.innerHTML = lru_cache.get(content_hash);
-        return;
-      }
-      const inlineRawTemplate = `
-#set page(height: auto, width: auto, margin: 0pt)
-#set text(size: 13pt)
-
-${typst_content}
-`;
-      const inlineMathTemplate = `
-#set page(height: auto, width: auto, margin: 0pt)
-#set text(size: 13pt)
-${cjkTextRule}
-
-#let s = state("t", (:))
-
-#let pin(t) = context {
-let width = measure(line(length: here().position().y)).width
-s.update(it => it.insert(t, width) + it)
-}
-
-#show math.equation: it => {
-box(it, inset: (top: 0.5em, bottom: 0.5em))
-}
-
-$pin("l1")${typst_content}$
-
-#context [
-#metadata(s.final().at("l1")) <label>
-]
-        `;
-      const template = is_raw_typst ? inlineRawTemplate : inlineMathTemplate;
-      const dest = `/tmp/${randstr()}.typ`;
-      await maybe_swap_context();
-      const compiler = context.compiler;
-      const renderer = context.renderer;
-      compiler.addSource(dest, template);
-      const result = await compiler.compile({
-        mainFilePath: dest,
-        diagnostics: "full",
-      });
-      if (result.diagnostics) {
-        // render error! show it directly
-        const error_string = Array.from(result.diagnostics.values())
-          .map(
-            (error) =>
-              `[${error.severity}]<${error.package}, ${error.path}, ${error.range}>: ${error.message}`,
-          )
-          .join("\n");
-        shadowRoot.innerHTML = `<div style="color: red;">${error_string}</div>`;
-        lru_cache.set(content_hash, shadowRoot.innerHTML);
-        return;
-      }
-      const vec = result.result!;
-      const svg = await renderer.runWithSession(async (session) => {
-        renderer.manipulateData({
-          renderSession: session,
-          action: "reset",
-          data: vec,
-        });
-        const svg = await renderer.renderSvg({
-          renderSession: session,
-        });
-        return svg;
-      });
-      shadowRoot.innerHTML = svg;
-      const svgElem = shadowRoot.firstElementChild;
-      const width = Number.parseFloat(svgElem.getAttribute("data-width"));
-      const height = Number.parseFloat(svgElem.getAttribute("data-height"));
-      const defaultEm = 11;
-      svgElem.firstElementChild.innerHTML =
-        `path {fill: var(--b3-graph-doc-point); stroke: var(--b3-graph-doc-point);}` +
-        svgElem.firstElementChild.innerHTML
-          .replace("var(--glyph_fill)", "var(--b3-graph-doc-point)")
-          .replace("var(--glyph_stroke)", "var(--b3-graph-doc-point)");
-
-      if (is_raw_typst) {
-        svgElem.setAttribute("width", `${width / defaultEm}em`);
-        svgElem.setAttribute("height", `${height / defaultEm}em`);
-      } else {
-        const query = await compiler.query({
-          selector: "<label>",
-          mainFilePath: dest,
-        });
-        // parse baselinePosition from query ignore last 2 chars
-        const baselinePosition = parseFloat(query[0].value.slice(0, -2));
-        const shift = height - baselinePosition;
-        const shiftEm = shift / defaultEm;
-        svgElem.setAttribute("style", `vertical-align: -${shiftEm}em;`);
-        svgElem.setAttribute("width", `${width / defaultEm}em`);
-        svgElem.setAttribute("height", `${height / defaultEm}em`);
-      }
-      compiler.unmapShadow(dest);
-      lru_cache.set(content_hash, shadowRoot.innerHTML);
+      return start_formula_render(element, "block", resolved, options, render_block_request);
     };
+
+    // The host marker is set when a request starts, so it must not be used
+    // alone to identify the retained last-good SVG during an update.
+    const inline_svg_keys = new WeakMap<Element, string>();
+    const render_inline_request = async (
+      element: HTMLElement,
+      request: RenderRequest,
+      plan: MathRenderPlan,
+      resolved: ResolvedTypstSource,
+      options: RenderOnceOptions,
+      indexedSource:string|null,
+    ): Promise<RenderAttempt> => {
+      let render_key = plan.key;
+      try {
+        if (stopped || !request.isCurrent()) {
+          return abandonedAttempt("cancelled");
+        }
+        const is_raw_typst = resolved.raw;
+        const typst_content = resolved.content;
+        const { preset: inlinePreset, prepared, refs, docId, location,packageRoute,packageScopeCurrent } = plan;
+        const template = prepared.source;
+        const snapshot = refs.length === 0 ? undefined : await read_render_resources(refs, docId, location, request.signal, options.scan !== undefined);
+        if (snapshot !== undefined) {
+          if (stopped || !request.isCurrent() || !packageScopeCurrent()) return abandonedAttempt("cancelled");
+          note_render_resources(snapshot);
+          render_key = apply_resource_render_key(element, render_key, snapshot.resources);
+          if (katex_fallback_keys.get(element) === render_key) {
+            mark_katex_fallback(element);
+            return abandonedAttempt("katex-fallback");
+          }
+        }
+        void check_missing_glyphs(typst_content);
+        const visible_svg = inline_shadow_root_of(element)?.firstElementChild;
+        if (
+          visible_svg != null && inline_svg_keys.get(visible_svg) === render_key &&
+          element.getAttribute("data-render-typst") === render_key
+        ) {
+          return committedAttempt;
+        }
+        const shadowRoot = ensureRenderPreview(element, "inline", request, options);
+        if (shadowRoot === null) {
+          cleanup_claim_output(element, "inline", render_key, request);
+          return abandonedAttempt("preview-unavailable");
+        }
+        element.setAttribute("data-render-typst", render_key);
+        element.classList.remove("ft__error");
+        prepareExistingPreview(shadowRoot);
+
+        if (lru_cache.has(render_key)) {
+          if (stopped || !request.isCurrent() || !packageScopeCurrent()) {
+            cleanup_claim_output(element, "inline", render_key, request);
+            return abandonedAttempt("cancelled");
+          }
+          const cached_svg = lru_cache.get(render_key);
+          if (cached_svg === undefined) {
+            cleanup_claim_output(element, "inline", render_key, request);
+            return abandonedAttempt("cache-miss");
+          }
+          try {
+            const svg = mountSanitizedSvg(shadowRoot, cached_svg);
+            present_inline_svg_theme(shadowRoot);
+            inline_svg_keys.set(svg, render_key);
+          } catch (cache_error) {
+            lru_cache.delete(render_key);
+            throw cache_error;
+          }
+          return committedAttempt;
+        }
+        const inline_math_context: UserSourceContext = {
+          composedSource: template,
+          userOffset: prepared.userOffset,
+          userLength: typst_content.length,
+        };
+        // 行内 math 需要 Worker 的 <label> 基线查询；raw 模板里没有该 label。
+        // 与块渲染同一条调度路径：取消/失效后 compile_through_scheduler 返回
+        // {kind:"cancelled"}，这里静默返回。
+        const compiled_result = await compile_through_scheduler(
+          element,
+          request,
+          render_key,
+          template,
+          resolveRenderSurface(options.context ?? null, element),
+          (signal) =>
+            run_compile(template, "inline", !is_raw_typst, is_raw_typst ? "raw" : "math", signal, snapshot?.resources,packageRoute),
+          request.signal,
+        );
+        const compiled =
+          compiled_result.kind === "compile-error"
+            ? { ...compiled_result, outcome: locateCompileOutcome(compiled_result.outcome, inline_math_context) }
+            : compiled_result;
+        if (compiled.kind === "cancelled" || !request.isCurrent() || !packageScopeCurrent()) {
+          cleanup_claim_output(element, "inline", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        if (compiled.kind === "compile-error") {
+          if (!resolved.explicit && fallback_global_errors) {
+            cleanup_claim_output(element, "inline", render_key, request);
+            request_katex_fallback(element, render_key);
+            return abandonedAttempt("global-default-fallback");
+          }
+          const current_shadow_root = ensureRenderPreview(element, "inline", request, options);
+          if (current_shadow_root === null) {
+            cleanup_claim_output(element, "inline", render_key, request);
+            return abandonedAttempt("preview-unavailable");
+          }
+          presentCompileDiagnostic(
+            current_shadow_root,
+            annotate_preset_diagnostics(compiled.outcome, mapPreparedPreset(template, inlinePreset.resolved, inlinePreset.macros), snapshot?.blocked, snapshot?.missing),
+          );
+          remember_formula_error(element,current_shadow_root,indexedSource,docId,compiled.outcome);
+          return { status: "diagnostic", reason: "compile-error" };
+        }
+        if (stopped || !request.isCurrent() || !packageScopeCurrent()) {
+          cleanup_claim_output(element, "inline", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        const commit_shadow_root = ensureRenderPreview(element, "inline", request, options);
+        if (commit_shadow_root === null) {
+          cleanup_claim_output(element, "inline", render_key, request);
+          return abandonedAttempt("preview-unavailable");
+        }
+        const svgElem = mountSanitizedSvg(commit_shadow_root, compiled.svg);
+        applyBlockPresentationTheme(svgElem);
+        // Worker 给的是 inlineBaselineEm = 基线 pt / 11（见 worker-runtime.ts），
+        // apply_inline_svg_size 收的是 pt 绝对基线并用同一 11 单位换算，故乘回 11。
+        const baseline_position_pt =
+          compiled.inlineBaselineEm === null
+            ? null
+            : compiled.inlineBaselineEm * blockPresentationUnitsPerEm;
+        apply_inline_svg_size(svgElem, is_raw_typst, baseline_position_pt);
+        if (request.isCurrent()) {
+          inline_svg_keys.set(svgElem, render_key);
+          if (compiled.diagnostics?.length) {
+            presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, inline_math_context)));
+          } else {
+            cache_presented_svg(render_key, svgElem);
+          }
+        }
+        return committedAttempt;
+      } catch (error) {
+        if (stopped) {
+          // 卸载后遗留的在途 promise：不呈现诊断、不重新打 fallback 标记。
+          cleanup_claim_output(element, "inline", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        if (!request.isCurrent()) {
+          cleanup_claim_output(element, "inline", render_key, request);
+          return abandonedAttempt("cancelled");
+        }
+        presentInfrastructureFailure(
+          element,
+          ensureRenderPreview(element, "inline", request, options),
+          error,
+        );
+        // 基础设施错误也要走宿主 KaTeX 回退：保留豁免，避免回退落到隐藏规则里。
+        mark_katex_fallback(element);
+        throw error;
+      }
+    };
+
+    const render_inline_once = (
+      element: HTMLElement,
+      options: RenderOnceOptions = {},
+    ): Promise<RenderAttempt> => {
+      if (stopped) {
+        return Promise.resolve(abandonedAttempt("stopped"));
+      }
+      const resolved = options.resolved ?? resolve_typst(element, options.context ?? null);
+      if (!resolved) {
+        render_gate.invalidate(element);
+        cleanup_claim_output(element, "inline", null);
+        return Promise.resolve(abandonedAttempt("not-typst"));
+      }
+      return start_formula_render(element, "inline", resolved, options, render_inline_request);
+    };
+
+    // registry 的 isRendered：插件标记 + 预览 shadow 里仍有可视输出。
+    // cloneNode 不复制 shadow root，所以克隆节点在这里一定判为未渲染。
+    const is_claim_rendered = (element: HTMLElement): boolean => {
+      if (stopped) {
+        return false;
+      }
+      const key = element.getAttribute("data-render-typst");
+      if (!mounted_package_scope_current(element) || native_preview_claims.get(element)?.current() === false ||
+          key === null || active_render_requests.has(element) || registry_refresh_pending.has(element)) {
+        return false;
+      }
+      const display = element.tagName === "DIV" ? "block" : "inline";
+      const output = renderPreviewOutputOf(element, display);
+      if (output === null) {
+        return false;
+      }
+      if (output.tagName.toLowerCase() === "svg" && (display === "block" || inline_svg_keys.get(output) === key)) {
+        return true;
+      }
+      return typeof output.getAttribute === "function" &&
+        output.getAttribute("data-typst-diagnostic") !== null;
+    };
+
+    const release_claim = (
+      element: HTMLElement,
+      options: ClaimReleaseOptions = {},
+    ): void => {
+      if (
+        options.deferToActiveRender === true &&
+        active_render_requests.has(element)
+      ) {
+        // 同一节点的更新 run 已接管；旧调用返回 false 后的 release 不得取消它。
+        return;
+      }
+      const native = native_preview_claims.get(element);
+      const currentNative = native?.current() === true;
+      const replayNative = options.rerender === true && currentNative;
+      // A late host-side failed claim may settle just after mode release routed
+      // this same live node back to KaTeX. Keep only its already verified replay scope.
+      if (stopped || !currentNative || (!replayNative && options.deferToActiveRender !== true)) {
+        native_preview_claims.delete(element);
+      }
+      const display = element.tagName === "DIV" ? "block" : "inline";
+      claimed_elements.delete(element);
+      registry_claims.delete(element);
+      registry_refresh_pending.delete(element);
+      latest_registry_render.delete(element);
+      claimed_protyle_roots.delete(element);
+      forget_active_render_key(element);
+      active_render_requests.delete(element);
+      try {
+        render_gate.invalidate(element);
+      } catch (error) {
+        console.warn("[typst] 取消在途公式渲染失败:", error);
+      }
+      // 这是真正的失效边界（宿主 release / 档位切换 / 卸载），不是 cleanup_claim_output
+      // 的未提交清理：节点下次渲染会得到新的 consumerId，旧订阅只影响它自己。
+      try {
+        compile_scheduler.releaseConsumer(element);
+      } catch (error) {
+        console.warn("[typst] 释放公式调度消费者失败:", error);
+      }
+      clearRenderPreview(element, display);
+      if (display === "block") {
+        clearBlockPresentation(element);
+      }
+      element.removeAttribute("data-render-typst");
+      element.removeAttribute(blockPresentationStateAttribute);
+      // 宿主在 render=false 后同次调用 release：保留豁免，让随后的 KaTeX 可见；
+      // 插件主动释放（档位切换/卸载）才清掉，避免属性残留。
+      if (options.clearFallbackExemption === true) {
+        element.removeAttribute(KATEX_FALLBACK_ATTR);
+      }
+      if (options.removeHostClaim === true) {
+        element.removeAttribute("data-render");
+      }
+      if (options.rerender === true && element.isConnected) {
+        if (native === undefined) host_math_render(element);
+        else if (replayNative) host_math_render(element, {
+          options: registry_replay_options(native.context), maxWidth: native.context.maxWidth === true,
+        });
+      }
+    };
+
+    release_claims = (options: ClaimReleaseOptions = {}) => {
+      const elements = Array.from(new Set([...claimed_elements, ...native_preview_claims.keys()]));
+      claimed_elements.clear();
+      registry_claims.clear();
+      // 按属性全量兜底：宿主 release 会清掉认领记录，留下仍在豁免状态的旧节点。
+      if (options.clearFallbackExemption === true && typeof document.querySelectorAll === "function") {
+        for (const element of Array.from(document.querySelectorAll<HTMLElement>(`[${KATEX_FALLBACK_ATTR}]`))) {
+          if (!elements.includes(element)) {
+            elements.push(element);
+          }
+        }
+      }
+      for (const element of elements) {
+        try {
+          release_claim(element, options);
+        } catch (error) {
+          console.warn("[typst] 释放公式认领失败:", error);
+        }
+      }
+    };
+
+    /**
+     * destroy-protyle 的生命周期释放（E1-03.d1/d2/d3）。
+     *
+     * 销毁文档是真正的失效边界：对该 protyle 范围内已认领（已提交/KaTeX 豁免）
+     * 或仍有在途渲染请求的节点执行 release_claim —— invalidate 会 abort 在途
+     * request.signal，释放 scheduler consumer 会取消调度订阅，旧结果因
+     * request.isCurrent()/cancelled 不再提交。不能像卸载那样调用全局
+     * release_claims：其他页签/浮窗/导出容器的在途编译必须继续。也不走
+     * cleanup_claim_output：它不是 consumer 生命周期信号（index-entry 有负向断言）。
+     *
+     * 归属判定（E1-03.d3）：
+     * - 只认 protyle.wysiwyg.element 作为销毁范围。contentElement 是更外层的
+     *   编辑器容器，拿它当 scope 会把范围放大到相邻子树；
+     * - 实时最近的 .protyle-wysiwyg 根优先：节点还在某棵 wysiwyg 里时（哪怕整棵
+     *   树已被宿主摘出文档、或节点刚被搬到另一个视图且尚未重新认领），只有这棵
+     *   根落在本次销毁范围内才释放；属于别的视图就保持运行；
+     * - 没有实时根（懒加载把节点单独摘出 DOM，只剩认领记录）时才用认领时记录的
+     *   根，且只认落在销毁范围内的记录；
+     * - 已断连又没有任何归属证据的节点不释放：断连加上有在途请求并不是“属于
+     *   本次销毁”的证据——A/B 共享编译时摘出 B 会被误杀。缺 scope 时一律不回收；
+     *   detached export-bake 没有认领记录，自然保持运行。
+     */
+    const release_destroyed_protyle_claims = (protyle: unknown): void => {
+      const detail = protyle as { element?: Element; wysiwyg?: { element?: unknown } } | null | undefined;
+      if (detail?.element) {
+        retired_native_preview_owners.add(detail.element);
+        for (const [element, native] of native_preview_claims) {
+          if (native.owner === detail.element) release_claim(element, { removeHostClaim: true });
+        }
+      }
+      const candidate = detail?.wysiwyg?.element;
+      if (
+        typeof candidate !== "object" || candidate === null ||
+        typeof (candidate as Element).contains !== "function"
+      ) {
+        return;
+      }
+      const scope = candidate as Element;
+      retired_scan_roots.add(scope);
+      retire_code_previews(scope);
+      if (typeof protyle === "object" && protyle !== null) retired_protyles.set(protyle, scope);
+      const live_protyle_root = (element: HTMLElement): Element | null => {
+        try {
+          return element.closest?.(".protyle-wysiwyg") ?? null;
+        } catch {
+          return null;
+        }
+      };
+      // 包含而非只比较相等：嵌套 wysiwyg 子树（如块引用预览）也属于被销毁的文档。
+      const within_scope = (root: Element): boolean =>
+        root === scope || scope.contains(root);
+      scan_admission.removeWhere((element, work) => within_scope(live_protyle_root(element) ?? work.ownerRoot));
+      for (const [root, timer] of retry_marked_roots) {
+        if (!within_scope(root)) continue;
+        clearTimeout(timer);
+        pending_timers.delete(timer);
+        retry_marked_roots.delete(root);
+        root.removeAttribute("data-typst-retry");
+      }
+      const candidates = new Set<HTMLElement>();
+      for (const element of claimed_elements) {
+        candidates.add(element);
+      }
+      for (const element of registry_claims) {
+        candidates.add(element);
+      }
+      for (const element of active_render_requests.keys()) {
+        candidates.add(element);
+      }
+      for (const element of active_render_keys.keys()) {
+        candidates.add(element);
+      }
+      for (const element of candidates) {
+        if (stopped) {
+          return;
+        }
+        const in_flight =
+          active_render_requests.has(element) || active_render_keys.has(element);
+        const claimed =
+          claimed_elements.has(element) || registry_claims.has(element);
+        if (!claimed && !in_flight) {
+          // 只处理已认领或有在途请求的节点；其余节点没有需要释放的 consumer。
+          continue;
+        }
+        // 实时根优先于旧认领记录：搬到别的视图、尚未重扫的节点不能被旧 A 清掉。
+        // 没有实时根时才看认领记录，两条证据都没有就不释放。
+        const evidence = live_protyle_root(element) ?? claimed_protyle_roots.get(element) ?? null;
+        if (evidence === null || !within_scope(evidence)) {
+          continue;
+        }
+        try {
+          // 不采用“已接管则延后释放”的选项：要取消的正是该销毁范围内仍在途的
+          // 那次请求；release_claim 内部会 invalidate → 释放 consumer → 清预览与标记。
+          release_claim(element, { clearFallbackExemption: true });
+        } catch (error) {
+          console.warn("[typst] 释放销毁文档的公式认领失败:", error);
+        }
+      }
+    };
+
+    // registry 的 render：只有可视输出提交成功才返回 true；所有提前返回都清掉
+    // 自己的标记与预览子树，让宿主在同一次 mathRender 调用里回退 KaTeX。
+    const render_registry_call = async (
+      context: MathRenderContext,
+      call: RegistryRenderCall,
+    ): Promise<boolean> => {
+      const element = context?.element;
+      if (stopped || !element || typeof element.tagName !== "string") {
+        return false;
+      }
+      const native = native_preview_contexts.get(context);
+      if (native !== undefined ? !native.current() : native_preview_content(element, context) !== null) return false;
+      if (is_unclaimable_surface(element, context)) {
+        mark_katex_fallback(element);
+        return false;
+      }
+      const sourceAttribute = element.getAttribute("data-content");
+      const embed = queryEmbedResultOf(element);
+      const embedOwner = embed?.parentElement;
+      const embedRoot = embed?.getAttribute?.("data-root-id");
+      const isProjectionCurrent = native !== undefined ? () =>
+        native.current() && element.getAttribute("data-content") === sourceAttribute : embed !== null ? () =>
+        embed.isConnected === true && queryEmbedResultOf(element) === embed && embed.parentElement === embedOwner &&
+        embed.getAttribute?.("data-root-id") === embedRoot && element.getAttribute("data-content") === sourceAttribute : undefined;
+      const display = element.tagName === "DIV" ? "block" : "inline";
+      const explicit_surface = normalizeRenderSurface(context?.surface);
+      const surface = resolveRenderSurface(context, element);
+      const doc_mode: RenderDocMode = resolveRenderDocMode(context, element, surface);
+      const allow_detached = explicit_surface === "export-bake";
+      const external = context?.signal;
+      const is_aborted = () =>
+        external !== null && external !== undefined && external.aborted === true;
+      if (is_aborted()) {
+        cleanup_claim_output(element, display, null);
+        mark_katex_fallback(element);
+        return false;
+      }
+      const resolved = resolve_typst(element, context);
+      if (resolved === null) {
+        cleanup_claim_output(element, display, null);
+        mark_katex_fallback(element);
+        return false;
+      }
+      element.removeAttribute(KATEX_FALLBACK_ATTR);
+      claimed_elements.add(element);
+      registry_claims.add(element);
+      remember_claim_scope(element);
+      active_registry_renders.add(element);
+      let aborted = false;
+      const on_abort = () => {
+        aborted = true;
+        if (latest_registry_render.get(element) === call) render_gate.invalidate(element);
+      };
+      if (
+        external !== null &&
+        external !== undefined &&
+        typeof external.addEventListener === "function"
+      ) {
+        external.addEventListener("abort", on_abort, { once: true });
+      }
+      try {
+        const options = { context, resolved, allowDetached: allow_detached, isProjectionCurrent };
+        const attempt = display === "block"
+          ? await render_block_once(element, options)
+          : await render_inline_once(element, options);
+        const newer = latest_registry_render.get(element);
+        if (newer !== undefined && newer !== call && newer.result !== null &&
+            (call.resolvesDependencies || newer.resolvesDependencies)) return await newer.result;
+        if (isProjectionCurrent?.() === false) return false;
+        if (aborted || is_aborted() || attempt.status === "abandoned") {
+          // 具体清理与回退提示已由请求自己的 fallback 路径完成；宿主仍会
+          // 在同一次 mathRender 里回退 KaTeX，因此保留可见性豁免。
+          mark_katex_fallback(element);
+          return false;
+        }
+        // First-open mode can be reconciled by the host while the Worker runs.
+        // Never inject cursor-only text into a pane that is now readonly.
+        if (
+          attempt.status === "committed" &&
+          display === "inline" &&
+          queryEmbedResultOf(element) === null &&
+          doc_mode === "editable" &&
+          isEditableRenderSurface(surface) &&
+          resolveRenderDocMode(null, element, surface) === "editable"
+        ) {
+          try {
+            context.applyInlineMathBoundaries?.();
+          } catch (error) {
+            console.warn("[typst] 行内公式光标边界处理失败:", error);
+          }
+        }
+        return true;
+      } catch (error) {
+        const newer = latest_registry_render.get(element);
+        if (newer !== undefined && newer !== call && newer.result !== null &&
+            (call.resolvesDependencies || newer.resolvesDependencies)) return await newer.result;
+        console.warn("[typst] 注册表渲染失败，回退 KaTeX:", error);
+        claimed_elements.delete(element);
+        registry_claims.delete(element);
+        mark_katex_fallback(element);
+        // 自愈：瞬时故障（如换池失败）恢复后重新接管该文档，避免整页停留在 KaTeX。
+        // 同一文档 3 秒内最多重试一次，防止故障持续时形成死循环。
+        schedule_registry_retry(element);
+        return false;
+      } finally {
+        if (
+          external !== null &&
+          external !== undefined &&
+          typeof external.removeEventListener === "function"
+        ) {
+          external.removeEventListener("abort", on_abort);
+        }
+      }
+    };
+
+    // A stale registry call returning false would ask the host to overwrite a newer SVG
+    // with KaTeX. Reconcile superseded calls with the latest commit instead.
+    const render_claim = (context: MathRenderContext): Promise<boolean> => {
+      const element = context?.element;
+      if (!element || stopped) return Promise.resolve(false);
+      const call: RegistryRenderCall = { context, result: null, resolvesDependencies: false, finished: false, presentationKey: null };
+      registry_refresh_pending.delete(element);
+      latest_registry_render.set(element, call);
+      call.result = render_registry_call(context, call).finally(() => {
+        call.finished = true;
+        if (latest_registry_render.get(element) === call) active_registry_renders.delete(element);
+      });
+      return call.result;
+    };
+
     // 修复链路 B1：v3.8.8 的 setHTML 先将内容写入 DOM，之后才派发 loaded-protyle-static，
     // 只靠事后 MutationObserver 永远收不到初始内容的"新增节点"记录，必须主动扫描存量节点。
     // 选择器匹配全部公式节点（不再用 \t 前缀过滤）：是否由 Typst 渲染交给 resolve_typst 判定，
     // 这样文档级 typst-math 开关才能接管不带前缀的公式；非目标节点在渲染函数首行即返回。
-    const inline_selector = "span[data-type='inline-math']";
+    const inline_selector = 'span[data-type~="inline-math"]';
     const block_selector = 'div.render-node[data-type="NodeMathBlock"]';
 
+    // 已由宿主 registry 认领的节点不再走观察器扫描：两条路径的文档决策来源
+    // 可能不同（context.docAttributes vs 活 DOM），重复调用会互相取消。
+    const is_registry_claimed = (element: HTMLElement): boolean =>
+      registry_claims.has(element);
+
+    const registry_replay_options = (context: MathRenderContext): RegistryRenderOptions => {
+      const { surface, rootID, docMode, docAttributes } = context;
+      return {
+        ...(surface === undefined ? {} : { surface }),
+        ...(rootID === undefined ? {} : { rootID }),
+        ...(docMode === undefined ? {} : { docMode }),
+        ...(docAttributes === undefined ? {} : { docAttributes }),
+      };
+    };
+
+    const restore_switched_registry_claims = (root: HTMLElement): void => {
+      // A native tab switch may rebuild the formula holder on the same node,
+      // preserving both markers but removing the shadow preview. Replay only
+      // the lost output of a completed owned claim in the newly active root.
+      for (const element of root.querySelectorAll<HTMLElement>('[data-render="true"][data-render-typst]')) {
+        if (!element.isConnected || scan_root_of(element) !== root || !registry_claims.has(element) ||
+            active_render_requests.has(element) || registry_refresh_pending.has(element)) continue;
+        const previous = latest_registry_render.get(element);
+        if (previous?.finished !== true || previous.presentationKey === null) continue;
+        const display = element.tagName === "DIV" ? "block" : "inline";
+        if (renderPreviewOutputOf(element, display) !== null || element.querySelector('.katex, .ft__error')) continue;
+        const options = registry_replay_options(previous.context);
+        element.removeAttribute("data-render");
+        if (!host_math_render(element, { options, maxWidth: previous.context.maxWidth === true })) {
+          element.setAttribute("data-render", "true");
+        }
+      }
+    };
+
+    const refresh_preset_presentations = (): void => {
+      if (stopped) return;
+      document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((root) => {
+        sync_typst_math_flag(root);
+        scan_element(root);
+      });
+      const presetRevision = preset_all_layers;
+      for (const element of [...registry_claims]) {
+        const previous = latest_registry_render.get(element);
+        if (native_preview_claims.get(element)?.current() === false ||
+            !element.isConnected || element.getAttribute("data-content") === null || previous?.presentationKey == null ||
+            (!previous.finished && previous.context.signal?.aborted) || registry_refresh_pending.has(element)) continue;
+        const { maxWidth } = previous.context;
+        const options = registry_replay_options(previous.context);
+        // The original source and signal belonged to one host invocation. Read the live
+        // DOM for comparison and let the host create a new context and fallback lane.
+        const context = { ...options, element, maxWidth: maxWidth === true };
+        const resolved = resolve_typst(element, context);
+        if (resolved === null || is_unclaimable_surface(element, context)) continue;
+        const display = element.tagName === "DIV" ? "block" : "inline";
+        const compare = (plan: MathRenderPlan): void => {
+          if (native_preview_claims.get(element)?.current() === false ||
+              plan.key === previous.presentationKey || stopped || preset_all_layers !== presetRevision ||
+              !element.isConnected || !registry_claims.has(element) || latest_registry_render.get(element) !== previous ||
+              (!previous.finished && previous.context.signal?.aborted) || registry_refresh_pending.has(element)) return;
+          // A claimed host node otherwise short-circuits on data-render. Keep its last-good
+          // SVG, but report it as stale until the replacement starts/commits.
+          const marker = element.getAttribute("data-render");
+          registry_refresh_pending.add(element);
+          element.removeAttribute("data-render");
+          if (!host_math_render(element, { options, maxWidth: context.maxWidth })) {
+            registry_refresh_pending.delete(element);
+            if (marker !== null) element.setAttribute("data-render", marker);
+          }
+        };
+        const plan = prepare_render_plan(element, display, resolved, { context });
+        if (plan instanceof Promise) void plan.then(compare).catch((error) => console.warn("[typst] 预设刷新失败:", error));
+        else compare(plan);
+      }
+    };
+
+    /**
+     * 重新载入预设并重扫所有视图（E3-01）。
+     * 「只失效相关结果」由渲染键保证：键里只有 preamble 与该公式**引用到的宏值**，
+     * 因此改一个没人用的宏，其它公式的缓存键不变、仍然命中。
+     */
+    const reload_presets = async (): Promise<{ fingerprint: string; macros: readonly string[] }> => {
+      try {
+        const saved = await this.loadData("presets.json");
+        if (saved !== null && saved !== undefined) {
+          const raw_json = typeof saved === "string" ? saved : JSON.stringify(saved);
+          const layers = readPresetLayers(raw_json);
+          if (layers !== null) {
+            const resolved = resolvePresets(selectLayersForContext(layers, {}));
+            preset_preamble = resolved.preamble;
+            preset_all_layers = layers;
+            preset_fingerprint = presetFingerprint(resolved);
+            preset_macro_names = Object.keys(resolved.macros);
+            preset_resolved_state = resolved;
+            preset_macro_values = { ...resolved.macros };
+          } else {
+            console.warn("[typst] 预设数据无法识别，保持原状");
+          }
+        }
+      } catch (error) {
+        console.warn("[typst] 重新载入预设失败，保持原状:", error);
+      }
+      refresh_preset_presentations();
+      return { fingerprint: preset_fingerprint, macros: preset_macro_names };
+    };
+    // 调试分发：按标签触发**真实菜单处理器**（只在 ?typst-debug=1 下）。上一次功能回退就出在处理器这层，
+    // 但宿主菜单不可脚本化，所以这里复用 build_block_menu_items 构造同一批处理函数。
+    if (typeof location !== "undefined" && new URLSearchParams(location.search).get("typst-debug") === "1") {
+      (window as any).__typstNextPackages = {
+        installed: () => (installed_packages_state.packages as (PackageIdentity & {sha256?:string})[]).map((item) => `${item.name ?? "?"}@${item.version ?? "?"}`),
+        /** 某文档实际可见的包（文档级覆盖全局；冲突会明确报告）。 */
+        visibleFor: (documentId: string | null) => {
+          const records = (installed_packages_state.packages as { name?: string; version?: string; documentId?: string }[]).map((item) => ({
+            name: item.name ?? "",
+            version: item.version ?? "",
+            ...(typeof item.documentId === "string" ? { documentId: item.documentId } : {}),
+          }));
+          const selection = selectPackagesForDocument(records, documentId);
+          return { selection, text: describeVisiblePackages(selection, documentId) };
+        },
+        uninstall: (name:string,version:string,namespace?:string,documentId?:string) => uninstall_package(name,version,namespace,documentId),
+        /** 安装：与设置面板同一路径（下载→解包→entrypoint→落盘）。 */
+        install: (input: { namespace?: string; name: string; version: string; url: string; sha256: string; maxBytes?: number; documentId?:string }) =>
+          install_selected_package(input),
+      };
+      (window as any).__typstNextFonts = {
+        families: () => [...font_families],
+        imported: () => imported_font_state.fonts.map((font) => font.family ?? font.fileName),
+        /** 导入：base64 + 文件名（与设置面板同一套校验）；返回结果，不静默。 */
+        importFont: (fileName: string, base64: string) => import_font_record(fileName, base64),
+        /** 调试：直接跑一次覆盖解析，返回规模（用于排查"导入没带上覆盖"）。 */
+        coverageOf: (base64: string) => {
+          try {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+            const coverage = readFontCoverage(bytes);
+            return coverage === null
+              ? { ok: false as const, bytes: bytes.byteLength }
+              : { ok: true as const, bytes: bytes.byteLength, codepoints: coverage.codepoints.size, format: coverage.cmapFormat, ranges: compressRanges(coverage.codepoints).length };
+          } catch (error) {
+            return { ok: false as const, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+        /** 移除：幂等；返回移除后的数量。 */
+        removeFont: async (fileName: string) => {
+          const base = imported_font_state;
+          const next = removeImportedFont(base, fileName);
+          if (next.fonts.length === base.fonts.length) {
+            return { ok: false as const, reason: "没有这个字体" };
+          }
+          try {
+            await save_imported_font_state(next, base);
+          } catch (error) {
+            return { ok: false as const, reason: `保存失败：${error instanceof Error ? error.message : String(error)}` };
+          }
+          return { ok: true as const, count: next.fonts.length, note: "重新加载页面后生效" };
+        },
+        lastWarning: () => last_glyph_warning,
+        /** 与设置面板同一路径生成"字体现状"摘要（调试参数下可用）。 */
+        summary: async (limitBytes = 40 * 1048576) => {
+          try {
+            const response = await fetch(`${asset_base_url}font-manifest.json`, { cache: "force-cache", redirect: "error" });
+            if (!response.ok) return { ok: false as const, reason: `http-${response.status}` };
+            const manifest = parseFontManifest(await response.text());
+            if (manifest === null) return { ok: false as const, reason: "manifest-invalid" };
+            const summary = formatFontBudgetSummary(manifest, limitBytes);
+            return { ok: true as const, ...summary, totalBytes: manifest.totalBytes, count: manifest.count };
+          } catch (error) {
+            return { ok: false as const, reason: error instanceof Error ? error.message : String(error) };
+          }
+        },
+        /** 用与渲染路径相同的索引判断缺字（调试参数下可用）。 */
+        check: async (text: string) => {
+          await ensure_font_coverage();
+          if (font_coverage_index === null) return { ok: false as const, reason: "index-unavailable" };
+          return {
+            ok: true as const,
+            missing: missingGlyphsWithImported(text, font_families, font_coverage_index, imported_fonts.active).map((m) => m.char),
+          };
+        },
+      };
+      (window as any).__typstErrors = typst_render_errors;
+      (window as any).__typstNextTypstBlock = {
+        lastStage: () => last_typst_block_stage,
+        stats: () => ({ ...typst_block_refresh_stats }),
+        exportSvg: (block: HTMLElement) => export_typst_block(block, "svg"),
+        exportPng: (block: HTMLElement) => download_export_png(block, {
+          containerSelector: "[data-typst-block-preview]",
+          fileName: typstBlockExportFileName(block.getAttribute("data-node-id") ?? "", "png"),
+        }),
+        previewIds: () => [...preview_typst_block_ids],
+        render: (block: Element) => render_typst_block_preview(block,true),
+      };
+      (window as any).__typstNextResources = {
+        lastMissing: () => last_missing_resources,
+        /** 调试：最近一次解析出的文档目录与当前候选（验证文档相对解析）。 */
+        lastDocDir: () => last_resource_doc_dir,
+        docDirOf: (docId: string) => resolve_doc_dir(docId),
+        lastCheck: () => last_resource_check,
+      };
+      (window as any).__typstNextSettings = {
+        /** 用与设置面板完全相同的保存路径写入 presets.json（调试参数下可用）。 */
+        savePresets: (preamble: string, macros: string) => save_presets(preamble, macros),
+        state: () => ({ preamble: preset_global_preamble, macros: preset_global_macros }),
+      };
+      (window as any).__typstNextMenu = {
+        labels: () => {
+          const captured: { label: string; click: () => void }[] = [];
+          return { captured };
+        },
+        run: (element: HTMLElement, label: string) => {
+          const items: { label: string; click: () => void }[] = [];
+          build_block_menu_items({ addItem: (item) => items.push(item) }, element);
+          const target = items.find((item) => item.label === label);
+          if (target === undefined) {
+            return { ok: false, reason: "no-such-item", available: items.map((item) => item.label) };
+          }
+          try {
+            target.click();
+            return { ok: true };
+          } catch (error) {
+            return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+          }
+        },
+        list: (element: HTMLElement) => {
+          const items: { label: string; click: () => void }[] = [];
+          build_block_menu_items({ addItem: (item) => items.push(item) }, element);
+          return items.map((item) => item.label);
+        },
+      };
+    }
+
+    (window as any).__typstNextPresets = {
+      reload: () => reload_presets(),
+      state: () => ({ fingerprint: preset_fingerprint, macros: preset_macro_names, preamble: preset_preamble }),
+      /** 调试：立即预热某元素的文档位置（与事件处理器同一条路径），返回解析结果。 */
+      warm: async (element: Element | null) => {
+        const docId = element === null ? null : docIdOf(element);
+        if (docId === null) return { ok: false as const, reason: "no-doc-id" };
+        const location = await resolve_doc_location(docId);
+        return { ok: true as const, ...location };
+      },
+      /** 调试：某元素的作用域上下文与实际参与的层（验证文档/公式隔离用）。 */
+      contextOf: (element: Element | null) => {
+        const context = presetContextOf(element);
+        const selected = selectLayersForContext(preset_all_layers, context);
+        return {
+          context,
+          allLayers: preset_all_layers.map((layer) => ({ scope: layer.scope, target: layer.target ?? null })),
+          selected: selected.map((layer) => ({ scope: layer.scope, target: layer.target ?? null })),
+        };
+      },
+    };
+
+    /**
+     * 读取某个已渲染公式的导出内容（E2-06）。菜单与调试入口共用同一条路径，
+     * 保证"导出的就是屏幕上看到的那份"，而不是另一条序列化分支。
+     */
+    let capture_code_preview: (element:Element)=> Readonly<{host:HTMLElement;current:()=>boolean}>|null = ()=>null;
+    const codePreviewSelector = "[data-typst-block-preview]";
+    const read_export_svg = (
+      element: HTMLElement,
+      /** 预览容器选择器：数学用 `[data-typst-preview]`，代码块用 `[data-typst-block-preview]`。 */
+      containerSelector: string = "[data-typst-preview]",
+    ): { svg: string; width: number; height: number } | null => {
+      if(containerSelector==="[data-typst-preview]"&&!mounted_package_scope_current(element))return null;
+      const code=containerSelector===codePreviewSelector?capture_code_preview(element):undefined;
+      if(code===null)return null;
+      // For code blocks use exactly the committed owned container, never a matching unowned node.
+      const shadow=code!==undefined?code.host.shadowRoot:
+        element.querySelector?.(containerSelector)?.shadowRoot ??
+        (element as unknown as { shadowRoot?: ShadowRoot | null }).shadowRoot ??
+        renderPreviewRootOf(element,"block") ?? renderPreviewRootOf(element,"inline") ?? null;
+      const svg = shadow?.querySelector?.("svg") ?? null;
+      if (svg === null) return null;
+      const serialized = new XMLSerializer().serializeToString(svg);
+      const viewBox = svg.getAttribute("viewBox") ?? "";
+      const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+      const width = parts.length === 4 && Number.isFinite(parts[2]) ? parts[2] : 0;
+      const height = parts.length === 4 && Number.isFinite(parts[3]) ? parts[3] : 0;
+      // 主题变量：先取元素自身，取不到再回落到 documentElement。
+      // 代码块预览容器是运行时新建的节点，元素级计算样式可能拿不到 `--glyph_fill` 这类变量，
+      // 否则 buildExportSvg 会抛 `unresolved-variable`（真机踩到）。
+      const rootStyle = typeof document !== "undefined" && document.documentElement !== null
+        ? getComputedStyle(document.documentElement)
+        : null;
+      const themeColors = readThemeColors((name) => {
+        const own = getComputedStyle(element).getPropertyValue(name);
+        if (typeof own === "string" && own.trim().length > 0) return own;
+        return rootStyle === null ? "" : rootStyle.getPropertyValue(name);
+      });
+      return { svg: buildExportSvg(serialized, { colorMap: themeColors }), width, height };
+    };
+    /** 生成 PNG（3x、透明）。失败返回 null，调用方据此降级到 SVG。 */
+    const render_export_png = async (
+      element: HTMLElement,
+      options: {
+        readonly scale?: number; readonly background?: string | null; readonly containerSelector?: string;
+        /** Opt-in equation number baked into the exported copy only (E2-06/E4-02). */
+        readonly equationNumber?: Readonly<{ number: string }> | null;
+      } = {},
+    ): Promise<{ png: Blob; svg: string; width: number; height: number } | null> => {
+      const usesMathPreview=options.containerSelector===undefined||options.containerSelector==="[data-typst-preview]";
+      const provenance=mountedPackageRoutes.get(element);
+      const codeCurrent=options.containerSelector===codePreviewSelector?capture_code_preview(element):undefined;
+      if(codeCurrent===null)return null;
+      const exported = read_export_svg(element, options.containerSelector ?? "[data-typst-preview]");
+      if (exported === null || exported.width <= 0 || exported.height <= 0) return null;
+      // The number is added to this copy only: the cached SVG and the on-screen
+      // preview keep their original geometry.
+      let svg = exported.svg, width = exported.width, height = exported.height;
+      if (options.equationNumber) {
+        const numbered = withEquationNumber(exported.svg, options.equationNumber.number);
+        if (numbered.ok === false) return null;
+        svg = numbered.svg; width = numbered.viewBox.width; height = numbered.viewBox.height;
+      }
+      const scale = options.scale ?? 3;
+      const background = options.background ?? null;
+      const themeColors = readThemeColors((name) => getComputedStyle(element).getPropertyValue(name));
+      const svgWithSize = buildExportSvg(svg, { scale, colorMap: themeColors });
+      const png = await rasterizePng(
+        svgWithSize,
+        { width: width * scale, height: height * scale, background },
+        {
+          createImage: () => new Image() as unknown as ReturnType<NonNullable<Parameters<typeof rasterizePng>[2]>["createImage"]>,
+          createCanvas: () => document.createElement("canvas") as unknown as ReturnType<NonNullable<Parameters<typeof rasterizePng>[2]>["createCanvas"]>,
+          createBlobUrl: (blob) => URL.createObjectURL(blob),
+          revokeBlobUrl: (url) => URL.revokeObjectURL(url),
+        },
+      );
+      if (codeCurrent?.current()===false ||
+        (usesMathPreview && (provenance!==mountedPackageRoutes.get(element)||!mounted_package_scope_current(element))))return null;
+      return png === null ? null : { png, svg, width, height };
+    };
+
+    /** 生成并下载 PNG（3x，可选背景）。菜单与调试入口共用，**不依赖调试开关**。 */
+    const download_export_png = async (
+      element: HTMLElement,
+      options: {
+        readonly scale?: number; readonly background?: string | null;
+        readonly containerSelector?: string;
+        /** Opt-in equation number, forwarded to render_export_png unchanged. */
+        readonly equationNumber?: { readonly number: string } | null;
+        /** 覆盖默认文件名（代码块用 `typst-<blockId>.png`，而不是数学的 `typst-formula-*`）。 */
+        readonly fileName?: string;
+      } = {},
+    ): Promise<{ ok: boolean; fileName?: string; reason?: string }> => {
+      const rendered = await render_export_png(element, options);
+      if (rendered === null) return { ok: false, reason: "png-unavailable" };
+      return triggerDownload(rendered.png, options.fileName ?? exportFileName(rendered.svg, "png"), {
+        createObjectUrl: (blob) => URL.createObjectURL(blob),
+        revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+        createAnchor: () => document.createElement("a"),
+        appendToBody: (node) => { document.body.append(node as unknown as Node); },
+      });
+    };
+
+    const png_insert_owner_unavailable = "无法确认文档和公式归属；请从当前公式重新打开导出选项。 · Cannot verify formula and document ownership; reopen export options from the current formula.";
+
+    /** 上传 PNG 到思源资源库，并把图片插入到该公式块之后。 */
+    const save_png_to_assets = async (
+      element: HTMLElement,
+      options: {scale?:number;background?:string|null;equationNumber?:{number:string}|null} = {},
+      opening_owner_current?: () => boolean,
+    ): Promise<void> => {
+      // Closing PNG options restores focus, which can synchronously rebind the target.
+      if (opening_owner_current?.() === false) { showMessage(png_insert_owner_unavailable, 6000); return; }
+      const block_id = element.getAttribute("data-node-id") ?? "";
+      const parent = element.parentElement?.closest?.("[data-node-id]") ?? null;
+      const parentID = parent?.getAttribute("data-node-id") ?? "";
+      const source = element.getAttribute("data-content");
+      const mountedScope=mountedPackageRoutes.get(element);
+      const live = () => opening_owner_current?.() !== false && editable_mode_node(element) && is_block_math_element(element) &&
+        mountedScope===mountedPackageRoutes.get(element) && mounted_package_scope_current(element) &&
+        block_id !== "" && parentID !== "" && element.getAttribute("data-node-id") === block_id &&
+        element.getAttribute("data-content") === source && element.parentElement?.closest?.("[data-node-id]") === parent &&
+        parent?.getAttribute("data-node-id") === parentID;
+      if (!live()) { showMessage("公式已变更或不可编辑。 · Formula changed or is not editable.", 6000); return; }
+      const rendered = await render_export_png(element, options);
+      if (rendered === null) {
+        showMessage("PNG 生成失败（此环境不支持栅格化）：请改用「下载公式 SVG」", 6000);
+        return;
+      }
+      if (!live()) { showMessage("公式已变更；没有上传图片。 · Formula changed; no image uploaded.", 6000); return; }
+      // 公式在屏幕上的实际宽度：要取**预览容器**的宽度（块元素是整行，会得到 894px）。
+      // PNG 是 3 倍图，不写宽度会显示成 3 倍大（复核 C10）。
+      // 宽度要取**渲染出来的 SVG 自己**的 CSS 宽度（块与容器都是整行，会得到 800+ px）。
+      const host = element.querySelector?.("[data-typst-preview]") ?? null;
+      const svg_node = host?.shadowRoot?.querySelector?.("svg") ?? null;
+      const rect = svg_node?.getBoundingClientRect?.() ?? null;
+      let display_width = rect && Number.isFinite(rect.width) && rect.width > 0 ? Math.round(rect.width) : null;
+      // A numbered export is wider than the on-screen formula by the number
+      // column. Keep the formula's visual scale by scaling the width with the
+      // viewBox ratio instead of writing the un-numbered width, which would
+      // letterbox the image.
+      if (options.equationNumber) {
+        display_width = numberedDisplayWidth(display_width, rendered.width, svg_node?.getAttribute?.("viewBox") ?? "");
+      }
+      const outcome = await savePngToAssets(
+        { fileName: exportFileName(rendered.svg, "png"), png: rendered.png, blockId: block_id, displayWidth: display_width },
+        {
+          upload: async (fileName, png) => {
+            const form = new FormData();
+            form.append("assetsDirPath", "/assets/");
+            form.append("file[]", new File([png], fileName, { type: "image/png" }));
+            const response = await fetch("/api/asset/upload", {
+              method: "POST",
+              headers: { Authorization: `Token ${(this as unknown as { token?: string }).token ?? ""}` },
+              body: form, redirect: "error", credentials: "same-origin", signal: AbortSignal.timeout(15000),
+            });
+            if (!response.ok) return { ok: false, reason: `HTTP ${response.status}` };
+            const path = uploadedFormulaPngPath(await response.json(), fileName);
+            return path === null ? {ok:false,reason:"unconfirmed-upload"} : {ok:true,path};
+          },
+          insertImage: async (id, assetPath, displayWidth) => {
+            const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
+            // parentID 必须是**父块**（公式块是叶节点）；previousID 指定插在公式块之后。
+            if (!live()) throw new Error("公式已变更或不可编辑 · Formula changed or is not editable");
+            // 实测：SiYuan 只认 `{: style="width: …px;"}`，`{width="…px"}` 不生效。
+            const suffix = displayWidth === null ? "" : `{: style="width: ${Math.round(displayWidth)}px;"}`;
+            const receipt = await post("/api/block/insertBlock", {
+              parentID,
+              previousID: id,
+              dataType: "markdown",
+              data: `![](${assetPath})${suffix}`,
+            });
+            if (receipt.code !== 0) throw new Error("插入未确认 · Insertion not acknowledged");
+          },
+        },
+      );
+      showMessage(
+        outcome.status === "inserted" ? `已插入图片：${outcome.path}`
+          : outcome.status === "uploaded-not-inserted" ? `已上传 ${outcome.path}，但插入失败（${outcome.reason}）；可手动插入`
+          : `保存失败：${outcome.reason}`,
+        6000,
+      );
+    };
+
+    // 调试入口只在显式打开调试参数时安装（生产默认不暴露写路径，复核 C8）。
+    if (new URLSearchParams(location.search).get("typst-debug") === "1") {
+    (window as any).__typstNextExport = {
+      read: (element: HTMLElement) => read_export_svg(element),
+      /** 下载路径复用同一份内容，返回值仅用于测试/诊断。 */
+      downloadPng: (element: HTMLElement, options: { scale?: number; background?: string | null } = {}) => download_export_png(element, options),
+      saveToAssets: (element: HTMLElement) => save_png_to_assets(element),
+      /** 导出参数：供测试与菜单共用，证明"透明/背景、倍率"确实生效。 */
+      downloadPngWith: (element: HTMLElement, options: { scale?: number; background?: string | null; equationNumber?: { number: string } | null }) => render_export_png(element, options).then((rendered) => {
+        if (rendered === null) return { ok: false as const, reason: "png-unavailable" };
+        return { ok: true as const, bytes: rendered.png.size, type: rendered.png.type, width: rendered.width, height: rendered.height };
+      }),
+      download: (element: HTMLElement, format: "svg" | "png") => {
+        const exported = read_export_svg(element);
+        if (exported === null) return { ok: false as const, reason: "no-render" };
+        if (format === "svg") {
+          return triggerDownload(new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }), exportFileName(exported.svg, "svg"), {
+            createObjectUrl: (blob) => URL.createObjectURL(blob),
+            revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+            createAnchor: () => document.createElement("a"),
+            appendToBody: (node) => { document.body.append(node as unknown as Node); },
+          });
+        }
+        return { ok: false as const, reason: "png-needs-async" };
+      },
+    };
+    }
+
+    type MathScan = { readonly display: "inline" | "block"; ownerRoot: Element; readonly via: "scan" | "mutation" };
+    const active_scan_checks = new WeakMap<HTMLElement, (display: MathScan["display"]) => boolean>();
+    const scan_admission = new ScanAdmission<HTMLElement, MathScan>({
+      limit: 8,
+      isSuperseded: (_previous, next, element) => active_scan_checks.get(element)?.(next.display) === false,
+      run: async (element, work, signal) => {
+        const root = scan_root_of(element);
+        if (stopped || signal.aborted || !element.isConnected || root === null || !root.isConnected ||
+            is_retired_scan_root(root) || is_registry_claimed(element) || is_unclaimable_surface(element) ||
+            (registry_supported && queryEmbedResultOf(element) !== null)) return;
+        // While waiting in the backlog a node can move between editors. Remember
+        // where this attempt started, in case its subtree later detaches by itself.
+        work.ownerRoot = root;
+        const resolved = resolve_typst(element);
+        const presets = preset_all_layers;
+        const fonts = font_families;
+        const docId = renderDocumentId(element);
+        const formulaId = element.getAttribute("data-node-id");
+        const surface = resolveRenderSurface(null, element);
+        const isCurrent = (display = work.display) => {
+          const currentRoot = scan_root_of(element);
+          if (signal.aborted || stopped || !element.isConnected || currentRoot === null || !currentRoot.isConnected ||
+              is_retired_scan_root(currentRoot) || display !== work.display || renderDocumentId(element) !== docId ||
+              element.getAttribute("data-node-id") !== formulaId || resolveRenderSurface(null, element) !== surface ||
+              is_unclaimable_surface(element) || preset_all_layers !== presets || font_families !== fonts) return false;
+          const now = resolve_typst(element);
+          return now?.decision === resolved?.decision && now?.content === resolved?.content && now?.raw === resolved?.raw;
+        };
+        active_scan_checks.set(element, isCurrent);
+        try {
+          const render = work.display === "block" ? render_block_once : render_inline_once;
+          await render(element, { resolved, scan: { signal, isCurrent } });
+        } catch (error) {
+          if (!signal.aborted && !stopped) {
+            note_typst_render_error(work.via, error);
+            console.warn(`[typst] ${work.via} render rejected:`, error);
+          }
+        } finally {
+          if (active_scan_checks.get(element) === isCurrent) active_scan_checks.delete(element);
+        }
+      },
+    });
+    stop_scan_admission = () => scan_admission.dispose();
+    const enqueue_scan = (element: HTMLElement, display: MathScan["display"], via: MathScan["via"]): void => {
+      const root = scan_root_of(element);
+      // The host owns projected formulas when a registry exists; a scanner
+      // has no source-attribute snapshot and must not paint over its choice.
+      if (root === null || is_retired_scan_root(root) || is_registry_claimed(element) || is_unclaimable_surface(element) ||
+          (registry_supported && queryEmbedResultOf(element) !== null)) return;
+      scan_admission.request(element, { display, ownerRoot: root, via });
+    };
     const scan_element = (root: ParentNode) => {
+      if (stopped) {
+        return;
+      }
       if (!root || typeof (root as Element).querySelectorAll !== "function") {
         return;
       }
       const inline = Array.from(
         root.querySelectorAll<HTMLElement>(inline_selector),
+      ).filter(
+        (element) =>
+          !is_registry_claimed(element) &&
+          !is_unclaimable_surface(element),
       );
       const block = Array.from(
         root.querySelectorAll<HTMLElement>(block_selector),
+      ).filter(
+        (element) =>
+          !is_registry_claimed(element) &&
+          !is_unclaimable_surface(element),
       );
       const root_elem = root as Element;
-      if (root_elem.matches && root_elem.matches(block_selector)) {
+      if (
+        root_elem.matches &&
+        root_elem.matches(block_selector) &&
+        !is_registry_claimed(root_elem as HTMLElement) &&
+        !is_unclaimable_surface(root_elem as HTMLElement)
+      ) {
         block.push(root_elem as HTMLElement);
       }
       if (inline.length + block.length === 0) {
         return;
       }
-      Promise.allSettled(
-        inline
-          .map(render_inline_once)
-          .concat(block.map(render_block_once)),
-      ).then((results) => {
-        results
-          .filter((r) => r.status === "rejected")
-          .forEach((r) => {
-            console.warn("[typst] scan render rejected:", (r as PromiseRejectedResult).reason);
-          });
-      });
+      for (const element of inline) enqueue_scan(element, "inline", "scan");
+      for (const element of block) enqueue_scan(element, "block", "scan");
     };
 
-    const process_mutations = (mutations: MutationRecord[]) => {
+    const process_mutations = (records: MutationRecord[]) => {
+      const mutations = records.filter((mutation) => !isOwnedPreviewMutation(mutation));
       // console.log("Observed mutations:", mutations.length);
       // console.log(mutations);
       const mut_elems = mutations.filter(
@@ -728,35 +4700,43 @@ $pin("l1")${typst_content}$
         ),
       );
       const normal_inline = elements.filter(
-        (elem) => elem.getAttribute("data-type") === "inline-math",
+        (elem) => is_inline_math_element(elem),
       );
+      const normal_block = elements.filter(
+        (element) => element.getAttribute("data-type") === "NodeMathBlock",
+      );
+      // 用 flatMap + 显式非空判断，避免把 parentElement 的可空性带进后续 filter。
       const normal_first_block = elements
-        .filter((element) => element.parentElement !== null)
-        .map((element) => element.parentElement)
+        .flatMap((element) => (element.parentElement === null ? [] : [element.parentElement]))
         .filter(
           (element) => element.getAttribute("data-type") === "NodeMathBlock",
         );
       const normal_second_block = elements
-        .filter((element) => element.parentElement !== null)
-        .filter((element) => element.parentElement.parentElement !== null)
-        .map((element) => element.parentElement.parentElement)
+        .flatMap((element) => {
+          const parent = element.parentElement;
+          return parent === null || parent.parentElement === null ? [] : [parent.parentElement];
+        })
         .filter(
           (element) => element.getAttribute("data-type") === "NodeMathBlock",
         );
       const attribute_changed_elems = mutations
         .filter((m) => m.type === "attributes")
         .map((m) => m.target as HTMLElement);
+      for (const element of new Set(attribute_changed_elems)) {
+        if (element.classList.contains("protyle-wysiwyg")) scan_element(element);
+      }
       const final_inline = new Set(
         normal_inline
           .concat(added_inline_elems)
           .concat(
             attribute_changed_elems.filter(
-              (elem) => elem.getAttribute("data-type") === "inline-math",
+              (elem) => is_inline_math_element(elem),
             ),
           ),
       );
       const final_block = new Set(
-        normal_first_block
+        normal_block
+          .concat(normal_first_block)
           .concat(normal_second_block)
           .concat(added_block_elems)
           .concat(
@@ -765,38 +4745,72 @@ $pin("l1")${typst_content}$
             ),
           ),
       );
-      Promise.allSettled(
-        Array.from(final_inline)
-          .map(render_inline_once)
-          .concat(Array.from(final_block).map(render_block_once)),
-      )
-        .then((results) => {
-          Array.from(results)
-            .filter((result) => result.status === "rejected")
-            .forEach((result) => {
-              console.log("Rejected!", result.reason);
-            });
-        })
-        .catch((e) => {
-          console.log("Error allSettled", e);
-        });
+      for (const element of final_inline) enqueue_scan(element, "inline", "mutation");
+      for (const element of final_block) enqueue_scan(element, "block", "mutation");
+    };
+
+    /** E3-06：变更批次里刷新代码块预览（只处理"处于预览且源码变化"的块）。 */
+    const refresh_typst_block_previews = (p: any): void => {
+      typst_block_refresh_stats.calls += 1;
+      const root = p?.wysiwyg?.element ?? p?.contentElement ?? null;
+      if (root === null) return;
+      for(const [block,record] of codePreviews){
+        if(!block.isConnected || (root.contains(block)&&!record.current()))retire_code_preview(block,record);
+      }
+      typst_block_refresh_stats.marked += mark_typst_blocks(root);
+      for (const block of Array.from((root as Element).querySelectorAll?.('div.code-block[data-typst-block="1"]') ?? [])) {
+        const detectedNow = detectTypstBlock(block as unknown as Parameters<typeof detectTypstBlock>[0]);
+        if (detectedNow.ok !== true) continue;
+        const isPreview = preview_typst_block_ids.has(detectedNow.nodeId);
+        if (isPreview&&block.getAttribute(typstBlockViewAttribute)!=="preview")block.setAttribute(typstBlockViewAttribute,"preview");
+        if (isPreview&&!codePreviews.get(block)?.current()) {
+          typst_block_refresh_stats.rerendered += 1;
+          void render_typst_block_preview(block);
+        }
+      }
     };
 
     const attach_observer = (p: any) => {
-      if (!p?.contentElement || protyle_observer_map.has(p)) {
+      if (stopped || !p?.contentElement || is_retired_scan_root(p.wysiwyg?.element ?? p.contentElement) || protyle_observer_map.has(p)) {
         return;
       }
       const observer = new MutationObserver((mutations) => {
+        if (stopped || protyle_observer_map.get(p) !== observer || is_retired_scan_root(p.wysiwyg?.element ?? p.contentElement)) {
+          return;
+        }
         // 标记段落可能被编辑（增删开关），每批变更同步一次开关状态
         sync_typst_math_flag_of_protyle(p);
+        // E3-06：代码块内容可能被编辑 → 标记并让"处于预览且源码变了"的块重编译。
+        // 单独 try 包住：这段出错不能连带跳过下面的数学块重扫。
+        try {
+          refresh_typst_block_previews(p);
+        } catch (block_refresh_error) {
+          console.warn("[typst] 代码块预览刷新失败:", block_refresh_error);
+        }
+        if (privateStartupPackages.size!==0 && mutations.some(m=>m.type==="childList" ||
+            m.attributeName==="data-doc-id" || m.attributeName==="data-node-id" || m.attributeName==="data-root-id")) {
+          let invalidated=false;
+          for (const element of claimed_elements) {
+            if(mountedPackageRoutes.has(element)&&p.contentElement.contains(element)&&!mounted_package_scope_current(element)) {
+              release_claim(element,{removeHostClaim:true});
+              invalidated=true;
+            }
+          }
+          if(invalidated)scan_element(p.wysiwyg?.element??p.contentElement);
+        }
         process_mutations(mutations);
       });
       observer.observe(p.contentElement, {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-content"],
+        attributeFilter: ["data-content", "data-node-id", documentModeAttributes.typst, documentModeAttributes.katex,
+          "data-typst-block-page-height","data-doc-id","data-root-id"],
       });
+      const outer=p.contentElement.closest?.(".protyle");
+      if(outer&&outer!==p.contentElement){
+        observer.observe(outer,{attributes:true,attributeFilter:["data-node-id","data-doc-id"]});
+      }
       protyle_observer_map.set(p, observer);
     };
 
@@ -808,93 +4822,1611 @@ $pin("l1")${typst_content}$
     const registry_supported =
       typeof registry_api.registerMathRenderer === "function" &&
       typeof registry_api.unregisterMathRenderer === "function";
+    // patched 宿主存在时，全局默认档的编译失败交给宿主同次调用回退 KaTeX；
+    // 官方版没有 registry，保留可见诊断，避免节点直接空白。
+    fallback_global_errors = registry_supported;
     if (registry_supported) {
-      registry_api.registerMathRenderer("typst", {
-        canRender: (context: { element: HTMLElement }) =>
-          resolve_typst(context.element) !== null,
-        render: async (context: {
-          element: HTMLElement;
-          applyInlineMathBoundaries?: () => void;
-        }) => {
-          try {
-            if (context.element.tagName === "DIV") {
-              await render_block_once(context.element);
-            } else {
-              await render_inline_once(context.element);
-              // 注册表模式下 SiYuan 不再执行 KaTeX 分支，光标边界需渲染器自行补上
-              context.applyInlineMathBoundaries?.();
-            }
-            return true;
-          } catch (e) {
-            console.warn("[typst] 注册表渲染失败，回退 KaTeX:", e);
-            // 清掉渲染哈希：否则后续复扫会因"哈希未变"被判为已渲染而跳过，
-            // 该节点将永久停留在 KaTeX 结果上。
-            context.element.removeAttribute("data-render-typst");
-            // 自愈：瞬时故障（如换池失败）恢复后重新接管该文档，避免整页停留在 KaTeX。
-            // 同一文档 3 秒内最多重试一次，防止故障持续时形成死循环。
-            try {
-              const wysiwyg = context.element.closest(".protyle-wysiwyg") as HTMLElement | null;
-              if (wysiwyg && wysiwyg.getAttribute("data-typst-retry") !== "1") {
-                wysiwyg.setAttribute("data-typst-retry", "1");
-                setTimeout(() => {
-                  wysiwyg.removeAttribute("data-typst-retry");
-                  scan_element(wysiwyg);
-                }, 3000);
-              }
-            } catch (retryError) {
-              // 忽略
-            }
+      registry_api.registerMathRenderer("siyuan-typst-math", {
+        canRender: (context: MathRenderContext) => {
+          if (stopped || !context?.element) {
             return false;
           }
+          if (is_unclaimable_surface(context.element, context)) {
+            return false;
+          }
+          const resolved = resolve_typst(context.element, context);
+          if (resolved === null) {
+            expose_block_katex_override(context.element);
+            return false;
+          }
+          const display = context.element.tagName === "DIV" ? "block" : "inline";
+          const docId = renderDocumentId(context.element, context);
+          const preset = presetForElement(context.element, resolved.content, presetContextOf(context.element, docId));
+          const render_key = scopedRenderKey(createRenderKey(
+            display,
+            resolved.raw,
+            resolved.content,
+            resolved.decision,
+            render_key_presentation(context.element, context),
+            preset,
+          ),package_route_of(context.element,context));
+          if (!preset_all_layers.some((layer) => layer.target?.kind === "notebook") &&
+              katex_fallback_keys.get(context.element) === render_key) {
+            // 同一渲染键已交给 KaTeX：保持豁免，避免档位往返时旧 KaTeX 输出被隐藏。
+            mark_katex_fallback(context.element);
+            return false;
+          }
+          const nativeContent = native_preview_content(context.element, context);
+          if (nativeContent !== null) remember_native_preview(context, nativeContent);
+          else native_preview_claims.delete(context.element);
+          context.element.removeAttribute(KATEX_FALLBACK_ATTR);
+          claimed_elements.add(context.element);
+          registry_claims.add(context.element);
+          remember_claim_scope(context.element);
+          return true;
         },
+        render: (context: MathRenderContext) => render_claim(context),
+        isRendered: (element: HTMLElement) => is_claim_rendered(element),
+        release: (element: HTMLElement) =>
+          release_claim(element, { deferToActiveRender: true }),
       });
       console.log("[typst] 已注册数学渲染器（KaTeX 零开销模式）");
     }
 
-    this.eventBus.on("loaded-protyle-static", (event) => {
-      const p = event.detail.protyle;
+    /**
+     * E3-06：标记页面上的 typst 代码块（`data-typst-block="1"`），让用户与后续渲染一眼可辨。
+     * 只做标记与识别，**不改动代码块本身的编辑体验**（不迁移、不取代）。
+     */
+    const mark_typst_blocks = (root: Element | null): number => {
+      if (root === null || typeof (root as Element).querySelectorAll !== "function") return 0;
+      let marked = 0;
+      for (const node of Array.from((root as Element).querySelectorAll('div.code-block[data-type="NodeCodeBlock"]'))) {
+        const detected = detectTypstBlock(node as unknown as Parameters<typeof detectTypstBlock>[0]);
+        if (detected.ok === true) {
+          node.setAttribute("data-typst-block", "1");
+          marked += 1;
+        } else if (node.hasAttribute("data-typst-block")) {
+          node.removeAttribute("data-typst-block");
+        }
+      }
+      return marked;
+    };
+
+    /**
+     * E3-06：为 typst 代码块渲染预览（源/预览切换）。
+     * 走**独立的渲染键**（`typst-block-render/v1`）与独立的文档源码，不复用数学模板。
+     */
+    /**
+     * 处于"预览"状态的代码块 nodeId。
+     * 必要性（真机踩到）：SiYuan 在块内容更新后会**重建 DOM**，元素上的 view 属性随之丢失；
+     * 只把状态放在属性上会导致"一编辑就退回源码"。这里按 nodeId 记住，重建后自动恢复。
+     */
+    const preview_typst_block_ids = new Set<string>();
+    type CodePreview = {
+      host:HTMLElement; root:Element|null; key:string; current:()=>boolean;
+      cancel:AbortController; phase:"pending"|"rendered"|"failed";
+    };
+    const codePreviews=new Map<Element,CodePreview>();
+    const retire_code_preview=(block:Element,record:CodePreview)=>{
+      if(codePreviews.get(block)!==record)return;
+      codePreviews.delete(block);
+      record.cancel.abort();
+      record.host.remove();
+    };
+    retire_code_previews=(scope?:Element)=>{
+      for(const [block,record] of codePreviews){
+        const owner=scan_root_of(block)??record.root;
+        if(scope===undefined||(owner!==null&&(owner===scope||scope.contains(owner))))retire_code_preview(block,record);
+      }
+      if(scope===undefined)preview_typst_block_ids.clear();
+    };
+    capture_code_preview=(block:Element)=>{
+      const record=codePreviews.get(block);
+      if(record?.phase!=="rendered"||!record.current())return null;
+      return {host:record.host,current:()=>codePreviews.get(block)===record&&record.phase==="rendered"&&record.current()};
+    };
+    /** 最近一次代码块预览渲染的阶段记录（调试入口读它定位"预览为空"）。 */
+    let last_typst_block_stage: { nodeId: string; stage: string; detail?: string } = { nodeId: "", stage: "idle" };
+    const typst_block_refresh_stats = { calls: 0, marked: 0, rerendered: 0, lastError: "" };
+    const note_typst_block_stage = (nodeId: string, stage: string, detail?: string): void => {
+      last_typst_block_stage = { nodeId, stage, ...(detail === undefined ? {} : { detail }) };
+    };
+    const detect_code_preview=(block:Element)=>detectTypstBlock(block as unknown as Parameters<typeof detectTypstBlock>[0]);
+    const render_typst_block_preview = async (block: Element,force=false): Promise<void> => {
+      if(stopped)return;
+      const previous=codePreviews.get(block);
+      const detected=detect_code_preview(block);
+      if(detected.ok!==true){
+        if(previous)retire_code_preview(block,previous);
+        note_typst_block_stage("","detect-failed",detected.reason);
+        return;
+      }
+      const nodeId=detected.nodeId;
+      if(preview_typst_block_ids.has(nodeId)&&block.getAttribute(typstBlockViewAttribute)!=="preview"){
+        block.setAttribute(typstBlockViewAttribute,"preview");
+      }
+      const root=scan_root_of(block);
+      if(!block.isConnected||is_retired_scan_root(root)||normalizeTypstBlockView(block.getAttribute(typstBlockViewAttribute))!=="preview"){
+        if(previous)retire_code_preview(block,previous);
+        return;
+      }
+      const rawHeight=block.getAttribute("data-typst-block-page-height");
+      const pageHeightPt=rawHeight===null?NaN:Number.parseFloat(rawHeight);
+      const resolveRoute=()=>scan_root_of(block)===null?null:package_route_of(block);
+      const route=resolveRoute();
+      const owner=docIdOf(block);
+      const request=buildTypstBlockPreviewRequest({source:detected.source,pageWidthPt:720,
+        pageHeightPt:Number.isFinite(pageHeightPt)&&pageHeightPt>0?pageHeightPt:null,
+        themeVersion:RENDER_THEME_VERSION,fontStack:[...font_families]});
+      if(!isTypstBlockRenderKey(request.renderKey))return;
+      const key=scopedRenderKey(request.renderKey,route);
+      if(!force&&previous?.key===key&&previous.current())return;
+      if(previous)retire_code_preview(block,previous);
+      const stray=Array.from(block.children).find(child=>child.getAttribute("data-typst-block-preview")==="1");
+      stray?.remove();
+      const host=document.createElement("div");
+      host.setAttribute("data-typst-block-preview","1");
+      host.setAttribute("style","margin:4px 0;overflow:auto;");
+      host.setAttribute("data-typst-block-key",request.renderKey.slice(0,32));
+      block.append(host);
+      const shadow=host.attachShadow({mode:"open"});
+      const cancel=new AbortController();
+      const target={};
+      const record:CodePreview={host,root,key,cancel,phase:"pending",current:()=>{
+        if(stopped||cancel.signal.aborted||codePreviews.get(block)!==record||!block.isConnected||
+          !block.contains(host)||scan_root_of(block)!==root||is_retired_scan_root(root)||docIdOf(block)!==owner||
+          resolveRoute()?.key!==route?.key||block.getAttribute(typstBlockViewAttribute)!=="preview"||
+          block.getAttribute("data-typst-block-page-height")!==rawHeight)return false;
+        const now=detect_code_preview(block);
+        return now.ok===true&&now.nodeId===nodeId&&now.source===detected.source;
+      }};
+      codePreviews.set(block,record);
+      note_typst_block_stage(nodeId,"compiling");
+      try {
+        const scheduled=await compile_scheduler.compile({target,revision:1,key,source:request.documentSource,priority:"visible",
+          execute:signal=>dispatch_compile({source:request.documentSource,display:"block",baseline:false,sourceKind:"document"},signal,route)},cancel.signal);
+        if(!record.current())return;
+        if(scheduled.status!=="success"||scheduled.result.kind==="cancelled"){
+          // Do not turn scheduler backpressure into an observer-driven retry loop.
+          record.phase="failed";
+          note_typst_block_stage(nodeId,"cancelled");
+          return;
+        }
+        const outcome=scheduled.result;
+        if(outcome.kind==="compile-error"){
+          shadow.replaceChildren();
+          presentCompileDiagnostic(shadow as unknown as ShadowRoot,outcome.outcome);
+          record.phase="failed";
+          note_typst_block_stage(nodeId,"compile-error");
+          return;
+        }
+        const mountedSvg=mountSanitizedSvg(shadow as unknown as HTMLElement,outcome.svg);
+        try {applyBlockPresentationTheme(mountedSvg as unknown as Parameters<typeof applyBlockPresentationTheme>[0]);}
+        catch(themeError){console.warn("[typst] 代码块预览主题映射失败:",themeError);}
+        record.phase="rendered";
+        note_typst_block_stage(nodeId,"rendered");
+      }catch(error){
+        if(!record.current())return;
+        // A failed request must be visible without leaving a downloadable old SVG.
+        shadow.replaceChildren();
+        presentCompileDiagnostic(shadow, infrastructureOutcome(error));
+        record.phase="failed";
+        note_typst_block_stage(nodeId,"threw",error instanceof Error?error.message:String(error));
+        console.warn("[typst] 代码块预览渲染失败:",error);
+      }finally{
+        compile_scheduler.releaseConsumer(target);
+        if(codePreviews.get(block)===record&&!record.current())retire_code_preview(block,record);
+      }
+    };
+
+    /** 点击语言标签切换源/预览（代码块内容编辑不受影响）。 */
+    const on_typst_block_language_click = (event: Event): void => {
+      if (stopped) return;
+      const target = event.target as Element | null;
+      const label = target?.closest?.(".protyle-action__language") ?? null;
+      if (label === null) return;
+      const block = label.closest?.('div.code-block[data-type="NodeCodeBlock"]') ?? null;
+      if (block === null) return;
+      if (detectTypstBlock(block as unknown as Parameters<typeof detectTypstBlock>[0]).ok !== true) return;
+      const next = toggleTypstBlockView(normalizeTypstBlockView(block.getAttribute(typstBlockViewAttribute)));
+      const nodeId = block.getAttribute("data-node-id") ?? "";
+      if (next === "preview") preview_typst_block_ids.add(nodeId);
+      else preview_typst_block_ids.delete(nodeId);
+      block.setAttribute(typstBlockViewAttribute, next);
+      void render_typst_block_preview(block);
+      showMessage(next === "preview" ? "已切换到预览" : "已切换到源码", 2500);
+    };
+
+    const on_loaded_protyle_static = (event: any) => {
+      if (stopped) {
+        return;
+      }
+      const p = event.detail?.protyle;
+      if (!p) return;
+      const freshRoot = p.wysiwyg?.element as Element | undefined;
+      if (freshRoot !== undefined) {
+        if (retired_protyles.get(p) === freshRoot) return;
+        retired_scan_roots.delete(freshRoot);
+      }
+      remember_doc_root(p);
       sync_typst_math_flag_of_protyle(p);
       attach_observer(p);
       // 存量扫描：事件派发时内容已在 DOM 中
       scan_element(p.wysiwyg?.element ?? p.contentElement);
-    });
+      const root = p.wysiwyg?.element ?? p.contentElement ?? null;
+      mark_typst_blocks(root);
+      for (const block of Array.from((root as Element | null)?.querySelectorAll?.('div.code-block[data-typst-block="1"]') ?? [])) {
+        const detected = detectTypstBlock(block as unknown as Parameters<typeof detectTypstBlock>[0]);
+        if (detected.ok === true && preview_typst_block_ids.has(detected.nodeId)) {
+          (block as Element).setAttribute(typstBlockViewAttribute, "preview");
+        }
+        void render_typst_block_preview(block as Element);
+      }
+      // 预热文档位置（目录 + 笔记本 id）：文档层/笔记本层预设与文档相对资源解析都依赖它。
+      // 预热完成后会重扫一次，让作用域真正生效（渲染路径本身保持同步）。
+      warm_document_location(p.wysiwyg?.element ?? p.contentElement ?? null);
+    };
+    this.eventBus.on("loaded-protyle-static", on_loaded_protyle_static);
+    // 事件委托：点击语言标签切换源/预览（只对 typst 代码块生效）。
+    document.addEventListener("click", on_typst_block_language_click, true);
+    typst_block_click_handler = on_typst_block_language_click;
+    track_event_unsubscribe("loaded-protyle-static", on_loaded_protyle_static);
 
     // 滚动懒加载（CB_GET_APPEND / CB_GET_BEFORE）走该事件，动态内容同样需要扫描
-    this.eventBus.on("loaded-protyle-dynamic", (event: any) => {
+    const on_loaded_protyle_dynamic = (event: any) => {
+      if (stopped) {
+        return;
+      }
       const p = event.detail?.protyle;
-      if (p?.wysiwyg?.element) {
+      if (p?.wysiwyg?.element && !is_retired_scan_root(p.wysiwyg.element)) {
+        remember_doc_root(p);
         sync_typst_math_flag_of_protyle(p);
         scan_element(p.wysiwyg.element);
       }
-    });
+    };
+    this.eventBus.on("loaded-protyle-dynamic", on_loaded_protyle_dynamic);
+    track_event_unsubscribe("loaded-protyle-dynamic", on_loaded_protyle_dynamic);
 
     // 兜底：启动时恢复的页签，其 loaded-protyle-static 在插件就绪前已派发（链路 B2），
     // 用户切入页签时补挂观察器并扫描
-    this.eventBus.on("switch-protyle", (event: any) => {
-      const p = event.detail?.protyle;
-      if (!p) {
+    const on_switch_protyle = (event: any) => {
+      if (stopped) {
         return;
       }
+      const p = event.detail?.protyle;
+      if (!p || is_retired_scan_root(p.wysiwyg?.element ?? p.contentElement ?? null)) {
+        return;
+      }
+      remember_doc_root(p);
       sync_typst_math_flag_of_protyle(p);
       attach_observer(p);
+      if (p.wysiwyg?.element instanceof HTMLElement) restore_switched_registry_claims(p.wysiwyg.element);
       scan_element(p.wysiwyg?.element ?? p.contentElement);
-    });
+    };
+    this.eventBus.on("switch-protyle", on_switch_protyle);
+    track_event_unsubscribe("switch-protyle", on_switch_protyle);
 
-    this.eventBus.on("destroy-protyle", (event) => {
+    const forget_doc_root = (root: HTMLElement): void => {
+      const id = root_doc_ids.get(root);
+      if (id === undefined) return;
+      const views = doc_root_map.get(id);
+      views?.delete(root);
+      if (views?.size === 0) doc_root_map.delete(id);
+      root_doc_ids.delete(root);
+    };
+    const remember_doc_root = (p: any) => {
+      const rootId = p?.block?.rootID;
+      const element = p?.wysiwyg?.element;
+      if (typeof rootId !== "string" || !rootId || !(element instanceof HTMLElement) || root_doc_ids.get(element) === rootId) return;
+      forget_doc_root(element);
+      if (!doc_root_map.has(rootId)) doc_root_map.set(rootId,new Set());
+      doc_root_map.get(rootId)?.add(element);
+      root_doc_ids.set(element,rootId);
+    };
+    const document_mode_roots = (id: string): HTMLElement[] => {
+      const roots = new Set<HTMLElement>();
+      for (const root of doc_root_map.get(id) ?? []) {
+        const actual = docIdOf(root);
+        if (!root.isConnected || is_retired_scan_root(root) || (actual !== null && actual !== id)) forget_doc_root(root);
+        else roots.add(root);
+      }
+      // Pages restored before the plugin registered may not have emitted an event.
+      for (const root of document.querySelectorAll<HTMLElement>(".protyle-wysiwyg")) {
+        if (root.isConnected && docIdOf(root) === id && !is_retired_scan_root(root)) roots.add(root);
+      }
+      return [...roots];
+    };
+    const mode_document_id = (element: HTMLElement): string | null => {
+      const root = element.closest<HTMLElement>(".protyle-wysiwyg");
+      return docIdOf(element) ?? (root === null ? null : root_doc_ids.get(root) ?? null);
+    };
+
+    const editable_mode_node = (element: HTMLElement): boolean => {
+      const surface = resolveRenderSurface(null,element);
+      return !stopped && element.isConnected && !is_retired_scan_root(scan_root_of(element)) &&
+        !is_unclaimable_surface(element) && !native_preview_claims.has(element) && queryEmbedResultOf(element) === null &&
+        resolveRenderDocMode(null,element,surface) === "editable";
+    };
+    const mirror_mode_attributes = (element: HTMLElement, state: DocumentModeState): void => {
+      for (const mode of ["typst","katex"] as const) {
+        const name = documentModeAttributes[mode];
+        if (state.conflict || state.mode === mode) element.setAttribute(name,"1");
+        else element.removeAttribute(name);
+      }
+    };
+    const refresh_mode_math = (element: HTMLElement, before: ResolvedTypstSource | null,
+      context: MathRenderContext | undefined, state?: DocumentModeState): void => {
+      if (!editable_mode_node(element)) return;
+      const options = context ? registry_replay_options(context) : {};
+      if (state !== undefined) {
+        const attrs = {...options.docAttributes};
+        for (const mode of ["typst","katex"] as const) {
+          const name = documentModeAttributes[mode];
+          if (state.conflict || state.mode === mode) attrs[name] = "1";
+          else delete attrs[name];
+        }
+        options.docAttributes = attrs;
+      }
+      const after = resolve_typst(element,{...options,element});
+      if (before?.decision === after?.decision && before?.raw === after?.raw && before?.content === after?.content) {
+        if (after === null) expose_block_katex_override(element);
+        return;
+      }
+      release_claim(element,{removeHostClaim:true,clearFallbackExemption:true});
+      if (after === null) mark_katex_fallback(element);
+      if (registry_supported || after === null) {
+        host_math_render(element,{options,maxWidth:context?.maxWidth === true});
+      }
+    };
+    const apply_confirmed_document_mode = (root: HTMLElement,state: DocumentModeState): void => {
+      if (!editable_mode_node(root)) return;
+      const formulas=Array.from(root.querySelectorAll<HTMLElement>(`${block_selector}, ${inline_selector}`))
+        .filter(element=>scan_root_of(element)===root && editable_mode_node(element))
+        .map(element=>{
+          const context=latest_registry_render.get(element)?.context;
+          return {element,context,before:resolve_typst(element,context)};
+        });
+      mirror_mode_attributes(root,state);
+      sync_typst_math_flag(root);
+      for (const {element,context,before} of formulas) refresh_mode_math(element,before,context,state);
+      scan_element(root);
+    };
+    const apply_confirmed_block_mode = (element: HTMLElement,state: DocumentModeState): void => {
+      if (!editable_mode_node(element)) return;
+      const context=latest_registry_render.get(element)?.context;
+      const before=resolve_typst(element,context);
+      mirror_mode_attributes(element,state);
+      refresh_mode_math(element,before,context);
+      scan_element(element);
+    };
+    const mode_block_targets = (docId: string,blockId: string): HTMLElement[] => document_mode_roots(docId).flatMap(root=>
+      [...root.querySelectorAll<HTMLElement>(block_selector)].filter(element=>scan_root_of(element)===root &&
+        element.getAttribute("data-node-id")===blockId && editable_mode_node(element)));
+    const mode_sync_key = (docId: string,blockId?: string): string => `${docId}/${blockId ?? ""}`;
+    const signal_mode = (docId: string, mode: DocumentMode, blockId?: string): void => {
+      publishDocumentModeSignal((() => { try { return window.localStorage; } catch { return null; } })(),
+        {docId,mode,at:Date.now(), ...(blockId === undefined ? {} : {blockId})});
+    };
+    const reconcile_mode_signal = (docId: string, blockId?: string): void => {
+      if (stopped) return;
+      const key = mode_sync_key(docId, blockId);
+      // Keep the invalidation even if the last pane just closed: another
+      // instance may mount before the outstanding confirmation arrives.
+      if (pending_mode_writes.has(key)) {
+        dirty_mode_reads.add(key);
+        return;
+      }
+      const targets = blockId === undefined ? document_mode_roots(docId) : mode_block_targets(docId,blockId);
+      if (targets.length === 0) return;
+      const revision = {};
+      pending_mode_reads.set(key,revision);
+      const mode_host = createDocumentModeHost(createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]));
+      void mode_host.readMode(blockId ?? docId)
+        .then(state => {
+          if (stopped || pending_mode_reads.get(key) !== revision) return;
+          if (blockId === undefined) {
+            for (const root of document_mode_roots(docId)) apply_confirmed_document_mode(root,state);
+          } else {
+            for (const block of mode_block_targets(docId,blockId)) apply_confirmed_block_mode(block,state);
+          }
+        })
+        .catch(() => { /* Keep the last confirmed state on failed readback. */ })
+        .finally(() => { if (pending_mode_reads.get(key) === revision) pending_mode_reads.delete(key); });
+    };
+    const finish_mode_write = (docId: string,blockId?: string): void => {
+      const key = mode_sync_key(docId,blockId);
+      pending_mode_writes.delete(key);
+      if (dirty_mode_reads.delete(key)) reconcile_mode_signal(docId,blockId);
+    };
+
+    // 文档菜单三态（E2-01）：跟随全局 / 本文件强制 Typst / 本文件强制 KaTeX。
+    // 只写文档属性（互斥由 features/document-mode 保证），随后重扫该 protyle。
+    const exporter = createPortableDocumentExporter({document, async createPlan(capture, attrs, signal) {
+      const docId = capture.snapshot.docId;
+      const packageRoute=routeForDocument(docId);
+      const mode = render_mode;
+      const layers = preset_all_layers;
+      const fonts = [...font_families];
+      const fontState = font_families;
+      const katexSettings = readExportKatexSettings(window);
+      const hashKey = async (value:string) => {
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+        return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+      };
+      const katexSettingsKey=await hashKey(katexSettings);
+      signal.throwIfAborted();
+      let location: DocLocation | null = null;
+      let locationRead: Promise<{dir:string;box:string}> | null = null;
+      const neededLocation = (check:AbortSignal) => locationRead ??= (async ()=>{
+        const boundedSignal=AbortSignal.any([check,AbortSignal.timeout(12_000)]);
+        const picked=await fetch_doc_location(docId,boundedSignal,true);
+        check.throwIfAborted();
+        if (!picked.dir || !picked.box) throw new FormulaExportFailure("context");
+        location=picked;
+        return {dir:picked.dir,box:picked.box};
+      })();
+      let katex: Promise<Awaited<ReturnType<typeof prepareNativeKatexExport>>> | null = null;
+      let katexReady: Awaited<ReturnType<typeof prepareNativeKatexExport>> | null = null;
+      const fallbackGlobal = fallback_global_errors;
+      let workerGeneration: number | null = null;
+      const unavailable = new Set(capture.issues.filter(x=>x.code==='math-source-encoding').map(x=>x.id));
+      const capturedResourceBytes = new Map<string,Uint8Array>();
+      type ResourceGraph = Awaited<ReturnType<typeof load_formula_resources>>;
+      type CapturedGraph = Pick<ResourceGraph,"resources"|"origins"> & {refs:readonly ResourceLiteral[];identity:string};
+      const capturedGraphs = new Map<string,CapturedGraph>();
+      const graphByFormula = new Map<string,CapturedGraph>();
+      const missingGraphs = new Set<string>();
+      const graphIdentity = (graph:ResourceGraph) => JSON.stringify([
+        [...graph.origins].sort(([a],[b])=>a<b?-1:a>b?1:0),
+        graph.resources.map(({path,sha256})=>[path,sha256]).sort(([a],[b])=>a<b?-1:a>b?1:0),
+      ]);
+      const graphFailed = (graph:ResourceGraph) => Boolean(graph.missing.length || graph.rejected.length || graph.blocked.length);
+      const maxDependencyBytes = 16 * 1024 * 1024;
+      let bytesRead = 0, readAttempts = 0;
+      const configCurrent = () => {
+        if (stopped || render_mode !== mode || preset_all_layers !== layers || font_families !== fontState ||
+            fallback_global_errors !== fallbackGlobal || (workerGeneration!==null && compile_scheduler.generation!==workerGeneration) ||
+            readExportKatexSettings(window) !== katexSettings) throw new FormulaExportFailure("stale");
+        katexReady?.assertCurrent();
+      };
+      const resourceBudget = (check:AbortSignal,cache:Map<string,Uint8Array>) => ({
+        cache,
+        reserve(cap = 4 * 1024 * 1024) {
+          const available = Math.min(cap,maxDependencyBytes-bytesRead);
+          if (readAttempts>=128 || available<=0) throw new FormulaExportFailure("budget");
+          ++readAttempts;
+          bytesRead += available;
+          return available;
+        },
+        async read(response:Response,ceiling:number) {
+          const data = await readBoundedExportResponse(response,ceiling,check);
+          bytesRead -= ceiling-data.byteLength;
+          return data;
+        },
+      });
+      const exportKatexFor = (check:AbortSignal) => katex ??= prepareNativeKatexExport(document,katexSettings,check)
+        .then(renderer=>{katexReady=renderer;return renderer;});
+      const resolveEngine = (source:string, block:Readonly<{typstOverride?:string;katexOverride?:string}>) => {
+        if (source.startsWith("\\traw{") && source.endsWith("}")) return {content:source.slice(6,-1),raw:true,decision:"raw-prefix"} as const;
+        if (source.startsWith("\\t{") && source.endsWith("}")) return {content:source.slice(3,-1),raw:false,decision:"t-prefix"} as const;
+        const state = readBlockOverride({"custom-katexmath":block.katexOverride,"custom-typstmath":block.typstOverride});
+        if (state.override==='katex') return null;
+        if (state.override==='typst') return {content:source,raw:false,decision:"block-attribute"} as const;
+        if (isAttributeEnabled(attrs.katexOverride)) return null;
+        const decision = isAttributeEnabled(attrs.typstOverride) ? "doc-attribute" : capture.typstMarker ? "doc-marker" :
+          mode === "typst-first" ? "global-default" : null;
+        return decision === null ? null : {content:source,raw:false,decision} as const;
+      };
+      return {
+        async prepare(formula, check) {
+          configCurrent();
+          check.throwIfAborted();
+          if (unavailable.has(formula.id)) throw new FormulaExportFailure("context");
+          const display=formula.display;
+          const hostLute = (window as unknown as { Lute?: {UnEscapeHTMLStr?: (s:string)=>string} }).Lute;
+          const source = typeof hostLute?.UnEscapeHTMLStr === 'function' ? hostLute.UnEscapeHTMLStr(formula.source) : decode(formula.source);
+          const resolved = resolveEngine(formula.source,formula);
+          if (resolved === null) {
+            const renderer = await exportKatexFor(check);
+            return {key:await hashKey(createCompileContextKey({source,display,mode:"math",engine:"katex",engineVersion:renderer.version,
+              output:"mathml-core-v1", surface:"document-export",engineEpoch:renderer.epoch,macros:katexSettingsKey})),
+              async render(){return renderer.render(source,display==='block');}};
+          }
+          const content = decode(resolved.content);
+          let fallbackRenderer: Awaited<ReturnType<typeof prepareNativeKatexExport>> | null = null;
+          if (fallbackGlobal && resolved.decision==='global-default') {
+            try {fallbackRenderer=await exportKatexFor(check);} catch {check.throwIfAborted();}
+          }
+          const notebook = layers.some(layer=>layer.target?.kind==='notebook') ? (await neededLocation(check)).box : undefined;
+          const preset = presetForElement(null,content,{documentId:docId,notebookId:notebook,
+            ...(display==='block' && formula.blockId ? {formulaId:formula.blockId} : {})});
+          const prepared=prepareMathSource({content,raw:resolved.raw,display,preamble:preset.preamble,fonts,processor:preset.processor});
+          const refs=collectResourceLiterals(prepared.source).filter(ref=>ref.path!==workerMainSourceFilename&&!(ref.module&&ref.path.startsWith("@")));
+          if (refs.length>128) throw new FormulaExportFailure("budget");
+          let resources: FormulaResources = [];
+          if (refs.length!==0) {
+            const graphKey=JSON.stringify(refs.map(({path,module})=>[path,module]));
+            if (missingGraphs.has(graphKey)) throw new FormulaExportFailure("resource");
+            let graph=capturedGraphs.get(graphKey);
+            if (!graph) {
+              check.throwIfAborted();
+              const read=await load_formula_resources(refs,(await neededLocation(check)).dir,check,resourceBudget(check,capturedResourceBytes));
+              if (read.budgetExceeded) throw new FormulaExportFailure("budget");
+              if (graphFailed(read)) {missingGraphs.add(graphKey);throw new FormulaExportFailure("resource");}
+              graph={refs,identity:graphIdentity(read),resources:read.resources,origins:read.origins};
+              capturedGraphs.set(graphKey,graph);
+            }
+            graphByFormula.set(formula.id,graph);
+            resources=graph.resources;
+          }
+          configCurrent();
+          const baseKey=scopedRenderKey(createRenderKey(display,resolved.raw,resolved.content,resolved.decision,{surface:"document-export",maxWidth:false},preset),packageRoute);
+          const key=await hashKey(createCompileContextKey({source:prepared.source,display,mode:resolved.raw?"raw":"math",surface:"document-export",
+            engine:"typst",output:"static-svg-v1",baseKey:resource_render_key(baseKey,resources),
+            ...(fallbackRenderer?{fallbackEngine:fallbackRenderer.version,fallbackEpoch:fallbackRenderer.epoch,katexSettingsKey}:{})}));
+          return {key,async render(taskSignal) {
+            configCurrent();
+            const target = {};
+            let result;
+            try {
+              const scheduled = await compile_scheduler.compile({target,revision:1,key,source:prepared.source,priority:"export",
+                execute:ownedSignal=>run_compile(prepared.source,display,display==='inline'&&!resolved.raw,resolved.raw?'raw':'math',ownedSignal,resources,packageRoute)},taskSignal);
+              taskSignal.throwIfAborted();
+              configCurrent();
+              if (scheduled.status!=="success" || scheduled.generation!==compile_scheduler.generation || scheduled.result.kind==='cancelled') {
+                note_typst_render_error("document-export-scheduler",new Error(scheduled.status));
+                throw new FormulaExportFailure("compile");
+              }
+              workerGeneration=scheduled.generation;
+              result=scheduled.result;
+            } finally { compile_scheduler.releaseConsumer(target); }
+            if (result.kind==='compile-error') {
+              if (fallbackRenderer) return fallbackRenderer.render(source,display==='block');
+              throw new FormulaExportFailure("compile");
+            }
+            const sanitized=sanitizeSvg(result.svg,{themeStyle:"none"});
+            if (sanitized.ok !== true) {
+              note_typst_render_error("document-export-svg",new Error(sanitized.reason));
+              throw new FormulaExportFailure("presentation");
+            }
+            if (!sanitized.element) throw new FormulaExportFailure("presentation");
+            // Use the same filtered tree as the visible native presenter. No
+            // removed nodes are reattached; the packager checks it a second time.
+            const svg = document.importNode(sanitized.element,true);
+            if (display==='block' && !resolved.raw) {
+              const host = document.createElement("div");
+              host.style.cssText="position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none";
+              const root=host.attachShadow({mode:"closed"});
+              root.append(svg);
+              document.body.append(host);
+              try {
+                const layout=layoutBlockMathSvg(svg,{unitsPerEm:blockPresentationUnitsPerEm});
+                if (layout.status==='invalid' || layout.status==='unmeasured') throw new FormulaExportFailure("presentation");
+              } finally {host.remove();}
+            }
+            const box=svg.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number);
+            if (!box || box.length!==4 || !box.every(Number.isFinite) || box[2]<=0 || box[3]<=0) throw new FormulaExportFailure("presentation");
+            // Typst output is in its intrinsic color space, independent of a live theme.
+            const svgText = new XMLSerializer().serializeToString(svg);
+            return {svg:svgText,width:box[2],height:box[3],...(display==='inline' && result.inlineBaselineEm!==null && Number.isFinite(result.inlineBaselineEm)?{baselineEm:result.inlineBaselineEm}:{})};
+          }};
+        },
+        async assertCurrent(check) {
+          configCurrent();
+          if (location) {
+            const current=await fetch_doc_location(docId,AbortSignal.any([check,AbortSignal.timeout(12_000)]),true);
+            check.throwIfAborted();
+            if (current.dir!==location.dir || current.box!==location.box) throw new FormulaExportFailure("stale");
+            bytesRead=0;
+            readAttempts=0;
+            // Fresh kernel reads for the whole captured graph, not just each
+            // formula's direct imports. The cache shares this recheck's bytes
+            // across graphs; it never reuses bytes from the first pass.
+            const recheckedBytes=new Map<string,Uint8Array>();
+            for (const saved of capturedGraphs.values()) {
+              const latest=await load_formula_resources(saved.refs,current.dir,check,resourceBudget(check,recheckedBytes));
+              if (latest.budgetExceeded || graphFailed(latest) || graphIdentity(latest)!==saved.identity) throw new FormulaExportFailure("stale");
+            }
+          }
+          configCurrent();
+        },
+        assertPublication:configCurrent,
+        *resourceVersions(formulaIds) {
+          const graphs = new Set(formulaIds.map(id=>graphByFormula.get(id)));
+          for (const graph of graphs) {
+            if (!graph) continue;
+            // Join by VFS path only within each graph. Refuse ambiguous or
+            // incomplete joins rather than letting either side win by order.
+            const origins = new Map(graph.origins);
+            if (origins.size !== graph.origins.length || origins.size !== graph.resources.length) throw new FormulaExportFailure("stale");
+            for (const {path,sha256} of graph.resources) {
+              const origin = origins.get(path);
+              if (!origin) throw new FormulaExportFailure("stale");
+              origins.delete(path);
+              // Restore the prefix stripped from the admitted kernel path.
+              // Re-normalizing the suffix could collapse a literal data/ segment.
+              yield [`data/${origin}`,sha256] as const;
+            }
+          }
+        },
+      };
+    }});
+    let dismissDocumentExport: (()=>void)|null=null;
+    let dismissFormulaIndex: (()=>void)|null=null;
+    let indexedFormulaRoot: HTMLElement|null=null;
+    stop_document_export=()=>{dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
+    const on_document_mode_menu = (event: any) => {
+      if (stopped) {
+        return;
+      }
+      const detail = event?.detail ?? {};
+      const menu = detail.menu;
+      const protyle = detail.protyle ?? null;
+      const doc_id = typeof detail.data?.id === "string"
+        ? detail.data.id
+        : (typeof detail.protyle?.block?.rootID === "string" ? detail.protyle.block.rootID : null);
+      if (!menu || typeof menu.addItem !== "function" || doc_id === null) {
+        // 事件负载形态变化时不要静默：留一条可诊断的日志（不影响用户）。
+        console.info("[typst] 文档档位菜单未注入", {
+          hasMenu: typeof menu?.addItem === "function",
+          hasDocId: doc_id !== null,
+          detailKeys: Object.keys(detail),
+        });
+        return;
+      }
+      if (protyle !== null) remember_doc_root(protyle);
+      const mode_host = createDocumentModeHost(createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]));
+      const apply_mode = (target: DocumentMode, label: string) => {
+        if (stopped) return;
+        const key = mode_sync_key(doc_id);
+        if (pending_mode_writes.has(key)) {
+          showMessage("正在确认此文档的档位，请稍后重试", 3000);
+          return;
+        }
+        pending_mode_writes.add(key);
+        if (pending_mode_reads.delete(key)) dirty_mode_reads.add(key);
+        void mode_host.applyMode(doc_id,target,() => { if (stopped) throw new Error("插件已关闭"); })
+          .then((state) => {
+            if (stopped) return;
+            if (!dirty_mode_reads.has(key)) {
+              for (const root of document_mode_roots(doc_id)) apply_confirmed_document_mode(root,state);
+            }
+            signal_mode(doc_id,target);
+            showMessage(`已切换：${label}`, 4000);
+          })
+          .catch((error: unknown) => {
+            if (!stopped) showMessage(`切换失败：${error instanceof Error ? error.message : String(error)}`, 6000);
+          })
+          .finally(() => finish_mode_write(doc_id));
+      };
+      let addIndexMenu: (()=>void)|undefined;
+      if (/^\d{14}-[a-z0-9]{7}$/.test(doc_id)) {
+        const indexRoot = protyle?.wysiwyg?.element as unknown;
+        if (indexRoot instanceof HTMLElement && indexRoot.matches('.protyle-wysiwyg')) {
+          const current = () => !stopped && indexRoot.isConnected && !is_retired_scan_root(indexRoot) &&
+            protyle.wysiwyg?.element === indexRoot && protyle.block?.rootID === doc_id && mode_document_id(indexRoot) === doc_id;
+          if (current()) addIndexMenu=()=>menu.addItem({label:'检索已加载公式 · Search loaded formulas',click:()=>{
+            if (!current() || dismissFormulaIndex !== null || dismissDocumentExport !== null) return;
+            indexedFormulaRoot = indexRoot;
+            try {
+              dismissFormulaIndex = openFormulaIndexDialog({document,root:indexRoot,documentId:doc_id,current,
+                admit:node=>!is_unclaimable_surface(node) && queryEmbedResultOf(node) === null,
+                library:symbolLibraryFor(doc_id),
+                observedDiagnostic:(element,locator)=>{
+                  const seen=observed_formula_errors.get(element);
+                  if (!seen || seen.source!==locator.source || seen.documentId!==doc_id ||
+                      active_render_requests.has(element) || !mounted_package_scope_current(element)) return;
+                  const shadow=locator.kind==='block'?block_shadow_root_of(element):inline_shadow_root_of(element);
+                  if (shadow?.lastElementChild===seen.panel) return seen.diagnostic;
+                },
+                openConcept:blockId=>{
+                  if (!current() || !/^\d{14}-[a-z0-9]{7}$/.test(blockId)) return false;
+                  const host=window as unknown as {openFileByURL?: (uri:string)=>boolean};
+                  try {return host.openFileByURL?.(`siyuan://blocks/${blockId}`)===true;}
+                  catch { return false; }
+                },
+                closed:()=>{dismissFormulaIndex=null;indexedFormulaRoot=null;}});
+            } catch {
+              indexedFormulaRoot=null;
+              showMessage('当前窗口无法打开公式索引。',5000,'error');
+            }
+          }});
+        }
+        const safeTitle = typeof detail.data?.name === 'string' && detail.data.name.trim() ? detail.data.name.slice(0,1024) : doc_id;
+        for (const [format,label] of [["portable","便携 HTML · Portable HTML"],["compact","紧凑 ZIP · Compact ZIP"]] as const satisfies readonly (readonly [DocumentExportFormat,string])[]) {
+          menu.addItem({label:`Typst 公式文档导出：${label}`,click:()=>{
+            if (stopped || exporter.active || dismissDocumentExport !== null || dismissFormulaIndex !== null) return;
+            try {
+              dismissDocumentExport=openDocumentExportDialog({document,title:safeTitle,format,
+                run:progress=>exporter.run(doc_id,safeTitle,format,progress),cancel:exporter.cancel,
+                closed:()=>{dismissDocumentExport=null;}});
+            } catch { showMessage("当前窗口无法打开文档导出面板。",4000,"error"); }
+          }});
+        }
+      }
+      for (const item of documentModeMenuItems({ mode: "follow", conflict: false })) {
+        menu.addItem({
+          label: `数学渲染：${item.label} · Math engine: ${item.label}`,
+          click: () => apply_mode(item.id, item.label),
+        });
+      }
+      addIndexMenu?.();
+    };
+    this.eventBus.on("click-editortitleicon", on_document_mode_menu);
+    track_event_unsubscribe("click-editortitleicon", on_document_mode_menu);
+
+    const snippet_preference_store = createSnippetPreferenceStore({
+      read: () => readSnippetPreferenceFile(fetch, this.name),
+      write: async (preferences) => {
+        if (stopped) return false;
+        // Host saveData enforces readonly/published workspaces. Only this
+        // plugin-private file can be written; no document transaction here.
+        const receipt: unknown = await this.saveData(snippetPreferencesFilename, preferences);
+        return typeof receipt === "object" && receipt !== null && (receipt as {code?:unknown}).code === 0;
+      },
+    });
+    // E2-02 editor opens a working copy without a document writer.
+    const open_formula_editor = (mathElement: HTMLElement) => {
+      if (!editable_mode_node(mathElement) || close_formula_editor !== null) return;
+      try {
+      const source = mathElement.getAttribute("data-content") ?? "";
+      const openedPackageScope=package_route_of(mathElement)?.key;
+      const display = mathElement.tagName === "DIV" ? "block" : "inline";
+      // 行内公式没有 data-node-id：写回对象是**父块**，替换粒度是"该块里的第 N 条行内公式"。
+      const parentBlock = mathElement.closest<HTMLElement>("[data-node-id]");
+      const directInlineMath = () => Array.from(parentBlock?.querySelectorAll<HTMLElement>(inline_selector) ?? [])
+        .filter(node=>node.closest("[data-node-id]")===parentBlock);
+      const inlineSiblings = display === "inline" ? directInlineMath() : [];
+
+      const inlineIndex = display === "inline" ? inlineSiblings.indexOf(mathElement) : -1;
+      const id = display === "inline"
+        ? (parentBlock?.getAttribute("data-node-id") ?? "")
+        : (mathElement.getAttribute("data-node-id") ?? "");
+      if (id.length === 0 || (display === "inline" && inlineIndex < 0)) {
+        showMessage("找不到公式所在块，无法编辑", 6000);
+        return;
+      }
+      const blockElement = mathElement;
+      let closed = false;
+      const isTypst = blockElement.hasAttribute("data-render-typst") || /^\s*\\t(raw)?\{/.test(source);
+      let model: FormulaEditorModel = createFormulaEditorModel({
+        id,
+        source,
+        dialect: isTypst ? "typst" : "katex",
+        display,
+        // Neither supported host exposes an in-place conditional formula edit
+        // with an acknowledged document undo entry. Do not fall back to updateBlock.
+        reviewOnly: true,
+      });
+      let validationTimer: ReturnType<typeof setTimeout> | null = null;
+      const cancel_validation = () => {
+        if (validationTimer !== null) {
+          clearTimeout(validationTimer);
+          validationTimer = null;
+        }
+      };
+
+      const readEditorSymbols = symbolLibraryFor(mode_document_id(mathElement),mathElement);
+      const dialog = createFormulaEditorDialog(document as unknown as Parameters<typeof createFormulaEditorDialog>[0], model, {
+        snippetPreferenceStore: snippet_preference_store,
+        readSymbolSource:()=>libraryCompletionSource(readEditorSymbols()),
+        onInput: (draft: string) => {
+          if (closed || model.status === "saving") return;
+          model = { ...editDraft(model, draft), validation: null };
+          dialog.update(model);
+          cancel_validation();
+          if (model.composing) return;
+          schedule_preview(draft);
+          validationTimer = setTimeout(() => {
+            validationTimer = null;
+            const validating = model;
+            if (closed || validating.composing || validating.status === "saving") return;
+            void validateDraft(validating, hooks).then((next) => {
+              if (closed || model !== validating) return;
+              model = next;
+              dialog.update(model);
+            });
+          }, 400);
+        },
+        onComposition: (composing: boolean) => {
+          if (closed || model.status === "saving") return;
+          model = setComposing(model, composing);
+          if (composing) {
+            dialog.update(model);
+            cancel_validation();
+            invalidate_preview();
+            dialog.setPreviewStatus("输入中… · Composing…");
+          }
+          // The dialog submits the committed text immediately after compositionend.
+          // Updating from the old draft here would overwrite the committed IME text.
+        },
+        onSave: () => { /* No conditional host writer is available. */ },
+        onCancel: () => { if (!closed && model.status !== "saving") close_editor(); },
+        onCopy: () => {
+          if (closed || model.draft.length === 0) return;
+          void (async () => {
+            try {
+              if (typeof navigator.clipboard?.writeText !== "function") throw new Error("Clipboard unavailable");
+              await navigator.clipboard.writeText(model.draft);
+              if (!closed) showMessage("已复制公式源", 3000);
+            } catch {
+              if (closed) return;
+              dialog.selectDraft();
+              showMessage("剪贴板不可用，已选中草稿，请按 Ctrl/Cmd+C 复制。", 5000);
+            }
+          })();
+        },
+      });
+      let preview_timer: ReturnType<typeof setTimeout> | null = null;
+      let preview_revision = 0;
+      let preview_abort: AbortController | null = null;
+      const preview_token = {};
+      const invalidate_preview = () => {
+        ++preview_revision;
+        if (preview_timer !== null) { clearTimeout(preview_timer); preview_timer = null; }
+        preview_abort?.abort();
+        preview_abort = null;
+        compile_scheduler.releaseConsumer(preview_token);
+      };
+      const close_editor = () => {
+        if (closed) return;
+        closed = true;
+        if (close_formula_editor === close_editor) close_formula_editor = null;
+        invalidate_preview();
+        cancel_validation();
+        dialog.destroy();
+      };
+      close_formula_editor = close_editor;
+      dialog.update(model);
+
+      // E2-02 实时编译预览：**经调度器**提交（不绕过调度与背压），成功则把 SVG 挂进对话框。
+      const schedule_preview = (draft: string) => {
+        invalidate_preview();
+        // Never pass LaTeX or malformed/partial wrappers through the Typst math pipeline.
+        const parsed = resolveEditorTypstDraft(draft,model.target.dialect);
+        dialog.setPreviewDiagnostics([]);
+        if (parsed === null) { dialog.setPreviewStatus("未检测到完整 Typst 源码。KaTeX 请使用宿主编辑器。"); return; }
+        dialog.setPreviewStatus("编译中…");
+        const revision = preview_revision;
+        const controller = new AbortController();
+        preview_abort = controller;
+        preview_timer = setTimeout(() => {
+          preview_timer = null;
+          if(package_route_of(mathElement)?.key!==openedPackageScope){
+            dialog.setPreviewStatus("文档包作用域已更改，请重新打开草稿 · Document package scope changed; reopen draft");
+            return;
+          }
+          const plan = prepare_render_plan(mathElement, display, { content: parsed.content, raw: parsed.raw,
+            decision: parsed.raw ? "raw-prefix" : "t-prefix", explicit: true }, {}, { surface: "editor-preview", maxWidth: false }, controller.signal);
+          const execute = ({ prepared, key, refs, docId, location,packageScopeCurrent,packageRoute }: MathRenderPlan) => {
+            if (stopped || revision !== preview_revision || !packageScopeCurrent()) return;
+          const submit = (snapshot?: Awaited<ReturnType<typeof read_render_resources>>) => {
+            if (stopped || revision !== preview_revision || !packageScopeCurrent()) return;
+            if (snapshot !== undefined) note_render_resources(snapshot);
+            return compile_scheduler.compile({
+              target: preview_token,
+              revision,
+              key: snapshot === undefined ? key : resource_render_key(key, snapshot.resources),
+              source: prepared.source,
+              priority: "edit",
+              execute: (signal: AbortSignal) => run_compile(prepared.source, display, false, parsed.raw ? "raw" : "math", signal, snapshot?.resources,packageRoute),
+            });
+          };
+          const pending = refs.length === 0 ? submit() : read_render_resources(refs, docId, location,controller.signal,true).then(submit);
+          return pending?.then((outcome) => {
+              if (outcome === undefined || stopped || revision !== preview_revision || !packageScopeCurrent()) {
+                return; // 只消费最新 revision 的结果
+              }
+              if (outcome.status !== "success") {
+                dialog.setPreviewStatus(outcome.status === "cancelled" ? "预览已取消" : "预览未完成");
+                return;
+              }
+              const compiled_kind = (outcome.result as { kind?: string } | null)?.kind;
+              if (compiled_kind === "compile-error") {
+                // 诊断先映射回用户坐标，再换算成源区间，供点击跳转。
+                const compile_outcome = (outcome.result as { outcome?: CompileOutcome } | null)?.outcome;
+                if (compile_outcome === undefined) {
+                  dialog.setPreviewStatus("预览编译失败");
+                  return;
+                }
+                const located = locateCompileOutcome(
+                  compile_outcome,
+                  { composedSource: prepared.source, userOffset: prepared.userOffset, userLength: parsed.content.length },
+                );
+                const anchors = (located.diagnostics ?? []).slice(0, 5).map((diagnostic) => ({
+                  message: `${diagnostic.severity === "warning" ? "[警告] " : "[错误] "}${diagnostic.message}${diagnostic.origin === "user" && typeof diagnostic.userRange === "string" ? `（${diagnostic.userRange}）` : ""}`,
+                  range: diagnostic.origin === "user" && typeof diagnostic.userRange === "string" ? diagnostic.userRange : null,
+                }));
+                dialog.setPreviewDiagnostics(resolveDiagnosticTargets(parsed.content, anchors).map((item, index) => ({
+                  ...item, from: item.from + parsed.offset, to: item.to + parsed.offset,
+                  navigable: parseUserRange(anchors[index].range) !== null,
+                })));
+                return;
+              }
+              const svg = (outcome.result as { svg?: string } | null)?.svg;
+              if (typeof svg !== "string" || svg.length === 0) {
+                dialog.setPreviewStatus("预览为空");
+                return;
+              }
+              dialog.setPreviewStatus(null);
+              dialog.setPreviewDiagnostics([]);
+              try {
+                mountSanitizedSvg(dialog.preview() as unknown as Parameters<typeof mountSanitizedSvg>[0], svg);
+              } catch (error) {
+                dialog.setPreviewStatus(`预览渲染失败：${error instanceof Error ? error.message : String(error)}`);
+              }
+            });
+          };
+          const output = plan instanceof Promise ? plan.then(execute) : execute(plan);
+          void output?.catch((error: unknown) => {
+            if (stopped || revision !== preview_revision) return;
+            dialog.setPreviewStatus(`预览失败：${error instanceof Error ? error.message : String(error)}`);
+          });
+        }, 350);
+      };
+      schedule_preview(source);
+
+      const hooks = {
+        // 只做语法层校验：真正编译必须走调度器（工程上有钉死不变量：compile_service.compileSvg
+        // 只允许块级/行内两条路径）。编辑器的实时编译预览待接入调度器后再补，不能在这里绕开。
+        validate: async (draft: string): Promise<ValidationResult> => {
+          const issues = checkDelimiterBalance(draft);
+          return issues.length === 0 ? { ok: true, issues: [] } : { ok: false, issues };
+        },
+        save: async () => ({ status: "rejected" as const, message: "当前宿主不支持安全保存。" }),
+      };
+      } catch (error) {
+        (window as any).__typstEditorError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+        console.warn("[typst] 打开公式编辑器失败", error);
+      }
+    };
+
+    const open_conversion_preview = (target: HTMLElement, initialDirection: ConversionDirection): void => {
+      if (close_conversion_preview !== null || close_formula_editor !== null || !editable_mode_node(target)) return;
+      const source = target.getAttribute("data-content");
+      const owningBlock = target.closest("[data-node-id]");
+      const root = scan_root_of(target);
+      const docId = mode_document_id(target);
+      const stableId = owningBlock?.getAttribute("data-node-id");
+      if (source === null || !stableId || root === null) return;
+      const modal = document.createElement("dialog");
+      modal.className = "typst-formula-png-options typst-conversion-preview";
+      modal.setAttribute("aria-label", "公式转换预览 · Formula conversion preview");
+      modal.setAttribute("data-typst-conversion-modal", "1");
+      const direction = document.createElement("select");
+      direction.setAttribute("aria-label", "转换方向 · Conversion direction");
+      direction.setAttribute("data-conversion-direction", "1");
+      for (const [value,label] of [["latex-to-typst","LaTeX → Typst"],["typst-to-latex","Typst → LaTeX"]]) {
+        const option=document.createElement("option");option.value=value;option.textContent=label;direction.append(option);
+      }
+      direction.value=initialDirection;
+      const body=document.createElement("section"), status=document.createElement("p"), controls=document.createElement("div");
+      status.setAttribute("role","status");
+      const button=(key:string,label:string)=>{
+        const item=document.createElement("button");item.type="button";item.className="b3-button b3-button--outline";
+        item.textContent=label;item.setAttribute("data-conversion-action",key);controls.append(item);return item;
+      };
+      const copy=button("copy","复制选中结果 · Copy selected result");
+      const dismiss=button("close","关闭 · Close");
+      let generation=0, open=true;
+      let controller: ReturnType<typeof renderDiff>;
+      let result: ReturnType<typeof previewFormulaConversion>;
+      const current=()=>open && editable_mode_node(target) && scan_root_of(target)===root && mode_document_id(target)===docId &&
+        target.closest("[data-node-id]")===owningBlock && owningBlock?.getAttribute("data-node-id")===stableId &&
+        target.getAttribute("data-content")===source;
+      const prior=document.activeElement as HTMLElement | null;
+      const close=()=>{
+        if(!open)return;
+        open=false;++generation;close_conversion_preview=null;modal.remove();
+        if(prior?.isConnected)prior.focus();
+      };
+      const draw=()=>{
+        ++generation;
+        result=previewFormulaConversion(stableId,source,direction.value==="typst-to-latex"?"typst-to-latex":"latex-to-typst");
+        controller=renderDiff(buildDiffRows({items:[result]}), {document:document as unknown as Parameters<typeof renderDiff>[1]["document"],
+          onToggle:()=>{copy.disabled=controller.selectedIds().length===0;}});
+        body.replaceChildren(controller.element as unknown as Node);
+        copy.disabled=controller.selectedIds().length===0;
+        status.textContent="只复制，不写回笔记。 · Copy only; no note is changed.";
+      };
+      direction.addEventListener("change",draw);
+      copy.addEventListener("click",()=>{
+        if(!current()){status.textContent="公式已变更；请重新打开预览。 · Formula changed; reopen the preview.";copy.disabled=true;return;}
+        if(result.status!=="converted"||controller.selectedIds().length!==1)return;
+        const ticket=generation;
+        const write=typeof navigator.clipboard?.writeText==="function"?navigator.clipboard:null;
+        if(write===null){status.textContent="剪贴板不可用。 · Clipboard unavailable.";return;}
+        void write.writeText(result.target).then(()=>{
+          if(open&&ticket===generation)status.textContent="已复制；未修改笔记。 · Copied; no note changed.";
+        },()=>{
+          if(open&&ticket===generation)status.textContent="剪贴板拒绝；可手动复制右栏。 · Clipboard denied; copy from the right column.";
+        });
+      });
+      dismiss.addEventListener("click",close);
+      modal.addEventListener("close",close);
+      modal.addEventListener("cancel",event=>{event.preventDefault();close();});
+      modal.append(direction,body,controls,status);
+      close_conversion_preview=close;
+      try {draw();document.body.append(modal);modal.showModal();direction.focus();}
+      catch {close();showMessage("无法打开转换预览。 · Conversion preview unavailable.",6000);}
+    };
+
+    const open_scoped_presets = async (element: HTMLElement): Promise<void> => {
+      if (close_scoped_presets !== null || close_formula_editor !== null || close_formula_png_options !== null ||
+          !editable_mode_node(element) || !is_block_math_element(element)) return;
+      const documentId = docIdOf(element);
+      const formulaId = element.getAttribute("data-node-id");
+      const hostId = (id: string | null | undefined): id is string => typeof id === "string" && /^[0-9]{14}-[a-z0-9]{7}$/.test(id);
+      if (!hostId(documentId) || !hostId(formulaId)) {
+        showMessage("无法确认文档和公式归属。 · Cannot verify formula and document ownership.",6000);
+        return;
+      }
+      const sameContext = () => editable_mode_node(element) && is_block_math_element(element) &&
+        docIdOf(element) === documentId && element.getAttribute("data-node-id") === formulaId;
+      const openAbort = new AbortController();
+      close_scoped_presets = () => { openAbort.abort(); close_scoped_presets = null; };
+      const readLocation = () => resolve_doc_location(documentId,true,AbortSignal.timeout(5000));
+      const viewOf = (state: PresetState,target: PresetTarget): ScopedPresetView =>
+        ({target,revision:scopedRevision(state,target),draft:scopedDraft(state,target)});
+      try {
+        const [base,location] = await Promise.all([read_fresh_presets(),readLocation()]);
+        if (openAbort.signal.aborted || stopped) return;
+        if (base.ok === false || !sameContext()) throw Error("Unavailable preset document");
+        const targets: PresetTarget[] = [{kind:"document",id:documentId},{kind:"formula",id:formulaId}];
+        if (hostId(location.box)) targets.unshift({kind:"notebook",id:location.box});
+        close_scoped_presets = showScopedPresetDialog(document,targets.map(target=>viewOf(base.state,target)), {
+          closed: () => { openAbort.abort(); close_scoped_presets = null; },
+          save: async (view,draft): Promise<ScopedPresetSaveResult> => {
+            const fail = (message: string, refresh = true) => ({ok:false as const,message,refresh});
+            if (preset_save_pending) return fail("另一个保存待确认。 · Another save is pending.",false);
+            preset_save_pending = true;
+            try {
+              if (openAbort.signal.aborted || !sameContext()) return fail("公式已离开当前文档。 · Formula is no longer in this document.");
+              if (view.target.kind === "notebook" && (await readLocation()).box !== view.target.id) {
+                return fail("文档已不在原笔记本，或无法验证。 · Notebook ownership changed or could not be verified.");
+              }
+              const before = await read_fresh_presets();
+              if (before.ok === false) return fail("预设结构无法识别，未覆盖。 · Unsupported preset data; not overwritten.");
+              const changed = updateScopedPreset(before.state,view.target,view.revision,draft);
+              if (changed.ok === false) {
+                if (changed.reason === "invalid-processor") return fail("处理器必须为 Typst 函数名称。 · Enter a Typst function name.",false);
+                if (changed.reason === "invalid-macros") return fail("宏需每行使用唯一有效名称和值。 · Use one unique, valid name and value per line.",false);
+                return fail("目标预设已改变；未保存。 · Target preset changed; not saved.");
+              }
+              const expected = serializePresetState(changed.state);
+              if (openAbort.signal.aborted || !sameContext() || new TextEncoder().encode(expected).length > 1024 * 1024) {
+                return fail("目标不可用或预设超限。 · Target unavailable or presets too large.");
+              }
+              const receipt: unknown = await this.saveData("presets.json",expected);
+              if (typeof receipt !== "object" || receipt === null || (receipt as {code?:unknown}).code !== 0) {
+                return fail("宿主未确认保存。 · Host did not acknowledge save.");
+              }
+              const confirmed=await read_fresh_presets();
+              if (confirmed.missing || confirmed.ok === false || serializePresetState(confirmed.state) !== expected || stopped) {
+                return fail("回读不一致，当前渲染不变。 · Readback differs; current rendering unchanged.");
+              }
+              const layers=readPresetLayers(expected);
+              if (layers === null) return fail("无法载入结果。 · Stored presets could not be loaded.");
+              // A write already acknowledged is still loaded if the user closed
+              // the dialog while readback was in flight.
+              accept_confirmed_presets(layers);
+              return {ok:true,view:viewOf(confirmed.state,view.target)};
+            } catch {
+              return fail("无法确认保存。 · Save could not be confirmed.");
+            } finally { preset_save_pending = false; }
+          },
+        });
+      } catch {
+        close_scoped_presets?.();
+        if (!stopped) showMessage("无法安全读取作用域预设。 · Could not safely load scoped presets.",6000);
+      }
+    };
+
+    /**
+     * 构造单公式的块菜单项。handler 与调试分发（__typstNextMenu）共用这里，
+     * 保证"测试触发的处理器"与"用户点到的处理器"是同一份代码——上次功能回退就出在这层。
+     */
+    const build_block_menu_items = (
+      menu: { addItem: (item: { label: string; click: () => void }) => void },
+      target: HTMLElement,
+    ): void => {
+      menu.addItem({
+        label: "编辑公式草稿（预览、复制） · Edit formula draft (preview & copy)",
+        click: () => open_formula_editor(target),
+      });
+      if (is_block_math_element(target) && editable_mode_node(target)) {
+        menu.addItem({label:"编辑作用域预设… · Edit scoped presets…",click:()=>void open_scoped_presets(target)});
+        menu.addItem({label:"转换公式预览… · Preview formula conversion…",click:()=>open_conversion_preview(target,
+          /^\s*\\t\{/.test(target.getAttribute("data-content") ?? "") ? "typst-to-latex" : "latex-to-typst")});
+      }
+
+      const safe_export = <T,>(label: string, action: () => T): void => {
+        try {
+          action();
+        } catch (error) {
+          showMessage(`${label}失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+        }
+      };
+
+      // 单公式覆盖三态（ADR 方案 B）：与文档级菜单同构。
+      for (const item of is_block_math_element(target) ? blockOverrideMenuItems(readBlockOverride({
+        [documentModeAttributes.typst]: target.getAttribute(documentModeAttributes.typst),
+        [documentModeAttributes.katex]: target.getAttribute(documentModeAttributes.katex),
+      })) : []) {
+        menu.addItem({
+          label: `${item.label} · Formula override`,
+          click: () => apply_block_override(target, item.id),
+        });
+      }
+
+      // E2-06 导出：全部走内部函数，**不得**依赖调试钩子（生产会被开关切断）。
+      menu.addItem({
+        label: "复制公式 SVG · Copy SVG",
+        click: () => safe_export("复制 SVG", () => {
+          const exported = read_export_svg(target);
+          if (exported === null) {
+            showMessage("没有可导出的渲染结果", 4000);
+            return;
+          }
+          const write = typeof navigator !== "undefined" && navigator.clipboard?.writeText
+            ? async (items: { svg?: string }) => {
+                if (typeof items.svg !== "string") return false;
+                await navigator.clipboard.writeText(items.svg);
+                return true;
+              }
+            : null;
+          void copyToClipboard(write, { svg: exported.svg }).then((outcome) => {
+            showMessage(outcome.status === "copied" ? "已复制 SVG 到剪贴板" : `剪贴板不可用（${outcome.reason}）：请改用「下载公式 SVG」`, 6000);
+          });
+        }),
+      });
+      menu.addItem({
+        label: "下载公式 SVG · Download SVG",
+        click: () => safe_export("下载 SVG", () => {
+          const exported = read_export_svg(target);
+          if (exported === null) {
+            showMessage("没有可导出的渲染结果", 4000);
+            return;
+          }
+          const result = triggerDownload(new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }), exportFileName(exported.svg, "svg"), {
+            createObjectUrl: (blob) => URL.createObjectURL(blob),
+            revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+            createAnchor: () => document.createElement("a"),
+            appendToBody: (node) => { document.body.append(node as unknown as Node); },
+          });
+          showMessage(result.ok ? `已下载 ${result.fileName}` : `下载失败：${result.ok === false ? result.reason : "unknown"}`, 5000);
+        }),
+      });
+      menu.addItem({
+        label: "下载公式 PNG · Download PNG",
+        click: () => {
+          void download_export_png(target)
+            .then((result) => {
+              showMessage(result.ok ? `已下载 ${result.fileName}` : `PNG 不可用（${result.reason ?? "unknown"}）：请改用「下载公式 SVG」`, 6000);
+            })
+            .catch((error: unknown) => {
+              showMessage(`下载 PNG 失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+            });
+        },
+      });
+      menu.addItem({
+        label: "下载公式 PNG（白底） · Download PNG (white)",
+        click: () => {
+          void download_export_png(target, { background: "#ffffff" })
+            .then((result) => {
+              showMessage(result.ok ? `已下载 ${result.fileName}` : `PNG 不可用（${result.reason ?? "unknown"}）：请改用「下载公式 SVG」`, 6000);
+            })
+            .catch((error: unknown) => {
+              showMessage(`下载 PNG（白底）失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+            });
+        },
+      });
+      menu.addItem({
+        label: "保存为图片并插入 · Save PNG to assets",
+        click: () => {
+          void save_png_to_assets(target).catch((error: unknown) => {
+            showMessage(`保存为图片失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+          });
+        },
+      });
+      menu.addItem({
+        label: "PNG 导出选项… · PNG export options…",
+        click: () => open_formula_png_options(target),
+      });
+    };
+
+    const open_formula_png_options = (target: HTMLElement): void => {
+      if (stopped || close_formula_png_options !== null || !target.isConnected) return;
+      const modal = document.createElement("dialog");
+      modal.setAttribute("data-formula-png-options", "1");
+      modal.setAttribute("aria-label", "公式 PNG 导出 · Formula PNG export");
+      modal.className = "typst-formula-png-options";
+      const makeChoice = (id: string, label: string, choices: readonly (readonly [string,string])[]) => {
+        const labelNode = document.createElement("label");
+        labelNode.textContent = label;
+        const select = document.createElement("select");
+        select.setAttribute("data-export-option",id);
+        select.setAttribute("aria-label",label);
+        for (const [value,text] of choices) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = text;
+          select.append(option);
+        }
+        labelNode.append(select);
+        modal.append(labelNode);
+        return select;
+      };
+      const scale = makeChoice("scale", "分辨率 · Resolution scale", [["1","1×"],["2","2×"],["3","3×"],["4","4×"]]);
+      scale.value = "3";
+      const background = makeChoice("background", "背景 · Background", [
+        ["transparent","透明 · Transparent"],["white","白色 · White"],["theme","当前主题 · Current theme"],
+      ]);
+      background.value = "transparent";
+      // E2-06 / E4-02: opt-in equation number. The number is resolved from the
+      // current view's outline when the dialog opens and re-resolved before every
+      // export; a revision mismatch disables the action instead of drawing a
+      // stale number. Default is off.
+      const outlineRoot = scan_root_of(target);
+      const outlineDocumentId = docIdOf(target);
+      const numberBlockId = target.getAttribute("data-node-id");
+      const admitOutlineNode = (node: HTMLElement): boolean => !is_unclaimable_surface(node) && queryEmbedResultOf(node) === null;
+      const currentNumber = () => {
+        if (outlineRoot === null || outlineDocumentId === null || numberBlockId === null) return null;
+        try {
+          return resolveEquationNumber(readLoadedEquationOutline(outlineRoot as unknown as HTMLElement, admitOutlineNode, outlineDocumentId), numberBlockId);
+        } catch {
+          return null;
+        }
+      };
+      const numberAtOpen = currentNumber();
+      const numberLabel = document.createElement("label");
+      const numberField = document.createElement("input");
+      numberField.type = "checkbox";
+      numberField.setAttribute("data-export-option", "equation-number");
+      numberField.checked = false;
+      numberField.disabled = numberAtOpen?.ok !== true;
+      const numberText = document.createElement("span");
+      numberText.textContent = numberAtOpen?.ok === true
+        ? `包含编号 (${numberAtOpen.number}) · Include number`
+        : "包含编号不可用（该公式没有唯一编号）· Number unavailable";
+      numberLabel.append(numberField, numberText);
+      if (numberAtOpen?.ok !== true) {
+        numberField.title = numberAtOpen === null ? "无法读取当前视图的编号 · Outline unavailable" : "该公式没有唯一编号 · No unique number";
+      }
+      modal.append(numberLabel);
+      const status = document.createElement("p");
+      status.setAttribute("role","status");
+      const focused = document.activeElement;
+      let alive = true;
+      const close = () => {
+        if (!alive) return;
+        alive = false;
+        close_formula_png_options = null;
+        modal.remove();
+        if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
+      };
+      close_formula_png_options = close;
+      modal.addEventListener("close",close);
+      modal.addEventListener("cancel",event => { event.preventDefault(); close(); });
+      modal.addEventListener("keydown",event => {
+        if (event.key === "Escape" && !event.isComposing) { event.stopPropagation(); event.preventDefault(); close(); }
+      });
+      const options = () => {
+        const parsed = readFormulaPngOptions(scale.value,background.value);
+        if (parsed === null) return null;
+        const color = parsed.background === "transparent" ? null : parsed.background === "white" ? "#fff" :
+          getComputedStyle(target).getPropertyValue("--b3-theme-background").trim();
+        if (color === "" || (color !== null && !CSS.supports("color",color))) return null;
+        return {scale:parsed.scale,background:color};
+      };
+      const buttons = document.createElement("div");
+      let busy = false;
+      const button = (id: string, label: string, handle: () => void) => {
+        const control = document.createElement("button");
+        control.type = "button";
+        control.className = "b3-button b3-button--outline";
+        control.setAttribute("data-formula-png-action",id);
+        control.textContent = label;
+        control.addEventListener("click",handle);
+        buttons.append(control);
+      };
+      const numberChoice = (): { number: string } | null | "stale" => {
+        if (!numberField.checked) return null;
+        const now = currentNumber();
+        if (now === null || now.ok !== true || numberAtOpen?.ok !== true || now.revision !== numberAtOpen.revision) return "stale";
+        return { number: now.number };
+      };
+      const run = (action: (options: {scale:number;background:string|null;equationNumber:{number:string}|null}) => Promise<string>) => {
+        if (busy || !alive) return;
+        const value = options();
+        if (value === null || !target.isConnected) { status.textContent = "当前公式或背景不可用。 · Formula or background unavailable."; return; }
+        const numbering = numberChoice();
+        if (numbering === "stale") {
+          status.textContent = "编号已变化；已取消本次导出。 · Numbering changed; export cancelled.";
+          return;
+        }
+        busy = true;
+        status.textContent = "处理中… · Working…";
+        void action({ ...value, equationNumber: numbering }).then(text => { if (alive) status.textContent = text; }, () => {
+          if (alive) status.textContent = "操作失败；可尝试从公式菜单下载 SVG。 · Failed; try Download SVG from the formula menu.";
+        }).finally(() => { busy = false; });
+      };
+      button("copy", "复制 PNG · Copy PNG", () => run(async value => {
+        const write = typeof ClipboardItem === "function" && typeof navigator.clipboard?.write === "function"
+          ? (png: Promise<Blob>) => navigator.clipboard.write([new ClipboardItem({"image/png":png})]) : null;
+        const result = await copyFormulaPng(write, async () => (await render_export_png(target,value))?.png ?? null);
+        return result === "copied" ? "已复制 PNG。 · PNG copied." :
+          "无法复制 PNG；请使用下载。 · PNG copy unavailable; use Download PNG.";
+      }));
+      button("download", "下载 PNG · Download PNG", () => run(async value => {
+        const result = await download_export_png(target,value);
+        return result.ok ? `已发起下载 · Download started: ${result.fileName}` : "无法生成 PNG；请从公式菜单下载 SVG。 · PNG unavailable; use Download SVG.";
+      }));
+      if (editable_mode_node(target) && is_block_math_element(target)) {
+        const root = scan_root_of(target);
+        const documentId = docIdOf(target);
+        const blockId = target.getAttribute("data-node-id");
+        const parent = target.parentElement?.closest("[data-node-id]") ?? null;
+        const parentId = parent?.getAttribute("data-node-id");
+        const opening_owner_current = () => root !== null && documentId !== null && !!blockId && !!parentId &&
+          editable_mode_node(target) && is_block_math_element(target) && scan_root_of(target) === root &&
+          docIdOf(target) === documentId && target.getAttribute("data-node-id") === blockId &&
+          target.parentElement?.closest("[data-node-id]") === parent && parent?.getAttribute("data-node-id") === parentId;
+        button("insert", "保存为图片并插入 · Save PNG to assets", () => {
+          if (busy || !alive) return;
+          if (!opening_owner_current()) { status.textContent = png_insert_owner_unavailable; return; }
+          const value = options();
+          if (value === null) return;
+          const numbering = numberChoice();
+          if (numbering === "stale") {
+            status.textContent = "编号已变化；已取消本次导出。 · Numbering changed; export cancelled.";
+            return;
+          }
+          close();
+          void save_png_to_assets(target, { ...value, equationNumber: numbering }, opening_owner_current)
+            .catch(() => showMessage("无法确认资源保存。 · Asset save not confirmed.", 6000));
+        });
+      }
+      button("close", "关闭 · Close", close);
+      modal.append(buttons,status);
+      document.body.append(modal);
+      try { modal.showModal(); }
+      catch { close(); showMessage("宿主无法打开导出选项。 · Export options unavailable.", 6000); return; }
+      scale.focus();
+    };
+
+    /** E3-06：导出代码块预览（菜单与调试入口共用同一路径）。 */
+    const export_typst_block = (block: HTMLElement, kind: "svg" | "png"): { ok: boolean; fileName?: string; reason?: string } => {
+      const previewSelector = codePreviewSelector;
+      const detected = detectTypstBlock(block as unknown as Parameters<typeof detectTypstBlock>[0]);
+      if (detected.ok !== true) return { ok: false, reason: "not-typst-block" };
+      if (kind === "svg") {
+        const exported = read_export_svg(block, previewSelector);
+        if (exported === null) return { ok: false, reason: "no-preview" };
+        const fileName = typstBlockExportFileName(detected.nodeId, "svg");
+        const result = triggerDownload(
+          new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }),
+          fileName,
+          {
+            createObjectUrl: (blob) => URL.createObjectURL(blob),
+            revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+            createAnchor: () => document.createElement("a"),
+            appendToBody: (anchor) => { document.body.append(anchor as unknown as Node); },
+          },
+        );
+        return result.ok ? { ok: true, fileName: result.fileName } : { ok: false, reason: (result as { reason?: string }).reason ?? "download-failed" };
+      }
+      // PNG 是异步的：这里返回受理状态，实际结果由调用方等待
+      return { ok: true, fileName: typstBlockExportFileName(detected.nodeId, "png") };
+    };
+
+    /** E3-06：代码块右键菜单——识别 typst 代码块并提供"复制源码"。 */
+    const add_typst_block_menu = (menu: any, elements: any[]): boolean => {
+      if (typeof menu?.addItem !== "function") return false;
+      const targets = elements.filter((node) => {
+        const detected = detectTypstBlock(node as unknown as Parameters<typeof detectTypstBlock>[0]);
+        return detected.ok === true;
+      });
+      if (targets.length !== 1) return false;
+      const detected = detectTypstBlock(targets[0] as unknown as Parameters<typeof detectTypstBlock>[0]);
+      if (detected.ok !== true) return false;
+      menu.addItem({
+        label: "复制 Typst 代码块源码 · Copy Typst block source",
+        click: () => {
+          if (stopped) return;
+          const block = targets[0] as HTMLElement;
+          const current = detect_code_preview(block);
+          if (!block.isConnected || is_retired_scan_root(scan_root_of(block)) || current.ok !== true ||
+            current.nodeId !== detected.nodeId || current.source !== detected.source) {
+            showMessage("代码块已变化，请重新打开菜单后复制。", 6000);
+            return;
+          }
+          void (async () => {
+            try {
+              const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
+              if (typeof clipboard?.writeText !== "function") {
+                showMessage("剪贴板不可用：请手动复制代码块内容", 6000);
+                return;
+              }
+              await clipboard.writeText(current.source);
+              if (!stopped) showMessage("已复制代码块源码", 5000);
+            } catch (error) {
+              if (!stopped) showMessage(`复制失败：${error instanceof Error ? error.message : String(error)}`, 6000);
+            }
+          })();
+        },
+      });
+      const exportBlock = (kind: "svg" | "png") => {
+        const target = targets[0] as HTMLElement;
+        if (kind === "svg") {
+          const result = export_typst_block(target, "svg");
+          showMessage(result.ok ? `已下载 ${result.fileName}` : `下载失败：${result.reason ?? "unknown"}（请先切到预览）`, 5000);
+          return;
+        }
+        void download_export_png(target, {
+          containerSelector: "[data-typst-block-preview]",
+          fileName: typstBlockExportFileName(target.getAttribute("data-node-id") ?? "", "png"),
+        }).then((result) => {
+          showMessage(result.ok ? `已下载 ${result.fileName}` : `PNG 不可用（${result.reason ?? "unknown"}）：请改用「下载代码块 SVG」`, 6000);
+        });
+      };
+      menu.addItem({ label: "下载代码块 SVG · Download block SVG", click: () => exportBlock("svg") });
+      menu.addItem({ label: "下载代码块 PNG · Download block PNG", click: () => exportBlock("png") });
+      return true;
+    };
+
+    const on_block_icon_menu = (event: any) => {
+      if (stopped) {
+        return;
+      }
+      const menu = event?.detail?.menu;
+      const elements: HTMLElement[] = event?.detail?.blockElements ?? [];
+      if (!menu || typeof menu.addItem !== "function") {
+        return;
+      }
+      // E3-06：typst 代码块先走自己的菜单（与数学菜单互不干扰）。
+      if (elements.length === 1 && add_typst_block_menu(menu, elements)) return;
+      const mathElements = elements.filter(
+        (element) => is_block_math_element(element) || is_inline_math_element(element),
+      );
+      if (mathElements.length !== 1) {
+        return; // 只处理单条公式，多选不猜
+      }
+      build_block_menu_items(menu, mathElements[0]);
+    };
+    this.eventBus.on("click-blockicon", on_block_icon_menu);
+    track_event_unsubscribe("click-blockicon", on_block_icon_menu);
+
+    // 单公式覆盖菜单（ADR 方案 B）：块属性三态，和文档级菜单同构。
+    const apply_block_override = (element: HTMLElement, target: DocumentMode) => {
+      const block_id = element.getAttribute("data-node-id");
+      const root_id = mode_document_id(element);
+      const isCurrentBlock = (candidate: HTMLElement) =>
+        is_block_math_element(candidate) && candidate.getAttribute("data-node-id") === block_id &&
+        mode_document_id(candidate) === root_id && editable_mode_node(candidate);
+      if (!block_id || root_id === null || !isCurrentBlock(element)) {
+        if (!stopped) showMessage("公式块已失效或处于只读视图，无法设置覆盖", 5000);
+        return;
+      }
+      const key = mode_sync_key(root_id,block_id);
+      if (pending_mode_writes.has(key)) {
+        showMessage("正在确认此公式的档位，请稍后重试", 3000);
+        return;
+      }
+      pending_mode_writes.add(key);
+      if (pending_mode_reads.delete(key)) dirty_mode_reads.add(key);
+      const assertTarget = () => {
+        if (!isCurrentBlock(element)) throw new Error("公式块已切换或关闭");
+      };
+      const host = createDocumentModeHost(createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]));
+      void host.applyMode(block_id,target,assertTarget)
+        .then((confirmed) => {
+          if (stopped) return;
+          // A committed write still belongs to sibling views even if its origin pane closed.
+          if (!dirty_mode_reads.has(key)) {
+            const instances = new Set([element,...mode_block_targets(root_id,block_id)]);
+            for (const candidate of instances) if (isCurrentBlock(candidate)) apply_confirmed_block_mode(candidate,confirmed);
+          }
+          signal_mode(root_id,target,block_id);
+          showMessage(`已设置：${target === "follow" ? "跟随文档档位" : target === "typst" ? "本公式强制 Typst" : "本公式强制 KaTeX"}`, 4000);
+        })
+        .catch((error: unknown) => {
+          if (!stopped) showMessage(`设置失败：${error instanceof Error ? error.message : String(error)}`, 6000);
+        })
+        .finally(() => finish_mode_write(root_id,block_id));
+    };
+
+
+    // 双击入口：只接管**已被本插件渲染**的公式（此时宿主的公式编辑已不可用），
+    // 因此不会抢占未接管公式的宿主原生行为。用 document 捕获阶段，跨视图统一生效。
+    const on_math_dblclick = (event: MouseEvent) => {
+      if (stopped) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const host = target?.closest?.('[data-type="NodeMathBlock"], span[data-type~="inline-math"]') as HTMLElement | null;
+      if (host === null || !host.hasAttribute("data-render-typst") || native_preview_claims.has(host)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      open_formula_editor(host);
+    };
+    document.addEventListener("dblclick", on_math_dblclick, true);
+    dblclick_listener = on_math_dblclick;
+
+    // 键盘入口（E2-07『无鼠标可完成主要操作』）：聚焦到已渲染公式上按 Ctrl/Cmd+Enter 打开编辑器。
+    const on_math_keydown = (event: KeyboardEvent) => {
+      if (stopped) {
+        return;
+      }
+      // 与公式编辑器一致：组合期间的按键交还给输入法（兼容旧式 keyCode 229）。
+      if (event.isComposing === true || event.keyCode === 229) {
+        return;
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.key !== "Enter") {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const host = target?.closest?.('[data-type="NodeMathBlock"], span[data-type~="inline-math"]') as HTMLElement | null;
+      if (host === null || !host.hasAttribute("data-render-typst") || native_preview_claims.has(host)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      open_formula_editor(host);
+    };
+    document.addEventListener("keydown", on_math_keydown, true);
+    keydown_listener = on_math_keydown;
+
+    // 跨标签同步：收到同 origin 的档位信号后，**重新向内核读取属性**再重扫（信号不承载真相）。
+    const on_document_mode_storage = (event: StorageEvent) => {
+      if (stopped || event.key !== documentModeSignalKey) {
+        return;
+      }
+      const signal = parseDocumentModeSignal(event.newValue);
+      if (signal === null) {
+        return;
+      }
+      reconcile_mode_signal(signal.docId,signal.blockId);
+    };
+    window.addEventListener("storage", on_document_mode_storage);
+    // storage 是浏览器事件，不在宿主 eventBus 的类型表里，因此直接走 unload 清理。
+    storage_listener = on_document_mode_storage;
+
+    const on_destroy_protyle = (event: any) => {
+      if (stopped) {
+        return;
+      }
       const p = event.detail.protyle;
+      if (p?.wysiwyg?.element === indexedFormulaRoot && indexedFormulaRoot !== null) dismissFormulaIndex?.();
+      if (p?.wysiwyg?.element instanceof HTMLElement) forget_doc_root(p.wysiwyg.element);
       const observer = protyle_observer_map.get(p);
       if (observer) {
         observer.disconnect();
         protyle_observer_map.delete(p);
         // console.log("observer disconnected");
       }
+      // E1-03.d1/d2：销毁是真正失效边界。只释放该 protyle 范围内的认领与调度
+      // consumer，并 abort 其范围内仍在途的 compile；其他视图/导出保持运行。
+      try {
+        release_destroyed_protyle_claims(p);
+      } catch (error) {
+        console.warn("[typst] 释放销毁文档的公式生命周期失败:", error);
+      }
       // console.log(`Destroy Protyle. id: ${p.id}, block id: ${p.block.id}`);
-    });
+    };
+    this.eventBus.on("destroy-protyle", on_destroy_protyle);
+    track_event_unsubscribe("destroy-protyle", on_destroy_protyle);
 
     // 全局兜底扫描：覆盖所有"事件早于插件就绪"的已打开文档。
     // 不再等待 wasm：扫描只做标记与清理，真正渲染时才由 render_*_once 按需初始化。
     // 这样普通文档（没有 Typst 公式）整个会话都不会下载那个 21.7MB 的 wasm。
     const scan_all_protyle = () => {
+      if (stopped) {
+        return;
+      }
       document
         .querySelectorAll<HTMLElement>(".protyle-wysiwyg")
         .forEach(sync_typst_math_flag);
@@ -903,7 +6435,17 @@ $pin("l1")${typst_content}$
     try {
       scan_all_protyle();
       // 思源懒渲染回填占位节点需要时间，稍后复扫一次
-      setTimeout(scan_all_protyle, 1500);
+      let initial_rescan_timer: ReturnType<typeof setTimeout> | null = null;
+      initial_rescan_timer = setTimeout(() => {
+        if (initial_rescan_timer !== null) {
+          pending_timers.delete(initial_rescan_timer);
+        }
+        if (stopped) {
+          return;
+        }
+        scan_all_protyle();
+      }, 1500);
+      pending_timers.add(initial_rescan_timer);
     } catch (e) {
       console.error("[typst] 初始扫描失败:", e);
     }
@@ -911,26 +6453,89 @@ $pin("l1")${typst_content}$
     // 样式：
     // 1) typst-math 文档中，尚未接管的公式先隐藏 KaTeX 内容（含其报错红字），避免闪烁；
     // 2) 隐藏文档首段的 <!-- typst-math --> 标记段落本身。
-    const style = document.createElement("style");
-    style.id = "siyuan-typst-plugin-style";
-    style.textContent = `
-.protyle-wysiwyg[data-typst-math="1"] div.render-node[data-type="NodeMathBlock"]:not([data-render-typst]),
-.protyle-wysiwyg[data-typst-math="1"] span[data-type="inline-math"]:not([data-render-typst]) {
+    const style_element = document.createElement("style");
+    style_element.id = "siyuan-typst-math-style";
+    style_element.textContent = `
+/* The outer document has no authority to hide a projected source document. */
+.protyle-wysiwyg[data-typst-math="1"] div.render-node[data-type="NodeMathBlock"]:not([data-render-typst]):not([data-typst-katex-fallback]):not([data-type="NodeBlockQueryEmbed"] > .protyle-wysiwyg__embed *),
+.protyle-wysiwyg[data-typst-math="1"] span[data-type~="inline-math"]:not([data-render-typst]):not([data-typst-katex-fallback]):not([data-type="NodeBlockQueryEmbed"] > .protyle-wysiwyg__embed *) {
   color: transparent !important;
 }
 .protyle-wysiwyg[data-typst-math="1"] [data-typst-math-marker="1"] {
   display: none;
-}`;
-    document.getElementById(style.id)?.remove();
-    document.head.append(style);
+}
+/* 转换结果的双栏 diff 模态（E3-02）：自建、不依赖宿主 Dialog。 */
+.typst-conversion-modal {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .45);
+}
+.typst-conversion-modal__panel {
+  max-width: 860px; width: calc(100% - 48px); max-height: 80vh; overflow: auto;
+  background: var(--b3-theme-background, #fff); color: var(--b3-theme-on-background, #222);
+  border-radius: 6px; padding: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, .3);
+}
+.typst-conversion-modal__title { font-weight: 600; margin-bottom: 12px; }
+.typst-conversion-modal__footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.typst-conversion-diff__row { border-top: 1px solid var(--b3-border-color, #e0e0e0); padding: 8px 0; }
+.typst-conversion-diff__row--refused, .typst-conversion-diff__row--unchanged { opacity: .7; }
+.typst-conversion-diff__badges { font-size: 12px; opacity: .8; }
+.typst-conversion-diff__columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.typst-conversion-diff__source, .typst-conversion-diff__target {
+  margin: 4px 0 0; padding: 6px; white-space: pre-wrap; word-break: break-all;
+  background: var(--b3-theme-surface, #f5f5f5); border-radius: 4px; font-family: inherit;
+}
+.typst-conversion-diff__note { margin: 4px 0 0; font-size: 12px; color: var(--b3-theme-on-surface, #666); }
+/* Keep focus in the native textarea; show which completion arrows/Enter will accept. */
+.typst-formula-editor__suggestions[hidden] { display: none !important; }
+.typst-formula-editor__suggestion { padding: 3px 8px; cursor: pointer; }
+.typst-formula-editor__suggestion--active {
+  background: var(--b3-list-hover, rgba(125, 125, 125, .2));
+  box-shadow: inset 2px 0 var(--b3-theme-primary, #2959ac);
+}
+.typst-formula-editor__snippets, .typst-formula-editor__snippet-count {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+.typst-formula-editor__snippet-status { color: var(--b3-theme-on-surface, #555); }
+.typst-formula-editor__snippet-status[hidden], .typst-formula-editor__snippet-preferences[hidden] { display: none !important; }
+.typst-formula-editor__snippet-group, .typst-formula-editor__snippet-groups,
+.typst-formula-editor__snippet-preferences > div, .typst-formula-editor__snippet-preferences label {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+.typst-formula-editor__snippet-group [data-snippet-category] { font-weight: 600; }
+.typst-formula-editor__snippet-preferences { padding: 6px; }
+.typst-formula-png-options { color: var(--b3-theme-on-background); background: var(--b3-theme-background); border: 1px solid var(--b3-border-color); padding: 16px; max-width: calc(100vw - 32px); }
+.typst-formula-png-options::backdrop { background: rgba(0,0,0,.4); }
+.typst-formula-png-options label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.typst-formula-png-options > div { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-scoped-preset-dialog] label { display: grid; }
+[data-scoped-preset-dialog] textarea { width: min(560px,74vw); font-family: monospace; }
+` + typstMathBlockLayoutStyles + draftHighlightStyles;
+    style = style_element;
+    document.getElementById(style_element.id)?.remove();
+    document.head.append(style_element);
   }
 
   onunload() {
-    // 注销注册表渲染器：patched 思源上避免卸载后残留认领逻辑
+    if (this.disposed) {
+      return;
+    }
+    this.disposed = true;
+    const stop_runtime = this.runtimeStop;
+    this.runtimeStop = null;
+    if (stop_runtime !== null) {
+      try {
+        stop_runtime();
+      } catch (error) {
+        console.warn("[typst] 停止运行时失败:", error);
+      }
+    }
+    // 注销注册表渲染器：只在认领释放、调度器/service 停机之后执行，
+    // patched 思源上卸载后不会残留认领逻辑。
     const registry_api = this as any;
     if (typeof registry_api.unregisterMathRenderer === "function") {
       try {
-        registry_api.unregisterMathRenderer("typst");
+        registry_api.unregisterMathRenderer("siyuan-typst-math");
       } catch (e) {
         console.warn("[typst] 注销渲染器失败:", e);
       }

@@ -1,0 +1,19 @@
++ cp -a --reflink=auto /root/Projects/GitHub/siyuan-typst-plugin/tmp/e602-corresponding-source/vendor /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor
++ p=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1
++ cp /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1/.cargo-checksum.json /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1/src/catalog.rs /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/original/
++ git -C /root/Projects/GitHub/siyuan-typst-plugin/tmp/e602-corresponding-source/typst show f238f4e52ae25b195868dc64b344b95b85a63a41:crates/typst-pdf/src/catalog.rs
++ cmp - /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/original/catalog.rs
++ patch --dry-run --fuzz=0 -p3 -d /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/typst-pdf-xmp-page-count.patch
+checking file src/catalog.rs
++ patch --fuzz=0 -p3 -d /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/typst-pdf-xmp-page-count.patch
+patching file src/catalog.rs
++ python3 -B /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/refresh-local-checksum.py
+src/catalog.rs original=b53f2e0b27a8f94cc2bd9701c6a87a1f38ea329ffac1de5436bd5b85e54e03f7 changed=25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f
+checksum manifest original=84f560017d93b5b1ad7cd4cdf4e39c820a58bd4a69f1615a6e2d6ba9a7ce27b4 local=6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7
+All typst-pdf manifest entries verified; one file digest refreshed; package=null retained.
++ cmp /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-prototype-20261203/src/Cargo.lock /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/src/Cargo.lock
++ sha256sum /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/src/Cargo.lock /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/typst-pdf-xmp-page-count.patch /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/compile-pdf-range.patch /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1/src/page.rs
+e563f09cfbe3e85631e709f45bb95c1dcc4f7f6c46ef748985b14e89f82bc22b  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/src/Cargo.lock
+ae15f80ff508b3e6e0eddc972acc0596ad40bf19ae814bc8d0e3880cc5e4718f  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/typst-pdf-xmp-page-count.patch
+38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/compile-pdf-range.patch
+ff49b4dc5ed69ece5f6b5fc988947e31cb76ee46acbf4cef5937682d838bed60  /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/vendor/typst-pdf-0.13.1/src/page.rs

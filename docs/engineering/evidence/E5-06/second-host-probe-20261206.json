@@ -1,0 +1,85 @@
+{
+  "schema": "typst-second-host-probe/1",
+  "recordedAt": "2026-12-06",
+  "host": {
+    "access": "ssh root@ts.leonhardt.tech -p 2026 (user-provided)",
+    "os": "Debian 13 (trixie), Linux 6.12, x86_64",
+    "resources": "2 vCPU / 3 GB RAM / 9.8 GB free on /",
+    "docker": "29.10.1, overlayfs",
+    "imagesAlreadyPresent": [
+      "ghcr.io/leonhardthust/siyuan:v3.8.12-p8",
+      "…v3.8.12-p7/p6",
+      "…v3.8.11-p5/p4",
+      "…v3.8.10-p1",
+      "…v3.8.10",
+      "…v3.8.8",
+      "b3log/siyuan:latest"
+    ],
+    "userInstanceUntouched": true
+  },
+  "isolatedInstance": {
+    "container": "siyuan-verify-165645",
+    "image": "ghcr.io/leonhardthust/siyuan:v3.8.12-p8",
+    "workspace": "/tmp/siyuan-verify-165645/workspace (fresh, separate from /opt/siyuan/workspace)",
+    "publish": "100.82.42.46:16806 -> 6806 (tailscale address, no public exposure)",
+    "pluginCopied": "data/plugins/siyuan-typst-math (from tmp/candidate-approved/dist, 60 MB)"
+  },
+  "verified": [
+    {
+      "id": "kernel-version",
+      "method": "GET /api/system/version",
+      "result": "{\"code\":0,\"data\":\"3.8.12\"}"
+    },
+    {
+      "id": "private-getFile-missing",
+      "method": "POST /api/file/getFile {\"path\":\"/data/storage/petal/nonexistent/test.json\"}",
+      "result": "HTTP 202 + {\"code\":404,\"msg\":\"open .../test.json: file does not exist\"}",
+      "why": "the plugin relies on exactly this: a 200 carries the file even when it resembles an error envelope; 202 is the missing-file signal"
+    },
+    {
+      "id": "petal-api-shape",
+      "method": "probe /api/petal/loadPetals and /api/petal/setPetalEnabled",
+      "result": "loadPetals requires {frontend}; setPetalEnabled requires {packageName}; setPetalEnabled returned a full record for siyuan-typst-math"
+    },
+    {
+      "id": "ui-loads",
+      "method": "ego browser against the tailscale port",
+      "result": "SiYuan desktop UI rendered; document editor and settings dialog reachable"
+    }
+  ],
+  "blocked": [
+    {
+      "id": "plugin-not-activated",
+      "detail": "the kernel kept marking the plugin record incompatible:true and loadPetals returned an empty list even after rewriting data/storage/petal/petals.json and restarting; the same happened for a control plugin copied from the user workspace, so it is this isolated instance rather than the plugin.",
+      "nextStep": "enable through the settings → 集市 → 已下载 UI with real clicks (synthetic events did not switch the settings pane), or create the petals state through the same API the UI uses with all required fields",
+      "investigation": {
+        "observed": "setPetalEnabled returns the full petal record including the plugin bundle js, but with incompatible:true; loadPetals still returns an empty list.",
+        "ruledOut": [
+          "platform declaration: the remote copy was changed to backends/frontends [\"all\"] and the flag stayed true",
+          "missing files: plugin.json and index.js are present and /plugins/siyuan-typst-math/plugin.json serves 200",
+          "plugin-specific defect: a control plugin copied from the running workspace behaved the same"
+        ],
+        "nextExperiment": "install a minimal dummy plugin (minAppVersion 0.0.1, all platforms) and see whether the kernel still marks it incompatible; that isolates the flag’s cause from anything about this plugin",
+        "uiNote": "settings-tab navigation via synthetic events and ref clicks did not switch panes in this session; the next attempt should locate the 集市 pane by its own element inside the opened dialog rather than the left tab list"
+      }
+    }
+  ],
+  "notDone": [
+    "no rendering evidence on the second host yet",
+    "nothing was installed or changed on the user’s own instance"
+  ],
+  "artifacts": {
+    "screenshot": "/tmp/second-host-siyuan-3812.png"
+  },
+  "correction": {
+    "recordedAt": "2026-12-06",
+    "whatWasWrong": "this receipt originally attributed the empty petal list to the kernel marking the plugin incompatible and to needing a manual UI enable. A later stock-3.8.10 test found the actual gate: a fresh workspace has bazaar.trust = false and the kernel returns no petals at all, regardless of the plugin. The manual enable worked because the trust prompt was accepted.",
+    "evidence": {
+      "loadPetalsWithTrustFalse": "[]",
+      "afterSetBazaarTrustTrue": "[siyuan-typst-math]",
+      "bothInstancesNowHaveTrustTrue": true,
+      "receipt": "docs/engineering/evidence/E5-06/second-host-3810-floor-20261206.json"
+    },
+    "lesson": "an empty petal list has more than one cause; the isolated instance was missing host trust, not plugin compatibility"
+  }
+}

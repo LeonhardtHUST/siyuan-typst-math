@@ -1,0 +1,184 @@
+{
+  "id": "E1-08",
+  "status": "accepted",
+  "independentReview": {
+    "reviewer": "e108-evidence-review",
+    "verdict": "PASS",
+    "candidate": "H",
+    "limitations": [
+      "No remote CI invocation, publication, native PDF/print, other versions/platforms or other CSP policies.",
+      "Cache matrix uses production keys/LRU, lifecycle 100 cycles uses the production entry in a VM with a controlled compile backend. Actual Worker jobs and native teardown are separately bound.",
+      "No controlled throughput comparison between G and H: runtime bytes/corpus identical, different load."
+    ]
+  },
+  "local": {
+    "candidate": {
+      "file": "package.zip",
+      "sha256": "0e12a5c4ef7be7fb5145347d617fb4d69d523349bc03232e42f28574d3a58ecc"
+    },
+    "entry": {
+      "file": "dist/index.js",
+      "sha256": "2b63bc2855a97ee2b115f564e0b4b592a2ee1946ab2181be80b84ac539ff5eb1"
+    },
+    "worker": {
+      "file": "dist/typst-worker.mjs",
+      "sha256": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+    },
+    "stockServedReadmes": {
+      "en": {
+        "file": "dist/README.md",
+        "sha256": "0e0b2f6ad63fde36a8e151fa05b8203b9347de9a24d55da264be4d1727d6a0d8"
+      },
+      "zh": {
+        "file": "dist/README_zh_CN.md",
+        "sha256": "16600acfd28d95db01f24b6c10efd28b237599ffd0ddafe7410d184611ee7f3c"
+      }
+    },
+    "previousCandidate": "7950af05d5302093f2f9903eae9533936196f6b86a70ad73113ef037201a44c6",
+    "rollback": {
+      "file": "tmp/e108-root-before-promotion-r164/root-zip-and-dist-readmes.tar",
+      "sha256": "71d1f9613272c8b7ccdaa38a4345d7794ea47898c5b169f70cc7326c2662541b"
+    }
+  },
+  "reproducibility": {
+    "evidence": {
+      "file": "tmp/e108-ci-r164-final/e108-identity.json",
+      "sha256": "0c4b9fb54cbaf44d8e51d3dfba0c02be9c5b9da0d254b75087973ef76be671aa"
+    },
+    "identicalPayloadCount": 82,
+    "containerByteIdentical": false,
+    "memberDeltaFromPrior": [
+      "README.md",
+      "README_zh_CN.md"
+    ]
+  },
+  "ci": {
+    "workflow": {
+      "file": ".github/workflows/test.yml",
+      "sha256": "52a62f3a9f23a8be70207bac82334a44298b03503ed50514459e46e7ff036e8a"
+    },
+    "local": {
+      "file": "tmp/e108-ci-r164-final/ci-p0.json",
+      "sha256": "7886dbedb08d03133b0743dbc344987af2af22779bfd6d59d9ee043a9f42b877"
+    },
+    "tests": {
+      "passed": 1720,
+      "failed": 0,
+      "skipped": 0
+    },
+    "hostedInvoked": false,
+    "abi": true,
+    "realNodeCompileAndRender": true,
+    "realWorkerQuerySeparately": true
+  },
+  "largeUnique": {
+    "exactBrowserFixture": {
+      "file": "tmp/e108-large-unique-r164-doc-final/report.json",
+      "sha256": "274c5e1448cec3347bb4efda61c6a4cd547cb1191800d0a0991de2833a351e1d"
+    },
+    "legalPerRun": 3200,
+    "runs": 5,
+    "invalidPerRun": 1,
+    "actualInlineQueryRows": 8000,
+    "lockedAssetTransfersPerRun": 25,
+    "plannedWorkersPerRun": 9,
+    "medianWallMs": 55120.94895999998,
+    "p95WallMs": 62205.546716,
+    "controlledComparison": false,
+    "nativeWholeDocument": {
+      "report": {
+        "file": "tmp/e108-native-unique-doc-h-c.json",
+        "sha256": "80e9d56caf670da7778ca943abe57b760f969181e83e6d87252390f880343c6e"
+      },
+      "download": {
+        "file": "tmp/e108-native-unique-doc-h-c/artifacts/E108-Native-Unique-math.zip",
+        "sha256": "c59c7837ef5d9ff1ab597cf5e1adcaea4a67ad606646061e783b8828085af0dd"
+      },
+      "stats": {
+        "formulas": 3201,
+        "exportedFormulas": 3200,
+        "failedFormulas": 1,
+        "cachedOrRepeated": 0,
+        "rendered": 3200,
+        "uniqueSvgFiles": 3200,
+        "failures": [
+          {
+            "id": "f-3201",
+            "code": "compile"
+          }
+        ]
+      }
+    }
+  },
+  "strictDefaultWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-0e12a5c4ef7b/strict-browser-v163-e108-doc-candidate/result.json",
+    "sha256": "6dcc5fe60990cb79d2daae38ef73ceb493e39be25dc9a7e283514ebb0f4d9426"
+  },
+  "stock": {
+    "report": {
+      "file": "tmp/e108-stock-doc-evidence/staged-run03-served-pass.json",
+      "sha256": "9cab988ddea3e299ca1fcd6afd8d49bc2524f7ab4565fcce6533138d36169a66"
+    },
+    "proof": {
+      "file": "tmp/e108-stock-doc-evidence/final-proof.json",
+      "sha256": "5216e5dcc53252b4a7c7c2eab4c1d6f785a46be94369859bd004590f4c23d610"
+    },
+    "coldFormulaFree": true,
+    "realSeparateWindows": 2,
+    "lateReplyAndNativeUnload": true,
+    "syntheticSetupTimeoutPreserved": true
+  },
+  "patchedWeb": {
+    "index": {
+      "file": "tmp/e108-patched-doc-h-evidence-index.json",
+      "sha256": "e42daa7ed2b839621a435f31fc2402abcf083ff40d08ba5264c7a043e5965e73"
+    },
+    "replays": {
+      "tabs": {
+        "file": "tmp/e108-patched-doc-tabs-h-c.json",
+        "sha256": "8c40a529a8c1219e0ac373b03a03b2e87747ab16ca8bbd9f62c6d0f9b9293f99"
+      },
+      "unique": {
+        "file": "tmp/e108-native-unique-doc-h-c.json",
+        "sha256": "80e9d56caf670da7778ca943abe57b760f969181e83e6d87252390f880343c6e"
+      },
+      "diagnostic": {
+        "file": "tmp/e108-patched-doc-diagnostic-h-c.json",
+        "sha256": "d051e0449dfdef006326dfd318e4e462481dcfddfa5411ac00f31c03be3d8b6d"
+      },
+      "surfaces": {
+        "file": "tmp/e108-patched-doc-surfaces-h-c.json",
+        "sha256": "454668806f2c235dbf4bc5e7c52196fe540f4b75ef737acb88153b6af5c0829e"
+      },
+      "aging": {
+        "file": "tmp/e108-patched-doc-aging-h-d.json",
+        "sha256": "4aa01efcb2e2261695285f7ac2c7f634e4c1713fa601a2b56fdda3f2c3d796e3"
+      },
+      "preset": {
+        "file": "tmp/e108-patched-doc-preset-h-c.json",
+        "sha256": "1490475ebe493916c90114444ea4f2dfc2b18068aeecf3ab1a56d4a830a4486a"
+      }
+    },
+    "pureTypstObserved": {
+      "requests": 31,
+      "kaTexCoreRequests": 0,
+      "kaTexRenderEvents": 0,
+      "visibleTypstClaims": 4
+    },
+    "isolatedAgingRerunPassed": true
+  },
+  "predecessorEvidence": [
+    {
+      "file": "docs/engineering/evidence/E1-08/scoped-p0-progress-r163.json",
+      "sha256": "265e056c41fed7a9f5daf4bbf5ffe69504e9fe1fba348be418e882ec55f2264f"
+    },
+    {
+      "file": "docs/engineering/evidence/E1-08/native-and-lifecycle-r163.json",
+      "sha256": "c0ba7356258b85cd6844d76497306c983aa482a1d198647bfcdc42644cbc3e02"
+    }
+  ],
+  "publication": {
+    "performed": false,
+    "approvalInferred": false
+  }
+}

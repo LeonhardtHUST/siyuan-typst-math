@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/document-scoped-packages",
+  "recordedAt": "2026-11-27T12:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 306403,
+      "sha256Prefix": "2d725b7dc82a0826"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-04『不同文档版本互不污染』：数据模型、安装作用域、可见性与冲突检测已落地；**编译期隔离仍需协议改动**（见 adrGap）。",
+  "implemented": {
+    "model": "features/packages/scope.ts：`selectPackagesForDocument`（全局包 + 该文档的包；同名文档级覆盖全局；同作用域两版本判冲突不猜）+ `describeVisiblePackages`",
+    "install": "`install_package_from_url` 支持可选 `documentId`；记录里带 `documentId` 即为文档级",
+    "visibility": "调试入口 `__typstNextPackages.visibleFor(docId|null)` 返回该文档可见包与冲突信息"
+  },
+  "realHost": {
+    "install": {
+      "ok": true,
+      "entrypoint": "lib.typ"
+    },
+    "forDoc": "可见包：demo@0.1.0",
+    "forOther": "该文档没有可见的包",
+    "forGlobal": "全局没有可见的包"
+  },
+  "verdict": "文档级安装后：forDoc=`可见包：demo@0.1.0`、forOther=`该文档没有可见的包`、forGlobal=`全局没有可见的包` —— 文档级包确实不外溢",
+  "tests": {
+    "total": "1594 通过 / 0 失败",
+    "new": [
+      "packages-scope 4 例",
+      "行为：按文档看可见包（文档级覆盖全局、别的文档看不到）"
+    ]
+  },
+  "adrGap": {
+    "what": "worker 的包在**初始化时**一次性注入（InitializeMessage.extraPackages）；协议没有『每次编译携带包集合』的字段，所以同一时刻的编译只能看到同一套包",
+    "consequence": "同一会话里两个文档若各自需要**不同版本**的同名包，编译期无法同时满足（可见性判断正确，但实际编译用的是初始化那套）",
+    "options": [
+      {
+        "option": "按文档切换时**重新初始化 worker**",
+        "cost": "每次切换 1–2 秒；实现简单，不需要改协议",
+        "risk": "切换抖动；需要缓存已初始化过的文档"
+      },
+      {
+        "option": "协议加 `CompileContext.packages` 并让 worker 每次 `reset` + 重装注册表",
+        "cost": "改协议 + worker 每次重置（编译延迟上升）",
+        "risk": "需要重新审视缓存键与 gen 语义"
+      }
+    ],
+    "decision": "未决——属 ADR 级取舍，需要用户确认成本取向后再实施；在此之前**不宣称编译期隔离已达成**"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "task": "E1-07",
+  "scope": "Development and intermediate native gates. This is NOT independent final signoff.",
+  "failures": {
+    "nativeGoAttributeOrder": {
+      "cause": "Production /api/export/preview successive equal snapshots differ in HTML attribute insertion order; treat canonical allowlisted structure, same-source values and slots as identity.",
+      "logs": [
+        {
+          "file": "tmp/e107-patched-r162-a-run3.json",
+          "sha256": "9785ba331b39657a2df8e807f7818a1feaca2770ec245fcc4ea1c97b6b18753d"
+        },
+        {
+          "file": "tmp/e107-stock-evidence/05-r162-a-both-native/report.json",
+          "sha256": "a2a102f0d6269923e5c0eb5dc6400d1cc708a62a0b01149945ccdeefb316dbe3"
+        }
+      ]
+    },
+    "sharedSvgDoubleTheme": {
+      "cause": "First-pass sanitizer drops foreignObject/div and injects a trusted dynamic stylesheet; feeding that sheet into strict second pass reported one expected generated style removal as a formula failure. First pass now omits stylesheet; final sanitizer generates statically scoped ink without relaxing allowlist.",
+      "logs": [
+        {
+          "file": "tmp/e107-patched-r162-c-run2.json",
+          "sha256": "7e54e14ccb93bdea50022a8ce30a723cdaad6f30cf0d078ffd8d58505d1fa547"
+        },
+        {
+          "file": "tmp/e107-stock-evidence/07-r162-c-artifact-fail/report.json",
+          "sha256": "df30e4b778661988fb76d2ca3664d1bf5128d8d8b6c25e78c4a834c8273b0a57"
+        }
+      ]
+    }
+  },
+  "native": {
+    "patchedWebD": {
+      "file": "tmp/e107-patched-r162-d-run1.json",
+      "sha256": "ec486f7d76d32e1889d6cb9741e033d9ee23d717c0da6fecdef3214e093e49ce"
+    },
+    "stockExactE": {
+      "file": "tmp/e107-stock-evidence/11-r162-e-pass/report.json",
+      "sha256": "1a7f7da717a5f8d7ea68d6a8dcf94e4baf0ba49fe9a53b6e648ccb965dcd2ed0"
+    }
+  },
+  "offline": {
+    "web": {
+      "file": "tmp/e107-native-offline-web-r162-d/report.json",
+      "sha256": "c2696ed6fffd9ee515bde370ac604be129b408f6d96c2fa0611b93ef89bfd3ac",
+      "pixels": "ebb0c0461e24017e238faa6b6d47e7b45a3b672147c27ddc36bcb54353fbbab3",
+      "digests": {
+        "portable": "49bea6c211530e65b03cc10c33967ccfa7227d07be0d3391e32505fef39507ad",
+        "compact": "1b73d6c366c726898aef404a761faa5527818c67040b3f18cb258e675845730b"
+      }
+    },
+    "stock": {
+      "file": "tmp/e107-native-offline-stock-r162-d/report.json",
+      "sha256": "52ff793e0bf3ac6456f5e3b033d803a3c0364fd759186d59ec8cca631845a238",
+      "pixels": "5af53021650d7fc1241d1c85ae2ba4a89085791e0bebaa17e704799bff5a8142",
+      "digests": {
+        "portable": "7f1e17e2d97eaedbac122b368d488657204ad15503e1213838e1c3154ffef3a5",
+        "compact": "c8c79988e1c76dc150a9a1229a707b4732b2493af5b9544ff05ec1336be49265"
+      }
+    }
+  },
+  "strictE": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-2f1e75fe4d3c/strict-browser-v162-e107-final-export/result.json",
+    "sha256": "2906c7c40cf959e1ae0cc30aa10f10fd4d239ed082104bb671f7a398bde4e23e"
+  },
+  "reproducibilityE": {
+    "file": "tmp/e107-native-r162/rebuild/reproducibility.json",
+    "sha256": "4226833a5e27ad2673b2449b657f52aea0a92f0fa1e54c27937f8480c38d0cf1"
+  },
+  "next": [
+    "Run the large repeat native gate (>=3000 occurrences, >=100 complete contexts).",
+    "Bind the newest reviewed SQL-failure memoization and KaTeX evaluator epoch package, run exact same bits on both hosts.",
+    "Reopen final downloaded artifacts offline, complete approval/acceptance."
+  ]
+}

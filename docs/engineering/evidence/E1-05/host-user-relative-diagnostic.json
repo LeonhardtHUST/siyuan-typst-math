@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-05/host-user-relative-diagnostic",
+  "recordedAt": "2026-11-25T15:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E1-05「error 可定位」的真机验证：面板是否显示用户公式相对位置而不是 worker 虚拟路径。同时暴露并修复了一个只在真实宿主出现的判定缺陷。",
+  "setup": {
+    "doc": "合成文档 + custom-typstmath=1",
+    "block": "20261125101934-xu3ok11",
+    "content": "\\t{ nope_undefined }",
+    "gate": "scripts/test/host/siyuan-diagnostic-probe.ps1"
+  },
+  "beforeFix": {
+    "panelStatus": "compile-error",
+    "panelText": "Typst 编译失败：1 个错误[error] </project/.jobs/job-2.typ, 6:3-6:7>: unknown variable: nope, …",
+    "problem": "显示的是 worker 虚拟路径与模板坐标，用户看不到错误落在公式源码的哪里"
+  },
+  "rootCause": {
+    "summary": "`locateCompileDiagnostic` 用 `diagnostic.package === null` 判断主文件诊断，但真实宿主里该字段是**空字符串** `\"\"`；于是被判成非主文件，整条诊断退回模板坐标。",
+    "whyUnitTestsMissed": "单元测试一直用 `package: null` 构造诊断，从未覆盖 `\"\"`；离线复现同一 range 时映射函数本身是正确的（返回 1:2-1:6）。"
+  },
+  "fix": {
+    "file": "src/renderer/diagnostic-source-map.ts",
+    "change": "把「无包名」判定改成 `typeof package === \"string\" && package.length > 0` 才算有包名；空字符串按主文件处理",
+    "test": "tests/renderer/diagnostic-source-map.test.mjs 新增一例：package 为 \"\" 且 path 为 job-2.typ、range 6:3-6:7 → origin=user、userRange=1:2-1:6"
+  },
+  "afterFix": {
+    "panelStatus": "compile-error",
+    "panelText": "Typst 编译失败：1 个错误[error] <用户公式 1:2-1:6>: unknown variable: nope, …",
+    "conclusion": "面板按预期显示用户公式相对位置"
+  },
+  "validation": {
+    "tests": "1267 通过 / 0 失败",
+    "typecheck": "0",
+    "build": "0",
+    "artifact": {
+      "dist/index.js": {
+        "sha256Prefix": "67f0695cf98cbe64"
+      }
+    }
+  },
+  "notCovered": [
+    "warning 级诊断能否出图（本次只构造了 error）",
+    "多行公式里的定位（本次单行）",
+    "恶意诊断不执行（仅单测）",
+    "宿主端列口径（UTF-16 vs 代码点）仍未在真实引擎上复核"
+  ],
+  "significance": "这是『单元测试用 null、真实宿主传 \"\"』这类接口事实差异的典型案例：映射逻辑本身正确，但边界值没覆盖到，导致功能在真实宿主下完全失效（且不报错）。"
+}

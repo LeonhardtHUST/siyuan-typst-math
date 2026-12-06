@@ -1,0 +1,501 @@
+{
+  "taskId": "E5-02/task-136",
+  "pass": true,
+  "node": {
+    "version": "v24.22.3",
+    "path": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node",
+    "sha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01"
+  },
+  "scope": {
+    "platform": "linux",
+    "noDocumentDate": true,
+    "jsGuardedNetworkAttempts": 0,
+    "osNetworkIsolationEstablishedByRunner": false,
+    "pdfFilesWritten": 0,
+    "importedCompanions": []
+  },
+  "fixture": {
+    "font": {
+      "path": "tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf",
+      "size": 1350760,
+      "sha256": "9ccb922287f4b4a941ace82321ee6e1ff6340eb53f1c13b0e6285a117d1b0057"
+    },
+    "source": {
+      "path": "/independent.typ",
+      "size": 252,
+      "sha256": "aa465faa7b38e17099fd4e58e1d7a106482885f4321f75834b9dcc43b48eda30"
+    },
+    "broken": {
+      "path": "/broken.typ",
+      "size": 16,
+      "sha256": "708fefe134bb8e8b3036b79ebcbcbd5fc0f90ba8af69be14ce0d57bed9377654"
+    },
+    "rejectionInputs": [
+      [
+        "1",
+        2
+      ],
+      [
+        1.5,
+        2
+      ],
+      [
+        1,
+        4294967296
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        1,
+        4
+      ]
+    ]
+  },
+  "pairs": [
+    {
+      "id": "task-17",
+      "url": "file:///root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+      "inputs": {
+        "esm": {
+          "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+          "size": 49091,
+          "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0"
+        },
+        "wasm": {
+          "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+          "size": 21779129,
+          "sha256": "050b787fae0ee1212b83298cea284bad008a99e4fb39f91dd9f0214da937159f"
+        }
+      },
+      "init": {
+        "importerCalls": 1,
+        "arities": [
+          4,
+          5,
+          9
+        ],
+        "missingImporterRejected": true,
+        "cached": true
+      },
+      "checks": {
+        "rawPdfs": true,
+        "fullMatchesFullRange": true,
+        "subsetDiffersFromFull": true,
+        "full.mode1": true,
+        "subset.mode1": true,
+        "full.mode2": true,
+        "subset.mode2": true,
+        "full.mode3": true,
+        "subset.mode3": true,
+        "full.mode4": true,
+        "subset.mode4": true,
+        "rejection.1": true,
+        "rejection.2": true,
+        "rejection.3": true,
+        "rejection.4": true,
+        "rejection.5": true,
+        "diagnostic": true
+      }
+    },
+    {
+      "id": "task-67",
+      "url": "file:///root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+      "inputs": {
+        "esm": {
+          "path": "tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+          "size": 49091,
+          "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0"
+        },
+        "wasm": {
+          "path": "tmp/e502-matching-source-rebuild/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+          "size": 21774109,
+          "sha256": "2b8e938329fd30ba21273a34803b835928c67df65c783032b93c42b500db209a"
+        }
+      },
+      "init": {
+        "importerCalls": 1,
+        "arities": [
+          4,
+          5,
+          9
+        ],
+        "missingImporterRejected": true,
+        "cached": true
+      },
+      "checks": {
+        "rawPdfs": true,
+        "fullMatchesFullRange": true,
+        "subsetDiffersFromFull": true,
+        "full.mode1": true,
+        "subset.mode1": true,
+        "full.mode2": true,
+        "subset.mode2": true,
+        "full.mode3": true,
+        "subset.mode3": true,
+        "full.mode4": true,
+        "subset.mode4": true,
+        "rejection.1": true,
+        "rejection.2": true,
+        "rejection.3": true,
+        "rejection.4": true,
+        "rejection.5": true,
+        "diagnostic": true
+      }
+    }
+  ],
+  "separateInstancesAndMemory": true,
+  "results": {
+    "full": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 41,
+          "sha256": "90e60805a9101a2b0ccce5485f188e50b3c6d18d9ee13344f37837722b451bc8",
+          "outcome": "return",
+          "class": "Uint8Array"
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6795,
+          "sha256": "e6884d8be79b2926bb562ceb9ab84b8933a86ed53859affd1709974820891371"
+        }
+      }
+    },
+    "subset": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 41,
+          "sha256": "90e60805a9101a2b0ccce5485f188e50b3c6d18d9ee13344f37837722b451bc8",
+          "outcome": "return",
+          "class": "Uint8Array"
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6343,
+          "sha256": "e28693da307c7eb11f63046880b6ec72acca1689b81bd0ce1296410feb967005"
+        }
+      }
+    },
+    "fullRange": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 41,
+          "sha256": "90e60805a9101a2b0ccce5485f188e50b3c6d18d9ee13344f37837722b451bc8",
+          "outcome": "return",
+          "class": "Uint8Array"
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6795,
+          "sha256": "e6884d8be79b2926bb562ceb9ab84b8933a86ed53859affd1709974820891371"
+        }
+      }
+    },
+    "full.mode1": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 82,
+          "sha256": "15705c2f754aade3da14293e1258175bb81e6743b72209223a0f9052d08e66b7",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "result"
+          ],
+          "resultClass": "Uint8Array"
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6795,
+          "sha256": "e6884d8be79b2926bb562ceb9ab84b8933a86ed53859affd1709974820891371"
+        }
+      }
+    },
+    "subset.mode1": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 82,
+          "sha256": "15705c2f754aade3da14293e1258175bb81e6743b72209223a0f9052d08e66b7",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "result"
+          ],
+          "resultClass": "Uint8Array"
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6343,
+          "sha256": "e28693da307c7eb11f63046880b6ec72acca1689b81bd0ce1296410feb967005"
+        }
+      }
+    },
+    "full.mode2": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 201,
+          "sha256": "6938021367d063b435fbf717a63d4f6d302054e35471586d6644a40f3396f921",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics",
+            "result"
+          ],
+          "resultClass": "Uint8Array",
+          "diagnostics": [
+            "/independent.typ:1:10: warning: the `path` function is deprecated, use `curve` instead"
+          ]
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6795,
+          "sha256": "e6884d8be79b2926bb562ceb9ab84b8933a86ed53859affd1709974820891371"
+        }
+      }
+    },
+    "subset.mode2": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 201,
+          "sha256": "6938021367d063b435fbf717a63d4f6d302054e35471586d6644a40f3396f921",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics",
+            "result"
+          ],
+          "resultClass": "Uint8Array",
+          "diagnostics": [
+            "/independent.typ:1:10: warning: the `path` function is deprecated, use `curve` instead"
+          ]
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6343,
+          "sha256": "e28693da307c7eb11f63046880b6ec72acca1689b81bd0ce1296410feb967005"
+        }
+      }
+    },
+    "full.mode3": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 260,
+          "sha256": "6c0d379809dd53d95ea7191fbe90263f2f3b7bd4b9a536d9668cd06a7602d22f",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics",
+            "result"
+          ],
+          "resultClass": "Uint8Array",
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/independent.typ",
+              "range": "0:9-0:13",
+              "severity": "warning",
+              "message": "the `path` function is deprecated, use `curve` instead"
+            }
+          ]
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6795,
+          "sha256": "e6884d8be79b2926bb562ceb9ab84b8933a86ed53859affd1709974820891371"
+        }
+      }
+    },
+    "subset.mode3": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 260,
+          "sha256": "6c0d379809dd53d95ea7191fbe90263f2f3b7bd4b9a536d9668cd06a7602d22f",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics",
+            "result"
+          ],
+          "resultClass": "Uint8Array",
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/independent.typ",
+              "range": "0:9-0:13",
+              "severity": "warning",
+              "message": "the `path` function is deprecated, use `curve` instead"
+            }
+          ]
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6343,
+          "sha256": "e28693da307c7eb11f63046880b6ec72acca1689b81bd0ce1296410feb967005"
+        }
+      }
+    },
+    "full.mode4": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 201,
+          "sha256": "6938021367d063b435fbf717a63d4f6d302054e35471586d6644a40f3396f921",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics",
+            "result"
+          ],
+          "resultClass": "Uint8Array",
+          "diagnostics": [
+            "/independent.typ:1:10: warning: the `path` function is deprecated, use `curve` instead"
+          ]
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6795,
+          "sha256": "e6884d8be79b2926bb562ceb9ab84b8933a86ed53859affd1709974820891371"
+        }
+      }
+    },
+    "subset.mode4": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 201,
+          "sha256": "6938021367d063b435fbf717a63d4f6d302054e35471586d6644a40f3396f921",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics",
+            "result"
+          ],
+          "resultClass": "Uint8Array",
+          "diagnostics": [
+            "/independent.typ:1:10: warning: the `path` function is deprecated, use `curve` instead"
+          ]
+        }
+      },
+      "pdf": {
+        "equal": true,
+        "both": {
+          "size": 6343,
+          "sha256": "e28693da307c7eb11f63046880b6ec72acca1689b81bd0ce1296410feb967005"
+        }
+      }
+    },
+    "rejection.1": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 72,
+          "sha256": "4db7bfd032493ad39cc24785e317a5015f37424a509abaa997ed717c5c3feec0",
+          "outcome": "throw",
+          "class": "string",
+          "trace": "first must be a JS number"
+        }
+      }
+    },
+    "rejection.2": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 83,
+          "sha256": "805746a948b1b26ef7425f38f5fc944edbd403420c4c5ab2c700ff59ca0190ff",
+          "outcome": "throw",
+          "class": "string",
+          "trace": "first must be a positive u32 integer"
+        }
+      }
+    },
+    "rejection.3": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 82,
+          "sha256": "bc7e9637a9a65780bb3d61ee63bc4bac125a1f3ffb8b06d5c7a5a23f3bd20f0c",
+          "outcome": "throw",
+          "class": "string",
+          "trace": "last must be a positive u32 integer"
+        }
+      }
+    },
+    "rejection.4": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 73,
+          "sha256": "63daa373d86f5982d79de1c536a059275a077fbae9f7538d001164a31b78b7af",
+          "outcome": "throw",
+          "class": "string",
+          "trace": "first must not exceed last"
+        }
+      }
+    },
+    "rejection.5": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 178,
+          "sha256": "9e2d5eaf121f5ad8c4baab0fde438da476776b1e4f6b4378b42a61994c3a263a",
+          "outcome": "throw",
+          "class": "string",
+          "trace": "[SourceDiagnostic { severity: Error, span: Span(1), message: \"last page exceeds the document page count\", trace: [], hints: [] }]"
+        }
+      }
+    },
+    "diagnostic": {
+      "response": {
+        "equal": true,
+        "both": {
+          "size": 208,
+          "sha256": "dfc251429220cc784f0ba8eb30543a73eee1fb9a33806faacaea823f75616238",
+          "outcome": "return",
+          "class": "Object",
+          "keys": [
+            "diagnostics"
+          ],
+          "resultClass": "undefined",
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/broken.typ",
+              "range": "0:14-0:15",
+              "severity": "error",
+              "message": "unclosed delimiter"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

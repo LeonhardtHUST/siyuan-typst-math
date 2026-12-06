@@ -1,0 +1,42 @@
+{
+  "version": "1.88.0 (6b00bc388 2025-06-23)",
+  "manifest_date": "2025-06-26",
+  "checksum": {
+    "file": "channel-rust-1.88.0.toml.sha256",
+    "url": "https://static.rust-lang.org/dist/channel-rust-1.88.0.toml.sha256",
+    "sha256": "4a1d51f5045ab5db003f82a78f40f1a81e67c27af9a14c57388dcf41ec2cbc5f",
+    "size_bytes": 91
+  },
+  "manifest": {
+    "file": "channel-rust-1.88.0.toml",
+    "url": "https://static.rust-lang.org/dist/channel-rust-1.88.0.toml",
+    "sha256": "431b7c5c0b9a511d8e31d29b378bbc74124e8521f14beb92d3a5a5f7e7e55449",
+    "size_bytes": 875562
+  },
+  "components": [
+    {
+      "file": "rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2025-06-26/rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz",
+      "sha256": "b049fd57fce274d10013e2cf0e05f215f68f6580865abc52178f66ae9bf43fd8",
+      "size_bytes": 80014172
+    },
+    {
+      "file": "cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2025-06-26/cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz",
+      "sha256": "856962610ee821648cee32e3d6abac667af7bb7ea6ec6f3d184cc31e66044f6b",
+      "size_bytes": 9955712
+    },
+    {
+      "file": "rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2025-06-26/rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz",
+      "sha256": "36d7eacf46bd5199cb433e49a9ed9c9b380d82f8a0ebc05e89b43b51c070c955",
+      "size_bytes": 30914344
+    },
+    {
+      "file": "rust-std-1.88.0-wasm32-unknown-unknown.tar.xz",
+      "url": "https://static.rust-lang.org/dist/2025-06-26/rust-std-1.88.0-wasm32-unknown-unknown.tar.xz",
+      "sha256": "a7e18bf7751375caaba9cbe049dd3f2158bb48e67126eaafd969e7baf08fc2a1",
+      "size_bytes": 20635700
+    }
+  ]
+}

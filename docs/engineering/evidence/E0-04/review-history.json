@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "task": "E0-04",
+  "scope": "Preserve prior independent verdicts and their limits; this file does not itself accept the stage.",
+  "reviews": [
+    {
+      "id": "e004-cli-initial",
+      "origin": "CLI-native reviewer, not a DSH Team member",
+      "agentId": "a909a4f4e19ce49d1",
+      "date": "2026-11-17",
+      "verdict": "FAIL",
+      "verifiedTestCount": 762,
+      "blockers": [
+        "B-1: npm Apache-2.0 declarations alone did not inventory the Rust dependencies and embedded data compiled into the shipped WASM.",
+        "Typst upstream NOTICE was not accompanied."
+      ],
+      "conditions": [
+        "Inventory WASM crates and accompany applicable license and NOTICE files.",
+        "Fix stale shipped metadata and contradictory compatibility claims.",
+        "Record the final candidate's exact identity."
+      ],
+      "limits": ["No WASM source rebuild or complete crate-level audit was performed by this initial reviewer."]
+    },
+    {
+      "id": "e004-wasm-implementation",
+      "origin": "CLI-native implementer, not an independent acceptance",
+      "agentId": "ac80be4cd7264b272",
+      "date": "2026-11-17",
+      "verdict": "IMPLEMENTATION-ONLY",
+      "verifiedTestCount": 768,
+      "delivered": [
+        "docs/licenses/wasm-crates.json: source-tree inventory using the npm gitHead and locked cargo dependency graphs.",
+        "Typst fork NOTICE/LICENSE and an aggregate covering 372 crate blocks, including host-only macros and Rust standard library entries.",
+        "Six offline tests."
+      ],
+      "remainingAtReturn": [
+        "Supplemental qcms and numerals notices, hypher pattern notices, and seahash copyright were not yet accompanied.",
+        "Embedded CSL data under CC BY-SA 3.0 required explicit treatment."
+      ],
+      "limits": ["The distributed WASM was not rebuilt; a source dependency graph is not proof of exact post-LTO binary composition."]
+    },
+    {
+      "id": "e004-cli-incremental",
+      "origin": "CLI-native independent reviewer, not a DSH Team member",
+      "agentId": "a909a4f4e19ce49d1",
+      "date": "2026-11-17",
+      "verdict": "PASS-WITH-CONDITIONS",
+      "verifiedTestCount": 772,
+      "blockerResolution": "B-1 accepted as fixed after checking the Typst fork NOTICE/LICENSE, five crates' texts, supplemental qcms/numerals texts, Slovak hyphenation pattern header, and sampled WASM path strings.",
+      "conditions": [
+        "Bind the exact final candidate paths, hashes, byte lengths and validation commands in sign-off.json.",
+        "Correct stale claims in wasm-crates, CREDITS and compatibility analysis.",
+        "Do not claim GPL/MPL source obligations are satisfied by local records alone; assign actual distribution obligations to E6-02.",
+        "Assign CSL/CC BY-SA decision OBL-14 to E6-02 and an explicit release checklist.",
+        "Only update E0-04 stage acceptance after the remaining conditions are independently verified."
+      ],
+      "acceptedDeferral": "E0-04 inventories and evaluates engineering risks. Actual public-distribution compliance under OBL-14/15 remains an E6-02 prerequisite; no public release is authorized.",
+      "limits": [
+        "Cargo dependency resolution and fourteen standard-library entries were not independently rerun.",
+        "Five crate entries and one of thirty-five hypher pattern headers were spot-checked, not every license text.",
+        "WASM source reproducibility remains unproven; no legal compliance certification was issued."
+      ]
+    },
+    {
+      "id": "e004-dsh-final",
+      "origin": "DSH Team independent read-only reviewer",
+      "agent": "e004-final-review",
+      "taskId": "task-16",
+      "date": "2026-11-17",
+      "verdict": "PASS",
+      "acceptedScope": "E0-04 engineering audit can be signed. No legal compliance certification or public-distribution authorization.",
+      "checks": {
+        "sourceFingerprintsMatched": 171,
+        "artifactFingerprintsMatched": 3,
+        "logFingerprintsMatched": 6,
+        "legalFilesByteIdentical": 22,
+        "zipFilesByteIdenticalToDist": 64,
+        "testLogSummary": "772 pass, 0 fail/skip/cancelled",
+        "typecheckIndependentlyRerunExit": 0,
+        "releaseValidationIndependentlyRerunExit": 0
+      },
+      "conditionsClosed": [
+        "Final candidate identity is bound in sign-off.json.",
+        "Prior FAIL and conditional PASS remain recorded separately.",
+        "Current documents assign CSL, GPL/MPL source and unresolved seahash obligations to E6-02 before public distribution without claiming local records alone fulfill them."
+      ],
+      "limits": [
+        "Reviewer test execution was denied by its named-pipe sandbox, and ABI rerun was denied by its approval policy; test and ABI outcomes were checked using hash-bound logs rather than rerun.",
+        "No build/install/network operation was repeated under the read-only assignment.",
+        "Actual SiYuan, platform/lifecycle behavior, WASM source reproducibility and legal compliance remain outside this acceptance."
+      ]
+    }
+  ]
+}

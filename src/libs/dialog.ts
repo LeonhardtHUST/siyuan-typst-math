@@ -22,7 +22,11 @@ export const simpleDialog = (args: {
         height: args.height,
         destroyCallback: args.callback
     });
-    dialog.element.querySelector(".dialog-content").appendChild(args.ele);
+    const content_host = dialog.element.querySelector(".dialog-content");
+    if (content_host === null) {
+        throw new Error("dialog content host missing");
+    }
+    content_host.appendChild(args.ele);
     return {
         dialog,
         close: dialog.destroy.bind(dialog)
@@ -69,7 +73,10 @@ export const confirmDialog = (args: IConfirmDialogArgs) => {
         height: height
     });
 
-    const target: HTMLElement = dialog.element.querySelector(".b3-dialog__content>div.ft__breakword");
+    const target = dialog.element.querySelector<HTMLElement>(".b3-dialog__content>div.ft__breakword");
+    if (target === null) {
+        throw new Error("confirm dialog content target missing");
+    }
     if (typeof content === "string") {
         target.innerHTML = content;
     } else {

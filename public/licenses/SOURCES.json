@@ -1,0 +1,473 @@
+{
+  "schemaVersion": "1.1",
+  "bundle": "typst-assets + typst-dev-assets license accompaniment",
+  "task": "task-23 (E0-04.e 随包保留官方许可文本)",
+  "revision": {
+    "task": "task-25 (E0-04.e correction after the task-24 independent review)",
+    "revisedAt": "2026-11-15T15:50+08:00",
+    "reason": "task-24 found that fontFamilies[] omitted the Inria section declared by the typst-dev-assets NOTICE, that bundledPathGlob conflated upstream NOTICE coverage with what this plugin ships, and that the four legal text hashes were self-reported only.",
+    "changes": [
+      "fontFamilies[]: added the Inria and Fira Math sections declared by the typst-dev-assets NOTICE.",
+      "path fields: renamed bundledPathGlob to upstreamNoticeGlob; every value is documented as a literal NOTICE path, not a distribution path.",
+      "added pluginBundle[] with the 25 files this plugin actually ships (23 fonts + 2 WASM), cross-checked read only against scripts/assets-lock.json.",
+      "added explicitExclusions[] for upstream NOTICE components this plugin does not distribute.",
+      "added pathFieldSemantics and pluginBundleCoverage to keep upstream NOTICE coverage and actual distribution separate.",
+      "added tests/build/licenses.test.mjs, which asserts the four legal text byte counts and SHA-256 values directly from disk."
+    ],
+    "legalTextBytesModified": false,
+    "bundledAssetsModified": false,
+    "assetsLockModified": false,
+    "networkUsed": false,
+    "buildOrAbiOrFetchRun": false,
+    "dependenciesInstalled": false
+  },
+  "purpose": "Ship the official upstream license texts verbatim alongside the bundled Typst fonts and assets. These files are placed under the Vite public directory so they are copied into the build output unchanged; no build was run while creating or revising them. This revision adds an inventory of what the plugin actually distributes; it is metadata only and does not modify the legal texts, the font or WASM binaries, or scripts/assets-lock.json.",
+  "generatedAt": "2026-11-15T15:05+08:00",
+  "currentCompilerStatus20261129": {
+    "scope": "The older npm provenance below describes the original distribution. The compiler now uses a source-rebuilt local warning backport; the renderer and all 23 fonts retain the original pins.",
+    "compilerRebuildManifest": "licenses/typst-sdk/COMPILER-REBUILD.json"
+  },
+  "currentStatus20261117": {
+    "recordedDate": "2026-11-17",
+    "scope": "Supersedes the listed historical statements in this file for the current source tree; the historical fields are kept unchanged as provenance.",
+    "resolved": [
+      {
+        "historical": "unknowns[commitBinding] / priorObservationsNotReverified.commitBinding",
+        "current": "v0.13.1 of typst/typst-assets and typst/typst-dev-assets are lightweight tags that resolve today to commits ad8080d46d42fca909562572cfa14a86f00eb945 and 9879589f4b3247b12c5e694d0d7fa86d4d8a198e; the four legal texts are byte-identical at those commits. The fields named observedTreeSha in priorObservationsNotReverified hold these commit SHAs, not tree SHAs. Tag history before the audit date is still not proven.",
+        "evidence": "docs/engineering/evidence/E0-04/upstream-identity.json"
+      },
+      {
+        "historical": "unknowns[fontBinariesBytesNotCompared]",
+        "current": "All 25 locked assets byte-match their declared upstreams (23 fonts via commit-pinned URLs, 2 WASM via npm tarballs with verified integrity and registry signatures).",
+        "evidence": "docs/engineering/evidence/E0-04/upstream-identity.json"
+      },
+      {
+        "historical": "unknowns[notoFullLicenseAccompaniment] and pluginBundleCoverage.notCoveredByBundledNotices[NotoSerifCJKsc-Regular.otf]",
+        "current": "The upstream notofonts/noto-cjk@f8d157532fbfaeda587e826d4cd5b21a49186f7c Serif/LICENSE is shipped verbatim at licenses/noto-cjk/upstream/LICENSE.",
+        "evidence": "licenses/noto-cjk/SOURCE.json#upstreamOriginalLicenseFile"
+      },
+      {
+        "historical": "pluginBundleCoverage.notCoveredByBundledNotices[two WASM binaries]",
+        "current": "Typst NOTICE and LICENSE are shipped at licenses/typst/; a crate-level inventory of everything linked into the two WASM (Rust standard library included) and the verbatim license/notice texts are shipped at licenses/wasm-third-party/.",
+        "evidence": "docs/licenses/wasm-crates.json"
+      },
+      {
+        "historical": "unknowns[legalCompatibilityNotAssessed]",
+        "current": "An engineering compatibility analysis exists; it is not a legal opinion.",
+        "evidence": "docs/licenses/compatibility-analysis.md"
+      }
+    ],
+    "stillOpen": [
+      "unknowns[upstreamPathLayoutNotVerified] is unchanged by this overlay.",
+      "No legal compliance certification is made."
+    ]
+  },
+  "provenancePolicy": {
+    "legalTextsAreVerbatim": true,
+    "legalTextsModified": false,
+    "note": "The four LICENSE/NOTICE files are byte-for-byte downloads. Nothing in them was edited, reflowed, or appended, in task-23 or in the task-25 revision. This JSON is the only authored file; it records metadata and does not restate or reinterpret the legal texts."
+  },
+  "evidenceClasses": {
+    "verifiedTextBytes": "sha256/bytes/gitBlobSha1 computed in task-23 from the bytes actually received over HTTPS for the four raw URLs below; task-25 re-asserted bytes and sha256 from the local copies with an automated test.",
+    "sourceDeclarations": "What the upstream NOTICE files declare about each component (paths, license names, copyright lines). Quoted as declarations from the source text, not independently adjudicated.",
+    "upstreamNoticePaths": "Path patterns copied literally from the upstream NOTICE text. They describe what that NOTICE covers; they are not assertions about this plugin's distribution tree.",
+    "pluginBundleScope": "The files in pluginBundle[] are the local asset set recorded in scripts/assets-lock.json (itself a local observation, not upstream authentication), prefixed with public/. They describe what this plugin ships, not what the upstream NOTICEs cover.",
+    "unknowns": "Items explicitly not established by this bundle; see unknowns[]."
+  },
+  "pathFieldSemantics": {
+    "upstreamNoticeGlob": "Literal path pattern copied from the upstream NOTICE section for the component. It is NOT a claim that this plugin ships that path, and it is not a claim that the file exists at that path in the upstream repository now. For the typst/typst-dev-assets entries the NOTICE spells assets/fonts/<name> while scripts/fetch-assets.mjs fetches the same repository at files/fonts/<name>; whether the upstream repository contains both layouts was not checked offline and is recorded as unknown.",
+    "pluginBundle": "Repository-relative public/ paths of the files this plugin actually ships. Upstream NOTICE coverage of a component does not mean the plugin distributes it, and the reverse also holds: three files in pluginBundle[] (the two WASM binaries and the full Noto CJK font) are not covered by the two NOTICEs bundled here."
+  },
+  "sources": [
+    {
+      "id": "typst-assets/LICENSE",
+      "repository": "typst/typst-assets",
+      "ref": "v0.13.1",
+      "sourceUrl": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/LICENSE",
+      "storedPath": "public/licenses/typst-assets/LICENSE",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "gitBlobSha1": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d",
+      "encoding": "UTF-8 (no BOM)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "truncated": false,
+      "textIdentity": "Apache License 2.0 body, ending at 'END OF TERMS AND CONDITIONS' (upstream file omits the optional 'APPENDIX: How to apply' section)",
+      "appliesTo": "The typst/typst-assets repository's own contents. It does not relicense the third-party fonts bundled in that repository; those are covered by the per-family sections in the sibling NOTICE.",
+      "matchesExpectedBlobSha1": true,
+      "matchesExpectedBytes": true
+    },
+    {
+      "id": "typst-assets/NOTICE",
+      "repository": "typst/typst-assets",
+      "ref": "v0.13.1",
+      "sourceUrl": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/NOTICE",
+      "storedPath": "public/licenses/typst-assets/NOTICE",
+      "bytes": 22100,
+      "sha256": "e33cd2ec7ac4730aff2497293c4012cfeb2560099563cc2fafc30ff120433d06",
+      "gitBlobSha1": "722468eea596a9299b5c909ac6f7cc869828b77e",
+      "encoding": "UTF-8 (no BOM)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "truncated": false,
+      "textIdentity": "Upstream NOTICE. Its per-component license sections are catalogued in fontFamilies[] under their literal NOTICE paths (upstreamNoticeGlob), and components this plugin does not distribute are additionally listed in explicitExclusions[]. This field does not assert that every NOTICE section is reproduced verbatim in fontFamilies[], and it does not assert that the plugin bundles every component this NOTICE covers.",
+      "matchesExpectedBytes": true
+    },
+    {
+      "id": "typst-dev-assets/LICENSE",
+      "repository": "typst/typst-dev-assets",
+      "ref": "v0.13.1",
+      "sourceUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/LICENSE",
+      "storedPath": "public/licenses/typst-dev-assets/LICENSE",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "gitBlobSha1": "1b5ec8b78e237b5c3b3d812a7c0a6589d0f7161d",
+      "encoding": "UTF-8 (no BOM)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "truncated": false,
+      "textIdentity": "Apache License 2.0 body, ending at 'END OF TERMS AND CONDITIONS' (upstream file omits the optional 'APPENDIX: How to apply' section)",
+      "appliesTo": "The typst/typst-dev-assets repository's own contents. It does not relicense the third-party fonts/assets bundled in that repository; those are covered by the per-family sections in the sibling NOTICE.",
+      "matchesExpectedBlobSha1": true,
+      "matchesExpectedBytes": true,
+      "identicalBytesTo": "typst-assets/LICENSE"
+    },
+    {
+      "id": "typst-dev-assets/NOTICE",
+      "repository": "typst/typst-dev-assets",
+      "ref": "v0.13.1",
+      "sourceUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/NOTICE",
+      "storedPath": "public/licenses/typst-dev-assets/NOTICE",
+      "bytes": 42509,
+      "sha256": "731867d8ad792758b7fe65f604088ad35e5853ab761b1d57e31a09379a98e38f",
+      "gitBlobSha1": "19f628522b7f1080eb4eb38aae4d1da6baea9cda",
+      "encoding": "UTF-8 (no BOM)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "truncated": false,
+      "textIdentity": "Upstream NOTICE. Its per-component license sections are catalogued in fontFamilies[] under their literal NOTICE paths (upstreamNoticeGlob), and components this plugin does not distribute are additionally listed in explicitExclusions[]. Components this NOTICE covers are not thereby distributed by the plugin; pluginBundle[] is the list of shipped files. This field does not assert that every NOTICE section is reproduced verbatim.",
+      "matchesExpectedBytes": true
+    }
+  ],
+  "fontFamilies": [
+    {
+      "repository": "typst/typst-assets",
+      "component": "Libertinus Serif",
+      "upstreamNoticeGlob": "files/fonts/LibertinusSerif-*.otf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright (c) 2012-2024 The Libertinus Project Authors, with Reserved Font Name \"Linux Libertine\", \"Biolinum\", \"STIX Fonts\".",
+      "noticeSection": "The SIL Open Font License Version 1.1 applies to:",
+      "distributedByPlugin": true,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-assets",
+      "component": "New Computer Modern",
+      "upstreamNoticeGlob": "files/fonts/NewCM*.otf",
+      "declaredLicense": "GUST Font License 1.0 (version 1.0, dated 22 June 2009)",
+      "declaredCopyright": "Not restated in this JSON; see the NOTICE section.",
+      "noticeSection": "The GUST Font License Version 1.0 applies to:",
+      "licenseNote": "The GUST Font License is not the SIL OFL: it is built on the LaTeX Project Public License 1.3c-or-later plus GUST-specific conditions. Recorded here as declared by upstream; no compatibility conclusion is drawn.",
+      "distributedByPlugin": true,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-assets",
+      "component": "DejaVu",
+      "upstreamNoticeGlob": "files/fonts/DejaVu*.ttf",
+      "declaredLicense": "Bitstream Vera Fonts Copyright terms plus Arev Fonts Copyright terms (composite section)",
+      "declaredCopyright": "Fonts are (c) Bitstream; DejaVu changes are in public domain; glyphs imported from Arev fonts are (c) Tavmjong Bah.",
+      "noticeSection": "The terms below apply to:",
+      "distributedByPlugin": true,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-assets",
+      "component": "ICC profiles",
+      "upstreamNoticeGlob": "files/icc/*-v4.icc",
+      "declaredLicense": "Creative Commons Zero v1.0 Universal",
+      "declaredCopyright": "Not applicable (CC0 waiver).",
+      "noticeSection": "The Creative Commons Zero v1.0 Universal License applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "IBM Plex",
+      "upstreamNoticeGlob": "assets/fonts/IBMPlex*.ttf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\".",
+      "noticeSection": "The SIL Open Font License Version 1.1 applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Noto (subset bundled by typst-dev-assets only)",
+      "upstreamNoticeGlob": "assets/fonts/Noto*.ttf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright 2018 The Noto Project Authors.",
+      "noticeSection": "The SIL Open Font License Version 1.1 applies to:",
+      "scopeWarning": "This declaration covers only the Noto files that typst-dev-assets itself bundles (assets/fonts/Noto*.ttf). It must not be treated as license accompaniment for the full Noto family used elsewhere in this project, and the plugin's NotoSerifCJKsc-Regular.otf is not that subset.",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "PT Sans",
+      "upstreamNoticeGlob": "assets/fonts/PTSans*.ttf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright (c) 2010, ParaType Ltd., with Reserved Font Names \"PT Sans\" and \"ParaType\".",
+      "noticeSection": "The SIL Open Font License Version 1.1 applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Fira Math",
+      "upstreamNoticeGlob": "assets/fonts/FiraMath*.otf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright (C) 2018--2021 by Xiangdong Zeng <xdzeng96@gmail.com>",
+      "noticeSection": "The SIL Open Font License Version 1.1 applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Inria",
+      "upstreamNoticeGlob": "assets/fonts/Inria*.ttf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright 2017 The Inria Sans Project Authors",
+      "noticeSection": "The SIL Open Font License Version 1.1 applies to:",
+      "distributedByPlugin": true,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Roboto",
+      "upstreamNoticeGlob": "assets/fonts/Roboto*.ttf",
+      "declaredLicense": "Apache License 2.0",
+      "declaredCopyright": "Not restated in this JSON; see the NOTICE section.",
+      "noticeSection": "The Apache License Version 2.0 applies to:",
+      "distributedByPlugin": true,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Ubuntu",
+      "upstreamNoticeGlob": "assets/fonts/Ubuntu*.ttf",
+      "declaredLicense": "Ubuntu Font License 1.0",
+      "declaredCopyright": "Not restated in this JSON; see the NOTICE section.",
+      "noticeSection": "The Ubuntu Font License Version 1.0 applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Twitter Color Emoji",
+      "upstreamNoticeGlob": "assets/fonts/TwitterColorEmoji.ttf",
+      "declaredLicense": "Creative Commons Attribution 4.0 International License",
+      "declaredCopyright": "Copyright 2016 Brad Erickson; Copyright 2016 Twitter, Inc.",
+      "noticeSection": "The Creative Commons Attribution 4.0 International License applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Non-font assets",
+      "upstreamNoticeGlob": "files/syntaxes/SExpressions.sublime-syntax, files/themes/halcyon.tmTheme, files/images/monkey.svg",
+      "declaredLicense": "0BSD (S-Expression syntax); MIT (halcyon.tmTheme, Copyright (c) 2018 Brittany Chiang); CC BY 4.0 (monkey.svg)",
+      "declaredCopyright": "See the respective NOTICE sections.",
+      "noticeSection": "The 0BSD License applies to: / The MIT License applies to: / The Creative Commons Attribution 4.0 International License applies to:",
+      "distributedByPlugin": false,
+      "evidenceClass": "sourceDeclaration"
+    }
+  ],
+  "explicitExclusions": [
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "IBM Plex",
+      "upstreamNoticeGlob": "assets/fonts/IBMPlex*.ttf",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-dev-assets NOTICE but not shipped by this plugin; no IBMPlex file is present in public/fonts or in scripts/assets-lock.json."
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Noto (subset bundled by typst-dev-assets only)",
+      "upstreamNoticeGlob": "assets/fonts/Noto*.ttf",
+      "distributedByPlugin": false,
+      "reason": "The typst-dev-assets Noto subset is not shipped. The plugin ships a different, full noto-cjk font (public/fonts/NotoSerifCJKsc-Regular.otf); this NOTICE declaration does not cover it, and full Noto license accompaniment remains open."
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "PT Sans",
+      "upstreamNoticeGlob": "assets/fonts/PTSans*.ttf",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-dev-assets NOTICE but not shipped by this plugin; no PTSans file is present in public/fonts or in scripts/assets-lock.json."
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Fira Math",
+      "upstreamNoticeGlob": "assets/fonts/FiraMath*.otf",
+      "declaredLicense": "SIL Open Font License 1.1",
+      "declaredCopyright": "Copyright (C) 2018--2021 by Xiangdong Zeng <xdzeng96@gmail.com>",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-dev-assets NOTICE but not shipped by this plugin; no FiraMath file is present in public/fonts or in scripts/assets-lock.json. The license and copyright strings above are quoted from the NOTICE, not inferred."
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Ubuntu",
+      "upstreamNoticeGlob": "assets/fonts/Ubuntu*.ttf",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-dev-assets NOTICE but not shipped by this plugin; no Ubuntu font file is present in public/fonts or in scripts/assets-lock.json."
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Twitter Color Emoji",
+      "upstreamNoticeGlob": "assets/fonts/TwitterColorEmoji.ttf",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-dev-assets NOTICE but not shipped by this plugin; no TwitterColorEmoji file is present in public/fonts or in scripts/assets-lock.json."
+    },
+    {
+      "repository": "typst/typst-assets",
+      "component": "ICC profiles",
+      "upstreamNoticeGlob": "files/icc/*-v4.icc",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-assets NOTICE but not shipped by this plugin; no ICC profile is present in the plugin bundle."
+    },
+    {
+      "repository": "typst/typst-dev-assets",
+      "component": "Non-font assets",
+      "upstreamNoticeGlob": "files/syntaxes/SExpressions.sublime-syntax, files/themes/halcyon.tmTheme, files/images/monkey.svg",
+      "distributedByPlugin": false,
+      "reason": "Declared by the typst-dev-assets NOTICE but not shipped by this plugin; no syntax, theme or monkey.svg file is present in the plugin bundle. The same CC BY 4.0 NOTICE section also attributes a Moore's law figure without stating a repository path; no such asset is claimed or bundled here."
+    }
+  ],
+  "pluginBundle": [
+    "public/fonts/DejaVuSansMono-Bold.ttf",
+    "public/fonts/DejaVuSansMono-BoldOblique.ttf",
+    "public/fonts/DejaVuSansMono-Oblique.ttf",
+    "public/fonts/DejaVuSansMono.ttf",
+    "public/fonts/InriaSerif-Bold.ttf",
+    "public/fonts/InriaSerif-BoldItalic.ttf",
+    "public/fonts/InriaSerif-Italic.ttf",
+    "public/fonts/InriaSerif-Regular.ttf",
+    "public/fonts/LibertinusSerif-Bold.otf",
+    "public/fonts/LibertinusSerif-BoldItalic.otf",
+    "public/fonts/LibertinusSerif-Italic.otf",
+    "public/fonts/LibertinusSerif-Regular.otf",
+    "public/fonts/LibertinusSerif-Semibold.otf",
+    "public/fonts/LibertinusSerif-SemiboldItalic.otf",
+    "public/fonts/NewCM10-Bold.otf",
+    "public/fonts/NewCM10-BoldItalic.otf",
+    "public/fonts/NewCM10-Italic.otf",
+    "public/fonts/NewCM10-Regular.otf",
+    "public/fonts/NewCMMath-Bold.otf",
+    "public/fonts/NewCMMath-Book.otf",
+    "public/fonts/NewCMMath-Regular.otf",
+    "public/fonts/NotoSerifCJKsc-Regular.otf",
+    "public/fonts/Roboto-Regular.ttf",
+    "public/wasm/typst_ts_renderer_bg.wasm",
+    "public/wasm/typst_ts_web_compiler_bg.wasm"
+  ],
+  "pluginBundleCoverage": {
+    "counts": {
+      "total": 25,
+      "fonts": 23,
+      "wasm": 2
+    },
+    "verifiedAgainst": "scripts/assets-lock.json, read only; the lock file was not modified by task-25.",
+    "coveredByBundledNotices": {
+      "count": 22,
+      "components": [
+        "Libertinus Serif",
+        "New Computer Modern",
+        "DejaVu",
+        "Inria",
+        "Roboto"
+      ]
+    },
+    "notCoveredByBundledNotices": [
+      {
+        "path": "public/fonts/NotoSerifCJKsc-Regular.otf",
+        "reason": "This plugin fetches the full noto-cjk font (scripts/fetch-assets.mjs), not the typst-dev-assets Noto subset that the bundled NOTICE declares. The subset declaration must not be stretched to this file; full Noto license accompaniment remains open in unknowns[]."
+      },
+      {
+        "path": "public/wasm/typst_ts_web_compiler_bg.wasm",
+        "reason": "typst-ts web compiler WASM binary. Neither NOTICE bundled here declares license terms for it, and task-25 did not evaluate the @myriaddreamin/typst-ts-* package licenses."
+      },
+      {
+        "path": "public/wasm/typst_ts_renderer_bg.wasm",
+        "reason": "typst-ts renderer WASM binary. Neither NOTICE bundled here declares license terms for it, and task-25 did not evaluate the @myriaddreamin/typst-ts-* package licenses."
+      }
+    ]
+  },
+  "priorObservationsNotReverified": {
+    "note": "The tree SHA values below were recorded earlier from read-only observation. They were NOT re-verified in task-23 or task-25: by instruction no GitHub API, no proxies and no authenticated requests were used, and rate limiting on such endpoints cannot prove that the mutable tag v0.13.1 still resolves to those trees.",
+    "typst-assets": {
+      "observedTreeSha": "ad8080d46d42fca909562572cfa14a86f00eb945",
+      "reverifiedInThisTask": false
+    },
+    "typst-dev-assets": {
+      "observedTreeSha": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+      "reverifiedInThisTask": false
+    },
+    "commitBinding": "unknown",
+    "commitBindingExplanation": "Tag-to-commit and tag-to-tree binding for v0.13.1 was not established by this bundle. What is established is the SHA-256/byte identity of the four files as served from the literal raw.githubusercontent.com v0.13.1 URLs at download time, re-asserted from the local copies by the automated test."
+  },
+  "unknowns": [
+    {
+      "id": "commitBinding",
+      "statement": "Whether the mutable git tag v0.13.1 resolved at download time to the previously observed trees above. UNKNOWN; not asserted either way.",
+      "impact": "The license texts are the ones the v0.13.1 tag served on the download date; they are not cryptographically tied by this bundle to a specific immutable commit."
+    },
+    {
+      "id": "fontBinariesBytesNotCompared",
+      "statement": "The bundled font and WASM binaries have not been byte-compared against their upstream sources by this bundle. The 25 files in pluginBundle[] are taken from scripts/assets-lock.json, whose sourceObservation is local-snapshot; that is a local observation, not upstream authentication. Only these four text files were downloaded and hashed here. For fonts/NotoSerifCJKsc-Regular.otf a separate upstream SPDX-published hash match is recorded in scripts/assets-lock.json verifiedIdentities, but that identity is not extended to any other file.",
+      "impact": "The NOTICE texts assert which families/licenses upstream declares; they do not prove the bundled binaries match upstream bytes."
+    },
+    {
+      "id": "notoFullLicenseAccompaniment",
+      "statement": "The full Noto license accompaniment is out of scope for this bundle and is not provided here. The dev-assets NOTICE covers only the Noto subset that typst-dev-assets bundles.",
+      "impact": "Any Noto usage beyond that subset, including the plugin's NotoSerifCJKsc-Regular.otf, needs its own complete license attachment; the dev-assets NOTICE subset declaration must not be stretched to cover it. Separately maintained evidence (an official SPDX-published hash match for a local Noto package) lives outside this bundle and does not by itself supply the license body text."
+    },
+    {
+      "id": "upstreamPathLayoutNotVerified",
+      "statement": "The typst-dev-assets NOTICE spells font paths as assets/fonts/<name>, while scripts/fetch-assets.mjs downloads the same repository from files/fonts/<name>. Whether both path layouts exist in the upstream repository at v0.13.1 was not verified offline here.",
+      "impact": "Only the literal NOTICE spelling is recorded in upstreamNoticeGlob. The plugin's own distribution paths are listed separately in pluginBundle[] and are not inferred from upstream paths."
+    },
+    {
+      "id": "legalCompatibilityNotAssessed",
+      "statement": "No conclusion is drawn about legal compatibility, combinability, or redistribution obligations of these licenses.",
+      "impact": "This file is an inventory of source declarations, verified text bytes and local distribution paths, not legal advice or a compliance determination."
+    }
+  ],
+  "boundary": {
+    "task23ChangesLimitedTo": [
+      "public/licenses/typst-assets/LICENSE",
+      "public/licenses/typst-assets/NOTICE",
+      "public/licenses/typst-dev-assets/LICENSE",
+      "public/licenses/typst-dev-assets/NOTICE",
+      "public/licenses/SOURCES.json"
+    ],
+    "task25ChangesLimitedTo": [
+      "public/licenses/SOURCES.json",
+      "tests/build/licenses.test.mjs"
+    ],
+    "task25ModifiedLegalTexts": false,
+    "task25ModifiedBundledAssets": false,
+    "task25ModifiedAssetsLock": false,
+    "task25UsedNetwork": false,
+    "task25RanBuildOrAbiOrFetch": false,
+    "buildRun": false,
+    "dependenciesInstalled": false,
+    "networkSourcesUsed": [
+      "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/LICENSE",
+      "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/NOTICE",
+      "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/LICENSE",
+      "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/NOTICE"
+    ],
+    "githubApiUsed": false,
+    "proxyOrAuthenticationUsed": false
+  }
+}

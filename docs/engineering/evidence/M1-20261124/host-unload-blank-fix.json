@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/host-unload-blank-fix",
+  "recordedAt": "2026-11-24T23:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "修复 E1-06/M1-04 的「停用插件后公式留白」：接管时保存宿主原有子节点，清理时原位恢复。真实 stock SiYuan 3.8.10 browser-desktop + 隔离合成工作区 + 单连接 CDP 脚本验证。",
+  "change": {
+    "files": [
+      "src/renderer/render-preview.ts",
+      "tests/renderer/render-preview.test.mjs"
+    ],
+    "summary": [
+      "新增 displacedPreviewChildren: WeakMap<container, readonly Node[]>，在 replaceChildren 前保存父节点原有 childNodes",
+      "clearRenderPreview 移除容器后按原顺序 parent.append(...displaced) 恢复宿主内容，并把这些节点登记进 ownedPreviewParents，使这次插入被 isOwnedPreviewMutation 认作自有变更（避免重扫/循环）",
+      "测试替身补 get childNodes()（真实 DOM 本就有；替身原先把文本存在 this.text）",
+      "新增两条回归：block/inline 各一条，断言接管后父节点只剩容器、清理后按原顺序恢复宿主内容且容器标记消失"
+    ],
+    "artifacts": {
+      "dist/index.js": {
+        "bytes": 164931,
+        "sha256": "9f2e3018b4720c05"
+      },
+      "dist/typst-worker.mjs": {
+        "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc",
+        "note": "未变，改动只在主线程"
+      }
+    }
+  },
+  "realHostVerification": {
+    "method": "unload-diag.ps1（单连接：按 doc id 选 target、导航、等 20s、内核 setPetalEnabled(false)、5s 后测量、重新启用复查）",
+    "beforeUnload": {
+      "containers": 4,
+      "claimed": 4,
+      "blockHeights": [
+        24,
+        104,
+        130
+      ],
+      "katexCount": 0,
+      "inlineWidth": [
+        42
+      ]
+    },
+    "afterUnload": {
+      "style": false,
+      "containers": 0,
+      "claimed": 0,
+      "blockHeights": [
+        72,
+        56,
+        52
+      ],
+      "katexCount": 2,
+      "inlineWidth": [
+        42
+      ],
+      "workers": "6 → 4"
+    },
+    "afterReenable": {
+      "containers": 4,
+      "claimed": 4,
+      "blockHeights": [
+        24,
+        104,
+        130
+      ],
+      "katexCount": 0,
+      "inlineWidth": [
+        42
+      ],
+      "workers": "→ 5"
+    },
+    "interpretation": "卸载后宿主 KaTeX 重新可见（高度非 0、.katex 出现），重新启用恢复 Typst 渲染；修复前同一脚本测得 8/0/0 且 katex 0",
+    "note": "第三个块是故意写的非法 LaTeX（\\\\nopeundefined），宿主渲染为 parse error 文本，因此 .katex 计数为 2 而非 3"
+  },
+  "gates": {
+    "tests": "node --test \"tests/**/*.test.mjs\" → 1198 pass / 0 fail / 0 skipped（修复前 1196，净 +2 条回归）",
+    "typecheck": "npx tsc --noEmit → 0",
+    "build": "npm run build:offline → 0（含 verify-assets 25/25 与 check-abi）",
+    "releaseCheck": "npm run check:release → 0，仅既有 2 条 warning"
+  },
+  "knownRisk": {
+    "item": "恢复动作会触发 childList 变更，若未被认作自有变更可能引起重扫循环",
+    "mitigation": "恢复前把节点登记进 ownedPreviewParents；isOwnedPreviewMutation 的 addedNodes 分支据此返回 true",
+    "notCoveredByTests": "测试替身的 append 不记录 mutation，因此该循环风险目前只靠真实宿主观察（连续卸载/启用 3 次未见异常），未由单测覆盖"
+  },
+  "notVerified": [
+    "Electron 桌面壳（`window.Protyle` 是否存在、行为是否不同）",
+    "宿主在两次接管之间修改了公式内容时，恢复的是否为「上一次接管前」的内容（预期是，符合清理语义，但未专项验证）",
+    "长会话下 WeakMap 持有已销毁元素子节点的内存影响未量化"
+  ],
+  "stabilityCycles": {
+    "method": "cycle-test.ps1：同一连接内连续 3 轮 setPetalEnabled(false) → 5s → 测量 → setPetalEnabled(true) → 11s → 测量",
+    "rounds": [
+      {
+        "round": 1,
+        "afterUnload": {
+          "containers": 0,
+          "katex": 2,
+          "holderHeights": [
+            72,
+            56,
+            52
+          ],
+          "totalNodes": 17
+        },
+        "afterReenable": {
+          "containers": 4,
+          "claimed": 3,
+          "holderHeights": [
+            24,
+            104,
+            130
+          ],
+          "styleNodes": 1,
+          "totalNodes": 17,
+          "workers": 3
+        }
+      },
+      {
+        "round": 2,
+        "afterUnload": {
+          "containers": 0,
+          "katex": 2,
+          "holderHeights": [
+            72,
+            56,
+            52
+          ],
+          "totalNodes": 17
+        },
+        "afterReenable": {
+          "containers": 4,
+          "claimed": 3,
+          "holderHeights": [
+            24,
+            104,
+            130
+          ],
+          "styleNodes": 1,
+          "totalNodes": 17,
+          "workers": 3
+        }
+      },
+      {
+        "round": 3,
+        "afterUnload": {
+          "containers": 0,
+          "katex": 2,
+          "holderHeights": [
+            72,
+            56,
+            52
+          ],
+          "totalNodes": 17
+        },
+        "afterReenable": {
+          "containers": 4,
+          "claimed": 3,
+          "holderHeights": [
+            24,
+            104,
+            130
+          ],
+          "styleNodes": 1,
+          "totalNodes": 17,
+          "workers": 3
+        }
+      }
+    ],
+    "interpretation": "三轮结果逐项一致：卸载后宿主 KaTeX 稳定可见、启用后 Typst 稳定恢复；注入样式节点恒为 1（无重复注入）、总节点数恒为 17（无节点累积）→ 恢复路径没有产生重复内容、没有触发重扫循环",
+    "caveat": "claimed 为 3 而容器为 4，差值来自错误公式走 layout=invalid 分支（该分支不保留 data-render-typst），与恢复逻辑无关"
+  },
+  "gateScript": {
+    "path": "scripts/test/host/siyuan-unload-gate.ps1",
+    "note": "从 tmp/ 迁入仓库（tmp 被 gitignore，会随清理丢失）；迁移后用仓库路径重跑一次，结果一致：卸载后 cont 0 / heights 72-56-52 / katex 2 / inlineW 42；启用后 cont 4 / 24-104-130",
+    "companions": [
+      "scripts/test/host/siyuan-cdp.ps1",
+      "scripts/test/host/siyuan-eval.ps1",
+      "scripts/test/host/siyuan-cycle-gate.ps1",
+      "scripts/test/host/probe-katex-visibility.js",
+      "scripts/test/host/probe-typst-containers.js",
+      "scripts/test/host/README.md"
+    ]
+  },
+  "independentReview": {
+    "reviewer": "reviewer-2",
+    "verdict": "PASS-with-nits",
+    "file": "docs/engineering/evidence/M1-20261124/review-host-content-restore.json",
+    "findingsAndDisposition": [
+      {
+        "id": "R1",
+        "severity": "real defect introduced by the first version",
+        "summary": "宿主在插件容器之前插入节点后再接管时，renderPreviewRootOf 只看 firstElementChild → 误判无容器 → 新建容器并把旧容器当宿主内容保存，清理时把无 shadow 的旧容器写回 DOM、宿主 KaTeX 永久丢失",
+        "disposition": "已修：新增 findPreviewContainer 按 [data-typst-preview] 属性在父节点直接子元素里查找；快照过滤掉任何插件容器；新增两条用例并用变异测试确认（只看 firstElementChild → 两条用例精确失败）"
+      },
+      {
+        "id": "R2",
+        "severity": "low",
+        "summary": "恢复出的宿主节点被永久登记进 ownedPreviewParents，宿主随后对同一父节点的重渲染会被当成自有变更吞掉，扩大了 M1-11 缺口",
+        "disposition": "已修：改用一次性集合 pendingOwnedAdditions，只把这次恢复插入判为自有；新增用例断言第二次同形变更返回 false"
+      },
+      {
+        "id": "R3",
+        "severity": "verification gap",
+        "summary": "测试替身的 append/remove 不记录 mutation，删掉循环防护后 CI 仍全绿；但把替身改成真实形状会让 9 条既有用例失败（属 M1-11 既有缺口，改前后失败集合相同）",
+        "disposition": "部分处理：新增针对性用例（恢复插入只算一次自有）+ 两条变异验证；替身整体升级留给 M1-11"
+      },
+      {
+        "id": "R4",
+        "severity": "verification gap",
+        "summary": "真机断言口径偏弱：行内宽 42 在卸载前后相同（行内恢复实际未被断言）；第 1 块卸载后 72 vs 对照 32 未解释；holder 的 class=katex-display 未被还原；未断言 data-typst-layout/data-render 残留",
+        "disposition": "未处理，已作为 M1-04 的剩余项登记（下一轮补强真机断言：行内 .katex/文本、逐块 frame.className 与子元素序列、对照高度、残留属性与 .protyle-wysiwyg 作用域）"
+      }
+    ]
+  },
+  "mutationChecks": [
+    {
+      "mutation": "删除 clearRenderPreview 里的 pendingOwnedAdditions.add",
+      "result": "130 pass / 2 fail，恰为两条『restored host nodes owned exactly once』"
+    },
+    {
+      "mutation": "findPreviewContainer 退回只看 firstElementChild",
+      "result": "130 pass / 2 fail，恰为两条『container lookup tolerates host siblings』"
+    }
+  ],
+  "finalVerification": {
+    "artifact": {
+      "dist/index.js": {
+        "bytes": 166012,
+        "sha256Prefix": "6a31d1bd7a1fab7059621b"
+      },
+      "dist/typst-worker.mjs": {
+        "sha256Prefix": "a43604cec848058436d04e",
+        "note": "未变"
+      }
+    },
+    "tests": "1202 pass / 0 fail（本轮起点 1196 → +2 恢复用例 → +2 容器查找用例 → +2 一次性登记用例）",
+    "typecheck": "0",
+    "build": "0",
+    "releaseCheck": "0",
+    "realHost": "syiuam-unload-gate.ps1 用仓库路径与最终产物重跑：卸载后 cont 0 / heights 72-56-52 / katex 2 / inlineW 42；启用后 cont 4 / 24-104-130 → 与修复前一致，说明 R1/R2 修复未破坏恢复行为"
+  },
+  "r4Remediation": {
+    "date": "2026-11-25T01:00+08:00",
+    "changes": [
+      "scripts/test/host/siyuan-unload-gate.ps1 断言升级：按『装着数学节点的 .protyle-wysiwyg』作用域取数（页面有 2 个 wysiwyg，原来的 querySelector 会量到空容器）；逐块记录 holder class/子元素序列/高度/.katex；逐行内记录 .katex/文本/尺寸；新增残留断言（data-render-typst、data-typst-layout、data-typst-diagnostic、data-typst-katex-fallback、data-render、样式节点数）",
+      "移除门禁里的诊断残留步骤（try1/try2 会手工改 DOM，污染测量）",
+      "src/renderer/block-presentation.ts 新增 clearBlockPresentation：回收本插件给 holder 加的 katex-display 类（只回收自己加的那次，宿主原有的不动），并在 src/index.ts 的两条清理路径接入",
+      "tests/renderer/block-presentation.test.mjs 新增用例：回收自己加的类、宿主自带类不被摘、重复清理安全"
+    ],
+    "measurements": {
+      "beforeClassFix": {
+        "block1_afterUnload": {
+          "holderClassName": "katex-display",
+          "height": 72
+        },
+        "control_height": 32,
+        "note": "reviewer 指出的 R4『首块 72 vs 对照 32 未解释』就是这枚残留类造成的"
+      },
+      "afterClassFix": {
+        "rendered": {
+          "containers": 4,
+          "blocks": [
+            {
+              "layout": "measured",
+              "holderClassName": "katex-display",
+              "height": 24
+            },
+            {
+              "layout": "invalid",
+              "holderClassName": "",
+              "height": 104
+            },
+            {
+              "layout": "invalid",
+              "holderClassName": "",
+              "height": 130
+            }
+          ],
+          "inline": {
+            "katex": false,
+            "wh": [
+              42,
+              17
+            ]
+          }
+        },
+        "afterUnload": {
+          "style": false,
+          "containers": 0,
+          "styleNodes": 0,
+          "blocks": [
+            {
+              "renderTypst": false,
+              "layout": null,
+              "katex": true,
+              "height": 32,
+              "children": [
+                "span",
+                "span.protyle-cursor"
+              ],
+              "holderClassName": ""
+            },
+            {
+              "renderTypst": false,
+              "layout": null,
+              "katex": true,
+              "height": 56,
+              "children": [
+                "span",
+                "span.protyle-cursor"
+              ],
+              "holderClassName": ""
+            },
+            {
+              "renderTypst": false,
+              "layout": null,
+              "katex": false,
+              "height": 52,
+              "children": [
+                "span.ft__error",
+                "span.protyle-cursor"
+              ],
+              "holderClassName": ""
+            }
+          ],
+          "inline": {
+            "renderTypst": false,
+            "katex": true,
+            "wh": [
+              42,
+              17
+            ],
+            "text": "c+d"
+          }
+        },
+        "afterReenable": {
+          "containers": 4,
+          "style": true,
+          "styleNodes": 1,
+          "blocks_heights": [
+            24,
+            104,
+            130
+          ]
+        },
+        "comparison": "卸载后三块高度 32/56/52 与插件禁用时新开同一文档的对照值 32/56/52 完全一致；holder class 回到空；行内 .katex 出现且文本恢复为 c+d"
+      },
+      "note": "第 2、3 块在渲染态为 layout=invalid，是因为该文档内容是 LaTeX（begin{pmatrix}、nopeundefined），不是合法 Typst —— 属测试文档写法所致，不是测量缺陷"
+    },
+    "artifact": {
+      "dist/index.js": {
+        "bytes": 164371,
+        "sha256Prefix": "833eae96e8f5e290"
+      },
+      "note": "worker 未变"
+    },
+    "gates": {
+      "tests": "1203 pass / 0 fail",
+      "typecheck": "0",
+      "build": "0"
+    }
+  }
+}

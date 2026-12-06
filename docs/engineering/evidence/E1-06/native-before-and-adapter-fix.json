@@ -1,0 +1,142 @@
+{
+  "task": "E1-06",
+  "scope": "Native before controls and two tested candidate scopes. E1-06 remains open.",
+  "reports": {
+    "legacy": {
+      "file": "tmp/e106-height-historical/trial-e/result.json",
+      "sha256": "081279f3408889f188f064fe8cfaeb4e4f46a7f8f3fc0adca2b5be2f6847905a"
+    },
+    "stockBaseline": {
+      "file": "tmp/e106-stock-height-r159-c/report.json",
+      "sha256": "68a6746a77cc0b2129c4ecf139e133b869b90f7d2226af38e316964b1cfb8eb7"
+    },
+    "patchedBaseline": {
+      "file": "tmp/e106-patched-trial-5.json",
+      "sha256": "5ec6d30ce4cef61b5bb75cbe00ff1c1ad5f8c1a387d3499ca2c990119e91b047"
+    },
+    "patchedAdapterOnly": {
+      "file": "tmp/e106-patched-r159-trial-1.json",
+      "sha256": "2b32e66a91e6ae3c9fe9b63367ff2620e0515aed53437517b1c084173b1a0990"
+    },
+    "patchedCombined": {
+      "file": "tmp/e106-patched-combined-r159-b-gate.json",
+      "sha256": "4009b8350bb155deb911611f240ba2b7ee5104e164daf4a316db903b31140d3d"
+    }
+  },
+  "legacy": {
+    "zip": "c6651d15552dec16656b388a1944615697d09ce7108481eb4d9f80def29f0df2",
+    "actualSvgOverflowClipsInk": true,
+    "clipCssPx": 3.121045082807541,
+    "viewBox": {
+      "x": 0,
+      "y": 0,
+      "width": 210,
+      "height": 13
+    },
+    "inkSvgY": -2.146040916442871,
+    "qualification": "Genuine old release executed on frozen native host. Old host supported explicit \\t{...} with exact underlying formula. Separate unwrapped fixture stayed KaTeX; screenshot installation identity unknown."
+  },
+  "stockBaseline": {
+    "measuredMinHeight": "62px",
+    "cascade": {
+      "matches": [
+        {
+          "sheet": "/stage/build/app/base.4f8269334661944d713b.css",
+          "guards": [],
+          "selector": ".protyle-wysiwyg [data-node-id].render-node, .protyle-wysiwyg [data-table-cell-node].render-node, .table__cell-rich [data-node-id].render-node, .table__cell-rich [data-table-cell-node].render-node",
+          "property": "min-height",
+          "declaration": "32px",
+          "priority": ""
+        },
+        {
+          "sheet": "/stage/build/app/base.4f8269334661944d713b.css",
+          "guards": [],
+          "selector": ".protyle-wysiwyg div[data-type=\"NodeMathBlock\"], .table__cell-rich div[data-type=\"NodeMathBlock\"]",
+          "property": "min-height",
+          "declaration": "62px",
+          "priority": "important"
+        },
+        {
+          "sheet": "siyuan-typst-plugin-next-style",
+          "guards": [],
+          "selector": ":is(.protyle-wysiwyg, .table__cell-rich) div.render-node[data-type=\"NodeMathBlock\"][data-render-typst][data-typst-layout=\"measured\"]",
+          "property": "min-height",
+          "declaration": "0px",
+          "priority": ""
+        }
+      ],
+      "inaccessible": [],
+      "outerStyle": null,
+      "computed": "62px"
+    },
+    "measuredBlockHeightCssPx": 70,
+    "riemann": {
+      "viewBoxUnits": {
+        "left": 0.6890000104904175,
+        "top": 0,
+        "right": 1.8500014543533325,
+        "bottom": 0.4289999008178711
+      },
+      "viewBoxPx": {
+        "left": 1.0015230100614758,
+        "top": 0,
+        "right": 2.6891422307282937,
+        "bottom": 0.6235896450529594
+      },
+      "viewBoxNormalized": {
+        "left": 0.0032809524309067497,
+        "right": 0.008809530735015869,
+        "top": 0,
+        "bottom": 0.029783386032379244
+      },
+      "svgViewportPx": {
+        "left": 1.1012140219104936,
+        "top": 0,
+        "right": 2.7888332425773115,
+        "bottom": 0.6235896450529594
+      },
+      "formulaToViewportPx": {
+        "left": 174.265625,
+        "top": 24.53125,
+        "right": 174.28125,
+        "bottom": 24.53125
+      },
+      "formulaToInkPx": {
+        "left": 175.3668390219105,
+        "top": 24.53125,
+        "right": 177.0700832425773,
+        "bottom": 25.15483964505296
+      },
+      "verticalFormulaMinusViewportPx": 49.0625,
+      "verticalViewportMinusInkPx": 0.6235896450529594
+    }
+  },
+  "patchedBaseline": {
+    "tab": "Same retained formula node; native genRenderFrame replaces inner holder before switch-protyle emission. Both markers survive but preview count drops from 1 to 0, without new registry claim.",
+    "mode": "Imported ProtyleMethod.mathRender is present and window.Protyle.mathRender is absent. Live down-switch blanks formulas; panel reload stays KaTeX with no Typst binary core.",
+    "preview": {
+      "passed": false,
+      "failure": "Expected typst output was not verified on native-preview (see retained snapshot and host trace)",
+      "nativeReached": true,
+      "visibleKatexOnly": true
+    }
+  },
+  "patchedCombined": {
+    "candidateZip": "588fb6feaba5ddb125264a0188aa63430de0e10387ca3a73d79771b5f180dc5d",
+    "tabRepairedInPlace": true,
+    "nativeInlineBlockTableAndPopup": true,
+    "modeRoundtripPassed": true,
+    "nativeSettledUnloadAndEnable": true,
+    "preview": {
+      "passed": false,
+      "failure": "Expected typst output was not verified on native-preview (see retained snapshot and host trace)",
+      "nativeReached": true,
+      "visibleKatexOnly": true
+    },
+    "limits": [
+      "No in-flight unload event in this patched run (the stock test exercised one).",
+      "Native Export Preview rendered KaTeX only. The aggregate gate exit is nonzero and not a positive preview validation.",
+      "No root promotion or release."
+    ]
+  }
+}

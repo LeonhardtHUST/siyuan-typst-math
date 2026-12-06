@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-11-17T01:10:13.709Z",
+  "source": {
+    "path": "src/index.ts",
+    "bytes": 44292,
+    "sha256": "498ec04ce178ffacaa860c8f3df99cd31f92dbe608fcb65804cefa53f7f40b9c",
+    "evidence": "docs/engineering/evidence/E0-04/sign-off.json"
+  },
+  "method": "Literal text captured before extraction, without eval or SDK execution. ECMAScript template-literal line endings are LF; interpolated user content is not normalized.",
+  "cjkTextRule": "#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))",
+  "templateVersion": "template-v1",
+  "cases": [
+    {
+      "id": "block-raw-simple",
+      "display": "block",
+      "raw": true,
+      "content": "a + b",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\na + b\n",
+      "bytes": 80,
+      "sha256": "3e7a376a8e7aae8d7dc4dab05c58c9a51950f6071f780bae283f59da75e81880"
+    },
+    {
+      "id": "block-raw-matrix",
+      "display": "block",
+      "raw": true,
+      "content": "mat(1, 2; 3, 4)",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\nmat(1, 2; 3, 4)\n",
+      "bytes": 90,
+      "sha256": "70dd438e70b93e43049177905847ab53734b5c7fb9aae571f86332df6d59369e"
+    },
+    {
+      "id": "block-raw-cjk",
+      "display": "block",
+      "raw": true,
+      "content": "\"Def. 4.3.1 (酉空间与酉变换)\"",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\n\"Def. 4.3.1 (酉空间与酉变换)\"\n",
+      "bytes": 111,
+      "sha256": "9bbe7ae3b0a82ea354fc31988eb8f462c3b3da353afb744bc4e953ab2131de03"
+    },
+    {
+      "id": "block-raw-crlf",
+      "display": "block",
+      "raw": true,
+      "content": "a + b\r\n// 保留 CRLF\r\n\"阈值\"",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\na + b\r\n// 保留 CRLF\r\n\"阈值\"\n",
+      "bytes": 106,
+      "sha256": "c36424c2e2117669e598ebec87bfe5611969145dd498d672e421d3a6fb762dd1"
+    },
+    {
+      "id": "block-raw-literal-tokens",
+      "display": "block",
+      "raw": true,
+      "content": "${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\n${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀\n",
+      "bytes": 125,
+      "sha256": "446affeefa77af4d7a7eeed7663e9b2cfbf00b5baf4ec8d235b83efd60f3096e"
+    },
+    {
+      "id": "block-raw-empty",
+      "display": "block",
+      "raw": true,
+      "content": "",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\n\n",
+      "bytes": 75,
+      "sha256": "d48e07f09dd56fabdc7b6d4e9b104f04535a4e5cbb585ccd77c8ee4e5cfb4079"
+    },
+    {
+      "id": "block-math-simple",
+      "display": "block",
+      "raw": false,
+      "content": "a + b",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ a + b $\n",
+      "bytes": 218,
+      "sha256": "8ebd2af1bd543b48dc5a88ca0a61c1bb2ede85c0a1ab70fad7f57376aa8e163b"
+    },
+    {
+      "id": "block-math-matrix",
+      "display": "block",
+      "raw": false,
+      "content": "mat(1, 2; 3, 4)",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ mat(1, 2; 3, 4) $\n",
+      "bytes": 228,
+      "sha256": "b87bcd88d4d8c8c4544737163d328fbac56f87b7989694a24829b0e9825ccd7c"
+    },
+    {
+      "id": "block-math-cjk",
+      "display": "block",
+      "raw": false,
+      "content": "\"Def. 4.3.1 (酉空间与酉变换)\"",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ \"Def. 4.3.1 (酉空间与酉变换)\" $\n",
+      "bytes": 249,
+      "sha256": "64cbb0736bd146006535000c6a2881edcd73a1ee4d461e230fa8737751ea855c"
+    },
+    {
+      "id": "block-math-crlf",
+      "display": "block",
+      "raw": false,
+      "content": "a + b\r\n// 保留 CRLF\r\n\"阈值\"",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ a + b\r\n// 保留 CRLF\r\n\"阈值\" $\n",
+      "bytes": 244,
+      "sha256": "a092024d650e7214ef18ee77db6afd69721557d7e13f3905a2af1971292d1f23"
+    },
+    {
+      "id": "block-math-literal-tokens",
+      "display": "block",
+      "raw": false,
+      "content": "${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$ ${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀 $\n",
+      "bytes": 263,
+      "sha256": "30fbdad08dc0efb2e7001a987c44e0e4ee521cebfc902489c740aed27fc4eb57"
+    },
+    {
+      "id": "block-math-empty",
+      "display": "block",
+      "raw": false,
+      "content": "",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n$  $\n",
+      "bytes": 213,
+      "sha256": "f32183955d7fd9021a378077e4172f06e2cae7bdb4988e51f245978b75e95c85"
+    },
+    {
+      "id": "inline-raw-simple",
+      "display": "inline",
+      "raw": true,
+      "content": "a + b",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\na + b\n",
+      "bytes": 80,
+      "sha256": "3e7a376a8e7aae8d7dc4dab05c58c9a51950f6071f780bae283f59da75e81880"
+    },
+    {
+      "id": "inline-raw-matrix",
+      "display": "inline",
+      "raw": true,
+      "content": "mat(1, 2; 3, 4)",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\nmat(1, 2; 3, 4)\n",
+      "bytes": 90,
+      "sha256": "70dd438e70b93e43049177905847ab53734b5c7fb9aae571f86332df6d59369e"
+    },
+    {
+      "id": "inline-raw-cjk",
+      "display": "inline",
+      "raw": true,
+      "content": "\"Def. 4.3.1 (酉空间与酉变换)\"",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\n\"Def. 4.3.1 (酉空间与酉变换)\"\n",
+      "bytes": 111,
+      "sha256": "9bbe7ae3b0a82ea354fc31988eb8f462c3b3da353afb744bc4e953ab2131de03"
+    },
+    {
+      "id": "inline-raw-crlf",
+      "display": "inline",
+      "raw": true,
+      "content": "a + b\r\n// 保留 CRLF\r\n\"阈值\"",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\na + b\r\n// 保留 CRLF\r\n\"阈值\"\n",
+      "bytes": 106,
+      "sha256": "c36424c2e2117669e598ebec87bfe5611969145dd498d672e421d3a6fb762dd1"
+    },
+    {
+      "id": "inline-raw-literal-tokens",
+      "display": "inline",
+      "raw": true,
+      "content": "${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\n${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀\n",
+      "bytes": 125,
+      "sha256": "446affeefa77af4d7a7eeed7663e9b2cfbf00b5baf4ec8d235b83efd60f3096e"
+    },
+    {
+      "id": "inline-raw-empty",
+      "display": "inline",
+      "raw": true,
+      "content": "",
+      "baseline": false,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n\n\n",
+      "bytes": 75,
+      "sha256": "d48e07f09dd56fabdc7b6d4e9b104f04535a4e5cbb585ccd77c8ee4e5cfb4079"
+    },
+    {
+      "id": "inline-math-simple",
+      "display": "inline",
+      "raw": false,
+      "content": "a + b",
+      "baseline": true,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n#let s = state(\"t\", (:))\n\n#let pin(t) = context {\nlet width = measure(line(length: here().position().y)).width\ns.update(it => it.insert(t, width) + it)\n}\n\n#show math.equation: it => {\nbox(it, inset: (top: 0.5em, bottom: 0.5em))\n}\n\n$pin(\"l1\")a + b$\n\n#context [\n#metadata(s.final().at(\"l1\")) <label>\n]\n        ",
+      "bytes": 516,
+      "sha256": "7e483507de82392341b694bce00d833ddac92188814bcf9f993a90bd77c33536"
+    },
+    {
+      "id": "inline-math-matrix",
+      "display": "inline",
+      "raw": false,
+      "content": "mat(1, 2; 3, 4)",
+      "baseline": true,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n#let s = state(\"t\", (:))\n\n#let pin(t) = context {\nlet width = measure(line(length: here().position().y)).width\ns.update(it => it.insert(t, width) + it)\n}\n\n#show math.equation: it => {\nbox(it, inset: (top: 0.5em, bottom: 0.5em))\n}\n\n$pin(\"l1\")mat(1, 2; 3, 4)$\n\n#context [\n#metadata(s.final().at(\"l1\")) <label>\n]\n        ",
+      "bytes": 526,
+      "sha256": "d17a458376b27bc75c3dec4a10141422a38834c8ab034996504230f79be2ecd2"
+    },
+    {
+      "id": "inline-math-cjk",
+      "display": "inline",
+      "raw": false,
+      "content": "\"Def. 4.3.1 (酉空间与酉变换)\"",
+      "baseline": true,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n#let s = state(\"t\", (:))\n\n#let pin(t) = context {\nlet width = measure(line(length: here().position().y)).width\ns.update(it => it.insert(t, width) + it)\n}\n\n#show math.equation: it => {\nbox(it, inset: (top: 0.5em, bottom: 0.5em))\n}\n\n$pin(\"l1\")\"Def. 4.3.1 (酉空间与酉变换)\"$\n\n#context [\n#metadata(s.final().at(\"l1\")) <label>\n]\n        ",
+      "bytes": 547,
+      "sha256": "5c038f5da3f860cb34b06fd34fa13bf4f385acbdc9f7a404311e27a0f03bf215"
+    },
+    {
+      "id": "inline-math-crlf",
+      "display": "inline",
+      "raw": false,
+      "content": "a + b\r\n// 保留 CRLF\r\n\"阈值\"",
+      "baseline": true,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n#let s = state(\"t\", (:))\n\n#let pin(t) = context {\nlet width = measure(line(length: here().position().y)).width\ns.update(it => it.insert(t, width) + it)\n}\n\n#show math.equation: it => {\nbox(it, inset: (top: 0.5em, bottom: 0.5em))\n}\n\n$pin(\"l1\")a + b\r\n// 保留 CRLF\r\n\"阈值\"$\n\n#context [\n#metadata(s.final().at(\"l1\")) <label>\n]\n        ",
+      "bytes": 542,
+      "sha256": "39314bc98228d530db327804852b99fb1e2b6d573e65c15bb6fb446a96f72a99"
+    },
+    {
+      "id": "inline-math-literal-tokens",
+      "display": "inline",
+      "raw": false,
+      "content": "${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀",
+      "baseline": true,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n#let s = state(\"t\", (:))\n\n#let pin(t) = context {\nlet width = measure(line(length: here().position().y)).width\ns.update(it => it.insert(t, width) + it)\n}\n\n#show math.equation: it => {\nbox(it, inset: (top: 0.5em, bottom: 0.5em))\n}\n\n$pin(\"l1\")${cjkTextRule} ${typst_content} $& $$ $` \\ α 😀$\n\n#context [\n#metadata(s.final().at(\"l1\")) <label>\n]\n        ",
+      "bytes": 561,
+      "sha256": "095de97d1851ade0f290e486ae67c84efc54567b6598506ac5e61f5886abc0c7"
+    },
+    {
+      "id": "inline-math-empty",
+      "display": "inline",
+      "raw": false,
+      "content": "",
+      "baseline": true,
+      "prepared": "\n#set page(height: auto, width: auto, margin: 0pt)\n#set text(size: 13pt)\n#set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n#show math.text: set text(font: (\"Libertinus Serif\", \"Noto Serif CJK SC\"))\n\n#let s = state(\"t\", (:))\n\n#let pin(t) = context {\nlet width = measure(line(length: here().position().y)).width\ns.update(it => it.insert(t, width) + it)\n}\n\n#show math.equation: it => {\nbox(it, inset: (top: 0.5em, bottom: 0.5em))\n}\n\n$pin(\"l1\")$\n\n#context [\n#metadata(s.final().at(\"l1\")) <label>\n]\n        ",
+      "bytes": 511,
+      "sha256": "a6059c3bef6c51f716cbee422f2e21374d016b3f6f0ab9954aa3282d02f389b5"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  isSha256,
+  validCandidateSbom,
+  validFinalCandidate,
+  validHostDrill,
+  validSourceOfferPair,
+} from '../../scripts/publication/readiness-checks.mjs';
+
+// Behavioural tests for the evidence shape checks. The point is that a record which
+// merely looks like evidence must not pass: this is the difference between "a file
+// exists" and "the release prerequisite is actually met".
+
+const hex = 'a'.repeat(64);
+const candidate = { archive: { sha256: hex, files: 67 }, npmStageDigest: hex, reconcile: { ok: true } };
+
+test('a complete candidate record passes and every missing field fails', () => {
+  assert.equal(validFinalCandidate(candidate), true);
+  assert.equal(validFinalCandidate({ ...candidate, archive: { sha256: hex, files: 0 } }), false);
+  assert.equal(validFinalCandidate({ ...candidate, archive: { files: 67 } }), false);
+  assert.equal(validFinalCandidate({ ...candidate, npmStageDigest: null }), false);
+  assert.equal(validFinalCandidate({ ...candidate, npmStageDigest: 'abc' }), false);
+  assert.equal(validFinalCandidate({ ...candidate, reconcile: { ok: false } }), false);
+  assert.equal(validFinalCandidate({}), false);
+  assert.equal(validFinalCandidate(null), false);
+});
+
+test('a pairing record needs a passing verifier and both digests', () => {
+  const pair = { verifier: { pass: true }, candidate: { sha256: hex }, supplement: { sha256: hex } };
+  assert.equal(validSourceOfferPair(pair), true);
+  assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: false } }), false);
+  assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: 'true' } }), false);
+  assert.equal(validSourceOfferPair({ ...pair, candidate: {} }), false);
+  assert.equal(validSourceOfferPair({ ...pair, supplement: { sha256: hex.toUpperCase() } }), false);
+});
+
+test('an SBOM record must be a real SPDX document with packages', () => {
+  const sbom = { spdxVersion: 'SPDX-2.3', packages: [{ name: 'x' }], buildBinding: { archive: { sha256: hex } } };
+  assert.equal(validCandidateSbom(sbom), true);
+  assert.equal(validCandidateSbom({ ...sbom, spdxVersion: '' }), false);
+  assert.equal(validCandidateSbom({ ...sbom, spdxVersion: 'SPDX-3' }), false);
+  assert.equal(validCandidateSbom({ ...sbom, packages: [] }), false);
+  assert.equal(validCandidateSbom({ ...sbom, buildBinding: {} }), false);
+});
+
+test('a host drill must name its host and have every step passing', () => {
+  const drill = { passed: true, environment: { host: 'siyuan 3.8.12 / linux' }, steps: [{ ok: true }, { ok: true }] };
+  assert.equal(validHostDrill(drill), true);
+  assert.equal(validHostDrill({ ...drill, environment: { host: '' } }), false);
+  assert.equal(validHostDrill({ ...drill, steps: [{ ok: true }, { ok: false }] }), false);
+  assert.equal(validHostDrill({ ...drill, steps: [] }), false);
+  assert.equal(validHostDrill({ ...drill, passed: 'yes' }), false);
+});
+
+test('the digest predicate is strict about shape', () => {
+  assert.equal(isSha256(hex), true);
+  assert.equal(isSha256(hex.toUpperCase()), false);
+  assert.equal(isSha256(hex.slice(1)), false);
+  assert.equal(isSha256(` ${hex}`), false);
+  assert.equal(isSha256(null), false);
+});
+
+test('a referenced local artifact is checked when it is still present', async () => {
+  const { referencedArtifactStatus } = await import('../../scripts/publication/readiness-checks.mjs');
+  const hex = 'a'.repeat(64);
+  const record = { supplement: { path: '/tmp/x.tar.gz', sha256: hex } };
+  // unknown: nothing to check
+  assert.equal(referencedArtifactStatus({}, () => true, () => hex), 'unknown');
+  // missing: the file is gone — reported separately, not treated as a mismatch
+  assert.equal(referencedArtifactStatus(record, () => false, () => hex), 'missing');
+  // match / mismatch when the file exists
+  assert.equal(referencedArtifactStatus(record, () => true, () => hex), 'match');
+  assert.equal(referencedArtifactStatus(record, () => true, () => 'b'.repeat(64)), 'mismatch');
+});

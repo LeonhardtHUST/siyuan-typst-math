@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-04/host-suggestion-ui",
+  "recordedAt": "2026-11-26T06:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 220127,
+      "sha256Prefix": "b50657c2eef29158"
+    }
+  },
+  "scope": "E2-04 的 UI 接线：编辑器里输入前缀出现符号候选、Enter 按方言插入、只替换 token。",
+  "implementation": {
+    "dialog": "textarea 下方新增建议列表；input 时用 findCompletionToken 取 token → searchSymbols(limit 6) → 渲染候选（含签名）；方向键环绕、Enter/Tab 确认，均经 shouldAcceptKey（IME 组合期不拦）",
+    "insertion": "applySymbolCompletion 只替换 token 区间；Typst 插 typst 文本、KaTeX 插 latex 文本"
+  },
+  "result": {
+    "beforeFix": {
+      "count": 0,
+      "error": "Uncaught TypeError: Cannot set property children of #<Element> which has only a getter"
+    },
+    "rootCause": "渲染候选前清空列表时写了 `list.children = []`——真实 DOM 的 children 是只读 getter；VM 替身允许赋值，所以单测全绿而真机必炸",
+    "afterFix": {
+      "count": 1,
+      "items": [
+        "alpha"
+      ],
+      "applyValue": "alpha"
+    },
+    "verdict": "真机：输入 `alph` 出现候选 `alpha`，Enter 后文本变为 `alpha`（前缀 `x + ` 保留）"
+  },
+  "lesson": {
+    "summary": "VM 替身对只读 DOM 属性太宽松，会掩盖真机才暴露的缺陷",
+    "attempted": "尝试把替身的 children 改成只读 getter（与真实 DOM 一致），结果 61 处既有用例失败——替身内部实现依赖可写 children，整体改造风险过大，本轮撤回",
+    "mitigation": "改为在真实宿主上加门禁脚本 `siyuan-editor-suggestions-gate.ps1`，该缺陷类从此有真机兜底"
+  },
+  "tests": {
+    "total": "1346 通过 / 0 失败",
+    "features": "tests/features/symbol-search.test.mjs 11 例 + dialog 建议列表 2 例"
+  },
+  "notCovered": [
+    "真实输入法组合（IME）",
+    "知识库数据源"
+  ]
+}

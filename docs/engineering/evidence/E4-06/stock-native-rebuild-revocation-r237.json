@@ -1,0 +1,12 @@
+{
+  "scope":"E4-06 saved index lifecycle across rebuild; partial parent proof",
+  "candidate":{"file":"tmp/e108-ci-r237-query-rebuild/package.zip","sha256":"d1de7925b68bb0334bbe2d052bcc2efca0784840fb36ca8509088d87a34293ab"},
+  "p0":{"file":"tmp/e108-ci-r237-query-rebuild/ci-p0.json","sha256":"754942add1ca1405b6542b3b2314a7125d7f06864d90f591e138de9d67f5afca","passed":1865,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-d1de7925b68b/strict-browser-r237-query-rebuild/result.json","sha256":"96cf15520081b0e7cecf2a7979ae4e9337b94d07a36628c0c8fcdbd6f8ddea50"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e406-native-r237/attempt-a/report.json","sha256":"6470d5bc4d97630c368328e63c1cad1b1091bc6ff79086b28ee39be6a9ae9d86"},"driver":{"file":"tmp/e406-native-r237/attempt-a/gate.mjs","sha256":"77747e32f49fbf73cc65f291e2d4cfca6cc86bff381adb2ab58d44b7a83f635d"},"rebuildClick":{"queryHidden":true,"outputCleared":true,"inspectDisabled":true,"suggestDisabled":true},"queryRequiredExplicitRunAfterSuccess":true,"requestsForSameCurrentDocument":2,"writes":0,"documentHashUnchanged":true,"safeQuit":true,"remainingProcesses":0},
+  "deterministicRegression":"Injected reader postpones, errors, and sends a late reply after cancellation; stale row/query cannot act and newest scope wins. This is not a real host sync or restore test.",
+  "review":{"independentSignoff":false,"route":"TEAM_HOST_ROUTE_DENIED"},
+  "limits":["Real sync conflict, knowledge-base restoration, second host, and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

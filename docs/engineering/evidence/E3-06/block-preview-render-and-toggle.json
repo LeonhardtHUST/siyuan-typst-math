@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-06/block-preview-render-and-toggle",
+  "recordedAt": "2026-11-27T12:58:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 310825,
+      "sha256Prefix": "bd71f72cb3f82000"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-06 的核心验收：源/预览切换 + 独立编译（文档模式、单页自动高度）。",
+  "implemented": {
+    "preview": "features/typst-block/preview.ts：把块源码包成 `#set page(width: Wpt, height: auto, margin: 8pt)` 的独立文档；生成代码块专属键；给出 userOffset（指向用户源码，便于诊断定位）",
+    "wiring": [
+      "loaded-protyle-static：标记 typst 代码块后逐个渲染预览（首次默认 source，不打扰编辑）",
+      "点击 `.protyle-action__language` 切换 source ⇄ preview（事件委托，只对 typst 代码块生效；卸载时移除监听）",
+      "预览用独立 shadow root + `mountSanitizedSvg`；编译失败走 `presentCompileDiagnostic`（预览里也能看到错误）"
+    ],
+    "isolation": "渲染前断言键的命名空间是 `typst-block-render/v1`，否则跳过（防止误用数学键）"
+  },
+  "realHost": {
+    "previewRender": {
+      "view": "preview",
+      "hasPreviewHost": true,
+      "hasSvg": true,
+      "viewBox": "0 0 720.000 24.000",
+      "diag": null,
+      "text": ".typst-safe-t4ec2cf356{fill:none}.typst-safe-t4ec2cf356 .outline_glyph path,.typst-safe-t4ec2cf356 path.outline_glyph{fi"
+    },
+    "toggle": {
+      "viewAfterFirst": "preview",
+      "viewAfterSecond": "source",
+      "previewHidden": true,
+      "sourceUnchanged": true,
+      "codeBefore": "#set page(height: auto)\n#let msg = [hell"
+    },
+    "verdict": "点击语言标签 → view=preview、预览容器出现、SVG viewBox 720×24（页宽 720pt、按内容自适应高度）、无诊断；再点 → view=source、预览隐藏、**代码块源码逐字未变**"
+  },
+  "knownLimit": {
+    "multipage": "worker 目前对 `pages.length !== 1` 直接返回 `unsupported-multipage`，因此预览强制单页（height: auto）。真正多页预览需要放开 worker 的那条限制并让宿主堆叠多页。",
+    "source": "src/typst/worker-runtime.ts 的 `rendered.pages.length !== 1` 分支"
+  },
+  "tests": {
+    "total": "1603 通过 / 0 失败",
+    "new": [
+      "typst-block 7 例（含预览请求构造：页面设置/宽度合法化/userOffset/键命名空间）",
+      "行为：typst 代码块右键菜单只给代码块入口"
+    ]
+  },
+  "stillOpen": [
+    "多页预览（worker 限制）",
+    "导出 SVG/PNG（目前只有复制源码）",
+    "代码块内容变化后的自动重编译（键规则有了，但没有内容变更触发）",
+    "原版 vs patched 适配矩阵未验证"
+  ]
+}

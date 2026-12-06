@@ -1,0 +1,485 @@
+{
+  "task": "E1-06",
+  "scope": "Same staged combined ZIP as patched combined Web. Current stock measured geometry accepted within probe, not aggregate E1-06.",
+  "candidate": "588fb6feaba5ddb125264a0188aa63430de0e10387ca3a73d79771b5f180dc5d",
+  "run": {
+    "file": "tmp/e106-stock-height-r159-fixed-b/report.json",
+    "sha256": "7dcdfd241b2069428c0155e37539400e957c2a6f128578b38246430cd74b4da0"
+  },
+  "restoredMode": "typst-first",
+  "layoutCascade": {
+    "matches": [
+      {
+        "sheet": "/stage/build/app/base.4f8269334661944d713b.css",
+        "guards": [],
+        "selector": ".protyle-wysiwyg [data-node-id].render-node, .protyle-wysiwyg [data-table-cell-node].render-node, .table__cell-rich [data-node-id].render-node, .table__cell-rich [data-table-cell-node].render-node",
+        "property": "min-height",
+        "declaration": "32px",
+        "priority": ""
+      },
+      {
+        "sheet": "/stage/build/app/base.4f8269334661944d713b.css",
+        "guards": [],
+        "selector": ".protyle-wysiwyg div[data-type=\"NodeMathBlock\"], .table__cell-rich div[data-type=\"NodeMathBlock\"]",
+        "property": "min-height",
+        "declaration": "62px",
+        "priority": "important"
+      },
+      {
+        "sheet": "siyuan-typst-plugin-next-style",
+        "guards": [],
+        "selector": ":is(.protyle-wysiwyg, .table__cell-rich) div.render-node[data-type=\"NodeMathBlock\"][data-render-typst][data-typst-layout=\"measured\"]",
+        "property": "min-height",
+        "declaration": "0px",
+        "priority": "important"
+      }
+    ],
+    "inaccessible": [],
+    "outerStyle": null,
+    "computed": "0px"
+  },
+  "rows": [
+    {
+      "id": "riemann",
+      "source": "f \" Riemann 可积\" arrow.r.double f \" Lebesgue 可积\",",
+      "layout": "measured",
+      "pass": true,
+      "viewBox": {
+        "x": 0,
+        "y": -1.4040002822875977,
+        "width": 210,
+        "height": 14.404000282287598
+      },
+      "ink": {
+        "x": 0.6890000104904175,
+        "y": -1.4040002822875977,
+        "width": 207.46099853515625,
+        "height": 13.975000381469727
+      },
+      "formulaHeightPx": 36.9375,
+      "svgViewportHeightPx": 20.9375,
+      "computedMinHeight": "0px",
+      "slack": {
+        "viewBoxUnits": {
+          "left": 0.6890000104904175,
+          "top": 0,
+          "right": 1.8500014543533325,
+          "bottom": 0.4289999008178711
+        },
+        "viewBoxPx": {
+          "left": 1.0015230100614758,
+          "top": 0,
+          "right": 2.6891422307282937,
+          "bottom": 0.6235896450529594
+        },
+        "viewBoxNormalized": {
+          "left": 0.0032809524309067497,
+          "right": 0.008809530735015869,
+          "top": 0,
+          "bottom": 0.029783386032379244
+        },
+        "svgViewportPx": {
+          "left": 1.1012140219104936,
+          "top": 0,
+          "right": 2.7888332425773115,
+          "bottom": 0.6235896450529594
+        },
+        "formulaToViewportPx": {
+          "left": 174.265625,
+          "top": 8,
+          "right": 174.28125,
+          "bottom": 8
+        },
+        "formulaToInkPx": {
+          "left": 175.3668390219105,
+          "top": 8,
+          "right": 177.0700832425773,
+          "bottom": 8.62358964505296
+        },
+        "verticalFormulaMinusViewportPx": 16,
+        "verticalViewportMinusInkPx": 0.6235896450529594
+      },
+      "slackProfile": {
+        "actualPx": {
+          "top": 8,
+          "bottom": 8
+        },
+        "paddingAndBorderPx": {
+          "top": 7.984622553588071,
+          "bottom": 7.984622553588071
+        },
+        "frameInsetsPx": {
+          "top": 3.9913793103448274,
+          "bottom": 3.9913793103448274
+        },
+        "insetBudgetPx": 11.97972972972973,
+        "frameInsetsPlausible": true,
+        "computedMinHeightPx": 0,
+        "borderMinHeightPx": 7.986486486486487,
+        "centeredRow": true,
+        "floorBinds": false,
+        "extraForFloorPerSidePx": 0,
+        "expectedIncludingFloorPx": {
+          "top": 7.984622553588071,
+          "bottom": 7.984622553588071
+        },
+        "unexplainedAfterFloorPx": {
+          "top": 0.01537744641192873,
+          "bottom": 0.01537744641192873
+        },
+        "beyondCompactProfilePx": {
+          "top": 0.01537744641192873,
+          "bottom": 0.01537744641192873
+        },
+        "inCompactProfile": true,
+        "internalPx": 0.6235896450529594,
+        "internalLimitPx": 20.466216216216218,
+        "pass": true
+      },
+      "checks": {
+        "viewBoxContainsInk": true,
+        "svgViewportContainsInk": true,
+        "svgOverflowClipsInk": false,
+        "rectangularAncestorsDoNotClip": true,
+        "svgHasNoSpecialClip": true,
+        "noSpecialAncestorClip": true,
+        "visiblyStyled": true,
+        "scaleIsUniform": true,
+        "blockHasBoundedVerticalSlack": true
+      }
+    },
+    {
+      "id": "block",
+      "source": "g+h",
+      "layout": "measured",
+      "pass": true,
+      "viewBox": {
+        "x": 0,
+        "y": 0,
+        "width": 30,
+        "height": 12
+      },
+      "ink": {
+        "x": 0.19500000774860382,
+        "y": 0,
+        "width": 29.320999145507812,
+        "height": 11.687000274658203
+      },
+      "formulaHeightPx": 33.453125,
+      "svgViewportHeightPx": 17.453125,
+      "computedMinHeight": "0px",
+      "slack": {
+        "viewBoxUnits": {
+          "left": 0.19500000774860382,
+          "top": 0,
+          "right": 0.4840008467435837,
+          "bottom": 0.3129997253417969
+        },
+        "viewBoxPx": {
+          "left": 0.28356251126774623,
+          "top": 0,
+          "right": 0.7038178979729537,
+          "bottom": 0.45515376726785917
+        },
+        "viewBoxNormalized": {
+          "left": 0.006500000258286794,
+          "right": 0.016133361558119456,
+          "top": 0,
+          "bottom": 0.02608331044514974
+        },
+        "svgViewportPx": {
+          "left": 0.28356251126774623,
+          "top": 0.0015625000000056843,
+          "right": 0.7038178979729537,
+          "bottom": 0.45671626726783643
+        },
+        "formulaToViewportPx": {
+          "left": 305.1875,
+          "top": 8,
+          "right": 305.1875,
+          "bottom": 8
+        },
+        "formulaToInkPx": {
+          "left": 305.47106251126775,
+          "top": 8.001562500000006,
+          "right": 305.89131789797295,
+          "bottom": 8.456716267267836
+        },
+        "verticalFormulaMinusViewportPx": 16,
+        "verticalViewportMinusInkPx": 0.4582787672678421
+      },
+      "slackProfile": {
+        "actualPx": {
+          "top": 8,
+          "bottom": 8
+        },
+        "paddingAndBorderPx": {
+          "top": 8.127424242424242,
+          "bottom": 8.127424242424242
+        },
+        "frameInsetsPx": {
+          "top": 4.0725,
+          "bottom": 4.0725
+        },
+        "insetBudgetPx": 12.164772727272727,
+        "frameInsetsPlausible": true,
+        "computedMinHeightPx": 0,
+        "borderMinHeightPx": 8.109848484848484,
+        "centeredRow": true,
+        "floorBinds": false,
+        "extraForFloorPerSidePx": 0,
+        "expectedIncludingFloorPx": {
+          "top": 8.127424242424242,
+          "bottom": 8.127424242424242
+        },
+        "unexplainedAfterFloorPx": {
+          "top": -0.127424242424242,
+          "bottom": -0.127424242424242
+        },
+        "beyondCompactProfilePx": {
+          "top": -0.127424242424242,
+          "bottom": -0.127424242424242
+        },
+        "inCompactProfile": true,
+        "internalPx": 0.4582787672678421,
+        "internalLimitPx": 20.77462121212121,
+        "pass": true
+      },
+      "checks": {
+        "viewBoxContainsInk": true,
+        "svgViewportContainsInk": true,
+        "svgOverflowClipsInk": false,
+        "rectangularAncestorsDoNotClip": true,
+        "svgHasNoSpecialClip": true,
+        "noSpecialAncestorClip": true,
+        "visiblyStyled": true,
+        "scaleIsUniform": true,
+        "blockHasBoundedVerticalSlack": true
+      }
+    },
+    {
+      "id": "inline",
+      "source": "e+f",
+      "layout": null,
+      "pass": true,
+      "viewBox": {
+        "x": 0,
+        "y": 0,
+        "width": 30,
+        "height": 22
+      },
+      "ink": {
+        "x": 0.5979999899864197,
+        "y": 6.2139997482299805,
+        "width": 28.527999877929688,
+        "height": 11.829998970031738
+      },
+      "formulaHeightPx": 17,
+      "svgViewportHeightPx": 32,
+      "computedMinHeight": "0px",
+      "slack": {
+        "viewBoxUnits": {
+          "left": 0.5979999899864197,
+          "top": 6.2139997482299805,
+          "right": 0.8740001320838928,
+          "bottom": 3.9560012817382812
+        },
+        "viewBoxPx": {
+          "left": 0.8695916521052709,
+          "top": 9.036191300551081,
+          "right": 1.270941858738638,
+          "bottom": 5.752685197194438
+        },
+        "viewBoxNormalized": {
+          "left": 0.01993333299954732,
+          "right": 0.02913333773612976,
+          "top": 0.2824545340104537,
+          "bottom": 0.1798182400790128
+        },
+        "svgViewportPx": {
+          "left": 0.8695916521052709,
+          "top": 9.040357967217744,
+          "right": 1.270941858738638,
+          "bottom": 5.756851863861101
+        },
+        "formulaToViewportPx": {
+          "left": 0,
+          "top": -8.375,
+          "right": 0,
+          "bottom": -6.625
+        },
+        "formulaToInkPx": {
+          "left": 0.8695916521052709,
+          "top": 0.6653579672177443,
+          "right": 1.270941858738638,
+          "bottom": -0.868148136138899
+        },
+        "verticalFormulaMinusViewportPx": -15,
+        "verticalViewportMinusInkPx": 14.797209831078845
+      },
+      "slackProfile": {
+        "actualPx": {
+          "top": -8.375,
+          "bottom": -6.625
+        },
+        "paddingAndBorderPx": {
+          "top": 0,
+          "bottom": 0
+        },
+        "frameInsetsPx": {
+          "top": 0,
+          "bottom": 0
+        },
+        "insetBudgetPx": 12,
+        "frameInsetsPlausible": true,
+        "computedMinHeightPx": 0,
+        "borderMinHeightPx": 0,
+        "centeredRow": false,
+        "floorBinds": false,
+        "extraForFloorPerSidePx": 0,
+        "expectedIncludingFloorPx": {
+          "top": 0,
+          "bottom": 0
+        },
+        "unexplainedAfterFloorPx": {
+          "top": -8.375,
+          "bottom": -6.625
+        },
+        "beyondCompactProfilePx": {
+          "top": -8.375,
+          "bottom": -6.625
+        },
+        "inCompactProfile": false,
+        "internalPx": 14.797209831078845,
+        "internalLimitPx": 20.5,
+        "pass": false
+      },
+      "checks": {
+        "viewBoxContainsInk": true,
+        "svgViewportContainsInk": true,
+        "svgOverflowClipsInk": false,
+        "rectangularAncestorsDoNotClip": true,
+        "svgHasNoSpecialClip": true,
+        "noSpecialAncestorClip": true,
+        "visiblyStyled": true,
+        "scaleIsUniform": true,
+        "blockHasBoundedVerticalSlack": false
+      }
+    },
+    {
+      "id": "raw",
+      "source": "\\traw{#rect(width: 37pt, height: 9pt, fill: red, stroke: none)}",
+      "layout": "skipped",
+      "pass": true,
+      "viewBox": {
+        "x": 0,
+        "y": 0,
+        "width": 37,
+        "height": 9
+      },
+      "ink": {
+        "x": 0,
+        "y": 0,
+        "width": 37,
+        "height": 9
+      },
+      "formulaHeightPx": 70,
+      "svgViewportHeightPx": 13.078125,
+      "computedMinHeight": "62px",
+      "slack": {
+        "viewBoxUnits": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "viewBoxPx": {
+          "left": 0,
+          "top": 0,
+          "right": 0,
+          "bottom": 0
+        },
+        "viewBoxNormalized": {
+          "left": 0,
+          "right": 0,
+          "top": 0,
+          "bottom": 0
+        },
+        "svgViewportPx": {
+          "left": 0.0234375,
+          "top": 0,
+          "right": 0.0234375,
+          "bottom": 0
+        },
+        "formulaToViewportPx": {
+          "left": 300.09375,
+          "top": 24,
+          "right": 300.09375,
+          "bottom": 32.921875
+        },
+        "formulaToInkPx": {
+          "left": 300.1171875,
+          "top": 24,
+          "right": 300.1171875,
+          "bottom": 32.921875
+        },
+        "verticalFormulaMinusViewportPx": 56.921875,
+        "verticalViewportMinusInkPx": 0
+      },
+      "slackProfile": {
+        "actualPx": {
+          "top": 24,
+          "bottom": 32.921875
+        },
+        "paddingAndBorderPx": {
+          "top": 8.014880952380953,
+          "bottom": 8.014880952380953
+        },
+        "frameInsetsPx": {
+          "top": 4.0148809523809526,
+          "bottom": 4.0148809523809526
+        },
+        "insetBudgetPx": 12,
+        "frameInsetsPlausible": true,
+        "computedMinHeightPx": 62,
+        "borderMinHeightPx": 70,
+        "centeredRow": false,
+        "floorBinds": false,
+        "extraForFloorPerSidePx": 0,
+        "expectedIncludingFloorPx": {
+          "top": 8.014880952380953,
+          "bottom": 8.014880952380953
+        },
+        "unexplainedAfterFloorPx": {
+          "top": 15.985119047619047,
+          "bottom": 24.906994047619047
+        },
+        "beyondCompactProfilePx": {
+          "top": 15.985119047619047,
+          "bottom": 24.906994047619047
+        },
+        "inCompactProfile": false,
+        "internalPx": 0,
+        "internalLimitPx": 20.5,
+        "pass": false
+      },
+      "checks": {
+        "viewBoxContainsInk": true,
+        "svgViewportContainsInk": true,
+        "svgOverflowClipsInk": false,
+        "rectangularAncestorsDoNotClip": true,
+        "svgHasNoSpecialClip": true,
+        "noSpecialAncestorClip": true,
+        "visiblyStyled": true,
+        "scaleIsUniform": true,
+        "blockHasBoundedVerticalSlack": false
+      }
+    }
+  ],
+  "controlledRecreation": {
+    "passed": true,
+    "note": "Synthetic sensitivity/control only. Genuine legacy archival clipping is recorded separately."
+  },
+  "storageUnchanged": true,
+  "ownedProcessesClean": true
+}

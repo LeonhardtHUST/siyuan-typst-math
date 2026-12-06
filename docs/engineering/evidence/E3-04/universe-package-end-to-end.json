@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/universe-package-end-to-end",
+  "recordedAt": "2026-11-26T19:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 268265,
+      "sha256Prefix": "0dd69a6c2398ac79"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-04 端到端：`@preview/name:version` 能被解析并参与编译（含未安装包的负向）。",
+  "pipeline": {
+    "protocol": "InitializeMessage.extraPackages（只允许 namespace=preview、semver 版本、相对路径且拒绝穿越、文件数与字节受预算限制）",
+    "worker": "有包时安装 MemoryAccessModel + MemoryPackageRegistry 并交给 withAccessModel/withPackageRegistry；无包时保持原来的全拒绝模型（行为不变）",
+    "host": "index.ts 读 packages.json（spec + 文件 base64）→ extraPackages"
+  },
+  "realHost": {
+    "installed": {
+      "formula": "\\traw{ #import \"@preview/demo:0.1.0\": f; #f(1) }",
+      "result": {
+        "layout": "skipped",
+        "hasSvg": true,
+        "viewBox": "0 0 13.000 9.000",
+        "diagnostic": null,
+        "text": ".typst-safe-t155a8240d{fill:none}.typst-safe-t155a8240d .outline_glyph path,.typst-safe-t155a8240d path.outline_glyph{fi"
+      },
+      "verdict": "编译成功、viewBox 13×9、无诊断"
+    },
+    "missing": {
+      "formula": "\\traw{ #import \"@preview/missing-pkg:9.9.9\": f; #f(1) }",
+      "result": {
+        "layout": "invalid",
+        "hasSvg": false,
+        "viewBox": null,
+        "diagnostic": "compile-error",
+        "text": "Typst 编译失败：1 个错误[error] <用户公式 1:10-1:38>: package not found (searched for @preview/missing-pkg:9.9.9)"
+      },
+      "verdict": "compile-error：package not found (searched for @preview/missing-pkg:9.9.9)"
+    }
+  },
+  "tests": {
+    "total": "1515 通过 / 0 失败"
+  },
+  "stillOpen": [
+    "真实网络下载与落盘未接（当前用 packages.json 预置）",
+    "包管理 UI 未做",
+    "包内 typst.toml 解析（entrypoint）未接——当前按 lib.typ 约定"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "typst-second-host-document-export/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container on the user-provided Debian 13 host, reached over an SSH tunnel to localhost (secure context)",
+  "document": {
+    "id": "20261206180134-tz7yz59",
+    "title": "second-host-hard-cases",
+    "formulas": 3
+  },
+  "flow": "document title icon menu → \"Typst 公式文档导出：…\" → snapshot prepared (成功 3/3 · 失败 0) → Download",
+  "compact": {
+    "file": "second-host-hard-cases-math.zip",
+    "bytes": 25742,
+    "sha256": "a26b93f9022b4f49f342a43ecb649110b09055786c17aec2ebd7f9db0f40f5a8",
+    "entries": [
+      "index.html",
+      "report.json",
+      "formula/f1.svg",
+      "formula/f2.svg",
+      "formula/f3.svg"
+    ],
+    "htmlReferencesNoExternalHttp": true
+  },
+  "portable": {
+    "file": "second-host-hard-cases-math.html",
+    "bytes": 32892,
+    "sha256": "1d1e48b8934753a4e88edeb644846470ff05f3ea8b2fd15967f331595a973390",
+    "inlineSvgDataUris": 3,
+    "externalHttpRefs": 0,
+    "title": "second-host-hard-cases"
+  },
+  "meaning": "E1-07 document export works end to end on a real SiYuan heap: both formats downloaded from the plugin dialog, compact carries relative resources, portable is a single self-contained file with inlined SVG data URIs and no external references.",
+  "notDone": [
+    "no ZIP/HTML byte comparison against a locally produced export of the same document",
+    "only one document with three simple formulas"
+  ],
+  "limits": [
+    "the download was captured through the browser harness, not verified in a second browser"
+  ]
+}

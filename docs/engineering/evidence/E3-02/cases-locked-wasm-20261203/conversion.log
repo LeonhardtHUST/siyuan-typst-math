@@ -1,0 +1,46 @@
+using deprecated parameters for the initialization function; pass a single object instead
+PASS roundtrip "x + 1" {"forwardTypst":"x + 1","roundtripTypst":"x + 1","compiled":{"forward":{"bytes":2560,"errors":[]},"roundtrip":{"bytes":2560,"errors":[]}}}
+PASS roundtrip "ab" {"forwardTypst":"a b","roundtripTypst":"a b","compiled":{"forward":{"bytes":2120,"errors":[]},"roundtrip":{"bytes":2120,"errors":[]}}}
+PASS roundtrip "\\frac{ab}{cd}" {"forwardTypst":"frac(a b, c d)","roundtripTypst":"frac(a b, c d)","compiled":{"forward":{"bytes":3824,"errors":[]},"roundtrip":{"bytes":3824,"errors":[]}}}
+PASS roundtrip "\\frac{1}{2}" {"forwardTypst":"frac(1, 2)","roundtripTypst":"frac(1, 2)","compiled":{"forward":{"bytes":1848,"errors":[]},"roundtrip":{"bytes":1848,"errors":[]}}}
+PASS roundtrip "\\sqrt{x}" {"forwardTypst":"sqrt(x)","roundtripTypst":"sqrt(x)","compiled":{"forward":{"bytes":2216,"errors":[]},"roundtrip":{"bytes":2216,"errors":[]}}}
+PASS roundtrip "\\sqrt[3]{x}" {"forwardTypst":"root(3, x)","roundtripTypst":"root(3, x)","compiled":{"forward":{"bytes":2960,"errors":[]},"roundtrip":{"bytes":2960,"errors":[]}}}
+PASS roundtrip "\\text{if } x > 0" {"forwardTypst":"\"if \" x > 0","roundtripTypst":"\"if \" x > 0","compiled":{"forward":{"bytes":3664,"errors":[]},"roundtrip":{"bytes":3664,"errors":[]}}}
+PASS roundtrip "\\alpha + \\beta" {"forwardTypst":"alpha + beta","roundtripTypst":"alpha + beta","compiled":{"forward":{"bytes":2880,"errors":[]},"roundtrip":{"bytes":2880,"errors":[]}}}
+PASS roundtrip "x^2" {"forwardTypst":"x^2","roundtripTypst":"x^2","compiled":{"forward":{"bytes":2224,"errors":[]},"roundtrip":{"bytes":2224,"errors":[]}}}
+PASS roundtrip "x_i" {"forwardTypst":"x_i","roundtripTypst":"x_i","compiled":{"forward":{"bytes":2304,"errors":[]},"roundtrip":{"bytes":2304,"errors":[]}}}
+PASS roundtrip "x_i^2" {"forwardTypst":"x_i^2","roundtripTypst":"x_i^2","compiled":{"forward":{"bytes":3032,"errors":[]},"roundtrip":{"bytes":3032,"errors":[]}}}
+PASS roundtrip "x^{a+b}" {"forwardTypst":"x^(a+b)","roundtripTypst":"x^(a+b)","compiled":{"forward":{"bytes":3624,"errors":[]},"roundtrip":{"bytes":3624,"errors":[]}}}
+PASS roundtrip "\\left( x + 1 \\right)" {"forwardTypst":"(x + 1)","roundtripTypst":"(x + 1)","compiled":{"forward":{"bytes":3736,"errors":[]},"roundtrip":{"bytes":3736,"errors":[]}}}
+PASS roundtrip "\\left[ y \\right]" {"forwardTypst":"[y]","roundtripTypst":"[y]","compiled":{"forward":{"bytes":2168,"errors":[]},"roundtrip":{"bytes":2168,"errors":[]}}}
+PASS roundtrip "\\left\\{ z \\right\\}" {"forwardTypst":"{z}","roundtripTypst":"{z}","compiled":{"forward":{"bytes":2824,"errors":[]},"roundtrip":{"bytes":2824,"errors":[]}}}
+PASS roundtrip "|w|" {"forwardTypst":"|w|","roundtripTypst":"|w|","compiled":{"forward":{"bytes":1944,"errors":[]},"roundtrip":{"bytes":1944,"errors":[]}}}
+PASS roundtrip "\\overset{a}{b}" {"forwardTypst":"attach(b, t: a)","roundtripTypst":"attach(b, t: a)","compiled":{"forward":{"bytes":2184,"errors":[]},"roundtrip":{"bytes":2184,"errors":[]}}}
+PASS roundtrip "\\underset{a}{b}" {"forwardTypst":"attach(b, b: a)","roundtripTypst":"attach(b, b: a)","compiled":{"forward":{"bytes":2184,"errors":[]},"roundtrip":{"bytes":2184,"errors":[]}}}
+PASS roundtrip "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}" {"forwardTypst":"mat(a, b; c, d)","roundtripTypst":"mat(a, b; c, d)","compiled":{"forward":{"bytes":4896,"errors":[]},"roundtrip":{"bytes":4896,"errors":[]}}}
+PASS roundtrip "\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}" {"forwardTypst":"mat(delim: \"[\", 1, 2; 3, 4)","roundtripTypst":"mat(delim: \"[\", 1, 2; 3, 4)","compiled":{"forward":{"bytes":3824,"errors":[]},"roundtrip":{"bytes":3824,"errors":[]}}}
+PASS roundtrip "\\begin{cases} a & x > 0 \\\\ b & x \\le 0 \\end{cases}" {"forwardTypst":"cases(a & x > 0, b & x lt.eq 0)","roundtripTypst":"cases(a & x > 0, b & x lt.eq 0)","compiled":{"forward":{"bytes":5592,"errors":[]},"roundtrip":{"bytes":5592,"errors":[]}}}
+PASS roundtrip "\\sum_{i=1}^{n} a_i" {"forwardTypst":"sum_(i=1)^n a_i","roundtripTypst":"sum_(i=1)^n a_i","compiled":{"forward":{"bytes":4816,"errors":[]},"roundtrip":{"bytes":4816,"errors":[]}}}
+PASS forward-only "\\int_0^1 f(x) dx" {"forwardTypst":"integral_0^1 f(x) d x","compiled":{"forward":{"bytes":6328,"errors":[]}}}
+PASS fixed-roundtrip cases-single-column {"latex":"\\begin{cases} a \\\\ b \\end{cases}","forwardTypst":"\\t{cases(a, b)}","reverseLatex":"\\begin{cases} a \\\\ b \\end{cases}","roundtripTypst":"\\t{cases(a, b)}","noteIds":[],"compiled":{"forward":{"bytes":2976,"errors":[]},"roundtrip":{"bytes":2976,"errors":[]}}}
+PASS fixed-roundtrip cases-quoted-bar {"latex":"\\begin{cases} \\left| \\text{|} \\right| \\\\ b \\end{cases}","forwardTypst":"\\t{cases(|\"|\"|, b)}","reverseLatex":"\\begin{cases} \\left| \\text{|} \\right| \\\\ b \\end{cases}","roundtripTypst":"\\t{cases(|\"|\"|, b)}","noteIds":["left-right-bar"],"compiled":{"forward":{"bytes":2808,"errors":[]},"roundtrip":{"bytes":2808,"errors":[]}}}
+PASS fixed-roundtrip cases-quoted-paren {"latex":"\\begin{cases} \\left( \\text{)} \\right) \\\\ b \\end{cases}","forwardTypst":"\\t{cases((\")\"), b)}","reverseLatex":"\\begin{cases} \\left( \\text{)} \\right) \\\\ b \\end{cases}","roundtripTypst":"\\t{cases((\")\"), b)}","noteIds":["left-right-paren"],"compiled":{"forward":{"bytes":3744,"errors":[]},"roundtrip":{"bytes":3744,"errors":[]}}}
+PASS subset-example frac {"typst":"frac(a, b)","compiled":{"example":{"bytes":2272,"errors":[]}}}
+PASS subset-example sqrt {"typst":"sqrt(x)","compiled":{"example":{"bytes":2216,"errors":[]}}}
+PASS subset-example root {"typst":"root(n, x)","compiled":{"example":{"bytes":3200,"errors":[]}}}
+PASS subset-example text {"typst":"\"abc\"","compiled":{"example":{"bytes":2224,"errors":[]}}}
+PASS subset-example pmatrix {"typst":"mat(a, b; c, d)","compiled":{"example":{"bytes":4896,"errors":[]}}}
+PASS subset-example bmatrix {"typst":"mat(delim: \"[\", a, b; c, d)","compiled":{"example":{"bytes":4424,"errors":[]}}}
+PASS subset-example cases {"typst":"cases(a & x > 0, b & x lt.eq 0)","compiled":{"example":{"bytes":5592,"errors":[]}}}
+PASS subset-example overset {"typst":"attach(b, t: a)","compiled":{"example":{"bytes":2184,"errors":[]}}}
+PASS subset-example underset {"typst":"attach(b, b: a)","compiled":{"example":{"bytes":2184,"errors":[]}}}
+PASS subset-example left-right-paren {"typst":"(x)","compiled":{"example":{"bytes":2672,"errors":[]}}}
+PASS subset-example left-right-bracket {"typst":"[x]","compiled":{"example":{"bytes":2232,"errors":[]}}}
+PASS subset-example left-right-bar {"typst":"|x|","compiled":{"example":{"bytes":1848,"errors":[]}}}
+PASS subset-example left-right-brace {"typst":"{x}","compiled":{"example":{"bytes":2824,"errors":[]}}}
+PASS subset-example script-single {"typst":"x^2 / x_i","compiled":{"example":{"bytes":3208,"errors":[]}}}
+PASS subset-example script-group {"typst":"x^(a + b)","compiled":{"example":{"bytes":3624,"errors":[]}}}
+subset examples compiled: 15/15
+forward-only compiled: 1/1
+symmetric roundtrip compiled: 25/25 (existing corpus 22/22; fixed cases 3/3)
+conversion-compile: 0 failure(s)

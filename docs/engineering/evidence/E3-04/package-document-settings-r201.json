@@ -1,0 +1,59 @@
+{
+  "scope": "Settings expose explicit global and one-document installation with positive root document checks",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "e7ffb5ef5bf3716b195baedee3831f7ff7a1abc257d449bc06fa36ffcb92775b"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "1b9dc0c49dd5d17257b2d6f5a5574a66a299e27e604b5eb144fcdc9805d9fe59"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r201-package-settings/package.zip",
+      "sha256": "9e54cf2127ef7d254810a7f694b01d10bff5ce50731410a0002d5a0e29259bf2"
+    },
+    "entry": "fe8aa8e2db39373452f60d3d21e11d22cfe92a78e0b9b946c6e250042f013e3a",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r201-package-settings/ci-p0.json",
+      "sha256": "b5210d04a1b944409a4555da9c5f5ffcd8c9493210cbda433e61bb6dfa57a35a"
+    },
+    "passed": 1826,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-9e54cf2127ef/strict-browser-v201-package-settings/result.json",
+    "sha256": "44a42dc1243207d22df3263be0349a134ce97768e702ee8e1366a89d5be09c10"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r201/focused.log",
+      "sha256": "6dfb80ed72ab454e7b6d2cb34f92410ae86132448ba7b3e709a01d592f62b490"
+    },
+    "passed": 313
+  },
+  "verified": [
+    "Explicit scope and target id are captured before the asynchronous operation; active protyle is not the authority",
+    "For a scoped install, kernel is read before archive access and immediately before registry reconciliation and write",
+    "Invalid id causes no requests, wrong root causes no archive request, disappearing document causes zero registry writes",
+    "Successful scoped chosen File performs no archive network request; URL synthetic download uses one request, no redirect; each confirmed case registers once with matching v2 digest despite double click",
+    "Existing global install remains supported"
+  ],
+  "limits": [
+    "Simulated SiYuan kernel and local File picker transport, no actual standalone host",
+    "Pre-write checks not atomic against document deletion or concurrent namespace changes",
+    "Remote HTTPS transport exercised with fixture responses only; no live Universe service call"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

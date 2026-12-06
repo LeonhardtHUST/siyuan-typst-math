@@ -1,0 +1,100 @@
+{
+  "schema": "typst-second-host-3810-floor/1",
+  "recordedAt": "2026-12-06",
+  "purpose": "validate the declared compatibility floor (minAppVersion 3.8.10) on a stock 3.8.10 kernel, and check that the corrected backends value is accepted there",
+  "host": "isolated container from ghcr.io/leonhardthust/siyuan:v3.8.10 on the user-provided Debian 13 host; reached over an SSH tunnel to localhost (secure context)",
+  "kernelVersion": "3.8.10",
+  "finding": {
+    "id": "bazaar-trust-required",
+    "severity": "documentation-level",
+    "detail": "a fresh 3.8.10 workspace has bazaar.trust = false and the kernel then returns an empty petal list even though the plugin directory and petals record exist; setting bazaar.trust = true through /api/setting/setBazaar makes the plugin load. This is SiYuan’s own security default, not a plugin defect, but any fresh host has to be told about it before plugins are expected to appear.",
+    "evidence": {
+      "loadPetalsWithTrustFalse": "[]",
+      "afterSetBazaarTrustTrue": "[siyuan-typst-math]"
+    }
+  },
+  "floorVerification": {
+    "manifestUsed": {
+      "minAppVersion": "3.8.10",
+      "backends": [
+        "linux",
+        "docker"
+      ],
+      "frontends": [
+        "desktop",
+        "browser-desktop"
+      ]
+    },
+    "pluginLoaded": true,
+    "formulas": [
+      {
+        "source": "a^2 + b^2 = c^2",
+        "rendered": true,
+        "katexFallback": false,
+        "svgViewBox": "0 0 67.000 12.000"
+      },
+      {
+        "source": "mat(1, 2; 3, 4)",
+        "rendered": true,
+        "katexFallback": false,
+        "svgPresent": true
+      }
+    ],
+    "meaning": "the declared floor is real: a stock 3.8.10 kernel loads this exact manifest and renders both formulas, including the matrix"
+  },
+  "notDone": [
+    "no PNG options dialog on 3.8.10",
+    "no 3.8.11 measurement",
+    "no asset insert on 3.8.10"
+  ],
+  "limits": [
+    "one image, one document"
+  ],
+  "cjkAndExport": {
+    "cjk": {
+      "source": "\"酉空间与阈值\" + sqrt(2)",
+      "rendered": true,
+      "katexFallback": false,
+      "svgViewBox": "0 0 111.000 14.000"
+    },
+    "compactExport": {
+      "document": "/stock-3810-hard (two formulas)",
+      "status": "快照已就绪 · 成功 2/2 · 失败 0 · 问题 0",
+      "zipBytes": 15153,
+      "entries": [
+        "index.html",
+        "report.json",
+        "formula/f1.svg",
+        "formula/f2.svg"
+      ],
+      "htmlExternalHttpRefs": 0,
+      "sha256Prefix": "0e8245ea679acc17"
+    }
+  },
+  "portableAndRaster": {
+    "portableExport": {
+      "document": "/stock-3810-hard",
+      "status": "快照已就绪 · 成功 2/2 · 失败 0 · 问题 0",
+      "bytes": 18981,
+      "sha256Prefix": "78cdabea848090dd",
+      "inlineSvgDataUris": 2,
+      "externalHttpRefs": 0
+    },
+    "pngRaster": {
+      "method": "window.__typstNextExport.downloadPngWith on the real browser",
+      "scale1": {
+        "bytes": 735,
+        "width": 67,
+        "height": 12,
+        "type": "image/png"
+      },
+      "scale3": {
+        "bytes": 2821,
+        "width": 67,
+        "height": 12,
+        "type": "image/png"
+      }
+    },
+    "meaning": "the 3.8.10 floor now covers rendering, compact export, portable export and PNG rasterization"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "scope": "Private v3.8.12 app build with reused tools; exact kernel offline test compile identified one stale fixture; no product assembly or launch.",
+  "upstream": "c901a60323f3ad22867145f16ace0cface627b5a",
+  "sourceStack": {
+    "file": "docs/engineering/evidence/R4-20261117/v3812-combined-source-and-focused-r176.json",
+    "sha256": "c49eeae82daa7fe3b942115e405093e26b0a127ab7d7d9211204bfa0a20be0f7"
+  },
+  "app": {
+    "manifest": {
+      "file": "tmp/r5-app-r177/desktop-manifest.json",
+      "sha256": "b16120409c3560e7e1ee24c0f488b453b77fa19d2084f362534bc4b228c50afe"
+    },
+    "verifiedDesktopFiles": 13,
+    "verifiedSourceFiles": 2649,
+    "toolchainLockExact": false,
+    "typecheck": {
+      "file": "tmp/r5-app-r177/checks/typecheck-results.json",
+      "sha256": "389e37703d0abe3b42d3d2fe1ebba1465d1d1c8c90b5526d4baa4a210bf500f6"
+    },
+    "unmodifiedUpstreamTypecheck": {
+      "file": "tmp/r5-app-r177/checks/upstream-typecheck-complete-results.json",
+      "sha256": "c7638f8aae762c7e4cd467fd2641c0ea3682cbbe0119b3f4fda13eb2bd4ff610"
+    },
+    "focused": {
+      "passed": 50,
+      "log": {
+        "file": "tmp/r5-app-r177/checks/focused.log",
+        "sha256": "96c0b2edadd04c79cd068b8c8f16d183052303f85bbb04d97e8285a074fe2f8f"
+      }
+    },
+    "compatibility": {
+      "file": "tmp/r5-app-r177/checks/static-kernel-compatibility.json",
+      "sha256": "1e17f359cc36084bda25b51c826c5e7ce371bdfd20289c8a3c008ee66d236fe0"
+    }
+  },
+  "go": {
+    "sp": {
+      "file": "tmp/r5-kernel-r177/source-proof.json",
+      "sha256": "9e8745c8d9aa2d9e6745861366a0ea4bc2f94d46a77ce09a590465dcd77a6896"
+    },
+    "tests": {
+      "file": "tmp/r5-kernel-r177/test-summary.json",
+      "sha256": "6d05b3a422c968cb6e592d70144c2e85bdb4e4c21fbcb975231feba4d54dfd02"
+    },
+    "inputsUnchanged": {
+      "file": "tmp/r5-kernel-r177/post-all-tests-integrity.json",
+      "sha256": "58a71f4154b2c9a0b97d86199e551b8102067f80113e12894160cdbddb0e864b"
+    },
+    "actualModel": {
+      "passed": 23,
+      "subtests": 12
+    },
+    "plannerEvents": 132,
+    "apiContractEvents": 203,
+    "generatedContract": {
+      "file": "tmp/r5-kernel-r177/logs/apigen-check.log",
+      "sha256": "a499614368a55c76455625bf79aeac19eb07a8857943376e7be83ea3e889f256"
+    },
+    "exactApiCompile": false,
+    "testOnlyBootStageFix": {
+      "fix": {
+        "file": "tmp/r5-kernel-r177/r177-api-boot-fixture.patch",
+        "sha256": "987c5276c1b55248bdb57ce7f206acfc795119fdc4bbbb22201077ad4780a18b"
+      },
+      "forwardDryCheck": true,
+      "diagnostic": {
+        "file": "tmp/r5-kernel-r177/logs/api-overlay-diagnostic.jsonl",
+        "sha256": "4b2b05cd3a23ace7fe442b9b32102ea5f1b6c4522fc36abeda32eb673b5b9516"
+      },
+      "selectedApiTestsPassed": 4,
+      "integratedIntoStack": false
+    }
+  },
+  "remaining": [
+    "Fold test-only fixture fix into WIP and rerun no-overlay exact API tests",
+    "Resolve/apply actual declared build lock, compatible v3.8.12 host/kernel native test, PDF and cross-platform",
+    "R5 publication workflow and E2-02 edit contract"
+  ],
+  "published": false
+}

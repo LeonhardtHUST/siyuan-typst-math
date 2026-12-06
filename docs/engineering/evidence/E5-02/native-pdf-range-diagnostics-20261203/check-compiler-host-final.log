@@ -1,0 +1,252 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+start=2026-12-03T16:16:04+08:00 cmd=/root/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo --config /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/cargo-home/config.toml check --locked --offline -j 2 -p typst-ts-web-compiler --no-default-features --features web\,misc 
+warning: unused workspace dependency `base64-serde`
+   --> Cargo.toml:159:1
+    |
+159 | base64-serde = "0.7.0"
+    | ^^^^^^^^^^^^
+    |
+    = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `base64-serde`
+warning: unused workspace dependency `cfg-if`
+  --> Cargo.toml:88:1
+   |
+88 | cfg-if = "1.0"
+   | ^^^^^^
+   |
+help: consider removing the workspace dependency `cfg-if`
+warning: unused workspace dependency `futures-util`
+  --> Cargo.toml:93:1
+   |
+93 | futures-util = "0.3.31"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `futures-util`
+warning: unused workspace dependency `resvg`
+   --> Cargo.toml:149:1
+    |
+149 | resvg = { version = "0.43", default-features = false, features = [
+    | ^^^^^
+    |
+help: consider removing the workspace dependency `resvg`
+warning: unused workspace dependency `strum`
+  --> Cargo.toml:97:1
+   |
+97 | strum = { version = "0.26.3", features = ["derive"] }
+   | ^^^^^
+   |
+help: consider removing the workspace dependency `strum`
+warning: unused workspace dependency `tinymist-package`
+   --> Cargo.toml:199:1
+    |
+199 | tinymist-package = { version = "0.13.24-rc1", default-features = false }
+    | ^^^^^^^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `tinymist-package`
+warning: unused workspace dependency `typst-render`
+  --> Cargo.toml:74:1
+   |
+74 | typst-render = "0.13.0"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `typst-render`
+warning: unused workspace dependency `typst-shim`
+   --> Cargo.toml:195:1
+    |
+195 | typst-shim = { version = "0.13.24-rc1" }
+    | ^^^^^^^^^^
+    |
+help: consider removing the workspace dependency `typst-shim`
+warning: unused field `description` in `workspace.package`
+ --> Cargo.toml:2:1
+  |
+2 | description = "Run Typst in JavaScriptWorld."
+  | ^^^^^^^^^^^
+  |
+  = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.description`
+warning: unused field `readme` in `workspace.package`
+ --> Cargo.toml:6:1
+  |
+6 | readme = "README.md"
+  | ^^^^^^
+  |
+help: consider removing the field `workspace.package.readme`
+warning: workspace (manifest) generated 10 warnings
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> tools/rkyv-assertions/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+13 ~ reflexo-typst2vec = { workspace = true, features = ["flat-vector"] }
+14 + [lints]
+15 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+13 ~ reflexo-typst2vec = { workspace = true, features = ["flat-vector"] }
+14 + [lints]
+   |
+warning: `typst-ts-rkyv-assertions` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> server/dev/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+30 ~ clap_complete_fig.workspace = true
+31 + [lints]
+32 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+30 ~ clap_complete_fig.workspace = true
+31 + [lints]
+   |
+warning: `typst-ts-dev-server` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> tests/incremental/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+26 ~ pku-thesis = []
+27 + [lints]
+28 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+26 ~ pku-thesis = []
+27 + [lints]
+   |
+warning: `typst-ts-incremental-test` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> fuzzers/incremental/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+30 ~ generate = []
+31 + [lints]
+32 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+30 ~ generate = []
+31 + [lints]
+   |
+warning: `typst-ts-incremental-fuzzer` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> cli/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+56 ~ html = ["reflexo-typst/html"]
+57 + [lints]
+58 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+56 ~ html = ["reflexo-typst/html"]
+57 + [lints]
+   |
+warning: `typst-ts-cli` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> tests/heap-profile/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+24 ~ default = ["dhat-heap"]
+25 + [lints]
+26 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+24 ~ default = ["dhat-heap"]
+25 + [lints]
+   |
+warning: `typst-ts-heap-profile-test` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> tests/integration/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+36 ~ test_local_consistency = []
+37 + [lints]
+38 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+36 ~ test_local_consistency = []
+37 + [lints]
+   |
+warning: `typst-ts-integration-test` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> tests/std/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+14 ~ anyhow.workspace = true
+15 + [lints]
+16 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+14 ~ anyhow.workspace = true
+15 + [lints]
+   |
+warning: `typst-ts-std-test` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> tests/docs/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+18 ~ tokio.workspace = true
+19 + [lints]
+20 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+18 ~ tokio.workspace = true
+19 + [lints]
+   |
+warning: `typst-ts-docs-test` (manifest) generated 1 warning
+warning: missing `[lints]` to inherit `[workspace.lints]`
+  --> benches/lowering/Cargo.toml
+   = note: `cargo::missing_lints_inheritance` is set to `warn` by default
+help: to inherit `workspace.lints, add:
+   |
+29 ~ the-thesis = []
+30 + [lints]
+31 + workspace = true
+   |
+help: to clarify your intent to not inherit, add:
+   |
+29 ~ the-thesis = []
+30 + [lints]
+   |
+warning: `typst-ts-bench-lowering` (manifest) generated 1 warning
+    Blocking waiting for file lock on build directory
+warning: hiding a lifetime that's elided elsewhere is confusing
+  --> crates/conversion/typst2vec/src/pass/typst2vec.rs:59:26
+   |
+59 |     fn new(introspector: &Introspector, size: ir::Size) -> State {
+   |                          ^^^^^^^^^^^^^                     ^^^^^ the same lifetime is hidden here
+   |                          |
+   |                          the lifetime is elided here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+59 |     fn new(introspector: &Introspector, size: ir::Size) -> State<'_> {
+   |                                                                 ++++
+
+warning: `reflexo-typst2vec` (lib) generated 1 warning (run `cargo fix --lib -p reflexo-typst2vec` to apply 1 suggestion)
+    Checking typst-ts-web-compiler v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-diagnostics-20261203/src/packages/compiler)
+    Finished `dev` profile [unoptimized] target(s) in 2m 35s
+end=2026-12-03T16:18:40+08:00 elapsed_seconds=156 exit=0

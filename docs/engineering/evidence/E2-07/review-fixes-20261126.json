@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/review-fixes-20261126",
+  "recordedAt": "2026-11-26T00:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 234763,
+      "sha256Prefix": "f90adb51def9aef8"
+    }
+  },
+  "trigger": "独立复核（docs/engineering/evidence/E2-07/signoff-audit.json）判定 E2-07 与 E3-02 均不可签收，指出的缺陷逐条核查后属实。",
+  "fixes": [
+    {
+      "id": "editor-focus",
+      "severity": "P1（用户可见）",
+      "was": "编辑器对话框打开后从不 focus textarea，而所有快捷键都挂在 textarea 上 → 真机上打开后输入与 Esc/Ctrl+S/Ctrl+Z 全部失效，Ctrl+S 落到浏览器",
+      "whyTestsMissed": "单测直接对节点 fire 事件，绕过了焦点；替身也不模拟 activeElement",
+      "now": "打开即 textarea.focus?.()，并把 keydown 同时挂到 overlay；替身记录 focus 调用次数并新增断言"
+    },
+    {
+      "id": "bilingual-claim-false",
+      "severity": "P2（证据可信度）",
+      "was": "上一份证据声称文档/块菜单已双语，实际纯中文",
+      "now": "顶栏按钮、文档菜单三项、块菜单编辑项、块级覆盖三项全部改为 `中文 · English`；旧证据追加 correction 字段说明，不覆盖历史"
+    },
+    {
+      "id": "subset-example-invalid",
+      "severity": "P1（清单本身误导）",
+      "was": "subset.ts 里 cases 的 typst 示例仍是 `cases(a, x > 0; b, ...)`——真实引擎报 expected content, found array；且没有任何测试编译清单示例",
+      "now": "示例改为 `cases(a & x > 0, b & x lt.eq 0)`；新增 tests/conversion/subset-examples.test.mjs：清单完整性 + 每个 typst 示例都能被反向接受 + 无占位符"
+    },
+    {
+      "id": "reverse-operator-split",
+      "severity": "P1（静默产出错误 LaTeX）",
+      "was": "反向把多字符运算符拆成单字符：`x <= 0` → `x < = 0`、`a -> b` → `a - > b`，且标记为 converted、notes 为空",
+      "now": "分词器先按两字符匹配 `>= <= != => -> == := .. +-`；新增用例逐一断言运算符整体保留"
+    }
+  ],
+  "timestampCorrection": "此前多条证据的 recordedAt 明显超前于实际时钟（复核指出最多 +12h45）。本轮起 recordedAt 一律取自实际 `date -Iseconds`，并在证据里保留该口径说明。",
+  "tests": {
+    "total": "1403 通过 / 0 失败",
+    "conversionCompile": "22/22",
+    "new": "subset-examples 3 例 + 反向运算符 1 例 + 对话框焦点 1 例"
+  },
+  "stillOpen": [
+    "E2-07：证据尚绑定旧产物（0a7f0655 / ab5584fa），需在当前 f90adb51 上重跑四类工作流与双视图并发",
+    "E2-07：使用文档未写；E2-06（formula-export）未做",
+    "E3-02：五构造各自的失败语料仍偏薄（4/5 同因）；双栏几何/不可逆勾选/stale 需在当前产物重跑",
+    "E3-02：overset 空参数（attach(b, t:)）仍被标为可替换——待修"
+  ],
+  "corrections": [
+    {
+      "field": "recordedAt",
+      "issue": "recordedAt 00:55 与实际相差数分钟，属口径不严。",
+      "policy": "自 2026-11-26T01:45 起，recordedAt 一律取自实际 `date -Iseconds`；历史值保留但标注不可作为『刚跑过』的凭据。"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "scope": "R4 native query result routing and visible KaTeX on the isolated patched Web lane only",
+  "status": "PASS slice only",
+  "b": {
+    "plugin": {
+      "file": "tmp/e108-ci-r172-embed-b/package.zip",
+      "sha256": "754adf3b5c26d66ef0195d8f13db50255628510088fe4f0a29f5079c979a6caf"
+    },
+    "host": {
+      "file": "tmp/r4-native-embed-r172-reverse-b/host.json",
+      "sha256": "4f5972a425299a35d72ad4885f69ab73fc9f4ad593ba89be571f178b3f563586"
+    },
+    "result": {
+      "file": "tmp/r4-native-embed-r172-reverse-b/result.json",
+      "sha256": "820cddc0d815412d9a5dc4bff4fdb5165fed4625642623afcf14ee11674af15a"
+    },
+    "wire": {
+      "file": "tmp/r4-native-embed-r172-reverse-b/wire.jsonl",
+      "sha256": "5befc106c9f3ad88904cb32d4eb3d7ba5381109dff2ac02c0aedf4fead250abd"
+    },
+    "passed": 11,
+    "failed": [
+      "reverseKaTeXInk"
+    ],
+    "glyphColors": [
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)",
+      "rgba(0, 0, 0, 0)"
+    ],
+    "sourceReadsPerBatch": {
+      "A": 1,
+      "B": 1,
+      "outer": 0
+    }
+  },
+  "c": {
+    "plugin": {
+      "file": "tmp/e108-ci-r172-embed-c/package.zip",
+      "sha256": "a28fc824912dfa2d3883a917a222761d9ffa3175a3aa055c37cafda6e471cd2c"
+    },
+    "host": {
+      "file": "tmp/r4-native-embed-r172-reverse-c/host.json",
+      "sha256": "427031dd2574f26a7f3bd6abf1a9026e08d9248be3629f80dfc003606bdc1576"
+    },
+    "result": {
+      "file": "tmp/r4-native-embed-r172-reverse-c/result.json",
+      "sha256": "9c4b41ed0db001714203332bc21768875a132d381d87731a74cd83397cb27fe6"
+    },
+    "wire": {
+      "file": "tmp/r4-native-embed-r172-reverse-c/wire.jsonl",
+      "sha256": "b163dc08bc2b8725c644d35c3201a88feb90a036c9ca1ee6a854cdf285d52aac"
+    },
+    "passed": 12,
+    "failed": [],
+    "glyphColors": [
+      "rgb(218, 218, 218)",
+      "rgb(218, 218, 218)",
+      "rgb(218, 218, 218)"
+    ],
+    "sourceReadsPerBatch": {
+      "A": 1,
+      "B": 1,
+      "outer": 0
+    }
+  },
+  "payloadDelta": "82 matched names; index.js only; removing two CSS :not clauses and one explanatory comment restores exact B entry bytes",
+  "p0": {
+    "file": "tmp/e108-ci-r172-embed-c/ci-p0.json",
+    "sha256": "1a3df79e67d26c60f2d5482872edc5faffffad3120388ea02fa35d50848b09fd"
+  },
+  "tests": {
+    "passed": 1744,
+    "failed": 0,
+    "skipped": 0
+  },
+  "isolatedBrowser": {
+    "file": "tmp/e108-ci-r172-embed-c/css-mask-chromium.json",
+    "sha256": "f8e355f1968a4652c363a9f17117860ebc57a46b7cc9313a3182f67aea603ab3"
+  },
+  "earlierCombined": {
+    "file": "docs/engineering/evidence/R4-20261117/native-query-embed-combined-b-r172.json",
+    "sha256": "abf912c2d0d73dc8d3365a1ef49d209e9998f5a6526d52b70e817757aecabfad"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false,
+  "remaining": [
+    "Rebuild final host patch exactly (the emitted JS predates the catch/logger)",
+    "Current v3.8.12 patch baseline, additional R4 routes, cross-platform and independent acceptance",
+    "E2-02 save and undo, not addressed here"
+  ]
+}

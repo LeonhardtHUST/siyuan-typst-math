@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-03/host-late-result",
+  "recordedAt": "2026-11-25T18:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12（会话中途由 3.8.10 自动升级；本条证据只对 3.8.12 成立）",
+  "scope": "E1-03 审计缺口『迟到的渲染结果不得覆盖新源』的宿主反例：扣住 A 的 result → 改成 B 并渲染 → 补发 A 的迟到结果 → 观察 DOM。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-late-result-gate.ps1",
+    "hook": "页面脚本前注入 Worker 包装：捕获阶段拦下第一条 kind==='result' 并 stopImmediatePropagation，暴露 window.__releaseHeldResult() 在稍后通过 dispatchEvent(new MessageEvent('message',{data})) 补发",
+    "discriminator": "A=`\\t{ a + b }` 的 SVG viewBox 约 29×11；B=`\\t{ mat(1, 2; 3, 4) }` 约 38×32，可据此判断 DOM 上到底是哪一次渲染"
+  },
+  "result": {
+    "afterA": {
+      "content": "\\t{ a + b }",
+      "claimed": true,
+      "viewBox": null,
+      "note": "A 的结果被扣住，未渲染"
+    },
+    "afterB": {
+      "content": "\\t{ mat(1, 2; 3, 4) }",
+      "claimed": true,
+      "viewBox": null,
+      "note": "B 已提交但仍在等 A 让出单飞通道"
+    },
+    "release": {
+      "released": 1
+    },
+    "samplesAfterRelease": "10 次 ×150ms 采样，全部为 content=B、viewBox=`0 0 38.000 32.000`、layout=measured、无诊断",
+    "final": {
+      "content": "\\t{ mat(1, 2; 3, 4) }",
+      "layout": "measured",
+      "viewBox": "0 0 38.000 32.000",
+      "hasDiag": false
+    },
+    "conclusion": "补发 A 的迟到结果后，**任何一次采样都没有出现 A 的几何**，DOM 始终是 B；即旧请求的结果没有提交。"
+  },
+  "limits": [
+    "A 的结果是**手动补发**的，不是引擎自然迟到；但消息内容与真实 result 同构（jobId/generation 均来自真实 worker）",
+    "没有观察到 A 的 job 在客户端的具体结算分支（未接内部日志），只能从 DOM 推断",
+    "该反例只覆盖『同一元素内容被改』，未覆盖『换档位』与『关闭页签』"
+  ],
+  "sideFinding": {
+    "hostVersionDrift": "会话期间 SiYuan 由 3.8.10 自动升级到 3.8.12；此前全部真机证据（lazy-init / slow-network / timeout / rotation / unload / multiwindow / table-cell / conversion 系列）都是在 3.8.10 上采集的，宿主身份需要按版本分别记录。",
+    "smokeOn3812": "本轮在同一合成工作区（数据与插件启用态保留）上跑通：插件加载、A/B 两次编译、B 正常渲染（layout=measured、SVG 出现）——即 3.8.12 上基本渲染路径未回归。"
+  },
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 196636,
+      "sha256Prefix": "67f0695cf98cbe64"
+    }
+  }
+}

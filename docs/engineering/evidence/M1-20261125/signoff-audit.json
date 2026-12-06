@@ -1,0 +1,463 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261125/signoff-audit",
+  "kind": "independent-readonly-signoff-audit",
+  "recordedAt": "2026-11-25T10:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "auditor": "reviewer-3 (independent reviewer, read-only)",
+  "scope": "E1-01～E1-08 父任务「能否签收」判定矩阵。只读审计：未修改 src/、tests/、docs/ 既有文件，未跑构建，未 git 写操作。本文件是唯一新增文件。",
+  "authority": {
+    "acceptanceSource": "docs/ENGINEERING_MASTER_PLAN.md §4 M1 表格「验收标准」列，行 208-215",
+    "gatesSource": "docs/ENGINEERING_MASTER_PLAN.md §5.1(286) §5.2(288-301) §5.3(303-317) §8(384-397)",
+    "ledger": "docs/engineering/EXECUTION_STATE.md（§1 追加式、§3 表格滞后于 §1）",
+    "board": "docs/engineering/BOARD-20261124.md"
+  },
+  "auditorRuns": {
+    "tests": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "exitCode": 0,
+      "tests": 1267,
+      "pass": 1267,
+      "fail": 0,
+      "skipped": 0,
+      "node": "v26.13.1",
+      "platform": "linux (WSL, /mnt/d) — 与台账中的 win32 运行不同平台，本次 0 跳过（Windows 上的 5 个 symlink 用例在本平台可跑）",
+      "note": "10:33 第一次跑得 1266/0/0；执行方在 10:36 重建 dist 并新增 1 例后，10:45 复跑为 1267/0/0。两个数字都是真实运行结果。"
+    },
+    "typecheck": { "command": "npx tsc --noEmit --pretty false", "exitCode": 0, "runs": 2 },
+    "notRun": ["npm run build / build:offline（按审计约束）", "node scripts/check-abi.mjs", "真实宿主门禁（6810 已停，未重启）"]
+  },
+  "snapshotDrift": {
+    "severity": "审计期间工作区被并发修改，任何签收必须重新绑定单一产物哈希",
+    "observations": [
+      "10:33 dist/index.js = 196,603 B, sha256 0b294a9c6b3cdf86…（与 E3-02 证据记载的哈希前缀一致）",
+      "10:36:55 dist/index.js 被重建为 196,636 B, sha256 67f0695cf98cbe64…（不是我做的；本轮只跑了 node --test 与 tsc）",
+      "10:37 出现 docs/engineering/evidence/E1-05/host-user-relative-diagnostic.json（新真机证据，绑定 67f0695c），同时 src/renderer/diagnostic-source-map.ts、src/index.ts、tests/* 有 40 分钟内的改动"
+    ],
+    "identityInconsistency": [
+      "EXECUTION_STATE.md:12 / :14 与 evidence/E3-02/host-diff-modal.json:58-60 都把 0b294a9c… 记成 195,179 B；但携带该 SHA 的文件实测 196,603 B。同一 SHA 不可能有两种字节数 → 记录里的字节数是上一个构建的残留，哈希可信、大小不可信。",
+      "E3-02 证据与本审计都只绑定 index.js 哈希，未绑定 src/ 指纹；而 src/ 在审计窗口内仍在变。" 
+    ],
+    "hostEvidenceWithoutArtifactBinding": [
+      "docs/engineering/evidence/E1-04/host-lazy-init.json",
+      "docs/engineering/evidence/E1-04/host-slow-network-first-paint.json",
+      "docs/engineering/evidence/E1-03/host-hard-timeout-rebuild.json",
+      "docs/engineering/evidence/E1-03/host-worker-rotation.json",
+      "docs/engineering/evidence/M1-20261124/host-unload-blank-fix.json",
+      "docs/engineering/evidence/M1-20261124/multiwindow-gate.json",
+      "docs/engineering/evidence/M1-20261125/table-cell-math.json"
+    ],
+    "bindingNote": "上述 7 份真机证据均无 dist 哈希/大小字段，无法证明跑的是当前产物；只有 E3-02 与 E1-05 的宿主证据带 sha256Prefix。这与「证据链接」的门禁口径有差距，但不否定其观测本身。"
+  },
+  "tasks": [
+    {
+      "taskId": "E1-01",
+      "acceptance": "原数学格式、CJK、冷启动、registry/DOM 行为回归；分步接线，不同时重写所有模块",
+      "items": [
+        {
+          "claim": "原数学格式回归",
+          "status": "部分证",
+          "evidence": "真实 stock 3.8.10 browser-desktop 上四条公式（行内/块级/矩阵/错误诊断）正确渲染：docs/engineering/evidence/M1-20261124/host-browser-desktop-render-pass.json（无产物哈希）。夹具层覆盖 block/inline/raw/mat/duplicate/error：docs/engineering/evidence/E1-04/refresh-20261124.json browserSmoke.initialRender.nodesDetail（绑定旧产物 d6ef51ae）。缺口：源/kramdown/块 ID 保真的真机断言只在 E3-02（docs/engineering/evidence/E3-02/host-writeback-e2e.json）出现，未作为 E1-01 回归门禁。"
+        },
+        {
+          "claim": "CJK",
+          "status": "部分证",
+          "evidence": "真机 CJK 证据绑定旧产物 dist/index.js 98,189 B ddaba76…：docs/engineering/evidence/M1-20261117/stock-web-regression-final.json artifacts + independentReview.nativeChecks（CJK safe glyph reference with non-empty geometry）；几何原始件在仓库外 tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cjk-svg-bounds.json。当前产物无 CJK 真机运行；夹具只有一条 CJK 源（scripts/test/fixtures.mjs:5 HEIGHT_SOURCE）。"
+        },
+        {
+          "claim": "冷启动",
+          "status": "部分证",
+          "evidence": "所有宿主门禁都是「导航/加载后直接断言出图、无人为重扫」，可算页面级冷启动（host-browser-desktop-render-pass.json、E1-04/host-lazy-init.json）。历史冷启动缺陷见 docs/engineering/evidence/M1-20261117/stock-cold-start-risk.json followUp.coldStart（16 个标记 / 0 shadow host / 0 SVG），修复后未在当前产物上重跑「应用重启 + 恢复页签」场景。"
+        },
+        {
+          "claim": "registry/DOM 行为回归",
+          "status": "部分证",
+          "evidence": "DOM 接管路径已在真实 stock 宿主验证（host-browser-desktop-render-pass.json；HOST-HARNESS.md:89 记录 stock 3.8.10 无 registerMathRenderer）。registry 路径只存在于源码（src/index.ts:2174-2185）与回环夹具（docs/engineering/evidence/M1-20261117/adapter-regression.json）；patched 宿主从未运行（EXECUTION_STATE.md:71 明确「R4 仍未签真实渲染表面全量与插件卸载」）。"
+        },
+        {
+          "claim": "分步接线，不同时重写所有模块",
+          "status": "已证",
+          "evidence": "结构证据：编译/调度/呈现/诊断拆为独立模块（src/renderer/{compile-outcome,render-requests,compile-scheduler-adapter,scheduler,cache,diagnostic-*}.ts；src/typst/{worker-client,worker-service,worker-runtime,serial-context,temporary-source}.ts），各有对应测试（tests/renderer/*、tests/typst/*）；未见整体重写后旧路径并存造成的行为分叉证据。属过程性判据，非运行证据。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "用单一产物哈希重跑一次 stock 宿主的 CJK + 原格式回归（$c+d$、$$\\t{...}$$、矩阵、raw、含中文的 f \" Riemann 可积\"），断言 SVG 出现且 kramdown 源/块 ID/属性逐字节不变。",
+        "patched 宿主（siyuan-patch，EXECUTION_STATE.md:68 记 v3.8.11-p5）至少一次 registry 认领路径的真机运行；或由用户书面同意把 patched 纳入后续任务并同步改计划，否则该项永久阻断。",
+        "补一份 E1-01 具名证据 JSON：evidence/ 下目前没有 E1-01 目录，全部结论散落在 M1-20261117/M1-20261124 与台账散文里。"
+      ]
+    },
+    {
+      "taskId": "E1-02",
+      "acceptance": "inline→block 与反序、raw↔math、字体/主题/预设/模板版本、资源变化全部隔离；同上下文命中；碰撞防护与字节驱逐通过",
+      "items": [
+        {
+          "claim": "inline→block 与反序",
+          "status": "已证",
+          "evidence": "tests/renderer/cache-context.test.mjs:129 「serves inline/block and raw/math entries in forward and reverse order」（VM，键为整键）。"
+        },
+        {
+          "claim": "raw↔math 隔离",
+          "status": "已证",
+          "evidence": "tests/renderer/cache-context.test.mjs:121 「separates raw and math output for block and inline displays」。"
+        },
+        {
+          "claim": "字体/主题/预设/模板版本、资源变化隔离",
+          "status": "部分证",
+          "evidence": "tests/renderer/cache-context.test.mjs:174 覆盖 theme/preset/font/resource 身份；键字段见 src/renderer/cache.ts:13-36；runtime 资产摘要见 src/index.ts:185-199。缺口：presetVersion / preambleVersion 只是键里的字符串，谁产生、何时失效没有实现（台账自己把动态用户 preset 归 E3-01：EXECUTION_STATE.md:82-83），模板版本 preparedTemplateVersion 由 worker 端硬校验（src/typst/worker-runtime.ts:562），属常量而非版本演进。"
+        },
+        {
+          "claim": "同上下文命中",
+          "status": "已证",
+          "evidence": "tests/renderer/cache-context.test.mjs:151（同一完整上下文复用一条）+ :262（index wiring carries every render-context field into the key）。真实宿主没有「第二个视图/重复块 0 次额外编译」的观测。"
+        },
+        {
+          "claim": "碰撞防护与字节驱逐",
+          "status": "已证",
+          "evidence": "tests/renderer/cache-context.test.mjs:200（近碰撞 JSON 对保持不同）、:214（不依赖 legacy djb2）、:223（1024 条 / 16 MiB LRU，超大条目拒收）。"
+        },
+        {
+          "claim": "交付列要求的「两层产物」（编译产物层 + 呈现层）",
+          "status": "未证",
+          "evidence": "代码里只有一层呈现缓存 StringLruCache（src/renderer/cache.ts:83；接线 src/index.ts:185-189、1077-1079、1327-1352、1431），没有编译产物层缓存。台账把「两层 compile cache」划给 E1-03（EXECUTION_STATE.md:82-83），但计划该行的交付列写的是「全上下文缓存与两层产物」（ENGINEERING_MASTER_PLAN.md:209），没有用户批准的范围调整记录。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "补 E1-02 具名证据 JSON：evidence/ 下没有 E1-02 目录，task-118/task-120 的 PASS 只存在于台账散文（EXECUTION_STATE.md:82-83），不符合「证据链接」口径。",
+        "宿主级同上下文命中断言：同一文档两个视图/两个重复块，第二次不再产生 worker 编译（可用现有 rotation/lazy-init 门禁的资源计数或 Worker 收包计数）。",
+        "明确 preset/模板版本的真实来源与失效路径（或书面记录它依赖 E3-01，并把 E1-02 的该条验收标注为条件性）。",
+        "就「两层产物」给出归属与验收口径（谁交付、如何计数），避免 E1-02/E1-03 互相推。"
+      ]
+    },
+    {
+      "taskId": "E1-03",
+      "acceptance": "人工延迟注入证明旧任务不覆盖新源/新档位；关闭页签、删除节点、取消共享订阅不串写；高优任务不饿死导出",
+      "items": [
+        {
+          "claim": "人工延迟注入证明旧任务不覆盖新源",
+          "status": "部分证",
+          "evidence": "VM（真实 index 组合根 + 受控 resolve 造迟到结果）覆盖五条边界：tests/renderer/render-preview.test.mjs:959-983（different-key / abort / stop / disconnected / outside-protyle，success 与 compile-error 各一遍）；last-good 与「错误不读成功缓存」见 :995-1012。真实宿主只有「worker 不应答」故障注入（docs/engineering/evidence/E1-03/host-hard-timeout-rebuild.json timeline），其 notCovered[1] 自己写明「没有让超时请求的迟到结果在新内容提交后到达」。"
+        },
+        {
+          "claim": "新档位（模式切换）不被旧任务覆盖",
+          "status": "部分证",
+          "evidence": "VM 有档位/方言断言（tests/renderer/render-preview.test.mjs:640 stale Typst data-content 不得覆盖工作源；display/raw 矩阵用例）。真实宿主内切全局档位 + 在途编译的组合未测。"
+        },
+        {
+          "claim": "关闭页签、删除节点、取消共享订阅不串写",
+          "status": "部分证",
+          "evidence": "共享订阅归属：修复后 9 个 VM 探针 + 原始反例复跑（docs/engineering/evidence/E1-03/lifecycle-ownership-recheck.json independentOriginalProbe/after、vmAdditionalCases、focused 135/135），此前 FAIL 记录保留在 lifecycle-review-fail.json。删除节点/outside-protyle：VM（render-preview.test.mjs:959-983）。「关闭页签」在真实宿主从未覆盖——multiwindow-gate.json 做的是 setPetalEnabled 启停，不是关闭 target。"
+        },
+        {
+          "claim": "高优任务不饿死导出",
+          "status": "部分证",
+          "evidence": "老化语义在 adapter 与生产入口都有 VM 证据：docs/engineering/evidence/E1-03/export-priority.json schedulerAging.adapterEvidence / productionEntryEvidence（生产默认 agingMs=5000，export 在 15s 边界执行，新鲜 visible 不插队）；独立复核 pass-scoped 且明确更正「只验证显式 export-bake」（docs/engineering/evidence/E1-03/export-priority-review.json correctionsToReviewedEvidence）。生产只有 export-bake 映射到 export（src/index.ts:1223），export-image/export-window 仍按 visible（同处注释 + export-priority.json limitations[0]）；stock 宿主无导出通道、patched 宿主未部署 → 真实宿主导出饥饿实验为 0 次。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "真实宿主迟到结果反例：制造一次慢编译（大源或 CDP 限速 wasm），编译在途时改 data-content，断言最终 DOM 属新源且旧结果回写 0 次（现有 siyuan-eval.ps1 + probe-doc-state.js 已够搭）。",
+        "关闭页签（CDP 关 target）与并发编辑下的取消归属：至少各 1 次宿主观测；VM 不能替代。",
+        "取消共享订阅的宿主侧证据（两个视图共享一次编译，关闭其一后另一仍能提交）——目前只有 VM 9 探针。",
+        "导出饥饿要么有 patched 宿主 export-bake 真机证据，要么与用户确认「E1-03 不含导出面」并把该条移出本任务验收，避免用 VM 充当导出证据。"
+      ]
+    },
+    {
+      "taskId": "E1-04",
+      "acceptance": "当前 CJS 插件可定位 Worker/WASM/字体；CSP、子路径、Web/桌面验证；单实例串行、超时重建、换池失败恢复；普通 KaTeX 文档不初始化 Typst",
+      "items": [
+        {
+          "claim": "CJS 插件可定位 Worker/WASM/字体",
+          "status": "已证",
+          "evidence": "真实宿主：docs/engineering/evidence/E1-04/host-lazy-init.json afterOneTypstFormula（worker 1 / fonts 23 / wasm 2，workerTargets 5→6）与 baseline（全 0）；骨架说明 HOST-HARNESS.md:73。"
+        },
+        {
+          "claim": "CSP",
+          "status": "部分证",
+          "evidence": "真实 stock 内核不发 CSP 头，因此宿主侧等于无 CSP 约束（HOST-HARNESS.md:89；M1-20261124/host-browser-desktop-render-pass.json）。strict CSP 只在回环夹具验证：E1-04/refresh-20261124.json browserSmoke.fixture（cspMode=strict、legacySdkEval=false、7 个 SVG、pageErrors 空），但绑定旧产物 d6ef51ae。且 docs/compatibility/legacy-sdk-csp.md 记录旧候选在 strict CSP 下 EvalError，与 refresh 结论相反且未更新 → 两处文档互相矛盾。"
+        },
+        {
+          "claim": "子路径",
+          "status": "已证",
+          "evidence": "/plugins/siyuan-typst-plugin-next/ 下 26 个资源 200、worker 路由 /plugins/<name>/typst-worker.mjs、字体与 wasm 分别命中（host-lazy-init.json；HOST-HARNESS.md:89 记录 .mjs → text/javascript、wasm → application/wasm）。"
+        },
+        {
+          "claim": "Web 验证",
+          "status": "已证",
+          "evidence": "真实 3.8.10 browser-desktop 前端（M1-20261124/host-browser-desktop-render-pass.json、E1-04/host-lazy-init.json、E1-03/host-*.json）。"
+        },
+        {
+          "claim": "桌面验证",
+          "status": "未证",
+          "evidence": "全仓 evidence 无任何 Electron 运行：docs/engineering/evidence/M1-20261117/stock-web-regression-final.json host.electronShellLaunched=false；stock-host-runtime.json electronLaunched=false；R1-02 仍 pending（BOARD-20261124.md:43）。HOST-HARNESS.md:10 自己写明「覆盖 Web 前端，不等于 Electron 桌面壳」。"
+        },
+        {
+          "claim": "单实例串行",
+          "status": "部分证",
+          "evidence": "VM：src/typst/serial-context.ts + tests/typst/serial-context.test.mjs、worker-runtime.test.mjs。真机只观测到「只多一个 worker」（host-lazy-init.json workerTargets 5→6），没有并发任务在宿主的串行时序断言。"
+        },
+        {
+          "claim": "超时重建",
+          "status": "已证",
+          "evidence": "docs/engineering/evidence/E1-03/host-hard-timeout-rebuild.json：infrastructure-error 可见、认领释放、katex-fallback 置位、worker target 集合回超时基线、恢复阶段新 id 253990F4、layout=measured。注意该文件 notCovered[0]：是故障注入，不是真实长编译耗时。"
+        },
+        {
+          "claim": "换池失败恢复",
+          "status": "部分证",
+          "evidence": "换池本身真机验过（docs/engineering/evidence/E1-03/host-worker-rotation.json：420 次改动、08FEA62A→CB107BA8、末次仍 measured）。但「换池后新会话建立失败时的恢复」只有 VM：tests/typst/serial-context.test.mjs:243-304（onRotationError、replacement failed、重试需再满一个阈值）。"
+        },
+        {
+          "claim": "普通 KaTeX 文档不初始化 Typst",
+          "status": "已证",
+          "evidence": "docs/engineering/evidence/E1-04/host-lazy-init.json baseline_plainKatexDoc（worker/fonts/wasm 全 0、containers 0、宿主 KaTeX 32/56），改一条为 \\t{ a + b } 后才 26 个资源、1 容器 1 认领、同文另一条仍走 KaTeX。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "Electron 桌面壳一次真实运行（打开含公式文档 → 渲染 → 卸载/重开）：「Web/桌面验证」是验收列的字面要求，§5.1(286) 又明确不能互相替代，这一条不可用 Web 结果抵扣。",
+        "换池失败的真机复现：让新会话初始化失败（可注入 initialize 失败或断开 worker URL），断言旧会话或重建后仍能恢复渲染。",
+        "单实例串行在宿主的时序证据（同一时刻 worker 内只有 1 个 job，用 Worker 消息时间线或进度事件断言）。",
+        "用当前产物重跑 strict-CSP 夹具并更新 docs/compatibility/legacy-sdk-csp.md（现在该文件与 refresh-20261124 结论冲突，且 README.md:28 复述了旧结论）。"
+      ]
+    },
+    {
+      "taskId": "E1-05",
+      "acceptance": "warning 可出图，error 可定位；恶意诊断不执行；编译/query/render 各失败点资源均释放；错误状态不污染成功缓存",
+      "items": [
+        {
+          "claim": "warning 可出图",
+          "status": "部分证",
+          "evidence": "VM：tests/renderer/compile-outcome.test.mjs:34（warning-only 且有 bytes → success、warningCount=1）。宿主未测，执行方自己在 docs/engineering/evidence/E1-05/host-user-relative-diagnostic.json notCovered[0] 记录「warning 级诊断能否出图（本次只构造了 error）」。"
+        },
+        {
+          "claim": "error 可定位",
+          "status": "已证",
+          "evidence": "真实宿主：docs/engineering/evidence/E1-05/host-user-relative-diagnostic.json afterFix（面板显示 <用户公式 1:2-1:6>，绑定 dist 67f0695c）；行列口径真机实测（docs/engineering/evidence/E1-05/engine-range-convention.json：0 基行 + 0 基代码点列）+ 独立复核 PASS（review-coordinate-convention.json）。注意：该条是 10:37 才修好的（package \"\" vs null 判定缺陷），此前在真实宿主是整条静默失效。"
+        },
+        {
+          "claim": "恶意诊断不执行",
+          "status": "部分证",
+          "evidence": "实现只写文本节点：src/renderer/diagnostic-view.ts:95（line.textContent = bounded），src 内无诊断 HTML 注入（innerHTML 仅 src/index.ts:522 读取与 :774 自建 UI）。单测用假 DOM 断言 markup 原样成文本：tests/renderer/diagnostic-view.test.mjs:120-130。宿主未断言，notCovered[2] 写明「恶意诊断不执行（仅单测）」。"
+        },
+        {
+          "claim": "编译/query/render 各失败点资源均释放",
+          "status": "部分证",
+          "evidence": "结构上三处释放：临时源 finally unmap（src/typst/temporary-source.ts:37-45）、render session runWithSession（src/typst/worker-runtime.ts:618-620）、serial context release（src/typst/serial-context.ts:266-278）；VM 断言 unmap/cleanup（tests/typst/worker-runtime.test.mjs:576、:638、:714）。宿主侧只有超时导致会话拆除（E1-03/host-hard-timeout-rebuild.json），没有「每类失败各 1 次后 unmap/session 计数归零」的可观测计数。"
+        },
+        {
+          "claim": "错误状态不污染成功缓存",
+          "status": "部分证",
+          "evidence": "VM：tests/renderer/render-preview.test.mjs:995-1012（last-good 保留并标 stale-preview、坏源不读成功缓存、前一源成功仍在）；compile-outcome.test.mjs:108（无 bytes 的 warning 不伪造成功）。宿主侧无对应断言。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "宿主 warning 用例：一条只产生 warning 的公式（如未使用变量）必须出 SVG 且面板标 warning——用现有 siyuan-diagnostic-probe.ps1 最小改动即可。",
+        "宿主恶意诊断断言：让诊断文本含 <img src=x onerror=...>，断言面板内无元素节点（childNodes 全为文本）、无 alert。",
+        "三类失败点各 1 次的可观测资源计数：temp source unmap 数、render session 释放数、query 失败后的计数（需要在 worker 侧暴露计数或断言 Worker 消息序列）。",
+        "多行公式定位（notCovered[1]）与宿主端列口径（UTF-16 vs 代码点，notCovered[3]）各补 1 例。"
+      ]
+    },
+    {
+      "taskId": "E1-06",
+      "acceptance": "两宿主行内/块级、表格、浮窗、多页签、启动恢复都正确；BUG-HEIGHT-001 有复现前后 DOM 几何/容器证据，不截断且无异常留白；Typst↔KaTeX、启停插件无空白/残留/旧任务回写；零核心加载以归因测量",
+      "items": [
+        {
+          "claim": "两宿主行内/块级",
+          "status": "部分证",
+          "evidence": "stock：M1-20261124/host-browser-desktop-render-pass.json（行内 svg 29×22，块级 29×11 / 38×32，layout=measured）。patched：从未运行（EXECUTION_STATE.md:71；R4 未签）。"
+        },
+        {
+          "claim": "表格",
+          "status": "已证",
+          "evidence": "docs/engineering/evidence/M1-20261125/table-cell-math.json：正文块级 + 2 个 <td> 内行内共 3 容器全渲染（42×17、45×17），停用后清空交还宿主、启用后恢复。"
+        },
+        {
+          "claim": "浮窗（独立 protyle root / 反链面板 / AI 面板）",
+          "status": "未证",
+          "evidence": "执行方自己列为未覆盖：EXECUTION_STATE.md:34、:45；scripts/test/host/ 下无任何浮窗/浮层 root 门禁（grep float/backlink/dialog 无命中）。"
+        },
+        {
+          "claim": "多页签",
+          "status": "已证",
+          "evidence": "docs/engineering/evidence/M1-20261124/multiwindow-gate.json：同一内核两个浏览器标签（两个独立 JS realm）各自 4 容器；停用后两边各自回宿主渲染；worker 4→2→4，无跨窗口串扰。属浏览器页签，不是 Electron 多窗口。"
+        },
+        {
+          "claim": "启动恢复",
+          "status": "未证",
+          "evidence": "无对应门禁：scripts/test/host/ 里没有启动/恢复用例（grep startup/restore 只命中 CDP 的 data-startup-state 读取与写回脚本的源恢复）。历史冷启动缺陷与后续修复见 M1-20261117/stock-cold-start-risk.json，但那是 3.8.8 + 旧产物。"
+        },
+        {
+          "claim": "BUG-HEIGHT-001 有复现前后 DOM 几何/容器证据",
+          "status": "未证",
+          "evidence": "复现语料确实在仓库：scripts/test/fixtures.mjs:5 HEIGHT_SOURCE = 'f \" Riemann 可积\" arrow.r.double f \" Lebesgue 可积\",'，tests/fixtures/fixture-data.test.mjs:90 钉死。几何证据只有「夹具内、修后、旧产物」三份：docs/engineering/evidence/LAYOUT-20261116/browser-candidate.json rendering.measuredBlockChecks（block-riemann rootHeight 38.03 / svgHeight 22.03 / topGap 8 / bottomGap 8 / inkContained true，候选 indexSha256 241e3d9…）与 E1-04/refresh-20261124.json nodesDetail（block-riemann rect 305.45×20.94 / bbox 207.46×13.975，旧产物 d6ef51ae）。没有「修复前（裁切）」的实测几何，也没有真实宿主里的 svg bbox vs 容器 rect/clip 对照；「修复前」只有文字观察（WORK_LOG.md:107 记 viewBox 0 0 138 13 / 墨迹 y≈-0.729 / overflow:hidden）。"
+        },
+        {
+          "claim": "不截断且无异常留白",
+          "status": "部分证",
+          "evidence": "真实宿主只有容器高度与 SVG 存在性（host-unload-blank-fix.json：32/56/52 与对照一致、24/104/130；table-cell-math.json 宽高）。没有真实宿主的墨迹包含性测量（bbox ⊆ viewport、无 clip、无 overflow 裁切），墨迹包含性只在夹具层有（inkContained）。"
+        },
+        {
+          "claim": "Typst↔KaTeX、启停插件无空白/残留/旧任务回写",
+          "status": "已证",
+          "evidence": "docs/engineering/evidence/M1-20261124/host-unload-blank-fix.json（卸载后三块高度 32/56/52 与禁用对照完全一致、holder class 回空、行内 .katex 与文本恢复、data-render-typst / data-typst-layout / fallback / 注入样式归零；重新启用回到 24/104/130）+ 独立复核 PASS-with-nits（review-host-content-restore.json，R1/R2 已修并加用例）。"
+        },
+        {
+          "claim": "零核心加载以归因测量",
+          "status": "未证",
+          "evidence": "唯一相关测量是「插件自有资源 URL 计数 = 0」（E1-04/host-lazy-init.json baseline_plainKatexDoc，performance.getEntriesByType('resource') 过滤 /plugins/<name>/），属插件资源计数，不是核心 KaTeX 的加载/执行归因。计划要求的是 patched 宿主下「认领完整 fixture 中核心 KaTeX 加载/执行为 0，用网络 initiator/执行证据区分第三方，DOM 计数仅作辅助」（ENGINEERING_MASTER_PLAN.md:301；另见 :163 §3.4）。patched 宿主未运行，且 README.md:20 已声明不对未验证宿主承诺零 KaTeX 加载。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "patched 宿主一次行内/块级真机运行（E1-06 的「两宿主」是字面要求）。",
+        "浮窗/反链面板的独立 protyle root：可用 GUI 交互或直接构造第二个 .protyle 根触发，至少 1 次接管 + 启停恢复。",
+        "启动恢复：应用重启 + 恢复页签后公式自动出图（不靠人工重扫），并保留有界观察窗口。",
+        "BUG-HEIGHT-001 的真机前后几何：在同一产物上记录修复前的裁切（svg bbox 超出 viewBox/容器、overflow 计算样式、裁切后的可见高度）与修复后的包含性（bbox ⊆ rect、上下留白数），绑定产物哈希与截图/数值。",
+        "零核心加载：patched 宿主 + 网络请求 initiator / KaTeX 执行证据（DOM 无 .katex 不足以证明，ENGINEERING_MASTER_PLAN.md:301）。"
+      ]
+    },
+    {
+      "taskId": "E1-07",
+      "acceptance": "便携 HTML 离线自包含；紧凑 ZIP/资源引用或验证通过的集中定义可离线打开；完整上下文去重、SVG id/引用不冲突；导出快照一致、失败不静默；外部原生导出变更走单独授权",
+      "items": [
+        {
+          "claim": "便携 HTML 离线自包含",
+          "status": "未证",
+          "evidence": "无实现：src/ 下不存在 features/formula-export，也没有 portable/compact 相关代码（grep 全 src 无 formula-export|portable|compact 命中）；README.md:30 明确「既有导出路径不代表 Next 的离线 HTML/PDF/独立 realm 工作流已验证」；冻结的性能契约 P-01/P-02 currentlyVerified=false（docs/engineering/evidence/LAYOUT-20261116/performance-contract.json）。"
+        },
+        {
+          "claim": "紧凑 ZIP / 集中定义可离线打开",
+          "status": "未证",
+          "evidence": "同上，无实现、无产物、无离线打开验证。"
+        },
+        {
+          "claim": "完整上下文去重、SVG id/引用不冲突",
+          "status": "未证",
+          "evidence": "无实现。仅有夹具层的重复块同键证据（E1-04/refresh-20261124.json nodesDetail duplicate-1/2 同 renderKeyHash 5988e21c），属缓存复用，不是导出期的 id 重写/引用重定向。"
+        },
+        {
+          "claim": "导出快照一致、失败不静默",
+          "status": "未证",
+          "evidence": "无实现。生产只有把宿主 export-bake 表面映射成 export 优先级（src/index.ts:1223），且该表面来自未部署的 patched 宿主契约。"
+        },
+        {
+          "claim": "外部原生导出变更走单独授权",
+          "status": "部分证",
+          "evidence": "边界已写清：README.md:30 / README_zh_CN.md:30 声明导出依赖宿主与补丁版本；src/index.ts:1211-1215 注释明确 export-image/export-window 未部署故不映射。但没有「导出变更须单独授权」的显式记录条目。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "整个功能的实现（便携 HTML、紧凑 ZIP/资源引用、上下文去重、SVG id 重写），当前为 0。",
+        "离线打开验证：无插件、无网络的候选产物打开后页面/公式/字体/编号完整。",
+        "失败清单与输入总数对账、导出取消不接纳后续结果（§5.3 导出体验）。",
+        "large-repeat 去重体积目标（§5.3 ≥70%）与 large-unique 视觉一致。",
+        "若沿用宿主原生导出，需按 R4/patched 路线单独立项并记录授权。"
+      ]
+    },
+    {
+      "taskId": "E1-08",
+      "acceptance": "缓存顺序/竞态/诊断/卸载全部硬门禁通过；完整 ABI+实际编译、离线启动、large-unique 至少 3200 个合法公式和双窗口/页签通过；README 纠正 stock/patched 边界",
+      "items": [
+        {
+          "claim": "缓存顺序/竞态/诊断/卸载全部硬门禁通过",
+          "status": "部分证",
+          "evidence": "VM 侧全绿（本审计 1267 通过 / 0 失败 / 0 跳过，tsc 0；对应 tests/renderer/cache-context、render-preview、diagnostic-* 与 tests/typst/*）。宿主侧只各做过 1 次单项：卸载（M1-20261124/host-unload-blank-fix.json）、诊断定位（E1-05/host-user-relative-diagnostic.json）；patched/Electron/移动端矩阵为空，§5.2 的硬门禁按平台分列，不能由 Web 单宿主替代。"
+        },
+        {
+          "claim": "完整 ABI + 实际编译",
+          "status": "部分证",
+          "evidence": "ABI：docs/engineering/evidence/E1-04/refresh-20261124.json verification.abi exit 0（glue 220 key、compiler 80 / renderer 153 imports），但绑定旧产物 d6ef51ae，非当前 67f0695c。实际编译：Node 内真实 WASM（scripts/test/engine-diagnostic-range.mjs 7 例；LAYOUT-20261116/large-benchmark-summary.json 3200×5 exit 0）+ 宿主 worker 出图。缺：当前产物的 ABI 复核（本审计按约束未跑 check-abi）。"
+        },
+        {
+          "claim": "离线启动",
+          "status": "未证",
+          "evidence": "无断网宿主冷启动/编译/导出证据。现有离线证据只有离线构建与资产校验（build:offline / verify-assets 由执行方记录），§5.2 离线门禁要求「资产齐备的正式候选断开公网可冷启动/编译/导出」（ENGINEERING_MASTER_PLAN.md:298）。"
+        },
+        {
+          "claim": "large-unique 至少 3200 个合法公式",
+          "status": "部分证",
+          "evidence": "Node CPU 编译器达成：docs/engineering/evidence/LAYOUT-20261116/large-benchmark-summary.json uniqueFiveRuns（3200×5、success 16000、exit 0、cache off）。未在宿主浏览器/Worker 上跑过 3200 公式。"
+        },
+        {
+          "claim": "双窗口/页签",
+          "status": "部分证",
+          "evidence": "两个浏览器标签通过（M1-20261124/multiwindow-gate.json，两个独立 realm，worker 4→2→4）；Electron 双窗口未测（同上 notCovered / BOARD-20261124.md:29 剩余项）。"
+        },
+        {
+          "claim": "README 纠正 stock/patched 边界",
+          "status": "部分证",
+          "evidence": "已写：README.md:20（patched 可选 / stock 走 DOM / 不对未验证宿主承诺零 KaTeX 加载）、:28（兼容元数据不等于矩阵已测）、:30（导出依赖宿主与补丁）；README_zh_CN.md:20/28/30 同步。但 README.md:28「严格 CSP 下会安全报初始化错误」与 E1-04/refresh-20261124.json 的 strict CSP 夹具（7 SVG、pageErrors 空、legacySdkEval=false）矛盾，需以当前产物为准同步；另 .github/workflows/test.yml 仍是未跟踪文件（git status ??），从未在 GitHub 跑过。"
+        }
+      ],
+      "verdict": "不可签收",
+      "minimumMissing": [
+        "把全部门禁钉在同一个产物哈希上重跑一遍并落证据（现在证据分散在 ddaba76 / d6ef51ae / 833eae96 / 0b294a9c / 67f0695c 五个产物上）。",
+        "断网宿主冷启动 + 编译 + 导出的离线证据。",
+        "宿主侧 large-unique（3200 公式在真实前端渲染，含成功/失败计数）。",
+        "当前产物的 check-abi（含真实 compile/render/query 冒烟）。",
+        "CI 真跑一次：需要提交 .github/workflows/test.yml（属仓库交付动作，须用户授权）；同时补 Node 24 实跑（当前只有 Node 26.13.1）。",
+        "README 的 CSP 段落按当前 strict-CSP 夹具结论更正。"
+      ]
+    }
+  ],
+  "summary": {
+    "signable": [],
+    "notSignable": ["E1-01", "E1-02", "E1-03", "E1-04", "E1-05", "E1-06", "E1-07", "E1-08"],
+    "closestToSignable": ["E1-04（6/9 条已真机证，只缺 Electron、换池失败恢复、串行时序）", "E1-05（4/5 条有证据，缺的都是低成本宿主用例）", "E1-03（VM 证据质量高，缺 1 个宿主迟到结果反例）"],
+    "furthest": ["E1-07（零实现）", "E1-06（patched/浮窗/启动恢复/BUG-HEIGHT-001 几何/零核心加载 5 项全缺）"]
+  },
+  "answersToSpecificQuestions": [
+    {
+      "question": "E1-04 只在 browser-desktop 验过、Electron 完全没测，是否阻断？",
+      "answer": "阻断。验收列逐字要求「Web/桌面验证」，§5.1(286) 又禁止互相替代，且全仓无任何 Electron 运行记录（electronShellLaunched/electronLaunched 恒 false）。这不是文档口径问题，是缺一整类宿主。"
+    },
+    {
+      "question": "E1-03 的延迟注入/导出不饿死，VM + 一次故障注入够不够？",
+      "answer": "不够，但差距比看起来小。VM 用的是真实 index 组合根 + 受控 resolve，比普通单测强；缺的是「宿主内迟到结果」这 1 个反例（现有 CDP 脚手架可搭）。导出那边更弱：生产只把 export-bake 映射成 export，而 export-bake 来自未部署的 patched 宿主，等于该条在生产路径上从未被触发过。"
+    },
+    {
+      "question": "E1-05 恶意诊断/失败点释放只有 VM，缺口多大？",
+      "answer": "恶意诊断缺口小（实现只用 textContent，静态审计可守；补 1 个宿主断言即可），失败点释放缺口中等（结构上三处 finally 齐全，但没有宿主可观测计数）。更重要的是：同一批「只有 VM」的 E1-05 判定刚刚在真机上暴露了 package=\"\" vs null 的静默失效（10:37 修复），说明「只差覆盖率」的判断偏乐观——凡是靠可选标识字段做分支的地方都必须真机走一遍。"
+    },
+    {
+      "question": "E1-01 零核心加载 / E1-06 BUG-HEIGHT-001 几何，是真有证据还是文字描述？",
+      "answer": "零核心加载：不存在任何 initiator/执行级测量，只有插件自有资源 URL 计数=0（而且那条验收其实属于 E1-06，不在 E1-01）。BUG-HEIGHT-001：几何数值确实存在，但只有 §3 条件——夹具内（非真实宿主）、修后（无修复前）、旧产物（241e3d9 / d6ef51ae）；「修复前被裁切」只有文字观察（WORK_LOG.md:107）。所以按验收口径是未证，不是有证据。"
+    }
+  ],
+  "leadMayOverestimate": [
+    "把「Web 已验」读成「E1-04 只差一点」：桌面是独立宿主类别，缺它这一条验收项就不成立。",
+    "把 E1-03 导出饥饿当作已验：该条在生产只有 export-bake 一个触发面，而它依赖从未部署的 patched 宿主；VM 的 Date.now 冻结证明的是调度器语义，不是生产可及性。",
+    "把 E1-02 视为基本完成：没有具名证据文件（只有台账散文），且「两层产物」实际只有一层，台账把另一半划给 E1-03 没有用户批准的记录。",
+    "把「夹具几何通过」当作 BUG-HEIGHT-001 已验：缺修复前基线与真实宿主墨迹包含性，且两份几何证据绑的都是旧产物。",
+    "台账 §3 仍把 E1-02～E1-08 记为 pending/「—」，与 BOARD 的 M1-xx 进度不一致（§1 追加式、§3 滞后），对外汇报前需要一次对账。",
+    "EXECUTION_STATE.md:12/14 与 E3-02 证据把 0b294a9c 记成 195,179 B，而该哈希的文件是 196,603 B：字节数与哈希不自洽，改用哈希做身份、字节数重取。",
+    "把 E1-06「零核心加载」归到某个已完成项：它绑定 patched 宿主 + initiator 证据，目前 0。"
+  ],
+  "leadMayUnderestimate": [
+    "E1-04 的实际完成度比叙述高：可定位资源、子路径、Web、超时重建、懒初始化 5 条都是真机证据（其中 4 条属「已证」），只剩桌面、换池失败恢复、串行时序。",
+    "E1-03 的 VM 证据质量比「只有单测」高：真实 index 组合根 + 生产默认 agingMs + 变异/边界矩阵，且独立复核做过纠正；不要因「是 VM」而重复投入。",
+    "E1-06 的启停/残留一项已经相当硬（对照禁用宿主逐块高度一致 + holder class 回空 + 属性归零 + 独立复核 PASS-with-nits），属于可以直接勾掉的一条。",
+    "E1-08 的 README 边界基本达标（中英同步三处），真正没过的是 CSP 段落与「CI 从未在 GitHub 跑过」。",
+    "E1-07 不是「只差导出体验」——是 0 实现，排序上应放在 E1-06 之后而不是与 E1-05 并列。",
+    "「只靠 VM 的项」里最该优先补的不是安全项，而是宿主 warning 与宿主资源计数：前者是验收列第一句，后者是「各失败点释放」的唯一可证形式。"
+  ],
+  "methodology": {
+    "readOnly": true,
+    "filesRead": [
+      "docs/ENGINEERING_MASTER_PLAN.md",
+      "docs/engineering/EXECUTION_STATE.md",
+      "docs/engineering/BOARD-20261124.md",
+      "docs/engineering/HOST-HARNESS.md",
+      "docs/engineering/WORK_LOG.md (tail)",
+      "docs/compatibility/legacy-sdk-csp.md",
+      "docs/engineering/evidence/{E1-03,E1-04,E1-05,M1-20261117,M1-20261124,M1-20261125,E3-02,LAYOUT-20261116}/ 相关 JSON",
+      "src/index.ts、src/renderer/*、src/typst/*（定点）",
+      "tests/renderer/{cache-context,render-preview,diagnostic-view,compile-outcome}.test.mjs、tests/typst/{worker-runtime,worker-service,serial-context}.test.mjs（定点）",
+      "scripts/test/host/*、scripts/test/fixtures.mjs、.github/workflows/test.yml、README*.md"
+    ],
+    "notDone": ["未跑 build/build:offline（约束）", "未跑 check-abi", "未修改任何既有文件", "未重启 6810 宿主", "未提交 git"]
+  }
+}

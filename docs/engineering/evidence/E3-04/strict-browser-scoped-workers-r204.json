@@ -1,0 +1,113 @@
+{
+  "scope": "Packaged plugin entry and real Chrome Worker/WASM behind strict CSP, in a simulated loopback host",
+  "raw": {
+    "file": "tmp/e304-r204-browser/scoped-b/result.json",
+    "sha256": "bee5664662cec36a04c29ce8d65142560e9ac98c234cb6f6afac84a5fc8e9234"
+  },
+  "inputs": [
+    {
+      "file": "tmp/e304-r204-browser/gate.mjs",
+      "sha256": "302c5a810425f3128db9d7860ce98643012e64da8f226bd83ea8739b4520d165"
+    },
+    {
+      "file": "tmp/e304-r204-browser/scoped-fixture-server.mjs",
+      "sha256": "8f1b9f4e44b428faf24afced0bf065248b7eef833bc17294b036710d4d5fa284"
+    }
+  ],
+  "artifact": {
+    "zip": "27ec775c79500b39a5bf7b403190d6710e54a431146e27071c3be0195cbbb05d",
+    "entry": "92559dbb584e3f07760c0b90d33f61d58082d498d83637b541c310b806446fc5",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "measurements": {
+    "initial": [
+      {
+        "owner": "20261129182053-file001",
+        "svg": {
+          "viewBox": "0 0 14.000 5.000",
+          "bbox": 14
+        },
+        "diagnostic": null,
+        "text": ".typst-safe-t14b1c1430{fill:none}.typst-safe-t14b1c1430 .outline_glyph path,.typst-safe-t14b1c1430 path.outline_glyph{fill:var(--b3-graph-doc-point);stroke:var(--b3-graph-doc-point)}"
+      },
+      {
+        "owner": "20261129182053-file002",
+        "svg": {
+          "viewBox": "0 0 28.000 5.000",
+          "bbox": 28
+        },
+        "diagnostic": null,
+        "text": ".typst-safe-t2af432168{fill:none}.typst-safe-t2af432168 .outline_glyph path,.typst-safe-t2af432168 path.outline_glyph{fill:var(--b3-graph-doc-point);stroke:var(--b3-graph-doc-point)}"
+      },
+      {
+        "owner": "20261129182053-file003",
+        "svg": null,
+        "diagnostic": "compile-error",
+        "text": "Typst 编译失败：1 个错误[error] <用户公式 1:9-1:38>: package not found (searched for @preview/scopewitness:1.0.0)"
+      }
+    ],
+    "afterMove": [
+      {
+        "owner": "20261129182053-file002",
+        "svg": {
+          "viewBox": "0 0 28.000 5.000",
+          "bbox": 28
+        },
+        "diagnostic": null,
+        "text": ".typst-safe-t2af432168{fill:none}.typst-safe-t2af432168 .outline_glyph path,.typst-safe-t2af432168 path.outline_glyph{fill:var(--b3-graph-doc-point);stroke:var(--b3-graph-doc-point)}"
+      },
+      {
+        "owner": "20261129182053-file002",
+        "svg": {
+          "viewBox": "0 0 28.000 5.000",
+          "bbox": 28
+        },
+        "diagnostic": null,
+        "text": ".typst-safe-t390f58cbe{fill:none}.typst-safe-t390f58cbe .outline_glyph path,.typst-safe-t390f58cbe path.outline_glyph{fill:var(--b3-graph-doc-point);stroke:var(--b3-graph-doc-point)}"
+      },
+      {
+        "owner": "20261129182053-file003",
+        "svg": null,
+        "diagnostic": "compile-error",
+        "text": "Typst 编译失败：1 个错误[error] <用户公式 1:9-1:38>: package not found (searched for @preview/scopewitness:1.0.0)"
+      }
+    ],
+    "initialized": [
+      [
+        {
+          "spec": "scopewitness:1.0.0",
+          "source": "#let mark = 14"
+        }
+      ],
+      [
+        {
+          "spec": "scopewitness:1.0.0",
+          "source": "#let mark = 28"
+        }
+      ],
+      []
+    ],
+    "workers": 3,
+    "assetsVerified": 25,
+    "externalRequests": 0,
+    "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'"
+  },
+  "cleanup": {
+    "browserExit": {
+      "code": 0,
+      "signal": null
+    },
+    "serverListening": false,
+    "profileExists": false
+  },
+  "notVerified": [
+    "No native SiYuan kernel, settings write or real application restart in this browser fixture",
+    "Read-only synthetic startup registrations; native package ownership/persistence and Windows patched host remain separate gates"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

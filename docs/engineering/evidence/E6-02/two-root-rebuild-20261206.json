@@ -1,0 +1,70 @@
+{
+  "schema": "typst-two-root-rebuild/1",
+  "recordedAt": "2026-12-06",
+  "purpose": "Check whether the pinned compiler build is reproducible from two different absolute build roots under network isolation.",
+  "method": "scripts/test/rebuild-typst-rc3-warning-candidate.sh run twice with identical inputs, in /tmp/e105-compiler-twoA161010 and /tmp/e105-compiler-twoBBBBBBBBB-161010-longer-path, each under Proxy enabled: http://127.0.0.1:7897. Same rustc 1.88.0, wasm-bindgen 0.2.100, wasm-opt 123, node 24.22.3.",
+  "roots": {
+    "A": "/tmp/e105-compiler-twoA161010",
+    "B": "/tmp/e105-compiler-twoBBBBBBBBB-161010-longer-path"
+  },
+  "results": {
+    "genGlue": {
+      "A": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+      "B": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+      "identical": true
+    },
+    "cargoOutput": {
+      "A": {
+        "sha256": "3188a765fce78e0a8a74e79e3eb2902a0c7c02031a90ff0bd7370b209c541a91",
+        "bytes": 24994121
+      },
+      "B": {
+        "sha256": "31fd74774966103eb1322b199d7bcaf1b45fc912f9229ac01dac7922ff38c7dc",
+        "bytes": 25028593
+      },
+      "identical": false
+    },
+    "unoptimizedWasm": {
+      "A": {
+        "sha256": "1c5f4294cac2aab16314dbe48f4be030ce11c9c91f55ce468a2c0f68626466b2",
+        "bytes": 23773101
+      },
+      "B": {
+        "sha256": "ca22fb4f1947e4f1bd851fc7c370590c77f880354e628fabefa958ec6e5eb85d",
+        "bytes": 23807573
+      },
+      "identical": false,
+      "sizeDelta": 34472
+    },
+    "optimizedWasm": {
+      "A": {
+        "sha256": "957189aaff49a1f7e801cb9b2e5bba8d9fa1bc8fdfc4250896ae45a55708e460",
+        "bytes": 21681562
+      },
+      "B": {
+        "sha256": "fae1032a6c3e88b5e2aefa12c40728e4757ecd7654fd1ea0b38ac678e0deb472",
+        "bytes": 21716090
+      },
+      "identical": false
+    }
+  },
+  "cause": {
+    "finding": "the build embeds the absolute build root in the binary",
+    "evidence": {
+      "occurrencesOfOwnRootInUnoptimizedWasm": 1646,
+      "crossRootPathPresentInOtherBuild": false
+    },
+    "explanation": "Rust embeds source locations (panic/debug strings). The two roots differ in path content and length, so the embedded strings differ, which changes sizes (~34 KB) and hashes before wasm-opt even runs. This is path dependence, not wasm-opt nondeterminism.",
+    "note": "The generated JS glue is unaffected and stays byte-identical, because it carries no build paths."
+  },
+  "conclusion": "not-reproducible-across-different-build-roots",
+  "remediationOptions": [
+    "build both roots at paths of identical content and length (defeats the purpose of a two-root test)",
+    "add RUSTFLAGS=--remap-path-prefix=<root>=/build so embedded paths normalise, then compare — not yet run",
+    "treat path-normalised rebuilding as a separate, clearly-labelled experiment; the shipped Wasm was built without remapping"
+  ],
+  "limits": [
+    "two roots on one host",
+    "the shipped artifact cannot be rebuilt without changing it; this test only characterises the build"
+  ]
+}

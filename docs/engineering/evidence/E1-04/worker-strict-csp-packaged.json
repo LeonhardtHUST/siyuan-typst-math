@@ -1,0 +1,131 @@
+{
+  "task": "E1-04",
+  "status": "PASS strict packaged browser Worker and native root hosts; parent open for reverse-proxy prefix",
+  "date": "2026-11-29 Asia/Shanghai",
+  "candidate": {
+    "dist/index.js": "f138dbf260e3f5451e0d1ff9d8ced4069f41b7727bcb4543db0bc8cb7c675b91",
+    "dist/typst-worker.mjs": "c269828793ec171aa0c3d7f93d8d4c33e7f5684b8516b36ca49302263dc34ae3",
+    "package.zip": "cc8e09c82624ce4b07bc61953a8dd4552d4b80ae4db7f6b4462bba02b0bd80a8"
+  },
+  "raw": {
+    "strict": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-cc8e09c82624/strict-browser-v1/result.json",
+      "sha256": "8f8d5b77ba07eb7e7cdef90856770d725cb9497fa809ded48bb8932669b2c64f"
+    },
+    "staticAudit": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/final-audit.json",
+      "sha256": "001b23b9f46bbd3e6ebf85710ed3546e94e312a9f71ad025da4b80729f55b225"
+    },
+    "originalFailure": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/run-original-v2/result.json",
+      "sha256": "55d55e2d844b9a3e2391c3e18604223f54889bcd3a8c01823e93aa21609c802e"
+    },
+    "compilerEval": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/run-instrumented-v2/dynamic.json",
+      "sha256": "23615988490390f98b94d91e6c891aaa072cbbcc4e411934d7734dafea8b1a3e"
+    },
+    "fontEval": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/run-static-0-true-path-access-registry-v2/dynamic.json",
+      "sha256": "c85ccd22b8ee74e7b888341e069a4cba938f093125ccc85ff49ee4438d9f3953"
+    },
+    "stock": {
+      "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.JnuMLP/fixture/report.json",
+      "sha256": "2c271674f23e856d206a51eb6cb78895366748c8bb371377a539513e9b9e17a4"
+    },
+    "patched": {
+      "file": "tmp/e1-04-static-patched-r154.json",
+      "sha256": "e541e28eedce5c7f0e61a42bcdebea2eef9a99e40fcb39203aa2d954f3fab2db"
+    }
+  },
+  "binding": {
+    "helper": "src/typst/wasm-bindgen-static-functions.ts",
+    "rewrite": "scripts/typst-worker-csp-plugin.ts",
+    "wasmAndSdkUnchanged": true,
+    "allowed": "Five exact observed descriptors; preserve callable behavior, arity, delayed throws and identity. Minified Function.name is not a compatibility guarantee.",
+    "fonts": "Remove eager Node fallback for browser-only builder; preserve real configured browser fetcher and raw-font registration. Both unused Node WASM filesystem loaders removed in Worker build; pinned bytes are supplied."
+  },
+  "strict": {
+    "browser": "Chrome/158.0.8127.37",
+    "policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'",
+    "initialSvgs": 7,
+    "correctedSvgs": 8,
+    "compiledCjkRiemann": true,
+    "geometryEdits": true,
+    "assetCount": 25,
+    "canary": {
+      "allowed": false,
+      "name": "EvalError",
+      "message": "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'\".\n"
+    },
+    "errors": 0,
+    "nonLoopback": 0,
+    "cleanup": {
+      "browserExit": {
+        "code": 0,
+        "signal": null
+      },
+      "serverListening": false,
+      "profileExists": false
+    }
+  },
+  "stock": {
+    "cold": {
+      "workerConstructs": 0,
+      "wasmRequests": 0,
+      "fontRequests": 0,
+      "nativeVisible": true
+    },
+    "timeoutMs": 30000,
+    "nativeTerminations": 2,
+    "completedBeforeRotation": 400,
+    "recovery": {
+      "width": 59,
+      "height": 9
+    },
+    "workerMime": "text/javascript; charset=utf-8",
+    "contentSecurityPolicy": null,
+    "otfMimeLimit": "14 OTF responses have stock non-font/otf MIME; verified fetched bytes work."
+  },
+  "patched": {
+    "version": "3.8.10",
+    "presetRefresh": true,
+    "kernelSnapshotUnchanged": true
+  },
+  "tests": {
+    "fullNode24": 1662,
+    "failed": 0,
+    "skipped": 0,
+    "strictTypesOfflineAbiExitCode": 0
+  },
+  "defaultFixtureEnforcement": {
+    "scope": "Fixture GET/HEAD for the exact Worker script route now sends the same HTTP CSP as the document by default; legacy remains explicit opt-in. The real browser observer only records headers and does not set them.",
+    "node24Focused": { "passed": 31, "skipped": 0 },
+    "node24Full": { "passed": 1663, "skipped": 0 },
+    "independentReview": "worker-lifecycle-review (gpt-6.2-sol/high) verified exact package, fixture source and HTTP response bytes; canary denial, one ready Worker, 7→8 SVGs, zero observed external requests and natural cleanup.",
+    "realDefaultPass": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-cc8e09c82624/strict-browser-v156-default-cleanup/result.json",
+      "sha256": "029b3da82491ee58b73a2e042607b8f9dffe5617a75835d37df7616d512d5801",
+      "svgCounts": { "before": 7, "after": 8 },
+      "lockedAssets": 25,
+      "naturalChromeExitCode": 0
+    },
+    "previousCleanupFailure": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-cc8e09c82624/strict-browser-v156-default-fixture/result.json",
+      "sha256": "5c410143089ce5f8896f15e720f54b233a360b4c385f64ab711164c69dc57e35",
+      "note": "Rendering and actual Worker CSP passed but browser needed forced cleanup after 6s. Re-ran with extensions disabled and 15s bounded graceful shutdown; the packaged product and CSP were unchanged."
+    }
+  },
+  "buildDriftGuard": {
+    "knownModulesRequired": 5,
+    "emittedGuard": "AST rejects direct Function/eval call and constructor shapes; rejects missing compatibility helper. This is not a detector for all possible indirect function aliasing.",
+    "targetedRegressionPass": 4,
+    "guardedRebuildExactEntryAndWorker": true,
+    "guardedRebuildZip": "bc3ce75d0dcb3a8705e8ce122719fca20cb8e701796e1cbfdb12c8fce9846249",
+    "zipRebuildComparison": "All 81 member names, order and payload bytes identical; 80 member timestamps differ, so ZIP itself is not bit-for-bit reproducible. Physical proof continues to bind the original tested ZIP."
+  },
+  "limits": [
+    "Strict browser gate uses a loopback mock for the actual packaged CJS and Worker, not a stock whole-app CSP claim. Stock CJS host loader still uses window.eval.",
+    "No prefix-only route verified; operator contract for plugin assets pending. SiYuan API and WS unchanged.",
+    "Known direct eval/new Function syntax is checked at build; this check is not a general proof against every possible indirection."
+  ]
+}

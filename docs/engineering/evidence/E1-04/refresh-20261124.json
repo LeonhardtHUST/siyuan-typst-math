@@ -1,0 +1,625 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-04/refresh-20261124",
+  "recordedAt": "2026-11-24T11:40:01+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E1-04 证据刷新：对 HEAD 7082c6c + 未提交工作树重建离线产物，记录产物哈希，跑 ABI/发布/类型/全量回归，并用 127.0.0.1 strict-CSP 合成夹具（非 SiYuan）验证懒加载、首次渲染、shadow 安全扫描、错误恢复、15ms×11 快速编辑与 HTTP 请求计数。不含真实 SiYuan、真实 CSP/MIME、慢网络、硬超时重建、换池、多窗口内存与卸载验收。",
+  "workspace": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+  "branch": "main",
+  "headCommit": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+  "headCommitNote": "HEAD 只是祖先提交；本证据覆盖未提交工作树，见 sourceFingerprints。",
+  "worktree": {
+    "dirtyEntries": 49,
+    "note": "构建前 git status --porcelain 共 49 项；构建会覆盖 dist/ 与 package.zip，属本任务允许范围。未执行 git add/commit/stash/reset。"
+  },
+  "sourceFingerprints": [
+    {
+      "path": "src/index.ts",
+      "bytes": 91992,
+      "sha256": "5cb6aa1362936cc0c18b6493fdcc5f24c9a46d2e174f6992aba0bdfbea94e3d1"
+    },
+    {
+      "path": "src/typst/worker-service.ts",
+      "bytes": 19641,
+      "sha256": "0fb17bc05bcea0578ef738220866997a7c952a045a29179af3dbb4d84d1ef43a"
+    },
+    {
+      "path": "src/typst/worker-client.ts",
+      "bytes": 23591,
+      "sha256": "7d37809f31a0b994cdf3ee940527b559faf8f02d655f2a72e2c0923f721658a2"
+    },
+    {
+      "path": "src/typst/worker-protocol.ts",
+      "bytes": 47957,
+      "sha256": "c5f017ff2e257c4d7a23a390fe5f2d17523c95c29bae1fb1084c33badcbeafaa"
+    },
+    {
+      "path": "src/typst/worker-runtime.ts",
+      "bytes": 43925,
+      "sha256": "ebd7fe4e5c7eb170f425cbf55521ec03d1524c341ed42060fb8fce0a474cb6e1"
+    },
+    {
+      "path": "src/typst/worker-entry.ts",
+      "bytes": 1390,
+      "sha256": "05b122395f1d6df1ada34b667efd8b2ac44174c8fa3dffc2dbef5696e66c72c1"
+    },
+    {
+      "path": "src/typst/worker-url.ts",
+      "bytes": 3304,
+      "sha256": "5e749a0adb0b5d48cc007f58642fdd86a928f09cb152f4989fbcdc40db5d9120"
+    },
+    {
+      "path": "src/typst/runtime-assets.ts",
+      "bytes": 2559,
+      "sha256": "9ed8c2c69f006653c1a722fbd51e809a0829750be1ae1d8ed8dc575be85ef411"
+    },
+    {
+      "path": "src/renderer/render-requests.ts",
+      "bytes": 5659,
+      "sha256": "6db4ddc577b2ef1244f6bd3cf3585bcec5d94aa19a36f8f6f14b6672dce04157"
+    },
+    {
+      "path": "src/renderer/svg-sanitizer.ts",
+      "bytes": 39864,
+      "sha256": "b592a285b76a9afcde18f977caba51c022111244e8f6377661d9f74c0f9b8729"
+    },
+    {
+      "path": "src/renderer/svg-presentation.ts",
+      "bytes": 8511,
+      "sha256": "755837e5293e5fd2986f67de180a8005edc0b91bef56e5a208b30d2f69c27ff3"
+    },
+    {
+      "path": "src/renderer/block-presentation.ts",
+      "bytes": 8006,
+      "sha256": "8666a8117c38098b2ec0516f41326cd956e8998e1609a3cabd6263799c100b8e"
+    },
+    {
+      "path": "src/renderer/diagnostic-view.ts",
+      "bytes": 3750,
+      "sha256": "9b46e41d29d2a329966460b2a1e226e14d32f2ff00f3c1f15ccee03abebe4b79"
+    },
+    {
+      "path": "src/renderer/compile-outcome.ts",
+      "bytes": 12370,
+      "sha256": "ddf089b5b62bf69b41c885b7eda039906be41f576ad1085257ad14c8dab38bee"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 4887,
+      "sha256": "2cd4c077503c5b052cbfcd61c0f988ea343f2094d5e775079ee29e96a86f7b24"
+    },
+    {
+      "path": "scripts/check-abi.mjs",
+      "bytes": 8440,
+      "sha256": "d766acec2e7ab67a5185f9aa6e57c87031571e0011593320cf7d64f2f606a219"
+    },
+    {
+      "path": "scripts/check-release.mjs",
+      "bytes": 50946,
+      "sha256": "5a03f412258ebc40c1799cc23af2fb3e82d86ea05fc2703b9b87bccc70b92845"
+    },
+    {
+      "path": "scripts/assets-lock.json",
+      "bytes": 4686,
+      "sha256": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680"
+    },
+    {
+      "path": "scripts/test/plugin-fixture-server.mjs",
+      "bytes": 44594,
+      "sha256": "919aa2115016524faecb01ae4514eab4cfa42bf07c984b86a760d07ff78f3f61"
+    },
+    {
+      "path": "plugin.json",
+      "bytes": 823,
+      "sha256": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2525,
+      "sha256": "f4e310ba4c366d471a5f8f0983e85f0f4cf132f0d30585a00d67ee818306ddb4"
+    }
+  ],
+  "verification": {
+    "tests": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "exitCode": 0,
+      "tests": 1169,
+      "pass": 1164,
+      "fail": 0,
+      "skipped": 5,
+      "log": "tmp/e1-04-20261124/tests.log",
+      "note": "5 个跳过项全部是 Windows 无符号链接权限的 symlink 用例（file symlinks are unavailable / symlink creation is not permitted）。环境交底为「1168 通过 0 失败」，本次实测总项 1169、通过 1164、跳过 5、失败 0；未发现失败。"
+    },
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exitCode": 0,
+      "log": "tmp/e1-04-20261124/tsc.log"
+    },
+    "abi": {
+      "command": "TYPST_OUTPUT_DIR=<repo>/dist node scripts/check-abi.mjs",
+      "glueFile": "dist/typst-worker.mjs",
+      "glueKeyCount": 220,
+      "compilerImports": 80,
+      "rendererImports": 153,
+      "exitCode": 0,
+      "log": "tmp/e1-04-20261124/abi.log",
+      "note": "不设 TYPST_OUTPUT_DIR 时脚本回退仓库 dist/；本次显式指向候选 dist。"
+    }
+  },
+  "build": {
+    "command": "npm run build:offline",
+    "exitCode": 0,
+    "node": "v26.13.1",
+    "vite": "5.4.20",
+    "log": "tmp/e1-04-20261124/build.log",
+    "knownNoise": "无。本次构建未出现此前 WORKER-20261116 记录的 vite-plugin-zip-pack「dist folder does not exist」噪音；worker 与主构建各完成一次 zip packing，check-release 已核验最终 ZIP 与 dist 逐字节一致。"
+  },
+  "artifacts": [
+    {
+      "path": "dist/index.js",
+      "bytes": 161467,
+      "sha256": "d6ef51aedb13f1c061cc537dec7e02bd013cfdf9ca51b92e0bf6ea9a3c742ed9"
+    },
+    {
+      "path": "dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    {
+      "path": "package.zip",
+      "bytes": 35561849,
+      "sha256": "357728b30debc8a21bc6f26075ef663606822952fa8018814c5b97156c3fc648"
+    }
+  ],
+  "artifactChecks": {
+    "workerEmittedAt": "dist/typst-worker.mjs（插件根目录，与运行时 base /plugins/<name>/ 一致）",
+    "zipWorkerAtRoot": true,
+    "zipNestedWorkerCopies": 0,
+    "zipEntries": 79,
+    "zipFiles": 64,
+    "zipEntriesLog": "tmp/e1-04-20261124/zip-entries.txt",
+    "zipDistByteMatch": [
+      {
+        "file": "index.js",
+        "dist_bytes": 161467,
+        "zip_bytes": 161467,
+        "dist_sha": "d6ef51aedb13f1c061cc537dec7e02bd013cfdf9ca51b92e0bf6ea9a3c742ed9",
+        "zip_sha": "d6ef51aedb13f1c061cc537dec7e02bd013cfdf9ca51b92e0bf6ea9a3c742ed9",
+        "match": true
+      },
+      {
+        "file": "typst-worker.mjs",
+        "dist_bytes": 208115,
+        "zip_bytes": 208115,
+        "dist_sha": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc",
+        "zip_sha": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc",
+        "match": true
+      }
+    ],
+    "abi": {
+      "glueFile": "dist/typst-worker.mjs",
+      "glueKeyCount": 220,
+      "compilerImports": 80,
+      "rendererImports": 153,
+      "exitCode": 0
+    },
+    "mainBundleSdkScan": {
+      "file": "dist/index.js",
+      "__wbg_": 0,
+      "createTypstCompiler": 0,
+      "createTypstRenderer": 0,
+      "preloadFontAssets": 0,
+      "SerialContextExecutor": 0,
+      "new Function": 0,
+      "eval(": 0,
+      "new Worker(": 1,
+      "note": "主入口没有内联 SDK/wasm-bindgen；仅保留 1 处 new Worker(，与懒加载 Worker 接线一致。"
+    },
+    "checkRelease": {
+      "api": "validateRelease({})（默认 root=dist、sourceRoot=仓库根、package.zip、plugin.json、package.json、CREDITS.md、scripts/assets-lock.json）",
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        {
+          "check": "publish",
+          "message": "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing"
+        },
+        {
+          "check": "preview",
+          "message": "packaged preview is 2120x1608; the recommended size is 1024x768"
+        }
+      ],
+      "pluginName": "siyuan-typst-plugin-next",
+      "version": "0.1.0",
+      "archive": {
+        "entries": 79,
+        "files": 64
+      },
+      "assets": {
+        "checked": 25
+      },
+      "report": "tmp/e1-04-20261124/release.json",
+      "note": "仅两条既有告警：plugin.disabledInPublish、preview 2120x1608 建议 1024x768。"
+    }
+  },
+  "browserSmoke": {
+    "host": "scripts/test/plugin-fixture-server.mjs --serve --port 0（回环 mock host，非 SiYuan）",
+    "invocation": "node tmp/e1-04-20261124/smoke-driver.mjs：夹具在进程内，agent-browser 每个命令单独 spawn 且 stdout/stderr 重定向到文件（避免 open 挂住管道），会话名 e1-04-<worktree-hash>-<pid>。",
+    "fixture": {
+      "url": "http://127.0.0.1:54799/",
+      "hostMode": "legacy",
+      "cspMode": "strict",
+      "legacySdkEval": false,
+      "assetCount": 25,
+      "workerRoute": "/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "workerBundleBytes": 208115,
+      "workerBundleSha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    "browser": {
+      "agentBrowser": "0.41.2",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+      "session": "e1-04-c17fb6380ba7-9900"
+    },
+    "notInvoked": "未调用 fixture api.unload()；卸载/完整 dispose 由 task-137/144 覆盖。",
+    "lazyInit": {
+      "ok": true,
+      "requestsBeforeAddCases": [
+        {
+          "path": "/",
+          "count": 1,
+          "bytes": 25693
+        },
+        {
+          "path": "/bundle.js",
+          "count": 1,
+          "bytes": 161467
+        }
+      ],
+      "workerConstructorCallsBeforeRender": 0,
+      "pluginAssetRequestsBeforeRender": [],
+      "pageErrorsBeforeRender": [],
+      "note": "仅 / 与 /bundle.js 各 1 次；Worker 未创建，fonts/wasm 未请求。"
+    },
+    "initialRender": {
+      "ok": true,
+      "cases": 7,
+      "nodes": 8,
+      "svgNodes": 7,
+      "diagnosticNodes": 1,
+      "nodesDetail": [
+        {
+          "nodeId": "fixture-case-block-a-b",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": "measured",
+          "style": "margin: 0 auto;display:block;",
+          "rect": {
+            "width": 42.17,
+            "height": 16
+          },
+          "bbox": {
+            "width": 27.643999099731445,
+            "height": 10.10099983215332
+          },
+          "renderKeyHash": "5988e21c"
+        },
+        {
+          "nodeId": "fixture-case-block-riemann",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": "measured",
+          "style": "margin: 0 auto;display:block;",
+          "rect": {
+            "width": 305.45,
+            "height": 20.94
+          },
+          "bbox": {
+            "width": 207.46099853515625,
+            "height": 13.975000381469727
+          },
+          "renderKeyHash": "0dc4a082"
+        },
+        {
+          "nodeId": "fixture-case-inline-a-b",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": null,
+          "style": "vertical-align: -0.6018181818181817em;",
+          "rect": {
+            "width": 42.17,
+            "height": 32
+          },
+          "bbox": {
+            "width": 27.643999099731445,
+            "height": 10.101000785827637
+          },
+          "renderKeyHash": "6b9975ca"
+        },
+        {
+          "nodeId": "fixture-case-block-mat",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": "measured",
+          "style": "margin: 0 auto;display:block;",
+          "rect": {
+            "width": 55.27,
+            "height": 46.53
+          },
+          "bbox": {
+            "width": 31.85000228881836,
+            "height": 31.09600067138672
+          },
+          "renderKeyHash": "384257f4"
+        },
+        {
+          "nodeId": "fixture-case-block-raw",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": "skipped",
+          "style": "margin: 0 auto;display:block;",
+          "rect": {
+            "width": 136.72,
+            "height": 13.08
+          },
+          "bbox": {
+            "width": 92.3064956665039,
+            "height": 12.116000175476074
+          },
+          "renderKeyHash": "3ca407cd"
+        },
+        {
+          "nodeId": "fixture-case-block-error",
+          "svg": 0,
+          "diagnostic": "compile-error",
+          "layout": "invalid",
+          "style": null,
+          "rect": null,
+          "bbox": null,
+          "renderKeyHash": "50f87cdb"
+        },
+        {
+          "nodeId": "fixture-case-block-duplicate-1",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": "measured",
+          "style": "margin: 0 auto;display:block;",
+          "rect": {
+            "width": 42.17,
+            "height": 16
+          },
+          "bbox": {
+            "width": 27.643999099731445,
+            "height": 10.10099983215332
+          },
+          "renderKeyHash": "5988e21c"
+        },
+        {
+          "nodeId": "fixture-case-block-duplicate-2",
+          "svg": 1,
+          "diagnostic": null,
+          "layout": "measured",
+          "style": "margin: 0 auto;display:block;",
+          "rect": {
+            "width": 42.17,
+            "height": 16
+          },
+          "bbox": {
+            "width": 27.643999099731445,
+            "height": 10.10099983215332
+          },
+          "renderKeyHash": "5988e21c"
+        }
+      ]
+    },
+    "workerSingle": {
+      "ok": true,
+      "workerConstructorCalls": 1,
+      "workerRouteRequests": 1,
+      "urls": [
+        "/plugins/siyuan-typst-plugin-next/typst-worker.mjs"
+      ],
+      "note": "首次渲染触发后仅 1 个 Worker 实例；后续编辑与错误恢复未再创建。"
+    },
+    "unsafeScan": {
+      "initial": {
+        "script": 0,
+        "foreignObject": 0,
+        "image": 0,
+        "onAttributes": 0,
+        "svg": 7,
+        "diagnostic": 1,
+        "nodes": 8
+      },
+      "final": {
+        "script": 0,
+        "foreignObject": 0,
+        "image": 0,
+        "onAttributes": 0,
+        "svg": 8,
+        "diagnostic": 0,
+        "nodes": 8
+      },
+      "note": "8 个节点 shadow 内 script/foreignObject/image/on* 在首渲染与最终态均为 0。"
+    },
+    "errorRecovery": {
+      "ok": true,
+      "before": {
+        "nodeId": "fixture-case-block-error",
+        "svg": 0,
+        "diagnostic": "compile-error",
+        "layout": "invalid",
+        "style": null,
+        "rect": null,
+        "bbox": null,
+        "renderKeyHash": "50f87cdb"
+      },
+      "after": {
+        "svg": 1,
+        "diagnostic": null,
+        "layout": "measured",
+        "content": "\\t{a + b}",
+        "renderKeyHash": "5988e21c"
+      }
+    },
+    "rapidEdits": {
+      "ok": true,
+      "count": 11,
+      "gapsMs": [
+        15,
+        17,
+        16,
+        16,
+        15,
+        17,
+        15,
+        16,
+        16,
+        16
+      ],
+      "finalContent": "\\t{f \" Riemann 可积\" arrow.r.double g}",
+      "settledRenderKeyHash": "d581d9d9",
+      "settledRect": {
+        "x": 541.45,
+        "y": 271,
+        "width": 173.08,
+        "height": 20.94,
+        "top": 271,
+        "bottom": 291.94
+      },
+      "settledBbox": {
+        "x": 0.6890000104904175,
+        "y": -1.4040002822875977,
+        "width": 117.31900024414062,
+        "height": 13.546000480651855
+      },
+      "controlledAltWidths": {
+        "rect": 173.08,
+        "bbox": 117.319
+      },
+      "controlledOriginalWidths": {
+        "rect": 305.45,
+        "bbox": 207.461
+      },
+      "note": "block-riemann 以约 15ms 间隔交替改 11 次（末次为 block-riemann-alt）；600ms 后哈希/几何仍等于受控 alt 渲染，且明显区别于原始内容宽度，证明最终呈现最后一次内容。"
+    },
+    "afterEdit": {
+      "nodes": [
+        {
+          "nodeId": "fixture-case-block-a-b",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "5988e21c"
+        },
+        {
+          "nodeId": "fixture-case-block-riemann",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "d581d9d9"
+        },
+        {
+          "nodeId": "fixture-case-inline-a-b",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "6b9975ca"
+        },
+        {
+          "nodeId": "fixture-case-block-mat",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "384257f4"
+        },
+        {
+          "nodeId": "fixture-case-block-raw",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "3ca407cd"
+        },
+        {
+          "nodeId": "fixture-case-block-error",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "5988e21c"
+        },
+        {
+          "nodeId": "fixture-case-block-duplicate-1",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "5988e21c"
+        },
+        {
+          "nodeId": "fixture-case-block-duplicate-2",
+          "svg": 1,
+          "diagnostic": null,
+          "renderKeyHash": "5988e21c"
+        }
+      ],
+      "allSvg": 8,
+      "diagnostics": 0
+    },
+    "http": {
+      "ok": true,
+      "distinctPaths": 28,
+      "totalRequests": 28,
+      "expectedTotal": 28,
+      "maxCountPerPath": 1,
+      "fontAssetRequests": 23,
+      "wasmAssetRequests": 2,
+      "workerRequests": 1,
+      "full": "tmp/e1-04-20261124/smoke/metrics-final.json",
+      "note": "25 项锁内资产（23 字体 + 2 WASM）与 Worker 各请求 1 次；编辑触发的重新渲染没有额外 HTTP。"
+    },
+    "pageErrors": {
+      "ok": true,
+      "initial": [],
+      "final": []
+    },
+    "cleanup": {
+      "browserClosed": true,
+      "fixtureClosed": true,
+      "unloadCalled": false,
+      "note": "仅关闭本烟测自己的 agent-browser 会话与夹具；agent-browser session list 无活动会话，未发现残留 plugin-fixture-server 进程。"
+    },
+    "files": {
+      "dir": "tmp/e1-04-20261124",
+      "screenshots": [
+        "smoke/initial.png",
+        "smoke/after-edit.png"
+      ],
+      "json": [
+        "smoke/result.json",
+        "smoke/initial-render.json",
+        "smoke/unsafe-scan-initial.json",
+        "smoke/after-edit.json",
+        "smoke/unsafe-scan-final.json",
+        "smoke/metrics-before-cases.json",
+        "smoke/metrics-final.json",
+        "smoke/rapid-edits.json"
+      ],
+      "logs": [
+        "build.log",
+        "tests.log",
+        "tsc.log",
+        "abi.log",
+        "release.json",
+        "smoke-driver.log"
+      ],
+      "commands": "tmp/e1-04-20261124/commands/（每条 agent-browser 命令的 stdout/stderr）"
+    }
+  },
+  "observations": [
+    "主入口 dist/index.js 为 161,467 B / SHA d6ef51ae…，比 WORKER-20261116 的 97,490 B 明显增大；worker 208,115 B（前值 208,907 B）。差异来自未提交工作树，不视为回归结论。",
+    "package.zip 为 35,561,849 B，压缩包 79 条 entry / 64 个文件（前值 61 / 52）；zip 内 index.js 与 typst-worker.mjs 的字节与 SHA 均与 dist 逐字节一致，typst-worker.mjs 仅在根目录出现 1 次。",
+    "全量测试本次 1169 项（1164 通过、5 跳过、0 失败）；环境交底为 1168 通过，数量口径不一致，失败数一致为 0。",
+    "check-release 仅两条既有告警，无新增错误。",
+    "快速编辑后 block-riemann 的 rect 宽度 173.08px、bbox 宽度 117.319px，与受控 alt 渲染一致，而原始内容为 305.45px / 207.461px；600ms 后仍稳定，说明快速编辑最终呈现最后一次内容。",
+    "本次烟测只覆盖 legacy 宿主形状；stock/registry 注册路径不在本任务范围。"
+  ],
+  "notVerified": [
+    "实际 SiYuan 桌面/移动端宿主与其 CSP、.mjs MIME 类型",
+    "慢网络/反代下的首屏初始化时长（180s 预算未实测）",
+    "硬超时与 Worker 重建的浏览器实测、换池（400 次）实测",
+    "插件卸载与完整 dispose（未调用 unload，由 task-137/144 覆盖）",
+    "多窗口、长时间运行的内存稳态",
+    "Node 24（CI 目标）未实跑，本次为 Node v26.13.1"
+  ]
+}

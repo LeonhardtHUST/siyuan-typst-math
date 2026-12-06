@@ -1,0 +1,75 @@
+diff --git a/crates/reflexo-typst/src/pdf_range.rs b/crates/reflexo-typst/src/pdf_range.rs
+--- a/crates/reflexo-typst/src/pdf_range.rs
++++ b/crates/reflexo-typst/src/pdf_range.rs
+@@ -7,7 +7,9 @@
+ use typst::layout::{PageRanges, PagedDocument};
+ use typst::pdf::EmbedElem;
+ use typst::syntax::Span;
+-use typst_pdf::PdfOptions;
++use typst_pdf::{PdfOptions, Timestamp};
++
++use crate::time::{self, UtcDateTime};
+ 
+ /// Validated shape of a closed, 1-based physical-page range.
+ #[derive(Debug, Clone, Copy)]
+@@ -36,6 +38,15 @@
+ 
+     /// Check the intact layout and invoke the pinned PDF writer only on success.
+     pub fn write(self, doc: &PagedDocument) -> SourceResult<Vec<u8>> {
++        self.write_with_clock(doc, time::utc_now)
++    }
++
++    /// Like `write`, using an injected UTC clock for reproducible native checks.
++    pub fn write_with_clock(
++        self,
++        doc: &PagedDocument,
++        utc_now: impl FnOnce() -> UtcDateTime,
++    ) -> SourceResult<Vec<u8>> {
+         if self.last.get() > doc.pages.len() {
+             bail!(Span::detached(), "last page exceeds the document page count");
+         }
+@@ -47,6 +58,9 @@
+         typst_pdf::pdf(
+             doc,
+             &PdfOptions {
++                // Same UTC clock/conversion as the default Tinymist PdfExport.
++                // Let the writer resolve document(date: auto / explicit / none).
++                timestamp: Some(Timestamp::new_utc(time::to_typst_time(utc_now()))),
+                 page_ranges: Some(PageRanges::new(vec![Some(self.first)..=Some(self.last)])),
+                 ..PdfOptions::default()
+             },
+diff --git a/packages/compiler/src/lib.rs b/packages/compiler/src/lib.rs
+--- a/packages/compiler/src/lib.rs
++++ b/packages/compiler/src/lib.rs
+@@ -399,7 +399,8 @@
+         Ok(serde_json::to_string_pretty(&mapped).map_err(|e| format!("{e:?}"))?)
+     }
+ 
+-    /// Experimental, closed 1-based physical page interval; no PDF on error.
++    /// Experimental, closed 1-based physical page interval. Uses the same
++    /// compile diagnostics formats as `compile`; invalid ranges still throw.
+     #[cfg(feature = "pdf")]
+     pub fn compile_pdf_range(
+         &mut self,
+@@ -407,15 +408,18 @@
+         inputs: Option<Vec<js_sys::Array>>,
+         first: JsValue,
+         last: JsValue,
+-    ) -> Result<Uint8Array, JsValue> {
++        diagnostics_format: u8,
++    ) -> Result<JsValue, JsValue> {
+         let first = first.as_f64().ok_or("first must be a JS number")?;
+         let last = last.as_f64().ok_or("last must be a JS number")?;
+         let range = pdf_range::PdfRange::new(first, last)?;
+         self.set_compiler_options(main_file_path, inputs)?;
+         let g = self.verse.computation();
+-        let doc = g.compile().output.map_err(|e| format!("{e:?}"))?;
++        let world = &g.snap.world;
++        let (doc, warnings) = take_diag!(diagnostics_format, world, g.compile());
+         let bytes = range.write(&doc).map_err(|e| format!("{e:?}"))?;
+-        Ok(Uint8Array::from(bytes.as_slice()))
++        let value = Uint8Array::from(bytes.as_slice()).into();
++        attach_artifact_diagnostics(value, warnings, world, diagnostics_format)
+     }
+ 
+     pub fn compile(

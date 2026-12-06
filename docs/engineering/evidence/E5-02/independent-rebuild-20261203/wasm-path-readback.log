@@ -1,0 +1,16 @@
+raw typst_ts_web_compiler.wasm first-difference-offset 36662
+  task-17: section=global/payload; own-path-hits=1646; task17-path-hits=1646; task67-path-hits=0
+  task-17: example at 17772026: /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/vendor/crossbeam-epoch-0.9.18/src/internal.rs
+  task-67: section=global/payload; own-path-hits=1646; task17-path-hits=0; task67-path-hits=1646
+  task-67: example at 17772026: /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/vendor/crossbeam-epoch-0.9.18/src/internal.rs
+bindgen bindgen-web/typst_ts_web_compiler_bg.wasm first-difference-offset 66057
+  task-17: section=code/payload; own-path-hits=1646; task17-path-hits=1646; task67-path-hits=0
+  task-17: example at 16741326: /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/vendor/crossbeam-epoch-0.9.18/src/internal.rs
+  task-67: section=code/payload; own-path-hits=1646; task17-path-hits=0; task67-path-hits=1646
+  task-67: example at 16741326: /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/vendor/crossbeam-epoch-0.9.18/src/internal.rs
+optimized pipeline/pkg/typst_ts_web_compiler_bg.wasm first-difference-offset 46157
+  task-17: section=data-count/payload; own-path-hits=1646; task17-path-hits=1646; task67-path-hits=0
+  task-17: example at 14719607: /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/vendor/crossbeam-epoch-0.9.18/src/internal.rs
+  task-67: section=data-count/payload; own-path-hits=1646; task17-path-hits=0; task67-path-hits=1646
+  task-67: example at 14719610: /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/vendor/crossbeam-epoch-0.9.18/src/internal.rs
+This is byte-readback evidence of path differences, not attribution of all differing bytes.

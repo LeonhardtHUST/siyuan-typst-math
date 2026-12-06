@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/custom-font-end-to-end",
+  "recordedAt": "2026-11-26T18:19:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 261437,
+      "sha256Prefix": "20b855ff73df7ae6"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "4bffee93224f58ca"
+    }
+  },
+  "scope": "E3-05『字体导入』端到端：协议新增 extraFonts 通道，主线程读取导入字体并下发，worker 并入字体列表；真机证明导入字体**真的被编译器使用**。",
+  "protocolChange": {
+    "field": "InitializeMessage.extraFonts?: ResourceManifestEntry[]",
+    "why": "原有 bootstrap 要求 assets 与 pinned 集合完全一致（长度不等即失败），运行时导入字体无法搭同一条消息；新增独立字段并放宽为「只校验 role=font、字节长度、摘要、体积预算」",
+    "safety": "仍未放宽 pinned 语义：assets 仍必须与 pinned 集合完全一致；extraFonts 单独校验"
+  },
+  "plumbing": {
+    "protocol": "新增字段 + 校验（role 必须 font、payload 必须 bytes）",
+    "worker": "校验自洽后并入 engine 的 fonts 列表（与 pinned 字体一起 preloadRemoteFonts）",
+    "client/service": "TypstWorkerClientOptions/TypstCompileServiceOptions 新增 extraFonts 并透传到初始化消息",
+    "host": "index.ts 读 fonts.json（fileName + base64 + family）→ SHA-256 → extraFonts"
+  },
+  "realHostProof": {
+    "method": "把 Roboto 的 name 表就地改名（Roboto→MyRobo，UTF-16BE 等长替换）后作为导入字体；分别渲染字体族 MyRobo 与确定不存在的 NoSuchFontXYZ，比较度量",
+    "importedRender": {
+      "family": "MyRobo",
+      "paths": 5,
+      "viewBox": "0 0 32.000 10.000"
+    },
+    "unknownRender": {
+      "family": "NoSuchFontXYZ",
+      "paths": 5,
+      "viewBox": "0 0 35.000 9.000"
+    },
+    "verdict": "两者度量不同（32×10 vs 35×9）→ 导入字体**确实被使用**，不是回退到内置字体"
+  },
+  "tests": {
+    "total": "1485 通过 / 0 失败",
+    "new": "协议 extraFonts 校验 1 例"
+  },
+  "stillOpen": [
+    "设置面板的文件选择 UI 未做（当前通过 fonts.json 写入）",
+    "移除字体后的 worker 重建未显式触发（初始化时读取，改动需重载）",
+    "导入字体的资源预算在 UI 上尚未与 font-manifest 预算联动"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-editor-stale-and-inline-gap",
+  "recordedAt": "2026-11-26T00:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 208632,
+      "sha256Prefix": "3f68233ec2c6b22e"
+    }
+  },
+  "scope": "E2-02 的两个补充场景：①UI 路径上的并发外部修改拒绝覆盖（通过）；②行内公式编辑（发现真实设计缺口）。",
+  "staleScenario": {
+    "verdict": "PASS",
+    "steps": {
+      "dialog": {
+        "title": "编辑块级公式",
+        "value": "\\t{ a + b }",
+        "status": "未修改"
+      },
+      "draft": "\\t{ a + d }",
+      "externalChange": "\\t{ z + 9 }（对话框打开期间由内核 API 写入）",
+      "afterSave": {
+        "dialogOpen": true,
+        "draft": "\\t{ a + d }",
+        "status": "源已被外部修改（当前为 \"\\t{ z + 9 }\"），为避免覆盖已中止保存"
+      },
+      "kernelContentAfter": "\\t{ z + 9 }"
+    },
+    "meaning": "UI 路径上的写回同样执行『写前核对源版本』：外部改动不被覆盖，用户草稿保留在对话框里等决定。"
+  },
+  "inlineScenario": {
+    "verdict": "GAP",
+    "observed": "行内公式节点 `span[data-type=\"inline-math\"]` 能被识别且 `claimed: true`、`data-content` 正确，但双击后对话框未打开。",
+    "rootCause": [
+      "行内公式节点**没有 `data-node-id`**，入口守卫（要求非空 id）直接返回；",
+      "更深层的问题是写回语义：现有 writeback 是『按块 id 整体写 $$…$$』，而行内公式嵌在段落文本里，整块替换会破坏正文。"
+    ],
+    "needed": "行内编辑需要独立的写回策略：读父块 kramdown → 定位并只替换该条 `$…$` 片段 → 写回父块 → 读回校验；同时用父块 id 作为并发基准。"
+  },
+  "gate": "scripts/test/host/siyuan-formula-editor-inline-stale-gate.ps1 -Scenario inline|stale"
+}

@@ -1,0 +1,11 @@
+file:///root/Projects/GitHub/siyuan-typst-plugin/node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs:855
+        const instance = await WebAssembly.instantiate(module, imports);
+                                           ^
+
+LinkError: WebAssembly.instantiate(): Import #79 "wbg" "__wbindgen_closure_wrapper794": function import requires a callable
+    at __wbg_load (file:///root/Projects/GitHub/siyuan-typst-plugin/node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs:855:44)
+    at Module.__wbg_init (file:///root/Projects/GitHub/siyuan-typst-plugin/node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs:1313:40)
+    at async file:///root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-prototype-20261203/wasm-smoke.mjs:24:1
+
+Node.js v26.13.1
+command_exit=1

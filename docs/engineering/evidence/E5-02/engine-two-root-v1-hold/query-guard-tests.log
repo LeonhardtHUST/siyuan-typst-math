@@ -1,0 +1,15 @@
+PASS exact reviewed v1 executable+argv produced byte-exact stdout/stderr and exit 0 ['/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc', '-', '--crate-name', '___', '--print=file-names', '--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1/a=/__e502_engine_v1', '--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed=/__e502_rust_1_88_0', '--target', 'wasm32-unknown-unknown', '--crate-type', 'bin', '--crate-type', 'rlib', '--crate-type', 'dylib', '--crate-type', 'cdylib', '--crate-type', 'staticlib', '--crate-type', 'proc-macro', '--print=sysroot', '--print=split-debuginfo', '--print=crate-name', '--print=cfg', '-Wwarnings']
+PASS fixture wrapper forwarded untouched stdout/stderr, exit 0; exact receipt logged ['/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/guard-fixture/bin/rustc-wrapper', '/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/guard-fixture/bin/rustc', '-', '--crate-name', '___', '--print=file-names', '--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/guard-fixture=/__e502_engine_v1', '--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed=/__e502_rust_1_88_0', '--target', 'wasm32-unknown-unknown', '--crate-type', 'bin', '--crate-type', 'rlib', '--crate-type', 'dylib', '--crate-type', 'cdylib', '--crate-type', 'staticlib', '--crate-type', 'proc-macro', '--print=sysroot', '--print=split-debuginfo', '--print=crate-name', '--print=cfg', '-Wwarnings']
+PASS existing empty-stderr case accepted
+PASS exact warnings accepted
+PASS extra stderr rejected
+PASS partial warning payload rejected
+PASS mutated warning payload rejected
+PASS nonzero exit despite exact warnings rejected
+PASS missing stdout rejected
+PASS malformed stdout with empty stderr rejected
+PASS wrong target rejected
+PASS version query with the wasm warnings rejected
+PASS feature probe cannot inherit warning exemption rejected
+PASS different argv with same target rejected
+PASS malformed real wrapper argv was refused before Rust exec

@@ -1,0 +1,86 @@
+{
+  "scope": "Add/reset notebook, document and block-formula preset scopes from editable formula menu. Integration tests use a fake host; original host not executed here.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "5e0b3fe7fb1205fe8dcf1de133d1ca195c6e224075aa0a159f828c5a8d7b2c50"
+    },
+    {
+      "file": "src/features/presets/scoped-dialog.ts",
+      "sha256": "d1dbd3d46bd1f0be6a26c860551bb06261b9e15da8b321b31c7ee89fbf4dce7f"
+    },
+    {
+      "file": "src/features/presets/scoped-editor.ts",
+      "sha256": "9918e28f0496d710b6f6fe3ea92f79cf66fe4df0a341010350d4d9765bea64e1"
+    },
+    {
+      "file": "tests/features/presets-scoped-editor.test.mjs",
+      "sha256": "ed5fd5d8d087979fc17d1840c8ed7aaf617533a347de91466ae31b48f0a0e57c"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "329ae22c15bd0cba25aea086737414825b5636840c1a51c7d09b5abe8dae996b"
+    },
+    {
+      "file": "tests/typst/index-entry.test.mjs",
+      "sha256": "258749eb5f38510cc02f48ff867f52b6c11cf5923f79f3451eb7563e26991271"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r185-scoped-presets-b/package.zip",
+      "sha256": "ac4547c337ed10033a8254556466aeadca9b7b147f8feb2a02a1fde945cc5da0"
+    },
+    "entry": "6fd6a688bd906ef33961a21a64dc4196f82ccff77eab3ea74ac44780de28215f",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "offline": {
+    "ci": {
+      "file": "tmp/e108-ci-r185-scoped-presets-b/ci-p0.json",
+      "sha256": "5cec03a66b197d2a1f4bcc39e0f70dd102a352f88bfc9b88a2b00c63e6da5a73"
+    },
+    "passed": 1785,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-ac4547c337ed/strict-browser-v185-scoped-presets/result.json",
+    "sha256": "8c35c242884cc2ebc8322064a99dd5c5ef1aabca9e4af67941600e86d2769372"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e301-r185/final-focused.log",
+      "sha256": "581ce510a9640d77051f60e80fef9dce581c983c31777880a6a21586573fc38c"
+    },
+    "passed": 277
+  },
+  "lockedCompiler": {
+    "report": {
+      "file": "tmp/e301-r185/compiler.log",
+      "sha256": "7c84272428d6f879c8c2ff08234fd29dbe85000cd5d675708532d92d073036d1"
+    },
+    "passed": 5
+  },
+  "verified": [
+    "Conflict uses the selected target revision; unrelated newer scopes preserved",
+    "Clear is draft-only; explicit save resets target and restores inheritance",
+    "Notebook ID from fresh document lookup; no arbitrary IDs from the dialog",
+    "Confirmed private preset write and matching readback before refresh; no note writer",
+    "Modal closes before renderer shutdown"
+  ],
+  "missing": [
+    "Native two-host menu, durability, and resolution acceptance",
+    "Custom Processor",
+    "Single inline formula identity and native editing transaction"
+  ],
+  "pendingHostGate": {
+    "file": "docs/engineering/evidence/E3-01/SCOPED_HOST_GATE.md",
+    "sha256": "1a57d5b58fbad33b8dd5e6a7c4bbe72de19a9660927277207d827e668a265d2f"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

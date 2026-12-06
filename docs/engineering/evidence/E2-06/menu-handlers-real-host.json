@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/menu-handlers-real-host",
+  "recordedAt": "2026-11-26T10:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246724,
+      "sha256Prefix": "79fa162fcf0cee62"
+    }
+  },
+  "scope": "第五轮复核要求：菜单项在真实宿主上『真的能点』。宿主菜单不可脚本化，因此把菜单构造抽成 build_block_menu_items，并在 ?typst-debug=1 下暴露按标签触发**同一批处理函数**的分发器。",
+  "refactor": {
+    "what": "抽出 build_block_menu_items(menu, target)；on_block_icon_menu 与调试分发共用",
+    "why": "上次功能回退就出在处理器这层；只有触发真实处理器才能拦住同类问题",
+    "incident": "重构中一度切坏文件（菜单体与旧处理器重复注册，出现 12 项），已重建并删除遗留的 on_block_math_menu；测试 1437 恢复全绿"
+  },
+  "menuLabels": [
+    "编辑公式（支持预览与保存） · Edit formula (preview & save)",
+    "本公式跟随文档档位 · Follow document · Formula override",
+    "本公式强制 Typst · Force Typst · Formula override",
+    "本公式强制 KaTeX · Force KaTeX · Formula override",
+    "复制公式 SVG · Copy SVG",
+    "下载公式 SVG · Download SVG",
+    "下载公式 PNG · Download PNG",
+    "下载公式 PNG（白底） · Download PNG (white)",
+    "保存为图片并插入 · Save PNG to assets"
+  ],
+  "results": {
+    "downloadSvg": {
+      "run": {
+        "ok": true
+      },
+      "message": "已下载 typst-formula-47032240.svg"
+    },
+    "downloadPng": {
+      "run": {
+        "ok": true
+      },
+      "messages": [
+        "已下载 typst-formula-735dd236.png",
+        "已下载 typst-formula-735dd236.png",
+        "已下载 typst-formula-735dd236.png"
+      ]
+    },
+    "copySvgWithClipboardDenied": {
+      "run": {
+        "ok": true
+      },
+      "stubbed": true,
+      "messages": [
+        "剪贴板不可用（denied）：请改用「下载公式 SVG」",
+        "剪贴板不可用（denied）：请改用「下载公式 SVG」",
+        "已下载 typst-formula-735dd236.png",
+        "已下载 typst-formula-735dd236.png"
+      ]
+    }
+  },
+  "verdict": "9 个菜单项存在；下载 SVG → 已下载 ….svg；下载 PNG → 已下载 ….png（证明 F1 的功能回退在处理器层已修好）；剪贴板被拒时给出『剪贴板不可用（denied）：请改用「下载公式 SVG」』降级提示",
+  "tests": {
+    "total": "1437 通过 / 0 失败",
+    "conversionCompile": "22/22 + 15 条清单示例"
+  },
+  "notCovered": [
+    "宿主原生弹出菜单的真实鼠标点击（不可脚本化，本质仍由宿主决定）",
+    "uploaded-not-inserted 的真机注入（仅单测覆盖）"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "scope":"E5-01 explicitly selected directory and nested project imports; partial parent proof",
+  "candidate":{"file":"tmp/e108-ci-r242-document-project/package.zip","sha256":"442e2082bf9947ba39908d0dc3ad1f58f6475b35d446ecbeb15379ed5323f88e"},
+  "p0":{"file":"tmp/e108-ci-r242-document-project/ci-p0.json","sha256":"b6b45d154cf901dac98c4e5a4ab0602aa699e8295e8dc42cab4b2d62b10006ee","passed":1876,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-442e2082bf99/strict-browser-r242-document-project/result.json","sha256":"f08913bdfd22b67f048d2799fdfdaa4dfab913c89008778893acbe4658569c2c"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e501-native-r242/attempt-b/report.json","sha256":"d2fc1177fb81a7b89acf7f557625676dc237f3dd1a43ece01893478d299890de"},"driver":{"file":"tmp/e501-native-r242/attempt-b/gate.mjs","sha256":"ee835bf60c82010ed1e0a66b9c5998f883dc2a880672de69ed310f7216f92ffc"},"directoryChooserEvents":2,"nestedImport":"main.typ -> src/tables.typ -> ../assets/measurements.csv","unsupportedTypeSkipped":1,"missingMainSelectionPreservedSourceAndDependencies":true,"projectFilesAndNoteHashesUnchanged":true,"projectFileHttpReadsObserved":0,"safeQuit":true,"remainingProcesses":0},
+  "pdfReadback":{"file":"tmp/e501-native-r242/attempt-b/project.pdf","sha256":"a56dd54e5de8a2d31748ac6104d2dd7bbf82b813b224d76f1b1e24dc9ff6b5c1","bytes":7765,"dimensionsPxAt144Dpi":[340,180],"imageSha256":"4c29f92b6413a7e053de7a3a0b72a944e61368a5ef400fc3b75a4d53777e7ee7","visibleText":"Nested root: 73 中文"},
+  "limits":["Read-once virtual snapshot of the browser-selected File list; no OS directory handle, live monitoring or registry write.","Exact root entry main.typ is required. The directory picker is not verified on the second host or mobile. Attachment transaction and independent parent acceptance remain pending."],
+  "promoted":false,
+  "published":false
+}

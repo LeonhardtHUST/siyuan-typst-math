@@ -1,0 +1,10 @@
+{
+  "scope":"E5-01 standalone .typ working copy, partial parent proof",
+  "candidate":{"file":"tmp/e108-ci-r238b-typst-document/package.zip","sha256":"a2963913bf4b77ed042d5e113cbe4a5da67f6e24535e88b502e51cbc7f4c7276"},
+  "p0":{"file":"tmp/e108-ci-r238b-typst-document/ci-p0.json","sha256":"6204d1b92a414c8eecf245bd4b66b1cbd7251c2d82feb475b7448793d608a251","passed":1868,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-a2963913bf4b/strict-browser-r238-typst-document/result.json","sha256":"d74360e607f29e5c1dc7e3e60185bea78503c137eff66418d27b18fdd051e6d5"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e501-native-r238/attempt-a/report.json","sha256":"21ebfef55e765fed45b81ba8fb9c760495cda72719c6f68b6cc0739d87db58bc"},"driver":{"file":"tmp/e501-native-r238/attempt-a/gate.mjs","sha256":"3e0701f2b43bbcc6c636642e515c5708c2ec7975c7b1724f0c3ca1bd3a34774d"},"created":{"name":"untitled-working-copy.typ","sha256":"95080352650acfd15e163d47e9315d6c3573f2623b60c3b494838cd87fc7a991","bytes":42},"recovered":{"name":"chapter-working-copy.typ","sha256":"d5ca15ceb887472be3bf82c37e05415b008e84d93a99b9819513fe05dfc5a703","bytes":68},"browserCompletedDownloads":2,"nativeChooserEvents":3,"sameNameSameLengthAlternateDetected":true,"draftRetainedAfterComparison":true,"inputAndNoteHashesUnchanged":true,"unselectedImportRequests":0,"safeQuit":true,"remainingProcesses":0},
+  "limits":["No file handle identity, original overwrite, automatic external-change notification or crash recovery; comparison requires explicit re-selection and detects byte differences, not path identity.","No compiler, highlighting, dependency mounting or attachment transaction in this build.","Second host and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

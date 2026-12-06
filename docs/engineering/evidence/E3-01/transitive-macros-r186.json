@@ -1,0 +1,89 @@
+{
+  "scope": "Real pinned Typst compiler proves nested macros compile on block, inline and raw paths; render integration verifies exact cache inputs.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "f3921e80f9ecdcb70a1f3fcec6ace1dac9223fb9d1bb97aad0d13ac96683e01a"
+    },
+    {
+      "file": "src/features/presets/invalidation.ts",
+      "sha256": "d3d8ffc25c3e2b692e3917cacb533d8f3fd02340a2346b2a9c4b8a0875b6f88e"
+    },
+    {
+      "file": "src/features/presets/diagnostic-hint.ts",
+      "sha256": "65472c95318c745b6d021aab4072936eb592352ae03c02000d878c5593541faf"
+    },
+    {
+      "file": "src/renderer/math-source-template.ts",
+      "sha256": "f84eb019cc39aab56e8e93211f8a8a1936f640a93e794c4366af41145293e70d"
+    },
+    {
+      "file": "scripts/test/presets-compile.mjs",
+      "sha256": "684c1cabf37df3f9126e6cdeeccd07487a5667efbd229655eb55755d42fcbc74"
+    },
+    {
+      "file": "tests/features/presets-invalidation.test.mjs",
+      "sha256": "500676ebe9432dd0ca7251919f61161afdaeb840bf41e77374b029359a4ac0a8"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "2fdd39c2c95cd25be62093c95f6b3b067cb41a1e462dcea4c9e810141e5304f6"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r186-macro-closure/package.zip",
+      "sha256": "67ea962ee5bec9d49da7fafff2d7e3c6e2965a4a57bf63c9a58ae1b683ce55c9"
+    },
+    "entry": "94765f5f774af3c10aaeea4aa2078093de8ce39f15e64cfbffd1882984c6efaa",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "offline": {
+    "ci": {
+      "file": "tmp/e108-ci-r186-macro-closure/ci-p0.json",
+      "sha256": "a9f02ee9f34103132e6b6422402921de3a965a4cb54880634af88afb7c262fbb"
+    },
+    "passed": 1788,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-67ea962ee5be/strict-browser-v186-macro-dependencies/result.json",
+    "sha256": "d00165e62fa8102f31e34c4357af16cc5663a2ee7352670c222a4b89d87fc45b"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e301-r186/focused-b.log",
+      "sha256": "d3bf51d4f1a0cb014079759153689030a9772eb05c26762d701b5f9c14d495f0"
+    },
+    "passed": 314
+  },
+  "lockedCompiler": {
+    "before": {
+      "file": "tmp/e301-r186/missing-dependency.log",
+      "sha256": "65d00a1fc71dbd52d0b75f7e6fce7070765101f5519bf85e756e75979c5cac37"
+    },
+    "after": {
+      "file": "tmp/e301-r186/compiler.log",
+      "sha256": "443524dc3310fff3c8ae004c249b9070f1e275c2dae08bcdb40b8480776f765c"
+    },
+    "missingDependencyReproduced": 3,
+    "passed": 10
+  },
+  "verified": [
+    "Dependents emitted after dependencies once; unrelated value leaves source bytes and render cache key unchanged",
+    "Real engine diagnostic for missing transitive alias maps to Inner; preamble error after macros maps to document line 2",
+    "12000-node stress test uses an iterative dependency walk"
+  ],
+  "notVerified": [
+    "Native scoped editor acceptance and current packaged real host behavior",
+    "Full Typst name binding (lexical dependency analysis, not an AST)",
+    "Custom Processor distinct from macros and preamble"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

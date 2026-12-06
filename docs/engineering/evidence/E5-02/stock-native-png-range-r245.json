@@ -1,0 +1,11 @@
+{
+  "scope":"E5-02 native consecutive PNG range export; partial parent proof",
+  "candidate":{"file":"tmp/e108-ci-r245-document-range/package.zip","sha256":"4053a09e2b2fe85603a8b873c613ce53aeae15836808572e7cd98358c295626a"},
+  "p0":{"file":"tmp/e108-ci-r245-document-range/ci-p0.json","sha256":"e840b72512433e28ed6d0b218f6856c4ffe99d2399e108cb4a1752c77b8e555a","passed":1882,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-4053a09e2b2f/strict-browser-r245-document-range/result.json","sha256":"612e4eb0eacbd3ab54118e4ccc096a2d7d9d9c7e6be4e5c72e0e69acc5b2f785"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e502-native-r245/attempt-a/report.json","sha256":"0303a64637a25f4106376ccc83026360dec7d2eeac708d9c43f4f88b592484fa"},"driver":{"file":"tmp/e502-native-r245/attempt-a/gate.mjs","sha256":"485f12a09dcfe392480d608cce34fe93c58584e9224686d40f951e79fc85225d"},"cancelBeforeReadyProducedNoDownload":true,"explicitDownloadOnly":true,"selectionChangeRevokedOldZip":true,"actualPageRangeRejected":true,"fourPageRequestLimitRejected":true,"noteAndImageUnchanged":true,"safeQuit":true,"remainingProcesses":0},
+  "zip":{"file":"tmp/e502-native-r245/attempt-a/range.zip","sha256":"3cd893bf94fe37d07ea0d74ee794fbaa961f3ce403f10b93f4fe45e2c8f3d548","bytes":10221,"orderedMembers":["page-02.png","page-03.png","pages.json"],"crcPassed":true,"selectedPages":[2,3],"documentPages":3,"pixelsPerPoint":2,"pageSizePx":[256,144],"readback":[{"page":2,"text":"Second PNG 中文 and red PNG asset","sha256":"79387bfe76a5b810f977ccd5e9f5f07d3938f2fdb0ef248fee3381c959fda81a"},{"page":3,"text":"Third PNG 结束","sha256":"0c61e784e11b189304c7adb661e22a67924cb15fc5e3471df2e228af5b2bfae3"}]},
+  "limits":["PNG only. At most four contiguous pages; compiles serially per selected page, caps aggregate PNG bytes and commits only a complete ZIP.","PDF range, SVG export, real 33-page document limit, second host and independent parent signoff remain pending."],
+  "promoted":false,
+  "published":false
+}

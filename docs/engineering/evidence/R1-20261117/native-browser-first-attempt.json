@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-145",
+  "date": "2026-11-20",
+  "attempt": 1,
+  "status": "fixture-creation-failed-before-menu-test",
+  "kernelSha256": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+  "desktopBundleSha256": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+  "verified": ["Fresh synthetic workspace and home", "Version 3.8.10; loopback listener on 38169; verified workspace identity", "Independent browser reached desktop Web application and observed window.openFileByURL", "Synthetic notebook creation succeeded"],
+  "failure": { "endpoint": "/api/filetree/createDocWithMd", "httpStatus": 200, "code": -1, "reason": "The first probe did not capture the body's structured reason; root cause is unconfirmed." },
+  "cleanup": "Owned kernel ended and its port was released; dedicated browser session closed.",
+  "notTested": ["Native menu interactions", "UI conversion, undo and redo", "Electron, multiwindow and encrypted notebooks"]
+}

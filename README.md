@@ -1,35 +1,43 @@
-# SiYuan Typst Plugin
+# SiYuan Typst Math
 
 [中文版](./README_zh_CN.md)
 
-Add Experimental Typst Support for SiYuan Note.
+Experimental Typst math rendering for SiYuan Note, maintained by [LeonhardtHUST](https://github.com/LeonhardtHUST).
 
-**This is highly experimental and unstable at current state, relying on  SiYuan Note's DOM tree structure which is not guaranteed to be stable. Before SiYuan's Custom Inline Element feature is implemented, no better solution is possible. USE AT YOUR OWN RISK.**
+- Package ID: `siyuan-typst-math`; marketplace display name: **Typst Math**.
+- Repository: [LeonhardtHUST/siyuan-typst-math](https://github.com/LeonhardtHUST/siyuan-typst-math).
+- Derived from [Clouder0/siyuan-typst-plugin](https://github.com/Clouder0/siyuan-typst-plugin). The original authors and notices are retained in [CREDITS](./CREDITS.md); the project remains [GPL-3.0-only](./LICENSE).
 
-## 0.1.0 Update (this fork)
+**This is an experimental continuation, not an official Typst or SiYuan plugin. The repository is being prepared for a new marketplace listing; a local candidate is not proof of publication or full platform support. Keep backups and test in a disposable workspace.**
 
-- **Two render modes** (plugin-level; toggle via the top-bar icon or `__typstRenderMode.set("typst-first")`):
-  - **`katex-first` (default)**: every document uses KaTeX; a document opts into Typst with `custom-typstmath=1`
-  - **`typst-first`**: every document uses Typst; a document opts back into KaTeX with `custom-katexmath=1`
-  - Regardless of mode, `\t{}` / `\traw{}` prefixed content always renders with Typst (explicit intent wins)
-- **Document-level switch**: set the document custom attribute **`custom-typstmath`** to `1`
-  (Document properties → Custom attributes). Every formula in that document (block/inline, no `\t`
-  prefix needed) is rendered by Typst; the attribute is invisible, never touches the content and
-  leaves no residue on export. Remove it to restore KaTeX.
-  (Legacy: `<!-- typst-math -->` in the header still works but leaves a visible HTML block.)
-- **Zero-KaTeX mode**: with the `math-renderer-registry` patch from
-  [siyuan-patch](https://github.com/LeonhardtHUST/siyuan-patch), Typst claims formulas *before*
-  KaTeX runs — KaTeX CSS/JS is never loaded, single render, no duplicate work. On stock SiYuan the
-  plugin falls back to the original DOM takeover (unchanged behaviour).
-- **CJK inside formulas**: bundled full NotoSerifCJKsc (42246 codepoints), so labels like
-  `"Def. 4.3.1 (酉内积与酉空间)"` no longer render as tofu.
-- **Export**: HTML export bakes formulas into inline SVG (self-contained); PDF via browser print
-  includes Typst vector formulas.
-- **Known limits**: LaTeX-syntax formulas show compile errors in `typst-math` documents (by design);
-  exported HTML size grows with formula count (inline SVG); desktop PDF preview options re-render
-  falls back to the original behaviour.
+## Next 0.1.0 candidate
+
+- **Two render modes**: use the top-bar button or `window.__typstNextRenderMode.set("typst-first")`. `katex-first` is the default; `custom-typstmath=1` opts a document into Typst, and `custom-katexmath=1` opts it back into KaTeX. Explicit `\t{}` / `\traw{}` content keeps its existing meaning. The legacy `<!-- typst-math -->` marker remains readable.
+- **Block layout**: preserve visible SVG ink when it extends beyond the original viewport; remove excess block minimum-height only after a measured mathematical result. Raw Typst cropping and inline baseline behavior remain separate.
+- **CJK text**: self-host the bundled math/text fonts and full Noto Serif CJK SC. No runtime CDN is needed for those bundled assets.
+- **Rendering reliability**: serialize compiler/query/render operations, release temporary sources in `finally`, bound the successful-render cache by entries and UTF-8 bytes, reject stale results, and present diagnostics as bounded text rather than HTML.
+- **Static SVG preview**: request body/definitions without SDK JavaScript or CSS, reject event attributes before XML parsing, rebuild a narrow SVG allowlist with isolated IDs, and import validated nodes instead of assigning SVG HTML. Invalid geometry cannot replace the last good preview. This is not general SVG support: custom stylesheets, selection/interactive layers, links and embedded/external images are outside this preview profile.
+- **Optional patched-host integration**: [siyuan-patch](https://github.com/LeonhardtHUST/siyuan-patch) can provide the renderer registry. Stock SiYuan uses DOM takeover. No claim of zero KaTeX loading is made for untested hosts, fallback paths, mixed documents or third-party plugins.
+
+## Install, migration and release status
+
+Next has a different plugin directory and settings namespace from the original plugin. **Disable the old plugin before enabling Next for the same documents.** The two packages can be installed separately, but concurrent rendering of the same document is not supported. Existing `\t{}` / `\traw{}` formulas and document attributes do not require rewriting; old plugin settings are not automatically copied, renamed or deleted.
+
+For a local candidate, build and check it, then use SiYuan's supported manual plugin installation process in a test workspace. Do not describe this repository as already listed on the marketplace until the new listing has been accepted. Developer submission steps and the remaining release gates are in [MARKETPLACE](./MARKETPLACE.md).
+
+The manifest declares the measured floor only: `minAppVersion` 3.8.10, `backends` Linux and Docker and `frontends` desktop and browser-desktop. That is not a blanket compatibility promise. The two tested host paths are stock SiYuan 3.8.12 on Linux Electron (DOM takeover) and the frozen SiYuan 3.8.10 patched desktop Web build (renderer registry). On the tested packed Worker path, valid formulas compile with `wasm-unsafe-eval` allowed and JavaScript `unsafe-eval` denied. This does not cover CSP policies that also block WebAssembly, every proxy or browser, or mobile platforms. The [legacy SDK report](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md) describes older behavior, not this result. Do not use untrusted Typst input in a sensitive workspace.
+
+**Preset backup and restore:** settings → presets has *Export preset backup* and *Restore from backup…*. The backup file is this plugin's `presets.json` itself, so a restore replaces every preset layer, including document- and formula-scoped ones. A restore reports success only after the host acknowledges the save **and** a fresh read matches the restored bytes exactly; otherwise the current rendering is left untouched. The symbol library is derived from those presets, so it is covered by the same backup — there is no separate library store. Not yet verified on a real host.
+
+**Browser access needs a secure context.** Typst's worker assets are verified with WebCrypto, which browsers only expose on `https://` or on `http://localhost`. Opening a Docker/LAN deployment as `http://<lan-ip>:6806` is an insecure context: the plugin then falls back to KaTeX and says so. Use `https://`, an SSH tunnel to `localhost`, or the desktop client.
+
+**Formula PNG numbering (opt-in):** the formula PNG options dialog can bake the equation number into the exported image. It is off by default, only selectable when the formula has a unique number in the current view, and it re-reads the outline before every copy/download/insert — if the numbering changed since the dialog opened, the export is cancelled instead of drawing a stale number. The on-screen preview and the cached SVG are never modified. Not yet verified on a real host.
+
+**Offline document export:** open the document title menu → Plugins → Typst document math export. Portable HTML is self-contained. Extract Compact ZIP before opening `index.html`; keep its relative resource directories in place. These commands render a saved document snapshot and report unsupported items or failed formulas without writing to the note. They are separate from SiYuan’s native export, PDF/print and mobile workflows.
 
 ## Usage
+
+> Full usage guide (render modes, editor shortcuts, conversion, presets, troubleshooting): [docs/USAGE.md](docs/USAGE.md) — currently written in Chinese.
 
 Just write using normal Math Block, but wrap it with `\t{typst content}`, for example:
 
@@ -44,9 +52,11 @@ integral _1 ^n 1 / x "d" x  = ln n
 
 You'll get:
 
-![Showcase](https://cdn.jsdelivr.net/gh/clouder0/siyuan-typst-plugin/asset/typst_showcase.png)
+![Original-project showcase](./asset/typst_showcase.png)
 
-Your content is not limited to Math Environment. You can use `\traw{raw typst content}` to write any Typst.
+Original-project illustration by Clouder0; retained for attribution, not a Next acceptance screenshot.
+
+Use `\traw{raw typst content}` for raw Typst text/geometry rather than a math environment. Raw cropping is retained, but the static SVG preview limits still apply; this does not promise every Typst resource, graphic or interactive feature.
 
 For example:
 
@@ -69,8 +79,8 @@ This should be limited to Block Level Math. Though it's possible to use in Inlin
 
 ## Current Limitations
 
-- Export/Preview and many corner cases are not supported yet.
-- Importing Typst Packges has not been tested, and may not work properly.
+- The verified offline document export is the plugin’s own command. Native PDF/print, mobile, arbitrary interactive content and custom browser extensions are not covered by it.
+- Typst package imports and external resources are limited to what the plugin provides and authorizes; arbitrary remote packages are not supported.
 
 ## Caveats
 
@@ -90,4 +100,6 @@ Versus KaTeX:
 Some sum $\sum _{i=0} ^n \frac{1}{i}$ and display sum $\displaystyle \sum _{i=0}^n \frac{1}{i}$, and matrix $\begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{pmatrix}$and display matrix $\displaystyle \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{pmatrix}$
 ```
 
-![Display Style Showcase](https://cdn.jsdelivr.net/gh/clouder0/siyuan-typst-plugin/asset/display-style.png)
+![Original-project display-style showcase](./asset/display-style.png)
+
+Original-project illustration; see [CREDITS](./CREDITS.md).

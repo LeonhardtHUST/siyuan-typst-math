@@ -1,0 +1,189 @@
+{
+  "task": "E1-04",
+  "date": "2026-11-29 Asia/Shanghai",
+  "verdict": "PASS — independently accepted against E1-04 in the engineering master plan",
+  "artifactArchiveAfterE105": {
+    "package.zip": "tmp/e105-root-before-promotion-r158/package.zip",
+    "dist": "tmp/e105-root-before-promotion-r158/dist",
+    "note": "The independently tested E1-04 bytes were preserved before E1-05 promoted a new workspace package. Original candidate paths below are at test time."
+  },
+  "independentReview": {
+    "agent": "worker-lifecycle-review (gpt-6.2-sol/high)",
+    "verdict": "PASS",
+    "observations": "Recomputed all final candidate fingerprints, confirmed all 107 proxy log events, verified the only frozen entry body change was the 70-byte meta insertion and matched 28 asset payloads/MIMEs, five denied root routes, unmodified API / WS routes and fixture state. Independently verified stock 30,001ms / 180,008ms native terminations and retries, 400-job rotation recovery, and strict Chrome policy/canary/SVG/cleanup. The previously signed scheduler pressure is evidence of serial dispatch; final repeated-loop test is sequential and is not evidence of competing producers."
+  },
+  "candidate": {
+    "package.zip": "9f13b9e0203a3bdfbbe6105d0a71d278bf5d745f8bd1f89247081a0aba436c22",
+    "dist/index.js": "a93f14fd1954bb85b9a92dd5218d981943c216f87b3d40046c9191b1ad8c432c",
+    "dist/typst-worker.mjs": "c269828793ec171aa0c3d7f93d8d4c33e7f5684b8516b36ca49302263dc34ae3"
+  },
+  "raw": {
+    "prefixed": {
+      "file": "tmp/e1-04-native-prefix-r156-c.json",
+      "sha256": "b59e559279aa83b6e927d24d1b3496ab21cb27698582b8e0433bd9f989705adc"
+    },
+    "proxyRows": {
+      "file": "tmp/e1-04-native-prefix-r156-c/asset-proxy.jsonl",
+      "sha256": "13dbaa06f833185a28e051f82a7378651597ebdc165a6d00eb1ffc61f489c564"
+    },
+    "rootLifecycle": {
+      "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.hFDch9/fixture/report.json",
+      "sha256": "570f3ee1d39a616f87c925c49496e848ff12e57dc59cac20621bd8bf6d5f377b"
+    },
+    "cold": {
+      "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.l9rdPe/fixture/report.json",
+      "sha256": "62ea80bfb9f5172ba7cd70d0ceb8716807970ef50a42093a5605be32f8438b57"
+    },
+    "strict": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-9f13b9e0203a/strict-browser-v156-origin-anchored-serial/result.json",
+      "sha256": "5cdedb2e0af7e07cd6542aa7f0f96f4fd5716b8713f533356b39474920d18d36"
+    },
+    "proxyInitialPidFailure": {
+      "file": "tmp/e1-04-native-prefix-r156-a.json",
+      "sha256": "81699946ee997aa4889db9b9b5779e436df37ac389e0e99c46fad07f99ef39d5"
+    },
+    "proxyNodeAuthorityFailure": {
+      "file": "tmp/e1-04-native-prefix-r156-b.json",
+      "sha256": "9bb3608b7dcea2ce560695bced87bdee815abfa36326716419c908831107af75"
+    },
+    "strictStartupFailure": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-9f13b9e0203a/strict-browser-v156-origin-anchored/result.json",
+      "sha256": "fe985ab91ae3e7b405d343cae9543abd6e071a2f050123a82a56e87f0d742979"
+    },
+    "node24Log": {
+      "file": "/tmp/e1-04-prefix-final-full.log",
+      "sha256": "cae9b4348e1449e93c11b121b112526d2d0e12067e1d4b4de993335a4d05e965"
+    },
+    "buildLog": {
+      "file": "/tmp/e1-04-prefix-final-build.log",
+      "sha256": "ffb9e0081e58e1d60f9867c145b5d0f223c1980f2a0e8e6f8ff9409fd2727bcc"
+    },
+    "releaseMetadataLog": {
+      "file": "/tmp/e1-04-prefix-release-check.log",
+      "sha256": "ff5c46e54668fef4f432c21a9c09a17c40a40b103acab62415df88d99aafad3b"
+    }
+  },
+  "reverseProxy": {
+    "version": "3.8.10",
+    "origin": "http://127.0.0.1:38204",
+    "prefix": "/tenant/notes",
+    "meta": {
+      "href": "http://127.0.0.1:38204/stage/build/desktop/",
+      "secure": true,
+      "values": [
+        "/tenant/notes"
+      ]
+    },
+    "allBrowserAssets": 28,
+    "lockedAssets": 25,
+    "metadataFiles": [
+      "font-manifest.json",
+      "font-coverage.json"
+    ],
+    "mime": [
+      "application/json",
+      "text/javascript; charset=utf-8",
+      "font/ttf",
+      "font/otf",
+      "application/wasm"
+    ],
+    "denied": [
+      {
+        "rawPath": "/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+        "status": 404
+      },
+      {
+        "rawPath": "/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm",
+        "status": 404
+      },
+      {
+        "rawPath": "/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+        "status": 404
+      },
+      {
+        "rawPath": "/plugins/siyuan-typst-plugin-next/font-coverage.json",
+        "status": 404
+      },
+      {
+        "rawPath": "/plugins/siyuan-typst-plugin-next/font-manifest.json",
+        "status": 404
+      }
+    ],
+    "stockCjsLoadStatus": 200,
+    "stockWebSocketUpgrade": 101,
+    "realGeometry": [
+      {
+        "claimed": true,
+        "width": 29,
+        "height": 11,
+        "katexVisible": false
+      },
+      {
+        "claimed": false,
+        "width": 0,
+        "height": 0,
+        "katexVisible": true
+      }
+    ],
+    "originalSourcesAndAttributesUnchanged": true,
+    "cleanup": {
+      "kernel": true,
+      "browser": true,
+      "proxy": true
+    }
+  },
+  "nativeStock": {
+    "hardTimeoutMs": 30001,
+    "coldTimeoutMs": 180008,
+    "rotatedAfter": 400,
+    "rotationRecovery": {
+      "width": 59,
+      "height": 9
+    },
+    "coldRecovery": {
+      "width": 67,
+      "height": 9
+    },
+    "cacheRecoveryRequestCount": 26,
+    "kaTexCold": {
+      "workerConstructs": 0,
+      "wasmRequests": 0,
+      "fontRequests": 0,
+      "nativeVisible": true
+    },
+    "remainingProcesses": []
+  },
+  "strictChrome": {
+    "browser": "Chrome/158.0.8127.37",
+    "policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'",
+    "canary": "EvalError",
+    "lockedAssets": 25,
+    "visible": {
+      "initial": 7,
+      "edited": 8
+    },
+    "cleanup": {
+      "browserExit": {
+        "code": 0,
+        "signal": null
+      },
+      "serverListening": false,
+      "profileExists": false
+    }
+  },
+  "verification": {
+    "node24": {
+      "passed": 1668,
+      "failed": 0,
+      "skipped": 0
+    },
+    "strictTypeOfflineAbiExitCode": 0,
+    "localReleaseMetadataExitCode": 0
+  },
+  "limits": [
+    "Same-origin Typst runtime path only. Native icon, API, WebSocket and CJS loading routes not moved. The loopback proxy rebases validated browser Origin and Host to its isolated backend for native HTTP transport. No production reverse-proxy deployment was touched.",
+    "Chrome strict test is the same packaged Worker with a loopback fixture response, not a statement about SiYuan whole-app CSP.",
+    "Cold delay withheld the real first response body promise; no network bandwidth test. Stock can label OTF unusually even where final Windows proxy observes font/otf; checked bytes work.",
+    "Unloading/dispose, mobile behavior, and whole-project release are later gates."
+  ]
+}

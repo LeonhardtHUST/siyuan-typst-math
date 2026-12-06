@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/host-unload-blank-formulas",
+  "recordedAt": "2026-11-24T22:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "真实 stock SiYuan 3.8.10 browser-desktop、隔离合成工作区、无头 Chrome + CDP、单窗口。测的是 M1-04「插件卸载与完整 dispose」与 E1-06「启停插件无空白/残留」。",
+  "method": "同一 CDP 连接内完成：导航 → 等 20-22s 渲染 → 调内核 POST /api/petal/setPetalEnabled{enabled:false}（真实卸载路径：前端 unload → plugin.onunload）→ 4s/10s 后测量 → 再 enabled:true 重启用复查。测量只读 DOM 与 computation，不改插件。",
+  "pluginSideDisposePass": {
+    "style_element": "注入的 #siyuan-typst-plugin-next-style 已移除",
+    "mode_api": "window.__typstNextRenderMode 由 object 变为 undefined",
+    "preview_containers": "4 → 0（[data-typst-preview] 全部移除）",
+    "shadow_roots": "4 → 0",
+    "claims": "data-render-typst 4 → 0",
+    "layout_state": "data-typst-layout=measured 2 → 0",
+    "workers": "Chrome DevTools worker target 数 5 → 3（卸载后稳定 10s 不再增长）；重新启用后回到 5",
+    "conclusion": "插件自身的清理是完整的：样式、全局 API、预览容器、认领标记、调度状态、Worker 会话都已释放"
+  },
+  "hostSideGap": {
+    "symptom": "卸载后原本由插件渲染的公式**塌成空白**，宿主没有恢复 KaTeX",
+    "measurements_typst_doc": "块级高度 24/104/130 → 8/0/0；行内宽 42 → 0；[data-typst-preview] 0；.katex 不存在",
+    "measurements_latex_doc": "同一文档用合法 LaTeX 源 + custom-typstmath=1：卸载后同样 24/104/130 → 8/0/0，.katex 仍不存在；重新启用后恢复到 24/104/130",
+    "control": "插件处于禁用状态时**新开**同一文档：三个块分别渲染出 .katex-display（高 32/56），非法公式显示 'KaTeX parse error: Undefined control sequence'，行内 42×17 —— 证明宿主本身具备渲染能力，缺的是卸载后触发重渲染",
+    "severity": "P1（不丢数据，但启用过 Typst 的文档在停用插件后公式不可见，直到重开文档）"
+  },
+  "hostApiNotes": {
+    "signature": "宿主内部调用形态为 Protyle.mathRender(previewElement, \"<base>stage/protyle\", true)；插件 cleanup 里的 _n() 只传了一个元素参数",
+    "unverified": "本轮没能可靠验证「补全参数后是否恢复」——多次 cdp-eval 可能连到了不同的 page target（同一浏览器存在多个标签），导致 window.Protyle 为 undefined。此项需在单连接脚本内重测"
+  },
+  "notVerified": [
+    "Protyle.mathRender 参数补全后能否恢复宿主 KaTeX（需单连接重测）",
+    "卸载后 .protyle-wysiwyg 内是否残留其它插件痕迹（本轮只查了样式/容器/认领/布局/worker）",
+    "从文档切走再切回是否自动恢复（本轮只测同一视图内的启停）"
+  ],
+  "nextSteps": [
+    "在 onunload→cleanup 路径上确认 rerender 是否被调用、以及 window.Protyle.mathRender 是否存在",
+    "按宿主签名补全参数或以宿主认可的「未渲染」状态（清 data-render 等）后再请求重渲染",
+    "把「停用后公式可见」做成硬断言加入回归（真实宿主 + fixture 两层）"
+  ],
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "详见同目录 host-unload-blank-fix.json 的 artifact 字段",
+    "rebuildNote": "事后按日志补记"
+  }
+}

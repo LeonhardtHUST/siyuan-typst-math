@@ -1,0 +1,31 @@
+--- tmp/e502-wasm-range-resume/artifact/bindgen-web/typst_ts_web_compiler.js	2026-12-03 16:54:49.585603466 +0800
++++ tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs	2026-12-03 16:55:11.733404885 +0800
+@@ -1,3 +1,4 @@
++/// Processed by wasm-debundle.mjs
+ let wasm;
+ 
+ const heap = new Array(128).fill(undefined);
+@@ -1328,7 +1329,7 @@
+     }
+ 
+     if (typeof module_or_path === 'undefined') {
+-        module_or_path = new URL('typst_ts_web_compiler_bg.wasm', import.meta.url);
++        module_or_path = importWasmModule('typst_ts_web_compiler_bg.wasm', import.meta.url);
+     }
+     const imports = __wbg_get_imports();
+ 
+@@ -1345,3 +1346,14 @@
+ 
+ export { initSync };
+ export default __wbg_init;
++
++
++let importWasmModule = async function(wasm_name, url) {
++    throw new Error('Cannot import wasm module without importer: ' + wasm_name + ' ' + url);
++};
++function setImportWasmModule(importer) {
++  importWasmModule = importer;
++}
++export {
++  setImportWasmModule
++}

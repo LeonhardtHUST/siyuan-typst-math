@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/insert-width-and-debug-gate",
+  "recordedAt": "2026-11-26T02:52:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246128,
+      "sha256Prefix": "9867610d96d165b7"
+    }
+  },
+  "scope": "第三轮复核的 C10（插入图片尺寸）与 C8（调试入口随生产发布）。",
+  "c10_width": {
+    "rootCause": "宽度取自块元素（894px）或预览容器（886px），两者都是整行；SVG 自身 CSS 宽度才是 42px。",
+    "measurements": {
+      "blockWidth": 894,
+      "hostWidth": 886,
+      "svgWidth": 42,
+      "svgAttrWidth": "2.6363636363636362em"
+    },
+    "syntaxExperiment": {
+      "method": "用三种 markdown 写同一张资源，量渲染宽度",
+      "results": [
+        {
+          "syntax": "![](path)",
+          "renderedPx": 87
+        },
+        {
+          "syntax": "![](path){width=\"45px\"}",
+          "renderedPx": 87
+        },
+        {
+          "syntax": "![](path){: style=\"width: 45px;\"}",
+          "renderedPx": 45
+        }
+      ],
+      "conclusion": "SiYuan 只认 `{: style=\"width: …px;\"}`；`{width=\"…px\"}` 不生效"
+    },
+    "fix": "宽度取 SVG 的 getBoundingClientRect().width（42px），插入时写 `{: style=\"width: 42px;\"}`；PNG 仍是 3x（87px 自然尺寸），显示回 42px 即与屏显一致",
+    "note": "端到端『插入后量 img 宽度』未在本轮完成（见 toolingIssue）"
+  },
+  "c8_debugGate": {
+    "change": "window.__typstNextExport 只在 URL 带 ?typst-debug=1 时安装",
+    "verified": "普通 URL 下 hookPresent=false（探针 probe-hook 在 doc20 上得到 false）",
+    "impact": "生产默认不暴露读/下载/保存入口"
+  },
+  "toolingIssue": {
+    "what": "新写的 siyuan-nav-eval.ps1 用 location.href 赋值导航时 URL 被引号污染（得到 `=20261126011341-...&typst-debug=1%22`），导致页面上文档不对、求值落到错误页面",
+    "consequence": "带 typst-debug 的端到端验证本轮没跑通；已改用不依赖调试入口的测量（SVG 宽度 + 语法实验）",
+    "status": "未修复，下轮修（改用 Page.navigate 并校验返回的 error 字段，或先关闭多余标签再导航）"
+  },
+  "tests": {
+    "total": "1433 通过 / 0 失败",
+    "new": "insertImage 宽度三态 1 例"
+  },
+  "stillOpen": [
+    "插入后 img 实际宽度的端到端断言",
+    "E2-06 签收",
+    "E2-07 前置"
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "status": "lexical-model-increment-code-pass-no-new-native-acceptance",
+  "recordedAt": "2026-11-17T06:17:09.309Z",
+  "tasks": [
+    "task-64",
+    "task-65"
+  ],
+  "changes": [
+    "Private string/block-comment scanners return actual closure state; public tokens remain unchanged.",
+    "A single opening quote, escaped terminal quote, and outer-unclosed nested block comment cannot open completion at token.to.",
+    "Typst epsilon detail uses ε and KaTeX uses ϵ; inserted snippets are unchanged."
+  ],
+  "review": {
+    "reviewer": "r23-editor-sol-review",
+    "task": "task-65",
+    "verdict": "PASS",
+    "targetedTests": 64,
+    "typecheckExit": 0,
+    "independentMemoryBoundaryAssertions": 330,
+    "cases": [
+      "escape counts 0–31",
+      "nested depth 1–64",
+      "future closing delimiters",
+      "CRLF and UTF-16",
+      "exact budget and budget plus one"
+    ]
+  },
+  "regression": {
+    "before": {
+      "pass": 21,
+      "fail": 3
+    },
+    "afterTargeted": {
+      "pass": 64,
+      "fail": 0
+    },
+    "allTests": {
+      "pass": 971,
+      "fail": 0,
+      "skip": 0
+    },
+    "typecheckExit": 0,
+    "offlineBuildExit": 0,
+    "abiExit": 0,
+    "localReleaseValidation": {
+      "ok": true,
+      "sourceRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+      "warnings": [
+        {
+          "check": "publish",
+          "message": "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing"
+        },
+        {
+          "check": "preview",
+          "message": "packaged preview is 2120x1608; the recommended size is 1024x768"
+        }
+      ]
+    }
+  },
+  "inputs": [
+    {
+      "path": "src/editor/math-language.ts",
+      "bytes": 27070,
+      "sha256": "092727d29333553f2142bc90064cd9d3f0c803e3fbf2daea22b13d57d780de4e"
+    },
+    {
+      "path": "tests/editor/math-language.test.mjs",
+      "bytes": 28160,
+      "sha256": "75d692fe8466f7f83d56c250c16bcf480c5208bc82922fafd5c53648bdda75b9"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/dist/index.js",
+      "bytes": 129005,
+      "sha256": "9605d276eda537ffd544633162df14cb3b7d57c323b6f2eceff2147c141e9db2"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/package.zip",
+      "bytes": 35517301,
+      "sha256": "654c85729af180579477b80d00d2de22f0a2dc3329d50b44d615cb49c24adfd8"
+    }
+  ],
+  "sourceArchive": {
+    "pathsPreserved": true,
+    "verifiedInputCount": 116,
+    "files": [
+      {
+        "path": "tmp/r3-lexical-build-20261117-140051/source-inputs-paths.tar",
+        "bytes": 1955328,
+        "sha256": "b3b479833b63db149d49ccef4f2af1a63151e26dbebc69448246f16c25b4e4d3"
+      },
+      {
+        "path": "tmp/r3-lexical-build-20261117-140051/source-inputs-paths-archive.json",
+        "bytes": 543,
+        "sha256": "a8d76d87e0114813f0faa5ecac57233f6162b4ee9a571e359a9adf098b62db15"
+      },
+      {
+        "path": "tmp/r3-lexical-build-20261117-140051/source-inputs-verified.json",
+        "bytes": 19391,
+        "sha256": "c9a742ea6937af54992b1f360e74fc3bb12c2ee9ac22a410bfbee775098fd667"
+      }
+    ],
+    "earlierFailedArchive": "The first Compress-Archive attempt flattened paths; source-inputs.zip is preserved as a diagnostic artifact and is not treated as a restorable snapshot."
+  },
+  "logs": [
+    {
+      "path": "tmp/r3-lexical-before.tap",
+      "bytes": 22441,
+      "sha256": "250db6baed724e5bb8ae9236363a97275936782470da28b114eeaa78c7c7935c"
+    },
+    {
+      "path": "tmp/r3-lexical-after.tap",
+      "bytes": 13922,
+      "sha256": "188a70749603ab63133ee7700d1d17f6e0ed36e6167fcbc4248d3f78c4c5f12e"
+    },
+    {
+      "path": "tmp/r3-lexical-typecheck.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/commands.json",
+      "bytes": 310,
+      "sha256": "0d1b6fadc9d4f569d19a8cd2c22a964cfeb037a608df879635b943e724c28ecc"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/tests.tap",
+      "bytes": 193673,
+      "sha256": "08f0d55738acbd760352f4ea379b2e5ef9c8301a9b8435d1e7e88a753310ccd8"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/typecheck.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/build.log",
+      "bytes": 4868,
+      "sha256": "5628baffa4827f45a59f14636db3df3d3303821e8a00749dd22da9c62b296b5d"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/abi.log",
+      "bytes": 403,
+      "sha256": "96fa92320eed18e78c96854b7171458258d97dddfdf424a2e6d5ec8bcc4d69bb"
+    },
+    {
+      "path": "tmp/r3-lexical-build-20261117-140051/release-check.json",
+      "bytes": 885,
+      "sha256": "e2bc51f651c0a524962dec98b544ede41f0b489f782ceba7091907b53764a842"
+    }
+  ],
+  "limits": [
+    "No browser or native host was started for this new candidate; earlier native-editor-focusfixed evidence remains tied to its earlier 968-test candidate.",
+    "No completion insertion text changed; this fact does not promote old runtime observations to acceptance of this new bundle.",
+    "R1 source transactions, R4 global rendering and full R2/R3 cross-platform/IME acceptance remain open."
+  ],
+  "acceptance": {
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "fullR3Signed": false
+  }
+}

@@ -1,0 +1,54 @@
+PASS installed task-17 binary SHA-256 a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01 /root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node
+PASS installed task-17 binary SHA-256 d66c6724c07334155720eb2def29c434dcaaf741ce859b4f7f389e22674f9c4a /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt
+PASS installed task-17 binary SHA-256 5172892fb0253966d74be4d24f181b2b5fdaa0d20604fc41998d813f08633152 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen
+PASS installed task-17 binary SHA-256 de9be4299324f5c1f5d12103792d35e8b8ab195df3a374194b8ffc33562c7e3d /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo
+PASS installed task-17 binary SHA-256 ac3e92e45fe15c789939deedf7614f4f9578cc9609cb9ead39c9b1808a316c5b /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc
+PASS local official channel input 431b7c5c0b9a511d8e31d29b378bbc74124e8521f14beb92d3a5a5f7e7e55449 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml
+PASS local official channel input 4a1d51f5045ab5db003f82a78f40f1a81e67c27af9a14c57388dcf41ec2cbc5f /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml.sha256
+PASS local official Rust archive b049fd57fce274d10013e2cf0e05f215f68f6580865abc52178f66ae9bf43fd8 rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz https://static.rust-lang.org/dist/2025-06-26/rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz
+PASS installed payload byte match to official local archive rustc 40 files
+PASS local official Rust archive 856962610ee821648cee32e3d6abac667af7bb7ea6ec6f3d184cc31e66044f6b cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz https://static.rust-lang.org/dist/2025-06-26/cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz
+PASS installed payload byte match to official local archive cargo 43 files
+PASS local official Rust archive 36d7eacf46bd5199cb433e49a9ed9c9b380d82f8a0ebc05e89b43b51c070c955 rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz https://static.rust-lang.org/dist/2025-06-26/rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz
+PASS installed payload byte match to official local archive rust-std-x86_64-unknown-linux-gnu 35 files
+PASS local official Rust archive a7e18bf7751375caaba9cbe049dd3f2158bb48e67126eaafd969e7baf08fc2a1 rust-std-1.88.0-wasm32-unknown-unknown.tar.xz https://static.rust-lang.org/dist/2025-06-26/rust-std-1.88.0-wasm32-unknown-unknown.tar.xz
+PASS installed payload byte match to official local archive rust-std-wasm32-unknown-unknown 28 files
+PASS local release archive 63d6a38deb65bd7023c02bdf382ab66b0d2c0241c8582fd3413b5a808b8aeb5b wasm-bindgen-0.2.100-x86_64-unknown-linux-musl.tar.gz https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.100/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl.tar.gz
+PASS archived release binary equals task-17 binary /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen
+PASS local release archive e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe binaryen-version_123-x86_64-linux.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz
+PASS archived release binary equals task-17 binary /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt
+COMMAND /root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node --version
+v24.22.3
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt --version
+wasm-opt version 123 (version_123)
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen --version
+wasm-bindgen 0.2.100
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo --version
+cargo 1.88.0 (873a06493 2025-05-10)
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo -vV
+cargo 1.88.0 (873a06493 2025-05-10)
+release: 1.88.0
+commit-hash: 873a0649350c486caf67be772828a4f36bb4734c
+commit-date: 2025-05-10
+host: x86_64-unknown-linux-gnu
+libgit2: 1.9.0 (sys:0.20.0 vendored)
+libcurl: 8.12.1-DEV (sys:0.4.80+curl-8.12.1 vendored ssl:OpenSSL/3.4.1)
+ssl: OpenSSL 3.4.1 11 Feb 2025
+os: Ubuntu 24.4.0 (noble) [64-bit]
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --version
+rustc 1.88.0 (6b00bc388 2025-06-23)
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc -vV
+rustc 1.88.0 (6b00bc388 2025-06-23)
+binary: rustc
+commit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc
+commit-date: 2025-06-23
+host: x86_64-unknown-linux-gnu
+release: 1.88.0
+LLVM version: 20.1.5
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print sysroot
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print target-libdir --target x86_64-unknown-linux-gnu
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/lib
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print target-libdir --target wasm32-unknown-unknown
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/wasm32-unknown-unknown/lib
+PASS Rust 1.88.0/host+wasm32 std and pinned glue tools, no alternate tools

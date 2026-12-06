@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-conversion-entry",
+  "recordedAt": "2026-11-25T13:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E3-02 的插件内入口：顶栏「转换公式预览」按钮在真实宿主存在、可点击、弹出的计划摘要符合预期；只出计划不写回。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-conversion-entry-probe.ps1（导航 → 找按钮 → 点一次 → 读 snackbar）",
+    "host": "stock SiYuan 3.8.10 browser-desktop，隔离合成工作区，文档内一个块级公式 `\\left( x + 1 \\right)`"
+  },
+  "result": {
+    "buttonFound": true,
+    "buttonAriaLabel": "转换公式预览（LaTeX → Typst，不写回）",
+    "hostDetail": "SiYuan 把 addTopBar 的 title 渲染成 **aria-label**，没有 title 属性——探针一开始只按 [title] 找，因此误判为按钮不存在",
+    "clicked": true,
+    "message": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆构造 1；默认勾选 0 条",
+    "messageMatchesExpectation": "文档里那条公式含 \\left/\\right（不可逆），因此可替换 1 条但默认勾选 0 条——与 defaultAcceptance 的规则一致",
+    "wroteAnything": false
+  },
+  "unitLevelCoverage": {
+    "test": "tests/renderer/render-preview.test.mjs 的 `entry exposes a conversion-preview top-bar action that reports the plan without writing`",
+    "asserts": [
+      "存在两个顶栏按钮（档位切换 + 转换预览）",
+      "点转换预览 → 摘要含『共 N 条』",
+      "拒绝写法计为拒绝",
+      "含不可逆的写法默认不勾选",
+      "预览不修改 data-content"
+    ]
+  },
+  "harnessNotes": [
+    "VM 宿主此前**没有 addTopBar 替身**，所以组合根的顶栏接线从未被测过；本轮补上并暴露 topBarButtons()",
+    "VM 宿主的选择器引擎此前不支持逗号列表与 [attr=\"value\"]，本轮扩展（生产代码里的多选择器写法因此可被测试覆盖）"
+  ],
+  "notCovered": [
+    "双栏 diff UI 与逐项勾选界面未做（当前只有摘要 + 默认勾选集合）",
+    "写回仍未接到这个入口上（预览按钮不写回；下一步要加确认步骤并走 writeback.ts）",
+    "未在 Electron/移动端验证"
+  ],
+  "artifacts": {
+    "entryCode": "src/index.ts（顶栏「转换公式预览」按钮）",
+    "planModule": "src/features/conversion/plan.ts",
+    "builtArtifact": "dist/index.js e6bf4b144a65a13d…",
+    "builtArtifactNote": "原先记录的字节数 195,179 B 有误（实测携带该哈希的文件为 196,603 B）；哈希 e6bf4b14… 本身可信，字节数以本条为准"
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "scope": "Explicit one-time package download review in the native settings UI, offline failure, and unchanged package lifecycle; no parent sign-off",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r214-download-review/package.zip",
+      "sha256": "900ee0e9b4fe7f129be9cafd63f895904f835c78a9669eb96feec101f781ac36"
+    },
+    "entry": "9a4523fff3140c8012a9bd6adabf7038666dc8d5f9daa3bed2bb5d9e78bccde1",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r214-download-review/ci-p0.json",
+      "sha256": "98e81d279e2f0161a00f248cc95aeaa480ccbc965e876566b175f1764541005b"
+    },
+    "passed": 1843,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-900ee0e9b4fe/strict-browser-r214-review/result.json",
+    "sha256": "ae55199e6ac626631d6c3988c49df2dfcf43ac6b2f5b7c0be9da860b11aea136"
+  },
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "bf0ba90a7fc15d357f2705f3951f1cc41d3c1dd5ae46c77b32c248c6d5664704"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "35991b8b3a1f3c7aabefddb4a5907c019d2611584d8d0849b19af5ce7efa9fb9"
+    }
+  ],
+  "native": {
+    "report": {
+      "file": "tmp/e304-native-r214/attempt-a/report.json",
+      "sha256": "bd88e62334e7979b073fcd3da8992888c4eb452a8fcf9fc794da27cfa3ead7e7"
+    },
+    "run": {
+      "file": "tmp/e304-native-r214/run-a.log",
+      "sha256": "265ba401265564c59f4ef7453536e628124d4ae51556e30ae9727e2ad2c6fc96"
+    },
+    "drivers": [
+      {
+        "file": "tmp/e304-native-r214/attempt-a/gate.mjs",
+        "sha256": "545b7beea5930aa01a54cefcbb197145ef93c639344de37cb7ea04604b3357d0"
+      },
+      {
+        "file": "tmp/e304-native-r214/attempt-a/review.mjs",
+        "sha256": "af685424794978a2d0b42362aededabe2c9d21d79cba1bc107ffc5dbca33bfc2"
+      },
+      {
+        "file": "tmp/e304-native-r214/attempt-a/run.sh",
+        "sha256": "4e6da27cec23a88d019518af4c724fd8d7dca31879d4bc4a9648af5bcb4dd24f"
+      },
+      {
+        "file": "tmp/e304-native-r214/attempt-a/observe-formulas.js",
+        "sha256": "869f1043961496dc1ff25635786177d8dde8ae00e3cbc9c529a3693e782f67c8"
+      }
+    ],
+    "host": "stock Linux SiYuan 3.8.12 / Electron 44.11.5 in private network namespace",
+    "request": {
+      "url": "https://packages.typst.org/preview/cetz-0.3.4.tar.gz",
+      "method": "GET",
+      "failed": "net::ERR_INTERNET_DISCONNECTED"
+    },
+    "preconfirmAndCancelArchiveRequests": 0,
+    "offlineSuccess": false,
+    "offlineInstruction": "安装失败 · Installation failed: download 阶段失败：Failed to fetch；离线时可选择已校验的本地 .tar.gz 并点击『安装本地归档』。",
+    "registryWritesFromReviewCancelOrFailedDownload": 0,
+    "localArchiveLifecyclePassed": true,
+    "nativeSafeQuit": 3,
+    "remainingAppProcesses": 0
+  },
+  "separateLiveTransport": {
+    "report": {
+      "file": "tmp/e304-native-r214/live-universe.json",
+      "sha256": "af2e54872d269df77bdc9cbebb8cddf8562dca2fac293d5f97a0ac39bbc91092"
+    },
+    "runner": {
+      "file": "tmp/e304-r203-universe/try-install.mjs",
+      "sha256": "8daec9340d3bd1f9e1381105c987ea61229045c8f70c983f8fce328835383e1c"
+    },
+    "validation": {
+      "ok": true,
+      "spec": {
+        "namespace": "preview",
+        "name": "cetz",
+        "version": "0.3.4"
+      },
+      "entrypoint": "src/lib.typ",
+      "fileCount": 39,
+      "hasLicense": true,
+      "dependencies": [
+        {
+          "namespace": "preview",
+          "name": "oxifmt",
+          "version": "0.2.1"
+        }
+      ]
+    },
+    "transport": {
+      "status": 200,
+      "redirected": false,
+      "origin": "*",
+      "length": "76903"
+    }
+  },
+  "separateOfflineRealCompiler": {
+    "report": {
+      "file": "tmp/e304-native-r214/universe-offline-compile.jsonl",
+      "sha256": "7e209cf91eeb3fcd43844e543561d6cd0bd7163e9d68ed2344cd7ffe78b6426e"
+    },
+    "runner": {
+      "file": "tmp/e304-r203-universe/compile-cetz.mjs",
+      "sha256": "930c0a703818aa9b8828f47e3531e7270835ab50e8e92de798bb5e0f58586a7f"
+    },
+    "negativeVectorBytes": 0,
+    "positiveVectorBytes": 1056,
+    "networkAttempts": 0
+  },
+  "limits": [
+    "Confirmed remote GET is a negative run on namespace-isolated native host. Separate public HTTPS transport and real offline compilation do not constitute a successful native online download.",
+    "Patched Windows and independent parent sign-off not run."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

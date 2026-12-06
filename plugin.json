@@ -1,32 +1,37 @@
 {
-  "name": "siyuan-typst-plugin",
-  "author": "Clouder0, LeonhardtHUST",
-  "url": "https://github.com/LeonhardtHUST/siyuan-typst-plugin",
+  "name": "siyuan-typst-math",
+  "author": "LeonhardtHUST",
+  "url": "https://github.com/LeonhardtHUST/siyuan-typst-math",
   "version": "0.1.0",
-  "minAppVersion": "3.0.12",
+  "minAppVersion": "3.8.10",
   "disabledInPublish": true,
   "backends": [
-    "all"
+    "linux",
+    "docker"
   ],
   "frontends": [
-    "all"
+    "desktop",
+    "browser-desktop"
   ],
   "displayName": {
-    "default": "Typst Plugin",
-    "zh_CN": "Typst 插件"
+    "default": "Typst Math",
+    "zh-CN": "Typst Math"
   },
   "description": {
-    "default": "Use Typst for Inline Math and Math Block in SiYuan.",
-    "zh_CN": "使用 Typst 在 SiYuan 中编写数学公式。"
+    "default": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes.",
+    "zh-CN": "\u4e3a\u601d\u6e90\u63d0\u4f9b\u5b9e\u9a8c\u6027 Typst \u6570\u5b66\u516c\u5f0f\u6e32\u67d3\uff0c\u652f\u6301\u4e2d\u6587\u5b57\u4f53\u4e0e\u5757\u516c\u5f0f\u5e03\u5c40\u4fee\u590d\u3002"
   },
   "readme": {
     "default": "README.md",
-    "zh_CN": "README_zh_CN.md"
+    "zh-CN": "README_zh_CN.md"
   },
-  "funding": {
-    "custom": [
-      ""
-    ]
-  },
-  "keywords": []
+  "icon": "icon.png",
+  "preview": "preview.png",
+  "keywords": [
+    "typst",
+    "math",
+    "formula",
+    "\u6570\u5b66",
+    "\u516c\u5f0f"
+  ]
 }

@@ -1,0 +1,85 @@
+{
+  "scope": "Independent review follow-up on math package routes and installer admission",
+  "previous": {
+    "file": "docs/engineering/evidence/E3-04/scoped-render-dispatch-r199.json",
+    "sha256": "c00dd84ffa8cb0c554e8d0be864a986113b881e6ee0c545e552d4f0b5edea1cf"
+  },
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "6c3e0ac05a32d6935d98756bcd0d6cc77313a517dc4ce54e8ede7c7eeff1eb7c"
+    },
+    {
+      "file": "src/features/packages/limits.ts",
+      "sha256": "3cc944db918e599a3a8a0404382ed42548a322daaa8969c30beb7ad46dd05072"
+    },
+    {
+      "file": "src/features/packages/archive.ts",
+      "sha256": "e96878eeac898ebb63b2e99869617226eba300962ae02e018812db0484225d07"
+    },
+    {
+      "file": "src/features/packages/validate.ts",
+      "sha256": "d158fb559c5f305a397071d12e9b5e043634c540dc2180e34bc2c86d958a0542"
+    },
+    {
+      "file": "src/typst/worker-protocol.ts",
+      "sha256": "65746ea770778a1f956f46a3c37cd7829f417c984e5dce8a2bcec002b631dfaf"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "d9fbb29e6a231fb68fe1e385a86bae1b8cedb781470211c2517c72bbbc1cff80"
+    },
+    {
+      "file": "tests/features/packages-install.test.mjs",
+      "sha256": "39fbacd0e96d5fe864b57b9b97c97d4efa36253ac9a3e85b353722ea6aba3441"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r199-scoped-reviewed/package.zip",
+      "sha256": "d5586e6ca50adb7e3e21f7dfd51a40f266e557919a06ecd27c8535ac12b9255b"
+    },
+    "entry": "59dcb1cee1ceda98991f86ff40e3b2f9b03e3d0d5ef14de4ecb57011c4f7577d",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r199-scoped-reviewed/ci-p0.json",
+      "sha256": "8a065c2bdb8befe4be17d1d251d1e66ab3fa45442087dc32f713fdc70fe17798"
+    },
+    "passed": 1820,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-d5586e6ca50a/strict-browser-v199-scoped-reviewed/result.json",
+    "sha256": "3fec7520f81348edc3e50bfefcae55c284e4e471ed0fcde93ffc1a86f625f68c"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r199/focused-f.log",
+      "sha256": "3dc5c31f6020573210e1e95c6f64463f39a1fce635e927053083ae10c8774cac"
+    },
+    "passed": 319
+  },
+  "verified": [
+    "Positive live document ID required even if a stale registry rootID remains",
+    "Mounted SVG is not accepted by registry or plugin export when document ownership is lost or changed",
+    "Shared installer, stored package and Worker caps; actual 512 vs 513 synthetic file archive boundary"
+  ],
+  "implementedNotSeparatelyProbed": [
+    "Owner-attribute observer clearing old math previews",
+    "PNG rasterization scoped readback fence and asset insertion fence"
+  ],
+  "open": [
+    "Scope metadata integrity binding and inherited dependency uninstall checks",
+    "Scope-target settings UI and code-block integration",
+    "Dual-host native rendering/installation, standalone versus scoped Worker strict CSP paths"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

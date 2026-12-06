@@ -1,0 +1,88 @@
+{
+  "schema": "typst-second-host-preset-backup/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container (Debian 13) reached over an SSH tunnel to localhost",
+  "howExercised": "the plugin instance registered by the host is reachable as sy.ws.app.plugins[0]; its Setting items carry the backup box, so the plugin’s own handlers were invoked with real DOM events and real kernel I/O. This is host-level behaviour evidence, not a click-through of the settings dialog (that pane could not be opened in this session).",
+  "export": {
+    "file": "presets-backup-2026-12-06T10-26-28-265Z.json",
+    "bytes": 25,
+    "content": {
+      "version": 4,
+      "layers": {}
+    },
+    "meaning": "a fresh empty workspace exports the canonical empty document {\"version\":4,\"layers\":{}}"
+  },
+  "restore": {
+    "input": {
+      "version": 4,
+      "layers": {
+        "global": {
+          "preamble": "#let hostprobe = 42"
+        }
+      }
+    },
+    "statusText": "已恢复 1 个作用域、0 个目标层、0 条宏。 · Restored.",
+    "kernelReadback": {
+      "path": "/data/storage/petal/siyuan-typst-math/presets.json",
+      "content": {
+        "version": 4,
+        "layers": {
+          "global": {
+            "preamble": "#let hostprobe = 42"
+          }
+        }
+      },
+      "httpStatus": 200
+    },
+    "formulaVerification": {
+      "source": "#hostprobe + 1",
+      "rendered": true,
+      "katexFallback": false,
+      "svgPresent": true,
+      "meaning": "the restored preamble was in effect: the formula only compiles if the macro exists"
+    }
+  },
+  "screenshot": "docs/engineering/evidence/E5-06/second-host-preset-restore-20261206.png",
+  "notDone": [
+    "the settings dialog pane itself was not opened; the handlers were invoked through the registered plugin instance",
+    "no restore of a backup with scoped layers on this host"
+  ],
+  "scopedIsolation": {
+    "restoredBackup": {
+      "version": 4,
+      "layers": {
+        "global": {
+          "preamble": "#let hostprobe = 42"
+        }
+      },
+      "scoped": [
+        {
+          "scope": "document",
+          "target": {
+            "kind": "document",
+            "id": "20261206182926-m2vjxsi"
+          },
+          "preamble": "#let docprobe = 7"
+        }
+      ]
+    },
+    "statusText": "已恢复 1 个作用域、1 个目标层、0 条宏。 · Restored.",
+    "kernelReadbackMatches": true,
+    "targetDocument": {
+      "id": "20261206182926-m2vjxsi",
+      "formula": "#docprobe + 1",
+      "rendered": true,
+      "svgPresent": true,
+      "diagnostic": null
+    },
+    "otherDocument": {
+      "id": "20261206182926-om4k0wx",
+      "formula": "#docprobe + 1",
+      "rendered": false,
+      "katexFallback": false,
+      "diagnostic": "compile-error",
+      "diagnosticText": "Typst 编译失败：1 个错误[error] <用户公式 1:2-1:10>: unknown variable: docprobe"
+    },
+    "meaning": "the scoped layer reached its own document and did not leak into another document: the same formula compiles in the target and fails with \"unknown variable: docprobe\" elsewhere. This is the differential proof that scoped presets are really scoped on a real host."
+  }
+}

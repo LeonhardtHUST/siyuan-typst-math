@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "implementationTaskId": "task-148",
+  "reviewTaskId": "task-149",
+  "reviewer": "e1-idle-init-recheck",
+  "verdict": "PASS (Worker client idle initialization-timeout scope only)",
+  "baselineSha256": "90b343f12176ce09bf4ca5f5874edb8d5438fdf6e2a15b985d898aeca8f292e3",
+  "reviewedFiles": {
+    "src/typst/worker-client.ts": "7d37809f31a0b994cdf3ee940527b559faf8f02d655f2a72e2c0923f721658a2",
+    "tests/typst/worker-client.test.mjs": "25a7e29704e89ad61f2b58f8c3a22a3c2e953fed5c1e375aff54ebed64a5615e"
+  },
+  "independentChecks": {
+    "baselineReplay": {"passed": 48, "failed": 2, "expectedFailures": ["next explicit request received attempt=2 instead of attempt=1", "idle retry-session close reported recoverable=false"]},
+    "targeted": {"passed": 73, "failed": 0, "skipped": 0},
+    "typecheckExitCode": 0,
+    "noWorkerReplacementWithoutWaiters": true,
+    "firstAndRetryTimeoutWithWaitersUnchanged": true,
+    "validInitializingSessionReusableAfterItsLastWaiterCancels": true,
+    "synchronousCloseObserverCanStartFreshEpisode": true,
+    "idleCloseDoesNotTriggerSchedulerReset": "source-level: the composition root ignores recoverable close notices"
+  },
+  "implementationVerification": {
+    "full": {"passed": 1156, "failed": 0, "skipped": 5, "skipReason": "Windows file symlink permissions"},
+    "rootTypecheckRerunLog": "tmp/e1-03-c-idle-init-20261120/tsc.log"
+  },
+  "notAccepted": ["real SiYuan Worker runtime", "E1-03 parent task", "publication gates"]
+}

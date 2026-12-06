@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-129",
+  "reviewedTaskId": "task-128",
+  "reviewer": "e1-export-review",
+  "verdict": "pass-scoped",
+  "scope": "对生产组合根的显式 export-bake 映射、调度老化及超预算拒绝的 VM/组件验证；不签 E1-03.b 全部范围或 E1-03 父任务。",
+  "reviewedEvidence": {
+    "path": "docs/engineering/evidence/E1-03/export-priority.json",
+    "sha256": "4952f7cacf02ed913e70051bc653f85d4f76ba02cd1c8fdb63413e29be7f8d98"
+  },
+  "independentChecks": {
+    "focusedTests": [257, 264],
+    "fullTestsPassed": 1132,
+    "typecheckExitCode": 0,
+    "indexBundleUnchangedFromTask126": true,
+    "newRealHostRun": false
+  },
+  "correctionsToReviewedEvidence": [
+    "productionMapping.surfaceResults：VM 只证明显式 export-bake（含大小写/空格归一化）。仅由断连推断 surface 不等于组合根接管了此节点；无显式导出上下文的断连请求不能计为通过。",
+    "failClosed.productionEntryDetail：超限结果不提交 SVG，当前调度调用没有内部重试；VM 定时器桩没有触发 registry 的既有自愈复扫。不得将 jobs=1 解读为真实宿主没有后续复扫。",
+    "failClosed.adapterCodes.queue-full：测试直接断言超限的拒绝结果；没有独立的执行器调用计数断言。",
+    "15 秒为默认老化达到最高优先级的阈值。测试在阈值释放活动槽位，不能保证存在未完成活动任务或更早队列项时的实际启动时刻。"
+  ],
+  "notAccepted": ["export-image/export-window 的真实宿主优先级", "生产 edit/preload 路径", "E1-03 整体与发布门禁"]
+}

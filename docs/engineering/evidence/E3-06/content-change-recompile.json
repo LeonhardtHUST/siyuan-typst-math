@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-06/content-change-recompile",
+  "recordedAt": "2026-11-27T13:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 313711,
+      "sha256Prefix": "62f3bb0b4f9b2b26"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "959e005b8a455b28"
+    }
+  },
+  "scope": "E3-06『内容变化触发重编译』——上一轮记为未达成，本轮定位后**确认可用**。",
+  "howVerified": {
+    "instrumentation": "加了 refresh 计数器 `__typstNextTypstBlock.stats()`：calls / marked / rerendered",
+    "fixtureLesson": "第一次用『20 行普通文本』当夹具，viewBox 不变就是 24pt —— 因为 Typst 里段落内换行**不是换行符**（只是空格），20 个 token 变成一行段落。换成 `#v(300pt)` 让高度确定性 +300pt 后立刻可见变化",
+    "method": "页面内切换预览 → 改 `.hljs` 文本 → 读 stats 与 viewBox（同一页面会话，避免 CDP 每次重载页面）"
+  },
+  "result": {
+    "before": {
+      "box": "0 0 720.000 24.000",
+      "stats": {
+        "calls": 8,
+        "marked": 24,
+        "rerendered": 0,
+        "lastError": ""
+      }
+    },
+    "after": {
+      "box": "0 0 720.000 324.000",
+      "stats": {
+        "calls": 9,
+        "marked": 27,
+        "rerendered": 1,
+        "lastError": ""
+      },
+      "stage": {
+        "nodeId": "20261127114812-852w6ku",
+        "stage": "rendered"
+      }
+    }
+  },
+  "verdict": "viewBox 由 720×24 → **720×324**（+300pt 留白），`rerendered` 由 0 → 1，stage=rendered —— 内容变化确实触发重编译",
+  "whyEarlierFailed": "上一轮的负结果是**夹具设计错误**（Typst 换行语义），不是产品缺陷；已在旧证据里追加 corrections",
+  "tests": {
+    "total": "1604 通过 / 0 失败"
+  },
+  "remainingForTask": [
+    "多页预览（接口限制）",
+    "导出下载的真机点击验证",
+    "原版 vs patched 适配矩阵"
+  ]
+}

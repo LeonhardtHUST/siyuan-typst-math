@@ -1,0 +1,97 @@
+{
+  "scope": "Exact frozen native readonly first-open counterexample and isolated policy replay",
+  "baseline": {
+    "result": {
+      "file": "tmp/r4-native-readonly-r173-a/result.json",
+      "sha256": "ec61449445aee9a64b7488ec49199424a3ea75de9f5594e3e7aff8bbae7ae109"
+    },
+    "host": {
+      "file": "tmp/r4-native-readonly-r173-a/host.json",
+      "sha256": "0faab301fb57c0f3c0992a3f2e9020f053fee06d5bb357a4abae72f652aba2c2"
+    },
+    "wire": {
+      "file": "tmp/r4-native-readonly-r173-a/wire.jsonl",
+      "sha256": "46e115be1297789e541a8b5795e08c6a889fc496b4a322bb5447be1ad780dc72"
+    },
+    "observed": {
+      "Readonly": [
+        {
+          "source": "\\t{x+17}",
+          "engine": "typst",
+          "firstMode": "editable",
+          "firstSurface": "editor",
+          "firstReadonlyFlag": null,
+          "firstIAL": "true",
+          "finalReadonlyFlag": "true",
+          "finalEditable": false,
+          "internalFEFF": 1,
+          "internalZWSP": 0
+        },
+        {
+          "source": "y+31",
+          "engine": "katex",
+          "firstMode": "editable",
+          "firstSurface": "editor",
+          "firstReadonlyFlag": null,
+          "firstIAL": "true",
+          "finalReadonlyFlag": "true",
+          "finalEditable": false,
+          "internalFEFF": 0,
+          "internalZWSP": 0
+        }
+      ],
+      "Editable": [
+        {
+          "source": "\\t{x+17}",
+          "engine": "typst",
+          "firstMode": "editable",
+          "firstSurface": "editor",
+          "firstReadonlyFlag": null,
+          "firstIAL": null,
+          "finalReadonlyFlag": "false",
+          "finalEditable": true,
+          "internalFEFF": 1,
+          "internalZWSP": 0
+        },
+        {
+          "source": "y+31",
+          "engine": "katex",
+          "firstMode": "editable",
+          "firstSurface": "editor",
+          "firstReadonlyFlag": null,
+          "firstIAL": null,
+          "finalReadonlyFlag": "false",
+          "finalEditable": true,
+          "internalFEFF": 1,
+          "internalZWSP": 0
+        }
+      ]
+    },
+    "defects": {
+      "readonlyFirstContextEditable": true,
+      "readonlyTypstBoundaryLeak": true,
+      "readonlyKatexBoundaryLeak": false
+    },
+    "ownedCleanup": {
+      "probe": true,
+      "browser": true,
+      "kernel": true,
+      "listenersGone": true
+    },
+    "noteWrites": 0
+  },
+  "model": {
+    "runner": {
+      "file": "tmp/r4-readonly-order-r172/compare.mjs",
+      "sha256": "261255cef326ea54ea5f4552a88a4a76271cf66d6a386b70d15bb9ca3de6d2ab"
+    },
+    "result": {
+      "file": "tmp/r4-readonly-order-r172/source-policy-proof-b.json",
+      "sha256": "e595d1b023e99899d53daea865ec8e7d9913d820655d55ecea1bd0de23cd2798"
+    },
+    "pinnedSources": 2,
+    "combinationsPerSource": 1024,
+    "knownScope": "Copied effect branch from setHTML, effects stubbed; not runtime authorization or a host fix."
+  },
+  "parentAccepted": false
+}

@@ -1,0 +1,27 @@
+{
+  "task": "E1-02",
+  "verdict": "PASS",
+  "date": "2026-11-29 Asia/Shanghai",
+  "normative": "ENGINEERING_MASTER_PLAN.md line 209 and applicable §3.3 cache obligations",
+  "candidate": {
+    "zip": "d7faff029675ec42f388eb0b957efd19303f197d11b861e5fe4813569becd5aa",
+    "index.js": "b142fb20f77193a8a8988932529552d835cbfc64b269ff079b07ea790e13a071",
+    "typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e"
+  },
+  "acceptance": {
+    "separateLayers": "Final stock 3.8.12 Linux Electron actual cold service/worker 1/1; presentation hit 0/0; presentation miss with matching artifact 1/0, including resource-bearing input.",
+    "contextIsolation": "Both inline/block and raw/math orders in the final host; CSS paint changes flow through a remounted cached SVG without compiling. Resource same-name A/B 37pt/79pt. Real frozen patched 3.8.10 on save reclaims the same formula once; only presetPreamble changes in the context key, geometry 29x11 -> 73x8. Font/template differences are covered by canonical context, composition and pinned WASM tests, not a restart with a different host font collection.",
+    "precisionAndBudgets": "Exact canonical context, SHA-256 on actual owned resource bytes, near-collision and forged digest tests, separate UTF-8 byte eviction (compiled 512/8 MiB; presented 1024/16 MiB). Same-key join and six preset save/reload behavior regressions including unaffected formulas.",
+    "dataIntegrity": "Native KaTeX control preserved; final patched kernel IDs, Kramdown and attrs unchanged. Both Linux synthetic documents and assets retained exact stored bytes after Safe Quit."
+  },
+  "evidence": {
+    "finalHostsAndTests": "preset-propagation.json",
+    "finalStockRawSha256": "e21cfcd2d47aa62fc280c1c09ba3ab140e6fd6b1fbc205acca3062715c9ec13c",
+    "finalPatchedRawSha256": "86ec255438098c4a2970f419a852b453a519f8aea49814fbae07b9158494b567",
+    "historicalHostProbe": "electron-cache-gate.json",
+    "priorHoldClosedByFinalCandidate": "independent-hold.json",
+    "resourceCodeReview": "resource-concurrency-review.json"
+  },
+  "independentReview": "e1-02-final-review (gpt-6.2-sol/high) PASS on exact scope: independently matched final ZIP, entry, Worker and all 25 locked assets across both installed copies, verified actual host artifacts and bundled resolved logpoints, same-node native reclaim, both stored note/asset pairs and both raw report fingerprints.",
+  "excluded": ["E3-01 first-use missing preset storage", "E3-03 network-error vs missing-file resolution policy", "real dark/light switch", "platforms or surfaces not run", "later engineering gates and release"]
+}

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { codeLines } from './source-assertions.mjs';
+
+// Startup notices used to be looked up on `globalThis`, where the host does not
+// expose them, so every one of them silently degraded to a console warning the user
+// never sees. This pins the channel: notices must go through the `showMessage` the
+// plugin imports from "siyuan".
+
+const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
+const source = readFileSync(join(repositoryRoot, 'src', 'index.ts'), 'utf8');
+
+test('startup notices use the imported showMessage, not a global lookup', () => {
+  assert.match(source, /from "siyuan"/);
+  assert.match(source, /\bshowMessage\b[^\n]*from "siyuan"|import \{[^}]*showMessage[^}]*\} from "siyuan"/);
+  const helper = codeLines(source.slice(source.indexOf('const notify_user ='), source.indexOf('let settings_writable'))).join('\n');
+  // Comments may mention the old global lookup; only live code must not do it.
+  assert.equal(helper.includes('globalThis'), false, 'notify_user must not look up a global');
+  assert.match(helper, /showMessage\(message, timeout\)/);
+  // And the fallback stays: a failing notice must never abort plugin load.
+  assert.match(helper, /catch \(error\)/);
+});
+
+test('every unreadable data store has a user-visible notice, not only a console warning', () => {
+  const stores = ['presets.json', 'packages.json', 'fonts.json', 'settings.json'];
+  for (const store of stores) {
+    const index = source.indexOf(`"${store}"`);
+    assert.ok(index > 0, `${store} must be referenced`);
+  }
+  // The three branches that tell the user something is unreadable.
+  assert.match(source, /预设由更高版本写入或格式无法识别/);
+  assert.match(source, /包注册表无法识别/);
+  assert.match(source, /字体注册表无法识别/);
+  assert.match(source, /渲染档位无法识别/);
+  // And each of those messages must be able to reach the host.
+  assert.equal((source.match(/notify_user\(/g) ?? []).length >= 4, true);
+});

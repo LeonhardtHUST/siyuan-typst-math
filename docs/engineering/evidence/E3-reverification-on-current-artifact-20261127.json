@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-reverification-on-current-artifact-20261127",
+  "recordedAt": "2026-11-27T00:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 300003,
+      "sha256Prefix": "e67f94f6e30d644f"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "把 E3-01/03/04 的关键真机结论在**当前产物**上一次性重跑，解决『多数证据绑旧哈希』的长期问题。",
+  "why": "三轮复核都指出：证据绑在旧 dist 上，任何一次改动都无法用旧证据背书。这里用一篇含 4 个公式的文档一次性复验。",
+  "singleNavigationResults": {
+    "count": 4,
+    "rows": [
+      {
+        "index": 0,
+        "content": "\\traw{ #import \"@preview/demo:0.1.0\": f; #f(1) }",
+        "layout": "skipped",
+        "diag": null,
+        "viewBox": "0 0 13.000 9.000",
+        "images": 0
+      },
+      {
+        "index": 1,
+        "content": "\\traw{ #let d = json(\"assets/probe-json-res.json",
+        "layout": "skipped",
+        "diag": null,
+        "viewBox": "0 0 16.000 9.000",
+        "images": 0
+      },
+      {
+        "index": 2,
+        "content": "\\traw{ #let rows = csv(\"assets/probe.csv\"); [#ro",
+        "layout": "skipped",
+        "diag": null,
+        "viewBox": "0 0 76.000 9.000",
+        "images": 0
+      },
+      {
+        "index": 3,
+        "content": "\\traw{ #image(\"assets/probe-res.png\", width: 20p",
+        "layout": "skipped",
+        "diag": null,
+        "viewBox": "0 0 20.000 20.000",
+        "images": 1
+      }
+    ]
+  },
+  "perBlock": [
+    {
+      "feature": "E3-04 @preview 包导入",
+      "formula": "#import \"@preview/demo:0.1.0\": f; #f(1)",
+      "layout": "skipped",
+      "diag": null,
+      "viewBox": "13×9"
+    },
+    {
+      "feature": "E3-03 JSON 资源",
+      "formula": "json(\"assets/probe-json-res.json\")",
+      "layout": "skipped",
+      "diag": null,
+      "viewBox": "16×9"
+    },
+    {
+      "feature": "E3-03 CSV 资源",
+      "formula": "csv(\"assets/probe.csv\")",
+      "layout": "skipped",
+      "diag": null,
+      "viewBox": "76×9"
+    },
+    {
+      "feature": "E3-03 图片资源",
+      "formula": "image(\"assets/probe-res.png\", width: 20pt)",
+      "layout": "skipped",
+      "diag": null,
+      "viewBox": "20×20",
+      "images": 1
+    }
+  ],
+  "presetOnCurrentArtifact": {
+    "state": {
+      "fingerprint": "#set text(size: base-size)\u0001base-size=18pt",
+      "macros": [
+        "base-size"
+      ],
+      "preamble": "#set text(size: base-size)"
+    },
+    "layout": "skipped",
+    "diag": null,
+    "viewBox": "0 0 17.000 12.000",
+    "text": ".typst-safe-t2dccadf35{fill:none}.typst-safe-t2dccadf35 .outline_glyph path,.typst-safe-t2dccadf35 p"
+  },
+  "presetVerdict": "预设 preamble 引用宏（#set text(size: base-size) + base-size=18pt）在当前产物上渲染成功（17×12、无诊断）——这是第一轮复核列的高危项",
+  "notes": [
+    "raw 块的 layout=skipped 是既有语义（不做基线测量），不是缺陷",
+    "E3-05 的导入覆盖落盘（ranges:48）已在同一产物上验证过（见 imported-font-coverage-and-stack-ui.json，哈希一致）"
+  ],
+  "tests": {
+    "total": "1580 通过 / 0 失败"
+  },
+  "coverageAfterThis": "当前产物上有真机证据的项：E3-01（预设宏）、E3-03（JSON/CSV/图片）、E3-04（@preview）、E3-05（导入覆盖）"
+}

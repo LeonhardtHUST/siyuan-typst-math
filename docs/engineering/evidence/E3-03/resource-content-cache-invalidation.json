@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/resource-content-cache-invalidation",
+  "recordedAt": "2026-11-26T16:58:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 253962,
+      "sha256Prefix": "583449f9f96e16b7"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "c986af389c53c295"
+    }
+  },
+  "scope": "E3-03『内容变化传播缓存和预览失效』的真机验证。",
+  "design": "渲染键里不含资源（含了会改动既有键形状与多枚钉死断言），改为在渲染路径里比较每个元素的资源指纹（path+size+sha256）；变化时删缓存并清除已呈现标记。",
+  "twoFixesNeeded": [
+    {
+      "issue": "失效检查放在 shouldSkipBlockPresentation 之后",
+      "consequence": "同一键被判定『已呈现』提前返回，失效代码根本走不到",
+      "fix": "移到跳过判定之前（紧接 typst_content 取值）"
+    },
+    {
+      "issue": "只删 LRU 不够",
+      "consequence": "跳过判定只看元素属性（data-render-typst / layoutState），不看缓存",
+      "fix": "同时 removeAttribute(data-render-typst) 与 blockPresentationStateAttribute"
+    }
+  ],
+  "realHost": {
+    "method": "页面内拦截 /api/file/getFile 返回不同字节（模拟资源内容变化），再调用 __typstNextPresets.reload() 触发重扫",
+    "before": {
+      "viewBox": "0 0 40.000 40.000",
+      "renderKeyPresent": true
+    },
+    "after": {
+      "viewBox": "0 0 40.000 160.000",
+      "renderKeyPresent": true
+    },
+    "check": {
+      "beforeCall": {
+        "digestChanged": false,
+        "calls": 1,
+        "cacheHit": false
+      },
+      "afterCall": {
+        "digestChanged": true,
+        "calls": 2,
+        "cacheHit": true
+      }
+    },
+    "verdict": "viewBox 由 40×40 变为 40×160，且 digestChanged=true —— 缓存失效与重新编译都真实发生"
+  },
+  "probeBugNoted": "前两次『无变化』是我自己的探针问题：对照组用的是 2×2 正方形，与 1×1 等比例，宽度固定 40pt 时高度都算 40，看不出区别；换成 1×4 后立刻观察到变化。",
+  "tests": {
+    "total": "1451 通过 / 0 失败"
+  }
+}

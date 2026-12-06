@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-145",
+  "date": "2026-11-20",
+  "verdict": "PARTIAL; remaining browser cases not accepted",
+  "target": "Frozen SiYuan v3.8.10 desktop Web build; fresh local-only synthetic workspaces, no Typst Next package loaded.",
+  "attempts": [
+    { "number": 1, "evidence": "native-browser-first-attempt.json", "status": "fixture creation returned HTTP 200 / -1 before any menu test" },
+    { "number": 2, "evidence": "native-browser-second-attempt.json", "status": "native right-click inline-to-block and one-step Ctrl+Z passed; Windows Ctrl+Y and block gutter cases not yet tested" },
+    { "number": 3, "status": "browser setup condition timed out (12000 ms); the shell job was cancelled after the kernel watchdog exited and the dedicated browser was closed. No scenario result file was produced; not counted as a product failure or pass.", "port": 38171, "jobId": "pwsh-fc14309d51b94fea" }
+  ],
+  "next": "Retry in a new workspace: readiness should check only the observed openFileByURL binding; run the native UI steps in a bounded runner with per-step records, read the live shortcut binding, use Ctrl+Y on Windows, and verify gutter forward/reverse and mixed-paragraph negative cases. Keep previous attempts unchanged.",
+  "notAccepted": ["R1 or R5 parent requirement", "Electron, cross-window WebSocket, read-only or encryption", "Typst Next renderer runtime, R2/R3 UI, publication"]
+}

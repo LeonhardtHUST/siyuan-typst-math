@@ -1,0 +1,86 @@
+{
+  "id": "E2-02",
+  "status": "in_progress",
+  "nativeBaseline": {
+    "host": "frozen 3.8.10 patched Web, owned synthetic fixtures",
+    "raw": {
+      "file": "tmp/e202-native-root-r6/result.json",
+      "sha256": "2faf8efc0ffa05a5222181cf7092990a2d87c41c8c616b839ccaed814741c47c"
+    },
+    "wire": {
+      "file": "tmp/e202-native-root-r6/wire.jsonl",
+      "sha256": "8fb00fbf99b57f859ab0185def3ea73f00a06afddc88816d5e088de105616316"
+    },
+    "hostEvidence": {
+      "file": "tmp/e202-native-root-r6/host.json",
+      "sha256": "876f4363d313add7c40010ab9db11680a4e76f46f52b0d9c9824904568aa3fe5"
+    },
+    "required": 22,
+    "passed": 13,
+    "failures": [
+      "block-preview-t",
+      "block-preview-traw",
+      "block-save",
+      "block-native-undo",
+      "block-native-redo",
+      "inline-preview-t",
+      "inline-preview-traw",
+      "inline-native-undo",
+      "inline-native-redo"
+    ],
+    "note": "Trusted native paragraph positive control undid and redid a real write; dialog saves only produced undoState=false in the host."
+  },
+  "root": {
+    "package": {
+      "file": "package.zip",
+      "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+    },
+    "promoted": false
+  },
+  "localDraftCandidate": {
+    "package": {
+      "file": "tmp/e202-draft-stage-r167-b/package.zip",
+      "sha256": "0390ba80e2eb3f6ce9e15cc1bf5f74e4188991d43b01546f08073dcb00e659d9"
+    },
+    "entry": {
+      "file": "tmp/e202-draft-stage-r167-b/dist/index.js",
+      "sha256": "d743a1f263591ee4077d50b7f2c2dd91d3cec8d9111a5e750679596237630fec"
+    },
+    "p0": {
+      "file": "tmp/e108-ci-e202-r167-b/ci-p0.json",
+      "sha256": "94f8db7f190c2335a164c82e94753259bac1d08d51b02370b57219b0c37d2234"
+    },
+    "memberParity": {
+      "file": "tmp/e202-draft-stage-r167-b/package-delta.json",
+      "sha256": "6b42704699e630c62cb203011e00b55515519854f34a1ad341eabeb99789a197"
+    },
+    "localCounts": {
+      "passed": 1738,
+      "failed": 0,
+      "skipped": 0
+    },
+    "preliminaryNoWriteOnly": true,
+    "nativeDraftGate": {
+      "scope": "frozen patched 3.8.10 Web only; does not test host save or history",
+      "required": 20,
+      "passed": 20,
+      "mathWrappersMatchUnwrappedSvg": true,
+      "rawInkBounds": {"block": [47,19], "inline": [29,13]},
+      "raw": {"file":"tmp/e202-native-draft-r167-b/result.json","sha256":"2ccfafaef9bf88a50dab60bb982fb39c380516a5bf904c76034400bc552a31d2"},
+      "host": {"file":"tmp/e202-native-draft-r167-b/host.json","sha256":"c63e418eadb18b30e0293d620edbe8459ee0a9bbdf5bee6669cf153020edebfa"},
+      "wire": {"file":"tmp/e202-native-draft-r167-b/wire.jsonl","sha256":"af2daeba5a1efdd023a55760af10aab7d115d66299269903f3a23fca7807cee7"}
+    }
+  },
+  "fixes": [
+    "Route explicit Typst math and raw drafts through correct preparing/rendering path.",
+    "Draft-only user wording and no unsafe fallback in Dialog. Clipboard failure retains selected draft.",
+    "Preview revision, VM pending work and lifecycle on unload verified; duplicate-source and delimiter plans tested."
+  ],
+  "proposal": {
+    "file": "docs/engineering/FORMULA_EDIT_TRANSACTION_CONTRACT.md",
+    "sha256": "7dcb0956d1e1fdae14e7610998ff8806c3a02fdfde1b74fb2af077eebb15ef78"
+  },
+  "open": [
+    "Confirm and implement supported conditional in-place host transaction and native undo/redo; no unsafe stock fallback. The draft-only native test does not accept these items."
+  ]
+}

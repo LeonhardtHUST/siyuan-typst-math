@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/document-scoped-presets",
+  "recordedAt": "2026-11-26T21:58:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 292806,
+      "sha256Prefix": "82b61d8af04894dd"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-01 最后一块：文档/公式作用域预设（此前 layers 只能表达全局一层）。",
+  "implemented": {
+    "model": "features/presets/targets.ts：带 target 的层 + selectLayersForContext（不匹配的层完全不参与）+ removeLayerForTarget",
+    "storage": "schema v3：新增 scoped 数组（scope + target + preamble/macros）；结构非法整体拒绝；序列化与迁移幂等",
+    "wiring": "渲染路径按元素解析：公式 id 取块 `data-node-id`，文档 id 取最近 `.protyle` 的 `data-doc-id` 或 **`data-node-id`**；保存时 scoped 层一并写回（不会被保存动作删掉）"
+  },
+  "factsLearnedOnRealHost": [
+    "SiYuan 把文档 id 挂在 `div.protyle` 的 **`data-node-id`** 上，没有 `data-doc-id`——第一版只读 data-doc-id，真机 context.documentId 恒为 null",
+    "宿主在创建期已渲染过一次，测试里'嵌套后再扫'会命中缓存；改用 harness 的 docId 选项在创建时就放进 protyle"
+  ],
+  "realHostProof": {
+    "withDocumentLayer": {
+      "preset": "#set text(size: 22pt)",
+      "viewBox": "0 -0.0000019073486328125 49 18.000001907348633",
+      "layout": "measured"
+    },
+    "withoutDocumentLayer": {
+      "viewBox": "0 0 29.000 11.000",
+      "layout": "measured"
+    },
+    "context": {
+      "context": {
+        "documentId": "20261126011341-no11w10",
+        "formulaId": "20261126011341-r9bcz85"
+      },
+      "allLayers": [
+        {
+          "scope": "global",
+          "target": null
+        },
+        {
+          "scope": "document",
+          "target": {
+            "kind": "document",
+            "id": "20261126011341-no11w10"
+          }
+        }
+      ],
+      "selected": [
+        {
+          "scope": "global",
+          "target": null
+        },
+        {
+          "scope": "document",
+          "target": {
+            "kind": "document",
+            "id": "20261126011341-no11w10"
+          }
+        }
+      ]
+    },
+    "verdict": "带文档层 49×18（22pt）→ 移除后 29×11（13pt），比例 ≈ 1.69 ≈ 22/13：文档层确实生效且只作用于目标文档的公式"
+  },
+  "tests": {
+    "total": "1569 通过 / 0 失败",
+    "new": [
+      "presets-targets 4 例（隔离/叠加顺序/后者覆盖/移除）",
+      "presets-storage v3 读写与非整体拒绝 1 例",
+      "行为：文档作用域预设只影响该文档（断言真实编译源码）"
+    ]
+  },
+  "mutationProof": {
+    "mutation": "把 hasScoped 强制为 false（禁用作用域层）",
+    "result": "红（sourceA 不含 onlyA）",
+    "method": "/tmp 隔离副本，工作树无改动"
+  },
+  "stillOpen": [
+    "公式层（formula）已建模并有单测，尚未在真机上单独验证",
+    "笔记本层（notebook）建模完成但无 UI 入口"
+  ]
+}

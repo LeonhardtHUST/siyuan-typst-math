@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-03/host-hard-timeout-rebuild",
+  "recordedAt": "2026-11-24T23:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "M1-03 的一部分：真实宿主里验证「单次编译 30s 硬超时 → 用户可见失败 + 回退 + 会话拆除 → 下次请求重建会话并恢复渲染」。用故障注入制造 worker 不应答，不是真实长编译。",
+  "method": {
+    "faultInjection": "Page.addScriptToEvaluateOnNewDocument 注入 Worker 包装：捕获阶段拦截 message，对所有 kind==='result' 调用 stopImmediatePropagation（插件收不到），直到门禁显式关闭。等价于 worker 卡死不应答。",
+    "doc": "单公式文档（一个 \\t{ a + b } 块），避免 FIFO 串行把观察窗拉长",
+    "timeline": "导航 → 8s（确认已丢弃首条 result）→ 再等 100s（覆盖 30s 首次超时 + 一次 visible 重试）→ 测量 → 关闭丢弃并把内容改为 \\t{ a + b + 1 } → 等 15s → 测量"
+  },
+  "timeoutState": {
+    "containerDiagnostic": "infrastructure-error",
+    "containerText": "Typst 编译基础设施错误：TypstCompileServiceError: Worker compile hard timeout",
+    "claimReleased": true,
+    "katexFallbackMarked": true,
+    "conclusion": "硬超时对用户可见：节点上出现基础设施错误面板，认领被释放并标记 KaTeX 回退，不会永久停在加载中"
+  },
+  "rebuildState": {
+    "workerTargetIdsBefore": [
+      "38A974D2",
+      "8F246452",
+      "933E91E3",
+      "B7383D57",
+      "FEB99867"
+    ],
+    "workerTargetIdsAtTimeout": [
+      "38A974D2",
+      "8F246452",
+      "933E91E3",
+      "B7383D57",
+      "FEB99867"
+    ],
+    "workerTargetIdsAfterRecovery": [
+      "253990F4",
+      "38A974D2",
+      "8F246452",
+      "933E91E3",
+      "B7383D57",
+      "FEB99867"
+    ],
+    "interpretation": "超时时插件会话已被拆除（worker target 集合回到基线，渲染期间新增的那个已消失）；恢复阶段出现新的 target id 253990F4，证明是重建会话而不是复用卡死的那个",
+    "recovery": {
+      "claim": true,
+      "layout": "measured",
+      "shadowText": ".typst-safe-t1f41efa9c{fill:none}...",
+      "conclusion": "重建后同一节点正常渲染"
+    }
+  },
+  "notCovered": [
+    "真实的长编译（例如超大源）触发超时——本次是故障注入，时长由 30s 预算决定而非真实耗时",
+    "旧代结果不覆盖新源：本次没有让超时请求的迟到结果在新内容提交后到达（VM 单测覆盖该路径：different-key prevents reconstruction and late success commit）",
+    "400 次换池（rotateAfter）未触发；需要连续 400 次成功编译",
+    "取消宽限期（10s）与 unload 期间的取消行为未单独测"
+  ],
+  "artifacts": {
+    "gate": "scripts/test/host/siyuan-timeout-gate.ps1",
+    "probe": "scripts/test/host/probe-doc-state.js"
+  },
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-timeout-gate.ps1 -DocId <singleFormulaDocId> -Port 6810 -TimeoutWaitMs 100000"
+  },
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "同上",
+    "rebuildNote": "事后按日志补记"
+  }
+}

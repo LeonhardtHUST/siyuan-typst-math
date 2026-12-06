@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-dead-code-disposition",
+  "recordedAt": "2026-11-26T20:48:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "对独立复核列出的『实现了但没接线』清单逐项定性：要么已接线，要么从验收表述中撤回。",
+  "principle": "有单测不等于有验收。未被生产路径调用的函数不得作为任务验收依据；撤回写在证据里，而不是留在叙述中。",
+  "items": [
+    {
+      "module": "src/features/fonts/stack.ts: fontStackFingerprint",
+      "status": "已接线",
+      "where": "src/index.ts 渲染键 fontStackFingerprint 字段",
+      "round": "本轮"
+    },
+    {
+      "module": "src/features/fonts/stack.ts: describeFontBudget",
+      "status": "已接线",
+      "where": "设置面板『导入字体』预算行",
+      "round": "本轮"
+    },
+    {
+      "module": "src/index.ts: imported_fonts.families",
+      "status": "已接线",
+      "where": "字体栈合并",
+      "round": "本轮"
+    },
+    {
+      "module": "src/features/engine/matrix.ts（selectEngine/planUpgrade/describeComponentMatrix）",
+      "status": "撤回验收表述",
+      "reason": "运行时只有单一 typst.ts 后端，没有第二个引擎可供选择；升级流程也不存在。保留模块与其单测作为**设计参考**，但**不作为 E3-08 的验收证据**（E3-08 仍不可签收）。"
+    },
+    {
+      "module": "src/features/packages/manager.ts: verifyLockedPackages",
+      "status": "撤回验收表述",
+      "reason": "没有包锁文件；安装记录只有 name/version/files，摘要不持久化。所谓『锁定版本和摘要』目前只在下载那一刻使用一次。"
+    },
+    {
+      "module": "src/features/packages/manager.ts: describeFetchPlan",
+      "status": "撤回验收表述",
+      "reason": "离线缺包的『可操作提示』未接入用户路径；用户仍只看到 Typst 的 package not found。"
+    },
+    {
+      "module": "src/features/packages/manager.ts: validateArchive",
+      "status": "撤回验收表述",
+      "reason": "解包安全由 archive.ts/extract.ts 自身实现（穿越/炸弹/校验和），此函数未被调用。"
+    },
+    {
+      "module": "src/features/packages/manager.ts: packageScope",
+      "status": "撤回验收表述",
+      "reason": "packages.json 是插件级全局一份，『不同文档互不污染』未实现。"
+    },
+    {
+      "module": "src/features/packages/topo.ts: resolveInstallOrder",
+      "status": "撤回验收表述",
+      "reason": "UI 只能单包装，没有依赖解析入口；『依赖循环/过深受限』在用户路径上不可触发。"
+    },
+    {
+      "module": "src/features/presets/presets.ts: resetScope",
+      "status": "待接线",
+      "reason": "无 UI/钩子；计划下一轮接入设置面板『重置全局预设』按钮。"
+    },
+    {
+      "module": "src/features/presets/presets.ts: locatePreambleLine",
+      "status": "部分接线",
+      "reason": "仅离线门禁 presets-compile.mjs 使用；运行时诊断未把错误映射回『哪一层第几行』。"
+    },
+    {
+      "module": "src/features/resources/paths.ts: diffResourceRefs/resolveSourceResources",
+      "status": "撤回验收表述",
+      "reason": "缓存失效改用资源指纹（已接线），这两个函数无消费者。"
+    }
+  ],
+  "consequences": [
+    "E3-08 明确记为**不可签收**，其证据文件保留但需在签收记录中标注『零接线』。",
+    "E3-04 的『锁定版本和摘要』『离线可操作报错』『文档隔离』三条验收项**未达成**，不得作为签收依据；已达成的是：解包安全、@preview 可编译、安装/卸载 UI、typst.toml entrypoint。",
+    "E3-01 的『重置』与『错误定位到层』未达成运行时可用。"
+  ]
+}

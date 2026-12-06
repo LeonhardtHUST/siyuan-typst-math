@@ -1,0 +1,21 @@
+{
+  "status": "BLOCKED",
+  "downloads": [
+    {
+      "url": "https://static.rust-lang.org/dist/channel-rust-1.88.0.toml.sha256",
+      "file": "archives/channel-rust-1.88.0.toml.sha256",
+      "expectedSha256": null,
+      "result": "failed",
+      "error": "<urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)>"
+    }
+  ],
+  "verified": {
+    "node": {
+      "executable": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node",
+      "version": "v24.22.3",
+      "binarySha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+      "provenance": "Existing local runtime, version and executable SHA-256 checked; no archive downloaded or reauthenticated."
+    }
+  },
+  "error": "URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1000)>"
+}

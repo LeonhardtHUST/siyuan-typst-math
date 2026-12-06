@@ -1,0 +1,136 @@
+{
+  "scope": "E3-04 real official Universe HTTPS download and document-scoped cold offline rendering on stock SiYuan / Electron",
+  "candidate": {
+    "file": "docs/engineering/evidence/E3-04/native-download-review-r214.json",
+    "sha256": "ae00d5154f2fb7ecc371fb3ee04702ab6137fccf0d7fffd26a4685ee3a8d9084"
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r214-download-review/package.zip",
+      "sha256": "900ee0e9b4fe7f129be9cafd63f895904f835c78a9669eb96feec101f781ac36"
+    },
+    "entry": "9a4523fff3140c8012a9bd6adabf7038666dc8d5f9daa3bed2bb5d9e78bccde1",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "report": {
+    "file": "tmp/e304-universe-r215/attempt-b/report.json",
+    "sha256": "a25f74862a76dc7f946d05fd438a1f9987fceb3d9406e7fdd643d9feb8c61db7"
+  },
+  "broker": {
+    "file": "tmp/e304-universe-r215/attempt-b/broker-report.json",
+    "sha256": "9c5503f4ef45797baacd4be59d3f0bea77433f28e700f8116d73220799267d28"
+  },
+  "driver": [
+    {
+      "file": "tmp/e304-universe-r215/attempt-b/broker.mjs",
+      "sha256": "273d1020f63b08054e953d72b0a45c41c689f3f18265021eb652752cd16014ac"
+    },
+    {
+      "file": "tmp/e304-universe-r215/attempt-b/gate.mjs",
+      "sha256": "f599d7e91179ddbd7945a1d63858680f5f2574928ae33cfaa68fc76bf62f7e59"
+    },
+    {
+      "file": "tmp/e304-universe-r215/attempt-b/run.sh",
+      "sha256": "f02441fba00d655add40b934eaa9f4e08be6cd90e1b2eef4c9e2937d671df1f4"
+    },
+    {
+      "file": "tmp/e304-universe-r215/attempt-b/observe-formulas.js",
+      "sha256": "869f1043961496dc1ff25635786177d8dde8ae00e3cbc9c529a3693e782f67c8"
+    },
+    {
+      "file": "tmp/e304-universe-r215/attempt-b/assemble.mjs",
+      "sha256": "f9e5fa749c9bb087f410cab85983cc1d982626bddd5410db36da45ae5e013ab6"
+    },
+    {
+      "file": "tmp/e304-universe-r215/attempt-b/online.mjs",
+      "sha256": "9a176bac8ecf48f019e8a2c92d8992bc3e1ee83d1d21aa88ee0c24efa3875395"
+    }
+  ],
+  "runLog": {
+    "file": "tmp/e304-universe-r215/run-b.log",
+    "sha256": "7521b933d0eb3cdd8df9f468e30c483f94f2b223982e3495c42c4aab0881eb36"
+  },
+  "negativeTransportSetup": {
+    "report": {
+      "file": "tmp/e304-universe-r215/attempt-a/report.json",
+      "sha256": "a96d0dd5c0fb7bbf81f27a313faac2ede0e31e21b98166b6d3ae539bc53382d7"
+    },
+    "conclusion": "Stock host overrides CLI proxy from the workspace network setting; no broker connection occurred on the initial attempt."
+  },
+  "host": {
+    "version": "3.8.12",
+    "electron": "44.11.5",
+    "sha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4"
+  },
+  "isolation": "non-root bwrap private mounts/PID/net with loopback only; relay to a private Unix socket, CONNECT restricted to packages.typst.org:443 through configured HTTPS egress, TLS verified by Electron, no response stubs",
+  "review": {
+    "archiveRequestsBeforeConfirm": 0,
+    "archiveRequestsOnCancel": 0
+  },
+  "confirmedHTTPS": [
+    {
+      "phase": "missing-dependency",
+      "url": "https://packages.typst.org/preview/cetz-0.3.4.tar.gz",
+      "status": 200,
+      "failed": null,
+      "redirect": false,
+      "fromCache": false,
+      "sha256": "4f4b5a8d311d519e749940a766fe50521e40c041129e1c91af0c42e61f307514",
+      "bytes": 76903,
+      "writes": 0,
+      "receipt": null,
+      "registrySha256": null
+    },
+    {
+      "phase": "install-oxifmt",
+      "url": "https://packages.typst.org/preview/oxifmt-0.2.1.tar.gz",
+      "status": 200,
+      "failed": null,
+      "redirect": false,
+      "fromCache": false,
+      "sha256": "16fac2923032c59727de01e84d42cac45e8790da28df56effca49f4de41b09d9",
+      "bytes": 11994,
+      "writes": 1,
+      "receipt": 0,
+      "registrySha256": "a97e55fd57b0fdaf0fde52c927b388cb9588bc093b93ee5365383184e2050278"
+    },
+    {
+      "phase": "install-cetz",
+      "url": "https://packages.typst.org/preview/cetz-0.3.4.tar.gz",
+      "status": 200,
+      "failed": null,
+      "redirect": false,
+      "fromCache": false,
+      "sha256": "4f4b5a8d311d519e749940a766fe50521e40c041129e1c91af0c42e61f307514",
+      "bytes": 76903,
+      "writes": 1,
+      "receipt": 0,
+      "registrySha256": "d452d51c0c5bb9c8b024161d66631a7cb158b866fa517308d88427aa77c2faa8"
+    }
+  ],
+  "cold": {
+    "relayClosed": true,
+    "externalObservedRequests": 0,
+    "registrySha256": "d452d51c0c5bb9c8b024161d66631a7cb158b866fa517308d88427aa77c2faa8",
+    "ownerSvgViewBox": "0 0 35.000 35.000",
+    "otherDocumentSvg": false,
+    "otherDocumentDiagnostic": "Typst 编译失败：1 个错误缺少 @preview/cetz:0.3.4。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/cetz:0.3.4: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:30>: package not found (searched for @preview/cetz:0.3.4)",
+    "distinctMonitoredWorkers": 2
+  },
+  "cleanup": {
+    "normalExits": 2,
+    "remainingAppProcesses": 0,
+    "remainingBrokerConnections": 0,
+    "syntheticNotesUnchanged": true
+  },
+  "limits": [
+    "Broker allowed the authority, not an HTTP path allowlist; the exact three requested paths and their returned bytes were independently captured in Electron. Other CONNECT attempts were rejected.",
+    "This remains one stock Linux lane. Windows same-candidate and independent parent acceptance are open."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,54 @@
+{
+  "scope": "Draft-only syntax highlight staged build; strict Worker regression scope, not proof of native UI geometry or OS IME",
+  "sources": [
+    {
+      "file": "src/features/formula-editor/highlight.ts",
+      "sha256": "c333785f3ac319d36d396625708f388b932705f5f2d7868196b02e6d76a45932"
+    },
+    {
+      "file": "src/features/formula-editor/dialog.ts",
+      "sha256": "abdac22b111367dbe8471e144358d1983a356f55f0274f329664c7dd33f4048e"
+    },
+    {
+      "file": "src/index.ts",
+      "sha256": "0ec47dc785905372dd052259a8a0ab321fbbb471e2a16477d473788d5098ce48"
+    },
+    {
+      "file": "tests/features/formula-editor-highlight.test.mjs",
+      "sha256": "f9beb4e58314bda61f7d6445e518479ac2c1520e3d76a07fe35633530c94bc08"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "81f9210291ddd7853a9f9a578d77d65c799b618930de2f0a792a8164a4f24ce9"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r179-highlight-b/package.zip",
+      "sha256": "6cd95e9ac6b35171bce6c785e7e34c4f19245f350a1fdb9fdc061debefa43811"
+    },
+    "entry": "0c004e021fd3adac6c5147b0e85504e46ec9215dd9ac5eada7c1831e3c85c219",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "receipt": {
+      "file": "tmp/e108-ci-r179-highlight-b/ci-p0.json",
+      "sha256": "94b6a38ad467f55de5fdd0aeeee4be7274bb145e74465801c26f79f19ec1d3a8"
+    },
+    "passed": 1754,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictCsp": {
+    "test": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-6cd95e9ac6b3/strict-browser-v179-draft-highlight/result.json",
+      "sha256": "2ba03b71ab109f3df62b3a27b6569e4be2cdd65989b069781eb932061932d23d"
+    },
+    "pass": true
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false
+}

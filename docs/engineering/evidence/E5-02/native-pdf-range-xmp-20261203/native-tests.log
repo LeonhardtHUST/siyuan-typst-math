@@ -1,0 +1,75 @@
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no full - - /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/full.pdf
+wrote 12451 bytes
+compile_calls=1
+layout_pages=3 warnings=[]
+exit=0 file_exists=True elapsed_seconds=0.355
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 2 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/range-2-3.pdf
+wrote 11220 bytes
+compile_calls=1
+layout_pages=3 warnings=[]
+exit=0 file_exists=True elapsed_seconds=0.365
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 3 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/range-3-3.pdf
+wrote 8609 bytes
+compile_calls=1
+layout_pages=3 warnings=[]
+exit=0 file_exists=True elapsed_seconds=0.366
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 1 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/range-1-3.pdf
+wrote 12451 bytes
+compile_calls=1
+layout_pages=3 warnings=[]
+exit=0 file_exists=True elapsed_seconds=0.350
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc yes full - - /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/full-embedded.pdf
+wrote 13014 bytes
+compile_calls=1
+layout_pages=3 warnings=[]
+exit=0 file_exists=True elapsed_seconds=0.436
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc yes unsafe-probe - - /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/unguarded-range-embedded.pdf
+wrote 11783 bytes
+compile_calls=1
+layout_pages=3 warnings=[]
+exit=0 file_exists=True elapsed_seconds=0.363
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc yes range 2 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/guarded-range-embedded.pdf
+compile_calls=1
+layout_pages=3 warnings=[]
+[SourceDiagnostic { severity: Error, span: Span(302855191757217), message: "PDF range export does not support embedded files", trace: [], hints: [] }]
+exit=2 file_exists=False elapsed_seconds=0.363
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc yes range 1 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/guarded-all-embedded.pdf
+compile_calls=1
+layout_pages=3 warnings=[]
+[SourceDiagnostic { severity: Error, span: Span(302855191757217), message: "PDF range export does not support embedded files", trace: [], hints: [] }]
+exit=2 file_exists=False elapsed_seconds=0.361
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 0 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/zero-first.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.005
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 2 0 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/zero-last.pdf
+last must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.004
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range -1 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/negative.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.004
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 1.5 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/fraction.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.004
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range NaN 3 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/nan.pdf
+first must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.005
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 2 inf /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/infinite.pdf
+last must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.005
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 2 4294967296 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/overflow.pdf
+last must be a positive u32 integer
+exit=2 file_exists=False elapsed_seconds=0.004
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 3 2 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/reversed.pdf
+first must not exceed last
+exit=2 file_exists=False elapsed_seconds=0.004
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 2 4 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/out-of-bounds.pdf
+compile_calls=1
+layout_pages=3 warnings=[]
+[SourceDiagnostic { severity: Error, span: Span(1), message: "last page exceeds the document page count", trace: [], hints: [] }]
+exit=2 file_exists=False elapsed_seconds=0.382
+$ /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/target/debug/examples/e502_pdf_probe /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/fixtures /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc no range 4 4 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-xmp-20261203/outputs/out-of-bounds-single.pdf
+compile_calls=1
+layout_pages=3 warnings=[]
+[SourceDiagnostic { severity: Error, span: Span(1), message: "last page exceeds the document page count", trace: [], hints: [] }]
+exit=2 file_exists=False elapsed_seconds=0.353
+18 cases passed; exit=0

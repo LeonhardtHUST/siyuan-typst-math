@@ -1,0 +1,53 @@
+{
+  "scope": "Exact r180 draft completion across stock Linux Electron 3.8.12 and frozen patched Web 3.8.10 on Windows; no document writes",
+  "web": {
+    "host": {
+      "file": "tmp/e204-native-web-r181-a/host.json",
+      "sha256": "63deca60c31dfac734a75bb8a104367ce130d322f0bd748d68a7e60ff5b57635"
+    },
+    "report": {
+      "file": "tmp/e204-native-web-r181-a/result.json",
+      "sha256": "8ed097b43385d1e4d2a8f7e507f04c6cb6b3fa6986c4f6e7a758087d5a47e405"
+    },
+    "wire": {
+      "file": "tmp/e204-native-web-r181-a/wire.jsonl",
+      "sha256": "e261f9db11e5f22f6b4a4833429c1c209ecdb48544aa5157ec1a8fa98043508b"
+    },
+    "unicodeAliasUndoRedo": true,
+    "validNativeKeysAndPointer": true,
+    "staleCannotWrite": true,
+    "cdpCompositionOnly": true,
+    "unchangedSyntheticNotes": 2
+  },
+  "stock": {
+    "file": "docs/engineering/evidence/E2-04/stock-draft-completion-r180.json",
+    "sha256": "9fa7735dc62bba7d0b9238231299f399366d7d64d58e3f29b96f015a29ed7a8d"
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r180-completion/package.zip",
+      "sha256": "3aa738273316946d3ff411c5bde29be51fa35dc28ace0d3c591e114ec7f77903"
+    },
+    "entry": "d34a91c2bd142225be5f02d4e66150c2b1796cd77895ae66590f88b24dad83af",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "report": {
+      "file": "tmp/e108-ci-r180-completion/ci-p0.json",
+      "sha256": "bc79fcc463e9b082bf374912a50a58ac3b048f8f761b84d219cb0f2e7b268a6b"
+    },
+    "passed": 1760,
+    "failed": 0,
+    "skipped": 0
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "notAccepted": [
+    "Actual system IME",
+    "E2-02 conditional save and host history",
+    "Parent acceptance"
+  ]
+}

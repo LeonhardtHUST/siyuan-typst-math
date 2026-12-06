@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-145",
+  "date": "2026-11-20",
+  "attempt": 2,
+  "status": "partial-browser-verification",
+  "kernelSha256": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+  "desktopBundleSha256": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+  "documentId": "20261120184035-x09stkm",
+  "fixtureSetup": "Fresh loopback workspace at 127.0.0.1:38170. The first legacy Markdown creation returned indexUnavailable. The bounded setup then created and opened the document through a normal document API, and read back heading, sole inline, math block and mixed paragraph.",
+  "observed": [
+    "Right mouse input on the sole inline formula opened #commonMenu with data-name=inline-math, turnInto and siyuan%2Fmath-conversion:inline-to-block.",
+    "Hovering turnInto and clicking that exact item changed the existing 20261120184035-oma8by6 to NodeMathBlock. API readback preserved u + 1, custom-r1-role=sole-inline and the block ID; undo was available.",
+    "Ctrl+Z restored NodeParagraph and the exact pre-conversion Kramdown, and undoState changed to canUndo=false / canRedo=true.",
+    "Ctrl+Shift+Z did not redo, even after explicitly refocusing the editor. The frozen host's commonHotkey.ts overrides redo to Ctrl+Y on non-Apple platforms; Ctrl+Y was not run in this attempt. This observation does not establish a redo regression."
+  ],
+  "cleanup": { "ownedKernelExited": true, "portReleased": true, "dedicatedBrowserClosed": true },
+  "notTested": ["Windows Ctrl+Y redo", "gutter menu and block-to-inline in this browser", "mixed-paragraph menu negative case", "Electron, multiwindow, read-only and encrypted notebooks", "Typst Next plugin loading or rendering"],
+  "acceptance": "No R1 or R5 parent acceptance."
+}

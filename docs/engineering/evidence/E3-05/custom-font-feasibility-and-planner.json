@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/custom-font-feasibility-and-planner",
+  "recordedAt": "2026-11-26T18:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 259808,
+      "sha256Prefix": "36d65990bd412c14"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-05 最后一项『字体导入/移除』的可行性侦察与规划层。",
+  "feasibility": {
+    "api": "typst.ts 的 `preloadRemoteFonts(userFonts, options)` 接受的是**字节/URL 混合列表**；worker 侧实际调用 `preloadRemoteFonts([...request.fonts], { assets: false })`，传给它的就是 ArrayBuffer 列表",
+    "protocol": "`InitializeMessage.assets?: ResourceManifestEntry[]` 已存在，且 role 允许 \"font\" —— 现有协议就能承载自定义字体",
+    "conclusion": "可行：主线程把导入的字体字节 + size + sha256 组成清单项，随初始化消息下发；worker 把它们并入 fonts 列表即可。无需改协议版本。"
+  },
+  "planner": {
+    "file": "src/features/fonts/custom.ts",
+    "rules": [
+      "只接受 .ttf/.otf；文件名清洗掉路径分隔符等危险字符",
+      "单个上限 16 MiB、总量上限 32 MiB（含已导入的），超限整体拒绝并说明是哪一项",
+      "重复文件名拒绝；空文件拒绝",
+      "摘要由调用方提供（浏览器 SubtleCrypto / Node crypto），失败或格式非法整体拒绝",
+      "**不做部分导入**：任何一项不合格就整批拒绝，避免用户以为全都进来了"
+    ]
+  },
+  "tests": {
+    "total": "1477 通过 / 0 失败",
+    "new": "fonts-custom 5 例"
+  },
+  "notCovered": [
+    "主线程读取文件 / 落盘（插件 data 目录）与 InitializeMessage 组包未接",
+    "worker 侧把自定义字体并入 fonts 列表未接",
+    "移除字体后的 worker 重建与依赖失效未接",
+    "设置面板的文件选择 UI 未接"
+  ]
+}
