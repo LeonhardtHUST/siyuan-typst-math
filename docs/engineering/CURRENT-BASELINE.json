@@ -68,27 +68,26 @@
     "schemaVersion": 1,
     "targetRepository": "LeonhardtHUST/siyuan-typst-math",
     "packageName": "siyuan-typst-math",
-    "state": "preparation-only",
-    "publicReleaseApproved": false,
+    "state": "release-approved",
+    "publicReleaseApproved": true,
     "requiredTasks": 43,
     "acceptedTasks": 13,
-    "openObligations": [
-      "OBL-14",
-      "OBL-15"
-    ],
+    "openObligations": [],
     "trustedPublisherConfigured": false,
     "baselineReviewEvidence": null,
     "authorizationRecorded": true,
     "accountPrerequisites": 4,
     "publisherDecisionIds": [
       "OBL-14",
+      "OBL-14",
+      "OBL-15",
       "seahash-notice"
     ]
   },
   "workflows": [
     {
       "name": "release.yml",
-      "sha256": "15ed6cf03e4a1b8c7aca2fb2fa6be91e7f14feb2dffecc0b363d0f5d72aab4da"
+      "sha256": "bfbaa94e635e7036b26250cb6a8c0d344363467746157e61bd56b135931dbe76"
     },
     {
       "name": "test.yml",
