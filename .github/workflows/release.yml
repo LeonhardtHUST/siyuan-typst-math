@@ -252,6 +252,10 @@ jobs:
     if: needs.plan.outputs.canPublish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Trusted publishing is scoped to this environment, so a workflow run must
+    # declare it explicitly. Keeping it separate also lets the publisher attach
+    # protection rules (required reviewers) to publishing alone.
+    environment: npm-publish
     permissions:
       contents: write
       id-token: write

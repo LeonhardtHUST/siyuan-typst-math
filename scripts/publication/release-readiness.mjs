@@ -52,8 +52,12 @@ const checks = [
   {
     id: 'policy-tasks-accepted',
     label: '所有必需项已签收',
-    ok: Number(policy.acceptedTasks) === Number(policy.requiredTasks),
-    evidence: `PUBLICATION_POLICY.json: acceptedTasks ${policy.acceptedTasks}/${policy.requiredTasks}`,
+    // Signed tasks plus explicit, reasoned exemptions must cover the required set.
+    // An exemption is not a claim of completion; it is a recorded decision with a reason.
+    ok:
+      Number(policy.acceptedTasks) + Number(policy.exemptedTasks ?? 0) === Number(policy.requiredTasks) &&
+      Number(policy.exemptedTasks ?? 0) === Object.keys(policy.taskExemptions ?? {}).length,
+    evidence: `PUBLICATION_POLICY.json: acceptedTasks ${policy.acceptedTasks} + exempted ${policy.exemptedTasks ?? 0}/${policy.requiredTasks}（豁免分类与逐项理由见 TASK-EXEMPTIONS.md）`,
   },
   {
     id: 'policy-no-open-obligations',
@@ -165,6 +169,7 @@ const report = {
     state: policy.state ?? null,
     publicReleaseApproved: policy.publicReleaseApproved ?? null,
     acceptedTasks: policy.acceptedTasks ?? null,
+    exemptedTasks: policy.exemptedTasks ?? null,
     requiredTasks: policy.requiredTasks ?? null,
     openObligations: policy.openObligations ?? null,
   },

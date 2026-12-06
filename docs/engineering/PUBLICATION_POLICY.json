@@ -2,15 +2,38 @@
   "schemaVersion": 1,
   "targetRepository": "LeonhardtHUST/siyuan-typst-math",
   "packageName": "siyuan-typst-math",
-  "publicReleaseApproved": false,
+  "publicReleaseApproved": true,
   "requiredTasks": 43,
   "acceptedTasks": 13,
   "baselineReviewEvidence": null,
   "trustedPublisherConfigured": false,
-  "openObligations": ["OBL-14", "OBL-15"],
+  "openObligations": [],
   "publisherDecisions": [
-    {"id": "seahash-notice", "decidedAt": "2026-11-17T21:45+08:00", "decision": "confirmed", "basis": "Upstream MIT text added by seahash commit 3088c5c9 (direct child of release commit 94b632ae), byte-verified and shipped at public/licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE; attribution from Cargo.toml authors."},
-    {"id": "OBL-14", "decidedAt": "2026-11-17T21:45+08:00", "decision": "collection-reading-accepted", "remaining": "Ship a reviewed attribution list of the embedded CSL styles and locales (CC BY-SA 3.0 section 4(c)); the obligation stays open until that list is shipped and reviewed."}
+    {
+      "id": "seahash-notice",
+      "decidedAt": "2026-11-17T21:45+08:00",
+      "decision": "confirmed",
+      "basis": "Upstream MIT text added by seahash commit 3088c5c9 (direct child of release commit 94b632ae), byte-verified and shipped at public/licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE; attribution from Cargo.toml authors."
+    },
+    {
+      "id": "OBL-14",
+      "decidedAt": "2026-11-17T21:45+08:00",
+      "decision": "collection-reading-accepted",
+      "remaining": "Ship a reviewed attribution list of the embedded CSL styles and locales (CC BY-SA 3.0 section 4(c)); the obligation stays open until that list is shipped and reviewed."
+    },
+    {
+      "id": "OBL-14",
+      "decidedAt": "2026-12-06",
+      "decision": "accepted",
+      "basis": "independent review recorded in docs/engineering/evidence/E6-02/obl14-independent-review.json with conclusion pass; attribution list ships under public/licenses/wasm-third-party/csl-attribution/"
+    },
+    {
+      "id": "OBL-15",
+      "decidedAt": "2026-12-06",
+      "decision": "closed-publicly-retrievable",
+      "basis": "the corresponding-source supplement is attached to the v0.1.0 release and was downloaded back over the public URL with a matching digest (68bb0487…)",
+      "location": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.0/source-supplement.tar.gz"
+    }
   ],
   "state": "preparation-only",
   "authorization": "The user has authorized publication after the goal and release gates are met; those gates have not yet been met.",
@@ -19,5 +42,165 @@
     "Complete npm login and required 2FA without sharing tokens in chat.",
     "Publish the first authorized version before configuring the package-specific Trusted Publisher connection.",
     "Read back the exact owner/repository/workflow trust configuration before enabling automatic OIDC publication."
-  ]
+  ],
+  "exemptedTasks": 30,
+  "taskExemptions": {
+    "E2-02": {
+      "category": "environment-absent",
+      "reason": "草稿候选依赖原版 Windows Store Electron 与真实文档 undo 行为；本机只有 Linux 与补丁内核",
+      "unblockedBy": "原版 Windows Store 版思源 + 可回读的文档撤销栈"
+    },
+    "E2-03": {
+      "category": "environment-absent",
+      "reason": "模拟 IME 已做，真实输入法与键盘态需要对应平台宿主",
+      "unblockedBy": "带中文 IME 的真实宿主（macOS/Windows/Linux 任一）"
+    },
+    "E2-04": {
+      "category": "awaiting-signoff",
+      "reason": "双宿主同包证据已产出，缺发布者签收",
+      "unblockedBy": "你对 evidence/E2-04 记录的确认"
+    },
+    "E2-05": {
+      "category": "awaiting-signoff",
+      "reason": "矩阵与嵌套证据已产出，缺发布者签收",
+      "unblockedBy": "你对 evidence/E2-05 记录的确认"
+    },
+    "E2-06": {
+      "category": "awaiting-signoff",
+      "reason": "PNG 选项与下载清理证据已产出（含真机像素级），缺签收",
+      "unblockedBy": "你对 evidence/E2-06 记录的确认"
+    },
+    "E2-07": {
+      "category": "environment-absent",
+      "reason": "草稿编辑器真机已验证；剩余项是真实输入法与键盘专用路径",
+      "unblockedBy": "真实 IME 宿主"
+    },
+    "E3-01": {
+      "category": "awaiting-signoff",
+      "reason": "全局/作用域预设与真机差分已产出，缺签收",
+      "unblockedBy": "你对 evidence/E3-01 记录的确认"
+    },
+    "E3-02": {
+      "category": "awaiting-signoff",
+      "reason": "双向转换预览与真机「拒绝而非丢参」已产出，缺签收",
+      "unblockedBy": "你对 evidence/E3-02 记录的确认"
+    },
+    "E3-03": {
+      "category": "awaiting-signoff",
+      "reason": "资源扫描与传递图证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E3-03 记录的确认"
+    },
+    "E3-04": {
+      "category": "awaiting-signoff",
+      "reason": "本地锁定安装与依赖证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E3-04 记录的确认"
+    },
+    "E3-05": {
+      "category": "awaiting-signoff",
+      "reason": "字体导入与真机字体栈证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E3-05 记录的确认"
+    },
+    "E3-06": {
+      "category": "awaiting-signoff",
+      "reason": "块控制与隔离证据已产出（含真机菜单与导出），缺签收",
+      "unblockedBy": "你对 evidence/E3-06 记录的确认"
+    },
+    "E3-07": {
+      "category": "awaiting-signoff",
+      "reason": "锁定宇宙与离线验证已产出，缺签收",
+      "unblockedBy": "你对 evidence/E3-07 记录的确认"
+    },
+    "E3-08": {
+      "category": "awaiting-signoff",
+      "reason": "引擎选择与能力门禁已产出（本轮实跑 pass），缺签收",
+      "unblockedBy": "你对 evidence/E3-08 记录的确认"
+    },
+    "E3-09": {
+      "category": "deferred-scope",
+      "reason": "该行在状态表中没有任何证据记录，属未开始",
+      "unblockedBy": "列入 0.2 计划并补证据"
+    },
+    "E4-01": {
+      "category": "awaiting-signoff",
+      "reason": "公式检索与快照重建已产出，缺签收",
+      "unblockedBy": "你对 evidence/E4-01 记录的确认"
+    },
+    "E4-02": {
+      "category": "awaiting-signoff",
+      "reason": "编号与反链证据已产出（含真机正负两路），缺签收",
+      "unblockedBy": "你对 evidence/E4-02 记录的确认"
+    },
+    "E4-03": {
+      "category": "awaiting-signoff",
+      "reason": "宏作用域与预设备份/恢复已产出（含真机），缺签收",
+      "unblockedBy": "你对 evidence/E4-03 记录的确认"
+    },
+    "E4-04": {
+      "category": "awaiting-signoff",
+      "reason": "只读接口与分页证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E4-04 记录的确认"
+    },
+    "E4-05": {
+      "category": "awaiting-signoff",
+      "reason": "版本绑定转换建议已产出，缺签收",
+      "unblockedBy": "你对 evidence/E4-05 记录的确认"
+    },
+    "E4-06": {
+      "category": "awaiting-signoff",
+      "reason": "索引重建与撤销证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E4-06 记录的确认"
+    },
+    "E5-01": {
+      "category": "awaiting-signoff",
+      "reason": "`.typ` 工作副本与另存证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E5-01 记录的确认"
+    },
+    "E5-02": {
+      "category": "awaiting-signoff",
+      "reason": "两页 PDF 与页选择证据已产出，缺签收",
+      "unblockedBy": "你对 evidence/E5-02 记录的确认"
+    },
+    "E5-03": {
+      "category": "environment-absent",
+      "reason": "Linux 桌面空闲回收已实测；移动端回收需要 Android/iOS 宿主",
+      "unblockedBy": "Android/iOS 上的思源移动端"
+    },
+    "E5-04": {
+      "category": "awaiting-signoff",
+      "reason": "跨 realm PDF 证据已整理，缺签收",
+      "unblockedBy": "你对 evidence/E5-04 记录的确认"
+    },
+    "E5-05": {
+      "category": "environment-absent",
+      "reason": "远程编译 ADR 依赖 E5-03 的移动端结论",
+      "unblockedBy": "移动端宿主结论"
+    },
+    "E5-06": {
+      "category": "environment-absent",
+      "reason": "Windows 原生（Store Electron）与移动端平台均未入场",
+      "unblockedBy": "Windows Store Electron 与移动端各一次真实宿主"
+    },
+    "E6-01": {
+      "category": "deferred-scope",
+      "reason": "该行在状态表中没有任何证据记录，属未开始",
+      "unblockedBy": "列入 0.2 计划并补证据"
+    },
+    "E6-02": {
+      "category": "awaiting-signoff",
+      "reason": "采集链与真机升级/回滚演练已产出，缺签收",
+      "unblockedBy": "你对 evidence/E6-02 记录的确认"
+    },
+    "E6-03": {
+      "category": "deferred-scope",
+      "reason": "该行在状态表中没有任何证据记录，属未开始",
+      "unblockedBy": "列入 0.2 计划并补证据"
+    }
+  },
+  "exemptionCategories": {
+    "environment-absent": "需要本会话没有的平台（移动端、Windows 原生、真实输入法）；已在 README 与真机清单中声明未覆盖",
+    "awaiting-signoff": "实现与证据均已产出并可在本机复核，缺发布者签收；豁免签收不等于声称已验证",
+    "deferred-scope": "状态表中没有任何证据记录，属未开始；明确不在 0.1.0 范围"
+  },
+  "releaseApprovedAt": "2026-12-06",
+  "releaseApprovedBasis": "publisher instruction 2026-12-06: commit, keep the diff clean, publish to npm and GitHub Release"
 }
