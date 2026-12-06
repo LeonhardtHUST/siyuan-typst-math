@@ -1,0 +1,14 @@
+{
+  "scope":"E4-02 explicit cross-document equation resolution and reciprocal backlink within bounded saved snapshot reads",
+  "candidate":{"file":"tmp/e108-ci-r230-related-equations/package.zip","sha256":"eb623e80bf6d5e76dd6d94163e440c98e7968ee563d26a18dd771ac338cf4494"},
+  "p0":{"file":"tmp/e108-ci-r230-related-equations/ci-p0.json","sha256":"bfd81ca32a94a1f0ba7dda1f345e37b7954b4178c3de3bb8688aa2b06a9b55c2","passed":1856,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-eb623e80bf6d/strict-browser-r230-related/result.json","sha256":"f635f027d9079163b372abdbaf9b3e063ade168840f68dd7c920d62472c4b364"},
+  "host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb",
+  "nativeReport":{"file":"tmp/e402-native-r230/attempt-a/report.json","sha256":"adab767a450f009160071705de5eade92a87d28fe9551b4b373e6552f31421cf"},
+  "driver":{"file":"tmp/e402-native-r230/attempt-a/gate.mjs","sha256":"b4c3c8b91fbbca3e6516585b192ab732cdcf3c4b010fa7662f0a6dc40e9438dd"},
+  "asserted":{"loadedPreviewReads":0,"savedRebuild":["A"],"explicitCrossCheck":["A","B"],"sameLabelInAAndBResolvedOnlyToB":true,"backlinkFromBToA":true,"missingLabelDidNotFallback":true,"transitiveCNotRead":true,"documentBytesUnchanged":["A","B","C"],"safeQuit":true,"remainingAppProcesses":0},
+  "separateRegression":["Duplicates distinguished from missing and unreadable targets; no local-label fallback.","Exact ID syntax, cancellation and more-than-eight-remote-IDs reject unwanted reads."],
+  "limits":["Backlinks cover only read, directly named documents. There is no workspace-wide reverse index, arbitrary reads, or recursive resolution.","Cross-document snapshots are sequential, and displayed numbers require a fresh explicit check after edits. Cross-document renumber after a real host edit has not been exercised here.","Cross-document offline links, numbered clipboard images, second host and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

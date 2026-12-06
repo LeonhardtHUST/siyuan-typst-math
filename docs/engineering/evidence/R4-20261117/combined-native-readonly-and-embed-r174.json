@@ -1,0 +1,118 @@
+{
+  "scope": "Two isolated native patched Web R4 slices only",
+  "status": "PASS 7+12 exact native checks",
+  "host": {
+    "manifest": {
+      "file": "tmp/r4-host-combined-r174/desktop-manifest.json",
+      "sha256": "b9452069b2dc12474964a4b088499291810dec0fd987a3933ca70bc1ab1f2988"
+    },
+    "servedFilesEach": 12,
+    "mainSha256": "d59f2cf23626bc9024f0f4e07f21e30c996767021ed31e78ce3ef11578f6b9ee",
+    "sourcePatch": {
+      "file": "tmp/r4-host-combined-r174/combined-app-r174.patch",
+      "sha256": "f618e5242aae4e66f53db48a12afccb89e76041840dcb352ba23c2ec8ed0676d"
+    },
+    "sourceRelation": {
+      "file": "tmp/r4-host-combined-r174/checks/source-relation.json",
+      "sha256": "d5f22c3ca625328712c820d72926085b5cb53d38b02bba99834b161a7a1ba5b4"
+    },
+    "focused": {
+      "file": "tmp/r4-host-combined-r174/checks/focused.log",
+      "sha256": "a16422cacf83038c4981d7923346fb30780fad2b673e1ec15b4fa138adca887e"
+    },
+    "focusedPassed": 48,
+    "focusedBrowserCasesNotRun": 2
+  },
+  "plugin": {
+    "file": "tmp/e108-ci-r173-readonly/package.zip",
+    "sha256": "747bc0469e8c3c2b50bb4ddc66ce86d9b209b876f0f034c2173759afae4f41de"
+  },
+  "p0": {
+    "file": "tmp/e108-ci-r173-readonly/ci-p0.json",
+    "sha256": "16fe180c8bc35aec36809349ef0ef978d0a248eeb73ea385ba63e62ca78cda8a"
+  },
+  "sourceOffer": {
+    "file": "tmp/e108-ci-r173-readonly/source-offer.json",
+    "sha256": "61ae89b82d040a52d63f1120bff5bd49b735112b99f3cdb048c552eecfc89080"
+  },
+  "lanes": {
+    "readonly": {
+      "result": {
+        "file": "tmp/r4-native-readonly-r174-a/result.json",
+        "sha256": "491e4f6aebb396fe45f61544af5e5e94468303cbb6707a482a49c223c5658677"
+      },
+      "host": {
+        "file": "tmp/r4-native-readonly-r174-a/host.json",
+        "sha256": "2613156ba452122fdd6142d40e2904788c3e21f65a500d7da8fcf50a772bc365"
+      },
+      "wire": {
+        "file": "tmp/r4-native-readonly-r174-a/wire.jsonl",
+        "sha256": "8696e002b67b3260856acff0e7c51043281329af1f85ba77daf5a816975eae09"
+      },
+      "checks": {
+        "hostFirstOpenReadonlyCorrect": true,
+        "finalReadonlyAndEditableConfirmed": true,
+        "readonlyBoundarySuppressed": true,
+        "editableBoundaryPreserved": true,
+        "sourcesRenderedWithSameGeometry": true,
+        "noBrowserOrDirectNoteWrites": true,
+        "unchangedFixtureBytes": true
+      },
+      "firstContext": "editor-readonly/readonly",
+      "feffReadonly": [
+        0,
+        0
+      ],
+      "feffEditable": [
+        1,
+        1
+      ]
+    },
+    "embed": {
+      "result": {
+        "file": "tmp/r4-native-embed-r174-a/result.json",
+        "sha256": "a763e0cd71b28ed7c61624f5aa60a47d8ef84bcb90f7b4db2cc1b799942f61d8"
+      },
+      "host": {
+        "file": "tmp/r4-native-embed-r174-a/host.json",
+        "sha256": "e755d2a9cca844bfe9a66c077c0b3860b999bf1ce63a024d5ddc52ebdae4af13"
+      },
+      "wire": {
+        "file": "tmp/r4-native-embed-r174-a/wire.jsonl",
+        "sha256": "ecf11e47d4668bd566f52b1abe7e5355ea853aa596a4d03fea96809aa957485b"
+      },
+      "checks": {
+        "sourceProvenance": true,
+        "sourceEnginePreserved": true,
+        "explicitControlPreserved": true,
+        "batchedSourceAttrReads": true,
+        "batchedReverseSourceAttrReads": true,
+        "reverseOuterTypstMarked": true,
+        "directAndForwardKatexInk": true,
+        "reverseKaTeXInk": true,
+        "reverseTypstInkGeometry": true,
+        "plainBEnginePreserved": true,
+        "aTypstGeometryPreserved": true,
+        "rawGeometryPreserved": true
+      },
+      "sourceReadsPerBatch": [
+        1,
+        1,
+        0
+      ],
+      "reverseOpaqueGlyphs": 3
+    }
+  },
+  "unchangedFixtureDocuments": 6,
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false,
+  "remaining": [
+    "Current v3.8.12 patch-stack/release workflow and platform applicability",
+    "Native Lite title, table and AV, remaining R4 surfaces",
+    "E2-02 host conditionally saving + real undo, not part of these gates"
+  ]
+}

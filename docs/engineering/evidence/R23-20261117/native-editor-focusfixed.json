@@ -1,0 +1,750 @@
+{
+  "schemaVersion": 1,
+  "status": "code-and-stock-web-keyboard-sub-batch-pass-remaining-scope-open",
+  "recordedAt": "2026-11-17T05:48:19.822Z",
+  "sourceRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+  "candidateRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\r23-focusfixed-build-20261117-133602",
+  "scope": "R2/R3 native formula editor enhancement, stock SiYuan 3.8.8 kernel/Web only; original 43-task goal and full R2/R3 acceptance remain open.",
+  "independentEvidenceReview": {
+    "task": "task-63",
+    "reviewer": "r23-editor-sol-review",
+    "verdict": "PASS",
+    "verifiedIdentityCount": 142,
+    "sourceInputs": 116,
+    "artifacts": 3,
+    "evidenceFiles": 23,
+    "sourceAndCandidateRootsVerified": true,
+    "nativeObservationsComparedWithRawRecords": true,
+    "savedFixtureBlocksVerified": 8,
+    "independentCleanupProbe": "PID 7028 absent; no listeners on 16806 or 6806",
+    "qualification": "Read-only evidence consistency review. Current input identities are not a Git commit or historical snapshot. Does not sign real OS IME, cross-platform behavior, plugin unload, full R2/R3, or the original 43-task goal."
+  },
+  "build": {
+    "unitTests": 968,
+    "pass": 968,
+    "fail": 0,
+    "skipped": 0,
+    "typecheckExit": 0,
+    "buildExit": 0,
+    "abiExit": 0,
+    "releaseCheck": {
+      "ok": true,
+      "sourceRootExplicit": true,
+      "warnings": [
+        {
+          "check": "publish",
+          "message": "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing"
+        },
+        {
+          "check": "preview",
+          "message": "packaged preview is 2120x1608; the recommended size is 1024x768"
+        }
+      ]
+    }
+  },
+  "artifacts": [
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/dist/index.js",
+      "bytes": 128891,
+      "sha256": "ed3e316715b12892efddf3d37f38ba5be4cc29b6fd85857e13a83910f5afdb1f"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/package.zip",
+      "bytes": 35517267,
+      "sha256": "312a855b2c7361ec9d7f0c15ffedf35c2a9937997bc10771b6bc0df52e7a9b8c"
+    }
+  ],
+  "sourceIdentityCount": 116,
+  "reviews": [
+    {
+      "task": "task-53",
+      "verdict": "FAIL",
+      "supersededBy": "task-57 / task-58",
+      "issues": [
+        "Invalid bar(x)",
+        "Two KaTeX placeholder offsets",
+        "Multiline string lexical context"
+      ]
+    },
+    {
+      "task": "task-58",
+      "verdict": "PASS",
+      "scope": "Corrected pure completion model"
+    },
+    {
+      "task": "task-59",
+      "reviewer": "r23-editor-sol-review",
+      "initialVerdict": "FAIL",
+      "fix": "task-61",
+      "finalCodeVerdict": "PASS",
+      "targetedTests": 156,
+      "typecheckExit": 0,
+      "closedIssues": [
+        "P1 focus synchronous source/selection/target mutation now revalidated before the unique command",
+        "P2 suggestion-owned mouse listeners removed when the list closes"
+      ],
+      "doesNotSign": [
+        "Real OS IME",
+        "Cross-platform runtime",
+        "Full R2/R3 requirements"
+      ]
+    }
+  ],
+  "native": {
+    "hostVersion": "3.8.8",
+    "katexVersion": "0.19.0",
+    "fixture": {
+      "notebook": "20261117104018-1i39jcx",
+      "typstDoc": "20261117133822-h3bapce",
+      "katexDoc": "20261117133822-z7kip7q",
+      "typstChildren": [
+        {
+          "id": "20261117133822-xykqy38",
+          "type": "h",
+          "subType": "h1",
+          "content": "Native Typst editor regression",
+          "markdown": "# Native Typst editor regression"
+        },
+        {
+          "id": "20261117133822-l2643jx",
+          "type": "p",
+          "content": "Synthetic keyboard and undo test only.",
+          "markdown": "Synthetic keyboard and undo test only."
+        },
+        {
+          "id": "20261117133822-8n8a16p",
+          "type": "m",
+          "content": "\\t{a + b}",
+          "markdown": "$$\n\\t{a + b}\n$$"
+        },
+        {
+          "id": "20261117133822-muu1206",
+          "type": "p",
+          "content": "Inline \\t{x+y} test.",
+          "markdown": "Inline $\\t{x+y}$ test."
+        }
+      ],
+      "katexChildren": [
+        {
+          "id": "20261117133822-yowkmnr",
+          "type": "h",
+          "subType": "h1",
+          "content": "Native KaTeX editor regression",
+          "markdown": "# Native KaTeX editor regression"
+        },
+        {
+          "id": "20261117133822-yp4j8zy",
+          "type": "p",
+          "content": "Synthetic syntax completion test only.",
+          "markdown": "Synthetic syntax completion test only."
+        },
+        {
+          "id": "20261117133822-qbuu2vp",
+          "type": "m",
+          "content": "\\sqrt{x}",
+          "markdown": "$$\n\\sqrt{x}\n$$"
+        },
+        {
+          "id": "20261117133822-tttd0r5",
+          "type": "p",
+          "content": "Inline a+b test.",
+          "markdown": "Inline $a+b$ test."
+        }
+      ],
+      "syntheticOnly": true
+    },
+    "sixPairWrappingAndOneUndo": [
+      {
+        "open": "(",
+        "close": ")",
+        "wrapped": {
+          "value": "\\t{(a + b)}",
+          "start": 4,
+          "end": 9,
+          "direction": "backward",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{(a + b)}"
+            }
+          ]
+        },
+        "afterOneUndo": {
+          "value": "\\t{a + b}",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{(a + b)}"
+            },
+            {
+              "type": "historyUndo",
+              "trusted": true,
+              "value": "\\t{a + b}"
+            }
+          ]
+        },
+        "ok": true
+      },
+      {
+        "open": "[",
+        "close": "]",
+        "wrapped": {
+          "value": "\\t{[a + b]}",
+          "start": 4,
+          "end": 9,
+          "direction": "backward",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{[a + b]}"
+            }
+          ]
+        },
+        "afterOneUndo": {
+          "value": "\\t{a + b}",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{[a + b]}"
+            },
+            {
+              "type": "historyUndo",
+              "trusted": true,
+              "value": "\\t{a + b}"
+            }
+          ]
+        },
+        "ok": true
+      },
+      {
+        "open": "{",
+        "close": "}",
+        "wrapped": {
+          "value": "\\t{{a + b}}",
+          "start": 4,
+          "end": 9,
+          "direction": "backward",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{{a + b}}"
+            }
+          ]
+        },
+        "afterOneUndo": {
+          "value": "\\t{a + b}",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{{a + b}}"
+            },
+            {
+              "type": "historyUndo",
+              "trusted": true,
+              "value": "\\t{a + b}"
+            }
+          ]
+        },
+        "ok": true
+      },
+      {
+        "open": "<",
+        "close": ">",
+        "wrapped": {
+          "value": "\\t{<a + b>}",
+          "start": 4,
+          "end": 9,
+          "direction": "backward",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{<a + b>}"
+            }
+          ]
+        },
+        "afterOneUndo": {
+          "value": "\\t{a + b}",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{<a + b>}"
+            },
+            {
+              "type": "historyUndo",
+              "trusted": true,
+              "value": "\\t{a + b}"
+            }
+          ]
+        },
+        "ok": true
+      },
+      {
+        "open": "\"",
+        "close": "\"",
+        "wrapped": {
+          "value": "\\t{\"a + b\"}",
+          "start": 4,
+          "end": 9,
+          "direction": "backward",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{\"a + b\"}"
+            }
+          ]
+        },
+        "afterOneUndo": {
+          "value": "\\t{a + b}",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{\"a + b\"}"
+            },
+            {
+              "type": "historyUndo",
+              "trusted": true,
+              "value": "\\t{a + b}"
+            }
+          ]
+        },
+        "ok": true
+      },
+      {
+        "open": "|",
+        "close": "|",
+        "wrapped": {
+          "value": "\\t{|a + b|}",
+          "start": 4,
+          "end": 9,
+          "direction": "backward",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{|a + b|}"
+            }
+          ]
+        },
+        "afterOneUndo": {
+          "value": "\\t{a + b}",
+          "inputs": [
+            {
+              "type": "insertText",
+              "trusted": true,
+              "value": "\\t{|a + b|}"
+            },
+            {
+              "type": "historyUndo",
+              "trusted": true,
+              "value": "\\t{a + b}"
+            }
+          ]
+        },
+        "ok": true
+      }
+    ],
+    "typstCompletion": {
+      "value": "\\t{sqrt(x)}",
+      "start": 8,
+      "end": 9,
+      "selected": "x",
+      "inputs": [
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\t{s}"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\t{sq}"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\t{sqrt(x)}"
+        }
+      ],
+      "visible": true
+    },
+    "katexCompletion": {
+      "value": "\\mathcal{x}",
+      "start": 9,
+      "end": 10,
+      "selected": "x",
+      "inputs": [
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\m"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\ma"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\mat"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\math"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\mathc"
+        },
+        {
+          "type": "insertText",
+          "trusted": true,
+          "value": "\\mathcal{x}"
+        }
+      ],
+      "overlay": "\\mathcal{x}",
+      "colors": [
+        {
+          "text": "\\mathcal",
+          "color": "rgb(53, 117, 240)"
+        },
+        {
+          "text": "{",
+          "color": "rgb(95, 99, 104)"
+        },
+        {
+          "text": "x",
+          "color": "rgb(34, 34, 34)"
+        },
+        {
+          "text": "}",
+          "color": "rgb(95, 99, 104)"
+        }
+      ],
+      "overlays": 1
+    },
+    "completionOneUndo": "\\t{sq}",
+    "completionOneRedo": "\\t{sqrt(x)}",
+    "inlineWrapping": {
+      "wrapped": {
+        "value": "<a+b>",
+        "start": 1,
+        "end": 4,
+        "inputs": [
+          {
+            "type": "insertText",
+            "trusted": true,
+            "value": "<a+b>"
+          }
+        ]
+      },
+      "afterOneUndo": {
+        "value": "a+b",
+        "inputs": [
+          {
+            "type": "insertText",
+            "trusted": true,
+            "value": "<a+b>"
+          },
+          {
+            "type": "historyUndo",
+            "trusted": true,
+            "value": "a+b"
+          }
+        ]
+      },
+      "passed": true,
+      "nativeMouseOpen": true,
+      "temporaryDomIdForTargetingOnly": true
+    },
+    "escapeOnlyClosesSuggestions": {
+      "before": {
+        "options": 20,
+        "visible": true,
+        "value": "\\mathcal{A}"
+      },
+      "after": {
+        "options": 0,
+        "visible": true,
+        "value": "\\mathcal{A}"
+      },
+      "passed": true,
+      "freshTextareaReference": true
+    },
+    "saveReadback": {
+      "syntheticOnly": true,
+      "notebook": "20261117104018-1i39jcx",
+      "typstDoc": "20261117133822-h3bapce",
+      "katexDoc": "20261117133822-z7kip7q",
+      "results": [
+        {
+          "id": "20261117133822-xykqy38",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-xykqy38",
+            "kramdown": "# Native Typst editor regression\n{: id=\"20261117133822-xykqy38\" updated=\"20261117134110\"}"
+          }
+        },
+        {
+          "id": "20261117133822-l2643jx",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-l2643jx",
+            "kramdown": "Synthetic keyboard and undo test only.\n{: id=\"20261117133822-l2643jx\" updated=\"20261117133822\"}"
+          }
+        },
+        {
+          "id": "20261117133822-8n8a16p",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-8n8a16p",
+            "kramdown": "$$\n\\t{sqrt(x)}\n$$\n{: id=\"20261117133822-8n8a16p\" updated=\"20261117134110\"}"
+          }
+        },
+        {
+          "id": "20261117133822-muu1206",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-muu1206",
+            "kramdown": "Inline $\\t{x+y}$ test.\n{: id=\"20261117133822-muu1206\" updated=\"20261117133822\"}"
+          }
+        },
+        {
+          "id": "20261117133822-yowkmnr",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-yowkmnr",
+            "kramdown": "# Native KaTeX editor regression\n{: id=\"20261117133822-yowkmnr\" updated=\"20261117134143\"}"
+          }
+        },
+        {
+          "id": "20261117133822-yp4j8zy",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-yp4j8zy",
+            "kramdown": "Synthetic syntax completion test only.\n{: id=\"20261117133822-yp4j8zy\" updated=\"20261117133822\"}"
+          }
+        },
+        {
+          "id": "20261117133822-qbuu2vp",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-qbuu2vp",
+            "kramdown": "$$\n\\mathcal{A}\n$$\n{: id=\"20261117133822-qbuu2vp\" updated=\"20261117134143\"}"
+          }
+        },
+        {
+          "id": "20261117133822-tttd0r5",
+          "code": 0,
+          "data": {
+            "id": "20261117133822-tttd0r5",
+            "kramdown": "Inline $a+b$ test.\n{: id=\"20261117133822-tttd0r5\" updated=\"20261117133822\"}"
+          }
+        }
+      ],
+      "katexVersion": "0.19.0"
+    },
+    "targetIdsPreserved": true,
+    "neighboringSourcesPreserved": true,
+    "syntaxProbe": {
+      "typst": {
+        "pass": 56,
+        "total": 56
+      },
+      "katex": {
+        "pass": 56,
+        "total": 56
+      },
+      "noNoteWrites": true,
+      "qualification": "Independent real engine calls, not 112 popup acceptance operations"
+    }
+  },
+  "cleanup": {
+    "recordedAt": "2026-11-17T13:46:54.4685221+08:00",
+    "browserClosed": true,
+    "testKernelPid": 7028,
+    "testKernelStopped": true,
+    "defaultHomeDirectoryMetadataUnchanged": true,
+    "privateDefaultContentsRead": false,
+    "pluginUnloadCalled": false,
+    "job": "pwsh-b7599a041791449e"
+  },
+  "harnessFailuresPreserved": [
+    "release-check.json invoked the CLI with isolated dist but no sourceRoot, so it looked in the candidate parent for source documents and failed; the exported local validator with explicit repository sourceRoot passes in release-check-source-root.json. No product change was attributed to this invocation error.",
+    "A stored textarea reference pointed at a hidden old native popup after reopen. Escape evidence was rerun against a freshly resolved visible textarea. Earlier stale-reference and raw selector failures were test-driver failures; the final fresh-ref assertion requires visible before and after, zero suggestions after, and unchanged source.",
+    "Raw attribute selectors for some native nodes did not resolve in agent-browser; final block actions used fresh accessibility refs. Inline targeting used a temporary DOM id on the verified synthetic span, followed by real browser double-click, not a fabricated native event."
+  ],
+  "limits": [
+    "No real OS Chinese IME, Electron shell, mobile device, or cross-platform keyboard/undo acceptance.",
+    "Only selected completion snippets were accepted through actual native UI; all default snippets were separately engine-compiled.",
+    "Panel hiding is not disposal. No plugin unload was invoked during the native tests; cleanup/stop lifecycle is code-tested.",
+    "The model still has nonblocking open lexical context cases involving escaped terminal quote or nested unclosed comment; those need follow-up before broad R3 acceptance.",
+    "R1 actual source transactions/CAS, R4 default rendering surface semantics and all remaining original tasks are not implemented by this sub-batch.",
+    "No GitHub/npm publication occurred and the policy remains closed."
+  ],
+  "resources": {
+    "flashRoutes": "See Team member records; multiple new calls failed without results and are not accepted.",
+    "solReview": "Used engineering fallback after repeated Flash route failures; found actual cross-event lifecycle defects and independently reviewed the fix.",
+    "solImplementation": "Used for synchronous focus race and DOM listener ownership after the original execution route failed.",
+    "opusCalls": 0,
+    "sonnetCalls": 0,
+    "teamUsageAvailable": false,
+    "unavailableTokenMembers": [
+      "r23-editor-review",
+      "r23-input-review-small",
+      "r2-wrap-review continuation",
+      "r6-publication-ci",
+      "r6-plan-helper",
+      "r23-native-editor continuation",
+      "r23-editor-sol-review",
+      "r23-editor-race-fix"
+    ],
+    "costAndTokens": null
+  },
+  "evidenceFiles": [
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/commands.json",
+      "bytes": 282,
+      "sha256": "0bea168f9db52b7185d5363b331163540b8dd03460b158f6bb69e87734ab38c3"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/tests.tap",
+      "bytes": 192992,
+      "sha256": "adcc248f2c8a812073bc676df38ee2f2c329d01e20ec8a28d66850077b74c8b8"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/typecheck.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/build.log",
+      "bytes": 4904,
+      "sha256": "19f7c77639aba92e4a2ee936d557920f087a0a86e3c5f235efd4eaf522a4ec7c"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/abi.log",
+      "bytes": 407,
+      "sha256": "adb6ca050eda4c3e7c527aff7caa8528ff782121d2adeb8f70faede589af3af7"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/release-check.json",
+      "bytes": 1663,
+      "sha256": "bd41b07774138430e284a19bf88f3b82e12263090899530bb1cbcb7150f1164b"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/release-check-source-root.json",
+      "bytes": 893,
+      "sha256": "ff8f5e295e3ea38634ef24b7e7bdaa9c43f6dfc0156f82d4bc1b7defc0f1909e"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/plugin-copy.json",
+      "bytes": 11126,
+      "sha256": "443cfdd53f93902730c2d687892b0923c943838a5664a3bf5c5de05f2f6717fb"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-fixture.json",
+      "bytes": 1608,
+      "sha256": "e7103f5b6ab9070eba408255c1060523bb34e56d33a52dcd163fcaa0018083dc"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-all-wrap-pairs.json",
+      "bytes": 3979,
+      "sha256": "87afe68fed4f5e7f83aea4cf330116f70c3004113b437d5fea4e1452397693e7"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-typst-suggestion.png",
+      "bytes": 67934,
+      "sha256": "8d28c7de7698fb1a532dc9d4f76bc0dee507048c6690aa6c64a62d8998d1a88f"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-typst-completion-tab.json",
+      "bytes": 407,
+      "sha256": "759cc8413bb02b00d796328570a770dea6d0977fc4d2f6c150484ada0ec58269"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-completion-undo.json",
+      "bytes": 429,
+      "sha256": "bda69d6599092480e1eed0b721249d16eab5fc00e93557a320285ab64bf4c38f"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-completion-redo.json",
+      "bytes": 534,
+      "sha256": "d8d623e357a36f664d8d7a165837198477e0bd06c63861910041c65f5cc8948e"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-katex-suggestion.png",
+      "bytes": 64874,
+      "sha256": "3760a231df715ac2d6d1509e97d13cbce565f8b0ea3ad6ee3900ac30f8ee54d5"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-katex-completion-tab.json",
+      "bytes": 1106,
+      "sha256": "998c9da7e4e8c481a48730fe15eee2661a61211e675032ec15f7bd380354dbe1"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-escape-only-closes-suggestions.json",
+      "bytes": 241,
+      "sha256": "950963381b1c72d048c2acfbb02aaed106ee5eb414de52f22a45e30c98e18043"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-inline-wrap.json",
+      "bytes": 571,
+      "sha256": "a9ba3306cc2a4e8c2d0e7567cd29ae492fc68c01d20ac96d0533e1c2f62e1125"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-snippet-engine-probe.json",
+      "bytes": 14353,
+      "sha256": "410fe1043e19e241e290f50a7f2866b5f7fc0c794eb6d0698e025c6fd0bc3103"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-saved-sources-readback.json",
+      "bytes": 2225,
+      "sha256": "4e5a294c3a13690f7ce8b9dfaafe5df248a301258fe883f8abb79ba591c0171e"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/native-final-saved.png",
+      "bytes": 54760,
+      "sha256": "e4a5ef13b4e0b692d427f88a83a4a244719a2517525e51a8b5aad14b8e2a0c68"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/cleanup.json",
+      "bytes": 298,
+      "sha256": "2b145be560f74c09c7ed5066e2139f567c29584751c9a4fa151a44d9300c87ff"
+    },
+    {
+      "path": "tmp/r23-focusfixed-build-20261117-133602/source-identities.json",
+      "bytes": 19528,
+      "sha256": "29094e334253f02cd8097cabde5976d698c5c364d60944147a915c28deba2ab0"
+    }
+  ],
+  "acceptance": {
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "R2Signed": false,
+    "R3Signed": false,
+    "publicReleaseReady": false
+  }
+}

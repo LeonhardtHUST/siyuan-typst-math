@@ -1,0 +1,121 @@
+{
+  "scope": "E3-03 stock Linux: nested resource resolution, native reopen after same-size replacement, deletion by rename and restore, request policy, and SDK diagnostic fix",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r216-resource-diagnostic/package.zip",
+      "sha256": "9a420c7e8bccac598e6c559abc480223b622c1392c3282e33cf1f351c84eade6"
+    },
+    "entry": "ff292bcc4ad47bf9db033b64aa7b73219ff59942388df80cf5fc8b367d5f7c0e",
+    "worker": "07b520f052e48cb2aff55749dd1fe2f797f591d2eebc21a6e517a5850b07dad3"
+  },
+  "sources": [
+    {
+      "file": "src/renderer/compile-outcome.ts",
+      "sha256": "bd03406b4df125f3c865c28eece23d9f797d8d66a5cb083a8a4804d7616652e0"
+    },
+    {
+      "file": "src/index.ts",
+      "sha256": "1249f2b8a40538ac792e266ce3049be2301d701e055d3501ce8e1c11c848fa1b"
+    },
+    {
+      "file": "tests/renderer/compile-outcome.test.mjs",
+      "sha256": "fadf8b214c9d1f3beb9f805b581b89e2d3d9df18fb0eff3f38e83c4522b9ce13"
+    }
+  ],
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r216-resource-diagnostic/ci-p0.json",
+      "sha256": "4903d2eec255e11eb33057d5419bfd461128581a71df285a6fe4161a2d15b8e4"
+    },
+    "passed": 1844,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-9a420c7e8bcc/strict-browser-r216-resource/result.json",
+    "sha256": "71987db82548faea8a7e225bbe2e4b85132a9aa0e5b073cdab7e7c74528d3f82"
+  },
+  "native": {
+    "report": {
+      "file": "tmp/e303-native-r216/attempt-c/report.json",
+      "sha256": "11ad17d10f5ceb5f82251b6207bad1b871f589d126be9789cafbeaf7a532b30b"
+    },
+    "drivers": [
+      {
+        "file": "tmp/e303-native-r216/attempt-c/run.sh",
+        "sha256": "8a44748d110c90ac31e4e466a5afb54b26c76284b9cef5713b1f403a345f94c9"
+      },
+      {
+        "file": "tmp/e303-native-r216/attempt-c/gate.mjs",
+        "sha256": "57da581502a9176622dc52348cf64ea328775456aa47cff333ed93556a000a06"
+      },
+      {
+        "file": "tmp/e303-native-r216/attempt-c/graph.mjs",
+        "sha256": "b4d29e0f27a6f85b64c46b7ecec8227c61dabceabee0fbff1e9f126250ee6bdf"
+      },
+      {
+        "file": "tmp/e303-native-r216/attempt-c/observe-formulas.js",
+        "sha256": "597d4b9b5665e2423b478d0835907d56b9627183a6eb6fba68fccc9fc36ea2ff"
+      },
+      {
+        "file": "tmp/e303-native-r216/attempt-c/assemble.mjs",
+        "sha256": "b43c90d4ca72297c8cc61f56f6d1b50d41334946557bf494ace2bb931d8421a6"
+      }
+    ],
+    "runLog": {
+      "file": "tmp/e303-native-r216/run-c.log",
+      "sha256": "63c827ec2b30cfd34b4d0f2a2bbbbb8bc40e6fdf150fb3765c041a8bbbc386b4"
+    },
+    "host": "3.8.12 / Electron 44.11.5",
+    "resourceReads": [
+      "data/20261202132336-tgpio8s/r216-assets/main.typ",
+      "data/20261202132336-tgpio8s/r216-assets/modules/detail.typ",
+      "data/20261202132336-tgpio8s/r216-assets/modules/points.csv",
+      "data/20261202132336-tgpio8s/r216-assets/modules/dot.png"
+    ],
+    "sameSession": true,
+    "explicitNativeCloseAndReopen": true,
+    "viewBoxes": [
+      "0 0 24.000 9.000",
+      "0 0 67.000 9.000",
+      "0 0 67.000 9.000"
+    ],
+    "movedDiagnostic": "Typst 编译失败：1 个错误[error] </project/.jobs/r216-assets/modules/detail.typ, 0:16-0:28>: failed to load file (is a directory)（找不到公式资源：r216-assets/modules/points.csv；检查文件是否移动，再重试。）",
+    "unsafeDiagnostic": "Typst 编译失败：1 个错误[error] <用户公式 1:14-1:32>: failed to load file (is a directory)（已拒绝读入内核内部目录：data/storage/petal/forbidden.csv（kernel-internal））",
+    "authoredContentStayedUnchanged": true,
+    "externalRequests": 0,
+    "pluginPutFileWrites": 0,
+    "safeQuit": true,
+    "remainingAppProcesses": 0
+  },
+  "regression": {
+    "nativeBefore": {
+      "file": "tmp/e303-native-r216/attempt-b/report.json",
+      "sha256": "3261b961bc8cb9f5534d96d59bf44b0dce3d295ddc57b31dafdc3e66a2bbe8eb"
+    },
+    "sdkRunner": {
+      "file": "tmp/e303-native-r216/sdk-diagnostics.mjs",
+      "sha256": "1b69c9681c05e551870dbe5ba7177e1ff5f0028bb793eadb05f38e205fddeeef"
+    },
+    "sdkBefore": {
+      "file": "tmp/e303-native-r216/sdk-before.json",
+      "sha256": "5efc6eb4c41ce785b860559fde4199820d2535ff5df74227d5d267727d4f0f44"
+    },
+    "sdkAfter": {
+      "file": "tmp/e303-native-r216/sdk-after.json",
+      "sha256": "a51cd22edacbaa0480c1103a0036d6d03fdac5fbf63be716ec3439ea4ca971ba"
+    },
+    "rootCause": "Pinned SDK emits hint for import traceback frames; the old classifier rejects the batch, hiding the compile error. The SDK adapter maps hint to info without changing the Worker wire schema."
+  },
+  "limits": [
+    "Native close/reopen is the refresh trigger; no claim of background file watching.",
+    "Native compact/portable export of this transitive graph and second host still pending.",
+    "No independent parent acceptance, promotion, or publication."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

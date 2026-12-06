@@ -1,20 +1,35 @@
 {
-  "name": "siyuan-typst-plugin",
+  "name": "siyuan-typst-math",
   "version": "0.1.0",
   "type": "module",
-  "description": "Use Typst for Inline Math and Math Block in Siyuan.",
-  "repository": "https://github.com/clouder0/siyuan-typst-plugin",
-  "homepage": "https://github.com/clouder0/siyuan-typst-plugin",
-  "author": "Clouder0",
+  "description": "Typst math rendering for SiYuan: a maintained experimental continuation of siyuan-typst-plugin.",
+  "repository": "https://github.com/LeonhardtHUST/siyuan-typst-math",
+  "homepage": "https://github.com/LeonhardtHUST/siyuan-typst-math",
+  "bugs": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/issues"
+  },
+  "author": "LeonhardtHUST",
+  "contributors": [
+    "Clouder0"
+  ],
   "license": "GPL-3.0-only",
   "scripts": {
     "dev": "cross-env NODE_ENV=development VITE_SOURCEMAP=inline vite build --watch",
-    "build": "node scripts/fetch-assets.mjs && cross-env NODE_ENV=production vite build && node scripts/check-abi.mjs",
+    "build": "node scripts/fetch-assets.mjs && node scripts/verify-assets.mjs && node scripts/build-font-manifest.mjs --check && node scripts/build-font-coverage.mjs --check && tsc --noEmit && cross-env NODE_ENV=production vite build && node scripts/check-abi.mjs",
+    "build:offline": "node scripts/fetch-assets.mjs --offline && node scripts/verify-assets.mjs && node scripts/build-font-manifest.mjs --check && node scripts/build-font-coverage.mjs --check && tsc --noEmit && cross-env NODE_ENV=production vite build && node scripts/check-abi.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test:unit": "node --test \"tests/**/*.test.mjs\"",
+    "verify:assets": "node scripts/verify-assets.mjs",
+    "verify:assets:json": "node scripts/verify-assets.mjs --json",
+    "check:release": "node scripts/check-release.mjs",
+    "check:release:json": "node scripts/check-release.mjs --json",
     "fetch-assets": "node scripts/fetch-assets.mjs",
     "make-link": "bunx make-link",
     "make-link-win": "bunx make-lin-win",
     "update-version": "bunx update-version",
-    "make-install": "bun run build && bunx make-install"
+    "make-install": "bun run build && bunx make-install",
+    "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json"
   },
   "devDependencies": {
     "@types/node": "^20.3.0",
@@ -43,10 +58,9 @@
     "@myriaddreamin/typst-all-in-one.ts": "0.6.1-rc3",
     "@myriaddreamin/typst-ts-renderer": "0.6.1-rc3",
     "@myriaddreamin/typst-ts-web-compiler": "0.6.1-rc3",
-    "@myriaddreamin/typst.ts": "0.6.1-rc3",
-    "node-object-hash": "^3.1.1",
-    "quick-lru": "^7.2.0",
-    "vite-plugin-node-polyfills": "^0.24.0",
-    "vite-plugin-node-stdlib-browser": "^0.2.1"
+    "@myriaddreamin/typst.ts": "0.6.1-rc3"
+  },
+  "patchedDependencies": {
+    "@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3": "patches/typst-ts-web-compiler-0.6.1-rc3-wasm-bindgen.patch"
   }
 }

@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06+E2-07+E3-02/signoff-audit-round4",
+  "kind": "independent-readonly-signoff-audit-round4",
+  "recordedAt": "2026-11-26T03:03:11+08:00",
+  "timezone": "Asia/Shanghai",
+  "auditor": "reviewer-8 (independent reviewer, read-only)",
+  "scope": "第四轮独立复核：判定 E2-06 / E2-07 / E3-02 是否可签收；逐条核对第三轮之后声称完成的 10 项（C1–C10 + E3-02 混合行 + nav-eval 工具）；核对 docs/USAGE.md 与实现的一致性、证据数字与 tmp 原始输出的一致性、冻结哈希连续性、notCovered/stillOpen 自洽性。",
+  "declaration": "只读：未修改既有文件，仅新建本文件；未启动 Electron/浏览器/内核；未 git 提交；探针只写 /tmp/r8。所有『满足』均给出可复核路径或命令；无法真机复现的结论只按源码 + 原始输出一致性判定，并已标注判定依据类型。",
+  "acceptanceSource": {
+    "E2_06": "docs/ENGINEERING_MASTER_PLAN.md:226 单公式 SVG/PNG 复制、下载、资源保存与图片插入；验收：透明/背景、倍率/分辨率、主题颜色正确；资源失败不丢源；剪贴板受限有明确降级；导出结果可外部打开，不泄漏未授权资源",
+    "E2_07": "docs/ENGINEERING_MASTER_PLAN.md:227 编辑体验与写回独立验收；tests、使用文档。验收：常见矩阵/分段/长公式/CJK 完整工作流通过；多视图并发不丢数据；无鼠标可完成主要操作；入口/状态双语清楚",
+    "E3_02": "docs/ENGINEERING_MASTER_PLAN.md:234 双向转换工具、语法子集清单、双栏 diff；验收：pmatrix/cases/left-right/overset/underset 与失败语料均有测试；逐项确认替换、失败留原文；非等价/不支持项提示，不承诺任意可逆"
+  },
+  "auditorRuns": {
+    "tests": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "attempts": [
+        { "tests": 1434, "pass": 1434, "fail": 0, "durationMs": 9121.639742, "log": "/tmp/r8-test-run1.log" },
+        { "tests": 1434, "pass": 1434, "fail": 0, "durationMs": 9012.963085, "log": "/tmp/r8-test-run2.log" }
+      ],
+      "note": "两次连续全量一致，1434/0。与最新证据 insert-width-end-to-end.json 的 1434 相符；round3-fixes-frozen.json 的 1433 属该文件写成时点（后加 1 例）。测试仍以源码 .ts 为对象（Node 类型擦除），全绿不证明 dist 行为。"
+    },
+    "tsc": {
+      "command": "npx tsc --noEmit -p tsconfig.strict.json",
+      "exit": 0,
+      "output": "无输出",
+      "log": "/tmp/r8-tsc.log"
+    },
+    "conversionCompile": {
+      "command": "node scripts/test/conversion-compile.mjs",
+      "exit": 0,
+      "result": "all 22 cases compiled；subset examples compiled: 15",
+      "log": "/tmp/r8-conv-compile.log"
+    },
+    "artifactHash": {
+      "command": "sha256sum dist/index.js && stat -c '%s' dist/index.js",
+      "actual": {
+        "sha256": "9867610d96d165b77382d85ca5e8e75cc05da27f75e3379b704278d3d336874b",
+        "sha256Prefix": "9867610d96d165b7",
+        "bytes": 246128,
+        "mtime": "2026-11-26T02:48:00+08:00 (build-r76c.log)"
+      },
+      "claimed": { "sha256Prefix": "9867610d96d165b7", "bytes": 246128 },
+      "match": true,
+      "note": "与 insert-width-and-debug-gate.json / insert-width-end-to-end.json 的声称一致；本轮未再构建。"
+    },
+    "notRun": [
+      "Electron 桌面壳 / 真实浏览器 / 宿主内核（按约束不启动）",
+      "所有 .ps1 真机门禁（只做静态核对与 tmp 原始输出比对）",
+      "变异实验：仅 /tmp/r8/probe-c4.mjs 一个只读探针（import .ts，验证反向运算符）"
+    ]
+  },
+  "claimVerification": [
+    {
+      "claim": "C3 编辑器三按钮真正双语，测试同步",
+      "status": "已落地",
+      "evidence": "src/features/formula-editor/dialog.ts:146 `复制源 · Copy source`、:150 `取消 · Cancel`、:152 `保存 · Save`；dist/index.js 三串各命中（取消命中 2 处=编辑器+转换模态）；tests/features/formula-editor-dialog.test.mjs:65 断言三串精确相等。前三轮同名失实已真修。"
+    },
+    {
+      "claim": "C1 refusedHasCheckbox 置 null + correction",
+      "status": "部分落地",
+      "evidence": "frozen-artifact-single-hash.json:88 已 null，:91 有 correction；但 :89 verdict 仍写『拒绝行不可勾选符合预期』，同段 rows=1 —— 断言仍在，自相矛盾；且 correction 指向 E3-02/host-diff-modal.json，该文件 result.entryClick.rows=1 且无 refused 行、无该字段，替换引用同样不可追溯。真正的两行证据是 tmp/siyuan-host-20261124/j-mixed3.json 与 round3-remaining-on-frozen.json。"
+    },
+    {
+      "claim": "C5 USAGE 新增 3b 导出节，删掉『导出未适配』",
+      "status": "部分落地",
+      "evidence": "docs/USAGE.md:90–104 新增 3b 节（五菜单项、三项导出保证、失败语义）；旧『导出/预览尚未适配』已删。但 :106 仍写『插入的图片未写宽高，可能比屏幕上的公式略大』——与 C10 已修（42px 写回、ratio=1）直接冲突；:98/:99 把两个 PNG 菜单项写成可用，而这两项在交付产物里必抛异常（见 F1）。"
+    },
+    {
+      "claim": "C4 反向三字符运算符映射，`--` 拒绝",
+      "status": "部分落地",
+      "evidence": "src/features/conversion/typst-to-latex.ts:35-37 映射 ==> / --> / <=>；:41 拒绝 --、---。探针 /tmp/r8/probe-c4.mjs 实测：`a ==> b`→`\\Longrightarrow`、`a --> b`→`\\longrightarrow`、`a <=> b`→`\\Longleftrightarrow`、`a -- b`/`a --- b` refused —— 均正确。但 `a <== b`→`a \\le = b`、`a <=== b`→`a \\le = b`（均为 converted、无提示）；`a => b`→`\\implies` 仍非等价。见 F3。"
+    },
+    {
+      "claim": "C6 导出菜单 try/catch；rasterizePng 在 finally revoke",
+      "status": "部分落地",
+      "evidence": "revoke 真落地：src/features/formula-export/export-actions.ts:115-122（rasterizePng finally 释放）、:46-54（triggerDownload finally）。try/catch 只在 src/index.ts:2907 一处（复制 SVG）；下载 SVG、下载 PNG、下载 PNG（白底）、保存为图片并插入 四项未包。见 F2。"
+    },
+    {
+      "claim": "C2 工作流门禁 0 块 throw；键盘门禁改断言、失败 exit 1",
+      "status": "已落地",
+      "evidence": "scripts/test/host/siyuan-editor-workflow-gate.ps1:60 `if ([int]$count -le 0) { throw ... }`；siyuan-editor-keyboard-flow-gate.ps1:102-114 断言 open / activeIsTextarea / contentAfter===expected，$failures 非空则 exit 1。门禁空心问题确已收口。"
+    },
+    {
+      "claim": "C10 插入宽度取 SVG CSS 宽度并以 `{: style=...}` 写回",
+      "status": "已落地（证据数字与原始输出逐字一致）",
+      "evidence": "src/index.ts:2253 取 shadowRoot svg 的 getBoundingClientRect；:2281 `{: style=\"width: ${Math.round(displayWidth)}px;\"}`。原始输出 tmp/siyuan-host-20261124/m-width2.json = svgWidth 42 / imgWidth 42 / ratio 1 / assertionFailures []，与 insert-width-end-to-end.json 的 probe 逐字段相同；m-width2.log = `export-width: OK (img=42px svg=42px ratio=1)`。另 m-width.json（02:54）记录的是取样旧图导致的 87px 失败，已在证据 probeBug 中如实说明。"
+    },
+    {
+      "claim": "C8 __typstNextExport 只在 ?typst-debug=1 安装",
+      "status": "已落地但引入生产回归",
+      "evidence": "src/index.ts:2300 条件安装；dist 对应 `...get(\"typst-debug\")===\"1\"&&(window.__typstNextExport={...})`，普通 URL 下确实不存在（hook.json/ hook6.json 探针 false）。但 :2945/:2953 两个生产菜单项仍直接取该对象。见 F1。"
+    },
+    {
+      "claim": "E3-02 混合行新门禁（converted 有勾选 / refused 无复选框 / 拒绝行 kramdown 逐字节不变）",
+      "status": "已落地",
+      "evidence": "scripts/test/host/siyuan-conversion-mixed-row-gate.ps1:88-110 五条真断言 + exit 1；原始输出 tmp/siyuan-host-20261124/j-mixed3.json：2 行、converted hasCheckbox=true/checked=true、refused hasCheckbox=false、拒绝行前后 kramdown 字符串完全相同（updated 仍 023846）、assertionFailures []；j-mixed3.log=OK。E3-02 的『失败留原文』真机部分本轮首次真正成立。"
+    },
+    {
+      "claim": "siyuan-nav-eval.ps1 新标签 + Page.navigate + -UrlFile",
+      "status": "已落地",
+      "evidence": "scripts/test/host/siyuan-nav-eval.ps1:13 -UrlFile 读取、:28-30 新开空白标签、:60 Page.navigate、:65/71 轮询校验 location.href。与 insert-width-end-to-end.json 的 toolingFixed 描述一致。"
+    }
+  ],
+  "confirmedFindings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "title": "C8 的调试门禁把两个 PNG 菜单项打断：生产中点击必抛 TypeError 且无任何提示",
+      "location": "src/index.ts:2300（仅 ?typst-debug=1 才安装 window.__typstNextExport） vs src/index.ts:2945、:2953（生产菜单项直接调用 window.__typstNextExport.downloadPng）",
+      "trigger": "用户在普通 URL 打开思源，在公式块图标菜单点『下载公式 PNG』或『下载公式 PNG（白底）』",
+      "evidence": "静态双证：src 中 __typstNextExport 只有 :2301 一处赋值，且在 :2300 条件内；dist/index.js 中为 `new URLSearchParams(location.search).get(\"typst-debug\")===\"1\"&&(window.__typstNextExport={...})`，而菜单为 `c.addItem({label:\"下载公式 PNG · Download PNG\",click:()=>{window.__typstNextExport.downloadPng(g).then(...)}})`，无守卫、无 try/catch。tests/ 中无任何用例覆盖该菜单点击路径（grep downloadPng 在 tests/ 下 0 命中）。",
+        "impact": "交付产物 246128 上 5 个导出菜单项中有 2 个（含 USAGE 明确记载的两项）在正常使用条件下 100% 失效，且失败静默——用户点了没反应。这同时推翻 C8『生产默认不暴露、功能不受影响』与 C6『导出失败不静默』两条表述。reproducible=是（纯静态可判定）。",
+      "suggestion": "菜单项改为直接调用内部 `render_export_png` + `triggerDownload`（与 save_png_to_assets 同一条路径），不要把 UI 功能挂在调试钩子上；若暂时复用，加 `const hook = (window as any).__typstNextExport; if (!hook) { showMessage('PNG 导出不可用…'); return; }`。修完补一条菜单层测试（注入假 __typstNextExport 为 undefined，断言有提示且不抛）。"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "title": "『导出菜单统一包 try/catch』只做了 1/5，属同类『改一半说改全』",
+      "location": "src/index.ts:2898-2909（safe_export 定义）、:2907（唯一使用点）、:2921（下载 SVG 未包）、:2943-2957（两个 PNG 项未包）、:2960（save_png_to_assets 以 void 调用，未 catch 异步拒绝）",
+      "trigger": "主题/容器缺少 --b3-graph-doc-point 等变量、或 SVG 含映射表外 var 时点击『下载公式 SVG』；或点击两个 PNG 项（F1）；或 save_png_to_assets 内部抛错",
+      "evidence": "grep safe_export src/index.ts 仅 :2907 一处调用。read_export_svg → resolveCssVariables 在 svg-export.ts:43 直接 throw ExportError；『下载 SVG』的 click 在同步路径调用它，异常逃逸到事件循环；『保存为图片并插入』是 `click: () => { void save_png_to_assets(target); }`，async 拒绝无人接。",
+      "impact": "第三轮 C6 的核心诉求（失败不静默）在 5 个入口里 4 个仍未满足；其中 PNG 两项因 F1 变成必然静默失败。台账 round3-fixes-frozen.json 与 EXECUTION_STATE:21 的『统一包 try/catch』与事实不符——这是第三轮点名的模式第四次出现。",
+      "suggestion": "把 5 个 click 全部包进 safe_export；async 项改为 `void save_png_to_assets(target).catch(e => showMessage(...))`；补测试：注入抛错的 read_export_svg / 缺钩子，断言 showMessage 被调用。"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "title": "C4 只补了被点名的三个运算符：`<==` 仍静默转成 `\\le =`，`=>`→`\\implies` 与自家符号表自相矛盾",
+      "location": "src/features/conversion/typst-to-latex.ts:33（`\"=>\": \"implies\"`）、:41（unmappable 含 `--`、`<===`）、:44（multiCharOperators 无三/四字符）、:47（threeCharOperators 含 `<===` 但 tokenizer 先匹配 `<=`）、:272；对照 src/features/conversion/subset.ts:76 `[\"Rightarrow\",\"arrow.r.double\"]`",
+      "trigger": "Typst 源里出现 `a <== b`、`a <=== b`、`a => b`（均属 Typst 数学合法记号，且 `=>` 在声明子集内）",
+      "evidence": "探针 /tmp/r8/probe-c4.mjs（node 直接 import .ts，只读）实测：`a <== b` → converted `a \\le = b`；`a <=== b` → converted `a \\le = b`；`a => b` → converted `a \\implies b`。同时 `convertLatexToTypst('\\\\implies')` = refused，而 `convertLatexToTypst('\\\\Rightarrow')` = converted。即：反向把 `=>` 写成 `\\implies`（长双箭头 ⟹），而本仓库正向表里 `=>` 的等价物是 `\\Rightarrow`（⟸ 的右向短双箭头 ⇒）——输出既非等价，也不在正向子集内。tests/conversion/typst-to-latex.test.mjs:152-154 只锁定 ==>、-->、<=> 三个实例，无类级断言。",
+      "impact": "E3-02 验收『非等价/不支持项提示』在同一类（Typst 多字符运算符）上仍被击穿：`<==` 是 Typst 内置箭头记号，转换后语义变成『≤ =』却不报警、不拒绝、不给 note。第三轮 C4 的类级建议未采纳，只做了实例补丁。",
+      "suggestion": "①补 `<==`→`\\Longleftarrow`（与 ==> 对称）、`<--`→`\\longleftarrow`（现已拒绝，可保留拒绝但要显式入表）；②`\"=>\"` 改 `\"Rightarrow\"`，与 subset.ts:76 自洽，往返即闭合；③把 :47 的 `<===` 从『三字符集合』里摘出或真正支持四字符匹配（现为死条目）；④加类级测试：tokenize 出的任何 length>=2 的 punct 必须 ∈ operatorToLatex ∪ unmappableOperators，否则失败。"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "title": "交付产物与 E2-07/E3-02 真机证据不是一个哈希：246128 建于所有门禁之后",
+      "location": "dist/index.js（9867610d / 246128 B / mtime 02:48，tmp/build-r76c.log） vs docs/engineering/evidence/E2-07/round3-fixes-frozen.json（7c3befaf / 245511 B，『冻结后未再构建』）与 round3-remaining-on-frozen.json（同一 245511）",
+      "trigger": "以当前 dist 作为 E2-07 / E3-02 的签收对象" ,
+      "evidence": "时间线：E2-07 键盘/工作流门禁原始输出 i-keyboard.json（02:36）、i-workflow.json（02:36）、混合行 j-mixed3.json（02:41）→ 均对应 245511；随后 build-r76（02:44）、r76b（02:46）、r76c（02:48）连续三次构建，src/index.ts mtime 02:47:53（C10/C8），产出 246128。全仓 246128 只被 2 份证据引用（insert-width-and-debug-gate.json、insert-width-end-to-end.json），均为 E2-06 宽度/门禁项；E2-07 的工作流/键盘/多视图、E3-02 的混合行/写入，无一份绑到交付哈希。round3-fixes-frozen.json 仍写『冻结后未再构建』且无 supersededBy。",
+      "impact": "第三轮点名的『证据跨多个产物』问题原样复发，且这次不是形式问题：恰恰是 02:47 那次改动（C8）引入了 F1 这个生产回归——被门禁覆盖的产物与交付产物不同，回归才没被拦住。按第三轮同一标准，E2-07/E3-02 的哈希绑定不成立。",
+      "suggestion": "要么回滚到 7c3befaf 重新发布，要么在 246128 上重跑 workflow / keyboard / multiview / mixed-row 四类门禁并新写一份冻结证据；同时给 round3-fixes-frozen.json、round3-remaining-on-frozen.json、png-and-assets-host.json 加 supersededBy 指向新冻结证据。"
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "title": "C1 的 correction 引用了同样不含拒绝行的证据，且 verdict 与 null 字段仍矛盾",
+      "location": "docs/engineering/evidence/E2-07/frozen-artifact-single-hash.json:88（refusedHasCheckbox=null）、:89（verdict『拒绝行不可勾选符合预期』）、:91（correction 指向 E3-02/host-diff-modal）；docs/engineering/evidence/E3-02/host-diff-modal.json:result.entryClick.rows=1",
+      "trigger": "读者按 correction 去 host-diff-modal 核对『拒绝行无复选框』",
+      "evidence": "host-diff-modal.json 的 entryClick 只有 rows=1、checkboxes=1、checked=1，全文无 refused 行、无 refusedHasCheckbox 字段（其 unitCoverage 只提到单测覆盖拒绝行）。真正两行证据是 tmp/siyuan-host-20261124/j-mixed3.json。",
+      "impact": "字段造假已消除，但『拿另一份不含该事实的文件顶替』让该条仍不可追溯；同段 verdict 继续断言一个该夹具没有观察到的结论，属 specialCheck 5 的自相矛盾。",
+      "suggestion": "把 :89 verdict 改为『本轮夹具仅 1 条 converted 行，未观察拒绝行』；:91 correction 的引用改为 round3-remaining-on-frozen.json（或 j-mixed3.json 的落地副本）。"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "title": "USAGE 已知限制仍在描述已修的行为，且把 F1 打死的两项写成可用",
+      "location": "docs/USAGE.md:106、:98、:99",
+      "trigger": "用户按文档判断插入尺寸 / 使用两个 PNG 菜单项",
+      "evidence": ":106『插入的图片未写宽高，可能比屏幕上的公式略大』——C10 已写回 `{: style=\"width: 42px;\"}`，m-width2.json ratio=1；:98/:99 把『下载公式 PNG』『下载公式 PNG（白底）』列为主功能表，但生产中两项抛 TypeError（F1）。",
+      "impact": "第三轮 C5 的同类问题（文档与实现相反）以反向形式复发：这次不是『把已实现写成未实现』，而是『把已修写成未修 + 把坏写成可用』。E2-07 的『使用文档』验收不成立。",
+      "suggestion": "删除 :106 的『未写宽高』半句（保留倍率固定 3×）；待 F1 修好后 :98/:99 才成立，否则标注当前不可用。"
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "title": "『无鼠标可完成主要操作』仍靠页内合成事件；可信按键依旧未送达，无显式 waiver",
+      "location": "scripts/test/host/siyuan-editor-keyboard-flow-gate.ps1:76-92；tmp/siyuan-host-20261124/i-keyboard.json",
+      "trigger": "以键盘流程签收 E2-07『无鼠标可完成主要操作』",
+      "evidence": "i-keyboard.json：trustedKeys.opened={\"open\":false}（CDP 可信 Ctrl+Enter 未打开编辑器），fallbackDispatch=dispatched 后才 open=true；输入步骤是 `input.value = draft` + 合成 keydown('s', ctrlKey)，并非真实键入。assertionFailures 为空只证明『handler + 焦点 + 保存结果』正确。",
+      "impact": "门禁本身已诚实（失败会 exit 1），但验收项被证明的是页面内事件路径，不是输入层；这属于第三轮允许的『替代口径』，但需要一份显式 waiver 写在验收记录里，否则读者会把 OK 当作真实键盘验证。",
+      "suggestion": "在 E2-07 验收记录中明写 waiver：『本环境 CDP 可信按键不可送达，键盘验收以已聚焦宿主上的同路径合成事件 + activeElement/kramdown 断言替代』；或改用 Playwright/CDP Input.dispatchKeyEvent 使真实键送达。"
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "title": "旧产物证据仍无 supersededBy；本轮又新增两份未标注的『过期但未作废』证据",
+      "location": "docs/engineering/evidence/E2-07/*、E2-06/*",
+      "trigger": "复核者判断哪份证据代表现状",
+      "evidence": "grep supersededBy docs/engineering/evidence → 仅 5 个文件命中，且 4 个是审计文件；png-and-assets-host.json（a5a730ab）、focus-and-keyboard-real-host.json（a8cdec2a）、bilingual-entry-coverage.json（070e1bee）、host-multiview-concurrent-edit.json（ab5584fa）均无；round3-fixes-frozen.json（245511）在 246128 构建后仍自称冻结。",
+      "impact": "第三轮 C7 的建议未落实，证据链仍是『多份互相矛盾且都自称当前』的状态。",
+      "suggestion": "统一给被替换证据加 supersededBy，指向最新冻结证据；在证据目录加一份 INDEX 说明哪份代表当前产物。"
+    },
+    {
+      "id": "F9",
+      "severity": "low",
+      "title": "C9 只做了一半：diff-geometry 门禁仍无验收断言，0 行也会 OK",
+      "location": "scripts/test/host/siyuan-conversion-diff-geometry-gate.ps1:12（仅 trap）",
+      "trigger": "夹具为空或行数不足时跑该门禁",
+      "evidence": "脚本内无 throw / exit 1 / assertionFailures（对比 write/mixed-row/export-width 三个门禁都有）。第三轮 minimumMissing 明确要求『diffgeom / write / e2e 门禁的验收谓词写成 throw』，write 与 e2e 已补，diffgeom 未补。",
+      "impact": "与 C2 同类但残留：几何门禁的结论（两栏 424px、拒绝行不可勾选）没有可失败的谓词，失败仍恒 0。",
+      "suggestion": "照 mixed-row 的写法加断言：行数期望、列宽两项均 ≈424px、refused 行 hasCheckbox=false，任一不满足 exit 1。"
+    },
+    {
+      "id": "F10",
+      "severity": "low",
+      "title": "混合行证据把断言集写成空数组，读者无法判断验了什么",
+      "location": "docs/engineering/evidence/E2-07/round3-remaining-on-frozen.json:e3_02_mixed_row.assertions = []",
+      "trigger": "审计者核对『拒绝行无复选框 / kramdown 逐字节不变』是否被断言",
+      "evidence": "门禁脚本 siyuan-conversion-mixed-row-gate.ps1:88-110 实际有 5 条断言并 exit 1，但证据 JSON 的 assertions 为空数组。",
+      "impact": "证据自述弱于事实，容易被误读为『无断言、只记录』；不影响结论正确性。",
+      "suggestion": "把 5 条断言原文抄进 assertions 字段。"
+    }
+  ],
+  "acceptanceE206": [
+    {
+      "item": "透明 / 背景",
+      "verdict": "已证（代码 + 旧哈希真机）",
+      "basis": "src/index.ts 菜单两项透明/白底；render_export_png 传 background；round3-remaining e2_06_png 真机 白底 3x 成功（j-png.json 02:41）。但绑定 245511，非交付哈希。"
+    },
+    {
+      "item": "倍率 / 分辨率",
+      "verdict": "已证但固定",
+      "basis": "export-actions 默认 3x；USAGE:106 明写无界面选项。验收未要求可调，可接受。"
+    },
+    {
+      "item": "主题颜色正确",
+      "verdict": "已证",
+      "basis": "svg-export.ts 解析 var(--x) 为具体颜色，未知变量 throw（:43）；i-export2.json hasVar=false。"
+    },
+    {
+      "item": "资源失败不丢源",
+      "verdict": "已证",
+      "basis": "export-actions.ts:182-224 三态 inserted/uploaded-not-inserted/upload-failed，后者带回路径；真实宿主 02:41 上传+插入成功（round3-remaining）。"
+    },
+    {
+      "item": "剪贴板受限有明确降级",
+      "verdict": "部分证",
+      "basis": "copyToClipboard 返回 unsupported → 菜单提示改用下载（src/index.ts:2916 附近）；但菜单只注入 writeText（无 PNG 写入），且真机从未触发过降级路径（png-and-assets-host.json:remainingForE206 自认未验）。"
+    },
+    {
+      "item": "导出结果可外部打开",
+      "verdict": "已证",
+      "basis": "svg-export 强制 xmlns、px 尺寸、拒绝 external ref（:73、:90-91、:112-113）；i-export2.json hasXmlns=true/externalRef=false/hasScript=false。"
+    },
+    {
+      "item": "不泄漏未授权资源",
+      "verdict": "已证（静态 + 计数）",
+      "basis": "externalRefPattern 拒绝外链；triggerDownload/rasterizePng 均在 finally revoke（export-actions.ts:46、:115）；PNG 真机 created 2 / revoked 2。"
+    },
+    {
+      "item": "插入尺寸正确",
+      "verdict": "已证（本轮唯一绑交付哈希的真机项）",
+      "basis": "m-width2.json：svg=42 / img=42 / ratio=1；门禁 siyuan-export-width-gate.ps1 有 ratio 断言与 exit 1；dist 246128。"
+    }
+  ],
+  "acceptanceE207": [
+    {
+      "item": "四类工作流（矩阵/分段/长公式/CJK）",
+      "verdict": "已证但非交付哈希",
+      "basis": "frozen-artifact-single-hash.json e2_07_workflow 4 块全 save ok/measured/hasSvg/dialog 关闭（b3039fb4）；round3-fixes-frozen 在 7c3befaf 复跑 4 块。均非 246128。"
+    },
+    {
+      "item": "多视图并发不丢数据",
+      "verdict": "已证但非交付哈希",
+      "basis": "frozen e2_07_multiview：A 写入成功、B stale 拒绝、内核保留 A（b3039fb4）；host-multiview-concurrent-edit.json 为更旧 ab5584fa。"
+    },
+    {
+      "item": "无鼠标可完成主要操作",
+      "verdict": "未达验收口径",
+      "basis": "见 F7：可信按键未送达，替代口径为页面内合成事件，且无显式 waiver。"
+    },
+    {
+      "item": "入口/状态双语清楚",
+      "verdict": "已证（代码/单测层面）",
+      "basis": "C3 三按钮真双语（dist 三串命中）；编辑器状态 9 态双语单测；转换模态/菜单双语。bilingual-entry-coverage.json 仍绑旧哈希 070e1bee，但本轮 C3 的修复由单测精确断言，可作代码层证据。"
+    },
+    {
+      "item": "使用文档",
+      "verdict": "未达",
+      "basis": "3b 节已加，但 :106 与实现冲突、:98/:99 描述的项被 F1 打断。见 F6。"
+    }
+  ],
+  "acceptanceE302": [
+    {
+      "item": "五构造 + 失败语料均有测试",
+      "verdict": "已证",
+      "basis": "failure-corpus-per-construct.json 逐构造列出拒绝输入；conversion-compile.mjs 本轮 exit 0、22/22 + 15 示例。"
+    },
+    {
+      "item": "逐项确认替换、失败留原文（含混合行）",
+      "verdict": "已证（真机首次成立）",
+      "basis": "j-mixed3.json：2 行、converted 勾选、refused 无复选框、拒绝行 kramdown 前后逐字节相同、可替换行已写入；门禁有 5 条断言并 exit 1。绑定 245511。"
+    },
+    {
+      "item": "非等价 / 不支持项提示",
+      "verdict": "未达",
+      "basis": "F3：`<==`/`<===` 静默转成 `\\le =`；`=>`→`\\implies` 与 subset.ts:76 的 `\\Rightarrow` 相冲突且不在正向子集内。"
+    },
+    {
+      "item": "不承诺任意可逆",
+      "verdict": "已证",
+      "basis": "subset.ts:101-104 头注释明写『反向是库能力、UI 只做正向、双向不等价』；conversion-compile 对 \\int_0^1 标 OK-FWD『仅正向』；USAGE 未宣称往返。"
+    }
+  ],
+  "verdicts": {
+    "E2_06": {
+      "signable": false,
+      "verdict": "不可签收",
+      "reasons": [
+        "F1：交付产物里『下载公式 PNG』与『下载公式 PNG（白底）』必抛 TypeError 且静默，5 项菜单有 2 项不可用",
+        "F2：『导出菜单统一 try/catch』只覆盖 1/5，失败静默问题仍在",
+        "剪贴板降级只有单测与代码，真机从未触发（E2-06 自认 remainingForE206 未清）",
+        "PNG/资源插入的真机证据绑 245511，交付产物 246128 上只有宽度一项"
+      ]
+    },
+    "E2_07": {
+      "signable": false,
+      "verdict": "不可签收",
+      "reasons": [
+        "F4：工作流/键盘/多视图三类真机门禁全部跑在 7c3befaf（245511），交付产物是 9867610d（246128）；同一次重建还引入了 F1",
+        "F7：『无鼠标』仍以页面内合成事件替代，无显式 waiver",
+        "F6：USAGE 已知限制与本轮修复相反，且把失效菜单项写成可用",
+        "C3 三按钮双语已真修（本条不再构成阻断）"
+      ]
+    },
+    "E3_02": {
+      "signable": false,
+      "verdict": "不可签收",
+      "reasons": [
+        "F3：`<==`/`<===` 静默产出非等价 LaTeX（`\\le =`），`=>`→`\\implies` 与自家符号表矛盾且往返被拒——验收『非等价/不支持项提示』仍被击穿",
+        "F4：混合行证据绑 245511，不在交付哈希上",
+        "F9：几何门禁仍无断言，失败恒 0（第三轮 C9 只补了 write/e2e）"
+      ]
+    }
+  },
+  "minimumMissing": {
+    "E2_06": [
+      "修 F1：PNG 两个菜单项改为直接走内部 render_export_png + triggerDownload（或加钩子存在性守卫 + 明确提示），并在普通 URL 下真机点一次菜单确认下载成功。",
+      "修 F2：5 个菜单入口全部包 try/catch，async 路径 .catch → showMessage。",
+      "在交付哈希（246128 或下一次构建后的新冻结）上重跑 PNG 透明/白底 + 保存为图片并插入，记录插入后 <img> 宽度；现有 42px 证据只覆盖最后一项。",
+      "剪贴板降级：要么真机触发一次 unsupported 路径，要么写显式 waiver（当前仅单测）。",
+      "更新 USAGE:106（删『未写宽高』）。"
+    ],
+    "E2_07": [
+      "在交付哈希上重跑 workflow / keyboard / multiview 三类门禁，或回滚发布 7c3befaf，使证据与产物同哈希（F4）。",
+      "给『无鼠标』写显式 waiver 或改用真实按键注入（F7）。",
+      "更新 USAGE:106/:98/:99，使文档与 C10/F1 后的实现一致（F6）。",
+      "把 bilingual-entry-coverage.json 重新绑定到当前哈希或标注 supersededBy（F8）。"
+    ],
+    "E3_02": [
+      "补 `<==`→`\\Longleftarrow`（及 `<--` 的明确处理），`\"=>\"` 改 `\\Rightarrow` 以与 subset.ts:76 自洽；顺手清理 :47 的 `<===` 死条目（F3）。",
+      "加类级测试：tokenizer 产出的多字符 punct 必须 ∈ operatorToLatex ∪ unmappableOperators，防止下一次漏枚举（第三轮 C4 建议，仍未做）。",
+      "在交付哈希上重跑混合行门禁（F4）。",
+      "给 diff-geometry 门禁补断言与 exit 1（F9）。"
+    ]
+  },
+  "overclaimsNoted": [
+    "『导出菜单统一包 try/catch 并提示』——实际 1/5（src/index.ts:2907 唯一使用点）。这是第三轮『改一半说改全』模式的第四次出现（前三次：三按钮双语、refusedHasCheckbox、C8 门禁）。",
+    "『冻结产物 7c3befaf，冻结后未再构建』——02:44/02:46/02:48 又构建三次，交付哈希 246128 与所有 E2-07/E3-02 门禁脱钩（F4）。",
+    "『C1 已置 null 并给出可追溯替代』——替代引用的 host-diff-modal 只有 1 行且无该字段（F5）。",
+    "『C8 生产不再暴露调试入口』——属实，但同一次改动使两个生产菜单项失效，台账未记这条副作用（F1）。",
+    "『USAGE 已与实现一致』——3b 节内容大体正确，但 :106 与本轮 C10 修复直接相反（F6）。"
+  ],
+  "specialChecks": {
+    "1_十项是否真落地": {
+      "fully": ["C3", "C2", "C10", "E3-02 混合行", "nav-eval 工具"],
+      "partial": ["C1", "C4", "C5", "C6"],
+      "landed_but_regression": ["C8"],
+      "answer": "10 项中 5 项真落地，4 项只落一半（C1 引用错、C4 只补点名运算符、C5 新增节但 :106 反了、C6 try/catch 1/5），C8 落地但引入生产回归 F1。『改一半说改全』第四次出现在 C6，且 C8 的副作用未被任何门禁覆盖。",
+      "noLongerOverclaimed": ["C3 三按钮双语（src+dist+单测三证，真修了）", "C10 插入尺寸（原始输出与证据逐字一致）"]
+    },
+    "2_USAGE_与实现冲突": {
+      "conflicts": [
+        "docs/USAGE.md:106『插入的图片未写宽高，可能比屏幕上的公式略大』 vs C10 已写 `{: style=\"width: 42px;\"}` 且 m-width2 ratio=1",
+        "docs/USAGE.md:98/:99 把两个 PNG 菜单项列为主功能 vs F1 生产中必抛 TypeError"
+      ],
+      "notConflicting": [
+        "§6『导出目前只覆盖块级公式；行内公式与整页导出/打印尚未适配』——与实现一致",
+        "未发现『未保存会提示』一类臆造行为"
+      ]
+    },
+    "3_数字与原始输出": {
+      "m-width2.json": "svgWidth 42 / imgWidth 42 / ratio 1 / assertionFailures [] —— 与 insert-width-end-to-end.json 逐字段相同",
+      "j-mixed3.json": "rows 字符串、两端 kramdown、message 与 round3-remaining-on-frozen.json 逐字相同；assertionFailures []",
+      "i-export2.json": "与 round3-fixes-frozen.json e2_06_export.result 逐字段相同（29x11 / 3383 / hasVar false / hasXmlns true / createdUrls 1）",
+      "i-workflow.log": "blocks=4，与证据一致",
+      "i-keyboard.json": "trustedKeys.opened={\"open\":false}、opened={\"open\":true,\"activeIsTextarea\":true}、contentAfter=expected —— 与证据一致",
+      "verdict": "抽查的 5 份原始输出与证据无出入，未发现编造数字。"
+    },
+    "4_冻结哈希": {
+      "current": "9867610d96d165b7 / 246128 B / mtime 02:48，本轮未重建，属实",
+      "continuity": "断链：E2-07/E3-02 全部门禁在 245511（7c3befaf）上跑，交付产物晚一次构建；且该次构建引入了 F1 回归",
+      "answer": "哈希值本身没露馅（dist 仍是 9867610d），但『所有门禁在同一冻结产物上』这个更强的声明不成立。"
+    },
+    "5_notCovered_stillOpen_自洽": {
+      "fixed": ["frozen-artifact-single-hash.json 的 notCovered 已从『写入未重跑』收敛为仅键盘一条，与正文不再矛盾"],
+      "contradictions": [
+        "frozen-artifact-single-hash.json:89 verdict 断言拒绝行不可勾选，同段 :88 refusedHasCheckbox=null 且 rows=1",
+        "insert-width-and-debug-gate.json stillOpen 仍列『插入后 img 实际宽度的端到端断言』，而 insert-width-end-to-end.json 已完成，两文件互不引用",
+        "round3-remaining-on-frozen.json knownStillOpen 仍写『插入图片未写宽高』（C10 已修）"
+      ]
+    }
+  },
+  "stillOpenAfterThisAudit": [
+    "F1 PNG 菜单生产回归（阻断 E2-06）",
+    "F2 菜单 try/catch 1/5",
+    "F3 `<==` / `=>` 非等价（阻断 E3-02）",
+    "F4 交付产物与 E2-07/E3-02 真机证据不同哈希（阻断 E2-07/E3-02）",
+    "F5–F10：证据引用/文档/waiver/门禁断言等收尾项"
+  ]
+}

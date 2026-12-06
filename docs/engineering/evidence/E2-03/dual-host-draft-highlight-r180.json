@@ -1,0 +1,55 @@
+{
+  "scope": "Same staged C package: stock Linux Electron 3.8.12 and frozen patched Windows Web 3.8.10, draft only",
+  "stock": {
+    "file": "docs/engineering/evidence/E2-03/stock-draft-syntax-highlight-r179.json",
+    "sha256": "203b73a5926911a943a43dec7e46649be9d81c3ba09ef24b8987fc0063f53252"
+  },
+  "patched": {
+    "host": {
+      "file": "tmp/e203-native-web-r180-a/host.json",
+      "sha256": "d948fdefe40d69769c25caf6082b0b2ff9bf975d506268603312932aac0b60b0"
+    },
+    "report": {
+      "file": "tmp/e203-native-web-r180-a/result.json",
+      "sha256": "69c73fc1e0111f8d76e94723cc4922d2735351da4041e351693552ffed0c6e66"
+    },
+    "wire": {
+      "file": "tmp/e203-native-web-r180-a/wire.jsonl",
+      "sha256": "06f489dcf62730c95e6aad78e8388faf2d8e3cd73ead0977433bb2483d0b45b9"
+    },
+    "screenshot": {
+      "file": "tmp/e203-native-web-r180-a/highlight-tokens.png",
+      "sha256": "e43586eea846537a1094b1bf234754ff50f25e63a3467e4a9559637d8299583c"
+    },
+    "imeKind": "Chromium CDP browser IME simulation; not OS/TSF",
+    "commitCompiles": 1,
+    "diagnosticSelection": [
+      7,
+      34
+    ],
+    "scrollExtent": [
+      2410,
+      450
+    ],
+    "unchangedSyntheticNotes": 2,
+    "observedNoteWrites": 0
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r179-highlight-c/package.zip",
+      "sha256": "8b75d895e1490bdf13c327fed4427bbc8f4a0ec9f2fe5d9791f2892f2808a986"
+    },
+    "entry": "99e0b183b2c33115e30373fddc13e76cb0b4b8fa559898d4e8db08e0bbd43445",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "open": [
+    "OS IME and additional cross-platform targets",
+    "E2-02 storage transaction and real document undo",
+    "Independent parent acceptance"
+  ]
+}

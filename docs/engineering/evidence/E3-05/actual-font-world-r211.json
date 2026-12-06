@@ -1,0 +1,99 @@
+{
+  "scope": "Imported SFNT startup admission, actual glyph coverage and editor formula cache identity",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "ae604d6aa4451ccbc998b7be1bb65fbaf2d146fd37eafebd2ef653b06821bc41"
+    },
+    {
+      "file": "src/features/fonts/coverage-index.ts",
+      "sha256": "11fe0588479dcb50aa0daad0f96104f99922c76308f44bff71365d3652e23d25"
+    },
+    {
+      "file": "tests/features/fonts-coverage-index.test.mjs",
+      "sha256": "799e575193beb4a3f5139ea7a66ed4dbed709eab6b91c6580a815de56d55e21b"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "dcbff10af9aac27184bc4afe67e67fc1bc231fe7893ce3897528f8e7e423edc8"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r211-font-world/package.zip",
+      "sha256": "245b7330a87ca842d0ecb1b78f5f4f52175d4e87bbbbe6af65f4cfed72916ba0"
+    },
+    "entry": "5096ba6770c9babe272d0f6f877991bea32b69eed0f7df657482723a4dd854ad",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r211-font-world/ci-p0.json",
+      "sha256": "52abde02c7ecee4c01aa6f3633552410607da7721f904664802c937ad5943e37"
+    },
+    "passed": 1842,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e305-r211-font-world/focused.log",
+      "sha256": "d44fae7b224a0e23f29020fd0fc202bee337e87182284b326edfa9fb9f4c8b52"
+    },
+    "passed": 294
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-245b7330a87c/strict-browser-r211-font-world/result.json",
+    "sha256": "2296dc037dbb08303c0b2e48547fc7e749548444df1d4afd78b1612608b14a92"
+  },
+  "fontFixtures": [
+    {
+      "file": "public/fonts/InriaSerif-Regular.ttf",
+      "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5"
+    },
+    {
+      "file": "public/fonts/InriaSerif-Bold.ttf",
+      "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609"
+    },
+    {
+      "file": "public/fonts/InriaSerif-Italic.ttf",
+      "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53"
+    }
+  ],
+  "mixedWasm": {
+    "report": {
+      "file": "tmp/e305-r211-font-world/mixed-glyphs.json",
+      "sha256": "0e9a54b5d6f4016a664855c403e4efe27961b333e983c3ab89b12261a5ed728b"
+    },
+    "runner": {
+      "file": "tmp/e305-r207-font-store/real-font-wasm.mjs",
+      "sha256": "6bc359f33020ca2c2e5478b5819fd08b31c2576a65146a23c6a9d6f54eeaa1e1"
+    },
+    "realImportedFamily": "Liberation Serif",
+    "localFontSha256": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65",
+    "text": "A酉阈 $x + 1$",
+    "outlines": [
+      "53c4faf6c5e772e25c3434ef693fbe340be1c71490fe87b7dcc5d9bd81ed15f2",
+      "90348de979b2b553f6246cdc170116d712005d156758b10914f740dc2b2060b8",
+      "53c4faf6c5e772e25c3434ef693fbe340be1c71490fe87b7dcc5d9bd81ed15f2"
+    ],
+    "networkAttempts": 0
+  },
+  "checks": [
+    "Selected SFNT bytes must provide a readable Unicode cmap before Worker transport; malformed prior bytes remain on disk, not loaded",
+    "Derive family and coverage from decoded face bytes on each startup rather than persisted alias and ranges; no persistence write on startup",
+    "Formula cache fingerprint preserves every active imported face digest in Worker order, including multiple faces with one family; mutating the earlier one or removing one changes the key",
+    "Missing glyph audit sees real é coverage despite stale ranges, and still reports uncovered 酉"
+  ],
+  "limits": [
+    "Scoped to editor formula cache key and current startup world",
+    "Packaged browser test is generic CSP smoke, not native font picker/activation; host settings wiring is tested with a host double",
+    "Native dual-host install, stack change, removal/restart and independent parent signoff still pending"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

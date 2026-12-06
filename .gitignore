@@ -8,9 +8,19 @@ node_modules
 dev
 dist
 build
+!tests/build/
+!tests/build/**
 tmp
 
 # typst wasm 二进制由 scripts/fetch-wasm.mjs 获取，不入库
 public/wasm/
 public/fonts/
 *.zip
+
+# local scratch that must never be committed
+.workbuddy/
+tmp-*.log
+reset8.json
+/SHA256SUMS
+tmp-tsc.log
+tmp-tsc-2.log

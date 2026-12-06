@@ -1,0 +1,32 @@
+rustc 1.97.1 (8bab26f4f 2026-07-14)
+binary: rustc
+commit-hash: 8bab26f4f68e0e26f0bb7960be334d5b520ea452
+commit-date: 2026-07-14
+host: x86_64-unknown-linux-gnu
+release: 1.97.1
+LLVM version: 22.1.6
+cargo 1.97.1 (c980f4866 2026-06-30)
+start=2026-12-03T12:45:26+08:00 cmd=/root/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo build --locked --offline -j 2 -p reflexo-typst --features pdf --example e502_pdf_probe 
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+warning: hiding a lifetime that's elided elsewhere is confusing
+  --> crates/conversion/typst2vec/src/pass/typst2vec.rs:59:26
+   |
+59 |     fn new(introspector: &Introspector, size: ir::Size) -> State {
+   |                          ^^^^^^^^^^^^^                     ^^^^^ the same lifetime is hidden here
+   |                          |
+   |                          the lifetime is elided here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+   = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+   |
+59 |     fn new(introspector: &Introspector, size: ir::Size) -> State<'_> {
+   |                                                                 ++++
+
+warning: `reflexo-typst2vec` (lib) generated 1 warning (run `cargo fix --lib -p reflexo-typst2vec` to apply 1 suggestion)
+   Compiling reflexo-typst v0.6.1-rc3 (/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-prototype-20261203/src/crates/reflexo-typst)
+    Finished `dev` profile [unoptimized] target(s) in 1m 35s
+end=2026-12-03T12:47:01+08:00 elapsed_seconds=95 exit=0

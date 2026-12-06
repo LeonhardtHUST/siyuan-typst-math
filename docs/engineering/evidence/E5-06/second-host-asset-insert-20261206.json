@@ -1,0 +1,22 @@
+{
+  "schema": "typst-second-host-asset-insert/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container reached over the SSH tunnel (secure context)",
+  "action": "formula block menu → 保存为图片并插入 · Save PNG to assets, triggered by a real click on the menu item",
+  "observed": {
+    "snackbar": "已插入图片：assets/typst-formula-d39a33f9-20261206183235-if21zna.png",
+    "documentImageSrc": "assets/typst-formula-d39a33f9-20261206183235-if21zna.png",
+    "assetOnDisk": {
+      "path": "/tmp/siyuan-verify-165645/workspace/data/assets/typst-formula-d39a33f9-20261206183235-if21zna.png",
+      "bytes": 862,
+      "sha256": "34fcada14064ffbfffeb13d07e1e4d208c120bd38d60dbe6bfff83bcbd341187",
+      "pngMagic": true,
+      "dimensions": "84x30"
+    }
+  },
+  "meaning": "the host really stored the PNG under data/assets and the document references it by that relative path; the file has a valid PNG signature and non-zero dimensions, so this is not just a DOM update",
+  "notDone": [
+    "no insert into a real user workspace (isolated container only)",
+    "no upload failure path exercised"
+  ]
+}

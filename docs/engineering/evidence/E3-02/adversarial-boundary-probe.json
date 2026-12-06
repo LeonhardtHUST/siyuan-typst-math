@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/adversarial-boundary-probe",
+  "recordedAt": "2026-11-26T11:34:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246724,
+      "sha256Prefix": "79fa162fcf0cee62"
+    },
+    "note": "本轮只加门禁脚本与证据，产物未变"
+  },
+  "scope": "E3-02 对抗性边界：验证『子集声明』与『实现行为』一致，并把『声明的 typst 形态必须能编译』变成门禁。",
+  "newGate": {
+    "path": "scripts/test/conversion-adversarial.mjs",
+    "checks": [
+      "清单每条：latex → 正向转换 → 编译；**声明的 typst 本身也编译**；可逆项：反向转换器必须接受（转换结果与声明形态都验）；不可逆项必须有损失说明",
+      "15 条对抗输入（嵌套 frac/sqrt、环境里嵌环境、深上下标、sum 嵌套、\\text、矩阵、定界符、overset+underset 组合）：要么转换成功**且能编译**，要么明确拒绝并给原因",
+      "往返断点作为 NOTE 记录（不判失败），用于标注『不承诺任意可逆』的实际边界"
+    ],
+    "result": {
+      "subsetEntries": 16,
+      "adversarialInputs": 15,
+      "exit": 0
+    }
+  },
+  "mutationTest": {
+    "how": "往 structuralSubset 里塞一条 typst 无法编译的示例（cases(a, x > 0; b)）",
+    "result": "exit 1，报错精确到 `expected content, found array（cases(a, x > 0; b)）`；移除后恢复 exit 0",
+    "whyImportant": "上一版探测只编译『由 latex 转换出的结果』，漏掉了『清单声明的 typst 本身』——与之前 cases 示例长期非法却无人发现是同一类漏检"
+  },
+  "tests": {
+    "total": "1437 通过 / 0 失败",
+    "conversionCompile": "22/22 + 15 条清单示例",
+    "adversarial": "16 声明 + 15 对抗输入"
+  }
+}

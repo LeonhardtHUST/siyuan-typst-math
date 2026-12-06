@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/png-and-assets-host",
+  "recordedAt": "2026-11-26T02:02:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 244376,
+      "sha256Prefix": "a5a730ab9e4e3c12"
+    }
+  },
+  "scope": "E2-06 第二片：PNG 生成/下载与『保存为图片并插入』的真机验证，覆盖『资源失败不丢源』与『剪贴板受限有明确降级』。",
+  "png": {
+    "path": "window.__typstNextExport.downloadPng(element)",
+    "realHost": {
+      "result": {
+        "ok": true,
+        "fileName": "typst-formula-83af7837.png"
+      },
+      "blobUrlTypes": [
+        "image/svg+xml;charset=utf-8",
+        "image/png"
+      ]
+    },
+    "meaning": "先把独立 SVG 读成 blob URL 交给 Image 解码，再画进 canvas 产出 image/png；SVG→PNG 两段都真实发生"
+  },
+  "assets": {
+    "path": "window.__typstNextExport.saveToAssets(element) / 块菜单『保存为图片并插入』",
+    "realHost": {
+      "uploadedAsset": "assets/typst-formula-78c53fd8-20261126020107-nk1k4pl.png",
+      "insertedBlock": {
+        "type": "p",
+        "markdownPrefix": "![](assets/typst-formula-78c53fd8-...)"
+      },
+      "message": "已插入图片：assets/..."
+    },
+    "bugFixed": "首版把 parentID 传成公式块自己（叶节点），插入静默失败；改为 parentID=父块、previousID=公式块后成功",
+    "failureSemantics": "上传成功但插入失败 → 返回 uploaded-not-inserted 并带回资源路径（用户可手动插入，不丢源）；上传失败 → upload-failed"
+  },
+  "tests": {
+    "total": "1432 通过 / 0 失败",
+    "new": "savePngToAssets 四分支 1 例"
+  },
+  "remainingForE206": [
+    "背景/倍率的用户可选项（当前 PNG 固定 3x、透明）",
+    "剪贴板写入的真机验证（当前靠 writeText 降级路径，未在真机触发）"
+  ]
+}

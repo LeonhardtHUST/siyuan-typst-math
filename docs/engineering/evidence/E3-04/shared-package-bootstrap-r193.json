@@ -1,0 +1,57 @@
+{
+  "scope": "Fail-closed shared Worker package bootstrap; preserves legacy registry without auto-rewriting; no claim of per-document compiling with scoped packages",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "b2b4699115e52016d53911ec068c55002816185706c1e2029b04fbd1cd917db3"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "ea153f4650ebaa6af0ca2b34ac9131f31a949fb7d56663dd2bbd772a7f94ab4a"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r193-package-isolation/package.zip",
+      "sha256": "2a16c5e3f30851b21bcb5e8730c382bb274b7c2bfdf311c4d11488cfcbb4a301"
+    },
+    "entry": "90b9012c1c71d1450a4441a738d4f5dd372e02c5c2d262577537fa710297f312",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r193-package-isolation/ci-p0.json",
+      "sha256": "e1edcd49e25d789a93d667cae14119e62cca8334c0794d50d03b94abf44d1e6d"
+    },
+    "passed": 1798,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-2a16c5e3f308/strict-browser-v193-package-isolation/result.json",
+    "sha256": "ddbc36696d802ab31f6686ceca0cf5acc2efdd84c44f99c51f6a53f117d85d56"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r193/focused-b.log",
+      "sha256": "f11dd569805d24c75d47bd3e07cc14f0269d1cadc3bd8489ff8a8f11a884b798"
+    },
+    "passed": 290
+  },
+  "checks": [
+    "Production service options receive verified global package only; private scoped, malformed-scope, digest-mismatch, legacy, and exact global duplicates excluded",
+    "Invalid/legacy startup records cause zero writes and stop edits that would discard them",
+    "Uninstall only removes matching namespace/name/version/document; an acknowledged write precedes in-memory mutation"
+  ],
+  "notVerified": [
+    "Actual per-document package availability and independent Worker isolation",
+    "Native installation and archive download, distributed lock validation, package write readback",
+    "No real external package download performed"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

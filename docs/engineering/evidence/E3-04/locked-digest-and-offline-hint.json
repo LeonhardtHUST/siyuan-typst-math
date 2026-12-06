@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/locked-digest-and-offline-hint",
+  "recordedAt": "2026-11-27T11:58:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 304903,
+      "sha256Prefix": "cac426bcd01d5a81"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-04 两条此前『未达成』的验收：锁定摘要（持久化 + 加载复核）与离线可操作报错。",
+  "fixes": [
+    {
+      "id": "digest-persisted-and-verified",
+      "before": "摘要只在下载那一刻校验一次；安装记录不存摘要、加载不复核 → 手改/损坏不会被发现（复核把它列为未达成）",
+      "after": "安装时用 `computePackageDigest`（覆盖 name+version+按路径排序的文件内容）算出摘要并写入 packages.json；**加载时逐条复核**",
+      "policy": "缺摘要（旧记录）→ **补算后保留**并写回（丢弃等于静默删用户数据）；摘要不符 → 丢弃并告警",
+      "realHost": {
+        "install": {
+          "install": {
+            "ok": true,
+            "entrypoint": "lib.typ"
+          },
+          "installed": [
+            "demo@0.1.0"
+          ]
+        },
+        "tampered": {
+          "installed": []
+        },
+        "legacy": {
+          "installed": [
+            "legacy@0.0.1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "offline-actionable-hint",
+      "before": "下载失败只说『失败』，用户不知道离线该怎么办（describeFetchPlan 未接）",
+      "after": "network/timeout/http-error 类失败时，用 `describeFetchPlan` 的离线分支生成**含具体放置路径与文件名约定**的提示",
+      "realHost": {
+        "result": {
+          "ok": false,
+          "reason": "network",
+          "detail": "download 阶段失败：Failed to fetch；离线且本地没有 preview/demo@0.1.0：请把该包的归档放到 data/storage/petal/siyuan-typst-plugin-next/packages/preview/demo/0.1.0/，文件名保持 <sha256>.tar.gz",
+          "stage": "download"
+        }
+      }
+    }
+  ],
+  "realHostVerdict": {
+    "install": "安装 demo@0.1.0 → packages.json 记录 `sha256: 91e2d799…`（16 位前缀）",
+    "tampered": "手改一个文件的 base64 → 重新加载后 `installed: []`（被发现并丢弃）",
+    "legacy": "无摘要的旧记录 → **保留**且回填 `sha256: a2a322d1…`",
+    "offline": "错误详情：`download 阶段失败：Failed to fetch；离线且本地没有 preview/demo@0.1.0：请把该包的归档放到 data/storage/…/packages/preview/demo/0.1.0/，文件名保持 <sha256>.tar.gz`"
+  },
+  "tests": {
+    "total": "1590 通过 / 0 失败",
+    "new": [
+      "packages-integrity 2 例（摘要与顺序无关、版本/内容/增删文件敏感；复核三态）",
+      "行为：加载时摘要不符的包被丢弃/缺摘要被回填"
+    ]
+  },
+  "stillOpen": [
+    "『不同文档版本互不污染』（packageScope）仍未接：packages.json 是插件级全局一份",
+    "安装/卸载仍需重载页面让 worker 重新初始化"
+  ]
+}

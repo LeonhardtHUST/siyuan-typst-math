@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "node-process-cold-compiler-baseline",
+  "recordedDate": "2026-11-16",
+  "timezone": "Asia/Shanghai",
+  "command": "node scripts/test/compiler-smoke.mjs --case a-plus-b",
+  "runs": 5,
+  "nodeVersion": "v26.13.1",
+  "platform": "win32",
+  "enginePackageVersion": "0.6.1-rc3",
+  "source": "a + b",
+  "template": "auto page, 13pt, Libertinus Serif + Noto Serif CJK SC math.text",
+  "assetCount": 25,
+  "assetBytesPerRun": 56668895,
+  "httpRequestsPerRun": 0,
+  "localFetchesPerRun": 25,
+  "outputSvgSha256EveryRun": "d8339489d858baebc90e07190936bb73d3c4442b5b2f3b6f8e0f0e36f15136e0",
+  "samples": [
+    {"run": 1, "initializationMs": 243.2487, "caseMs": 108.1692, "totalMs": 544.1340, "rssAfterInit": 315969536, "rssEnd": 252276736},
+    {"run": 2, "initializationMs": 155.4021, "caseMs": 105.3676, "totalMs": 422.1154, "rssAfterInit": 320098304, "rssEnd": 253632512},
+    {"run": 3, "initializationMs": 153.1619, "caseMs": 92.5923, "totalMs": 359.2128, "rssAfterInit": 316796928, "rssEnd": 277303296},
+    {"run": 4, "initializationMs": 131.4078, "caseMs": 80.4820, "totalMs": 324.4526, "rssAfterInit": 316497920, "rssEnd": 277352448},
+    {"run": 5, "initializationMs": 298.2990, "caseMs": 113.5943, "totalMs": 541.5061, "rssAfterInit": 319344640, "rssEnd": 277131264}
+  ],
+  "statistics": {
+    "method": "median and nearest-rank p95 over 5 samples; p95 is the maximum at this small sample size",
+    "initializationMs": {"median": 155.4021, "nearestRankP95": 298.2990},
+    "caseMs": {"median": 105.3676, "nearestRankP95": 113.5943},
+    "totalMs": {"median": 422.1154, "nearestRankP95": 544.1340},
+    "maxObservedRssAfterInitBytes": 320098304
+  },
+  "acceptance": {
+    "fixedCaseSucceededEveryRun": true,
+    "outputIdentityStable": true,
+    "noNetworkRequests": true,
+    "editorResponsivenessVerified": false,
+    "largeDocumentThroughputVerified": false,
+    "mobileMemoryBudgetVerified": false,
+    "stageE0_03Complete": false
+  },
+  "limitations": [
+    "Each sample starts a new Node process, but OS disk caches were not flushed. This is not a cold-device or cold-network benchmark.",
+    "caseMs is the smoke script's compile/render operation interval, not browser input-to-preview latency.",
+    "totalMs includes manifest validation, all asset hashes, package checks, SDK imports and initialization, not only compilation.",
+    "RSS values are two process snapshots, not a measured peak, a leak test, or a guaranteed budget.",
+    "Five samples are too few for a robust tail-latency characterization; nearest-rank p95 is explicitly reported as a small-sample statistic.",
+    "This evidence is not a test of the new diagnostic UI wiring, a full plugin runtime, the remote SiYuan instance, or the reported screenshot."
+  ]
+}

@@ -1,0 +1,3 @@
+job_id=bash-354ad5abfd844111
+output=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/execute.log
+checkpoints=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/checkpoints.log

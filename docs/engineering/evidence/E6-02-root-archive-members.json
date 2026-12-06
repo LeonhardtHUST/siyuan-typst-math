@@ -1,0 +1,348 @@
+{
+  "scope": "frozen E2-01 local baseline; byte inventory only, not release validation",
+  "archive": {
+    "entries": 82,
+    "files": 67,
+    "compressedBytes": 35644852,
+    "uncompressedBytes": 61822816,
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c",
+    "directories": 15,
+    "fileMembers": [
+      {
+        "path": "CREDITS.md",
+        "size": 20326,
+        "sha256": "7eb9ad615f8ced4eeffb1d378fc8eb79356cb4c9787016f716015090dc8b2fc9"
+      },
+      {
+        "path": "LICENSE",
+        "size": 35149,
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "path": "MARKETPLACE.md",
+        "size": 9175,
+        "sha256": "eea9af5451311476dddbc420c96df02a1a964c9c40c14f38865a14738097a6aa"
+      },
+      {
+        "path": "README.md",
+        "size": 6880,
+        "sha256": "0e0b2f6ad63fde36a8e151fa05b8203b9347de9a24d55da264be4d1727d6a0d8"
+      },
+      {
+        "path": "README_zh_CN.md",
+        "size": 6061,
+        "sha256": "16600acfd28d95db01f24b6c10efd28b237599ffd0ddafe7410d184611ee7f3c"
+      },
+      {
+        "path": "RELEASE_NOTES.md",
+        "size": 4310,
+        "sha256": "40902ab2a28fb5c5e80680586c5bbf9cf80d7d7736f0a7932f08ff35307939f6"
+      },
+      {
+        "path": "asset/display-style.png",
+        "size": 61553,
+        "sha256": "d559a2acbd70bc5d23d35fb3461c48573988c67502437fc4662699f8c2c0413e"
+      },
+      {
+        "path": "asset/typst_showcase.png",
+        "size": 57664,
+        "sha256": "48f03480971e3fac6841342b9e31ac0ffb865a2d7f6aefd7b028fb504a607ddf"
+      },
+      {
+        "path": "font-coverage.json",
+        "size": 47060,
+        "sha256": "ce6016ea970f1638bfe1ae0c64d5cc5384eecc0f8cb1f13dbe12b360463693bf"
+      },
+      {
+        "path": "font-manifest.json",
+        "size": 6845,
+        "sha256": "afa50877a5baf05d1694046eebfb9bfbd0d55b67a98bc5c12c1cdd33cdcb0210"
+      },
+      {
+        "path": "fonts/DejaVuSansMono-Bold.ttf",
+        "size": 331992,
+        "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769"
+      },
+      {
+        "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+        "size": 253580,
+        "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e"
+      },
+      {
+        "path": "fonts/DejaVuSansMono-Oblique.ttf",
+        "size": 251932,
+        "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0"
+      },
+      {
+        "path": "fonts/DejaVuSansMono.ttf",
+        "size": 340712,
+        "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582"
+      },
+      {
+        "path": "fonts/InriaSerif-Bold.ttf",
+        "size": 95832,
+        "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609"
+      },
+      {
+        "path": "fonts/InriaSerif-BoldItalic.ttf",
+        "size": 98104,
+        "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b"
+      },
+      {
+        "path": "fonts/InriaSerif-Italic.ttf",
+        "size": 100352,
+        "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53"
+      },
+      {
+        "path": "fonts/InriaSerif-Regular.ttf",
+        "size": 98456,
+        "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Bold.otf",
+        "size": 293908,
+        "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64"
+      },
+      {
+        "path": "fonts/LibertinusSerif-BoldItalic.otf",
+        "size": 259176,
+        "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Italic.otf",
+        "size": 332312,
+        "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Regular.otf",
+        "size": 337132,
+        "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733"
+      },
+      {
+        "path": "fonts/LibertinusSerif-Semibold.otf",
+        "size": 291640,
+        "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308"
+      },
+      {
+        "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+        "size": 343148,
+        "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101"
+      },
+      {
+        "path": "fonts/NewCM10-Bold.otf",
+        "size": 517332,
+        "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724"
+      },
+      {
+        "path": "fonts/NewCM10-BoldItalic.otf",
+        "size": 465316,
+        "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2"
+      },
+      {
+        "path": "fonts/NewCM10-Italic.otf",
+        "size": 607160,
+        "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1"
+      },
+      {
+        "path": "fonts/NewCM10-Regular.otf",
+        "size": 586328,
+        "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077"
+      },
+      {
+        "path": "fonts/NewCMMath-Bold.otf",
+        "size": 1073052,
+        "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7"
+      },
+      {
+        "path": "fonts/NewCMMath-Book.otf",
+        "size": 1277868,
+        "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693"
+      },
+      {
+        "path": "fonts/NewCMMath-Regular.otf",
+        "size": 1150844,
+        "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7"
+      },
+      {
+        "path": "fonts/NotoSerifCJKsc-Regular.otf",
+        "size": 24543080,
+        "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca"
+      },
+      {
+        "path": "fonts/Roboto-Regular.ttf",
+        "size": 305608,
+        "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174"
+      },
+      {
+        "path": "icon.png",
+        "size": 10908,
+        "sha256": "b56df1c1acb2c62e16e841675b54c97b326898e2c6dca6dc2793c23d3937c447"
+      },
+      {
+        "path": "index.css",
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "index.js",
+        "size": 372440,
+        "sha256": "85f01c5b3e7b3e2258c099cf30a96bfce6485e4f217def2e7fcf4c3f6267c8ea"
+      },
+      {
+        "path": "licenses/SOURCES.json",
+        "size": 28746,
+        "sha256": "dfb18aae60b1e35eede43c1b7c9b99da77ee7ce7b194cbf9c2a6b5db82a6a1cd"
+      },
+      {
+        "path": "licenses/idb/LICENSE",
+        "size": 776,
+        "sha256": "873a2f333fda393ec3464f4579209b019d98e97c3bf498b10e85f630162fd708"
+      },
+      {
+        "path": "licenses/idb/SOURCE.json",
+        "size": 1227,
+        "sha256": "afd8748bb4e6771291b0cf0531aa547dd030eb76e840f424e42c5de063fee9b3"
+      },
+      {
+        "path": "licenses/noto-cjk/COPYRIGHT",
+        "size": 678,
+        "sha256": "9fb94a8b84149521a317a22c0eb81547a7fd20a5cdcc42e7e21cecfabf31c0e6"
+      },
+      {
+        "path": "licenses/noto-cjk/LICENSE",
+        "size": 4128,
+        "sha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a"
+      },
+      {
+        "path": "licenses/noto-cjk/SOURCE.json",
+        "size": 9955,
+        "sha256": "76107c2f35cfcc93463815d4ec44932426fd6ed26f211c71ff805b6a3cf18a1d"
+      },
+      {
+        "path": "licenses/noto-cjk/upstream/LICENSE",
+        "size": 4301,
+        "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+      },
+      {
+        "path": "licenses/typst-assets/LICENSE",
+        "size": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "licenses/typst-assets/NOTICE",
+        "size": 22100,
+        "sha256": "e33cd2ec7ac4730aff2497293c4012cfeb2560099563cc2fafc30ff120433d06"
+      },
+      {
+        "path": "licenses/typst-dev-assets/LICENSE",
+        "size": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "licenses/typst-dev-assets/NOTICE",
+        "size": 42509,
+        "sha256": "731867d8ad792758b7fe65f604088ad35e5853ab761b1d57e31a09379a98e38f"
+      },
+      {
+        "path": "licenses/typst-sdk/COMPILER-REBUILD.json",
+        "size": 2261,
+        "sha256": "218800c7d198c773b0b055088ae57e99b2724ebd460e2668a16e54937117ed74"
+      },
+      {
+        "path": "licenses/typst-sdk/LICENSE",
+        "size": 11548,
+        "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0"
+      },
+      {
+        "path": "licenses/typst-sdk/SOURCE.json",
+        "size": 8020,
+        "sha256": "318c077a28d5949715d01ca45250bb1a116c284f070208a6fa2ac34c89e6548c"
+      },
+      {
+        "path": "licenses/typst/LICENSE",
+        "size": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "licenses/typst/NOTICE",
+        "size": 3765,
+        "sha256": "c7d2272e134313f6fe5de032243dd06b2e33b66a9110f7e3c25c9badd8c516ac"
+      },
+      {
+        "path": "licenses/typst/SOURCE.json",
+        "size": 3380,
+        "sha256": "aff35ab1528dd2de794fce968bbd0777329af7b6c3fbd62e64075be157e1bc5f"
+      },
+      {
+        "path": "licenses/wasm-third-party/SOURCE.json",
+        "size": 4159,
+        "sha256": "b7fdc82f9fb17959724df7cf47463dbefa6b60041a41de0b17227a3f81158a1c"
+      },
+      {
+        "path": "licenses/wasm-third-party/THIRD-PARTY-LICENSES.txt",
+        "size": 3663367,
+        "sha256": "25413c5c7f405511d3713fc97de3cbde16e87d1f85215864b8e05297b324849a"
+      },
+      {
+        "path": "licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md",
+        "size": 46978,
+        "sha256": "d91a1f04fa644bb0523e92990cb73b5074d7e8f507f6df404588d4d1d04daedb"
+      },
+      {
+        "path": "licenses/wasm-third-party/csl-attribution/SOURCE.json",
+        "size": 148181,
+        "sha256": "d9e952a39c7c7bb4de040789f34b44cd3d3fcfae56079e6e032e9f2537b3f0d0"
+      },
+      {
+        "path": "licenses/wasm-third-party/supplemental/SOURCE.json",
+        "size": 14407,
+        "sha256": "895c7c929464efa2b382cef991a16738bd2175bddcb4c02fecea00a646e41e50"
+      },
+      {
+        "path": "licenses/wasm-third-party/supplemental/hypher-0.1.5-pattern-notices.txt",
+        "size": 129484,
+        "sha256": "0b3df9f10f5e51ea1305b4059d624bbef337ca9cadb63ed2db658680d7c2e85e"
+      },
+      {
+        "path": "licenses/wasm-third-party/supplemental/numerals-0.1.4-LICENCE",
+        "size": 1070,
+        "sha256": "df8d11b64ecce43b1229cd72745c59513b54ba39f05e3ec7c06780617b7b1fcc"
+      },
+      {
+        "path": "licenses/wasm-third-party/supplemental/qcms-0.3.0-COPYING",
+        "size": 1121,
+        "sha256": "36d847ae882f6574ebc72f56a4f354e4f104fde4a584373496482e97d52d31bc"
+      },
+      {
+        "path": "licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE",
+        "size": 1023,
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      },
+      {
+        "path": "plugin.json",
+        "size": 823,
+        "sha256": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+      },
+      {
+        "path": "preview.png",
+        "size": 171246,
+        "sha256": "ccb153c46979565ae044ace055d087fe1f6e0a47e0bea70f27faa8ba83359de8"
+      },
+      {
+        "path": "typst-worker.mjs",
+        "size": 215553,
+        "sha256": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+      },
+      {
+        "path": "wasm/typst_ts_renderer_bg.wasm",
+        "size": 981128,
+        "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2"
+      },
+      {
+        "path": "wasm/typst_ts_web_compiler_bg.wasm",
+        "size": 21678478,
+        "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+      }
+    ]
+  }
+}

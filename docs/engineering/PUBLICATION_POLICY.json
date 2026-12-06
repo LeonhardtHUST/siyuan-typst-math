@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "targetRepository": "LeonhardtHUST/siyuan-typst-math",
+  "packageName": "siyuan-typst-math",
+  "publicReleaseApproved": false,
+  "requiredTasks": 43,
+  "acceptedTasks": 13,
+  "baselineReviewEvidence": null,
+  "trustedPublisherConfigured": false,
+  "openObligations": ["OBL-14", "OBL-15"],
+  "publisherDecisions": [
+    {"id": "seahash-notice", "decidedAt": "2026-11-17T21:45+08:00", "decision": "confirmed", "basis": "Upstream MIT text added by seahash commit 3088c5c9 (direct child of release commit 94b632ae), byte-verified and shipped at public/licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE; attribution from Cargo.toml authors."},
+    {"id": "OBL-14", "decidedAt": "2026-11-17T21:45+08:00", "decision": "collection-reading-accepted", "remaining": "Ship a reviewed attribution list of the embedded CSL styles and locales (CC BY-SA 3.0 section 4(c)); the obligation stays open until that list is shipped and reviewed."}
+  ],
+  "state": "preparation-only",
+  "authorization": "The user has authorized publication after the goal and release gates are met; those gates have not yet been met.",
+  "accountPrerequisites": [
+    "Confirm or create the correct GitHub destination; authenticated lookup did not resolve it on 2026-11-17.",
+    "Complete npm login and required 2FA without sharing tokens in chat.",
+    "Publish the first authorized version before configuring the package-specific Trusted Publisher connection.",
+    "Read back the exact owner/repository/workflow trust configuration before enabling automatic OIDC publication."
+  ]
+}

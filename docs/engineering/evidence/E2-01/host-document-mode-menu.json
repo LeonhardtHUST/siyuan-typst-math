@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-01/host-document-mode-menu",
+  "recordedAt": "2026-11-25T19:25:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 199200,
+      "sha256Prefix": "dc632a5838fa60fa"
+    }
+  },
+  "scope": "E2-01 的第一半：文档标题菜单三态（跟随 / 强制 Typst / 强制 KaTeX）在真实宿主的写入、读回、互斥与渲染切换。",
+  "implementation": {
+    "logic": "src/features/document-mode/mode.ts（三态读、最小更新计划、菜单项、冲突说明）",
+    "host": "src/features/document-mode/host.ts（getBlockAttrs / setBlockAttrs，写后读回校验）",
+    "entry": "src/index.ts 的 click-editortitleicon 事件 → 三个菜单项 → applyMode + 重扫",
+    "tests": "tests/document-mode/mode.test.mjs(11) + host.test.mjs(9) + 组合根 VM 1 例"
+  },
+  "hostApiFact": {
+    "question": "setBlockAttrs 如何删除属性",
+    "observed": "传 null 会删除该属性（custom-typstmath 消失、custom-katexmath 写入），不是置空字符串",
+    "verifiedBy": "对 doc 20261125101934-osuykc0 直接调用 /api/attr/setBlockAttrs 后 getBlockAttrs 复核"
+  },
+  "result": {
+    "menuItems": [
+      "数学渲染：跟随全局档位",
+      "数学渲染：本文件强制 Typst",
+      "数学渲染：本文件强制 KaTeX"
+    ],
+    "katexToTypst": {
+      "before": {
+        "custom-katexmath": "1"
+      },
+      "after": {
+        "custom-typstmath": "1"
+      },
+      "mutualExclusion": "custom-katexmath 被删除，未同时存在",
+      "dom": {
+        "claimed": true,
+        "layout": "measured",
+        "hasContainer": true,
+        "hasKatex": false,
+        "height": 47
+      }
+    },
+    "typstToKatex": {
+      "before": {
+        "custom-typstmath": "1"
+      },
+      "after": {
+        "custom-katexmath": "1"
+      },
+      "mutualExclusion": "custom-typstmath 被删除，未同时存在",
+      "dom": {
+        "claimed": false,
+        "layout": null,
+        "hasContainer": false,
+        "hasKatex": true,
+        "height": 32
+      }
+    }
+  },
+  "conclusion": "三态菜单可写属性、写后读回一致、两个互斥属性不同时写，并且渲染随档位切换（Typst 容器 ↔ 宿主 KaTeX）。",
+  "notCovered": [
+    "跨视图切换（同一文档两个视图同时打开时的档位同步）",
+    "旧标记兼容（历史文档上的旧属性/旧标记）",
+    "显式公式优先级（单公式覆盖文档档位，属 E2-01 后半段与 ADR）",
+    "跟随全局档位在两个全局档位下的往返（只验了三态写入，未逐一验全局 katex-first/typst-first 组合）"
+  ],
+  "gate": "scripts/test/host/siyuan-docmode-menu-gate.ps1 -Mode typst|katex [-KeepAttrs]"
+}

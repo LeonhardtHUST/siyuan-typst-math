@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/resource-access-boundary",
+  "recordedAt": "2026-11-26T22:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 293861,
+      "sha256Prefix": "928332af91e6af9a"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-03 的越权边界：公式不能读取内核内部目录（.siyuan/storage/plugins/temp/…）。",
+  "policy": {
+    "file": "src/features/resources/policy.ts",
+    "allow": "data/assets/**、笔记本目录下的用户文件、根级普通文件",
+    "deny": "data/.siyuan、storage、temp、plugins、widgets、snippets、public、emojis、templates、.history（大小写不敏感）+ 任何 `..` 段 + 非 data/ 前缀",
+    "explicitlyNotDone": "没有做每文档隔离（跨文档引用资源是合法用法）；这是 least privilege，不是沙箱"
+  },
+  "behavior": {
+    "blocked": "命中边界的引用**不发起请求、不进 VFS**，并在诊断里补一句可执行的说明，而不是让用户看 Typst 的 `failed to load file (is a directory)`",
+    "reported": "另有 showMessage 单独提示『以下资源引用了内核内部目录，已被拒绝』"
+  },
+  "realHost": {
+    "blockedCase": {
+      "leaked": false,
+      "hasBlockedHint": true,
+      "text": "[error] <用户公式 1:16-1:45>: failed to load file (is a directory)（已拒绝读入内核内部目录：data/.siyuan/conf/conf.json（kernel-internal））"
+    },
+    "legalCase": {
+      "viewBox": "0 0 16.000 9.000",
+      "layout": "skipped"
+    },
+    "verdict": "引用 data/.siyuan/conf/conf.json：不泄漏内核内容（严格判据 value=false）、提示『已拒绝读入内核内部目录』；随后引用 assets/probe-json-res.json 仍正常渲染（16×9），说明边界没有误伤合法资源"
+  },
+  "tests": {
+    "total": "1574 通过 / 0 失败",
+    "new": [
+      "resources-policy 3 例（允许/内核内部目录/穿越与空路径）",
+      "行为：引用内核内部目录不发请求也不进 VFS 并单独提示"
+    ]
+  },
+  "mutationProof": {
+    "mutation": "把 decideResourceAccess 短路成 {ok:true}",
+    "result": "红（该行为用例失败）",
+    "method": "/tmp 隔离副本"
+  },
+  "stillOpen": [
+    "文档相对解析（baseDir 恒空，仅相对 data/）未做"
+  ]
+}

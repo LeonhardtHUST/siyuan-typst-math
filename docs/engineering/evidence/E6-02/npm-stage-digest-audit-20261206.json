@@ -1,0 +1,77 @@
+{
+  "schema": "typst-gate-adversarial-audit/1",
+  "subject": "scripts/publication/npm-stage.mjs --verify",
+  "recordedAt": "2026-12-06",
+  "finding": {
+    "id": "npm-stage-verify-structural-only",
+    "severity": "substantive",
+    "detail": "`--verify` checked structure only (forbidden paths, symlinks, manifest identity, files-allowlist coverage). Appending one byte to a staged index.js left the check green: 67 files, 62003391 -> 62003404 bytes, verified.",
+    "impact": "In the release workflow the staged tree is uploaded as an artifact, downloaded again and then published. A structural pass cannot tell whether those bytes are still the ones that were validated."
+  },
+  "remediation": {
+    "status": "reviewed-and-fixed-local",
+    "changes": [
+      "verifyNpmStage now computes a deterministic stageDigest over sorted \"sha256  path\" lines and returns it",
+      "the CLI prints the digest so a workflow can compare a re-downloaded stage against the recorded value",
+      "prepare-candidate.mjs records npmStageDigest in the candidate receipt",
+      "a regression asserts the digest is stable for identical inputs and changes when one byte changes"
+    ],
+    "measured": {
+      "cleanStage": "12c4752962748db07ec171532b05afde1c40e4fe2d4403474d74883d7385ceb1",
+      "tamperedStage": "b727aec7496d0c562d32c90c18369aff33327ac905ca1ab5ce92038248439ac2"
+    }
+  },
+  "stillOpen": [
+    "release.yml does not yet compare the digest after downloading the artifact; until it does, the digest is recorded but not enforced",
+    "the value must also be compared on the machine that publishes, not only where it was staged"
+  ],
+  "limits": [
+    "one local candidate",
+    "no npm publish was performed"
+  ],
+  "secondReview": {
+    "reviewer": "independent reviewer (read-only, separate agent instance)",
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "medium",
+        "detail": "stageDigest skipped package.json, which is published; injecting a dependency changed neither the structural verify nor the digest.",
+        "fixed": true,
+        "fix": "the digest now covers the generated package.json as well; measured: clean 2758fd96… vs injected-dependency stage differs"
+      },
+      {
+        "id": "F2",
+        "severity": "low",
+        "detail": "prepare-candidate recorded npmStageDigest: null and still wrote the candidate when the nested verify failed.",
+        "fixed": true,
+        "fix": "readStageDigest() now exits non-zero when verify fails or prints no digest, and the candidate record is never written in that case"
+      },
+      {
+        "id": "F3",
+        "severity": "low",
+        "detail": "shape validators were thinner than their labels: an empty spdxVersion passed, and the candidate record did not need files or a staging digest.",
+        "fixed": true,
+        "fix": "SPDX version must match /^SPDX-2\\.\\d+$/, packages must be non-empty, the candidate must carry a positive file count and a 64-hex npmStageDigest, and a host drill must have all steps ok"
+      },
+      {
+        "id": "F4",
+        "severity": "low",
+        "detail": "\"writes nothing into the repository\" was imprecise: scratch lands in the gitignored tmp/.",
+        "fixed": true,
+        "fix": "wording now says nothing version-controlled is written"
+      }
+    ],
+    "confirmed": [
+      "prepare-candidate stops on any non-zero step or failed reconcile and writes no record",
+      "an empty or malformed evidence file cannot satisfy the readiness validators",
+      "the workspace guard rejects a non-empty workspace before any build (exit 2)",
+      "notify_user uses the imported showMessage and only degrades to console on failure"
+    ],
+    "verdict": "findings-open at review time; all four findings fixed in the same round"
+  },
+  "resolution": {
+    "recordedAt": "2026-12-06",
+    "status": "implemented",
+    "detail": "release.yml now computes stageDigest in validate, exposes it as a job output and compares it in publish after downloading the artifact; missing or mismatched values abort the publish job."
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "scope": "E2-05 draft-only native controls on clean stock Linux Electron host",
+  "artifactAndP0": {
+    "file": "docs/engineering/evidence/E2-05/draft-parameterized-snippets-r181.json",
+    "sha256": "fda303c84837bc92041baff157ebc08d92325ef771d4587f8243b4f309b5789a"
+  },
+  "result": {
+    "file": "tmp/e205-stock-r181-evidence/run01-pass.json",
+    "sha256": "3828d609d326e9a596480f88af79b4c1cf3a2fa163e43ac478b565838bfed8df"
+  },
+  "proof": {
+    "file": "tmp/e205-stock-r181-evidence/final-proof.json",
+    "sha256": "6ebcb6d47eac3d126ad9aeedaa515755545a1e783fa940e5aaa21a9386eefc8c"
+  },
+  "verified": {
+    "actualNativeSelectValues": [
+      3,
+      3,
+      3
+    ],
+    "matrixFields": 9,
+    "casesFields": 6,
+    "nestedDraftUndoRedo": true,
+    "rebasedTwoEditedFields": true,
+    "nativeFocusRelease": true,
+    "workerSuccess": true,
+    "cdpSimulatedImeOnly": true,
+    "noteWrites": 0,
+    "unchangedFixtureCount": 2
+  },
+  "remaining": [
+    "User snippet categories and configurable shortcuts",
+    "Cross-platform native snippet controls",
+    "E2-02 conditional save and host undo",
+    "Parent acceptance"
+  ],
+  "promoted": false
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/insert-width-end-to-end",
+  "recordedAt": "2026-11-26T02:57:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246128,
+      "sha256Prefix": "9867610d96d165b7"
+    }
+  },
+  "scope": "C10 端到端闭环：插入的图片显示宽度必须与屏显公式一致，附断言门禁。",
+  "gate": "scripts/test/host/siyuan-export-width-gate.ps1（新增；失败 exit 1）",
+  "result": {
+    "docId": "20261126011341-no11w10",
+    "blockId": "20261126011341-r9bcz85",
+    "probe": {
+      "ok": true,
+      "svgWidth": 42,
+      "beforeCount": 3,
+      "afterCount": 7,
+      "imgWidth": 42,
+      "ratio": 1,
+      "imgSrcTail": "20261126025510-0js9mqq.png"
+    },
+    "assertionFailures": []
+  },
+  "verdict": "img=42px、svg=42px、ratio=1.00 —— 3x PNG 按屏幕宽度显示，不再放大",
+  "toolingFixed": {
+    "issue": "上一轮 siyuan-nav-eval.ps1 用 location.href 赋值导航把 URL 拼坏（引号污染），带调试参数的端到端验证跑不通",
+    "fix": "新开空白标签 → Page.navigate(url) → 轮询 href 直到匹配；URL 含 `&` 时改用 -UrlFile 从文件读（仓库既有惯例）",
+    "verified": "href 指向目标文档、hook=true、block=true"
+  },
+  "probeBug": "取样最初用『最后一张 img』，但新图插在公式块之后、早于更旧图片 → 误取自旧图（87px）；改为按『新出现的 src』取样后得到正确的 42px",
+  "tests": {
+    "total": "1434 通过 / 0 失败"
+  }
+}

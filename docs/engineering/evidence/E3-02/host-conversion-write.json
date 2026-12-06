@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-conversion-write",
+  "recordedAt": "2026-11-25T13:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E3-02 插件内入口的写回路径（两步确认：预览 → 10 秒内再次点击写入），在真实宿主端到端验证。",
+  "setup": {
+    "doc": "合成文档，块内容 `\\frac{1}{2}`，文档属性 custom-typstmath=1（强制 Typst 渲染，因此 LaTeX 写法本来会报错）",
+    "entry": "顶栏「转换公式预览（LaTeX → Typst，不写回）」按钮；第二次点击才写入",
+    "gate": "scripts/test/host/siyuan-conversion-write-probe.ps1"
+  },
+  "result": {
+    "before": {
+      "content": "\\frac{1}{2}",
+      "layout": "invalid",
+      "containerSvg": false
+    },
+    "previewClick": {
+      "contentUnchanged": true,
+      "message": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆构造 0；默认可替换 1 条。10 秒内再次点击写入"
+    },
+    "writeClick": {
+      "contentAfter": "frac(1, 2)",
+      "layout": "measured",
+      "containerSvg": true
+    },
+    "conclusion": "两步确认有效：第一次只出计划、内容不变；第二次写入后块内容变为转换结果，插件自动重渲染为 measured / 有 SVG"
+  },
+  "gaps": [
+    "写入完成后的提示条（『已写入 N 条，失败 M 条』）未被捕获：snackbar 约 3 秒后自动消失，第一次探针在 3s 时读取已为空。写入效果本身由块内容与 DOM 状态证实。",
+    "第二次复跑因块复位未生效（contentBefore 已是 frac(1, 2)）而走到『无变化』分支，未重复写入；该分支行为正确但不是目标场景。"
+  ],
+  "unitCoverage": {
+    "file": "tests/renderer/render-preview.test.mjs",
+    "cases": [
+      "预览不写：第一次点击后 fetchPost 调用数为 0、内容不变",
+      "两步写入：第二次点击 → updateBlock 收到 `$$\\nfrac(1, 2)\\n$$`、内存内核内容更新、提示含『已写入 1 条，失败 0 条』",
+      "stale：预览后源被改 → 不写 updateBlock，提示含『源已变化』"
+    ]
+  },
+  "notCovered": [
+    "双栏 diff 与逐项勾选（当前只有默认勾选集合）",
+    "UI 路径上的并发（两窗口同时写）——模块层与并发探针已验，入口路径未验",
+    "写入后的撤销单元、跨窗口广播",
+    "Electron/移动端"
+  ],
+  "artifacts": {
+    "dist/index.js": {
+      "bytes": 192957,
+      "sha256Prefix": "f74e77d0ec63fd89"
+    }
+  }
+}

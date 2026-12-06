@@ -1,0 +1,243 @@
+{
+  "task": "E1-02",
+  "scope": "Closure of preset update propagation hold on fixed candidate; first-use preset storage is not claimed",
+  "date": "2026-11-29 Asia/Shanghai",
+  "candidate": {
+    "package.zip": "d7faff029675ec42f388eb0b957efd19303f197d11b861e5fe4813569becd5aa",
+    "dist/index.js": "b142fb20f77193a8a8988932529552d835cbfc64b269ff079b07ea790e13a071",
+    "dist/typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e"
+  },
+  "sha256": {
+    "src/index.ts": "377977f13779d33bef510cc4ce15e032e62f524c65bbbd1f3e842c623786a109",
+    "tests/renderer/render-preview.test.mjs": "476d7d628236111aa7bea8f6bfc9833723318f434f14f0aa30954ec5f3b99b1e",
+    "tests/typst/index-entry.test.mjs": "dded78b618cad7c65a61044ec3d418e156589c25b12b2ad79b1388ebfe163482",
+    "scripts/test/host/siyuan-patched-registry-gate.ps1": "31a73bf39a25dbce96fcc6b20482d0b2b61f757170a0e9d36df7514baa90a9bc",
+    "scripts/test/host/probe-e1-02-registry-preset.js": "0a86658bfbecb143b8e78da8fd73844587f7a681c4e2429a28d6d98548e38322"
+  },
+  "negativeAttempts": [
+    {
+      "path": "tmp/e1-02-registry-preset-r150-a.json",
+      "sha256": "cbf32b60764f86d7477ee0bcb2751672e25ff58fe2666ca5aee9fef910bd9ce5",
+      "failure": "Real fixture preset save did not apply the expected preamble",
+      "conclusion": "Ambiguous empty-string read for missing first-use presets.json. Keep fail-closed rather than treating read failure as permission to overwrite; first-use belongs to E3-01, not this update gate."
+    },
+    {
+      "path": "tmp/e1-02-registry-preset-r150-b.json",
+      "sha256": "30726b645c865bfedf5e32bda18cf2bde57dfe740c1c8006266d99c4f4c8779a",
+      "failure": "Preset save did not produce one settled, wider visible SVG with a changed key on the same native registry node",
+      "conclusion": "Save succeeded against a valid staged empty preset, but window.Protyle was unavailable on the frozen Web frontend. No native refresh event. Switched to the host public ProtyleMethod for preset refresh only."
+    }
+  ],
+  "checks": {
+    "node24StrictSdkAndRealFont": {
+      "pass": 1641,
+      "fail": 0,
+      "skip": 0,
+      "exitCode": 0
+    },
+    "typesOfflineBuildAndAbi": {
+      "exitCode": 0
+    },
+    "composition": {
+      "pass": 6,
+      "focusedIndependentPass": 6,
+      "behavior": "stock and registry save/reload affect exactly one formula and no unaffected control, both public API and legacy global, no stale signal/source; latest registry caller records its key even when joining the stock scan or another registry call"
+    },
+    "mutation": [
+      "Skipping native registry refresh leaves both stock save/reload tests green and fails both registry cases",
+      "Removing sync presentation-key capture before dedup fails both join cases"
+    ]
+  },
+  "patchedWeb": {
+    "host": "Windows frozen SiYuan 3.8.10",
+    "raw": {
+      "path": "tmp/e1-02-registry-preset-r150-c.json",
+      "sha256": "86ec255438098c4a2970f419a852b453a519f8aea49814fbae07b9158494b567"
+    },
+    "kernelSha256": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+    "frontendSha256": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+    "legacyGlobalMathRender": "undefined",
+    "validExistingPreset": true,
+    "afterPreset": "#show math.equation: it => [#rect(width: 73pt, height: 8pt, fill: red)]",
+    "sameNode": 1,
+    "blockId": "20261129043910-w91pne7",
+    "source": "\\t{ a+b }",
+    "width": {
+      "before": 29,
+      "after": 73
+    },
+    "visibleWidth": {
+      "before": 42.171875,
+      "after": 106.171875
+    },
+    "renderKeySha256": {
+      "before": "2297dd5c914a2542d3596ec3763891a1803d1d81dd076b90a989e088ebd48147",
+      "after": "6befd700af878b8ce005cf29352e3abe7466748b554aab5b26b66dfc8c2927ed"
+    },
+    "nativeTrace": [
+      {
+        "stage": "claim",
+        "id": "20261129043910-w91pne7",
+        "node": 1,
+        "call": 3,
+        "detail": "siyuan-typst-plugin-next/siyuan-typst-plugin-next",
+        "source": "\\t{ a+b }"
+      },
+      {
+        "stage": "claim-record",
+        "id": "20261129043910-w91pne7",
+        "node": 1,
+        "call": 3,
+        "detail": "siyuan-typst-plugin-next/siyuan-typst-plugin-next",
+        "source": "\\t{ a+b }"
+      },
+      {
+        "stage": "render-result",
+        "id": "20261129043910-w91pne7",
+        "node": 1,
+        "call": 3,
+        "detail": true,
+        "source": "\\t{ a+b }"
+      },
+      {
+        "stage": "visible",
+        "id": "20261129043910-w91pne7",
+        "node": 1,
+        "call": 3,
+        "detail": null,
+        "source": "\\t{ a+b }"
+      }
+    ],
+    "noManualRender": true,
+    "storageUnchanged": true,
+    "cleanup": {
+      "browser": true,
+      "kernel": true
+    }
+  },
+  "linuxDesktop": {
+    "host": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "raw": {
+      "path": "/tmp/typst-linux-electron-3812.WUyWJE/cache.VgSFbv/fixture/report.json",
+      "sha256": "e21cfcd2d47aa62fc280c1c09ba3ab140e6fd6b1fbc205acca3062715c9ec13c"
+    },
+    "cacheCounts": {
+      "service": 11,
+      "compile": 9
+    },
+    "measurements": [
+      {
+        "name": "cold-editor",
+        "service": 1,
+        "worker": 1,
+        "width": 116,
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01"
+      },
+      {
+        "name": "presented-editor-hit",
+        "service": 0,
+        "worker": 0,
+        "width": 116,
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01"
+      },
+      {
+        "name": "artifact-cross-surface-hit",
+        "service": 1,
+        "worker": 0,
+        "width": 116,
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01"
+      },
+      {
+        "name": "presented-table-cell-hit",
+        "service": 0,
+        "worker": 0,
+        "width": 116,
+        "inkSha256": "89020e81438d1fad419a95817d6ab9556b75b7373060718208bbcf6566b39c01"
+      },
+      {
+        "name": "block-first-inline-second",
+        "service": 1,
+        "worker": 1,
+        "width": 116,
+        "inkSha256": "86856d65a74cd4d6d891bc4552971d454e6cef69c0daee9f0371fa4809980b4f"
+      },
+      {
+        "name": "inline-first",
+        "service": 1,
+        "worker": 1,
+        "width": 125,
+        "inkSha256": "cea4ef4873f432e2223824bd38676ec0d81dc1e012bc75a523717b610fc69037"
+      },
+      {
+        "name": "inline-first-block-second",
+        "service": 1,
+        "worker": 1,
+        "width": 125,
+        "inkSha256": "cb4dacf0ef08724eb13dc3d6b5e9b1456beb15736d6f906eeaff02d6a5c1bcb9"
+      },
+      {
+        "name": "math-first-raw-second",
+        "service": 1,
+        "worker": 1,
+        "width": 126,
+        "inkSha256": "ba3938bbb3b40bd1e86bdcc068db7d10e34d6c916a3f6d08c71d42f19e40c83e"
+      },
+      {
+        "name": "raw-first",
+        "service": 1,
+        "worker": 1,
+        "width": 107,
+        "inkSha256": "960c7e7a9bec746aa92554c511fb86df8b3a2482ae427a86f93a20f5fbaae68d"
+      },
+      {
+        "name": "raw-first-math-second",
+        "service": 1,
+        "worker": 1,
+        "width": 98,
+        "inkSha256": "a2c40e361838e25cb0af6dd1ff18e4f00552f7fdef0edc91ad42a55b1b9c3a6e"
+      },
+      {
+        "name": "resource-a-cold",
+        "service": 1,
+        "worker": 1,
+        "width": 37,
+        "inkSha256": "27d0a7bf2fd3cb97ca47f03bf1abf9f5637fb39e29d4d1ee5ed750f8b56f523b"
+      },
+      {
+        "name": "resource-a-new-surface-artifact-hit",
+        "service": 1,
+        "worker": 0,
+        "width": 37,
+        "inkSha256": "27d0a7bf2fd3cb97ca47f03bf1abf9f5637fb39e29d4d1ee5ed750f8b56f523b"
+      },
+      {
+        "name": "resource-b-same-relative-name",
+        "service": 1,
+        "worker": 1,
+        "width": 79,
+        "inkSha256": "2cfaae01bd38efad3d10f60f22491b7415650e5946f63ef414f351e1bcc8ec74"
+      }
+    ],
+    "resources": {
+      "reference": "/project/e102-cache-size.txt",
+      "shaA": "7a61b53701befdae0eeeffaecc73f14e20b537bb0f8b91ad7c2936dc63562b25",
+      "shaB": "98a3ab7c340e8a033e7b37b6ef9428751581760af67bbab2b9e05d4964a8874a",
+      "widthA": 37,
+      "widthB": 79
+    },
+    "theme": {
+      "red": "rgb(171, 23, 41)",
+      "blue": "rgb(23, 87, 155)",
+      "noCompile": true
+    },
+    "storageUnchanged": true,
+    "safeQuit": {
+      "via": "stock-safeQuit",
+      "exit": {
+        "code": 0,
+        "signal": null
+      }
+    },
+    "remaining": []
+  }
+}

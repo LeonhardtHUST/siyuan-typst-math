@@ -1,0 +1,220 @@
+{
+  "task": "E1-04",
+  "date": "2026-11-29 Asia/Shanghai",
+  "scope": "Real stock Electron cold initialization budget and one retry; no physical network bandwidth claim",
+  "verdict": "PASS-scoped",
+  "artifact": {
+    "package.zip": "cc8e09c82624ce4b07bc61953a8dd4552d4b80ae4db7f6b4462bba02b0bd80a8",
+    "dist/index.js": "f138dbf260e3f5451e0d1ff9d8ced4069f41b7727bcb4543db0bc8cb7c675b91",
+    "dist/typst-worker.mjs": "c269828793ec171aa0c3d7f93d8d4c33e7f5684b8516b36ca49302263dc34ae3"
+  },
+  "raw": {
+    "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.yKyPdY/fixture/report.json",
+    "sha256": "750926064b7e5a8c87163a7aa751b2a2051232a6827ff7c6cb98352878cc5e18",
+    "missing": true,
+    "missingNote": "The raw run log lived under tmp/ and was removed with scratch space; this record keeps the verdict, artifact identity and observations, but the original log cannot be re-read."
+  },
+  "runnerSourceSha256": {
+    "scripts/test/host/siyuan-electron-cache-gate.sh": "ba77d97e105db71deed43600e11f783c493487e40c835f93acbeeb087622f4fc",
+    "scripts/test/host/siyuan-electron-cache-gate.mjs": "1af4a8d363a72d96e7a7fbfc540491a5f631da83185101213a708a0c35f1904a",
+    "scripts/test/host/probe-e1-04-worker-lifecycle.js": "e3393d0d1a246e623e8e9cdf1f3485e59bb70ed4274e4a149b6a00b42a441eda",
+    "src/typst/worker-client.ts": "1da30947a5f415acf60c968e1aecb30217cab9ebb629d022facb0802d5174b24",
+    "src/typst/worker-service.ts": "b2a53b2ea5ab9cad903d4f0fc7de805e91bdb893195e123090fcec9b7d85d0e0"
+  },
+  "stock": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+  "observation": {
+    "controls": [
+      {
+        "elapsedMs": 35000,
+        "nativeKatexVisible": true,
+        "workerConstructs": 1,
+        "workerInitializes": 0,
+        "dispatchedJobs": 0,
+        "prematureSvg": false,
+        "prematureDiagnostic": false
+      },
+      {
+        "elapsedMs": 90002,
+        "nativeKatexVisible": true,
+        "workerConstructs": 1,
+        "workerInitializes": 0,
+        "dispatchedJobs": 0,
+        "prematureSvg": false,
+        "prematureDiagnostic": false
+      },
+      {
+        "elapsedMs": 150000,
+        "nativeKatexVisible": true,
+        "workerConstructs": 1,
+        "workerInitializes": 0,
+        "dispatchedJobs": 0,
+        "prematureSvg": false,
+        "prematureDiagnostic": false
+      }
+    ],
+    "held": {
+      "kind": "asset-body-held",
+      "seq": 2,
+      "time": 7133.699999988079,
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "actualByteLength": 331992,
+      "status": 200
+    },
+    "terminating": {
+      "kind": "worker-terminate",
+      "seq": 4,
+      "time": 187034.29999999702,
+      "actor": 1,
+      "pending": null
+    },
+    "recovery": {
+      "recovered": {
+        "width": 67,
+        "height": 9
+      },
+      "dispatched": {
+        "kind": "worker-compile",
+        "seq": 8,
+        "time": 193774,
+        "actor": 2,
+        "workerInstanceId": "typst-2-47c09534-8a8c-4a84-bd99-b3fdcb9b506b",
+        "generation": 2,
+        "jobId": 1,
+        "tag": "E104_INIT_SLOW"
+      },
+      "releasedLate": {
+        "kind": "asset-body-released",
+        "seq": 10,
+        "time": 193932.19999998808,
+        "path": "fonts/DejaVuSansMono-Bold.ttf",
+        "aborted": true,
+        "actualByteLength": 331992
+      }
+    },
+    "elapsedMs": 180013,
+    "aborted": {
+      "kind": "asset-signal-abort",
+      "seq": 3,
+      "time": 187033.69999998808,
+      "path": "fonts/DejaVuSansMono-Bold.ttf"
+    }
+  },
+  "rendererMessages": [
+    {
+      "kind": "worker-constructor",
+      "seq": 1,
+      "time": 7021.5,
+      "actor": 1,
+      "url": "https://127.0.0.1:36509/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "type": "module"
+    },
+    {
+      "kind": "asset-body-held",
+      "seq": 2,
+      "time": 7133.699999988079,
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "actualByteLength": 331992,
+      "status": 200
+    },
+    {
+      "kind": "asset-signal-abort",
+      "seq": 3,
+      "time": 187033.69999998808,
+      "path": "fonts/DejaVuSansMono-Bold.ttf"
+    },
+    {
+      "kind": "worker-terminate",
+      "seq": 4,
+      "time": 187034.29999999702,
+      "actor": 1,
+      "pending": null
+    },
+    {
+      "kind": "worker-constructor",
+      "seq": 5,
+      "time": 187035.59999999404,
+      "actor": 2,
+      "url": "https://127.0.0.1:36509/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "type": "module"
+    },
+    {
+      "kind": "worker-ready",
+      "seq": 7,
+      "time": 193773.09999999404,
+      "actor": 2,
+      "workerInstanceId": "typst-2-47c09534-8a8c-4a84-bd99-b3fdcb9b506b",
+      "generation": 2,
+      "jobId": null
+    },
+    {
+      "kind": "worker-compile",
+      "seq": 8,
+      "time": 193774,
+      "actor": 2,
+      "workerInstanceId": "typst-2-47c09534-8a8c-4a84-bd99-b3fdcb9b506b",
+      "generation": 2,
+      "jobId": 1,
+      "tag": "E104_INIT_SLOW"
+    },
+    {
+      "kind": "worker-result",
+      "seq": 9,
+      "time": 193919.29999999702,
+      "actor": 2,
+      "workerInstanceId": "typst-2-47c09534-8a8c-4a84-bd99-b3fdcb9b506b",
+      "generation": 2,
+      "jobId": 1,
+      "tag": "E104_INIT_SLOW",
+      "outcome": "success",
+      "width": 67,
+      "height": 9
+    },
+    {
+      "kind": "asset-body-released",
+      "seq": 10,
+      "time": 193932.19999998808,
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "aborted": true,
+      "actualByteLength": 331992
+    }
+  ],
+  "targetPath": [
+    {
+      "stage": "attached",
+      "targetId": "66E574ABE5F6263A4D0BFCA21175D240",
+      "url": "https://127.0.0.1:36509/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "05D20053BD308E943B189DDE87108E3F"
+    },
+    {
+      "stage": "detached",
+      "targetId": "66E574ABE5F6263A4D0BFCA21175D240",
+      "url": "https://127.0.0.1:36509/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "05D20053BD308E943B189DDE87108E3F"
+    },
+    {
+      "stage": "attached",
+      "targetId": "EE9CB44D4C024CA1C86ED6574A0EC36B",
+      "url": "https://127.0.0.1:36509/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+      "parentFrameId": "05D20053BD308E943B189DDE87108E3F"
+    }
+  ],
+  "assetReads": 26,
+  "uniquePinnedFiles": 25,
+  "storageUnchanged": true,
+  "safeQuit": {
+    "via": "stock-safeQuit",
+    "exit": {
+      "code": 0,
+      "signal": null
+    }
+  },
+  "remaining": [],
+  "independentReview": {
+    "agent": "worker-lifecycle-review (gpt-6.2-sol/high)",
+    "verdict": "PASS-scoped",
+    "readback": "Matched all runner, source, installed/served and package hashes. The native buffered response is HTTP 200 with 331992 bytes; the original pre-abort body was not separately hashed. New-generation manifest and asset hashes are verified. The 35/90/150s visibility checks are not input-latency measurements."
+  },
+  "note": "Preserved genuine HTTP 200 first font bytes and withheld their promise delivery without altering clocks. At actual 180,013ms a native Worker termination aborted the session signal; CDP observed detachment before the replacement. The automatic retry fetched only that uncommitted asset again plus the remaining pinned entries; old buffered response delivered after successful 67×9 same-source SVG did not initialize or dispatch jobs.",
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; this record keeps the verdict, artifact identity and observations, but the original log cannot be re-read."
+}

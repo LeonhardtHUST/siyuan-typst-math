@@ -1,0 +1,43 @@
+{
+  "task": "E1-02",
+  "scope": "First implementation slice: bounded Worker compile artifact reuse when there are no per-job resources; not parent sign-off",
+  "recordedAt": "2026-11-29T03:14:00+08:00",
+  "implementation": {
+    "lifetime": "WorkerCompileService owns a settled-success LRU distinct from the index's presented SVG cache and the scheduler's in-flight sharing. Clear at session close and dispose; epoch rejects a late insert after session close.",
+    "key": "Separate artifact/v1 namespace, exact prepared source and compiler context, separate math/raw/document discriminator, wire mode unchanged, plus display and baseline mode. Per-job resource entries bypass artifact reuse.",
+    "budget": "512 entries and 8 MiB across UTF-8 keys and serialized SVG/baseline values; does not change the presentation LRU budget.",
+    "safety": "Only accepted successful outputs enter this cache. Consumers still apply the same SVG sanitization and presentation path. Warm hits respect cancellation. A caller editing a returned object cannot corrupt the stored bytes."
+  },
+  "sha256": {
+    "src/index.ts": "455ebeef41b617778bd9742690b988455c3af9d6497582550a3aceaf186ca2fa",
+    "src/typst/worker-service.ts": "2d57af09ff5115abf968a96ddffb0545fce826c8127a845b9cb83ab000ff4b29",
+    "tests/typst/worker-service.test.mjs": "e8a599a98e8e24c4635f869fff5856e6f0b27615c4a448e9898d5e1edaf5c69f",
+    "dist/index.js": "d1d53f3d5a840cda67a83f33f94997d0a333ec083c019bf551729668471c9e51",
+    "dist/typst-worker.mjs": "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d"
+  },
+  "checks": {
+    "Node 24.22.3, full test plus real-font gate with strict SDK compare": { "exitCode": 0, "pass": 1617, "fail": 0, "skip": 0 },
+    "strict typecheck": { "exitCode": 0 },
+    "offline build (ordinary typecheck, 25 assets and WASM ABI included)": { "exitCode": 0 },
+    "negative control": "An isolated source mutation removing the artifact insertion makes the settled-hit test fail at its result comparison (exit 1).",
+    "runtime isolation covered by message-observing doubles": ["sequential successful reuse sends one compile", "cancelled warm hit", "raw/math both orders and inline/block/baseline/prepared source separation", "resource-bearing requests remain on Worker path", "errors not reused", "UTF-8 byte eviction", "rotation and stale insertion"]
+  },
+  "corrections": [
+    {
+      "scope": "Final reviewed candidate, supersedes the initial source/build fingerprints and pass count above",
+      "review": "compile-cache-review (gpt-6.2-sol/medium) found that spreading a structural request dropped inherited resources and could serve a false warm hit. Explicit field extraction preserves getters; bounded source length prevents unbounded key generation; a separate warm-entry rotation test covers active clearing. Incremental read-only review approved.",
+      "sha256": {
+        "src/index.ts": "455ebeef41b617778bd9742690b988455c3af9d6497582550a3aceaf186ca2fa",
+        "src/typst/worker-service.ts": "cd83e89af576b4d59f1dba7887579e910a277afb8af7c161c3016a504efbed9d",
+        "tests/typst/worker-service.test.mjs": "cdd4d76c0640624d737b9644bce67c06d2bf38f4aa8cd4ab518fe04d661caf52",
+        "tests/typst/index-entry.test.mjs": "820dbc5c55af210b8608b0e29d628a7414360806b7d8b2c3b02707aec85eb316",
+        "tests/renderer/render-requests.test.mjs": "550599d0e15fd48cc739e8a2ea21c74050636f9db5d82ff0bf3454920557e410",
+        "dist/index.js": "570a0ed32f0c24d1580582284ef7534ae08951c1a06a7fd18c722d2f35c56746",
+        "dist/typst-worker.mjs": "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d"
+      },
+      "rerun": "Node 24.22.3 strict SDK mode + full tests and real font gate: exit 0, 1618/1618, no skip. Strict types and build:offline with WASM ABI: exit 0.",
+      "mutation": "Reintroducing request spread in separate snapshot fails the inherited-resource test at the expected Worker dispatch count (exit 1)."
+    }
+  ],
+  "remaining": ["Index's existing per-element resource fingerprint is not in the shared presentation/scheduler key; fix cross-document relative-resource mixing, including references introduced by a preamble, before E1-02 sign-off", "Verify real Worker message counts under forced presentation-cache miss and resource isolation in a real host", "No host deployed in this slice"]
+}

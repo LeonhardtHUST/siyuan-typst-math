@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-writeback-concurrency",
+  "recordedAt": "2026-11-25T12:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "在 stock SiYuan 3.8.10 上验证写回并发语义：裸读-改-写是否存在静默覆盖；写前回读能否挡住。为 E2-02/E4-05 的写回契约提供事实依据。",
+  "method": {
+    "probe": "scripts/test/host/siyuan-concurrency-probe.ps1",
+    "simulation": "同一个块模拟两个写者 A/B：两者都基于 S0 生成计划，A 先写 S1，再由 B 写。阶段一 B 不回读直接写；阶段二 B 写前回读。",
+    "api": "getBlockKramdown / updateBlock"
+  },
+  "result": {
+    "phase1_naiveReadModifyWrite": {
+      "aPlannedFrom": "S0",
+      "bPlannedFrom": "S0",
+      "final": "S2 by B",
+      "verdict": "B 基于过期源写入，A 的改动被静默丢弃；stock 宿主没有条件写，窗口真实存在"
+    },
+    "phase2_preWriteReread": {
+      "aPlannedFrom": "S0",
+      "bPlannedFrom": "S0",
+      "rereadBeforeWrite": "S1 by A",
+      "bRefused": true,
+      "final": "S1 by A",
+      "verdict": "回读发现源已变，B 拒绝写入，A 的改动保留"
+    },
+    "restore": {
+      "restored": "\\left( x + 1 \\right)",
+      "matchesOriginal": true
+    }
+  },
+  "implication": [
+    "writeback.ts 的写前回读 + 写后验证是必要但不充分：能挡住『计划后源被改』这一类，但挡不住两个写者在回读到写入之间的极短竞态。",
+    "要真正消除窗口，必须用打过补丁宿主的 convertMath 同步事务（MATH_CONVERSION_CONTRACT.md：执行锁内同次读取 + 最终写前比较 + 内核自有 before/after 快照）。",
+    "因此插件在 stock 宿主上的写回必须：写前回读；写后读回验证；verify-failed 时明确报错而不是声称成功；不承诺并发安全。"
+  ],
+  "notCovered": [
+    "两个写者真正同时（微秒级）写入的竞态未构造——本次测的是计划后、写入前这段逻辑窗口",
+    "updateBlock 是否形成单个撤销单元、是否触发跨窗口广播未测",
+    "加密/只读笔记本的写回拒绝语义未测"
+  ],
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-concurrency-probe.ps1 -DocId <id> -BlockId <id> -Port 6810"
+  }
+}

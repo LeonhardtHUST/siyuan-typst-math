@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/package-manager-rules",
+  "recordedAt": "2026-11-26T18:32:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 265044,
+      "sha256Prefix": "b66edee468c6212b"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-04 规则层：版本/摘要锁定、离线缺包的可操作报错、损坏包与依赖循环/过深限制、文档级缓存隔离。",
+  "acceptanceMapping": {
+    "锁定版本和摘要": "verifyLockedPackages 拒绝版本范围（^ ~ * >= 等），要求 64 位十六进制摘要，且依赖必须在锁里",
+    "首次下载明确提示，离线缺包可操作报错": "describeFetchPlan 区分 cached/download/offline-missing；离线缺失给出具体放置路径与文件名约定",
+    "损坏包、依赖循环/过深、超大输入受限": "validateArchive（空/超大/文件数/摘要不符）、detectDependencyCycle（自环与互环）、exceedsDepth（超限返回该链）",
+    "不同文档版本互不污染": "packageScope = docs/<docId>/packages/<ns>/<name>/<version>/<摘要前16位>；单测断言不同文档与不同摘要都不同域"
+  },
+  "tests": {
+    "total": "1515 通过 / 0 失败",
+    "new": "manager 6 + archive 6 + extract 5 + download 5 + memory-vfs 4"
+  },
+  "notCovered": [
+    "worker 尚未安装该注册表（下一轮接线）",
+    "真实网络下载与落盘未接",
+    "管理 UI 未做"
+  ],
+  "archiveSafety": {
+    "file": "src/features/packages/archive.ts",
+    "checks": [
+      "路径穿越（`..` 逃出根）拒绝",
+      "绝对路径（POSIX 与 Windows 盘符）拒绝",
+      "符号链接拒绝",
+      "控制字符/空路径拒绝",
+      "重复路径拒绝",
+      "扩展名白名单（.typ/.toml/.txt/.md/.csv/.json/.yaml/.png/.jpg/.gif/.webp/.svg/.ttf/.otf/.woff/.woff2），其余（.sh/.exe/.so/无扩展名）拒绝",
+      "解压炸弹：单文件 32 MiB、总量 128 MiB、文件数 2000 上限",
+      "**任何一条不合格整体拒绝**，不做部分解包"
+    ],
+    "tests": "packages-archive 6 例"
+  },
+  "extraction": {
+    "file": "src/features/packages/extract.ts",
+    "what": "自实现 ustar 解析（含 prefix 字段、校验和验证、目录跳过、符号链接标记）+ 平台 DecompressionStream gzip 解压；解出的条目交 planExtraction 做安全判定",
+    "whyOwnParser": "包体积小、ustar 格式简单；自己解析能在写出任何文件前拿到路径/大小/是否符号链接，正好是安全判定所需",
+    "failClosed": "结构异常（校验和不符、内容截断、不支持的条目类型/数字编码）抛 ArchiveError，不返回半个包",
+    "realArchiveTests": [
+      "手工构造 ustar 条目 + 真实 gzip（node:zlib）→ gunzip 字节完全还原",
+      "合法包：解出 pkg/typst.toml 与 pkg/lib.typ",
+      "穿越包 ../../etc/passwd：整体拒绝（traversal）",
+      "解压炸弹：单文件上限在解包阶段生效"
+    ]
+  },
+  "download": {
+    "file": "src/features/packages/download.ts",
+    "checks": [
+      "默认只允许 https（allowInsecure 仅测试夹具）",
+      "拒绝重定向（实际来源与锁文件记录不一致）",
+      "体积上限：先看 content-length，再在实际读入后复核（不把超大包读进内存再判断）",
+      "摘要校验：SHA-256 与锁文件比对，不符即 digest-mismatch",
+      "HTTP 错误 / 超时 / 网络异常分别映射成明确原因，不混为一谈"
+    ],
+    "tests": "packages-download 5 例（正常/非 https/超限/摘要不符/重定向/HTTP 错误/超时/网络异常）"
+  },
+  "registry": {
+    "file": "src/features/packages/memory-vfs.ts",
+    "contract": "来自官方 typst-all-in-one 的 NodeFetchPackageRegistry.resolve：命中时把包文件 insertFile 进 access model 并返回包根路径；未命中或非 preview 命名空间返回 undefined",
+    "implemented": [
+      "MemoryAccessModel：insertFile/isFile/getMTime/getRealPath/readAll（读取返回副本）",
+      "MemoryPackageRegistry.resolve(spec)：只接受 namespace=preview；首次解析插入全部文件并缓存根路径；重复注册会失效缓存",
+      "packageRootPath：/@memory/packages/<ns>/<name>/<ver>（与官方 /@memory/ 前缀同构）"
+    ],
+    "designDecision": "未命中返回 undefined 而不是造空包——让 Typst 报 package not found，避免错误延后",
+    "tests": "packages-memory-vfs 4 例"
+  },
+  "corrections": [
+    {
+      "recordedAt": "2026-11-26T20:48:00+08:00",
+      "note": "本文件里的『锁定版本和摘要』『离线缺包可操作报错』『不同文档互不污染』三条**未接入用户路径**（verifyLockedPackages/describeFetchPlan/packageScope 无生产调用者），不构成验收依据。E3-04 已达成的是：解包安全、@preview 真机可编译、安装/卸载 UI 与落盘、typst.toml entrypoint。",
+      "supersededBy": "docs/engineering/evidence/E3-dead-code-disposition.json"
+    }
+  ]
+}

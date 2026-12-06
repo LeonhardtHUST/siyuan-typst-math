@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-01/host-legacy-markers",
+  "recordedAt": "2026-11-25T20:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 201219,
+      "sha256Prefix": "cab3b01dbdec1c08"
+    }
+  },
+  "scope": "E2-01『旧标记兼容』：历史取值写法、历史关闭写法、以及文档头标记 `<!-- typst-math -->` 在真实宿主是否仍被正确识别。",
+  "fixedDefect": {
+    "what": "features/document-mode 的冲突判定与运行时不一致",
+    "detail": "运行时 `document_engine_decision` **先判 custom-katexmath**（并存时 KaTeX 赢）；我此前写的是并存时按 Typst，且菜单/摘要文案也这么写。已改为 katex，并把取值判定抽成 isAttributeEnabled 供 index.ts 共用（此前两处各写一套 truthy）。",
+    "tests": "冲突断言改为 katex；新增 7 个开启写法与 10 个关闭写法的判定用例"
+  },
+  "cases": [
+    {
+      "name": "旧取值写法 custom-typstmath=\"true\"",
+      "global": "katex-first",
+      "observed": {
+        "claimed": true,
+        "hasContainer": true,
+        "hasKatex": false,
+        "layout": "measured"
+      },
+      "expect": "Typst（属性开启）",
+      "pass": true
+    },
+    {
+      "name": "旧关闭写法 custom-katexmath=\"no\"",
+      "global": "typst-first",
+      "observed": {
+        "claimed": true,
+        "hasContainer": true,
+        "hasKatex": false,
+        "layout": "measured"
+      },
+      "expect": "跟随全局 → Typst（no 视为关闭）",
+      "pass": true,
+      "discriminatingPower": "若 no 被当作开启，会强制 KaTeX → claimed 应为 false"
+    },
+    {
+      "name": "文档头标记 <!-- typst-math -->（无属性）",
+      "global": "katex-first",
+      "doc": "20261125190427-ici252i",
+      "observed": {
+        "claimed": true,
+        "hasContainer": true,
+        "hasKatex": false,
+        "layout": "measured"
+      },
+      "expect": "Typst（doc-marker 路径）",
+      "pass": true
+    }
+  ],
+  "notes": [
+    "真机里 SiYuan 不会把文档 IAL 属性镜像到 .protyle-wysiwyg 的 DOM 属性上（探针 wysiwygAttrs 恒为 null），插件的文档级判定另行取值——因此不能用 DOM 属性存在与否作为兼容性判据。",
+    "属性 JSON 必须从文件传入：经 cmd 传参会损坏（本轮第一次尝试因此把属性写成空对象，误判为『未生效』）。"
+  ],
+  "conclusion": "三种旧标记形态在真实宿主均按预期生效；冲突优先级已与运行时对齐。",
+  "gate": "scripts/test/host/siyuan-docmode-legacy-gate.ps1 -AttrsFile <json> -GlobalMode <katex-first|typst-first>"
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-30",
+  "recordedAt": "2026-11-17T10:39:59.5288688+08:00",
+  "version": "3.8.8",
+  "sourceCommit": "bfe36100477b7bbd66db1a8b8cff5547b2ccdb59",
+  "runtimeDirectory": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\stock-siyuan-3.8.8-20261117-1022\\runtime",
+  "launch": "SiYuan-Kernel.exe serve --wd <extracted/resources> --workspace <new/runtime/workspace> --home-dir <new/runtime/home> --port 16806 --mode prod --lang zh_CN --accessAuthCode <fresh private test value>",
+  "electronLaunched": false,
+  "installerExecuted": false,
+  "homeIsolation": {
+    "defaultDirectoryMetadataUnchanged": true,
+    "exactUTCComparison": true,
+    "firstCheckFalsePositive": "PowerShell ConvertFrom-Json automatically converted a timestamp string to DateTime; rechecking with -DateKind String yielded exactly equal UTC strings. The first test process was stopped before any browser use.",
+    "isolatedWorkspaceRegistered": true,
+    "networkServe": false,
+    "cloudSyncEnabled": false,
+    "defaultConfigContentsRead": false
+  },
+  "currentVerification": {
+    "recordedAt": "2026-11-17T10:34:41.003337+08:00",
+    "kernelPids": [
+      43476
+    ],
+    "listeners": [
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 16806,
+        "OwningProcess": 43476
+      },
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 6806,
+        "OwningProcess": 43476
+      }
+    ],
+    "loopbackOnly": true,
+    "defaultHomeDirectoryMetadataUnchanged": true,
+    "versionResponse": {
+      "code": 0,
+      "msg": "",
+      "data": "3.8.8"
+    },
+    "workspace": "runtime/workspace",
+    "home": "runtime/home",
+    "electronLaunched": false
+  },
+  "currentManagedJob": null,
+  "startupManagedJob": "pwsh-5d5a660412d04a87",
+  "latestRuntimeStatus": "stopped-after-final-regression",
+  "latestCleanupEvidence": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cleanup-after-preview-fix.json",
+  "latestDefaultHomeDirectoryMetadataUnchanged": true,
+  "notes": [
+    "Stock kernel also exposes its fixed-port loopback proxy at 6806; both listeners are 127.0.0.1.",
+    "No real note or original workspace content was read.",
+    "Startup verification is not plugin regression or unload acceptance.",
+    "Temporary authentication is intentionally omitted from this record."
+  ]
+}

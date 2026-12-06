@@ -1,0 +1,75 @@
+{
+  "task": "E1-08",
+  "status": "in_progress",
+  "independentReview": "e108-evidence-review corroborated runtime, dual native evidence, and byte IDs; readback corrected distinction between actual Worker query versus Node CI compile/render. No full signoff yet.",
+  "underlying": {
+    "file": "docs/engineering/evidence/E1-08/scoped-p0-progress-r163.json",
+    "sha256": "265e056c41fed7a9f5daf4bbf5ffe69504e9fe1fba348be418e882ec55f2264f"
+  },
+  "nativeUnique": {
+    "report": {
+      "file": "tmp/e108-native-unique-7950a-a.json",
+      "sha256": "90db974acb3d63da0d9e75e140cc65501c6cecd17d462d1e574aca25375a8d85"
+    },
+    "archive": {
+      "file": "tmp/e108-native-unique-7950a-a/artifacts/E108-Native-Unique-math.zip",
+      "sha256": "c59c7837ef5d9ff1ab597cf5e1adcaea4a67ad606646061e783b8828085af0dd"
+    },
+    "stats": {
+      "formulas": 3201,
+      "exportedFormulas": 3200,
+      "failedFormulas": 1,
+      "cachedOrRepeated": 0,
+      "rendered": 3200,
+      "uniqueSvgFiles": 3200,
+      "failures": [
+        {
+          "id": "f-3201",
+          "code": "compile"
+        }
+      ]
+    },
+    "validatedArchiveMembers": 3203,
+    "coverage": "1600 stored inline, 1600 stored block, separately identified invalid; zero formula nodes mounted before native full-document export and actual trusted Worker outcomes matched"
+  },
+  "nativeCoreQuiet": {
+    "report": {
+      "file": "tmp/e108-patched-surfaces-7950a-a.json",
+      "sha256": "7ca8d257fdda2d2f12bf8c8948008fef5b98b312ce1f00f2a01aca419e0a2e51"
+    },
+    "knownPhases": [
+      "typst-persisted-startup",
+      "editor-a-first",
+      "editor-b-first"
+    ],
+    "observedRealClaims": 4,
+    "observedKaTeXAssetRequests": 0,
+    "nativeKaTeXTraceDuringPureInterval": 0,
+    "mixedControlVisible": true,
+    "scope": "frozen patched fixture with clean profile/cache-disabled; no universal third-party attribution claim"
+  },
+  "lifecycle": {
+    "evidence": {
+      "file": "tmp/e108-ci-r163-lifecycle/all-tests.log",
+      "sha256": "6a79ad6b0950a1ff720c2bf166a9581bf3e7da3bb089f3fb8dd5a6e5d4ee64b8"
+    },
+    "unit": "100 actual composition entry VM fixture lifecycles dispatching 1000 scheduled requests, including deliberately uncooperative terminal reply after each unload. Queued/active/subscription/timer counters return to 0. VM uses a controlled stand-in backend, not 100 native new windows.",
+    "realCompile": "3200 actual source-matched results each of five fresh Chrome processes, Worker rotations reconciled to terminal events, genuine detached native plugin unload in separate stock and Web gates"
+  },
+  "ci": {
+    "report": {
+      "file": "tmp/e108-ci-r163-lifecycle/ci-p0.json",
+      "sha256": "c58ea238b8c33577f2496e81cf9a8e2eade5ecbe65a32c5e9ff369bc3dce8d28"
+    },
+    "count": 1719,
+    "strictCspReadmeRefreshedPackage": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-0e12a5c4ef7b/strict-browser-v163-e108-doc-candidate/result.json",
+      "sha256": "6dcc5fe60990cb79d2daae38ef73ceb493e39be25dc9a7e283514ebb0f4d9426"
+    },
+    "githubActionsInvoked": false
+  },
+  "outstanding": [
+    "Reconcile README-only staged archive with final same-package candidate or bind native replays to its exact ZIP before promotion; previous exact runtime proof unchanged.",
+    "Final independent task signoff/summary, assert no acceptance beyond tested contexts."
+  ]
+}

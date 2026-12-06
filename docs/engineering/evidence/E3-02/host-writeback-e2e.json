@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-writeback-e2e",
+  "recordedAt": "2026-11-25T12:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E3-02 写回路径在真实宿主上的 I/O 前提验证（不含转换逻辑本身——已由单元测试覆盖）：读块源、写回、读回、页面重渲染、外部改动可见性。stock SiYuan 3.8.10 browser-desktop、隔离合成工作区。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-conversion-e2e.ps1（支持 -ConfigFile 传入含空格/反斜杠的公式源）",
+    "api": {
+      "read": "POST /api/block/getBlockKramdown",
+      "write": "POST /api/block/updateBlock {id,dataType:'markdown',data:'$$\\n<content>\\n$$'}"
+    },
+    "case": "块级公式 `\\left( x + 1 \\right)` → 目标 `(x + 1)`（转换器输出，带 left-right 不可逆提示）"
+  },
+  "result": {
+    "readBefore": {
+      "content": "\\left( x + 1 \\right)",
+      "matchesSource": true
+    },
+    "write": {
+      "code": 0
+    },
+    "readAfterWrite": {
+      "content": "(x + 1)",
+      "matchesTarget": true
+    },
+    "domBefore": {
+      "content": "\\left( x + 1 \\right)",
+      "katex": true,
+      "claimed": false,
+      "height": 32
+    },
+    "domAfter": {
+      "content": "(x + 1)",
+      "katex": true,
+      "claimed": false,
+      "height": 32,
+      "text": "(x+ 1)"
+    },
+    "reRenderWithoutReload": true,
+    "externalChangeVisible": {
+      "written": "y + 2",
+      "readBackImmediately": "y + 2",
+      "conclusion": "读接口无缓存，第三方写入后立刻可见——写前核对（stale 检测）在真实宿主上成立"
+    },
+    "restore": {
+      "restored": "\\left( x + 1 \\right)",
+      "matchesSource": true
+    }
+  },
+  "conclusion": "写回适配层（writeback.ts）所依赖的宿主 I/O 前提在真实宿主成立：kramdown 可解析出公式内容、updateBlock 生效且读回一致、页面无需 reload 即重渲染、外部改动立刻可见。适配层自身的 stale/verify/失败语义由 11 例单元测试覆盖。",
+  "notCovered": [
+    "未通过插件 UI 触发（本轮用门禁脚本直接调 API）；双栏 diff UI 与插件内写回接线仍未做",
+    "未验证 concurrency：两个窗口同时写的竞争（stale 检测的完整闭环需要适配层接在真实读写上跑）",
+    "未验证 undo/redo 语义（updateBlock 是否形成一个撤销单元未测）",
+    "加密/只读笔记本、跨窗口广播未测"
+  ],
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-conversion-e2e.ps1 -ConfigFile <cfg.json> -OutFile out.json"
+  }
+}

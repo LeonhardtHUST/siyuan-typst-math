@@ -1,0 +1,67 @@
+{
+  "task": "E1-07",
+  "scope": "Core-only executable offline proof; E1-07 still in progress. No real formula compiler or user command was exercised by this fixture.",
+  "raw": {
+    "file": "tmp/e107-offline-export-r161-d/report.json",
+    "sha256": "27f1aecb3f856cc28c51ca2ff537d52f427d0e249ed88c4abda8169a75cf4334"
+  },
+  "suite": {
+    "file": "tmp/e107-unit-r161/full-final.log",
+    "sha256": "e809d077c34ab8c230dc132ceb0a1a17213f716c03af4fcb0fbb73af6636ddb1",
+    "passed": 1712,
+    "failed": 0,
+    "skipped": 0
+  },
+  "browser": "Chrome/158.0.8127.88",
+  "artifacts": {
+    "html": {
+      "sha256": "5886a89ef728a4ea17035edf8104cebae414a0dcde98076c151e20603f60eff4",
+      "bytes": 302089
+    },
+    "zip": {
+      "sha256": "eda21a2b47825657da7af4ce530d492e891be7f60fbf6dd5dedebdca2a2834c2",
+      "bytes": 26071
+    },
+    "reduction": 0.9136976189136314,
+    "formulas": {
+      "formulas": 131,
+      "exportedFormulas": 129,
+      "failedFormulas": 2,
+      "cachedOrRepeated": 126,
+      "rendered": 4,
+      "uniqueSvgFiles": 2,
+      "failures": [
+        {
+          "id": "f-129",
+          "code": "compile"
+        },
+        {
+          "id": "f-131",
+          "code": "presentation"
+        }
+      ]
+    }
+  },
+  "offline": {
+    "fileScheme": true,
+    "assemblyRemoteRequests": 0,
+    "decodedImagesPerMode": 129,
+    "mathMlFractions": 1,
+    "renderedPixelSha256": "7464e4051b4f71e25315d0e6dedccd7372d955adcea042f804a0f5ee5765a549",
+    "svgDefinitionsIsolated": true,
+    "fixtureServerStoppedBeforeOpening": true,
+    "networkNamespace": "loopback-only"
+  },
+  "retainedBaseline": {
+    "file": "tmp/e107-offline-export-r161-a/report.json",
+    "sha256": "eae5b9c6a3ba9b4e8797935f73059954db72e1fb9db3494e2230de67d30a4615",
+    "reason": "First SVG namespace prefix violated existing sanitizer token syntax; corrected and both outputs reverified."
+  },
+  "outstanding": [
+    "Connect the actual menu or command and real stored-note capture to scoped Typst/KaTeX compile adapters. Fixture supplied known rendered shapes.",
+    "Freeze settings/VFS and show progress/cancel/failure UX; verify same native document snapshot remains current before triggering any download.",
+    "Real host, no-network exported artifacts with actual compiled formulas, repeat/incremental and independent final sign-off. No external native export changes or publication."
+  ],
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "typst-compiler-reproducibility/1",
+  "recordedAt": "2026-12-06",
+  "purpose": "Check whether the shipped compiler Wasm can be reproduced byte-for-byte from the recorded corresponding source, patch and pinned tools.",
+  "inputs": {
+    "sourceArchive": {
+      "path": "tmp/e602-corresponding-source/typst.ts-6b489ea8-corresponding-source.tar.gz",
+      "sha256": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0"
+    },
+    "patch": {
+      "path": "patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch",
+      "sha256": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c"
+    },
+    "rust": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+    "wasmBindgen": "wasm-bindgen 0.2.100",
+    "wasmOpt": "wasm-opt version 123 (version_123)",
+    "node": "v24.22.3",
+    "recipe": "scripts/test/rebuild-typst-rc3-warning-candidate.sh",
+    "isolation": "unshare -n available and used by the recipe"
+  },
+  "outputs": {
+    "rebuiltPipelineWasm": {
+      "path": "/tmp/e105-compiler-r120212/patched/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+      "bytes": 21676568,
+      "sha256": "788a736ca7798b264a9453ab9a40fe54c51774189153f24b284df9c49cca951d"
+    },
+    "rebuiltGenGlue": {
+      "path": "/tmp/e105-compiler-r120212/patched/pipeline/pkg/typst_ts_web_compiler.mjs",
+      "bytes": 47666,
+      "sha256": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25"
+    },
+    "shippedCompiler": {
+      "path": "public/wasm/typst_ts_web_compiler_bg.wasm",
+      "bytes": 21678478,
+      "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+    }
+  },
+  "comparison": {
+    "byteIdentical": false,
+    "sizeDelta": 1910,
+    "genGlueMatchesRecordedSha": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+    "genGlueActualSha256": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+    "abi": {
+      "imports": 80,
+      "exports": 56,
+      "importDiff": [],
+      "exportDiff": [],
+      "note": "module interface identical; the byte difference is inside function bodies"
+    }
+  },
+  "priorArtifacts": {
+    "shippedSha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+    "earlierBaselineFromEvidence": {
+      "bytes": 21678363,
+      "sha256": "21303519f92cad68b0fc7f2398812810ec31fd9c97d9eaeb8643c61bbc9b3688",
+      "deltaToShipped": 115
+    },
+    "earlierPublishedCandidate": {
+      "bytes": 21732903,
+      "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a"
+    }
+  },
+  "conclusion": "not-byte-reproducible",
+  "conclusionNote": "The recorded source, patch and tool versions rebuild a module with an identical import/export interface (80/56, no differences) and a generated glue file whose hash matches the recorded one, but the Wasm bytes differ from the shipped artifact (this run: 1910 bytes; the earlier recorded baseline also differed from the shipped file by 115 bytes). Byte-for-byte reproducibility therefore cannot be claimed for this toolchain. A GPL section 6 offer must rest on shipping the exact corresponding source, patch and tool records, not on a reproducible-build assertion, and any future rebuild gate must compare the module interface plus functional smoke, not a hash.",
+  "limits": [
+    "one run on this host; nondeterminism may come from wasm-opt or from object ordering during the Rust build",
+    "no attempt was made to bisect which stage introduces the difference",
+    "functional equivalence beyond the module interface (compile a formula and compare output) was not measured in this run"
+  ],
+  "functionalEquivalence": {
+    "method": "Compile one fixed formula (a^2 + b^2 = c^2, block template from src/renderer/math-source-template.ts) with each compiler Wasm in Node, using the pinned typst.ts 0.6.1-rc3 SDK and the shipped renderer, then render both vector results with the same renderer and compare the SVG.",
+    "script": {
+      "path": "tmp/compile-compare.mjs",
+      "sha256": "7f70d79342ffe9825726e5e71027ccf1d83fcb929510000815140eb4dcf04f49",
+      "note": "scratch harness under tmp/ (not shipped); command recorded here so the check can be repeated"
+    },
+    "results": {
+      "vectorBytes": {
+        "shipped": 4450,
+        "rebuilt": 4450
+      },
+      "vectorSha256": {
+        "shipped": "bf1f60e6ef69f3b417d5126c904492486b5f59da6402db150071334ccef47a27",
+        "rebuilt": "d6adfc7ba11818e73a1b6797eec9a9bc2925ee4630704369f18814d39bf71354"
+      },
+      "diagnostics": {
+        "shipped": 0,
+        "rebuilt": 0
+      },
+      "renderedSvg": {
+        "bytes": 19731,
+        "sha256": "3d2ee0ab3d0b72772305381156654436fbebffcff506a5d951c9972136426a84",
+        "identical": true
+      }
+    },
+    "embeddedArchive": {
+      "cslBlobsPresent": {
+        "crate": 137,
+        "shippedWasm": 137,
+        "rebuiltWasm": 137
+      },
+      "ccBySaRightsOccurrences": {
+        "shipped": 136,
+        "rebuilt": 136
+      }
+    },
+    "conclusion": "functionally-equivalent-on-tested-input",
+    "conclusionNote": "The two compiler builds differ in the serialized vector container (same length, different bytes) but render to a byte-identical SVG. Together with the identical import/export interface and identical embedded CSL archive this supports \"same behaviour on the tested input\", not \"byte-reproducible build\". One formula is not a proof of universal equivalence; a wider corpus would be needed to claim more."
+  }
+}

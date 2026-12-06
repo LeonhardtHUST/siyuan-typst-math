@@ -1,0 +1,5 @@
+preflight: empty target/output and config-only Cargo home; reviewed debundle script confirmed; pinned binary fingerprints rechecked
+cargo-build: raw WASM staged; lockfile still byte-exact
+bindgen: bindgen WASM, web JS, and declarations staged
+wasm-opt: optimized WASM staged
+debundle: debundled glue plus unchanged generated declarations staged

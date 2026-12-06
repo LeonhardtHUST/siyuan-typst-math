@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-04/install-ui-and-render",
+  "recordedAt": "2026-11-26T19:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 281237,
+      "sha256Prefix": "ae007e145d894101"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-04 从『可测』到『可用』：设置面板安装包（URL+摘要）→ 落盘 → 重载后用 @preview 导入渲染。",
+  "implementation": {
+    "ui": "设置面板『安装 Universe 包（@preview）』：包名/版本/URL/SHA-256 四个输入 + 安装按钮 + 已安装列表",
+    "authorization": "远程必须 https；**同源 http 允许**（宿主/插件自身资产，信任级别等同站点）",
+    "persistence": "安装成功后写 packages.json（与 worker 下发同一形状），并替换同名同版本条目",
+    "hook": "__typstNextPackages.install/installed，与 UI 共用同一路径"
+  },
+  "realHost": {
+    "fixture": {
+      "file": "assets/uiinst.tar.gz",
+      "sha256Prefix": "10a8689316dc503b",
+      "content": "typst.toml + lib.typ（triple）"
+    },
+    "install": {
+      "before": [],
+      "result": {
+        "ok": true,
+        "entrypoint": "lib.typ"
+      },
+      "after": [
+        "uiinst@0.3.0"
+      ]
+    },
+    "render": {
+      "layout": "skipped",
+      "hasSvg": true,
+      "viewBox": "0 0 13.000 9.000",
+      "diagnostic": null,
+      "text": ".typst-safe-t192b049e6{fill:none}.typst-safe-t192b049e6 .outline_glyph path,.typst-safe-t192b049e6 path.outline_glyph{fi"
+    },
+    "verdict": "同源 http 安装成功（entrypoint lib.typ，packages.json 落盘）→ 重载页面后 #import \"@preview/uiinst:0.3.0\" 编译成功（13×9、无诊断）"
+  },
+  "bugFound": "相对地址（/assets/x.tar.gz）未解析成绝对 URL 就交给下载层，协议检查把它当『非 http(s)』直接拒绝；改为先 new URL(url, location.href) 再判定",
+  "tests": {
+    "total": "1524 通过 / 0 失败"
+  },
+  "stillOpen": [
+    "包卸载 UI 未做",
+    "多包依赖自动解析（当前按锁文件逐包安装）"
+  ]
+}

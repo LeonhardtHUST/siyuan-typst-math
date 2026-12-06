@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-151",
+  "reviewedTaskId": "task-146",
+  "date": "2026-11-20",
+  "reviewer": "r1-browser-evidence-review",
+  "verdict": "PASS (frozen v3.8.10 desktop Web evidence only)",
+  "reviewedEvidenceSha256": "c9246c2e60b232384794478a2dc88bee32676f856985fe54355f9b0bb2a4bb19",
+  "checks": {
+    "namedEvidenceHashesMatched": 5,
+    "kernelAndDesktopBundleHashesMatched": true,
+    "liveBrowserRerun": false,
+    "inputs": "CDP mouse and keyboard input recorded by the runner; API calls in the runner prepared the fixture and read results, not the conversion transaction itself.",
+    "observed": ["sole-inline context menu converts to block", "both block gutter directions", "Windows Ctrl+Z and Ctrl+Y, including exact Kramdown recovery", "mixed inline formula has no conversion item", "source, ID and custom attributes retained", "test kernel and browser process cleanup verified"]
+  },
+  "interpretationLimits": ["The menu item list can include initially hidden descendants; the visibility check and successful click separately establish that the item was actionable.", "Attempt 1 is stored directly in the run root rather than in a directory named attempt-1; its previous evidence file is retained.", "The mixed case is a UI menu finding, not a new API rejection test. The review inspected recorded runtime output and did not launch a second browser or collect visual recordings."],
+  "notAccepted": ["R1 and R5 parent sign-off", "v3.8.11", "Electron, cross-window WebSocket, encrypted/read-only workspaces", "Typst Next loading and rendering"],
+  "correction": {
+    "date": "2026-11-24",
+    "issue": "The reviewed consolidated file no longer exists at its path: the attempt-4 writer overwrote it at 2026-11-20T23:10:30+08:00, so the recorded SHA c9246c2e cannot be recomputed.",
+    "hashBindingStatus": "void as a file-integrity statement; the verdict is unchanged because every artifact the review checked is still present and still matches its hash",
+    "rechecked": ["observations.json 07dd39b8…", "smoke.ps1 f337a244…", "run-kernel.ps1 580fe44e…", "fixture.js 4ce24b7d…", "watchdog.ps1 a09da7a3…", "attempt-4 file 5d554dbf…"],
+    "seeAlso": "native-browser-evidence-reconciliation.json"
+  }
+}

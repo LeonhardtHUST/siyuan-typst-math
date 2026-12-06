@@ -1,0 +1,140 @@
+{
+  "scope": "Post-migration verification, with host-double uninstall coverage and real isolated WASM package snapshots; not parent acceptance",
+  "baseCommit": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "467a7c7b06e4599010a8dab3ccb979ff49f9b389b9ec86efa2a86621b8b29f4c"
+    },
+    {
+      "file": "src/typst/document-worker-pool.ts",
+      "sha256": "686dea6e23583ae9268c4ec3e866b8809f235697b8a3f142c808c73cd796d5de"
+    },
+    {
+      "file": "src/features/resources/plugin-private-json.ts",
+      "sha256": "697eec74ebe3020b27455da30b46cea9f032a598e35a1eb65475cbb91a32949c"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "5c8c738638aa658b172840318c3853113af8f3f8c130140c6a273ecf248ae459"
+    },
+    {
+      "file": "tests/typst/document-worker-pool.test.mjs",
+      "sha256": "5500e5230ef3bd0483fd2ebcf0381dc93be3a3130035ddf91f4707327d7b2df5"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r210-migrated-uninstall/package.zip",
+      "sha256": "a8b60374ad70147cced44e91e0e72b9b25befcd011a9feb166a805a26fd42ec3"
+    },
+    "entry": "6f99054f47c8715bad135033e37a480307cce872b777cc8ba1a20a4160aca629",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r210-migrated-uninstall/ci-p0.json",
+      "sha256": "ab9005b26e1822ada75ba289a25cee2520753c017c2bc9e1751e7390be944a2c"
+    },
+    "passed": 1842,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-a8b60374ad70/strict-browser-r210-migrated/result.json",
+    "sha256": "dc71733eaf8e3e267c4fe506b72171dce746f2923a1083ac7e80eda4c1a2886b"
+  },
+  "reproducibility": {
+    "previousArchive": {
+      "file": "tmp/e108-ci-r209b-review-fixes/package.zip",
+      "sha256": "58d7593fc4d7c81a8572e5f7e661c87e78dda92a75b43d055fbc7ffc47801f69"
+    },
+    "memberComparison": {
+      "file": "tmp/e304-r210-verified/payload-comparison.json",
+      "sha256": "34e1dd41168b808528aecacca2589c98a2f7353e5f765b564efdbb4c60a1b464"
+    },
+    "matchingMembers": 82,
+    "identicalZip": false
+  },
+  "uninstall": {
+    "hostDouble": "Real settings listener: scoped registry read/write/read verification; in-flight render cannot reclaim after unload; next startup uses an empty package world",
+    "renderer": {
+      "runner": {
+        "file": "tmp/e304-r210-verified/registry-worlds.mjs",
+        "sha256": "5f9d757f0aacae61f9c255e4ebef9bbfae309a1a7b92dd101d72bd94857c2e2c"
+      },
+      "report": {
+        "file": "tmp/e304-r210-verified/registry-worlds.json",
+        "sha256": "4fdedf606e09d4b8bca3e30dff62ec306740274009cef0f5e3f027099c306c6b"
+      },
+      "viewBoxes": [
+        [
+          0,
+          0,
+          51,
+          9
+        ],
+        null,
+        [
+          0,
+          0,
+          51,
+          9
+        ]
+      ],
+      "externalAttempts": 0
+    }
+  },
+  "windowsR209b": {
+    "raw": {
+      "file": "tmp/e304-r210-verified/windows-r209b-report.json",
+      "sha256": "cdb0f9ff3b834fd2301034814eefa963dd5877619ec59031ec449e2705195f98"
+    },
+    "drivers": [
+      {
+        "file": "tmp/e304-r210-verified/windows-gate.mjs",
+        "sha256": "2e16c0b27e1857fe6d6679916296840e3dd2544bf1a0ae476abcb934d5d1e1a4"
+      },
+      {
+        "file": "tmp/e304-r210-verified/windows-probe.mjs",
+        "sha256": "cff420a955f2568a5571fbe7ebeaf4580db6d333527316973687e3acc85b6cef"
+      }
+    ],
+    "functionalObservations": true,
+    "runnerPassed": false,
+    "artifact": "58d7593fc4d7c81a8572e5f7e661c87e78dda92a75b43d055fbc7ffc47801f69",
+    "oneAcknowledgedWrite": true,
+    "secondProfileRegistry": "f747a81610b55b2c59ca26f3414e14110cae7400c893212eccf24e151a7ae2c6",
+    "ownerViewBox": "0 0 51.000 9.000",
+    "siblingSvg": false,
+    "distinctWorkers": true,
+    "observedBrowserAndWorkerExternalRequests": 0,
+    "forcedKernelCleanup": true,
+    "residualProcesses": 0,
+    "residualListeners": 0,
+    "notesUnchanged": true
+  },
+  "retention": {
+    "stockR208": {
+      "file": "tmp/e304-stock-native-r208/report.json",
+      "sha256": "7fc61502dfab7180f088469db5966143cbd0acff92fcd94fe16f7a75ef285f0d"
+    },
+    "missing": [
+      "tmp/e304-web-r208-host/e304-web-r208-host-j/report.json",
+      "/tmp/typst-linux-electron-3812.e304-task80.r209b.pi8uV7/fixture/report.json"
+    ],
+    "limitations": "r208 Windows was independently reviewed before cleanup, but its raw report and exact runner copies are not available here; r209b Linux raw report was not retained in the migrated checkout. Do not recompute or relabel those old hashes."
+  },
+  "remaining": [
+    "Native uninstall/restart and late-response witness",
+    "Native Universe HTTPS and first-download prompt",
+    "Same-artifact native evidence with clean shutdown and retained raw reports",
+    "Independent parent acceptance"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

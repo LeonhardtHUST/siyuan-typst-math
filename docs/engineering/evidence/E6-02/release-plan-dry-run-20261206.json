@@ -1,0 +1,36 @@
+{
+  "scope": "Dry run of the publication planner against the real manifests and the checked-in policy. The planner is pure: no network, no writes, no decision executed.",
+  "checkedAt": "2026-12-06",
+  "inputs": {
+    "packageManifest": "package.json",
+    "pluginManifest": "plugin.json",
+    "policy": "docs/engineering/PUBLICATION_POLICY.json",
+    "previousVersion": null,
+    "event": "push to refs/heads/main with an all-zero before-sha (initial release)"
+  },
+  "result": {
+    "shouldValidate": true,
+    "canPublish": false,
+    "tag": "v0.1.0",
+    "reasonCodes": [
+      "policy-tasks-incomplete",
+      "policy-release-not-approved",
+      "policy-trusted-publisher-missing",
+      "policy-open-obligations",
+      "policy-baseline-evidence-missing"
+    ]
+  },
+  "observations": [
+    "No identity, repository, URL or version-mismatch code appears: the renamed package name and repository URL are fully consistent with the planner's expectations.",
+    "Every remaining reason is a policy gate that only the user can clear; none of them is a defect in the tree.",
+    "policy-tasks-incomplete reflects acceptedTasks 13 of requiredTasks 43 in PUBLICATION_POLICY.json.",
+    "policy-baseline-evidence-missing reflects baselineReviewEvidence: null."
+  ],
+  "anEarlierRunWithWorkflowDispatch": {
+    "note": "Manual dispatch without requestedPublish/requestedTag adds manual-publish-not-requested and manual-tag-mismatch, and previousVersion null requires an initial push: both are properties of that synthetic event, not of the tree."
+  },
+  "limits": [
+    "A dry run cannot substitute for the real workflow: no remote tag, package or OIDC was touched.",
+    "Passing this planner is necessary, not sufficient, for publication; the policy must also be flipped by explicit authorization."
+  ]
+}

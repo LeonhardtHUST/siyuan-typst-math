@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/csv-and-formula-scoped-preset",
+  "recordedAt": "2026-11-26T22:02:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 292806,
+      "sha256Prefix": "82b61d8af04894dd"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "补齐 E3-03 验收点名的 CSV 证据，并完成 E3-01 公式层作用域的真机验证。",
+  "csv": {
+    "formula": "\\traw{ #let rows = csv(\"assets/probe.csv\"); [#rows.at(1).at(0)] }",
+    "eightDigits": {
+      "viewBox": "0 0 58.000 9.000",
+      "layout": "skipped"
+    },
+    "oneDigit": {
+      "viewBox": "0 0 16.000 9.000",
+      "layout": "skipped"
+    },
+    "verdict": "CSV 被正确读取并按内容渲染（8 位 → 58×9；改成 1 位 → 16×9），说明 CSV 资源既进 VFS 又参与缓存失效"
+  },
+  "formulaScopedPreset": {
+    "preset": "scoped: [{ scope: formula, target: { kind: formula, id: 20261126011341-r9bcz85 }, preamble: #set text(size: 20pt) }]",
+    "result": {
+      "viewBox": "0 -9.5367431640625e-7 44 16.000000953674316",
+      "layout": "measured"
+    },
+    "verdict": "viewBox 44×16（20pt）对比默认 13pt 的 29×11，比值 ≈1.52 ≈ 20/13 —— 公式层作用域在真机生效"
+  },
+  "newTest": {
+    "name": "行为：远程/绝对路径引用不发起请求，并给出『被安全策略拒绝』提示",
+    "asserts": [
+      "未对 evil.example 发起任何请求",
+      "未调用 /api/file/getFile",
+      "notices 含『被安全策略拒绝』"
+    ]
+  },
+  "tests": {
+    "total": "1570 通过 / 0 失败"
+  },
+  "stillOpen": [
+    "越权边界（公式可读 data/ 下任意路径）仍未定义/未测",
+    "文档相对解析（baseDir 恒空）未做"
+  ]
+}

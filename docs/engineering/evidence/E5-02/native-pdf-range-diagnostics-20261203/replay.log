@@ -1,0 +1,23 @@
+6b489ea8c8f11e7cceb61386365a5c9d3b4cd699
+f238f4e52ae25b195868dc64b344b95b85a63a41
+layer=typst-ts-web-compiler-0.6.1-rc3-success-warnings
+checking file packages/compiler/src/lib.rs
+patching file packages/compiler/src/lib.rs
+layer=compile-pdf-range
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+patching file crates/reflexo-typst/Cargo.toml
+patching file crates/reflexo-typst/src/lib.rs
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+layer=compile-pdf-range-diagnostics-clock
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+Only in replay/packages/compiler/src: lib.rs.orig
+candidate tree matches replay (ignored GNU patch offset backup); original catalog matches Typst Git blob; exit=0

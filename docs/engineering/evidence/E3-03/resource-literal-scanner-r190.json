@@ -1,0 +1,61 @@
+{
+  "scope": "E3-03 defensive literal discovery, requests use production plugin composition against fake host. No network beyond loopback, no actual native host run.",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r190-resource-literals/package.zip",
+      "sha256": "58c56af0bb472ee571b3ff0fb594e7e44bb400657af48a8a9530f8a6631bf05f"
+    },
+    "entry": "73fa04fe36f2ec1888d25927f0b37a644ab26b3931e01c710bb3ce4baf460384",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "source": [
+    {
+      "file": "src/features/resources/paths.ts",
+      "sha256": "7fd22998b2866e231e4159cf613af799629627e18024facb53a1e93ab135c4ca"
+    },
+    {
+      "file": "tests/features/resources-paths.test.mjs",
+      "sha256": "a860714d36591cb16e9a4191dcc769521070f18829ceda807c71827d308ff829"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "47316c2c5d3b58425ecaffe9839ce51f3a191b795438015cf78b7d210ea6c73f"
+    }
+  ],
+  "offline": {
+    "report": {
+      "file": "tmp/e108-ci-r190-resource-literals/ci-p0.json",
+      "sha256": "2cf4561b90908556a377ab62c8a6707e380a4f78d42a300255f581f5b8242624"
+    },
+    "passed": 1794,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-58c56af0bb47/strict-browser-v190-resource-literals/result.json",
+    "sha256": "fc67b42219779ba87d1173d93eb432e052b17076bd386578e735d08dfea7ce68"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e303-r190/focused-b.log",
+      "sha256": "4e104310fa826835d1abea9e43e6316cfc1377c99ee5d97bdada0111ce0bd038"
+    },
+    "passed": 252
+  },
+  "verified": [
+    "No resources discovered within line/nested block comments, quoted strings or backtick text examples",
+    "Supported literal arguments in inline imports and comments between syntax and arguments",
+    "Rooted Windows references and controls rejected before mapping",
+    "Renderer test observed exactly one request for the authorized visible fixture and one mounted resource"
+  ],
+  "limitations": [
+    "Lexical subset, not full Typst AST or arbitrary/computed imports",
+    "Transitive VFS project graphs and independent same-package native acceptance remain open"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,59 @@
+{
+  "scope": "Isolated source patch-stack and targeted regression; not host runtime or release acceptance",
+  "upstream": "c901a60323f3ad22867145f16ace0cface627b5a",
+  "patchRepo": "1abf72cc2385b5319e53b203cdd873f95daa1f1a",
+  "shippingApplied": 7,
+  "wipApplied": 7,
+  "appSourceFiles": 2649,
+  "replay": {
+    "file": "tmp/r5-v3812-full-app-r176/result.json",
+    "sha256": "7f70e3d720901dfb135ae174e066a09d9ae346adfe6c3007c854915f21c99a04"
+  },
+  "replayDriver": {
+    "file": "tmp/r5-v3812-r175/full-app-replay-r176.py",
+    "sha256": "bad7f4ab423b5f6e057dcf07d96009f0b89d70fae1a135aff8814a28e6072c98"
+  },
+  "appManifest": {
+    "file": "tmp/r5-v3812-full-app-r176/app-source-digests.json",
+    "sha256": "395552002314e2895660f380e36cb318a2d8bcc47433d418eb051bf3c56a11e6"
+  },
+  "finalPatch": {
+    "file": "tmp/r5-surface-r176/math-render-surface-context-v3812.patch",
+    "sha256": "80bc9fffd4d23a70551271860545f9a0ca896f0c515d77bf380e1a5fd12c5008"
+  },
+  "patchRelation": {
+    "file": "tmp/r5-surface-r176/checks/source-relation.json",
+    "sha256": "cda331583585d6913a25353632cbeb993ba0bc72f7d5c4fe955cc5d3e26abd9d"
+  },
+  "tests": {
+    "app": {
+      "passed": 97,
+      "failed": 0,
+      "skipped": 0,
+      "raw": {
+        "file": "tmp/r5-v3812-full-app-r176/logs/expanded-focused.log",
+        "sha256": "999ca4a5817af6035f79c6515ca2031175c7b43982278ed5e47f33a5cbc5add5"
+      }
+    },
+    "goCore": {
+      "file": "docs/engineering/evidence/R4-20261117/v3812-wip-planner-race-r176.json",
+      "sha256": "a30503c839fc3c0f0222c39b15bc51a0f2b68b86e6158be002abbd06de4f7a85"
+    }
+  },
+  "preserved": [
+    "p8 no-title PDF math doc attrs and compatibility wrapper",
+    "WIP explicit detached registry context, per-node stats and restoration",
+    "Scoped math abort before existing mobile/prefetch/AV cleanup"
+  ],
+  "notVerified": [
+    "Complete kernel model/API tests and real conversion undo",
+    "Actual desktop/mobile bundle integration",
+    "Native PDF/host replays on this exact v3.8.12 patch series",
+    "Release workflows, deployment and publication"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false
+}

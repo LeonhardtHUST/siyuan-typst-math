@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/failure-corpus-per-construct",
+  "recordedAt": "2026-11-26T01:18:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 235150,
+      "sha256Prefix": "0aea660238671153"
+    }
+  },
+  "scope": "E3-02「pmatrix/cases/left-right/overset/underset 与失败语料均有测试」——按构造补齐**构造特有**的失败语料，并把清单示例纳入编译门禁。",
+  "approach": "先用探针实测每个构造对畸形输入的真实行为，再把**已验证**的行为写成断言（不凭想象写期望）。",
+  "failureCorpus": {
+    "pmatrix": [
+      {
+        "input": "\\begin{pmatrix} 1 & 2",
+        "refused": true,
+        "reason": "环境 pmatrix 未闭合"
+      },
+      {
+        "input": "\\begin{pmatrix} 1 \\end{bmatrix}",
+        "refused": true,
+        "reason": "begin/end 不匹配"
+      }
+    ],
+    "cases": [
+      {
+        "input": "\\begin{cases} a & b",
+        "refused": true,
+        "reason": "环境 cases 未闭合"
+      }
+    ],
+    "left-right": [
+      {
+        "input": "\\left( x",
+        "refused": true,
+        "reason": "\\left 没有对应的 \\right"
+      },
+      {
+        "input": "x \\right)",
+        "refused": true,
+        "reason": "\\right 没有对应的 \\left"
+      },
+      {
+        "input": "\\left( x \\right]",
+        "refused": true,
+        "reason": "不支持的定界符组合"
+      }
+    ],
+    "overset-underset": [
+      {
+        "input": "\\overset{}{b}",
+        "refused": true,
+        "reason": "参数不能为空"
+      },
+      {
+        "input": "\\underset{a}{}",
+        "refused": true,
+        "reason": "参数不能为空"
+      }
+    ],
+    "subset": [
+      {
+        "input": "\\unknowncmd{x}",
+        "refused": true,
+        "reason": "不支持的 LaTeX 命令"
+      },
+      {
+        "input": "\\frac{1}{2",
+        "refused": true,
+        "reason": "花括号未闭合"
+      },
+      {
+        "input": "\\frac{1}",
+        "refused": true,
+        "reason": "需要花括号参数"
+      }
+    ]
+  },
+  "notDefects": [
+    {
+      "input": "\\begin{pmatrix} 1 & 2 \\\\ 3 \\end{pmatrix}",
+      "output": "mat(1, 2; 3)",
+      "why": "用真引擎确认 mat(1, 2; 3) 能编译（Typst 允许行不齐）"
+    },
+    {
+      "input": "\\begin{cases} a \\\\ b \\end{cases}",
+      "output": "cases(a, b)",
+      "why": "cases(a, b) 能编译；无条件 cases 合法"
+    }
+  ],
+  "gateImprovement": {
+    "file": "scripts/test/conversion-compile.mjs",
+    "change": "新增：编译 structuralSubset 的**全部 15 条 typst 示例**（此前没有任何测试编译清单本身，导致清单里的非法 cases 示例长期未被发现）",
+    "mutationTest": "把清单里 cases 改回旧的非法形式 `cases(a, x > 0; b, x lt.eq 0)` → 门禁退出码 1 并打印 `FAIL 清单示例 cases`；恢复后退出码 0"
+  },
+  "tests": {
+    "total": "1413 通过 / 0 失败",
+    "new": "构造特有失败语料 4 例 + 非缺陷 1 例"
+  },
+  "stillOpen": [
+    "反向（Typst→LaTeX）的失败语料仍偏薄",
+    "拒绝原因的双语化（当前中文）"
+  ]
+}

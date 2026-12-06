@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-08/engine-feature-matrix",
+  "recordedAt": "2026-11-26T18:12:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 259808,
+      "sha256Prefix": "36d65990bd412c14"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-08 规则层：按特性选引擎、有条件升级的原子性/回退/黄金集门禁、组件矩阵只展示不比较。",
+  "acceptanceMapping": {
+    "不比较 typst.ts 与 Typst 不同组件版本号": "selectEngine 与 describeComponentMatrix 中**没有任何版本比较**；有一条测试用『低版本但特性齐全』的引擎在『高版本但特性不全』之前被选中，证明选择不看版本大小",
+    "用固定语法/宏包/字体/多页/导出特性选择引擎": "EngineFeature 枚举即这六类；selectEngine 要求需求被完全覆盖，否则返回缺失特性列表",
+    "若升级，JS/WASM/字体原子配套且可回退": "planUpgrade 校验三者同源（否则 not-atomic）、必须有 rollback（否则 no-rollback）、黄金集必须通过（否则 golden-set-failed）、目标不得丢当前能力（否则 missing-feature）",
+    "旧公式黄金集通过": "goldenSetPassed 是升级的硬前置，false 直接拒绝并给出原因"
+  },
+  "tests": {
+    "total": "1484 通过 / 0 失败",
+    "new": "engine-matrix 7 例"
+  },
+  "notCovered": [
+    "尚未接入真实引擎选择（当前只有单一 typst.ts 后端）",
+    "黄金集本身未在此模块内执行（由既有编译门禁承担）",
+    "E3-04（Universe 包管理）与 E3-05 的部分前置仍未完成，签收口径受影响"
+  ],
+  "corrections": [
+    {
+      "recordedAt": "2026-11-26T20:48:00+08:00",
+      "note": "独立复核（reviewer-11）与后续定性确认：本模块**零生产接线**，运行时只有单一 typst.ts 后端。此证据仅证明『纯函数行为正确』，**不构成 E3-08 的验收证据**；E3-08 记为不可签收。",
+      "supersededBy": "docs/engineering/evidence/E3-dead-code-disposition.json"
+    }
+  ]
+}

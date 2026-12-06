@@ -1,0 +1,12 @@
+{
+  "scope":"E4-02 saved single-document equation numbering in portable HTML and compact ZIP, native downloads and offline navigation",
+  "candidate":{"file":"tmp/e108-ci-r229-numbered-export/package.zip","sha256":"85c2cb2491b47738b8cb8a27a78b52c873edec7287be81d7095e399342988679"},
+  "p0":{"file":"tmp/e108-ci-r229-numbered-export/ci-p0.json","sha256":"14d4cdbcb995fa6b8ae295d6414d40be1dd445a0e4d381ac6736bf7eb0a2cf86","passed":1854,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-85c2cb2491b4/strict-browser-r229-numbered/result.json","sha256":"c16b4d46e565254670b0057c354b3c0b5eabcc997048496d012cd79d772529cc"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e402-native-r229/attempt-a/report.json","sha256":"22c7900bae1844a9d7d8933ea0201f1dec8f5435e4b0c926a5bd7cdfe9063c6b"},"driver":{"file":"tmp/e402-native-r229/attempt-a/gate.mjs","sha256":"3ebb154920a2171f23ad4de024bebd27055d6f4eedda344d2a90a37aacc26b41"},"downloadsCompleted":2,"formulaVectorsPerDocument":3,"duplicateLabelDestinationCreated":false,"nativeEditorReferenceUnchanged":true,"documentHashUnchanged":true,"safeQuit":true,"remainingAppProcesses":0},
+  "downloads":[{"file":"tmp/e402-native-r229/attempt-a/numbered-portable.html","sha256":"b1fa0a98391e1c87f002a0d899c8d7d4d8b8780f96574853e405b86ee9f3da6e"},{"file":"tmp/e402-native-r229/attempt-a/numbered-compact.zip","sha256":"d2d838e840d3beaa925bd9a85c05f720196f31ee8b45e8810a4f59e7c23aefac"}],
+  "offline":{"file":"tmp/e402-native-r229/offline/report.json","sha256":"849c2f9b7bcc17905be5fccaab4a218e2363f5dd83914a5feb2a5c77010a605a","bothInternalLinksReachedExactTarget":true,"screenshotsEqual":true,"networkResources":"file/data only"},
+  "limits":["The numbers are beside the formula vectors in the static document, not painted into the standalone SVG or a numbered clipboard image.","Cross-document resolution, second host and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

@@ -1,0 +1,49 @@
+{
+  "scope": "R5 selected native kernel contract fixture tests only; exact archived+patched source without Go overlay",
+  "previousFailure": {
+    "file": "docs/engineering/evidence/R4-20261117/v3812-app-build-kernel-split-r177.json",
+    "sha256": "8b518183effb6d345239c93823d0796942cab4b547e729647df21f0a79262b10"
+  },
+  "result": {
+    "file": "tmp/r5-api-fixture-r178/result.json",
+    "sha256": "46c29b34fdf1dc37dfa1c6fcfbbff41ae54a1caab13bf6cba3b5b293b5139bb2"
+  },
+  "raw": {
+    "file": "tmp/r5-api-fixture-r178/logs/api-tests.jsonl",
+    "sha256": "35a9807b00275779ffb329ab2f71d9424d53104c8217b3778b64bef81f5b0989"
+  },
+  "sourceProof": {
+    "file": "tmp/r5-api-fixture-r178/source-proof.json",
+    "sha256": "d0f012f9d818599e61a5b1a57d6770684fde8c340c1beefcfa15f32a1f524dcd"
+  },
+  "patch": {
+    "old": {
+      "file": "tmp/r5-v3812-r175/transaction-rebase-attempts/tail-02-math-conversion-api.patch",
+      "sha256": "4f0df9ac1d78989a5aeba04a92117aae14577be77bad96d64c6d3a5c1e24068b"
+    },
+    "replacement": {
+      "file": "tmp/r5-api-fixture-r178/math-conversion-api-v3812-fixture.patch",
+      "sha256": "ff87792032a3be8977f5ea16b7bcbeec8a2ff21fd3660c5e4fdc37fb511f8d94"
+    },
+    "changedInputs": [
+      {
+        "path": "kernel/api/math_conversion_contract_test.go",
+        "beforeSha256": "e901a5efd2f5dc5b76cab0851a078fc04303156ff0a906c90c50cf670974ba1a",
+        "afterSha256": "3c7b2fac30a0dd26fbc80f78f01efd67b09d77ee9cab82264b46ccbcf201235b"
+      }
+    ],
+    "unchangedStackMembers": 13,
+    "replacementStackSha256": "9858fe848aefcbf10852a1a26f45acfc2c176a07439f82b075025ada6603b313"
+  },
+  "tests": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "overlay": false
+  },
+  "runtimeBuild": false,
+  "externalApplied": false,
+  "published": false,
+  "rawMissing": true,
+  "rawMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

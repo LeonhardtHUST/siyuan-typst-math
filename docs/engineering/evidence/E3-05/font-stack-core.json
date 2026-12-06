@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/font-stack-core",
+  "recordedAt": "2026-11-26T17:28:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 253962,
+      "sha256Prefix": "583449f9f96e16b7"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-05 规则层：字体栈、字符覆盖、缺字提示、依赖失效指纹、资源预算与许可提示。",
+  "acceptanceMapping": {
+    "数学字体与 CJK/拉丁混排、酉/阈": "classifyChar（latin/cjk/symbol/space/other）+ findMissingGlyphs 用真实 CJK 字符（酉/阈）验证位置与去重",
+    "缺字提示通过": "findMissingGlyphs 返回 char/codePoint/line/column（1 基、码点列），空白不报、重复只报一次",
+    "切字体/导入/移除触发依赖失效": "fontStackFingerprint 只含角色 + 有序家族 + 各家族摘要；顺序变化、摘要变化、家族缺失（标记 missing）都会变",
+    "许可提示和资源预算明确": "describeFontBudget 给出 count/totalBytes/limitBytes/exceeded 与 missingLicense；limit=0 不误判超限"
+  },
+  "tests": {
+    "total": "1458 通过 / 0 失败",
+    "new": "fonts-stack 7 例"
+  },
+  "notCovered": [
+    "尚未接入模板的字体设置（cjkTextRule 仍硬编码）",
+    "字体文件解析（真实 codepoints）未做",
+    "导入/移除的 UI 与缓存联动未做"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "status": "FAIL-fix-task-67-in-progress",
+  "reviewTask": "task-62",
+  "reviewer": "r1-menu-sol-review",
+  "patchUnderReview": {
+    "path": "D:/Projects/GitHub/siyuan-patch/patches/siyuan/math-conversion-menu.patch",
+    "bytes": 23855,
+    "sha256": "ecc1e1edd72830e5735d9084960da040bd2ca45a88d195115d630b9c123f5e12",
+    "retainedFailedCopy": "tmp/r1-menu-harden/failed-ECC1E1.patch",
+    "qualification": "The live patch is being repaired; this verdict belongs to the identified failed bytes, not future replacement bytes."
+  },
+  "blockingFindings": [
+    {
+      "issue": "Recursive submenu normalization is outside the provider exception boundary and has no cycle/depth/shared-node budget.",
+      "syntheticReproducer": "const x={id:'x'}; x.submenu=[x]; return [x]",
+      "observed": "RangeError escaped the registry, preventing later normal providers from being collected."
+    },
+    {
+      "issue": "Returned menu item getters can escape exception isolation during object spread.",
+      "syntheticReproducer": "return [{id:'x',get label(){throw Error('getter boom')}}]",
+      "observed": "getter boom escaped the registry."
+    },
+    {
+      "issue": "An old cleanup closure unconditionally unregisters by ID and deletes a newer registration using the same ID.",
+      "observed": "typst/formula:new disappeared after the old registration's cleanup."
+    },
+    {
+      "issue": "Provider and item segments are joined with ambiguous delimiters.",
+      "syntheticReproducer": "provider a / item b:c and provider a:b / item c both yield typst/a:b:c"
+    }
+  ],
+  "nonblockingChecks": [
+    "Inline native turnInto parent and catalog/visibility integration are present.",
+    "Gutter appends only on the writable structural single-block branch.",
+    "No provider does not create a new native submenu.",
+    "Ambiguous formula selector fallback to the outer block is a provider qualification contract, not proof of sole-paragraph conversion.",
+    "Mobile inline gestures can bypass the context-menu entry and have not been verified."
+  ],
+  "verification": {
+    "existingTests": { "pass": 115, "fail": 0, "qualification": "The existing tests did not include the four reproduced bugs." },
+    "tsxInvocation": "Could not start because tsx was not installed; no dependency was installed to mask that failure.",
+    "actualRunner": "In-memory CommonJS transpilation using the existing TypeScript dependency; registry/catalog/order tests in verify2/app.",
+    "applyCheck": "All seven files actually checked using repository-root --directory; reverse-check on postimage passed.",
+    "baselineQualification": "The staged baseline already includes the older renderer registry patch. A git -C subdirectory apply that skips every path is not accepted as an apply-check.",
+    "upstreamIdentity": "The initial reviewer did not independently prove the tag commit. Subsequent root fixed-object exports bind be17ed1e0510bb6371cb8a162e16898a697fa118 and are available for the repair review."
+  },
+  "acceptance": {
+    "R1Signed": false,
+    "actualSourceConversionImplemented": false,
+    "CASImplemented": false,
+    "CIIntegrationVerified": false,
+    "patchRevisionUpdated": false,
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43
+  },
+  "next": "task-67 repairs all four reproduced defects, then a separate read-only review must verify the new byte identity and the negative cases."
+}

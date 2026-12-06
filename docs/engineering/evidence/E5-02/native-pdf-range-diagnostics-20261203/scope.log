@@ -1,0 +1,10 @@
+inherited_vendor_byte_comparison=pass
+original_and_override_archive_comparisons=pass
+e563f09cfbe3e85631e709f45bb95c1dcc4f7f6c46ef748985b14e89f82bc22b  src/Cargo.lock
+b53f2e0b27a8f94cc2bd9701c6a87a1f38ea329ffac1de5436bd5b85e54e03f7  ../e602-corresponding-source/vendor/typst-pdf-0.13.1/src/catalog.rs
+84f560017d93b5b1ad7cd4cdf4e39c820a58bd4a69f1615a6e2d6ba9a7ce27b4  ../e602-corresponding-source/vendor/typst-pdf-0.13.1/.cargo-checksum.json
+25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f  vendor/typst-pdf-0.13.1/src/catalog.rs
+6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7  vendor/typst-pdf-0.13.1/.cargo-checksum.json
+9ccb922287f4b4a941ace82321ee6e1ff6340eb53f1c13b0e6285a117d1b0057  vendor/typst-dev-assets-0.13.0/files/fonts/NotoSerifCJKsc-Regular.otf
+3300ec6b2ea10b1a158be6e5b85b35a37217c5abc392e972cdfede163172eac9  vendor/tinymist-std-0.13.24-rc1/.cargo-checksum.json
+390d7cf9f7166c2da9de76938bef9ad6b83e215d88aed0afa2f10fe107f1d26b  vendor/tinymist-task-0.13.24-rc1/.cargo-checksum.json

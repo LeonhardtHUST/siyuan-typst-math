@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/multiwindow-gate",
+  "recordedAt": "2026-11-24T23:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "M1-05 的一部分：同一 SiYuan 内核（stock 3.8.10）下**两个浏览器标签**（各自独立的 JS realm）同时打开不同文档，验证渲染、停用、启用的独立性。不含 Electron 多窗口、同页多 root（浮窗/表格 richText）、长时间内存稳态。",
+  "method": "scripts/test/host/siyuan-multiwindow-gate.ps1：按 docId 分别选中两个 page target（一个 target 同时只接受一个 CDP 客户端，故逐个连接），各自导航并等待 18s 渲染 → 全量测量 → 内核 setPetalEnabled(false) → 6s 后两窗口测量 → enabled(true) → 14s 后两窗口测量。状态用共享探针 scripts/test/host/probe-doc-state.js（限定到装着数学节点的 .protyle-wysiwyg，含残留断言）。",
+  "result": {
+    "tabA_doc": "20261124213120-0bdsgcb（LaTeX 源 + custom-typstmath=1）",
+    "tabB_doc": "20261124204116-8pv2jiq（\\t{...} 前缀写法）",
+    "rendered": {
+      "A": {
+        "containers": 4,
+        "style": true,
+        "blocks": [
+          {
+            "layout": "measured",
+            "height": 24
+          },
+          {
+            "layout": "invalid",
+            "height": 104
+          },
+          {
+            "layout": "invalid",
+            "height": 130
+          }
+        ]
+      },
+      "B": {
+        "containers": 4,
+        "style": true,
+        "blocks": [
+          {
+            "layout": "measured",
+            "height": 24
+          },
+          {
+            "layout": "measured",
+            "height": 55
+          },
+          {
+            "layout": "invalid",
+            "height": 156
+          }
+        ]
+      }
+    },
+    "afterUnload": {
+      "A": {
+        "style": false,
+        "containers": 0,
+        "heights": [
+          32,
+          56,
+          52
+        ],
+        "katex": [
+          true,
+          true,
+          false
+        ],
+        "inlineKatex": true,
+        "inlineText": "c+d"
+      },
+      "B": {
+        "style": false,
+        "containers": 0,
+        "heights": [
+          52,
+          52,
+          52
+        ],
+        "katex": [
+          false,
+          false,
+          false
+        ],
+        "inlineText": "KaTeX parse error: Undefined ..."
+      },
+      "interpretation": "两边都回到宿主渲染；A 的源码是合法 LaTeX 故 KaTeX 正常显示，B 的源码是 \\t{...}（不是合法 LaTeX）故宿主显示 parse error —— 与插件无关，属文档写法差异"
+    },
+    "afterReenable": {
+      "A": {
+        "containers": 4,
+        "heights": [
+          24,
+          104,
+          130
+        ]
+      },
+      "B": {
+        "containers": 4,
+        "heights": [
+          24,
+          55,
+          156
+        ]
+      }
+    },
+    "workers": {
+      "rendered": 4,
+      "unloaded": 2,
+      "final": 4
+    },
+    "conclusion": "两个 realm 各自独立渲染、停用后各自恢复宿主内容、启用后各自恢复 Typst；没有出现跨窗口串扰（互不影响的容器数/高度/标记），worker 数随启停正确增减（4→2→4，每个标签一个插件 worker）"
+  },
+  "notCovered": [
+    "Electron 桌面壳的多窗口（本次是浏览器多标签）",
+    "同一页面内的多个 root：浮窗预览、表格 richText、AI 面板内的公式",
+    "长时间运行的内存稳态（需要分时采样）",
+    "两个标签同时编辑同一文档时的竞争（本次是不同文档）"
+  ],
+  "reproduce": {
+    "script": "scripts/test/host/siyuan-multiwindow-gate.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-multiwindow-gate.ps1 -DocIdA <a> -DocIdB <b> -Port 6810"
+  },
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "同上",
+    "rebuildNote": "事后按日志补记"
+  }
+}

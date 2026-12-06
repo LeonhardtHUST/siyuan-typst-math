@@ -1,0 +1,102 @@
+{
+  "scope": "OBL-15 factual check of the LOCAL-ONLY corresponding-source draft for the task-17 raw compiler pair. Confirms each crate the inventory lists is present in the archive at a declared location. It is not a source offer, not a publication approval, and does not restore the missing historical r248 supplement.",
+  "checkedAt": "2026-12-05",
+  "method": {
+    "outer": "tar -xzOf <outer.tar.gz> <member base/typst.ts-6b489ea8-corresponding-source.tar.gz> | tar -tzf - (stream only; no extraction to disk)",
+    "matching": "registry/proc-macro crates matched to vendor/<name>-<version>/; typst.ts workspace crates matched to the path recorded in wasm-crates.json source field",
+    "inventory": "docs/licenses/wasm-crates.json (372 crates)"
+  },
+  "archive": {
+    "path": "tmp/e502-matching-source-draft/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1.tar.gz",
+    "bytes": 124147369,
+    "sha256": "947615d586d9e81eb4fe4f9a8ffb524fcafb1c590343926c8663906d5d56d6fd"
+  },
+  "entriesListed": 34389,
+  "vendorDirectories": 582,
+  "coverage": {
+    "linked": {
+      "total": 314,
+      "present": 314,
+      "absent": []
+    },
+    "rust-std-library": {
+      "total": 14,
+      "present": 0,
+      "absent": [
+        "alloc-0.0.0",
+        "cfg-if-1.0.0",
+        "compiler_builtins-0.1.158",
+        "core-0.0.0",
+        "dlmalloc-0.2.8",
+        "hashbrown-0.15.3",
+        "libc-0.2.172",
+        "panic_abort-0.0.0",
+        "rustc-demangle-0.1.24",
+        "rustc-std-workspace-alloc-1.99.0",
+        "rustc-std-workspace-core-1.99.0",
+        "std-0.0.0",
+        "std_detect-0.1.5",
+        "unwind-0.0.0"
+      ]
+    },
+    "proc-macro-or-host-only": {
+      "total": 44,
+      "present": 44,
+      "absent": []
+    }
+  },
+  "workspaceCratesLocatedByDeclaredPath": [
+    {
+      "crate": "reflexo-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/reflexo"
+    },
+    {
+      "crate": "reflexo-typst-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/reflexo-typst"
+    },
+    {
+      "crate": "reflexo-typst2vec-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/conversion/typst2vec"
+    },
+    {
+      "crate": "reflexo-vec2bbox-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/conversion/vec2bbox"
+    },
+    {
+      "crate": "reflexo-vec2canvas-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/conversion/vec2canvas"
+    },
+    {
+      "crate": "reflexo-vec2dom-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/conversion/vec2dom"
+    },
+    {
+      "crate": "reflexo-vec2sema-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/conversion/vec2sema"
+    },
+    {
+      "crate": "reflexo-vec2svg-0.6.1-rc3",
+      "archivePath": "src/typst.ts/crates/conversion/vec2svg"
+    },
+    {
+      "crate": "typst-ts-renderer-0.6.1-rc3",
+      "archivePath": "src/typst.ts/packages/renderer"
+    },
+    {
+      "crate": "typst-ts-web-compiler-0.6.1-rc3",
+      "archivePath": "src/typst.ts/packages/compiler"
+    }
+  ],
+  "conclusion": {
+    "linkedCratesPresent": "314/314",
+    "hostOnlyPresent": "44/44",
+    "rustStdAbsent": "14/14",
+    "note": "Rust standard library sources are deliberately not included, matching the documented limitation."
+  },
+  "limits": [
+    "Presence of a directory is not proof that its bytes equal the crates.io release; only archive/dir names and declared paths were matched.",
+    "The WASM pair in this draft is the task-17 optimized build, not the currently locked public/wasm binaries.",
+    "No build was reproduced from this bundle in this check.",
+    "The missing r248 supplement (beef6323\u2026) is not restored by this archive."
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "name": "siyuan-typst-math local build inventory",
+  "dataLicense": "CC0-1.0",
+  "documentDescribes": [
+    "npm:@myriaddreamin/typst-ts-renderer@0.6.1-rc3",
+    "npm:@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3",
+    "npm:@myriaddreamin/typst.ts@0.6.1-rc3",
+    "npm:idb@7.1.1"
+  ],
+  "lockDigest": "155ea0d4b093e73c5bd3c445866076fff38a99e881d12def7306463b6286e505",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst-ts-renderer-0.6.1-rc3",
+      "name": "@myriaddreamin/typst-ts-renderer",
+      "versionInfo": "0.6.1-rc3",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@myriaddreamin/typst-ts-renderer@0.6.1-rc3?checksum=sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst-ts-web-compiler-0.6.1-rc3",
+      "name": "@myriaddreamin/typst-ts-web-compiler",
+      "versionInfo": "0.6.1-rc3",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3?checksum=sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst.ts-0.6.1-rc3",
+      "name": "@myriaddreamin/typst.ts",
+      "versionInfo": "0.6.1-rc3",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@myriaddreamin/typst.ts@0.6.1-rc3?checksum=sha512-pGzaJ5SV0JjrNWn14Bicy0nPTtfD5+4kHwGUDYSebSMbfAtNHfi+Et7k4PiXqunwRm7Obkk5iZufiRM2jOlfbg=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-idb-7.1.1",
+      "name": "idb",
+      "versionInfo": "7.1.1",
+      "licenseDeclared": "ISC",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/idb@7.1.1?checksum=sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    }
+  ],
+  "unresolved": [],
+  "notes": [
+    "Inventory derived from one local build capture; it is not a release SBOM and grants no clearance.",
+    "licenseDeclared is the package manifest field, not an audited conclusion.",
+    "Only packages whose rendered code entered a captured chunk are listed.",
+    "Scope is the four packages whose rendered code entered the captured Worker chunk; transitive crates compiled into the WASM binaries are outside this document and are listed in docs/licenses/wasm-crates.json."
+  ],
+  "sourceCapture": {
+    "ledger": "docs/engineering/evidence/E6-02/module-ledger-20261205.json",
+    "archive": {
+      "sha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98",
+      "files": 67
+    },
+    "captureReceipt": "docs/engineering/evidence/E6-02/real-reconcile-20261205.json"
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-128",
+  "task": "E1-03.b 导出优先级与防饿死",
+  "worker": "e1-export-priority",
+  "recordedAt": "2026-11-18T19:26:00+08:00",
+  "status": "e1-03-b-proven-with-open-items",
+  "scope": "只读核查生产 surface→priority 映射并用真实 index（VM）+ 生产适配器补 E1-03.b 证据；新增 5 个测试（适配器 2、真实组合根 VM 3），未改调度/适配层行为。src/index.ts 只增加映射注释，dist/index.js 与 task-126 签收产物逐字节一致。export-bake→export 与 aging 防饿死已证；export-image/export-window 仍映射 visible，作为未完成项报告，不默认通过。未接 E1-03.c/d/e（超时重建/换池/多视图/完整销毁），E1-03 父任务仍 pending，累计进度仍 4/43。",
+  "snapshot": {
+    "note": "worker 工具集中没有 DSH undo/undo_snapshot 工具，未创建 DSH 级快照，也未改任何配置；按 task-126 的做法在 workspace 内只复制将要修改的文件与旧证据。root 若需要 DSH 级快照请另行创建。",
+    "path": "tmp/e1-03-task-128-baseline/",
+    "files": [
+      { "path": "src/index.ts", "copiedAs": "src__index.ts", "bytes": 80809, "sha256": "5b53a61181d9ea2a70eee786bd27c53b6710cb4779dadb4e9df760d64ff2fa38" },
+      { "path": "tests/renderer/compile-scheduler-adapter.test.mjs", "copiedAs": "tests__renderer__compile-scheduler-adapter.test.mjs", "bytes": 22313, "sha256": "e4231225801a2db401b9575faca73ca1d51d1b019dd85ea4ee616681b79b762d" },
+      { "path": "tests/renderer/render-preview.test.mjs", "copiedAs": "tests__renderer__render-preview.test.mjs", "bytes": 57954, "sha256": "85871cc1b19aac0fa9ca5740d242da34506f217462ea6408674a4a01593054ab" },
+      { "path": "docs/engineering/evidence/E1-03/production-wiring.json", "copiedAs": "docs__engineering__evidence__E1-03__production-wiring.json", "bytes": 25098, "sha256": "0e4cfb3b92a54b89c479881f2fc421bacbcd6bfd7b1f4ce1db0230cb67f8b808" },
+      { "path": "docs/engineering/evidence/E1-03/scheduler-adapter.json", "copiedAs": "docs__engineering__evidence__E1-03__scheduler-adapter.json", "bytes": 13748, "sha256": "1958d56dd4d5f2b7b41e534e57b02729334e0be5e40373c9efcf7ca4dc370de6" },
+      { "path": "docs/engineering/evidence/E1-03/scheduler-adapter-followup.json", "copiedAs": "docs__engineering__evidence__E1-03__scheduler-adapter-followup.json", "bytes": 1943, "sha256": "0258738929f5ee5b6a97642c5c47d61a2cb316b31bd3dc14ed81719ffb386a38" }
+    ]
+  },
+  "evidencePreservation": {
+    "task122Evidence": "scheduler-adapter.json 未改，sha256 1958d56d…（与 task-126 记录一致）。",
+    "task124Evidence": "scheduler-adapter-followup.json 未改，sha256 0258738…（与 task-126 记录一致）。",
+    "task126Evidence": "production-wiring.json 未改，sha256 0e4cfb3b…（与 task-126 记录一致）。",
+    "task127Review": "task-127 独立复审 PASS 仍留在任务板；本文件是 E1-03.b 增量证据，不替代 E1-03.a 签收或 E1-03 父任务签收。"
+  },
+  "productionMapping": {
+    "source": "src/index.ts:1038-1046（注释+映射），:1071 把 priority 写入调度请求",
+    "mapping": "surface === \"export-bake\" ? \"export\" : \"visible\"",
+    "verifiedByRealEntry": "tests/renderer/render-preview.test.mjs: production surface mapping keeps export-bake at export priority and editor surfaces at visible（VM 执行真实 src/index.ts，只包一层记录器观察真实适配器的 compile 请求）",
+    "surfaceResults": [
+      { "surface": "export-bake（detached 烘焙/导出临时容器）", "priority": "export", "proven": true, "note": "显式 surface 与 \" EXPORT-BAKE \"（trim/lowercase）都得到 export；不允许退化成 visible。" },
+      { "surface": "export-bake（元素未连接、无显式 surface 时的推断值）", "priority": "export", "proven": true, "note": "render-surface.ts:139-140 的 isConnected===false 推断仍走同一映射；VM 用例用显式 surface 证明。" },
+      { "surface": "editor / editor-readonly / doc-title / table-cell / preview / popover / mindmap / unknown", "priority": "visible", "proven": "editor 与 export-bake 已逐个在 VM 断言；其余同属非 export 分支", "note": "生产映射只有 export 与 visible 两档，VM 测试断言所有请求 priority ∈ {export, visible}。" },
+      { "surface": "export-image", "priority": "visible", "proven": false, "note": "当前代码行为已被 VM 记录；R4 契约把它列为导出调用面（export/util.ts:359），但宿主补丁未部署，无法证明它真实经调度器。作为未完成项报告。" },
+      { "surface": "export-window", "priority": "visible", "proven": false, "note": "当前代码行为已被 VM 记录；R4 契约把它列为导出调用面（export/index.ts:663-674、:1315），但宿主补丁未部署，无法证明它真实经调度器。作为未完成项报告。" }
+    ],
+    "editPriorityDecision": "生产不使用调度器的 edit 档：MathRenderContext 没有“该公式正在被编辑”的焦点信号（src/index.ts:92-105 的 context 字段；R4 契约的 surface/docMode/docTitle 等字段也不含编辑焦点），扫描、回填与输入共用同一条 render 路径。editor 表面按 visible 处理，不冒充 edit；edit 的 aging 行为仍由 scheduler 单测覆盖，但不作为本批次生产证据。",
+    "notWeakened": "VM 测试在断言失败时的消息直接写 'export-bake must never fall back to visible'；把映射改成 export-bake→visible 的反例测试失败（见 mutationChecks）。"
+  },
+  "schedulerAging": {
+    "implementation": "CompileScheduler 既有逻辑，未修改：priorityRanks（scheduler.ts:46）edit=0、visible=1、preload=2、export=3；defaultAgingMs=5000（:51）；pickNextJob 用 effectiveRank=max(0, priorityRank - floor(wait/agingMs))（:345-347），同 rank 按 sequence FIFO。",
+    "bound": "export 从 rank 3 降到 0 需要 3 × agingMs；默认 15000ms。到期后比它晚入队的 visible/edit 任务即使 rank 更低也因 sequence 更晚而排在它后面；比它早入队的旧任务数量有限（入队时刻已固定），所以持续新增 edit/visible 工作不能无限推迟 export。",
+    "adapterEvidence": {
+      "test": "tests/renderer/compile-scheduler-adapter.test.mjs: a queued export starts within three aging levels under continuous visible work",
+      "detail": "agingMs=1000（测试注入），export 之后交替入队 visible/edit 共 5 个任务，clock 到 3000ms 后仍新增一个新鲜 edit；settle 活动任务后执行序列为 visible-active → export-queued，export 恰在 3 个 aging 档后获得执行，连最高优先级的 edit 也不能无限插队。"
+    },
+    "productionEntryEvidence": {
+      "test": "tests/renderer/render-preview.test.mjs: a queued export-bake render starts within the aging bound under continuous editor work",
+      "detail": "冻结 Date.now（生产适配器默认捕获 Date.now，未注入 now），真实 index 下：初始 editor render 活动，export-bake 与 3 个 editor visible 任务排队，clock=15000ms 时再入队一个新鲜 editor 任务；settle 初始任务后下一个执行的是 export-bake（source 含 export-node），再是 editor-0/1/2/editor-fresh。证明生产默认 agingMs=5000 下 export 在 15000ms 边界内执行，且新鲜 visible 没有插队。"
+    }
+  },
+  "failClosed": {
+    "productionDefaults": "scheduler.ts:47-51：maxQueuedJobs=1024、maxQueuedBytes=16MiB、maxSourceBytes=256KiB、maxOutputBytes=8MiB、agingMs=5000；worker-service.ts:76 measureTypstCompileOutput 对 success SVG 按 UTF-8 字节计量，compile-error/cancelled 计 0。",
+    "adapterTest": "tests/renderer/compile-scheduler-adapter.test.mjs: queue, byte and measurement limits fail closed with their scheduler codes",
+    "adapterCodes": [
+      { "code": "queue-full", "trigger": "maxQueuedJobs=1 时第二个排队任务", "result": "CompileSchedulerAdapterError(code=queue-full)，执行器不被调用" },
+      { "code": "queued-bytes-full", "trigger": "maxQueuedBytes=8 时 22 字节任务", "result": "CompileSchedulerAdapterError，入队前拒绝" },
+      { "code": "measurement-failed", "trigger": "measureOutput 返回 NaN", "result": "CompileSchedulerAdapterError，不提交成功结果" },
+      { "code": "unmeasured-output", "trigger": "未提供 measureOutput 且执行器返回裸结果", "result": "CompileSchedulerAdapterError，不提交成功结果" },
+      { "code": "output-too-large", "trigger": "真实 measureTypstCompileOutput + maxOutputBytes=4 的 success SVG", "result": "既有用例继续通过；真实 measure 函数不会被绕过" },
+      { "code": "source-too-large", "trigger": "maxSourceBytes=4", "result": "既有用例继续通过" }
+    ],
+    "productionEntryTest": "tests/renderer/render-preview.test.mjs: the production output budget fails closed before an oversized SVG commits",
+    "productionEntryDetail": "真实 index + 真实 measureTypstCompileOutput + 8MiB+1 SVG：调度器 output-too-large → CompileSchedulerAdapterError → index 基础设施失败路径（诊断 status=infrastructure-error，message 含 'output is 8388609 bytes, limit 8388608'）→ render 返回 false，宿主 KaTeX 接管，节点不留 shadow 预览，jobs 仍为 1（不重试）。",
+    "vmQueueNote": "没有在 VM 里用生产默认 1024 队列跑 queue-full（需要 1026 个真实 render，成本高且会留下大量待结算任务）；queue-full/queued-bytes-full 用适配器显式小预算覆盖同一代码路径，生产默认值在 scheduler.ts:47-48 记录。"
+  },
+  "newTests": [
+    {
+      "file": "tests/renderer/compile-scheduler-adapter.test.mjs",
+      "name": "a queued export starts within three aging levels under continuous visible work",
+      "proves": "适配器把 export 请求交给既有 aging；持续 edit/visible 队列（含边界时刻新增的 edit）下 export 在 3×agingMs 边界获得执行。"
+    },
+    {
+      "file": "tests/renderer/compile-scheduler-adapter.test.mjs",
+      "name": "queue, byte and measurement limits fail closed with their scheduler codes",
+      "proves": "queue-full / queued-bytes-full / measurement-failed / unmeasured-output 全部 fail closed，不静默提交。"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "name": "production surface mapping keeps export-bake at export priority and editor surfaces at visible",
+      "proves": "真实 index 组合根：export-bake（含归一化写法）→ export；editor → visible；export-image/export-window 当前 → visible（记录、未签收）；没有 edit/preload 泄漏。"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "name": "a queued export-bake render starts within the aging bound under continuous editor work",
+      "proves": "生产默认 agingMs=5000：持续 editor visible 队列 + 边界时刻新增 visible 时，export-bake 在 15000ms 边界执行，不被饿死。"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "name": "the production output budget fails closed before an oversized SVG commits",
+      "proves": "真实 index + 真实 measure 函数下输出预算 fail closed；失败进入基础设施诊断/宿主回退，不提交超大 SVG。"
+    }
+  ],
+  "mutationChecks": [
+    {
+      "mutation": "src/index.ts render_priority_of 改为 export-bake→visible",
+      "result": "production surface mapping 用例失败：AssertionError 'export-bake must never fall back to visible'（actual visible / expected export）",
+      "log": "tmp/e1-03-task-128-mutation-weakened-mapping.log",
+      "restoredHash": "src/index.ts sha256 e992889e74f2c9a8bc07d8a3bedeef16a2acfcf2651139ede72efb4d57118618"
+    },
+    {
+      "mutation": "src/renderer/scheduler.ts pickNextJob 的 agedLevels 固定为 0",
+      "result": "适配器 aging 用例与真实组合根 aging 用例都失败：edit-1 抢在 export-queued 前执行；VM 中 editor-0 抢在 export-bake 前",
+      "log": "tmp/e1-03-task-128-mutation-no-aging.log",
+      "restoredHash": "src/renderer/scheduler.ts sha256 09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f（与 task-122/126 证据一致）"
+    }
+  ],
+  "files": [
+    { "path": "src/index.ts", "before": { "bytes": 80809, "sha256": "5b53a61181d9ea2a70eee786bd27c53b6710cb4779dadb4e9df760d64ff2fa38" }, "after": { "bytes": 81291, "sha256": "e992889e74f2c9a8bc07d8a3bedeef16a2acfcf2651139ede72efb4d57118618" }, "change": "只增加 E1-03.b 映射注释（7 行新增/2 行替换）；映射表达式与行为未改。" },
+    { "path": "tests/renderer/compile-scheduler-adapter.test.mjs", "before": { "bytes": 22313, "sha256": "e4231225801a2db401b9575faca73ca1d51d1b019dd85ea4ee616681b79b762d" }, "after": { "bytes": 26914, "sha256": "b90e0e550381d8c4021fa41351bbdfad68e8db3a86f9a0ac4364e58c0f6a78be" }, "change": "新增 2 个用例（aging、fail closed），未删改既有断言。" },
+    { "path": "tests/renderer/render-preview.test.mjs", "before": { "bytes": 57954, "sha256": "85871cc1b19aac0fa9ca5740d242da34506f217462ea6408674a4a01593054ab" }, "after": { "bytes": 65714, "sha256": "b1287b691b58263f426a8156ba0f10bb74693e3454ac468a52f593583353115b" }, "change": "VM 夹具增加只读记录器（compileRequests、diagnosticsPresented，转发真实适配器/诊断模块）并新增 3 个用例；原有 106 个行为用例与断言未删改。" }
+  ],
+  "unchangedProtectedInputs": [
+    { "path": "src/renderer/scheduler.ts", "bytes": 23907, "sha256": "09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f", "note": "未修改；与 task-122 证据一致（临时 aging 变异已逐字节还原）。" },
+    { "path": "src/renderer/compile-scheduler-adapter.ts", "bytes": 11869, "sha256": "3771829a6818d8f2f3f8abbd6729957ead711dc9e3a6fa837f73424fcf8a4777", "note": "未修改；与 task-124/125 签收版本一致。" },
+    { "path": "src/typst/worker-service.ts", "bytes": 17505, "sha256": "f7b65380d6376fc31e5f2e02e6470bb1c5c63bb5b0668e8caae41e5cf8be6bc5", "note": "未修改；measureTypstCompileOutput 原样复用。" },
+    { "path": "src/renderer/render-requests.ts", "bytes": 5659, "sha256": "6db4ddc577b2ef1244f6bd3cf3585bcec5d94aa19a36f8f6f14b6672dce04157", "note": "未修改。" },
+    { "path": "src/renderer/compile-outcome.ts", "bytes": 11665, "sha256": "1432e632255fef279a33c4fe770bab09491132a64b9bcb49a7c008b0571fdb80", "note": "未修改。" },
+    { "path": "tests/typst/index-entry.test.mjs", "bytes": 15226, "sha256": "621bfc33190178287342dd2d2ee7bec4a2872746a8a1da0b9a6cc58a2198d2df", "note": "未修改；其精确字面断言仍匹配现有映射（本轮未改映射表达式）。" }
+  ],
+  "artifacts": [
+    {
+      "path": "dist/index.js",
+      "bytes": 157013,
+      "sha256": "ede3ca2d7fd54b62c9668c41f586407154e4702dc86422c90c5635e9f9d00c2b",
+      "note": "与 task-126 签收产物逐字节一致：映射行为未变，只有注释差异被 minify 消除。"
+    },
+    {
+      "path": "dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc",
+      "note": "与 task-122/124/126 证据逐字节一致：Worker 侧未改。"
+    },
+    {
+      "path": "package.zip",
+      "bytes": 35560760,
+      "sha256": "4e91deb52b5a60725fe0478ad073a098a7f66e445f5e5898ab3197a74817d58d",
+      "note": "字节数与 task-126 相同；ZIP 哈希随打包时间戳变化（本文件记录最终一次构建）。79 entries / 64 files，与 check-release 一致。"
+    }
+  ],
+  "verification": [
+    {
+      "command": "node --test --test-reporter=spec tests/renderer/compile-scheduler-adapter.test.mjs",
+      "exitCode": 0,
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "log": "tmp/e1-03-task-128-adapter.log"
+    },    {
+      "command": "node --test --test-reporter=spec tests/renderer/render-preview.test.mjs",
+      "exitCode": 0,
+      "tests": 109,
+      "pass": 109,
+      "fail": 0,
+      "log": "tmp/e1-03-task-128-render-preview.log",
+      "baseline": "task-126 为 106；新增 3，未删除或跳过。"
+    },
+    {
+      "command": "node --test --test-reporter=spec tests/typst/index-entry.test.mjs tests/renderer/render-preview.test.mjs tests/renderer/compile-scheduler-adapter.test.mjs tests/renderer/render-requests.test.mjs tests/renderer/compiler-integration.test.mjs tests/renderer/cache-context.test.mjs tests/renderer/scheduler.test.mjs tests/typst/worker-service.test.mjs",
+      "exitCode": 0,
+      "tests": 257,
+      "pass": 257,
+      "fail": 0,
+      "log": "tmp/e1-03-task-128-targeted-comparable.log",
+      "baseline": "与 task-126 完全相同的 8 个文件：252 → 257（+5）。"
+    },
+    {
+      "command": "node --test --test-reporter=spec tests/renderer/compile-scheduler-adapter.test.mjs tests/renderer/render-preview.test.mjs tests/renderer/scheduler.test.mjs tests/renderer/render-surface.test.mjs tests/renderer/render-requests.test.mjs tests/renderer/compiler-integration.test.mjs tests/renderer/cache-context.test.mjs tests/typst/index-entry.test.mjs tests/typst/worker-service.test.mjs",
+      "exitCode": 0,
+      "tests": 264,
+      "pass": 264,
+      "fail": 0,
+      "log": "tmp/e1-03-task-128-targeted.log",
+      "scope": "额外加入 render-surface，覆盖归一化/detached 集合相关回归。"
+    },
+    {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "runs": [
+        { "exitCode": 0, "tests": 1132, "pass": 1132, "fail": 0, "skipped": 0, "durationMs": 19022.19, "log": "tmp/e1-03-task-128-full-tests.log" },
+        { "exitCode": 0, "tests": 1132, "pass": 1132, "fail": 0, "skipped": 0, "durationMs": 30873.12, "log": "tmp/e1-03-task-128-full-tests-final.log" }
+      ],
+      "baseline": "task-126 全仓 1127/1127；新增 5 个测试，无删除或跳过。"
+    },
+    {
+      "command": "node node_modules/typescript/bin/tsc --noEmit",
+      "exitCode": 0,
+      "output": "",
+      "log": "tmp/e1-03-task-128-tsc.log"
+    },
+    {
+      "command": "npm run build:offline",
+      "exitCode": 0,
+      "detail": "fetch-assets --offline 通过；verify-assets 25/25；tsc 0；vite 生产构建 26 modules transformed；check-abi 通过：compiler 80 imports、renderer 153 imports 全部由胶水提供。",
+      "log": "tmp/e1-03-task-128-build.log"
+    },
+    {
+      "command": "node scripts/check-release.mjs --json",
+      "exitCode": 0,
+      "ok": true,
+      "errors": 0,
+      "warnings": 2,
+      "warningDetail": [
+        "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing",
+        "packaged preview is 2120x1608; the recommended size is 1024x768"
+      ],
+      "archive": { "entries": 79, "files": 64, "compressedBytes": 35560760, "uncompressedBytes": 61596247 },
+      "log": "tmp/e1-03-task-128-release.json"
+    }
+  ],
+  "provenBehaviors": [
+    {
+      "behavior": "生产组合根把 export-bake 映射为 scheduler export，且 surface 空白/大小写归一化后仍为 export；editor 表面映射 visible；生产不会出现 edit/preload。",
+      "test": "production surface mapping keeps export-bake at export priority and editor surfaces at visible（VM，真实 index.ts）"
+    },
+    {
+      "behavior": "持续 editor/visible 工作下，queued export-bake 在默认 agingMs=5000 的 3 档边界（15000ms）获得执行，新鲜 visible 任务不能插队；禁用 aging 的反例会失败。",
+      "test": "a queued export-bake render starts within the aging bound under continuous editor work（VM，生产默认 aging）"
+    },
+    {
+      "behavior": "适配器层同一 aging 语义：连续 edit/visible 队列下 export 在 3×agingMs 执行。",
+      "test": "a queued export starts within three aging levels under continuous visible work（adapter）"
+    },
+    {
+      "behavior": "队列满、队列字节满、测量失败、未测量输出都 fail closed，执行器不被调用或成功结果不被提交。",
+      "test": "queue, byte and measurement limits fail closed with their scheduler codes（adapter）"
+    },
+    {
+      "behavior": "生产默认 8MiB 输出预算下 8MiB+1 SVG 被拒绝，进入基础设施诊断/宿主回退，不提交、不重试、不留预览。",
+      "test": "the production output budget fails closed before an oversized SVG commits（VM，真实 measureTypstCompileOutput）"
+    }
+  ],
+  "limitations": [
+    "export-image / export-window 仍未证明：R4 契约把它们列入导出调用面（export/util.ts:359、export/index.ts:663-674、:1315），但宿主 patch 尚未部署/验证，当前生产映射仍是 visible；本轮只记录现状并作为未完成项报告，没有改成 export，也没有签收。",
+    "生产不使用 edit 档：宿主 context 没有编辑焦点信号，editor 表面按 visible 处理；edit 的 aging 行为只有 scheduler 单测覆盖，不是本批次生产证据。",
+    "aging 上界的前提是活动任务最终完成、且 export 入队前已有的旧任务有限；单个活动编译没有超时（属 E1-03.c），可超过 15s 边界。",
+    "没有在真实 SiYuan / 浏览器 / Worker / WASM 中运行；全部证据是 Node 单测 + VM 执行真实 index.ts + 生产构建/离线发布校验。",
+    "queue-full 没有用生产默认 1024 在 VM 中实测；用小预算覆盖同一 scheduler/adapter 代码路径，生产默认值由源码行绑定。",
+    "未验收 E1-03.c/d/e：超时重建、Worker 换池、跨视图隔离、完整节点销毁/卸载生命周期均未做。",
+    "worker 工具集中没有 DSH undo/快照工具，只创建了 tmp 文件基线；未改插件或 DSH 配置。"
+  ],
+  "notClaimed": [
+    "E1-03.b 的 export-image/export-window 部分未完成，不默认通过。",
+    "E1-03 父任务未签收；总进度仍为 4/43。",
+    "没有真实宿主冷启动/编辑/导出回归结论；E1-04/E1-06 门禁未关闭。",
+    "本文件不替代独立复审；task-127 的 E1-03.a PASS 仍只覆盖生产接线。"
+  ]
+}

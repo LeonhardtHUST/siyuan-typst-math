@@ -1,0 +1,361 @@
+diff --git a/kernel/server/serve.go b/kernel/server/serve.go
+--- a/kernel/server/serve.go
++++ b/kernel/server/serve.go
+@@ -1114,107 +1114,109 @@
+ 	return model.GetAssetAbsPath(cleanPath)
+ }
+ 
+-func serveAssets(ginServer *gin.Engine) {
+-	ginServer.POST("/upload", model.CheckAuth, model.CheckAdminRole, model.CheckReadonly, model.Upload)
+-
+-	ginServer.GET("/assets/*path", model.CheckAuth, func(context *gin.Context) {
+-		requestPath := context.Param("path")
+-		if "/" == requestPath || "" == requestPath {
+-			// 禁止访问根目录 Disable HTTP access to the /assets/ path https://github.com/siyuan-note/siyuan/issues/15257
+-			context.Status(http.StatusForbidden)
+-			return
+-		}
+-
+-		// 硬边界：拒绝路径遍历
+-		if !isValidAssetRequestPath(requestPath) {
+-			context.Status(http.StatusForbidden)
+-			return
+-		}
+-
+-		relativePath := path.Join("assets", requestPath)
+-		cleanPath := path.Clean(relativePath)
+-		if !strings.HasPrefix(cleanPath, "assets/") {
++func serveAssetGET(context *gin.Context) {
++	requestPath := context.Param("path")
++	if "/" == requestPath || "" == requestPath {
++		// 禁止访问根目录 Disable HTTP access to the /assets/ path https://github.com/siyuan-note/siyuan/issues/15257
++		context.Status(http.StatusForbidden)
++		return
++	}
++
++	// 硬边界：拒绝路径遍历
++	if !isValidAssetRequestPath(requestPath) {
++		context.Status(http.StatusForbidden)
++		return
++	}
++
++	relativePath := path.Join("assets", requestPath)
++	cleanPath := path.Clean(relativePath)
++	if !strings.HasPrefix(cleanPath, "assets/") {
++		context.Status(http.StatusForbidden)
++		return
++	}
++
++	// dataPath 用于精确预览普通笔记本或文档下的未引用资源，仅管理员可用
++	boxID := context.Query("box")
++	dataPath := context.Query("dataPath")
++	if dataPath != "" && !model.IsAdminRoleContext(context) {
++		context.Status(http.StatusForbidden)
++		return
++	}
++	p, err := resolveAssetRequestPath(cleanPath, boxID, dataPath)
++	if err != nil || p == "" {
++		context.Status(http.StatusNotFound)
++		return
++	}
++
++	if !isValidResolvedAssetPath(p, boxID) {
++		context.Status(http.StatusForbidden)
++		return
++	}
++
++	if !model.IsAdminRoleContext(context) {
++		publishAccess := model.GetPublishAccess()
++		if !model.CheckAbsPathAccessableByPublishAccess(context, p, publishAccess) {
+ 			context.Status(http.StatusForbidden)
+ 			return
+ 		}
+-
+-		// dataPath 用于精确预览普通笔记本或文档下的未引用资源，仅管理员可用
+-		boxID := context.Query("box")
+-		dataPath := context.Query("dataPath")
+-		if dataPath != "" && !model.IsAdminRoleContext(context) {
+-			context.Status(http.StatusForbidden)
+-			return
+-		}
+-		p, err := resolveAssetRequestPath(cleanPath, boxID, dataPath)
+-		if err != nil || p == "" {
++	}
++
++	if util.IsSensitivePath(p) {
++		logging.LogErrorf("refuse to serve sensitive file [%s]", context.Request.URL.Path)
++		context.Status(http.StatusForbidden)
++		return
++	}
++	if model.IsEncryptedAssetPath(p) && !model.IsBoxUnlocked(util.BoxIDFromDataPath(p)) {
++		context.Status(http.StatusForbidden)
++		return
++	}
++	if err = model.EnsureAssetLocal(p); err != nil {
++		if os.IsNotExist(err) {
+ 			context.Status(http.StatusNotFound)
+-			return
+-		}
+-
+-		if !isValidResolvedAssetPath(p, boxID) {
+-			context.Status(http.StatusForbidden)
+-			return
+-		}
+-
+-		if !model.IsAdminRoleContext(context) {
+-			publishAccess := model.GetPublishAccess()
+-			if !model.CheckAbsPathAccessableByPublishAccess(context, p, publishAccess) {
+-				context.Status(http.StatusForbidden)
+-				return
+-			}
++		} else {
++			context.String(http.StatusServiceUnavailable, "%s", err)
+ 		}
++		return
++	}
+ 
+-		if util.IsSensitivePath(p) {
+-			logging.LogErrorf("refuse to serve sensitive file [%s]", context.Request.URL.Path)
+-			context.Status(http.StatusForbidden)
+-			return
+-		}
+-		if model.IsEncryptedAssetPath(p) && !model.IsBoxUnlocked(util.BoxIDFromDataPath(p)) {
+-			context.Status(http.StatusForbidden)
++	if shouldTranscodeTIFF(context, p) {
++		if !acquireImagePreviewSlot(context) {
+ 			return
+ 		}
+-		if err = model.EnsureAssetLocal(p); err != nil {
+-			if os.IsNotExist(err) {
+-				context.Status(http.StatusNotFound)
+-			} else {
+-				context.String(http.StatusServiceUnavailable, "%s", err)
+-			}
+-			return
+-		}
+-
+-		if shouldTranscodeTIFF(context, p) {
++		defer releaseImagePreviewSlot()
++		serveTIFFPreview(context, p)
++		return
++	}
++	if heif.IsPath(p) {
++		addHEIFVaryAccept(context)
++		if shouldTranscodeHEIF(context) {
+ 			if !acquireImagePreviewSlot(context) {
+ 				return
+ 			}
+ 			defer releaseImagePreviewSlot()
+-			serveTIFFPreview(context, p)
++			serveHEIFPreview(context, p)
+ 			return
+ 		}
+-		if heif.IsPath(p) {
+-			addHEIFVaryAccept(context)
+-			if shouldTranscodeHEIF(context) {
+-				if !acquireImagePreviewSlot(context) {
+-					return
+-				}
+-				defer releaseImagePreviewSlot()
+-				serveHEIFPreview(context, p)
+-				return
+-			}
+-		} else if !tiffpreview.IsPath(p) {
+-			if serveThumbnail(context, p, requestPath) || serveSVG(context, p) {
+-				return
+-			}
+-		}
+-
+-		// 加密笔记本的 assets 是密文，需先解密再输出
+-		if serveEncryptedAsset(context, p) {
++	} else if !tiffpreview.IsPath(p) {
++		if serveThumbnail(context, p, requestPath) || serveSVG(context, p) {
+ 			return
+ 		}
++	}
++
++	// 加密笔记本的 assets 是密文，需先解密再输出
++	if serveEncryptedAsset(context, p) {
++		return
++	}
++
++	// 返回原始文件
++	secureAssetContentHeaders(context, p, p)
++	http.ServeFile(context.Writer, context.Request, p)
++}
++
++func serveAssets(ginServer *gin.Engine) {
++	ginServer.POST("/upload", model.CheckAuth, model.CheckAdminRole, model.CheckReadonly, model.Upload)
+ 
+-		// 返回原始文件
+-		secureAssetContentHeaders(context, p, p)
+-		http.ServeFile(context.Writer, context.Request, p)
+-	})
++	ginServer.GET("/assets/*path", model.CheckAuth, serveAssetGET)
+ 
+ 	ginServer.GET("/history/*path", model.CheckAuth, model.CheckAdminRole, func(context *gin.Context) {
+ 		requestPath, valid := cleanHistoryRequestPath(context.Param("path"))
+diff --git a/kernel/server/serve_e501_asset_linux_test.go b/kernel/server/serve_e501_asset_linux_test.go
+new file mode 100644
+--- /dev/null
++++ b/kernel/server/serve_e501_asset_linux_test.go
+@@ -0,0 +1,159 @@
++// SiYuan - https://github.com/siyuan-note/siyuan
++// Copyright (c) 2020-present, b3log.org
++// SPDX-License-Identifier: AGPL-3.0-or-later
++
++//go:build linux && !android
++
++package server
++
++import (
++	"bytes"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"os"
++	"path/filepath"
++	"sync"
++	"syscall"
++	"testing"
++
++	"github.com/gin-gonic/gin"
++	"github.com/siyuan-note/siyuan/kernel/model"
++	"github.com/siyuan-note/siyuan/kernel/util"
++)
++
++func TestE501OrdinaryAssetGET(t *testing.T) {
++	// Run only by explicit opt-in, in a dedicated isolated process. The runner
++	// must confine package initialization and build artifacts before this test.
++	const optIn = "SIYUAN_E501_ASSET_READER_SCRATCH"
++	parent, enabled := os.LookupEnv(optIn)
++	if !enabled {
++		t.Skip("requires " + optIn + " naming an empty private runner scratch directory")
++	}
++	if !filepath.IsAbs(parent) || filepath.Clean(parent) != parent {
++		t.Fatal(optIn + " must be a canonical absolute path")
++	}
++	if resolved, err := filepath.EvalSymlinks(parent); err != nil || resolved != parent {
++		t.Fatal(optIn + " must not use a symlink or alias")
++	}
++	info, err := os.Lstat(parent)
++	if err != nil || !info.IsDir() || info.Mode().Perm() != 0700 {
++		t.Fatal(optIn + " must name a directory with mode 0700")
++	}
++	if info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
++		t.Fatal(optIn + " must be owned by this process's effective UID")
++	}
++	if entries, err := os.ReadDir(parent); err != nil || len(entries) != 0 {
++		t.Fatal(optIn + " must be empty")
++	}
++	root, err := os.MkdirTemp(parent, "e501-asset-reader-")
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Cleanup(func() {
++		if err := os.RemoveAll(root); err != nil {
++			t.Error(err)
++		}
++	})
++	t.Chdir(root) // Process-wide state: this test must not run in parallel.
++	t.Setenv("TMPDIR", root)
++
++	oldWorkspace, oldData, oldTemp, oldHistory := util.WorkspaceDir, util.DataDir, util.TempDir, util.HistoryDir
++	oldRepo, oldConfDir, oldConf := util.RepoDir, util.ConfDir, model.Conf
++	t.Cleanup(func() {
++		util.WorkspaceDir, util.DataDir, util.TempDir, util.HistoryDir = oldWorkspace, oldData, oldTemp, oldHistory
++		util.RepoDir, util.ConfDir, model.Conf = oldRepo, oldConfDir, oldConf
++	})
++	util.WorkspaceDir = root
++	util.DataDir, util.TempDir, util.HistoryDir = filepath.Join(root, "data"), filepath.Join(root, "temp"), filepath.Join(root, "history")
++	util.RepoDir, util.ConfDir = filepath.Join(root, "repo"), filepath.Join(root, "conf")
++	model.Conf = model.NewAppConf()
++
++	assetDir := filepath.Join(util.DataDir, "assets")
++	if err := os.MkdirAll(assetDir, 0700); err != nil {
++		t.Fatal(err)
++	}
++	want := []byte("\xef\xbb\xbf= Synthetic Typst\r\n// 内容\r\n")
++	// Stock ordinary global-assets branch: empty box ID, no encrypted notebook.
++	diskName, err := model.StoreAssetForBox("", assetDir, "fixture.typ", want)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if filepath.Base(diskName) != diskName || url.PathEscape(diskName) != diskName || filepath.Ext(diskName) != ".typ" {
++		t.Fatalf("unexpected synthetic asset name %q", diskName)
++	}
++	fixturePath, target := filepath.Join(assetDir, diskName), "/assets/"+diskName
++	seeded, err := os.Lstat(fixturePath)
++	if err != nil || !seeded.Mode().IsRegular() || seeded.Sys().(*syscall.Stat_t).Nlink != 1 {
++		t.Fatalf("expected one regular local fixture: %v", err)
++	}
++
++	engine := gin.New()
++	entered := 0
++	engine.Use(func(c *gin.Context) {
++		entered++ // All recorder requests are synchronous and serial.
++		c.Set(model.RoleContextKey, model.RoleAdministrator) // Synthetic role, as in serve_tiff_test.go.
++		c.Next()
++	})
++	engine.GET("/assets/*path", model.CheckAuth, serveAssetGET)
++	if routes := engine.Routes(); len(routes) != 1 || routes[0].Method != http.MethodGet || routes[0].Path != "/assets/*path" {
++		t.Fatalf("expected only the ordinary asset GET route, got %+v", routes)
++	}
++
++	// This lease orders the fixture's only test-controlled mutation against
++	// the complete response. External writers must be excluded by the runner.
++	var fixtureLease sync.RWMutex
++	guard := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.Method != http.MethodGet || r.RequestURI != target || r.URL.Path != target ||
++			r.URL.RawPath != "" || r.URL.RawQuery != "" || r.URL.ForceQuery {
++			http.NotFound(w, r)
++			return
++		}
++		fixtureLease.RLock()
++		defer fixtureLease.RUnlock()
++		if local, err := os.Lstat(fixturePath); err != nil || !local.Mode().IsRegular() ||
++			local.Sys().(*syscall.Stat_t).Nlink != 1 || !os.SameFile(local, seeded) {
++			http.NotFound(w, r)
++			return
++		}
++		if realPath, err := filepath.EvalSymlinks(fixturePath); err != nil || realPath != fixturePath {
++			http.NotFound(w, r)
++			return
++		}
++		engine.ServeHTTP(w, r) // Never enter stock resolution or materialization on a guard refusal.
++	})
++	record := func(method, uri string) *httptest.ResponseRecorder {
++		w := httptest.NewRecorder()
++		guard.ServeHTTP(w, httptest.NewRequest(method, uri, nil))
++		return w
++	}
++	got := record(http.MethodGet, target)
++	if got.Code != http.StatusOK || !bytes.Equal(got.Body.Bytes(), want) || entered != 1 {
++		t.Fatalf("ordinary GET: status=%d, bytes=%x (want %x), engine entries=%d", got.Code, got.Body.Bytes(), want, entered)
++	}
++	for _, req := range []struct{ method, uri string }{
++		{http.MethodGet, target + "?"},
++		{http.MethodGet, target + "?style=thumb"},
++		{http.MethodGet, "/%61ssets/" + diskName},
++		{http.MethodGet, "/assets/other.typ"},
++		{http.MethodGet, "/history/" + diskName},
++		{http.MethodGet, "/repo/diff/" + diskName},
++		{http.MethodHead, target},
++		{http.MethodPost, target},
++		{http.MethodPost, "/upload"},
++	} {
++		if denied := record(req.method, req.uri); denied.Code != http.StatusNotFound || entered != 1 {
++			t.Fatalf("guard did not refuse %s %q before engine: status=%d, engine entries=%d", req.method, req.uri, denied.Code, entered)
++		}
++	}
++
++	fixtureLease.Lock()
++	err = os.Remove(fixturePath)
++	fixtureLease.Unlock()
++	if err != nil {
++		t.Fatal(err)
++	}
++	if absent := record(http.MethodGet, target); absent.Code != http.StatusNotFound || entered != 1 {
++		t.Fatalf("missing local fixture must stop before stock handler: status=%d, engine entries=%d", absent.Code, entered)
++	}
++}

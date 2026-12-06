@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/ttf-cmap-parsing",
+  "recordedAt": "2026-11-26T17:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 254564,
+      "sha256Prefix": "5059d5b4f1a6fc1c"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-05『缺字提示』的数据来源：解析真实字体的 cmap，得到码点覆盖。",
+  "implementation": {
+    "file": "src/features/fonts/ttf.ts",
+    "parses": "sfnt 头（0x00010000 / OTTO / true）、表目录、cmap 子表（优先 format 12，回退 format 4）、name 表的 family 名",
+    "guards": "所有偏移做边界检查；表数/子表数/段数/组数都有上限；畸形或截断输入返回 null 而不是抛异常或越界"
+  },
+  "realFontTests": {
+    "latin": {
+      "file": "InriaSerif-Regular.ttf",
+      "covers A/a": true,
+      "covers 酉": false
+    },
+    "cjk": {
+      "file": "NotoSerifCJKsc-Regular.otf",
+      "covers 酉 U+9149": true,
+      "covers 阈 U+9608": true,
+      "covers 中 U+4E2D": true
+    },
+    "missingDetection": "只有拉丁字体时 `A酉` 报「酉」；补上 CJK 字体后不报",
+    "familyName": "从 name 表读到 Noto Serif CJK…"
+  },
+  "testBug": "第一版把『截断到 1/3』当必须失败——但 cmap 通常在文件前部，截断后仍能解析，期望本身是错的；改为截到 200 字节（表目录之后、cmap 数据之前）才真正验证边界检查。",
+  "tests": {
+    "total": "1463 通过 / 0 失败",
+    "new": "fonts-ttf 5 例（含畸形/截断/伪造表数）"
+  }
+}

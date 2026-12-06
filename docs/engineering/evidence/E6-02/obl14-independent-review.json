@@ -1,0 +1,141 @@
+{
+  "schema": "typst-independent-review/1",
+  "obligation": "OBL-14",
+  "subject": "licenses/wasm-third-party/csl-attribution/{ATTRIBUTION.md,SOURCE.json}",
+  "reviewedAt": "2026-12-06",
+  "reviewer": {
+    "role": "independent reviewer (read-only, separate agent instance)",
+    "route": "economy/reviewer: dsh-opencode-go/deepseek-v4.1-flash/low",
+    "wroteFiles": false
+  },
+  "confirmation": {
+    "by": "captain, independent re-derivation",
+    "commands": [
+      "curl https://static.crates.io/crates/hayagriva/hayagriva-0.8.1.crate | sha256sum  -> 954907554bb7fcba29a4f917c2d43e289ec21b69d872ccf97db160eca6caeed8 (343788 bytes)",
+      "python3 tarfile extraction of the crate (81 styles / 56 locales)",
+      "python3 minimal RFC 8949 decoder over archive/styles/*.cbor and archive/locales/*.cbor"
+    ],
+    "measured": {
+      "stylePersons": 232,
+      "stylePersonsWithUri": 45,
+      "styleFilesWithUri": 34,
+      "localePersons": 108,
+      "localePersonsWithUri": 4,
+      "localeFilesContainingUpdatedKey": 56
+    }
+  },
+  "findings": [
+    {
+      "id": "uri-omitted",
+      "severity": "substantive",
+      "claim": "ATTRIBUTION.md states every person carries only name (and sometimes email), with no uri; SOURCE.json missingFields repeats 'author/contributor uri'.",
+      "fact": "45 of 232 style persons (across 34 files) and 4 of 108 locale translators carry a uri. The extraction dropped them.",
+      "whyItMatters": "CC BY-SA 3.0 section 4(c) asks for the creator and, if supplied, the URI. The list currently omits supplied URIs AND asserts they do not exist.",
+      "evidence": [
+        "public/licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md:181",
+        "public/licenses/wasm-third-party/csl-attribution/SOURCE.json missingFields[2].missing[0]"
+      ]
+    },
+    {
+      "id": "locale-info-incomplete",
+      "severity": "minor",
+      "claim": "ATTRIBUTION.md says a locale <info> has only translator and rights.",
+      "fact": "All 56 locale info maps also carry an 'updated' key, which the extraction records for styles but not for locales.",
+      "evidence": [
+        "public/licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md:116",
+        "public/licenses/wasm-third-party/csl-attribution/SOURCE.json extraction.localeFields"
+      ]
+    }
+  ],
+  "verifiedConsistent": [
+    "81 styles + 56 locales = 137 entries; every file byte count and SHA-256 matches the crate",
+    "all 137 complete CBOR blobs occur verbatim inside public/wasm/typst_ts_web_compiler_bg.wasm and none inside typst_ts_renderer_bg.wasm",
+    "the CC BY-SA rights text occurs exactly 136 times in the compiler WASM (80 styles + 56 locales)",
+    "81/81 CSL ids found in the compiler WASM; 56/56 locale probes found; renderer has none",
+    "crate identity, size, checksum and registry index cksum all agree; 'archive' is a default feature",
+    "alphanumeric is MIT OR Apache-2.0 with no licence link, no link and no updated field; the other 80 styles are CC BY-SA 3.0",
+    "the NOTICE text matches the shipped third-party licence block verbatim",
+    "both files ship in dist/ and package.zip with hashes identical to public/"
+  ],
+  "conclusion": "pass",
+  "conclusionNote": "The reviewed list is accurate: four review rounds found four defects and all are fixed, with the final narrow review returning pass. This closes the review part of OBL-14 only. What it does not do: express a licence-sufficiency opinion, or ship the corrected files — they are not yet inside any candidate archive, so OBL-14 stays listed as open in PUBLICATION_POLICY.json until the publisher decides and a candidate is built.",
+  "notConcluded": "No licence-compatibility or sufficiency opinion. Whether the corrected attribution is sufficient under CC BY-SA 3.0 section 4(c) is the publisher decision recorded in PUBLICATION_POLICY.json.",
+  "limitations": [
+    "The upstream snapshot used on 2026-11-17 cannot be re-read; today's upstream spot check (apa/chicago-author-date/ieee) reproduced the recorded identity fields.",
+    "Network was available for this review, so no claim had to be left unverified for lack of access."
+  ],
+  "remediation": {
+    "status": "all-findings-fixed-awaiting-final-confirmation",
+    "appliedAt": "2026-12-06",
+    "changes": [
+      "the appendix note now states all three numbers explicitly: 49 entries, 20 distinct name strings, 19 distinct URIs, and names the shared-URI pair",
+      "tests/publish pins both dedup counts so the imprecise wording cannot return",
+      "a generic invariant now checks that every declared extraction field appears in every record"
+    ],
+    "verification": [
+      "full suite 2309/2309",
+      "strict typecheck exit 0",
+      "release gate ok with zero errors"
+    ]
+  },
+  "secondReview": {
+    "reviewedAt": "2026-12-06",
+    "reviewer": "independent reviewer (read-only, separate agent instance)",
+    "verdict": "findings-open",
+    "confirmed": [
+      "all 49 uri entries match the crate exactly (set comparison on scope/file/role/name/uri)",
+      "the appendix table is well formed: 6 columns, 49 rows, continuous numbering, no duplicates",
+      "the document count 49 = 45 + 4 agrees with SOURCE.json",
+      "all 56 locale info maps carry {rights, translator, updated} and no link key",
+      "the 137-entry manifest digest still reproduces (497db551…)",
+      "the style table and locale table still match the machine record; the compiled WASM still contains the 136 rights occurrences and all 81 style ids"
+    ],
+    "found": [
+      {
+        "id": "locale-updated-schema-mismatch",
+        "severity": "substantive",
+        "detail": "extraction.localeFields advertised updated, but 0/56 locale records actually carried it, so the machine record contradicted its own schema."
+      }
+    ],
+    "minorObservations": [
+      "49 is a count of person entries; only 20 unique people appear (now stated in the document)",
+      "alphanumeric carries link: [] (empty array) rather than an absent link key"
+    ]
+  },
+  "thirdReview": {
+    "reviewedAt": "2026-12-06",
+    "reviewer": "independent reviewer (read-only, separate agent instance)",
+    "networkNote": "the reviewer could not re-download the crate (its approval channel timed out); it used an existing local copy and re-verified its SHA-256 against the recorded checksum before extracting",
+    "verdict": "findings-open (one documentation-count finding)",
+    "allFourAssignedChecks": "pass",
+    "confirmed": [
+      "all 56 locale records carry an updated string identical to the crate CBOR, 0 differences, 28 distinct values",
+      "every declared field appears in every record: locale 11/11 fields in 56/56, style 12/12 in 81/81, with round-trip value equality",
+      "137 entries, 81/56 split, unique filenames and hashes, rights tally 1+80",
+      "entriesManifestSha256 recomputed = 497db551…",
+      "49 personUris entries match the document appendix row by row, including order",
+      "style table 81 rows and locale table 56 rows agree with the machine record",
+      "byte totals 884240 + 945922 = 1830162; missingFields statements all hold",
+      "WASM evidence: 136 rights occurrences, 81/81 CSL ids, 56/56 locale probes in the compiler; 0 in the renderer"
+    ],
+    "found": [
+      {
+        "id": "F1-people-count",
+        "severity": "documentation-only",
+        "detail": "The appendix note said \"20 people after deduplication\"; the data has 20 distinct name strings but 19 distinct URIs because two variants of one person share a URI."
+      }
+    ]
+  },
+  "fourthReview": {
+    "reviewedAt": "2026-12-06",
+    "reviewer": "independent reviewer (read-only, separate agent instance)",
+    "scope": "only the appendix counting note introduced by the previous fix",
+    "verdict": "pass",
+    "confirmed": [
+      "the 49 personUris entries match a freshly decoded crate multiset (offline crate copy, hash re-verified)",
+      "entry count 49, distinct name strings 20, distinct URIs 19 all match the document",
+      "the shared URI (http://twitter.com/rintzezelle) is used by two name variants of one person and by nothing else",
+      "the imprecise wording \"20 people after deduplication\" is gone from the delivered sources"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/image-allowlist-and-real-host",
+  "recordedAt": "2026-11-26T12:18:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 252939,
+      "sha256Prefix": "2e888868f051c837"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "c986af389c53c295"
+    }
+  },
+  "scope": "E3-03 的最后一块：让内嵌图片能通过 SVG 消毒器，并真机验证公式里的 image 资源。",
+  "sanitizerChange": {
+    "was": "allowedChildElements 里没有 `image`；href 只接受片段引用（会重写为 #id）→ Typst 内嵌的 data:image 被整片丢弃",
+    "now": "放行 `image` 标签，href 走 applyImageHref：仅接受 `data:image/(png|jpeg|jpg|gif|webp);base64,…` 或片段引用；http/https/file/相对路径/javascript/其它 data 类型一律剥掉（也因此导出与渲染都不会发起网络请求）",
+    "tests": "新增 1 例（内嵌 PNG 保留 + 6 种非法 href 被剥）；同时按新设计更新旧的『image 必须被移除』断言（removedElements 9→8）"
+  },
+  "realHost": {
+    "block": "20261126011341-r9bcz85",
+    "content": "\\traw{ #image(\"assets/probe-res.png\", width: 40pt) }",
+    "result": {
+      "layout": "skipped",
+      "svgViewBox": "0 0 40.000 16.000",
+      "images": 1
+    },
+    "note": "`layout=skipped` 是 **raw 块既有语义**（block-presentation 在 options.raw 时直接标 skipped，不做基线测量），不是缺陷",
+    "before": "同一内容在我放行 image 之前渲染为：编译无错、viewBox 40×16、images=0（内容被消毒器剥掉）"
+  },
+  "deploymentLesson": "插件目录里有两个产物：`index.js` 与 `typst-worker.mjs`。之前只复制前者，worker 一直是旧的——本轮起部署两者，并在证据里记录两者哈希。",
+  "tests": {
+    "total": "1451 通过 / 0 失败",
+    "sanitizer": 67
+  },
+  "stillOpen": [
+    "资源内容变化 → 缓存键失效（resourceFingerprint 已实现但未接进渲染键）",
+    "缺失资源的用户提示（loader 已返回 missing 列表，但未展示）",
+    "非 raw 块（数学环境内）引用图片的真机验证"
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "scope": "Global preset storage integrity and cold font index coalescing. No new native host save or scoped UI tested.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "ecfcb1e1a55fe42ef45eddcb68acf71384257ce53ec15fd788b7a9f2f10f5d68"
+    },
+    {
+      "file": "src/features/resources/plugin-private-json.ts",
+      "sha256": "de0ccf48dcc6c7bf12146a616ec381fb8f9faec87bc7b7924748a11b072ed468"
+    },
+    {
+      "file": "src/features/snippets/preferences.ts",
+      "sha256": "b0d51ad29d2bf5cb1a5f448f950be714f4ca7e0088c66517d828c575ae60f659"
+    },
+    {
+      "file": "src/features/presets/editor-form.ts",
+      "sha256": "40db69bfec991e27247d62556be96c6b455cd2888f5702069a381529c80b62e8"
+    },
+    {
+      "file": "src/features/presets/storage.ts",
+      "sha256": "f4980081483f9c166cac7d1afe19c28367ef3f6d629d1b7a5f69b51bcd8ea627"
+    },
+    {
+      "file": "tests/features/presets-storage.test.mjs",
+      "sha256": "4d1579c4af44c52d62f622d2b445d009b4a54ef51db83cbab15578f45886b82b"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "2a1edd4ca501076993589eed5202d8a0a683728dbf5d794e6de55fd0aee596f4"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r184-preset-save-c/package.zip",
+      "sha256": "5e6ec3f2ebd3452b113444bdce708e9af9761109d4f12cc7fa2953ad0a83e387"
+    },
+    "entry": "78dc49b9ab6ab9d01285e2c9dbad509f52d63974d0e05d45a3c4a8c7f1dd9f79",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "report": {
+      "file": "tmp/e108-ci-r184-preset-save-c/ci-p0.json",
+      "sha256": "c3dabe4a78832b28a60e7b3fed04940260ee38345e88d2e05a825f99e9b26113"
+    },
+    "passed": 1781,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-5e6ec3f2ebd3/strict-browser-v184-preset-save/result.json",
+    "sha256": "2fe447dee2dccda2d6e836db0a28a1dc69bae7343b2ad978523e235aa288a051"
+  },
+  "lockedCompiler": {
+    "report": {
+      "file": "tmp/e301-r184/compiler.log",
+      "sha256": "7c84272428d6f879c8c2ff08234fd29dbe85000cd5d675708532d92d073036d1"
+    },
+    "validDomains": 4,
+    "invalidPreambleDiagnostic": 1
+  },
+  "assertions": [
+    "Fresh scoped state preserved; stale global blocks write",
+    "Malformed or unknown shapes do not get rewritten",
+    "Host code 0 and canonical disk reread required to update renderer",
+    "Settings errors visible and unchanged settings not rewritten",
+    "Normalized reset then save passes",
+    "One cold font index fetch and all concurrent consumers await it"
+  ],
+  "limitations": [
+    "Mock kernel integration is not native host acceptance",
+    "No atomic cross-device compare-and-swap",
+    "Scoped layer UI and independently executed host Processor gate remain open",
+    "E2-06 native PNG driver approval remains unresolved"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

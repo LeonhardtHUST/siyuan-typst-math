@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/usage-document",
+  "recordedAt": "2026-11-26T01:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 235150,
+      "sha256Prefix": "0aea660238671153"
+    },
+    "note": "本轮只增文档，产物未变"
+  },
+  "scope": "E2-07 交付物中的『使用文档』：补齐读者视角的完整使用说明。",
+  "deliverable": {
+    "path": "docs/USAGE.md",
+    "sections": [
+      "渲染开关：三档位优先级表（\\traw > \\t > 公式覆盖 > 文档档位 > 全局）与三个入口的操作路径",
+      "公式编辑器：两种打开方式、实时预览与诊断跳转、候选、片段按钮、完整键盘表、并发保护语义",
+      "LaTeX → Typst 转换：双栏 diff、逐项勾选、只写可逆项、失败保留原文、stale 与写后校验",
+      "预设：schema v2 结构示例、五层覆盖顺序、宏应写 macros 而非 preamble、只失效相关结果、版本迁移规则、Typst 代码模式 sym.* 事实",
+      "排障表：公式没被接管 / 显示成文字 / 预设不生效 / 转换出 f r a c / 保存被拒",
+      "已知限制：导出未适配、静态 SVG、行内转换未支持、无设置 UI、未安装则无效果"
+    ],
+    "linkedFrom": [
+      "README_zh_CN.md",
+      "README.md"
+    ]
+  },
+  "linkCheck": {
+    "method": "扫描三份文档的相对链接并检查存在性",
+    "result": "broken links: none"
+  },
+  "tests": {
+    "total": "1413 通过 / 0 失败"
+  },
+  "conformance": "键盘表逐条对照 src/features/formula-editor/dialog.ts 的按键分支；三档位优先级对照 resolve_typst 的实现顺序；预设规则对照 features/presets/*；转换规则对照 features/conversion/*。文档不写未实现的能力（设置 UI 明确标注未提供）。",
+  "corrections": [
+    {
+      "field": "recordedAt",
+      "issue": "recordedAt 01:30 略晚于实际写出时间（01:20 前后），属口径不严；此后一律以 `date -Iseconds` 记录。",
+      "policy": "自 2026-11-26T01:45 起，recordedAt 一律取自实际 `date -Iseconds`；历史值保留但标注不可作为『刚跑过』的凭据。"
+    }
+  ]
+}

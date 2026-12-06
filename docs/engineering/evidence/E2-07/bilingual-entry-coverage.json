@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/bilingual-entry-coverage",
+  "recordedAt": "2026-11-26T13:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 234311,
+      "sha256Prefix": "070e1bee5184e4af"
+    }
+  },
+  "scope": "E2-07『入口/状态双语清楚』的覆盖补齐：转换模态与双栏 diff 之前只有中文，本轮统一为 `中文 · English`。",
+  "changes": [
+    {
+      "where": "转换模态",
+      "before": "转换公式（LaTeX → Typst）/ 取消 / 写入选中项",
+      "after": "… · Convert formulas / 取消 · Cancel / 写入选中项 · Write selected"
+    },
+    {
+      "where": "双栏 diff 徽标",
+      "before": "可替换 / 不支持，保留原文 / 无变化 / 不可逆",
+      "after": "各追加 · convertible / · unsupported, kept as-is / · unchanged / · lossy"
+    },
+    {
+      "where": "拒绝行右栏",
+      "before": "（保留原文，不替换）",
+      "after": "（保留原文，不替换）· kept as-is"
+    }
+  ],
+  "alreadyBilingual": [
+    "编辑器标题与状态（上一轮）",
+    "文档菜单三态",
+    "块级覆盖菜单",
+    "编辑器提示与诊断（部分含中英）"
+  ],
+  "tests": {
+    "total": "1398 通过 / 0 失败",
+    "updated": "diff-view 2 例与组合根 3 例的文案断言按新文案更新（保持断言强度，不改为模糊匹配）"
+  },
+  "verification": {
+    "conversionCompile": "22/22",
+    "tsc": 0,
+    "typecheck:strict": 0,
+    "build": 0
+  },
+  "notCovered": [
+    "真机截图级核对（本轮只做代码与单测层）",
+    "i18n 文件化（当前是内联双语，不是语言包）"
+  ],
+  "correction": {
+    "field": "alreadyBilingual",
+    "was": "声称文档菜单/块菜单/块级覆盖菜单已双语",
+    "reality": "当时它们全是纯中文（独立复核 grep 当前产物字符串确认）",
+    "fixedIn": "2026-11-26T00:51+08:00 的这一轮：顶栏按钮、文档菜单三项、块菜单编辑项、块覆盖三项全部改为 `中文 · English`",
+    "note": "该声明写错是本条证据的污点，保留原文并追加此更正，不覆盖历史记录"
+  },
+  "corrections": [
+    {
+      "field": "recordedAt",
+      "issue": "recordedAt 13:20 实际超前约 12.5 小时（文件 mtime 00:51）；且 alreadyBilingual 声明当时不成立——见已有 correction 字段。",
+      "policy": "自 2026-11-26T01:45 起，recordedAt 一律取自实际 `date -Iseconds`；历史值保留但标注不可作为『刚跑过』的凭据。"
+    }
+  ]
+}

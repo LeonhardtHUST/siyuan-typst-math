@@ -1,0 +1,54 @@
+{
+  "task": "E2-01",
+  "status": "in_progress",
+  "baseline": {
+    "staleKernelState": {
+      "file": "tmp/e201-r164/negative-before.log",
+      "sha256": "0627d8ac2add22ce2a8f05ba69bcfe908a05384d246f4aaec097072298d23988"
+    },
+    "mutuallyExclusiveRace": {
+      "file": "tmp/e201-r164/race-before.log",
+      "sha256": "9af578d60a7e299370565e7d132f9fa8a3337e71b02dc454d7981e8589d43139"
+    }
+  },
+  "changes": [
+    "A block override uses authoritative attribute read before writing and readback after write, not optimistic DOM. Real error envelopes, malformed reads and unpersisted acknowledgements do not change the DOM.",
+    "Changes submit both attribute keys together, set only the selected one. Separate host adapters reading Follow concurrently no longer write both as enabled.",
+    "Rebound/unmounted/read-only block guard, local same-block visible mirrors, no inline override writes."
+  ],
+  "verification": {
+    "all": {
+      "file": "tmp/e201-r164/full-after.log",
+      "sha256": "d4d84defc7a503ea9e70d2f753bcda475eed4af18c4d74ae5d335da1967416bb"
+    },
+    "passed": 1726,
+    "skipped": 0,
+    "strictTypes": true,
+    "offlineBuildAndAbi": {
+      "file": "tmp/e201-r164/candidate-a/build.log",
+      "sha256": "ac8b9707786d9528bee746ae5f3b8e35cd536a365b1446251b24510b5af90e23"
+    }
+  },
+  "firstStage": {
+    "package": {
+      "file": "tmp/e201-r164/candidate-a/package.zip",
+      "sha256": "9feb5b555e5065e44dbe3aadca585d6e4d8301e1d1205a335815fc548a8afffb"
+    },
+    "entry": {
+      "file": "tmp/e201-r164/candidate-a/dist/index.js",
+      "sha256": "c7a6a4c53ef94e3d906213c5725784aa17573bb771beb56760be9b270750c936"
+    },
+    "worker": {
+      "file": "tmp/e201-r164/candidate-a/dist/typst-worker.mjs",
+      "sha256": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+    },
+    "rootUnchanged": {
+      "file": "package.zip",
+      "sha256": "0e12a5c4ef7be7fb5145347d617fb4d69d523349bc03232e42f28574d3a58ecc"
+    }
+  },
+  "outstanding": [
+    "Real native block and document menu plus readback, two-host priority/legacy/multi-view matrices and independence.",
+    "Cross-window block mirrors and repeated document signal ordering are not covered by this first local fix."
+  ]
+}

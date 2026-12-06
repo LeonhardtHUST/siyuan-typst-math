@@ -1,0 +1,1139 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-32",
+  "status": "stock-web-sub-batch-accepted",
+  "independentReview": {
+    "taskId": "task-43",
+    "reviewer": "stock-assets-review",
+    "verdict": "PASS",
+    "date": "2026-11-17",
+    "scope": "Only the authorized real stock Web sub-batch. E1-01/E1-04/E1-06 and patched/Desktop/lifecycle acceptance remain open.",
+    "fingerprintsVerified": { "sources": 108, "artifacts": 3, "logs": 6, "nativeEvidence": 21 },
+    "nativeChecks": ["Three automatic frontend reloads with native Worker and no manual rescan", "Native two-block edit and source readback", "CJK safe glyph reference with non-empty geometry", "Runtime paths requested once before explicit header-check fetch", "Owned browser/kernel stopped and default-home directory metadata unchanged"],
+    "limits": ["No browser/build/network operation was independently rerun by the reviewer; outcomes were checked against byte-identified observations and logs.", "Default-home checks compare directory metadata only, not private configuration content."]
+  },
+  "recordedAt": "2026-11-17T03:43:03.719Z",
+  "scope": "Authorized real stock SiYuan 3.8.8 kernel and native Web frontend in an isolated synthetic workspace. No claim of patched, Electron-shell, mobile or full lifecycle acceptance.",
+  "host": {
+    "version": "3.8.8",
+    "sourceCommit": "bfe36100477b7bbd66db1a8b8cff5547b2ccdb59",
+    "officialInstallerSha256": "dd96a360af003257caa41eaa8332b723bf3bb9bfae0b6a37e4be8b2c16a046d2",
+    "installerExecuted": false,
+    "electronShellLaunched": false,
+    "origin": "http://127.0.0.1:16806",
+    "workspace": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/workspace",
+    "home": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/home",
+    "authentication": "Fresh test-only access code, native unlock UI and same-origin session; no user credentials were read or included in evidence.",
+    "listeners": [
+      "127.0.0.1:16806",
+      "127.0.0.1:6806"
+    ],
+    "networkServe": false,
+    "cloudSync": false
+  },
+  "sourceRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+  "candidateRoot": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\stock-previewfix-build-20261117-113127",
+  "artifacts": [
+    {
+      "path": "dist/index.js",
+      "bytes": 98189,
+      "sha256": "ddaba7624978e6da3cf5b255bd949cc9c403f92d99864bd995c238cfcc45cb61"
+    },
+    {
+      "path": "dist/typst-worker.mjs",
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    {
+      "path": "package.zip",
+      "bytes": 35507098,
+      "sha256": "29b29d89a89074ff433f12b0a889eb5325f351bf247e3ef72070ab84ce8ee394"
+    }
+  ],
+  "sourceFingerprints": [
+    {
+      "path": "bun.lock",
+      "bytes": 71128,
+      "sha256": "593b119a1a355b95891da538331fc34c48978cc2e3acb155358e10449dea7349"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2525,
+      "sha256": "f4e310ba4c366d471a5f8f0983e85f0f4cf132f0d30585a00d67ee818306ddb4"
+    },
+    {
+      "path": "plugin.json",
+      "bytes": 823,
+      "sha256": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+    },
+    {
+      "path": "scripts/asset-sources.mjs",
+      "bytes": 4599,
+      "sha256": "146c928c2daf562ee0794274b1b67393b97a73f629c41a6fd2ada8523fe7da61"
+    },
+    {
+      "path": "scripts/assets-lock.json",
+      "bytes": 4686,
+      "sha256": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680"
+    },
+    {
+      "path": "scripts/check-abi.mjs",
+      "bytes": 8440,
+      "sha256": "d766acec2e7ab67a5185f9aa6e57c87031571e0011593320cf7d64f2f606a219"
+    },
+    {
+      "path": "scripts/check-release.mjs",
+      "bytes": 50759,
+      "sha256": "9c5e365f0e0873c9f3282232dc3872fbbfc2bf7952fd276b138cc7d3ceb4aa81"
+    },
+    {
+      "path": "scripts/conversion/build-import.py",
+      "bytes": 2038,
+      "sha256": "9cae7a6555cbf25f27958dd96eb3fd31b8ce9d346f6ce8010f2629c416bf7386"
+    },
+    {
+      "path": "scripts/conversion/check-formulas.mjs",
+      "bytes": 3427,
+      "sha256": "be68d752d131548867414d02bf129dc37e9fe7aea2c51a09a2614b186e9ff225"
+    },
+    {
+      "path": "scripts/conversion/convert-validate.mjs",
+      "bytes": 4029,
+      "sha256": "0264b21376f9e266bad7be0fcb12493a8789e2d172306da80651a53a4db9b8c4"
+    },
+    {
+      "path": "scripts/conversion/README.md",
+      "bytes": 2186,
+      "sha256": "cfbae4bcf2135690e13980c95184d2f63c64f81aca51725a25fcbc92f7f25170"
+    },
+    {
+      "path": "scripts/fetch-assets.mjs",
+      "bytes": 13317,
+      "sha256": "9174d16cfce6187d81bc259970ad222366565ce94159f19a348f5d95d0c4d053"
+    },
+    {
+      "path": "scripts/font-probe.mjs",
+      "bytes": 4312,
+      "sha256": "09512e5d4823efc318b5acfc0515e1bb7231ab0d949bd0c9c378995566ba502b"
+    },
+    {
+      "path": "scripts/test/build-block-height-probe.mjs",
+      "bytes": 21566,
+      "sha256": "adc45d922ea56395e7b9a6d966c34641b4fc93b12b9f77756ee738c67b956682"
+    },
+    {
+      "path": "scripts/test/build-layout-probe.mjs",
+      "bytes": 70243,
+      "sha256": "ea1975a72197f863ced14b7e1be6f63b53b0fae2e0fc911c69a229724ed02383"
+    },
+    {
+      "path": "scripts/test/compiler-benchmark.mjs",
+      "bytes": 36088,
+      "sha256": "4e4b340b8477f9bf6102e5b657db265fd63dfdba192378902aa814d4f486ea55"
+    },
+    {
+      "path": "scripts/test/compiler-smoke.mjs",
+      "bytes": 22237,
+      "sha256": "62adaf6251df93df3a5aec5530acff1ac29bada7c863b37625ccf2859f1cc3dd"
+    },
+    {
+      "path": "scripts/test/fixtures.mjs",
+      "bytes": 26573,
+      "sha256": "b293a668ba5929e63361aa246adeb35a9c4b682ce553fd56d0df6e1542a7911a"
+    },
+    {
+      "path": "scripts/test/host-adapter-smoke.mjs",
+      "bytes": 61512,
+      "sha256": "8b7f1070b280c888b9f5998b76e67b9d9c583282f567ec041a07cd70266a4f67"
+    },
+    {
+      "path": "scripts/test/plugin-fixture-server.mjs",
+      "bytes": 44594,
+      "sha256": "919aa2115016524faecb01ae4514eab4cfa42bf07c984b86a760d07ff78f3f61"
+    },
+    {
+      "path": "scripts/test/resource-project.mjs",
+      "bytes": 12997,
+      "sha256": "66969d21735ac3fa64035907b6c89edceea2c8a0b79a601cb1ff0e68fe3a3c6e"
+    },
+    {
+      "path": "scripts/verify-assets.mjs",
+      "bytes": 12651,
+      "sha256": "72d5c557b4018e06673cea91302eb7d287a7559da83d32a7ab71369c0c821b39"
+    },
+    {
+      "path": "src/api.ts",
+      "bytes": 12323,
+      "sha256": "dbfedef18fd82383ea4ee1a2fb30021ba235ad9b9ef1a471320526e3d2129e50"
+    },
+    {
+      "path": "src/hash.ts",
+      "bytes": 2780,
+      "sha256": "58bb17256bb6b699b28cf45d1b9a038e7319e6085ca51da7489c9134d88ebb69"
+    },
+    {
+      "path": "src/index.ts",
+      "bytes": 42581,
+      "sha256": "d9908003969fe2719b1ce5152037aa8c3f4e65c4aef9b575060141b1d23621e3"
+    },
+    {
+      "path": "src/libs/components/dialog-action.tsx",
+      "bytes": 740,
+      "sha256": "5153532c6c5becda9004f8d92d1fd0d4c6aa6d1877af4a0e9146f59ae7ec273c"
+    },
+    {
+      "path": "src/libs/components/Form/form-input.tsx",
+      "bytes": 4720,
+      "sha256": "b3038bfdc9e9e4eef65bf02d60a8963c256aaf4da47c70c3062e570ca3548e21"
+    },
+    {
+      "path": "src/libs/components/Form/form-wrap.module.css",
+      "bytes": 280,
+      "sha256": "86a0b185a90f14e4db2a317ac95dc9507fe2b164ad53f21fc9795b9edb31c646"
+    },
+    {
+      "path": "src/libs/components/Form/form-wrap.tsx",
+      "bytes": 2413,
+      "sha256": "e28067c7713eb0e9c09838820e34345d23c672792e68134a1244734f4403a3ba"
+    },
+    {
+      "path": "src/libs/components/Form/index.ts",
+      "bytes": 430,
+      "sha256": "12079af3f8fa7d8246c7f85a084fc1b05b86f2db97ea856821159b2e6abfeb7d"
+    },
+    {
+      "path": "src/libs/components/setting-panel.tsx",
+      "bytes": 1763,
+      "sha256": "f6f4b9d7d1901d182fff5090eef684690094cb449f15074b34107aad05a46e16"
+    },
+    {
+      "path": "src/libs/components/Table/index.ts",
+      "bytes": 213,
+      "sha256": "ba6f1abbe5ba874bd0e8a523c25388ff87d2a62f48039f7ce17ff1dba74a1b4b"
+    },
+    {
+      "path": "src/libs/components/Table/table.module.scss",
+      "bytes": 1101,
+      "sha256": "c6f62ac044c4ca6531a884186184835c0ad193b623dec24e5f1d79b9baee2fbe"
+    },
+    {
+      "path": "src/libs/components/Table/table.tsx",
+      "bytes": 886,
+      "sha256": "bf036213ce074ccba06f2bd8151cbcb021a645a9dcb9c6683fa087b5423a006d"
+    },
+    {
+      "path": "src/libs/components/text-input.tsx",
+      "bytes": 1334,
+      "sha256": "8e5c19f8b3fe3ffa8d624b854ff1eb5a4dc1abdd4698c105a369f5758aabd94c"
+    },
+    {
+      "path": "src/libs/components/typography.tsx",
+      "bytes": 676,
+      "sha256": "45d87216e0d542b928258b15af46eaaa22d92705335dccf8158de9a0177c35d6"
+    },
+    {
+      "path": "src/libs/const.ts",
+      "bytes": 2096,
+      "sha256": "f2b41e62077f186f158ce620fd466b7185a6abd09b23df41b100e4784e0f6240"
+    },
+    {
+      "path": "src/libs/dialog.ts",
+      "bytes": 3242,
+      "sha256": "94428de3e5b8f69f6dde85ad7540a438e351d38856e07b0017f133f29a7e0e2b"
+    },
+    {
+      "path": "src/libs/index.d.ts",
+      "bytes": 1103,
+      "sha256": "2d254cd6987260b80d94a3d5f1c0aa051a599a9686f96cceb2232e7c6173ca00"
+    },
+    {
+      "path": "src/libs/input-dialog.tsx",
+      "bytes": 2014,
+      "sha256": "faf233b60fb1376ad893dfc776cad5ace7c8f200a3dc838a23953238c635e39c"
+    },
+    {
+      "path": "src/libs/promise-pool.ts",
+      "bytes": 1909,
+      "sha256": "2ffa87e98a9a44c69e8ded3614c3ac6d8aa6f6c2ea5cd36ce2755a0d732381bd"
+    },
+    {
+      "path": "src/libs/simple-context.tsx",
+      "bytes": 636,
+      "sha256": "08308c0c441497974526620e42d7638f32e93e81dbb575425ecf8bd50d80e9aa"
+    },
+    {
+      "path": "src/renderer/block-presentation.ts",
+      "bytes": 8006,
+      "sha256": "8666a8117c38098b2ec0516f41326cd956e8998e1609a3cabd6263799c100b8e"
+    },
+    {
+      "path": "src/renderer/cache.ts",
+      "bytes": 10205,
+      "sha256": "04547da09e8759af988def10960c6d1eb97e061790329ca0617024a2a3cbf431"
+    },
+    {
+      "path": "src/renderer/compile-outcome.ts",
+      "bytes": 11665,
+      "sha256": "1432e632255fef279a33c4fe770bab09491132a64b9bcb49a7c008b0571fdb80"
+    },
+    {
+      "path": "src/renderer/diagnostic-view.ts",
+      "bytes": 3750,
+      "sha256": "9b46e41d29d2a329966460b2a1e226e14d32f2ff00f3c1f15ccee03abebe4b79"
+    },
+    {
+      "path": "src/renderer/math-block-style.ts",
+      "bytes": 466,
+      "sha256": "f13b0dd15a061ca5ef93d567c1d31aaeb346a4e528a1480dddaf8961688f4431"
+    },
+    {
+      "path": "src/renderer/math-source-template.ts",
+      "bytes": 1856,
+      "sha256": "36d44d9b7807775d40901b5582da6fbb7f3a783cdc6a1722d4997cf2c8f4c976"
+    },
+    {
+      "path": "src/renderer/render-preview.ts",
+      "bytes": 1910,
+      "sha256": "2c86c68f160a1a817b49d1ad80758918488c702ff7b3c27aab0249abe5e88e10"
+    },
+    {
+      "path": "src/renderer/render-requests.ts",
+      "bytes": 5659,
+      "sha256": "6db4ddc577b2ef1244f6bd3cf3585bcec5d94aa19a36f8f6f14b6672dce04157"
+    },
+    {
+      "path": "src/renderer/scheduler.ts",
+      "bytes": 23907,
+      "sha256": "09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f"
+    },
+    {
+      "path": "src/renderer/svg-geometry.ts",
+      "bytes": 2777,
+      "sha256": "e775f65619ef25ba4f7ca8e14b63207618cafcb45454c0f77e65e0d277299741"
+    },
+    {
+      "path": "src/renderer/svg-layout.ts",
+      "bytes": 9310,
+      "sha256": "15ae458d5d1edc9c5f34b1b7f4a3b3033a070b3557df132e9e94c40182574aac"
+    },
+    {
+      "path": "src/renderer/svg-presentation.ts",
+      "bytes": 8511,
+      "sha256": "755837e5293e5fd2986f67de180a8005edc0b91bef56e5a208b30d2f69c27ff3"
+    },
+    {
+      "path": "src/renderer/svg-sanitizer.ts",
+      "bytes": 39864,
+      "sha256": "b592a285b76a9afcde18f977caba51c022111244e8f6377661d9f74c0f9b8729"
+    },
+    {
+      "path": "src/types/api.d.ts",
+      "bytes": 1059,
+      "sha256": "e3f887c599513f051082e8e62ed1024caf9693c7e3f05d49586d6037c3662f4d"
+    },
+    {
+      "path": "src/types/index.d.ts",
+      "bytes": 2321,
+      "sha256": "1b8b6cdc3d7e42d044f82aabf2902b6321adf6c6dc0622af82b377af583b73d1"
+    },
+    {
+      "path": "src/typst/runtime-assets.ts",
+      "bytes": 2559,
+      "sha256": "9ed8c2c69f006653c1a722fbd51e809a0829750be1ae1d8ed8dc575be85ef411"
+    },
+    {
+      "path": "src/typst/serial-context.ts",
+      "bytes": 8954,
+      "sha256": "adfaa5dfeb2e5d43f649d0ed8b11a8c31a9d2abb231335863b04b9d5e8b0b88d"
+    },
+    {
+      "path": "src/typst/temporary-source.ts",
+      "bytes": 1368,
+      "sha256": "eba18bc5a2a63d1ed8d52ec0dc597e81f641b6217352f3df3e027fd9fbaa4fea"
+    },
+    {
+      "path": "src/typst/worker-client.ts",
+      "bytes": 18539,
+      "sha256": "cc678e028fc7b06a4b649bc30d9973bf55e537972553a60cb8e69d7000972f56"
+    },
+    {
+      "path": "src/typst/worker-entry.ts",
+      "bytes": 1390,
+      "sha256": "05b122395f1d6df1ada34b667efd8b2ac44174c8fa3dffc2dbef5696e66c72c1"
+    },
+    {
+      "path": "src/typst/worker-protocol.ts",
+      "bytes": 47957,
+      "sha256": "c5f017ff2e257c4d7a23a390fe5f2d17523c95c29bae1fb1084c33badcbeafaa"
+    },
+    {
+      "path": "src/typst/worker-runtime.ts",
+      "bytes": 43925,
+      "sha256": "ebd7fe4e5c7eb170f425cbf55521ec03d1524c341ed42060fb8fce0a474cb6e1"
+    },
+    {
+      "path": "src/typst/worker-service.ts",
+      "bytes": 16600,
+      "sha256": "51569deb13574e9a194c8d05756e67833adc269a60ef2cac824730ccae1e58b3"
+    },
+    {
+      "path": "src/typst/worker-url.ts",
+      "bytes": 3304,
+      "sha256": "5e749a0adb0b5d48cc007f58642fdd86a928f09cb152f4989fbcdc40db5d9120"
+    },
+    {
+      "path": "tests/build/check-release.test.mjs",
+      "bytes": 31150,
+      "sha256": "d3af21732349661bd770f08085cad16e51f1620e3a13b599cc4ae0c4b2b73fa3"
+    },
+    {
+      "path": "tests/build/fetch-assets.test.mjs",
+      "bytes": 23188,
+      "sha256": "c278cf0ef36eadfa07daba3a41d903dc9b4724b1b806d4b5a436592183e25584"
+    },
+    {
+      "path": "tests/build/idb-license.test.mjs",
+      "bytes": 2756,
+      "sha256": "0379cf4f3f4417f58c99b30b159a1adb342c77380e571816723dccd1672d567c"
+    },
+    {
+      "path": "tests/build/license-accompaniment.test.mjs",
+      "bytes": 15769,
+      "sha256": "e3b4c71581237bd6b36acb06399ba6e38951c819bdd67103810f0136fce34a34"
+    },
+    {
+      "path": "tests/build/licenses.test.mjs",
+      "bytes": 12259,
+      "sha256": "f2c55c630c72bc365b377da90728a3a5cf05ddc50486f3c2124332c963dc95b9"
+    },
+    {
+      "path": "tests/build/noto-upstream-license.test.mjs",
+      "bytes": 2827,
+      "sha256": "140484ea60f15a080455e13e12e36322ad4a857f09124d96e96d4dd79d9e718f"
+    },
+    {
+      "path": "tests/build/sdk-license.test.mjs",
+      "bytes": 9977,
+      "sha256": "8afd99968a669854ab1ccac80aa0021b5599ad2445029bb3bb246077065d15d7"
+    },
+    {
+      "path": "tests/build/verify-assets.test.mjs",
+      "bytes": 19546,
+      "sha256": "c792e808084d081da2dd674ed0ac2c631963ff18f69ff0382f331737602924e3"
+    },
+    {
+      "path": "tests/build/wasm-licenses.test.mjs",
+      "bytes": 8972,
+      "sha256": "9702826a2b843c1b6e8832923c41358f12bbaf47db6c6233fec933852ab6136e"
+    },
+    {
+      "path": "tests/build/wasm-supplemental-license.test.mjs",
+      "bytes": 2808,
+      "sha256": "5216879a969695aed5cee87c439c26117c0899bd94aa592d850b9e3b3976273e"
+    },
+    {
+      "path": "tests/build/worker-build.test.mjs",
+      "bytes": 10283,
+      "sha256": "9dc29c389ca3a722ccf8fa5ee7879d18dfdb33021071e8e9535f5eab16de2301"
+    },
+    {
+      "path": "tests/build/worker-url.test.mjs",
+      "bytes": 2741,
+      "sha256": "7184cadf797f47c498a2e912f565abf274c6e9db2e29f2568f93b98dcd4cc146"
+    },
+    {
+      "path": "tests/fixtures/compiler-benchmark.test.mjs",
+      "bytes": 16951,
+      "sha256": "dc4a6241d5855aa4a97f8e01df02b362ac4298dabbd80d6f8acd5adb8ff6ec30"
+    },
+    {
+      "path": "tests/fixtures/fixture-data.test.mjs",
+      "bytes": 23968,
+      "sha256": "62f23a9768a13656b31b84c5816a55242fb1df794af389fcb0c59bf7791a8b04"
+    },
+    {
+      "path": "tests/fixtures/host-adapter-smoke.test.mjs",
+      "bytes": 36368,
+      "sha256": "d80bf91e9d580688b8c9374d48fe1a7347ef06319b2a492f27e095c7505bc027"
+    },
+    {
+      "path": "tests/fixtures/plugin-fixture-server.test.mjs",
+      "bytes": 42343,
+      "sha256": "58bebfaa46a53e3fce31a892a6a43c019d7facbb12a654bb5344d6c1d621f012"
+    },
+    {
+      "path": "tests/fixtures/prepared-source-baseline.json",
+      "bytes": 13765,
+      "sha256": "7fe7dea378f8250aefd556ad0bd4b790072ff75d0ccd1aa27661467145e7645b"
+    },
+    {
+      "path": "tests/fixtures/resource-project.test.mjs",
+      "bytes": 15460,
+      "sha256": "53e73df789d13e9bc8e0ba92ac88b7292bc63b4e77d9d944b73216bf32ec8cd3"
+    },
+    {
+      "path": "tests/renderer/block-presentation.test.mjs",
+      "bytes": 26205,
+      "sha256": "a2a3645f840d14c21410c69275c9c5cb9610719108ad7cf31c934d41fb10e2d3"
+    },
+    {
+      "path": "tests/renderer/cache.test.mjs",
+      "bytes": 23482,
+      "sha256": "f172269a19c252c0e8ec19ed2aad98c9d8c60b06d5ec11016a4e37737ad44a2c"
+    },
+    {
+      "path": "tests/renderer/compile-outcome.test.mjs",
+      "bytes": 21157,
+      "sha256": "2a543d077ad8f4d7a1da92a748546f77b4fe56d79434a858c2b3041ca970eb67"
+    },
+    {
+      "path": "tests/renderer/compiler-integration.test.mjs",
+      "bytes": 28280,
+      "sha256": "c04f1e420c6676e99383c4f2a71382669300532682b9fe05bbface6ac33ba26a"
+    },
+    {
+      "path": "tests/renderer/diagnostic-view.test.mjs",
+      "bytes": 9902,
+      "sha256": "5b2608f6ac15b6c3b7669cb8634daf108d06417275d2c0b3a150893442ef68e2"
+    },
+    {
+      "path": "tests/renderer/math-block-style.test.mjs",
+      "bytes": 9166,
+      "sha256": "63d60a5b5d9c2b08c06f45b8e098fa9e75efeb1d348777277245549b599c9e4b"
+    },
+    {
+      "path": "tests/renderer/math-source-template.test.mjs",
+      "bytes": 5312,
+      "sha256": "cf17f1e930f93aadfb1cc5b3bfce8b3b1bfea344f0a348da31fe71e9bfda4731"
+    },
+    {
+      "path": "tests/renderer/plugin-identity.test.mjs",
+      "bytes": 2954,
+      "sha256": "9c5a4a92121790d5000c67f14c41522ffdb0ec06573c872af2d07e0bc7eb4599"
+    },
+    {
+      "path": "tests/renderer/render-preview.test.mjs",
+      "bytes": 18795,
+      "sha256": "4cc24b466804bbe9b5396e3f05a97062b3c4db1ac861f179ae82f688d000b6f2"
+    },
+    {
+      "path": "tests/renderer/render-requests.test.mjs",
+      "bytes": 18084,
+      "sha256": "e548e76958945824312a626805798837aac53ce0c8462db2f759697ea0e88610"
+    },
+    {
+      "path": "tests/renderer/scheduler.test.mjs",
+      "bytes": 40694,
+      "sha256": "dbed78a3f2a6a31aefbef7e8bde70bbf9789de67fa76871e80285341f09313b5"
+    },
+    {
+      "path": "tests/renderer/svg-geometry.test.mjs",
+      "bytes": 9743,
+      "sha256": "6f42bbdf497cd0591a60cd62fa9e42ac4ce199408cb1ea4503dc0b845dc3dcdf"
+    },
+    {
+      "path": "tests/renderer/svg-layout.test.mjs",
+      "bytes": 19713,
+      "sha256": "e1b7fc4ba1d95fdca0c5a3f6f156320e32540102bb2c9e2c77771d9a3f349f7c"
+    },
+    {
+      "path": "tests/renderer/svg-presentation.test.mjs",
+      "bytes": 31779,
+      "sha256": "4b3a2ce581fd1bdcb5bda137105f9cb964b7e8ace21bccd8c7a5a00c0c98cddc"
+    },
+    {
+      "path": "tests/renderer/svg-sanitizer.test.mjs",
+      "bytes": 54600,
+      "sha256": "4e63fcd1dba055a9398f717806b221410d7eb9acf02935af55f52c7bc68b5510"
+    },
+    {
+      "path": "tests/typst/index-entry.test.mjs",
+      "bytes": 7224,
+      "sha256": "c7afd429f655cc7f1e4eec3d34731aa99f084d4fb585a7fb8eb761a0e81ada6a"
+    },
+    {
+      "path": "tests/typst/serial-context.test.mjs",
+      "bytes": 24191,
+      "sha256": "a9bbc438d1d5ad1e7f46eba76339a4439372cc1224f5220633eb8790214eee65"
+    },
+    {
+      "path": "tests/typst/temporary-source.test.mjs",
+      "bytes": 5332,
+      "sha256": "f3d55a70c5b16ff612098db28d735ae467bf5c31ac963dc586053ebe04e7ab7d"
+    },
+    {
+      "path": "tests/typst/worker-client.test.mjs",
+      "bytes": 22624,
+      "sha256": "db816eb95767688dbf07d415b390f5029d0b1e7b59544b18d7cfc2ca60935fd1"
+    },
+    {
+      "path": "tests/typst/worker-protocol.test.mjs",
+      "bytes": 32952,
+      "sha256": "6291911f64051bacaaa23363e772f5bb63dd4cb2c4f16bfe00f23a4f2434bc3b"
+    },
+    {
+      "path": "tests/typst/worker-runtime.test.mjs",
+      "bytes": 46018,
+      "sha256": "44663315e8500a55e32ab573e259cca0e6495a35c9f7ef5436d837bd46ec6cca"
+    },
+    {
+      "path": "tests/typst/worker-service.test.mjs",
+      "bytes": 19471,
+      "sha256": "c06a8ac1c0e5f716223dc2eab3677bfff4fd69c06faa5996785456fb25e6e5b4"
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 1262,
+      "sha256": "463f2cc35b8aec056c4a6057a53719d976b0ea138b05ff0154c5b078dda96a20"
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 4887,
+      "sha256": "2cd4c077503c5b052cbfcd61c0f988ea343f2094d5e775079ee29e96a86f7b24"
+    }
+  ],
+  "verification": {
+    "commands": {
+      "recordedAt": "2026-11-17T11:32:03.7180073+08:00",
+      "root": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\tmp\\stock-previewfix-build-20261117-113127",
+      "testCommand": "node --test --test-reporter=tap \"tests/**/*.test.mjs\"",
+      "testExit": 0,
+      "typecheckCommand": "node node_modules/typescript/bin/tsc --noEmit",
+      "typecheckExit": 0,
+      "buildCommand": "npm.exe run build:offline",
+      "buildExit": 0,
+      "abiCommand": "TYPST_OUTPUT_DIR=<candidate>/dist node scripts/check-abi.mjs",
+      "abiExit": 0,
+      "task": "task-38",
+      "finalTestBootstrapValidation": "Node builtin stripTypeScriptTypes, named import binding, external package resolve denied",
+      "dependencyFreePreviewExit": 0,
+      "finalTestsRecordedAt": "2026-11-17T11:41:52.5754341+08:00"
+    },
+    "tests": {
+      "tests": 871,
+      "pass": 871,
+      "fail": 0,
+      "skipped": 0
+    },
+    "release": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        {
+          "check": "publish",
+          "message": "plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing"
+        },
+        {
+          "check": "preview",
+          "message": "packaged preview is 2120x1608; the recommended size is 1024x768"
+        }
+      ],
+      "archive": {
+        "entries": 78,
+        "files": 64,
+        "compressedBytes": 35507098,
+        "uncompressedBytes": 61336127
+      }
+    },
+    "logFingerprints": [
+      {
+        "path": "tmp/stock-previewfix-build-20261117-113127/tests.tap",
+        "bytes": 172644,
+        "sha256": "56138fd2ecabaa905eff76b2944c943ac439da7b437af7abc2bc59c7f169b068"
+      },
+      {
+        "path": "tmp/stock-previewfix-build-20261117-113127/typecheck.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "tmp/stock-previewfix-build-20261117-113127/build.log",
+        "bytes": 4922,
+        "sha256": "f782a14d643c358a4aec5ba89c84e736f189295e2090733b2775eb9308dd0a21"
+      },
+      {
+        "path": "tmp/stock-previewfix-build-20261117-113127/abi.log",
+        "bytes": 409,
+        "sha256": "23d7919204135d7b39967c2e3ee9152f44cc37266749e3852b868aff7e2e105d"
+      },
+      {
+        "path": "tmp/stock-previewfix-build-20261117-113127/commands.json",
+        "bytes": 763,
+        "sha256": "fe64ffed872ef476cd89992401636a9d4a1e3a1992a6427f73e4501fe78f4b1c"
+      },
+      {
+        "path": "tmp/stock-previewfix-build-20261117-113127/release-report.json",
+        "bytes": 897,
+        "sha256": "1133bd638b187775b0a1a768808709719820939869a75e96b40c266ece300e5c"
+      }
+    ],
+    "nativeColdLoads": [
+      {
+        "file": "stock-previewfixed-cold-1.json",
+        "samples": [
+          {
+            "elapsedMs": 1.300000000745058,
+            "pluginLoaded": true,
+            "roots": 1,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 8,
+            "shadows": 0,
+            "runtimePaths": 22
+          },
+          {
+            "elapsedMs": 2765.9000000003725,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 25
+          },
+          {
+            "elapsedMs": 3022.300000000745,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 3286.300000000745,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 3539.60000000149,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 3797.60000000149,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 4053.2000000011176,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 4320.4000000003725,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          }
+        ],
+        "roots": 2,
+        "svg": 14,
+        "diagnostics": 2
+      },
+      {
+        "file": "stock-previewfixed-cold-2.json",
+        "samples": [
+          {
+            "elapsedMs": 1,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 20
+          },
+          {
+            "elapsedMs": 254.09999999962747,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 24
+          },
+          {
+            "elapsedMs": 510.69999999925494,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 769,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 9,
+            "diagnostics": 1,
+            "marked": 16,
+            "shadows": 10,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1022.6999999992549,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1291.5999999996275,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1551.0999999996275,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1816.0999999996275,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 2081.7999999988824,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          }
+        ],
+        "roots": 2,
+        "svg": 14,
+        "diagnostics": 2
+      },
+      {
+        "file": "stock-previewfixed-cold-3.json",
+        "samples": [
+          {
+            "elapsedMs": 0.900000000372529,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 22
+          },
+          {
+            "elapsedMs": 251.80000000074506,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 25
+          },
+          {
+            "elapsedMs": 507.59999999962747,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 0,
+            "diagnostics": 0,
+            "marked": 16,
+            "shadows": 0,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 761.8000000007451,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1022.5999999996275,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1289.300000000745,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1554.699999999255,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          },
+          {
+            "elapsedMs": 1817.0999999996275,
+            "pluginLoaded": true,
+            "roots": 2,
+            "svg": 14,
+            "diagnostics": 2,
+            "marked": 16,
+            "shadows": 16,
+            "runtimePaths": 26
+          }
+        ],
+        "roots": 2,
+        "svg": 14,
+        "diagnostics": 2
+      }
+    ],
+    "nativeEdit": {
+      "manualRescan": false,
+      "ok": true,
+      "roots": 2,
+      "svg": 16,
+      "diagnostics": 0,
+      "sourceReadback": "stock-previewfixed-native-edit-readback.json"
+    },
+    "cjkUnsafeEvidence": { "files": ["stock-previewfixed-cold-1.json", "stock-previewfixed-cold-2.json", "stock-previewfixed-cold-3.json", "stock-previewfixed-after-edit.json"], "location": "final.nodes entries whose content contains the synthetic CJK source; unsafe fields are all zero.", "relation": "Full presented SVG unsafe-element checks; glyph-specific geometry is recorded separately below." },
+    "cjkGlyphGeometry": [
+      {
+        "glyphIndex": 14,
+        "href": "#t38d71bcc3-i16",
+        "width": 817,
+        "height": 922,
+        "policy": "static-v2"
+      }
+    ],
+    "nativeEvidence": [
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-cold-1.json",
+        "bytes": 21962,
+        "sha256": "a1f927c4fcc77001098687e54fedaa46a0552a1d8d83bd7655fdc336527bffd8"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-cold-2.json",
+        "bytes": 22106,
+        "sha256": "d7573dde29e1d95f37f2e44df27bcfeba799f6ca752701df026ce3bd25b1acd9"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-cold-3.json",
+        "bytes": 21931,
+        "sha256": "aa0ed6949d3fc09b90bf65b7b30364bf8a5043afe8ab51c8a2ace702adb9277c"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-before-edits.json",
+        "bytes": 18679,
+        "sha256": "f127edc85650bfc345532b7ae67c247c54ffa0150c0d86e4243713f3c323bcad"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-after-edit.json",
+        "bytes": 20678,
+        "sha256": "fc53b260ee8f9dbf5152981ebd9ebf3b6ae81ea629835631e4adebd754fc6912"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-cjk-geometry.json",
+        "bytes": 117,
+        "sha256": "eb21a715a4666ba312a6d18d7b2906b93948ef5bd9e2c91ac3239325716b7c30"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-native-edit-readback.json",
+        "bytes": 1131,
+        "sha256": "195b9f44419128bd7fda644d553608621addbe078f603d498aec4d9d213c7ee3"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-initial.png",
+        "bytes": 93403,
+        "sha256": "c8cb9d46a995cde08deec107eebb3dc892e95482bb589311ee8b3e812a413bbb"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-after-edit.png",
+        "bytes": 80548,
+        "sha256": "998d740317f7ccdf0c212067cdb2d90cbc58f0b4eb74fc263d0a2fa584a8550b"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-previewfixed-policy.json",
+        "bytes": 497,
+        "sha256": "5736fec260c478b7ef36af89fa0eddea70a254897e2b24902df1961a7fbba303"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/plugin-copy-previewfixed.json",
+        "bytes": 11127,
+        "sha256": "49f1bc7750e880cb57305d0801b3bc0e0becf0558b596ea2d85ded5a7595d868"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cleanup-after-preview-fix.json",
+        "bytes": 641,
+        "sha256": "d52f35cabc5878cc6d1fc1a6c226ed5aebe92ab96e89d9eb0d443d2a39269778"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-final-cold-failure-bounded.json",
+        "bytes": 18986,
+        "sha256": "787dcde29445fbfa17c3f43ccd46db432e56e0af3df594d0bcb7c08f3b2a5b35"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-native-after-edit.json",
+        "bytes": 19443,
+        "sha256": "1740ebbb2510dcce1db754283f31810dde3d70acf1a822f0d0e3c979f440e4fd"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/native-synthetic-edit-readback.json",
+        "bytes": 1131,
+        "sha256": "7b2b861b1c66c42ebfd092749237d1759bef234f1a922e493924adf7d5ee90e9"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/asset-authentication-comparison.json",
+        "bytes": 430,
+        "sha256": "efd847530cd421f2098d94d2993b3818ebac83c6e3c9ab83d65f9a8ded03c856"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/worker-wrapper-interference.json",
+        "bytes": 668,
+        "sha256": "8a4a960e97307483f9d6af28d59e2db54215a7e64eaad9c82a676d2d44937295"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/katex-control-browser-output.json",
+        "bytes": 550,
+        "sha256": "1c62858a56e363c87dec39d9281a1356acc8fbca8a59b6c0a4b0ab0d9b7038e8"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cjk-glyph-reference-geometry.json",
+        "bytes": 2351,
+        "sha256": "f74b0a9a246d79f82cee6df1ee8cbb55828aa46797db5a813ebfafd0f36c4e00"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cjkfixed-glyph-after-rescan.json",
+        "bytes": 199,
+        "sha256": "c73559f3773d9686e395a84defa3fa7157d30f26c3c850b5f482f2bad321ba4f"
+      },
+      {
+        "path": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/fresh-cjk-raw-worker-output.json",
+        "bytes": 14952,
+        "sha256": "515bb3fef6756cba2fcaa2b5e5675e934b7f40074a8c28320122b2c466c2f784"
+      }
+    ],
+    "cleanup": {
+      "checkedAt": "2026-11-17T11:42:44.4089011+08:00",
+      "defaultHomeMetadataUnchanged": true,
+      "defaultHomeContentsRead": false,
+      "testKernelPid": 20788,
+      "testKernelStopped": true,
+      "kernelJob": "pwsh-b8b96445fd594454",
+      "listenersBeforeStop": [
+        {
+          "LocalAddress": "127.0.0.1",
+          "LocalPort": 16806,
+          "OwningProcess": 20788
+        },
+        {
+          "LocalAddress": "127.0.0.1",
+          "LocalPort": 6806,
+          "OwningProcess": 20788
+        }
+      ],
+      "browserClosed": true,
+      "pluginUnloadCalled": false,
+      "stopKind": "Intentional cleanup of owned isolated test kernel; not plugin lifecycle acceptance"
+    }
+  },
+  "fixes": [
+    {
+      "taskId": "task-33",
+      "reviewTask": "task-34",
+      "summary": "Send same-origin session credentials when fetching trusted locked assets; reject redirects in both client and Worker fallback."
+    },
+    {
+      "taskId": "task-36",
+      "reviewTask": "task-37",
+      "summary": "Preserve the SDK glyph ID plus character only through safe local remapping."
+    },
+    {
+      "taskId": "task-40",
+      "reviewTask": "task-41",
+      "summary": "Cover slash from the pinned STANDARD_NO_PAD Base64 glyph generator through the same local remapping boundary."
+    },
+    {
+      "taskId": "task-38",
+      "reviewTask": "task-39",
+      "summary": "Repair owned preview state after host subtree replacement without timer polling or manual rescans."
+    }
+  ],
+  "failuresPreserved": "docs/engineering/evidence/M1-20261117/stock-web-regression.json and stock-cold-start-risk.json retain authentication, browser-wrapper, missing glyph and preview-loss observations separately.",
+  "excludedPrivateFiles": [
+    "private-test-auth.json",
+    "workspace/conf contents",
+    "cookie.key",
+    "port/session files",
+    "kernel console logs",
+    "default user workspace/config contents"
+  ],
+  "acceptance": {
+    "completedRequiredTasks": 4,
+    "totalRequiredTasks": 43,
+    "E1_01Signed": false
+  },
+  "limits": [
+    "Vite zip-pack logs an intermediate missing-output-folder message during its Worker sub-build before the main output exists; the same successful build later creates the byte-validated final archive. This message is preserved, not treated as an independent successful archive.",
+    "Cold samples measure convergence after each browser navigation/probe begins, not a full end-to-end performance benchmark; browser HTTP caches were not forcibly disabled.",
+    "The first KaTeX zero-runtime-assets control was observed before the authenticated-asset fix; it is preserved as a distinct historical observation, not a repeat on every candidate.",
+    "The real stock Web path was exercised. Patched registry behavior, Electron desktop shell, mobile, memory steady state, hard timeout/pool rotation and complete unload remain open.",
+    "Browser cleanup and stopping an owned isolated kernel do not constitute plugin unload/dispose acceptance.",
+    "No real user notes, default workspace content, user credentials, external patch repository or production installation were modified."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scope": "One private preference write each on exact B: stock Linux Electron and frozen Windows Web; no note mutation",
+  "stock": {
+    "file": "docs/engineering/evidence/E2-05/stock-snippet-preferences-r182.json",
+    "sha256": "d60772a2864abb077ae15bfb814ff8689a37a085b147923993519ba2e6eec4c1"
+  },
+  "web": {
+    "host": {
+      "file": "tmp/e205-native-preferences-r183-a/host.json",
+      "sha256": "76807d813e54b525688346efa79afabec2635e7f7dc522a5b04f4165fb10985a"
+    },
+    "report": {
+      "file": "tmp/e205-native-preferences-r183-a/result.json",
+      "sha256": "538cc29f14af60037d463b2a44cdc52bbc30347967fe70feaacae482de203703"
+    },
+    "wire": {
+      "file": "tmp/e205-native-preferences-r183-a/wire.jsonl",
+      "sha256": "3629a552e0f9c637bde3349ec423c67128f034968fa0d294369d6795e3b0eea0"
+    },
+    "conflictWrites": 0,
+    "authorizedPreferenceWrites": 1,
+    "exactMatchingReads": 2,
+    "exactPreferenceSha256": "95c99730a6acd0b0e14ba91bdb76477de42fc82e818bff62b0dbe05ef906b283",
+    "notesUnchanged": 2
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r182-snippet-preferences-b/package.zip",
+      "sha256": "276c3350a26088a3cfd420e4c29746048b70e13ace151417e300cd7b82a61a73"
+    },
+    "entry": "a22fd20576a5b2a763c12918ccedf46b4141714ee119ecfd8cb99a78e8fd0a95",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r182-snippet-preferences-b/ci-p0.json",
+      "sha256": "5a15ba3e2f4e4f5ecf36f7ace76a2c5a1c4cf238b35489356afa0cf5af342ff0"
+    },
+    "passed": 1771,
+    "failed": 0,
+    "skipped": 0
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "notVerified": [
+    "Application restart or OS inputs",
+    "Native document history or cross-device atomic write",
+    "Full E2-05 parent acceptance"
+  ]
+}

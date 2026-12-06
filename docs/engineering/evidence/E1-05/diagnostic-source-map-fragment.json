@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-05/diagnostic-source-map-fragment",
+  "recordedAt": "2026-11-24T12:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E1-05 片段：把 Worker 诊断位置映射回用户公式源码并在面板显示用户相对行列。不是 E1-05 父任务验收，也不含真实引擎行列口径实测。",
+  "workspace": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+  "headCommit": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+  "headCommitNote": "HEAD 只是祖先提交；证据覆盖未提交工作树。",
+  "implementation": {
+    "tasks": { "task-156": "实现（r1-gutter-redo 之外的 e1-05-user-range）", "task-157": "独立只读复核" },
+    "sourceFingerprints": [
+      { "path": "src/renderer/math-source-template.ts", "bytes": 3392, "sha256": "b9c542b07beb26ac53240c5534d072e2184ad8665b4684c2547968bb389717c2" },
+      { "path": "src/renderer/diagnostic-source-map.ts", "bytes": 8230, "sha256": "0db876d4458a92ca322bfb5f82a85ee8fa081d49e82489debee59e881ccd2ffb" },
+      { "path": "src/renderer/diagnostic-view.ts", "bytes": 4149, "sha256": "52c889ca593afdd2c6ea1902f13578a671163bdea9e9809317da951bb41698bd" },
+      { "path": "src/renderer/compile-outcome.ts", "bytes": 12370, "sha256": "ddf089b5b62bf69b41c885b7eda039906be41f576ad1085257ad14c8dab38bee" },
+      { "path": "tests/renderer/diagnostic-source-map.test.mjs", "bytes": 12765, "sha256": "2bc2ed8e61836b416d30985c5921c2928205a8c42259d00c2233b57a91402197" }
+    ],
+    "design": [
+      "prepareMathSource 返回 { source, userOffset }；source = prefix + content + suffix，userOffset = prefix.length，不做任何字符串搜索。",
+      "diagnostic-source-map 是纯模块：行列 → UTF-16 偏移 → 用户相对行列；只有起点落在用户内容内才判 user，终点越界收敛到内容末尾；非法/越界/0 长度/起点在模板一律 template。",
+      "只有 package 为 null 且 path 为 /project/.jobs/job-N.typ（或 null 回退）才尝试映射，避免把包内文件行号误标为用户位置。",
+      "面板对 user 来源显示 <用户公式 行:列-行:列>，template/unknown 保留原虚拟路径显示；仍只用 textContent。",
+      "index 两条渲染路径（block/inline）各自构造一次映射上下文，仅在 compile-error 分支附加定位。"
+    ]
+  },
+  "verification": {
+    "independentReview": "PASS（task-157，硬只读）",
+    "fullSuite": { "command": "node --test --test-reporter=tap \"tests/**/*.test.mjs\"", "ok": 1190, "notOk": 0, "exitCode": 0, "note": "TAP 口径：ok 含 5 个 SKIP；评审者的 spec 口径为 1191 tests / 1186 pass / 5 skipped" },
+    "typecheck": { "command": "npx tsc --noEmit", "exitCode": 0 },
+    "targetedIndependent": "181 tests（map/view/template/integration/render-preview）+ 定向集（index-entry、compile-outcome、worker-service、worker-runtime、svg-presentation）全 0 fail",
+    "reviewerExtras": [
+      "用 dist/index.js（早于本片段）中旧模板工厂重建 24 组改动前字节，与新模块逐字节相同，排除改夹具自我印证。",
+      "300 例随机差分（\\n、\\r\\n、emoji、CJK、重复片段）0 偏差。",
+      "13 组 path/package 组合：仅主文件且非包诊断判 user。",
+      "假 DOM（innerHTML 写入即抛错）验证面板仍只 textContent。"
+    ],
+    "countDelta": "E1-04 刷新基线 1169 项 → 本轮 1191 项，净 +22 与新增用例数一致，无既有用例删除或新增跳过"
+  },
+  "notVerified": [
+    "引擎真实行列口径：range 由 wasm 生成，仓库内不可查；当前按 UTF-16 代码单元实现，仅在含代理对的行上前置 emoji/数学字母时可能与 Unicode 标量口径差 1 列。建议在宿主内用一条含 𝕏 的公式实测后钉死。",
+    "真实 SiYuan 宿主内的端到端诊断显示（本轮只到 classify→映射→面板管线与 index 接线断言）。"
+  ],
+  "suggestedFollowUps": [
+    "locateCompileDiagnostic 的 package 判空改为 == null，兼容夹具里 package: undefined。",
+    "locateCompileOutcome 目前对每条诊断重算行起始表；compile-error 诊断多时可在外层算一次传入。",
+    "起点恰在 userEnd 时返回零宽 user 位置，注释措辞可补边界说明。"
+  ],
+  "notAccepted": ["E1-05 父任务", "E1-03/E1-04 父任务", "发布门禁"]
+}

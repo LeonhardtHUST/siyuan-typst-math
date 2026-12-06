@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/notebook-layer-reachable",
+  "recordedAt": "2026-11-27T11:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 301977,
+      "sha256Prefix": "216460065423b66e"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-01 最后一个中危：笔记本层预设**运行时不可达**（全仓没有 notebookId 来源）。",
+  "fix": {
+    "where": "笔记本 id 就是内核 SQL 的 `box` 列——我们本来就查 path+box，但只用了 path",
+    "how": "resolve_doc_location 返回 {dir, box}；按元素缓存 box；presetContextOf 带上 notebookId；由 loaded-protyle-static 预热（异步）后重扫，渲染路径保持同步（只在同步回调里读缓存）",
+    "whyNotAwaitInRender": "把渲染路径改成 async 会让 60+ 条既有**时序断言**失效（实测：一改就红），所以解析放在事件预热里，渲染只做同步缓存读取"
+  },
+  "realHost": {
+    "warm": {
+      "ok": true,
+      "dir": "20261126011340-c19jonx",
+      "box": "20261126011340-c19jonx"
+    },
+    "context": {
+      "documentId": "20261126233004-51csm0g",
+      "formulaId": "20261126233004-b8xgc2c",
+      "notebookId": "20261126011340-c19jonx"
+    },
+    "selected": [
+      {
+        "scope": "global",
+        "target": null
+      },
+      {
+        "scope": "notebook",
+        "target": {
+          "kind": "notebook",
+          "id": "20261126011340-c19jonx"
+        }
+      }
+    ],
+    "viewBox": "0 0 20.000 14.000",
+    "key": true
+  },
+  "verdict": "context.notebookId=20261126011340-c19jonx；selected=[global, notebook]；渲染 20×14（21pt，默认 13pt 为 13×9）；渲染键含 21pt",
+  "tests": {
+    "total": "1587 通过 / 0 失败",
+    "new": [
+      "行为：笔记本层预设按 SQL 的 box 生效（notebookId 可达）"
+    ]
+  },
+  "cleanup": "pagePreambleLineCount 的注释与「运行时按常量推算」的说法矛盾，已改为『运行时不依赖它，保留仅供测试断言模板形状』",
+  "stillOpen": [
+    "removeLayerForTarget 仍是死代码（无重置入口）",
+    "预热是异步的：首次渲染可能先按全局层呈现，预热完成后再重扫（存在一帧不一致）"
+  ]
+}

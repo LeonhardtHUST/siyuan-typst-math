@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "fixTaskId": "task-139",
+  "reviewTaskId": "task-141",
+  "reviewer": "e1-ownership-recheck",
+  "verdict": "PASS (E1-03.d3 scope only)",
+  "previousFailure": {
+    "path": "docs/engineering/evidence/E1-03/lifecycle-review-fail.json",
+    "sha256": "b0722f0dbbd0766f53c1abdc250230ebe351d16c946ffb85cc3b1e665bebb4c6",
+    "baselineIndexSha256": "0bfa83cfb9dfa9558db660cf876b07a3f4a73a2248514c28434fbc083f5fcaa6"
+  },
+  "reviewedFiles": {
+    "src/index.ts": "46171a3b92841a555228224937e695dd445964c1c66258861379233639e97a8b",
+    "tests/renderer/render-preview.test.mjs": "4cbe33d8c8c21e73e2f9a9b9a871f115085f640d5151210e201753071c3abb42",
+    "tests/typst/index-entry.test.mjs": "4a7d62d2c1f6266e2fe47eec3d6961bd5c81c13981f6d064d86de173c7858671"
+  },
+  "independentOriginalProbe": {
+    "scenario": "A、B 两个视图共享一次执行；仅摘出 B 的公式节点，B 的根仍在 DOM；销毁 A、重新挂回 B，再结算编译。",
+    "before": { "releasedB": true, "subscriptionsAfterDestroy": 0, "workerAborted": true, "committedB": false },
+    "after": { "releasedB": false, "subscriptionsAfterDestroy": 1, "workerAborted": false, "committedB": true }
+  },
+  "independentChecks": {
+    "vmProbeCasesPassed": 9,
+    "vmAdditionalCases": ["先摘 A 整树", "节点迁入 B 尚未重认领", "B 接管后懒加载摘出", "缺失或无效 root", "detached export-bake", "A 整树断连", "A 自己的懒加载节点", "嵌套编辑根"],
+    "focused": { "passed": 135, "failed": 0, "skipped": 0 },
+    "full": { "passed": 1148, "failed": 0, "skipped": 5, "skipReason": "Windows 不允许创建文件符号链接" },
+    "typecheckExitCode": 0,
+    "rebuiltBundle": false,
+    "realHostRun": false
+  },
+  "remaining": ["真实 SiYuan DOM/Worker、宿主未提供 wysiwyg.element 等兼容边界尚未运行验证", "E1-03.e 卸载清理另验", "E1-03 父任务未签，累计 4/43，发布门禁仍关闭"]
+}

@@ -1,0 +1,128 @@
+{
+  "scope": "E3-04 stock native Linux local archive install, exact per-document isolation, real uninstall and cold start; partial parent evidence",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r211-font-world/package.zip",
+      "sha256": "245b7330a87ca842d0ecb1b78f5f4f52175d4e87bbbbe6af65f4cfed72916ba0"
+    },
+    "entry": "5096ba6770c9babe272d0f6f877991bea32b69eed0f7df657482723a4dd854ad",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "build": {
+    "file": "docs/engineering/evidence/E3-05/actual-font-world-r211.json",
+    "sha256": "a19bfa2a0cfb88eea2995117d8b71ad689406c33b7aadb037c5675fdc4d8eaa7"
+  },
+  "report": {
+    "file": "tmp/e304-native-r213/attempt-a/report.json",
+    "sha256": "868762e5fa63d2e15b8587fb4af64463f6aa7ead849b151a7e1010aa34d3944d"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e304-native-r213/attempt-a/run.sh",
+      "sha256": "9ea19c8df3b133780e20c1bfd9890010febd7a5416de37f980865b8f03707d2d"
+    },
+    {
+      "file": "tmp/e304-native-r213/attempt-a/gate.mjs",
+      "sha256": "173daf911d67a6dc46d02ebba0237f13033e41bd062f11fe3232186248808da4"
+    },
+    {
+      "file": "tmp/e304-native-r213/attempt-a/observe-formulas.js",
+      "sha256": "869f1043961496dc1ff25635786177d8dde8ae00e3cbc9c529a3693e782f67c8"
+    },
+    {
+      "file": "tmp/e304-native-r213/attempt-a/assemble.py",
+      "sha256": "ffc50df66b2907a9f152431f0a951bd745e31443e153bad6d58fa425a436b885"
+    },
+    {
+      "file": "tmp/e304-native-r213/attempt-a/uninstall.mjs",
+      "sha256": "8765ef5de8bee67f96aec599b1d4b016d218f8f8a8c4215e66deb45b702f6a77"
+    }
+  ],
+  "runLog": {
+    "file": "tmp/e304-native-r213/run-a.log",
+    "sha256": "f2733b31829c5db7a229de250a8507bbe11c9dacc435bd12c33789f5ba5c6bfe"
+  },
+  "host": {
+    "version": "3.8.12",
+    "electron": "44.11.5",
+    "hostSha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+  },
+  "isolation": "non-root bwrap private PID, mount and network namespaces / Xvfb / only loopback",
+  "fixture": {
+    "spec": "@preview/e304witness:0.3.0",
+    "sha256": "5eca30464102c495f434d0247471b3f349c9a172bdbdfcd53a62359946474bc9"
+  },
+  "registry": {
+    "startupHttp": [
+      202,
+      200,
+      200
+    ],
+    "badPinWrites": 0,
+    "badIdentityWrites": 0,
+    "install": {
+      "writes": 1,
+      "receiptCode": 0,
+      "readbackSha256": "d9dc31619f16bca2f0d8ae9e942a6ccf0f8bcb6dbb7b14347f7d0e4b765b1a50"
+    },
+    "uninstall": {
+      "writes": 1,
+      "receiptCode": 0,
+      "readbackSha256": "454eea274ef715bed0aef364fec823e04318850d28eb04f1c16a03a5127c071c",
+      "content": {
+        "packages": []
+      },
+      "ui": [
+        "尚未安装包",
+        "已卸载；重新加载页面后生效"
+      ]
+    }
+  },
+  "renders": {
+    "compile-A": {
+      "doc": "A",
+      "viewBox": "0 0 51.000 9.000",
+      "svgPresent": true,
+      "diagnostic": null
+    },
+    "compile-B": {
+      "doc": "B",
+      "viewBox": null,
+      "svgPresent": false,
+      "diagnostic": "Typst 编译失败：1 个错误缺少 @preview/e304witness:0.3.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/e304witness:0.3.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:37>: package not found (searched for @preview/e304witness:0.3.0)"
+    },
+    "owner-visible-until-restart": {
+      "doc": "A",
+      "viewBox": "0 0 51.000 9.000",
+      "svgPresent": true,
+      "diagnostic": null
+    },
+    "owner-missing-after-restart": {
+      "doc": "A",
+      "viewBox": null,
+      "svgPresent": false,
+      "diagnostic": "Typst 编译失败：1 个错误缺少 @preview/e304witness:0.3.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/e304witness:0.3.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:37>: package not found (searched for @preview/e304witness:0.3.0)"
+    }
+  },
+  "distinctMonitoredWorkers": 2,
+  "shutdown": {
+    "nativeSafeQuit": 3,
+    "exitCode": 0,
+    "remainingAppProcesses": 0,
+    "externalObservedRequests": 0,
+    "notesUnchanged": true
+  },
+  "limits": [
+    "Stock Linux only. Patched Windows same-candidate uninstall and cold start are not verified here.",
+    "Synthetic pinned local archive. First-download consent and actual Universe HTTPS in a native host are not exercised.",
+    "Already-mounted preview remains visible as advertised before reload. This run does not inject or verify a late in-flight Worker reply.",
+    "No independent sign-off, root promotion or publication."
+  ],
+  "rootZip": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

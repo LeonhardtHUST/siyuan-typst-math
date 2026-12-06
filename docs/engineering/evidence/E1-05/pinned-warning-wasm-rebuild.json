@@ -1,0 +1,216 @@
+{
+  "task": "E1-05",
+  "scope": "Offline compiler + generated glue candidate only; live product and release not promoted",
+  "built": true,
+  "verdict": "PASS-scoped: real warning and artifact from the same pinned engine call, with old geometry/diagnostics/query behavior preserved",
+  "raw": {
+    "published": {
+      "file": "tmp/e105-compiler-results-round158/published-with-svg.json",
+      "sha256": "d4dd72f5901e28c6a8fb9db4049f52b542a437ca272e100c28933835bc4088c6"
+    },
+    "baseline": {
+      "file": "tmp/e105-compiler-results-round158/baseline/smoke-with-svg.json",
+      "sha256": "6d3e41d1856abfa4b65ef97e0ca40b4c57e0fe5512a738392cf58c203219bd26"
+    },
+    "patched": {
+      "file": "tmp/e105-compiler-results-round158/patched/smoke-with-svg.json",
+      "sha256": "41e087e446754062ec37bca60eb80e02914ea28f848f5417e0df63a176b463ab"
+    },
+    "commandLog": {
+      "file": "tmp/e105-compiler-results-round158/command.log",
+      "sha256": "a4a51051c866b5b06cd67efb9e8e84ad27d2927bb6bcbe789e24194e8f415f9c"
+    },
+    "inputToolHashes": {
+      "file": "tmp/e105-compiler-results-round158/inputs.sha256",
+      "sha256": "c04ae6b2850fe044124fee9a7ea02c942058365134d0543af0026016511dc196"
+    },
+    "toolArchives": {
+      "file": "tmp/e105-tools-round158/download-inputs.json",
+      "sha256": "d2f5dd41b3053c3350a7cda3c9a6efce6d7bc94a34a8d3c45af0391ba61c5dcf"
+    },
+    "publishedGlueDelta": {
+      "file": "tmp/e105-compiler-results-round158/published-vs-baseline-glue.diff",
+      "sha256": "cb41d67ec7d0d9964d2fa7697a54006cb40a09beb8278b6e92258a3fbcb4a1ec"
+    },
+    "patchGlueDelta": {
+      "file": "tmp/e105-compiler-results-round158/baseline-vs-patched-glue.diff",
+      "sha256": "8b6272bed0f2541eddefa6511d09cdbd52efef89a7c1a617fe3be9ffb1ca330d"
+    },
+    "svgEquivalence": {
+      "file": "tmp/e105-compiler-results-round158/svg-equivalence.json",
+      "sha256": "346223ef001b703cb9c0452dd4e2db33b7c19deec4baa869b235d588a40f2ff3"
+    }
+  },
+  "candidates": {
+    "published": {
+      "compiler": {
+        "bytes": 21732903,
+        "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a"
+      },
+      "glue": {
+        "bytes": 47666,
+        "sha256": "1d81ea782bde86cf39acfff2f544f277261b4fe09b6cd3dfb66a12fe00ab0bfb"
+      },
+      "shim": {
+        "bytes": 652,
+        "sha256": "0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921"
+      },
+      "abiDelta": {
+        "importsAdded": [],
+        "importsRemoved": [],
+        "exportsAdded": [],
+        "exportsRemoved": []
+      }
+    },
+    "baseline": {
+      "compiler": {
+        "bytes": 21678363,
+        "sha256": "21303519f92cad68b0fc7f2398812810ec31fd9c97d9eaeb8643c61bbc9b3688"
+      },
+      "glue": {
+        "bytes": 47666,
+        "sha256": "34adaf241122469cdff6699ce9427556316ac1333561dc7294307e15d028a351"
+      },
+      "shim": {
+        "bytes": 652,
+        "sha256": "0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921"
+      },
+      "abiDelta": {
+        "importsAdded": [
+          "wbg:function:__wbindgen_closure_wrapper795"
+        ],
+        "importsRemoved": [
+          "wbg:function:__wbindgen_closure_wrapper794"
+        ],
+        "exportsAdded": [],
+        "exportsRemoved": []
+      }
+    },
+    "patched": {
+      "compiler": {
+        "bytes": 21678478,
+        "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+      },
+      "glue": {
+        "bytes": 47666,
+        "sha256": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25"
+      },
+      "shim": {
+        "bytes": 652,
+        "sha256": "0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921"
+      },
+      "abiDelta": {
+        "importsAdded": [
+          "wbg:function:__wbindgen_closure_wrapper796"
+        ],
+        "importsRemoved": [
+          "wbg:function:__wbindgen_closure_wrapper794"
+        ],
+        "exportsAdded": [],
+        "exportsRemoved": []
+      }
+    }
+  },
+  "warning": {
+    "package": "",
+    "path": "/project/.jobs/job-0.typ",
+    "range": "6:18-6:43",
+    "severity": "warning",
+    "message": "unknown font family: e1warningprobe-571fbc1e"
+  },
+  "warningSvg": {
+    "bytes": 4114,
+    "sha256": "bc09c21f7d14f1273e347fe2a56dea3d36156e065c7775406d79c7e6ea1ff54e"
+  },
+  "inlineQuery": [
+    {
+      "func": "metadata",
+      "value": "15.38pt",
+      "label": "<label>"
+    }
+  ],
+  "literalDiagnostic": {
+    "package": "",
+    "path": "/project/.jobs/job-0.typ",
+    "range": "6:7-6:41",
+    "severity": "error",
+    "message": "panicked with: \"<img src=\\\"e105-marker\\\">\""
+  },
+  "scopeChecks": {
+    "canonicalGeometryAndGlyphReferencesEqual": {
+      "warning": {
+        "canonicalSha256": "fe335fb3519a3b0e3a5568bff8a92b173434b1dd5ffe8e1dcab9127d0abc0127",
+        "inputSvgHashes": [
+          "45bbcefaed62ec6a798d4329667be03c7fd7e98b135d87d730d8f459851321e8",
+          "bc09c21f7d14f1273e347fe2a56dea3d36156e065c7775406d79c7e6ea1ff54e",
+          "bc09c21f7d14f1273e347fe2a56dea3d36156e065c7775406d79c7e6ea1ff54e"
+        ],
+        "pages": [
+          {
+            "pageOffset": 0,
+            "width": 29.138778686523438,
+            "height": 9.633000373840332
+          }
+        ]
+      },
+      "inlineQuery": {
+        "canonicalSha256": "dad886b6c064f39bc5677c825c988594bed1a026472de80d0d65a76bab1b2e41",
+        "inputSvgHashes": [
+          "721a960e0360f6eb4ec31761594a427b018ef19b06e5a4c314aff1cb9ac2a535",
+          "9484b8a9c28e0c4df0c7719d0d3ff773d68bb00f03db2d09e707d0279652c8b9",
+          "9484b8a9c28e0c4df0c7719d0d3ff773d68bb00f03db2d09e707d0279652c8b9"
+        ],
+        "pages": [
+          {
+            "pageOffset": 0,
+            "width": 29.138778686523438,
+            "height": 21.878999710083008
+          }
+        ]
+      },
+      "clean": {
+        "canonicalSha256": "cb687f6a317732d59e5f665a48a8cd63ae72bfeecc76e6cbe0666d416b86452b",
+        "inputSvgHashes": [
+          "a40701c2509d56ef370c0e3afb593c8be55b31ac2905157584334d8a4c03bd21",
+          "6165da77dbdcd849beadd8752b5bde6af73965a6ab79ef8bd4eb19a3d0db9ae6",
+          "6165da77dbdcd849beadd8752b5bde6af73965a6ab79ef8bd4eb19a3d0db9ae6"
+        ],
+        "pages": [
+          {
+            "pageOffset": 0,
+            "width": 28.52777862548828,
+            "height": 10.10099983215332
+          }
+        ]
+      },
+      "deadBranch": {
+        "canonicalSha256": "fe335fb3519a3b0e3a5568bff8a92b173434b1dd5ffe8e1dcab9127d0abc0127",
+        "inputSvgHashes": [
+          "45bbcefaed62ec6a798d4329667be03c7fd7e98b135d87d730d8f459851321e8",
+          "bc09c21f7d14f1273e347fe2a56dea3d36156e065c7775406d79c7e6ea1ff54e",
+          "bc09c21f7d14f1273e347fe2a56dea3d36156e065c7775406d79c7e6ea1ff54e"
+        ],
+        "pages": [
+          {
+            "pageOffset": 0,
+            "width": 29.138778686523438,
+            "height": 9.633000373840332
+          }
+        ]
+      }
+    },
+    "existingErrorsSame": true,
+    "deadBranchWarning": false,
+    "cleanWarning": false,
+    "preservedWarningPdf": true,
+    "preservedWarningIncremental": true,
+    "preservedUnixWarning": true,
+    "noneStillOptOut": true,
+    "noNetwork": true
+  },
+  "limits": [
+    "Patched glue differs from published only by required closure-wrapper name; the imported ABI key must be paired.",
+    "Pristine rebuild is not identical to the upstream published Wasm bytes, as recorded. SVG generated IDs and metadata differ from the shipped pair; validated geometry, paths, references and order of visible elements agree. Independently repeat the new pipeline before claiming exact binary reproducibility.",
+    "No root asset lock, installed glue, or packaged ZIP replacement yet; E1-05 remains open pending native host + independent acceptance."
+  ]
+}

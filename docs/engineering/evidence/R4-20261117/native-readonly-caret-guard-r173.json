@@ -1,0 +1,66 @@
+{
+  "scope": "Plugin commit-time readonly boundary safety only, not the host source-mode fix or full R4",
+  "baseline": {
+    "file": "docs/engineering/evidence/R4-20261117/native-readonly-first-open-counterexample-r173.json",
+    "sha256": "44de4e290401c277db02efb59f37acf1c3be34c7125d96e3ad7faaa3c7db5397"
+  },
+  "nativeCandidate": {
+    "archive": {
+      "file": "tmp/e108-ci-r173-readonly/package.zip",
+      "sha256": "747bc0469e8c3c2b50bb4ddc66ce86d9b209b876f0f034c2173759afae4f41de"
+    },
+    "host": {
+      "file": "tmp/r4-native-readonly-r173-candidate/host.json",
+      "sha256": "8c937913cdfda78fe7f440d7816899a7f80d63865ac278762534ed9dc8946484"
+    },
+    "result": {
+      "file": "tmp/r4-native-readonly-r173-candidate/result.json",
+      "sha256": "57b406e063b85adaeb7dcb731d86c2ade5998fc52398983e3a92570f2e4ebe0a"
+    },
+    "wire": {
+      "file": "tmp/r4-native-readonly-r173-candidate/wire.jsonl",
+      "sha256": "20155f759ea058fe3c90e6f3d7f042ef6c1e4d34fa588a7631398738bf06e44e"
+    },
+    "readonlyFeff": [
+      0,
+      0
+    ],
+    "editableFeff": [
+      1,
+      1
+    ],
+    "hostFirstContextStillEditable": true,
+    "noNoteWrites": true,
+    "nativeGeometryPreserved": true
+  },
+  "local": {
+    "p0": {
+      "file": "tmp/e108-ci-r173-readonly/ci-p0.json",
+      "sha256": "16fe180c8bc35aec36809349ef0ef978d0a248eeb73ea385ba63e62ca78cda8a"
+    },
+    "tests": {
+      "passed": 1748,
+      "failed": 0,
+      "skipped": 0
+    },
+    "exactReadonlyCandidateStrictCsp": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-747bc0469e8c/strict-browser-v173-r4-readonly/result.json",
+      "sha256": "d9008efcd93cbf20ac5cf6e75a17626a38e3e5a4a79a1277493fcc2c2d149ce8"
+    },
+    "previousEmbedCandidateStrictCsp": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-a28fc824912d/strict-browser-v172-r4-embed-c/result.json",
+      "sha256": "a192f155592b768d54ff1d02e64a510c638697545b8ee07917bf49f27df70bde"
+    },
+    "previousEmbedCandidateStrictCspAppliesOnlyTo": {
+      "file": "tmp/e108-ci-r172-embed-c/package.zip",
+      "sha256": "a28fc824912dfa2d3883a917a222761d9ffa3175a3aa055c37cafda6e471cd2c"
+    },
+    "zipPayloadDelta": "Only index.js differs from previous staged embed C (not the accepted root)"
+  },
+  "acceptedRoot": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "publication": false
+}

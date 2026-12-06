@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-16",
+  "cause": "ENOSPC on the workspace D: volume during scoped edits; writers were paused before further work.",
+  "workspace": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+  "scope": "Only generated dist and the mutable development package.zip; no source, public locked assets, evidence, old temporary SVG samples, .workbuddy or frozen release candidate was removed or relocated.",
+  "backupDirectory": "C:\\Users\\Leon\\AppData\\Local\\Temp\\typst-next-round6-build-backup-PSVyns",
+  "backupManifest": "C:\\Users\\Leon\\AppData\\Local\\Temp\\typst-next-round6-build-backup-PSVyns\\backup-manifest.json",
+  "verifiedGeneratedFiles": 48,
+  "verifiedZipSha256": "f84722f3fce1fa0d972b5f13a15c714de41f98266a20246e0525caf8d8edb3fa",
+  "releasedBytes": 92552001,
+  "driveDFreeBytesAfterRelocation": 92643328,
+  "preconditions": ["Resolved exact workspace and generated paths", "No source tree links in generated output", "Existing package.zip matched the recorded development identity", "Every copied file and ZIP independently hashed before removing generated D: copies"],
+  "currentGeneratedPaths": {"oldDist": "C:\\Users\\Leon\\AppData\\Local\\Temp\\typst-next-round6-build-backup-PSVyns\\dist", "oldZip": "C:\\Users\\Leon\\AppData\\Local\\Temp\\typst-next-round6-build-backup-PSVyns\\package.zip"},
+  "futureBuildDirectory": "C:\\Users\\Leon\\AppData\\Local\\Temp\\typst-next-round6-build-backup-PSVyns\\worker-build\\dist",
+  "futureBuildStatus": "not executed; native approval is required before retrying the refused environment-dependent operation",
+  "approvalBoundary": {"policy": "never", "refusedOperation": "Ambient TYPST_OUTPUT_DIR test invocation with environment cleanup", "chatConsentSufficient": false, "requiredAction": "User changes host approval policy to ask and confirms the native approval channel; no altered command is used to bypass the refusal"},
+  "frozenCandidateTouched": false,
+  "unrelatedCleanupPerformed": false
+}

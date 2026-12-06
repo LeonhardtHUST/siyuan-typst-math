@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-06/multipage-decision",
+  "recordedAt": "2026-11-27T13:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 311272,
+      "sha256Prefix": "fadf54d2e9c5b390"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "959e005b8a455b28"
+    }
+  },
+  "scope": "E3-06 多页预览的调研结论与最终行为（结果是**不支持多页**，但错误明确、不静默截断）。",
+  "investigation": {
+    "question": "能否让代码块预览支持多页文档？",
+    "findings": [
+      "worker 渲染走 `renderer.renderSvg({data_selection:{body,defs}})`：该接口**没有按页选项**，返回的是第一页的 SVG（真机 viewBox 恒等于单页高度）",
+      "renderer wasm 只提供 `render_page_to_canvas`（栅格接口），**没有** `render_page_to_svg`",
+      "因此『放行多页』的实现只会渲染第一页 —— 那是**静默截断**，比报错更糟"
+    ],
+    "decision": "保留结构化错误 `unsupported-multipage`，并在 detail 里写明页数与可操作建议（加高页高或拆分代码块）"
+  },
+  "implemented": {
+    "worker": "多页 → `unsupported-multipage`，detail 含 `document spans N pages; ...`（此前 detail 只有 received N，没有建议）",
+    "preview": "新增可选固定页高 `data-typst-block-page-height`（缺省 auto 按内容展开）；页高参与渲染键（分页隔离）",
+    "test": "worker-runtime 用例改为断言『显式拒绝 + detail 含页数』；preview 用例断言 auto/固定页高生成不同页面设置与不同键"
+  },
+  "realHost": {
+    "singlePage": "3 行 typst 代码块预览 viewBox 720×24（此前已验，见 block-preview-render-and-toggle.json）",
+    "multipageFixtureNotReproduced": "本轮试图用 40 行 for 循环 + 100pt 页高造出多页，但输出被折行成少数行，未产生第 2 页；**因此『多页时报错』只有单测证据，没有真机证据**（如实记录）"
+  },
+  "tests": {
+    "total": "1604 通过 / 0 失败"
+  },
+  "stillOpen": [
+    "多页预览（需要 typst.ts 暴露按页 SVG，或改用 canvas 逐页栅格后拼接）",
+    "导出 SVG/PNG（目前只有复制源码）",
+    "代码块内容变化自动重编译",
+    "原版 vs patched 适配矩阵"
+  ]
+}

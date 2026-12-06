@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/preset-storage-migration",
+  "recordedAt": "2026-11-26T11:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 229689,
+      "sha256Prefix": "7face977633e7eaf"
+    },
+    "note": "存储层尚未接入组合根，产物未变"
+  },
+  "scope": "E3-01 的『版本迁移』：历史预设结构的升级、拒绝未知版本、迁移幂等、序列化稳定。",
+  "implementation": {
+    "file": "src/features/presets/storage.ts",
+    "schemaVersion": 2,
+    "supported": {
+      "v0": "裸 { preamble } → global 层",
+      "v1": "{ version:1, globalPreamble, documentPreamble? } → global/document 层",
+      "v2": "{ version:2, layers } 校验直通"
+    },
+    "rules": [
+      "迁移要么完整成功、要么整体拒绝（绝不半迁移）",
+      "未知的更高版本拒绝并给出原因，不猜测",
+      "迁移幂等：序列化后再迁移结果相同",
+      "序列化键顺序稳定（scope 顺序 + 宏名排序），便于 diff 与指纹复现"
+    ]
+  },
+  "tests": {
+    "file": "tests/features/presets-storage.test.mjs",
+    "count": 8,
+    "total": "1393 通过 / 0 失败"
+  },
+  "notCovered": [
+    "真实落盘（storage API / 文件）与并发写入",
+    "设置 UI 的读取/写入路径",
+    "迁移失败时的用户提示文案"
+  ]
+}

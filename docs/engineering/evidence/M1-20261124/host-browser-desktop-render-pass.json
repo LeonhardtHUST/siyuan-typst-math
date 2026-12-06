@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/host-browser-desktop-render-pass",
+  "recordedAt": "2026-11-24T22:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "supersedes": [
+    "M1-20261124/host-browser-desktop-blocker（误判：称 4/4 公式停留认领态）",
+    "M1-20261124/host-block-presentation-failure（误判：称块级从不渲染）"
+  ],
+  "retraction": "前两份证据的两个结论都错了，错在我的探针而不是插件：①先查公式节点自身的 shadowRoot，而插件把预览容器挂在 `.typst-display`（行内）/ `[data-typst-preview=\"block\"]`（块级）上；②后来改查 `.typst-display` 类与 `innerHTML`，但块级容器没有这个类，且 shadow 内容本来就永远不会出现在 innerHTML 里。两处错误叠加，才得出\"块级永不渲染\"的假结论。",
+  "scope": "真实 SiYuan 3.8.10（Stock，未打补丁）browser-desktop 前端、隔离合成工作区、无头 Chrome 149 + CDP、单窗口、单文档。不含 Electron 桌面壳、移动端、加密/只读笔记本、多窗口。",
+  "artifacts": {
+    "dist/index.js": {
+      "bytes": 163805,
+      "sha256": "8d844401e5854ca3796627e1663e0e382bf0797624d2c9a8b60114d16e3cdc53"
+    },
+    "dist/typst-worker.mjs": {
+      "bytes": 208115,
+      "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc"
+    },
+    "note": "与仓库规范离线构建同一哈希；部署到 <ws>/data/plugins/siyuan-typst-plugin-next/index.js 后由内核按 text/javascript 提供"
+  },
+  "result": {
+    "containers": 4,
+    "inline": {
+      "shadow": true,
+      "svg": true,
+      "viewBox": "0 0 29.000 22.000",
+      "script": false,
+      "diagnostic": "none"
+    },
+    "block_a_plus_b": {
+      "shadow": true,
+      "svg": true,
+      "viewBox": "0 0 29.000 11.000",
+      "layout": "measured"
+    },
+    "block_mat": {
+      "shadow": true,
+      "svg": true,
+      "viewBox": "0 0 38.000 32.000",
+      "layout": "measured"
+    },
+    "block_error": {
+      "shadow": true,
+      "svg": false,
+      "diagnostic": "compile-error",
+      "layout": "invalid",
+      "fallback": false
+    }
+  },
+  "protocol": {
+    "worker": "new Worker('/plugins/siyuan-typst-plugin-next/typst-worker.mjs', {type:'module'})",
+    "handshake": "initialize → ready",
+    "compiles": "5 次 compile 均收到 progress×3 + result（3 success / 2 compile-error，含故意写的未定义变量与一次重试）",
+    "note": "协议层此前已单独验证，本轮复核一致"
+  },
+  "hostFacts": {
+    "csp": "内核不发送 Content-Security-Policy 响应头",
+    "mime": "typst-worker.mjs → text/javascript; charset=utf-8；wasm → application/wasm；index.js → text/javascript",
+    "trustGate": "bazaar.trust 必须为 true，否则 loadPetals 恒为空、前端不加载任何插件",
+    "registryApi": "stock 3.8.10 无 registerMathRenderer，走 DOM 观察器路径"
+  },
+  "probeMethod": {
+    "correctAssertions": [
+      "查 document.querySelectorAll('[data-typst-preview]') 的 shadowRoot（行内容器是 span、块级是 div）",
+      "块级布局结果看节点上的 data-typst-layout = measured / invalid",
+      "诊断看 shadow 内 [data-typst-diagnostic]"
+    ],
+    "wrongAssertions": [
+      "查公式节点自身的 shadowRoot（插件不在这里挂容器）",
+      "用 .typst-display 类找块级容器（该类只用于行内）",
+      "用 innerHTML 判断 shadow 内容（shadow 永不出现在 innerHTML）"
+    ]
+  },
+  "notVerified": [
+    "Electron 桌面壳（本次是浏览器前端的 desktop 变体）",
+    "真实桌面浏览器（非无头）下的字体度量与布局差异",
+    "多窗口、移动端、加密与只读笔记本",
+    "patched（registry）路径在该宿主上的表现"
+  ]
+}

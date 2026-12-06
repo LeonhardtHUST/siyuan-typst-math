@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261125/host-3.8.12-critical-gates",
+  "recordedAt": "2026-11-25T18:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12（3.8.10 被应用商店自动升级）",
+  "scope": "把两条涉及写/删的最关键门禁在 3.8.12 上复跑，避免宿主版本漂移让旧证据失真。其余门禁（懒初始化、慢网络、硬超时、换池、多窗口、表格单元格、严格 CSP）尚未在 3.8.12 复跑。",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 196636,
+      "sha256Prefix": "67f0695cf98cbe64"
+    }
+  },
+  "gates": {
+    "unloadRestore": {
+      "gate": "scripts/test/host/siyuan-unload-gate.ps1",
+      "doc": "20261125101934-osuykc0（custom-typstmath=1）",
+      "rendered": {
+        "containers": 1,
+        "height": 55,
+        "katex": false
+      },
+      "afterUnload": {
+        "style": false,
+        "containers": 0,
+        "height": 26,
+        "katex": false
+      },
+      "afterReenable": {
+        "style": true,
+        "containers": 1,
+        "height": 55
+      },
+      "conclusion": "3.8.12 上插件侧 dispose 仍完整（容器/样式/启用态对称）；卸载后交还宿主（内容为 \\t{...}，宿主显示解析错误，高度 26 符合预期）"
+    },
+    "conversionWrite": {
+      "gate": "scripts/test/host/siyuan-conversion-write-probe.ps1",
+      "before": {
+        "content": "\\frac{1}{2}",
+        "layout": "invalid",
+        "containerSvg": false
+      },
+      "modal": {
+        "rows": 1,
+        "checkboxes": 1,
+        "checked": 1,
+        "buttons": [
+          "取消",
+          "写入选中项"
+        ],
+        "visible": true
+      },
+      "message": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 0；已写入 1 条，失败 0 条",
+      "after": {
+        "content": "frac(1, 2)",
+        "layout": "measured",
+        "containerSvg": true
+      },
+      "conclusion": "3.8.12 上双栏 diff → 确认 → 写回 → 自动重渲染 全链路仍成立"
+    }
+  },
+  "notRerunOn3812": [
+    "懒初始化（E1-04）",
+    "慢网络首屏（M1-02）",
+    "硬超时与重建（E1-03）",
+    "400 次换池（E1-03）",
+    "多窗口（M1-05）",
+    "表格单元格（M1-05）",
+    "严格 CSP 夹具（E1-04）",
+    "迟到结果反例（E1-03，本轮已在 3.8.12 上做）"
+  ],
+  "conclusion": "3.8.12 上『卸载恢复』与『转换写回』两条关键路径未回归；其余门禁的宿主身份仍是 3.8.10，签收前需统一复跑或明确分版本记录。"
+}

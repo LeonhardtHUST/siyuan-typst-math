@@ -1,0 +1,41 @@
+{
+  "schema": "typst-second-host-font-import/1",
+  "recordedAt": "2026-12-06",
+  "host": "isolated siyuan:v3.8.12-p8 container over the SSH tunnel (secure context)",
+  "how": "the plugin instance registered by the host exposes its Setting items; the font-import box was driven with a real change event carrying a File whose bytes were fetched from the plugin’s own shipped asset /plugins/siyuan-typst-math/fonts/InriaSerif-Bold.ttf",
+  "imported": {
+    "sourceBytes": 95832,
+    "fileName": "HostProbe-Bold.ttf",
+    "fontFamily": "Inria Serif"
+  },
+  "kernelRegistry": {
+    "path": "/data/storage/petal/siyuan-typst-math/fonts.json",
+    "fonts": 1,
+    "record": {
+      "fileName": "HostProbe-Bold.ttf",
+      "family": "Inria Serif",
+      "unicodeRanges": 48,
+      "base64Chars": 127776
+    }
+  },
+  "uiText": "Inria Serif（HostProbe-Bold.ttf）移除导入字体 1 个，合计 0.1 MiB；未声明许可：Inria Serif",
+  "runtimeAfterReload": {
+    "debugFamilies": [
+      "Libertinus Serif",
+      "Noto Serif CJK SC",
+      "Inria Serif"
+    ],
+    "imported": [
+      "Inria Serif"
+    ]
+  },
+  "meaning": "the import path really works on a host: bytes were validated and stored in the kernel registry, the settings list was updated with the licence notice, and after a reload the font is part of the runtime stack the worker uses",
+  "notDone": [
+    "no missing-glyph warning exercised with a character outside the imported coverage",
+    "no removal round trip on this host"
+  ],
+  "limits": [
+    "one font",
+    "isolated container only"
+  ]
+}

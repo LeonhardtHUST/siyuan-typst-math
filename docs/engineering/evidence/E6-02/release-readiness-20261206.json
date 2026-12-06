@@ -1,0 +1,96 @@
+{
+  "schema": "typst-release-readiness/1",
+  "generatedAtNote": "no timestamp on purpose: this report must be reproducible byte-for-byte",
+  "policy": {
+    "state": "preparation-only",
+    "publicReleaseApproved": false,
+    "acceptedTasks": 13,
+    "requiredTasks": 43,
+    "openObligations": [
+      "OBL-14",
+      "OBL-15"
+    ]
+  },
+  "ready": false,
+  "checks": [
+    {
+      "id": "policy-release-approved",
+      "label": "发布已获批准",
+      "ok": false,
+      "evidence": "docs/engineering/PUBLICATION_POLICY.json: publicReleaseApproved"
+    },
+    {
+      "id": "policy-tasks-accepted",
+      "label": "所有必需项已签收",
+      "ok": false,
+      "evidence": "PUBLICATION_POLICY.json: acceptedTasks 13/43"
+    },
+    {
+      "id": "policy-no-open-obligations",
+      "label": "无未履行义务",
+      "ok": false,
+      "evidence": "PUBLICATION_POLICY.json: openObligations [\"OBL-14\",\"OBL-15\"]"
+    },
+    {
+      "id": "policy-baseline-review",
+      "label": "独立基线复核已记录",
+      "ok": false,
+      "evidence": "PUBLICATION_POLICY.json: baselineReviewEvidence"
+    },
+    {
+      "id": "policy-trusted-publisher",
+      "label": "可信发布者已配置",
+      "ok": false,
+      "evidence": "PUBLICATION_POLICY.json: trustedPublisherConfigured"
+    },
+    {
+      "id": "source-offer",
+      "label": "对应源码要约已与待发件配对验证",
+      "ok": true,
+      "evidence": "docs/engineering/evidence/E6-02/source-offer-pair.json（最终候选 ZIP 的配对收据；**要求被引用的源码包仍在磁盘且摘要一致**）。 已有一次本地干跑通过（source-offer-pair-dryrun-20261206.json），但那用的是临时构建而非候选件。"
+    },
+    {
+      "id": "obl14-list-shipped",
+      "label": "OBL-14 署名清单随包（源码树）存在",
+      "ok": true,
+      "evidence": "public/licenses/wasm-third-party/csl-attribution/{ATTRIBUTION.md,SOURCE.json}"
+    },
+    {
+      "id": "obl14-list-in-gate",
+      "label": "OBL-14 清单受发布门的字节级随包核对保护",
+      "ok": true,
+      "evidence": "scripts/check-release.mjs 的随包法律文本一致性清单"
+    },
+    {
+      "id": "obl14-review",
+      "label": "OBL-14 独立复核通过（不是仅仅有记录）",
+      "ok": true,
+      "evidence": "docs/engineering/evidence/E6-02/obl14-independent-review.json: conclusion must be \"pass\""
+    },
+    {
+      "id": "final-candidate-sbom",
+      "label": "最终候选 SBOM",
+      "ok": true,
+      "evidence": "docs/licenses/sbom-final-candidate.json（绑定获准候选件的 SBOM）；已有一份本地构建 SBOM（sbom-local-build-20261206.json），但它绑定的是临时构建"
+    },
+    {
+      "id": "upgrade-rollback-drill",
+      "label": "合成升级/回退演练已在隔离宿主执行",
+      "ok": true,
+      "evidence": "docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json（隔离宿主上的完整时序）；已有一次**格式层**演练通过（synthetic-upgrade-rollback-local-20261206.json），它不安装插件、不跑两个版本"
+    },
+    {
+      "id": "candidate-archive",
+      "label": "已确认的最终候选归档记录",
+      "ok": true,
+      "evidence": "docs/engineering/evidence/E6-02/final-candidate.json（记录归档摘要、文件数与验证收据）"
+    }
+  ],
+  "failing": [
+    "policy-release-approved",
+    "policy-tasks-accepted",
+    "policy-no-open-obligations",
+    "policy-baseline-review",
+    "policy-trusted-publisher"
+  ]
+}

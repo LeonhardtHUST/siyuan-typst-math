@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/focus-and-keyboard-real-host",
+  "recordedAt": "2026-11-26T01:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 235661,
+      "sha256Prefix": "a8cdec2a1d4af967"
+    }
+  },
+  "scope": "复核第二轮要求的一手证据：编辑器的焦点与键盘入口在**真实 DOM**上成立，而不是只在替身上。",
+  "rootCauseFound": "宿主把块内容渲染成 contenteditable=\"false\" 的 KaTeX 回退，用户点公式时 caret 落不到块里 → Ctrl+Enter 处理器依赖 `event.target.closest('[data-type=NodeMathBlock]')`，永远不成立。",
+  "fix": "给预览宿主加 `tabindex=\"0\"` + `role=\"button\"` + aria-label，点击即可聚焦宿主；对话框打开后再 `textarea.focus()`。",
+  "realHostEvidence": {
+    "hostAttributes": {
+      "tabindex": "0",
+      "role": "button"
+    },
+    "focusHost": {
+      "ok": true,
+      "activeIsHost": true,
+      "activeTag": "DIV"
+    },
+    "ctrlEnterOnFocusedHost": {
+      "dialogOpen": true
+    },
+    "afterOpen": {
+      "activeIsTextarea": true
+    },
+    "typingAndSave": {
+      "kramdownUpdated": true,
+      "note": "探查脚本里 `\\t` 被 JS 当成制表符，写入内容因此少了前缀——这是脚本转义问题，不是产品缺陷；保存路径本身已生效"
+    },
+    "limit": "CDP 的 Input.dispatchKeyEvent 可信按键在本 headless 环境未送达页面（同一事件路径用页面内 dispatch 成立），因此『全可信键盘』证据受环境限制，已如实记录。"
+  },
+  "priorRoundItems": {
+    "N1": "归一化改为**仅用于比较**：转换入口恢复用原始 data-content；补 `\"abc\"`/`\"中文\"` 两条测试证明合法字符串公式不会被改写",
+    "N2": "反向运算符映射到标准 LaTeX（<= → \\le，>= → \\ge，!= → \\ne，-> → \\to，=> → \\implies，+- → \\pm，== → =）；`:=` 与 `..` 明确拒绝；上一版把错误期望写进测试的问题已修正",
+    "overlay": "overlay 的 keydown 只在事件不是来自 textarea 时处理，避免双触发",
+    "usageDoc": "USAGE.md 的 Esc 行改为如实描述（当前直接关闭、不弹确认）",
+    "editorButtons": "编辑器三个按钮与四个片段按钮补齐英文",
+    "gateExitCodes": "43 个宿主门禁脚本补 `trap { exit 1 }` 与 `exit 0`，失败不再恒为 0"
+  },
+  "tests": {
+    "total": "1416 通过 / 0 失败"
+  },
+  "stillOpen": [
+    "E2-06（formula-export）未做或需书面 waiver",
+    "证据仍未统一到单次构建哈希",
+    "E3-02 真机端到端需在当前产物重跑"
+  ]
+}

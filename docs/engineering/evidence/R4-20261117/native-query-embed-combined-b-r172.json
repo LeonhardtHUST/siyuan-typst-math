@@ -1,0 +1,87 @@
+{
+  "status": "PASS tested native query route and exact combined-B bytes only",
+  "parentAccepted": false,
+  "baseline": {
+    "file": "docs/engineering/evidence/R4-20261117/native-query-embed-counterexample-r171.json",
+    "sha256": "977404bf482371862b229c2bdafcb623da6c88a2ac79b9f32a8f962351efb9ed"
+  },
+  "run": {
+    "host": {
+      "file": "tmp/r4-native-embed-r172-combined-b/host.json",
+      "sha256": "66b4a78094493b4cff3819da51e5a557c3658de4917f9aa00b4923d5451ec132"
+    },
+    "result": {
+      "file": "tmp/r4-native-embed-r172-combined-b/result.json",
+      "sha256": "12f990e8003ae5c4d393749738c1c23e73c35bd7d4f7ae04203458b87c2dade7"
+    },
+    "wire": {
+      "file": "tmp/r4-native-embed-r172-combined-b/wire.jsonl",
+      "sha256": "d44c56c6abb3bbbe7f933a63d71d39e9f12dc35832a684f30c84f1472fd14fc5"
+    },
+    "checks": {
+      "sourceProvenance": true,
+      "sourceEnginePreserved": true,
+      "explicitControlPreserved": true,
+      "batchedSourceAttrReads": true,
+      "plainBEnginePreserved": true,
+      "aTypstGeometryPreserved": true,
+      "rawGeometryPreserved": true
+    },
+    "sourceAttrReads": {
+      "A": 1,
+      "B": 1,
+      "C": 0
+    },
+    "docBytesUnchanged": true,
+    "ownedCleanup": {
+      "probe": true,
+      "browser": true,
+      "kernel": true,
+      "listenersGone": true
+    }
+  },
+  "artifact": {
+    "plugin": {
+      "file": "tmp/e108-ci-r172-embed-b/package.zip",
+      "sha256": "754adf3b5c26d66ef0195d8f13db50255628510088fe4f0a29f5079c979a6caf"
+    },
+    "hostBundle": {
+      "file": "tmp/r4-embed-host-isolated-task54/app/stage/build/desktop/main.a9552a3d99480e2801a6.js",
+      "sha256": "2b8f89a694937d614a49d195cc29c6e6f8644344c158e284db04e5f3300ea445"
+    },
+    "hostSourcePatch": {
+      "file": "tmp/r4-embed-host-isolated-task54/query-embed-provenance.patch",
+      "sha256": "5a154124f08f83a7645d1856476f768d54f8ffc62e04decbad926497680cd8a1"
+    },
+    "patchVersusBundle": "final patch adds one catch/logger around unexpected embed promise rejection; tested emitted JS predates it",
+    "promoted": false
+  },
+  "local": {
+    "p0": {
+      "file": "tmp/e108-ci-r172-embed-b/ci-p0.json",
+      "sha256": "c7167e40dc067675d22b19aa49b80d94b7f8a54b00bfbe0d3d90f69a384af16d"
+    },
+    "tests": {
+      "passed": 1744,
+      "failed": 0,
+      "skipped": 0
+    },
+    "hostFocused": {
+      "file": "tmp/r4-embed-host-isolated-task54/checks/focused-unit.log",
+      "sha256": "9bc2d901fb2ebd9dcc435ef8a5004c868c4747ffebf0e70b8b164a1e097acdaa"
+    },
+    "hostRechecked": {
+      "file": "tmp/r4-embed-host-isolated-task54/checks/lead-render-surface-cjs.log",
+      "sha256": "8ef798e59fec71074e461840bc8f2f140bedbf0a3c380165d869f7f354e1beed"
+    },
+    "sourceOffer": {
+      "file": "tmp/e108-ci-r172-embed-b/source-offer.json",
+      "sha256": "e0adeb7034d9ac19729ec850c7e2e7a8171b169495965c7c98afa87850d4c6de"
+    }
+  },
+  "remaining": [
+    "Reverse KaTeX visibility in Typst outer document (new CSS candidate in progress)",
+    "Source with empty/failed attrs and pending/detached handling proven in focused fixtures only",
+    "Do not claim current WIP/p8 build, other R4 surfaces or release"
+  ]
+}

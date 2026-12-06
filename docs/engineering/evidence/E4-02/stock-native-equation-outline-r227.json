@@ -1,0 +1,11 @@
+{
+  "scope":"E4-02 loaded-view equation label search, chapter preview numbering, duplicate-label conflict, backlink projection",
+  "candidate":{"file":"tmp/e108-ci-r227-equations/package.zip","sha256":"5b5ecd594c16314731119919362efa3f803ff80c0745b9db68cc5d01150357c5"},
+  "p0":{"file":"tmp/e108-ci-r227-equations/ci-p0.json","sha256":"a993c16cfe9c896626fb56df725fa2309633be1e418d2238e15f9a539a420661","passed":1852,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-5b5ecd594c16/strict-browser-r227-equations/result.json","sha256":"68cefca28c80d294033e9c95a009f58f0c53b6d02984024f05a747570bf5412b"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e402-native-r227/attempt-b/report.json","sha256":"105a44ba6b72fc9cde295b25242f54e5d8c57beb10d19f3a904f8dc729e51c9e"},"driver":{"file":"tmp/e402-native-r227/attempt-b/gate.mjs","sha256":"d6801283070f4b5b82a56791043b0ddab70c7919c8e80ef637f215bdd089ce00"},"rows":5,"labels":["(1.1) eq:dft (one backlink)","(2.1) eq:dup (conflict)","(2.2) eq:dup (conflict)"],"exactSearchRows":2,"nativeRefTargetAndCaptionUnchanged":true,"documentHashUnchanged":true,"safeQuit":true,"remainingAppProcesses":0},
+  "otherChecks":["Tests reorder chapters and verify recalculated number preserves exact stable target block ID.","Tests verify duplicate/missing/invalid labels cannot create wrong backlinks.","Fixtures authored custom attributes via host API before starting desktop; runtime is read-only."],
+  "limits":["Only visible editor content; not authoritative whole-document numbering, cross-document references, numbered copy or static export.","Native Close button succeeded. Escape with a focused search box did not dismiss in an earlier attempt; that path is not marked passing.","Second-host and independent acceptance, plus E4-01 dependency, remain open."],
+  "promoted":false,
+  "published":false
+}

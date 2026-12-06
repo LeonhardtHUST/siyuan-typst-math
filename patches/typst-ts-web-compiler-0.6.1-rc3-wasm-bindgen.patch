@@ -1,0 +1,12 @@
+diff --git a/pkg/typst_ts_web_compiler.mjs b/pkg/typst_ts_web_compiler.mjs
+--- a/pkg/typst_ts_web_compiler.mjs
++++ b/pkg/typst_ts_web_compiler.mjs
+@@ -1159,7 +1159,7 @@
+         const ret = false;
+         return ret;
+     };
+-    imports.wbg.__wbindgen_closure_wrapper794 = function(arg0, arg1, arg2) {
++    imports.wbg.__wbindgen_closure_wrapper796 = function(arg0, arg1, arg2) {
+         const ret = makeMutClosure(arg0, arg1, 219, __wbg_adapter_50);
+         return addHeapObject(ret);
+     };

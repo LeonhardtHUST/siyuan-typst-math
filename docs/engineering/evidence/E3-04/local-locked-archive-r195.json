@@ -1,0 +1,78 @@
+{
+  "scope": "Explicit local File-based Typst archive installation and strict manifest identity for either source",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "8a9a4da5313521310423731b0effe5910a40677d5c67432e3e78885805d87f37"
+    },
+    {
+      "file": "src/features/packages/install.ts",
+      "sha256": "5c751cde22bbf5efab5a1222abb3e066dbaa5f2cb8eeebb0f1a495b21f464a18"
+    },
+    {
+      "file": "src/features/packages/manifest.ts",
+      "sha256": "5c7b319acc540a56d843ff9e5556edc8e3aad3121e513209459e0d8634b404b3"
+    },
+    {
+      "file": "src/features/packages/validate.ts",
+      "sha256": "36963493832d9f4915c9d39fd4a56a8de02259f118dbedbe7f44c90d01750a39"
+    },
+    {
+      "file": "tests/features/packages-install.test.mjs",
+      "sha256": "62f1f2b0aa0664522ddce1cd035e4ca7ab2749b59f4b1f61ce686feb1a785afe"
+    },
+    {
+      "file": "tests/features/packages-manifest.test.mjs",
+      "sha256": "32690bdb60dfb6e8e4276d8322622719855e8358724b691376eac64ed432eaff"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "93f5e0a982cc5ad98e90f122323a56a5257315e865c077aab2f762445ffe1383"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r195-local-package/package.zip",
+      "sha256": "5835ddc6e7a6ed793f239a8d833130daf05d6bdf6501fb94992e60dff38d43c8"
+    },
+    "entry": "35d0797b234e654efa134a247ba8b227f7eefaf3c0587e01880169b4479fa4bd",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r195-local-package/ci-p0.json",
+      "sha256": "a6521c9ff8da9264460f3c8ab529ccd7ec2fda0d097ab3e7c2ee82a71a2cc5bb"
+    },
+    "passed": 1804,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-5835ddc6e7a6/strict-browser-v195-local-package/result.json",
+    "sha256": "3839fbc340f51137de5c77da140a6c250d8b35f243086a07ad959db73ac8ec2d"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r195/focused-b.log",
+      "sha256": "19b096786847d4079c11f206c2f174142f62bf833f482748300ea073d3270c03"
+    },
+    "passed": 296
+  },
+  "checks": [
+    "Actual synthetic File/gzip processing with no fetch for local settings action",
+    "Correct archival digest for wrong name or version is refused before registration",
+    "Duplicate TOML identity, ambiguity and non-local entrypoints refused",
+    "Existing exact package identity cannot be silently relocked to a different archive",
+    "Host integration observes one acknowledged registry write for valid local installation, no write on conflict"
+  ],
+  "notVerified": [
+    "Native file-picker and persistence/readback on each actual host",
+    "Universe real registry download, resolver isolation and dependency closure"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

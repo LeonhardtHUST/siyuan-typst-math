@@ -1,0 +1,83 @@
+{
+  "scope": "Host composition routes approved exact package worlds to distinct Worker services for math and portable document export. Draft uses same prepared plan and carries an ownership fence.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "5669a8a01aa3d92a58362a0402305d0bb6d46a901f9d7ef8726f056938f284e9"
+    },
+    {
+      "file": "src/features/packages/snapshot.ts",
+      "sha256": "4b4e95980eded32de8efc4390136230dff459eabb82682932456dbeebd2a12a9"
+    },
+    {
+      "file": "src/typst/document-worker-pool.ts",
+      "sha256": "d9b781ed39bca58993863bbf2af5f0f82f5a1dbb6997d092c43e23f048f11c9c"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "271ea76efb58a7bb0d1485c80a9f3a1003610107aebbbac5457ee20630b2be1e"
+    },
+    {
+      "file": "tests/renderer/render-requests.test.mjs",
+      "sha256": "679ccd545763d8ee13920ac290148dfbd25b00f3a85187e34fe0562f967d3969"
+    },
+    {
+      "file": "tests/renderer/compiler-integration.test.mjs",
+      "sha256": "df75050088b63097116a70865f2f583363be2969fb3939528aed228fda1089b8"
+    },
+    {
+      "file": "tests/typst/index-entry.test.mjs",
+      "sha256": "e43a67f920b37f01acfc8f681a7362a3264012cead1666e8cd7e77a4076a9462"
+    }
+  ],
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r199-scoped-math/ci-p0.json",
+      "sha256": "ca191a52922c8645e13d6a8dde240bbf8e49bd095f7773854bcea7e85558da9b"
+    },
+    "passed": 1819,
+    "failed": 0,
+    "skipped": 0
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r199-scoped-math/package.zip",
+      "sha256": "bd1e97e6e4cebd0d939260bb18b30791b2c63d5a16175e7bcc7eb62618a237a1"
+    },
+    "entry": "e087c4f1f8529d4a9a51c2e08ddc2026eee541883ae73f835c4b7391872efa81",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-bd1e97e6e4ce/strict-browser-v199-scoped-math/result.json",
+    "sha256": "77d78b6b18ac48a11a951b0475c7e4b0f58954ab6e863da7dfe5b4f516350ab9"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r199/focused-d.log",
+      "sha256": "d8b9fe8c91ce9c8561d06015b68845c7b32a15b83c6f84b82097751b5ddefaf8"
+    },
+    "passed": 313
+  },
+  "verified": [
+    "Matching exact spec and exact same math source isolated in A, B and default Worker service options",
+    "Warm block and inline cache reuse does not dispatch a duplicate",
+    "A late result after the node changes to B does not commit",
+    "Portable exporter captures supplied document, not focused view; separate keys and package payloads"
+  ],
+  "pending": [
+    "Draft-scoped UI-specific integration witness",
+    "Code block and copied/persisted preview scope fence review",
+    "Document-target package UI and all dependencies tested in native hosts",
+    "Strict packaged browser exercise is generic bootstrap smoke, not a real scoped compiler path"
+  ],
+  "previousStandaloneWasm": {
+    "file": "docs/engineering/evidence/E3-04/package-scope-primitives-r198.json",
+    "sha256": "7573d725597ba7994b7227ff021a428b948f4a5a4fc73819ac9ea3a35bde0ee2"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

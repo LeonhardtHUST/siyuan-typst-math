@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-146",
+  "date": "2026-11-20",
+  "attempt": 4,
+  "status": "pass-browser-scoped",
+  "kernelSha256": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+  "desktopBundleSha256": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f",
+  "target": "Frozen SiYuan v3.8.10 desktop Web build at http://127.0.0.1:38172/stage/build/desktop/, browser page, no Typst Next package loaded.",
+  "isolation": {
+    "workspace": "tmp/r1-native-browser-20261120/attempt-4/ws",
+    "port": 38172,
+    "loopbackOnly": true,
+    "workspaceVerified": true,
+    "browserSession": "r1-synth-attempt4-c",
+    "browserConfig": "{}",
+    "allowedDomains": "127.0.0.1",
+    "syntheticNotebook": "20261120230900-2ruh5mq",
+    "documentId": "20261120230902-jo47tne",
+    "fixture": "# R1 browser fixture / $u + 1$ / $$v = 2$$ / Mixed $x+y$ paragraph. with custom-r1-role sole, block, mixed on blocks 2-4"
+  },
+  "readiness": "window.openFileByURL was read as typeof function on the loaded page before any UI step. window.Lute was not required. The fixture's first filetree/createDocWithMd returned indexUnavailable and the bounded retry (1300 ms, max 10) created the document on the second attempt.",
+  "keyboard": {
+    "configCustomUndo": "\u2318Z",
+    "configCustomRedo": "\u2318Y",
+    "effectiveWindowsRedo": "Control+y (pressed, redid the conversion)",
+    "note": "The runtime keymap custom strings keep macOS glyphs on Windows, so the string does not name the platform key. Ctrl+Y performed the redo; attempt 2 already showed Ctrl+Shift+Z does not."
+  },
+  "observed": [
+    "Gutter hover on the exclusive inline paragraph showed a block-single menu whose data-ids include turnInto and siyuan%2Fmath-conversion:inline-to-block.",
+    "Right mouse on the sole inline formula opened an inline-math menu with copy, cut, remove, turnInto and siyuan%2Fmath-conversion:inline-to-block; hovering turnInto revealed the conversion item.",
+    "Clicking inline-to-block changed 20261120230902-8eh5bak from NodeParagraph to NodeMathBlock. Readback kept id 20261120230902-8eh5bak, custom-r1-role=sole and math source u + 1; Kramdown changed from $u + 1$ to $$\nu + 1\n$$.",
+    "One Ctrl+Z restored NodeParagraph with the exact initial Kramdown and undoState changed to canUndo=false / canRedo=true.",
+    "Ctrl+Y redid the same step: NodeMathBlock returned with the exact converted Kramdown and undoState changed to canUndo=true / canRedo=false.",
+    "Gutter hover on the block math 20261120230902-e29lgqo showed block-single with turnInto and siyuan%2Fmath-conversion:block-to-inline; clicking it changed the block to NodeParagraph and kept id 20261120230902-e29lgqo, custom-r1-role=block and math source v = 2; Kramdown changed from $$...$$ to $v = 2$.",
+    "Right mouse on the inline formula inside the mixed paragraph opened inline-math with only copy, cut, remove: no turnInto and no math-conversion id.",
+    "The persisted document on disk, 20261120230900-2ruh5mq/20261120230902-jo47tne.sy, holds block 8eh5bak as NodeMathBlock (custom-r1-role=sole, content u + 1) and block e29lgqo as NodeParagraph containing inline-math v = 2 (custom-r1-role=block); the mixed paragraph keeps inline-math x+y and was not converted."
+  ],
+  "undoRedo": {
+    "undoExactInitialKramdown": true,
+    "redoExactConvertedKramdown": true,
+    "convertedKramdown": "$$\nu + 1\n$$\n{: id=\"20261120230902-8eh5bak\" updated=\"20261120230902\" custom-r1-role=\"sole\"}",
+    "undoStateAfterUndo": "canUndo=false, canRedo=true",
+    "redoStateAfterRedo": "canUndo=true, canRedo=false"
+  },
+  "artifacts": [
+    "tmp/r1-native-browser-20261120/attempt-4/observations.json",
+    "tmp/r1-native-browser-20261120/attempt-4/run-ui.ps1",
+    "tmp/r1-native-browser-20261120/attempt-4/fixture.js",
+    "tmp/r1-native-browser-20261120/attempt-4/logs/"
+  ],
+  "processNote": "The agent-browser CLI keeps the launched browser attached to its stdout, so a piped capture never sees EOF and every open/navigate call hangs (attempt 3's 12000 ms timeout and the first runs of this attempt). File redirection returns at once; each browser command was run on its own with staged output, and the UI steps used real mouse and keyboard input rather than conversion API calls.",
+  "notTested": [
+    "Electron, multiwindow, read-only and encrypted notebooks",
+    "Typst Next plugin loading or rendering",
+    "Full R1 or R5 parent acceptance"
+  ],
+  "cleanup": {
+    "dedicatedSessionClosed": true,
+    "ownedKernelExited": true,
+    "portReleased": true,
+    "browserProcessesLeft": 0
+  }
+}

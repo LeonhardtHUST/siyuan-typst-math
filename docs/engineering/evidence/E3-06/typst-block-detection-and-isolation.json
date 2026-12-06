@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-06/typst-block-detection-and-isolation",
+  "recordedAt": "2026-11-27T12:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 308483,
+      "sha256Prefix": "f41ce5f6a8c228df"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-06 开工：代码块识别、标记、复制源码菜单、缓存/分页隔离判定。**未做预览渲染**（明写在 stillOpen）。",
+  "domFacts": {
+    "source": "真机探测（不是猜）",
+    "container": "div.code-block[data-type=\"NodeCodeBlock\"][data-node-id]",
+    "language": ".protyle-action__language 的 textContent",
+    "code": ".hljs 的 textContent",
+    "note": "代码块**没有** data-content 属性；数学块才有。这一点差异决定了识别逻辑不能复用数学路径"
+  },
+  "implemented": {
+    "detect": "features/typst-block/detect.ts：只认 typst/typ 语言标签；非代码块/非 typst/空内容分别返回明确原因（其它语言代码块一律不碰）",
+    "isolation": "features/typst-block/isolation.ts：独立命名空间 `typst-block-render/v1`；页宽/页高/主题/字体栈都进键（分页变化必然换键）",
+    "wiring": [
+      "loaded-protyle-static 时标记 `data-typst-block=\"1\"`（非 typst 代码块会移除该标记）",
+      "块图标菜单：单个 typst 代码块时提供『复制 Typst 代码块源码』（含导出名提示），并在数学菜单之前分流，互不干扰"
+    ]
+  },
+  "realHost": {
+    "marked": {
+      "count": 1,
+      "rows": [
+        {
+          "nodeId": "20261127114812-852w6ku",
+          "language": "typst",
+          "marked": "1"
+        }
+      ]
+    },
+    "domProbe": {
+      "found": true,
+      "nodeId": "20261127114812-852w6ku",
+      "language": "typst",
+      "textContent": "typst#set page(height: auto)\n#let msg = [hello from code block]\n#msg\n​",
+      "children": [
+        {
+          "tag": "DIV",
+          "class": "protyle-action",
+          "text": "typst",
+          "attrs": [
+            "class=protyle-action"
+          ]
+        },
+        {
+          "tag": "DIV",
+          "class": "hljs",
+          "text": "#set page(height: auto)\n#let msg = [hello from code block]\n#msg\n",
+          "attrs": [
+            "class=hljs",
+            "data-render=true",
+            "style=display: block;"
+          ]
+        },
+        {
+          "tag": "DIV",
+          "class": "protyle-attr",
+          "text": "​",
+          "attrs": [
+            "class=protyle-attr",
+            "contenteditable=false"
+          ]
+        }
+      ],
+      "innerHtmlHead": "ite-space: pre; word-break: initial; font-variant-ligatures: none;\" spellcheck=\"false\">#set page(height: auto)\n#let msg = [hello from code block]\n#msg\n</div></div><div class=\"protyle-attr\" contenteditable=\"false\">​</div>"
+    }
+  },
+  "realHostVerdict": "真机上 typst 代码块被识别并标记 `data-typst-block=1`（language=typst）",
+  "tests": {
+    "total": "1601 通过 / 0 失败",
+    "new": [
+      "typst-block 5 例（识别/拒绝三态/缓存命名空间隔离/分页进键/导出文件名）",
+      "行为：typst 代码块右键菜单只给代码块入口，且不碰数学菜单"
+    ]
+  },
+  "stillOpen": [
+    "**预览渲染未做**：源/预览切换、独立编译（文档模式、可能多页）、预览容器与分页 UI 都还没有 —— 这是 E3-06 的核心验收项",
+    "复制仅源码；导出 SVG/PNG 未接",
+    "代码块内容变化后的失效（有键规则但没有驱动重编译的路径）",
+    "原版 vs patched 适配矩阵未验证"
+  ],
+  "honestNote": "E3-06 仍是『不可签收』：本轮只完成识别/标记/复制/隔离规则，验收点名的『源/预览切换』与『独立编译』没有实现。"
+}

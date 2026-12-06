@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/layer-override-semantics",
+  "recordedAt": "2026-11-26T11:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 247321,
+      "sha256Prefix": "6f85d109b765b4ac"
+    },
+    "note": "本轮只加门禁脚本与文档，产物未变"
+  },
+  "scope": "E3-01『五层覆盖』的语义验证：不比较合并对象，而是把合并值交给真实编译器的 #assert。",
+  "gate": {
+    "path": "scripts/test/presets-layers-compile.mjs",
+    "method": "对每种层组合，用 resolvePresets 得到宏值，构造 `#let X = <值>` + `#assert(X == 期望)` + `$ X + 0 $` 并编译",
+    "cases": [
+      {
+        "layers": [
+          "global"
+        ],
+        "expected": 1,
+        "result": "ok"
+      },
+      {
+        "layers": [
+          "global",
+          "document"
+        ],
+        "expected": 2,
+        "result": "ok（document 覆盖 global）"
+      },
+      {
+        "layers": [
+          "global",
+          "document",
+          "formula"
+        ],
+        "expected": 3,
+        "result": "ok（formula 覆盖 document）"
+      },
+      {
+        "layers": [
+          "global",
+          "notebook",
+          "document"
+        ],
+        "expected": 2,
+        "result": "ok（notebook 在 global 与 document 之间）"
+      },
+      {
+        "negativeControl": "assert 期望写错 99",
+        "result": "编译失败（证明断言有效，不是空断言）"
+      },
+      {
+        "droppedMacro": "非法名 bad name",
+        "result": "被丢弃且不计入合并结果"
+      }
+    ]
+  },
+  "verdict": "四组层组合的最终宏值与编译期断言一致；反向对照证明该断言真的会失败；非法宏不进入合并结果",
+  "tests": {
+    "total": "1438 通过 / 0 失败"
+  }
+}

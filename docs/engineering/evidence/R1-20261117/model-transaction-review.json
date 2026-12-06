@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-17T12:33:23.698Z",
+  "status": "model-conversion-transaction-independent-pass-host-api-open",
+  "tasks": {
+    "implementation": "task-75",
+    "review": "task-77"
+  },
+  "patch": {
+    "path": "../siyuan-patch/patches/siyuan/math-conversion-transaction.patch",
+    "bytes": 78690,
+    "sha256": "9669313116d9643c01b44eb4a100c89616a23f9c01d5f28818c6b0228c0d3add"
+  },
+  "files": [
+    {
+      "path": "tmp/r1-math-transaction/kernel/model/math_conversion.go",
+      "bytes": 28872,
+      "sha256": "9fb2cf6cda0de4b3735ea2d97c21a71f13c54a4c2cdd00cdae1124e53fe41e6b"
+    },
+    {
+      "path": "tmp/r1-math-transaction/kernel/model/math_conversion_fts5_test.go",
+      "bytes": 46034,
+      "sha256": "091258da4f66ef5760acd95f88e9a8160028870fce9c1e6e4e0241f310b3c4b3"
+    },
+    {
+      "path": "tmp/r1-math-transaction/kernel/model/transaction.go",
+      "bytes": 125255,
+      "sha256": "2b74f0de7872237ad0258d9855ded821d3446734002711cc0a982a52c531a6e9"
+    },
+    {
+      "path": "tmp/r1-math-transaction/kernel/model/undolog.go",
+      "bytes": 19050,
+      "sha256": "013c2b77751d56eda9c334221793f0987d4cbf97a41a48a4947390b773a16b2a"
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "tmp/r1-math-transaction/REPORT.md",
+      "bytes": 10587,
+      "sha256": "a4f24e17833566aa3b3be2dca9784584c174048f1242f1dadcc9f4787133e814"
+    },
+    {
+      "path": "tmp/r1-math-transaction/integrator-model-tests.jsonl",
+      "bytes": 47972,
+      "sha256": "af80042c5f6520f61ea1c9260f3085d8eb383f2df40ccaafd7b7e0f6a55c947f"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/reviewer-test-math.log",
+      "bytes": 57,
+      "sha256": "0b159ace01887384fa32ecff8d45e0ac68270ce6537b0cb5e7606d7ac1cc4ddb"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/reviewer-test-math-verbose.log",
+      "bytes": 16205,
+      "sha256": "565300b8d6bab0027e00f8c507657d290ecb351c84be74a20a6d74bb46f474e1"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/reviewer-race-math.log",
+      "bytes": 57,
+      "sha256": "16ea620306a4da800a94c5d4fde50fefd521f6354de5dfc647b5399fd8c38303"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/reviewer-regression-selected.log",
+      "bytes": 57,
+      "sha256": "40128ad4db0b0875de662ecba408a2ee7850fa8e95659db9928b0fb794bef7b6"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/reviewer-structure-isolated-stage.log",
+      "bytes": 13650,
+      "sha256": "d4bd68bb5d7969e8789079a15c07ceaf2386a3c57e6ee8fbd7c3ddd674d4808b"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/source-hashes.log",
+      "bytes": 415,
+      "sha256": "ad5475e06662a75856a4494fc740cf2c5b760e5059187ea4b729f52670b96dcf"
+    },
+    {
+      "path": "tmp/r1-math-transaction/logs/applycheck-identity.log",
+      "bytes": 716,
+      "sha256": "d9db0f5c514fb2551332e8943b25dbe64ba3d69e4fdf7229748a268a593b63b7"
+    }
+  ],
+  "baseline": {
+    "commit": "be17ed1e0510bb6371cb8a162e16898a697fa118",
+    "version": "3.8.10",
+    "corePatch": "f6b3ff3ccc91e8f7cfe5600b346291408056977fc506906075024042b9535fbc",
+    "go": "go1.26.10",
+    "modUnchanged": true
+  },
+  "verification": {
+    "integratorMathTests": {
+      "command": "go test -tags fts5 -run MathConversion -count=1 ./model",
+      "exit": 0,
+      "topLevel": 15,
+      "passEvents": 19,
+      "fail": 0
+    },
+    "reviewerMathTests": {
+      "exit": 0,
+      "raceExit": 0,
+      "gofmt": true,
+      "vet": true
+    },
+    "selectedRegressionExit": 0,
+    "preexistingStructureFailureReproducedOnFixedBaseline": true
+  },
+  "covered": [
+    "same-lock snapshot drains queue and binds raw source SHA",
+    "document location/path/root/block/source version conflicts",
+    "readonly ancestor and encrypted locked refusal",
+    "planner invocation with whole-tree ID collision checks",
+    "write-before-preflight and injected write failure rollback",
+    "single model undo/redo with source bytes and IDs",
+    "undo/redo conflict preserving external data",
+    "top-level sole and mixed conversion plus nested typed unsupported"
+  ],
+  "residuals": [
+    "Only model GlobalUndoLog replay is tested; no public API or native Ctrl+Z route. Native fromAPI=false does not add normal GlobalUndoLog entry under current gate, so do not call this Ctrl+Z acceptance.",
+    "No API contract/schema/generated declarations or frontend/DOM mapping/broadcast/client unsaved-input concurrency.",
+    "Encrypted successful write lacks sqlcipher-tag verification.",
+    "No .sy data-history generation for this operation.",
+    "Fingerprint ignores updated/refcount and dynamic block-reference display; external-neighbor content change during undo has no dedicated test.",
+    "Snapshot plans each formula independently and has no whole-snapshot work budget; bound before opening HTTP.",
+    "A nil operation can be dereferenced while constructing the error closure, though current performTx guards nil before this path."
+  ],
+  "limits": [
+    "No production kernel binary or host startup; no real notes or credentials.",
+    "This subrange does not sign R1, CAS public API, or release."
+  ],
+  "acceptance": {
+    "modelTransactionSigned": true,
+    "R1Signed": false,
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "publicReleaseReady": false
+  }
+}

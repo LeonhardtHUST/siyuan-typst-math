@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-06/strong-inline-math-token-match",
+  "recordedAt": "2026-11-26T04:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12（本地 stock）/ 3.8.12-p6（远端 patched，Docker）",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 213341,
+      "sha256Prefix": "3c32c22474c54e55"
+    }
+  },
+  "trigger": "用户报告：服务器上 `$A$` 渲染成占满整行的块状样式，`$B$` 正常。",
+  "remoteFacts": {
+    "instance": "docker 容器 siyuan，镜像 ghcr.io/leonhardthust/siyuan:v3.8.12-p6，工作区 /opt/siyuan/workspace，端口 6806",
+    "installedPlugins": [
+      "agent-transfer",
+      "ai-title-siyuan",
+      "siyuan-analog-canvas",
+      "siyuan-drawio-plugin",
+      "siyuan-excali-studio",
+      "siyuan-plugin-copilot",
+      "siyuan-plugins-mcp-sisyphus"
+    ],
+    "typstPluginInstalled": false,
+    "targetDoc": "20261027203330-jgqldfp（Obsidian Vault/AI Agent Autotest Playground）",
+    "docNodeStats": {
+      "NodeMathBlock": 538,
+      "NodeInlineMath": 0
+    },
+    "problemParagraphDOM": "<span data-type=\"strong inline-math\" data-subtype=\"math\" data-content=\"A\" ...>（A 与 B **都是** strong inline-math）",
+    "remoteCssSelector": "span[data-type~=inline-math]（token 匹配，与 stock 一致）"
+  },
+  "localReproduction": {
+    "stock3812": "同一段内容本地渲染：data-type 为 `strong inline-math` 与 `inline-math` 两种，computed display 均为 inline（15×17 / 16×17），**未复现整行**",
+    "conclusion": "stock 3.8.12 不把 strong inline-math 渲染成块，因此远端现象来自 p6 补丁构建或某个第三方插件，而不是 SiYuan 主干行为"
+  },
+  "defectFoundInOurPlugin": {
+    "what": "插件有 8 处按 `data-type === \"inline-math\"` 精确匹配，`strong inline-math`（加粗里的行内公式）会被**全部跳过**",
+    "impact": "Typst 模式下这类公式不被接管：既不渲染 Typst，也不会被 CSS 隐藏宿主 KaTeX；公式编辑器入口（双击/Ctrl+Enter）对其无效；转换计数漏算",
+    "fix": "新增 `is_inline_math_element`（按 `data-type` 的 token 匹配）并替换全部匹配点；CSS 选择器改为 `[data-type~=\"inline-math\"]`",
+    "verified": {
+      "localRealHost": "开启 custom-typstmath 后四个节点（含 2 个 strong inline-math）claimed=true、hasContainer=true，且仍为 15×17 inline 布局",
+      "tests": "1331 通过 / 0 失败（替身新增 token 选择器支持）"
+    }
+  },
+  "notResolved": [
+    "远端 `$A$` 整行渲染的**最终根因未确证**：需要远端浏览器会话（CDP）才能量 DOM 与 computed style；当前只有服务端渲染 HTML 与 CSS 规则",
+    "远端镜像 p6 的补丁内容未审阅（属另一仓库）"
+  ],
+  "nextSteps": [
+    "用 SSH 隧道 + 无头 Chrome 接入远端 Web UI 量该段 DOM",
+    "对比 p6 与 stock 的 mathRender/CSS 差异",
+    "如属 p6 补丁问题，修复应落在补丁仓库而不是本插件"
+  ]
+}

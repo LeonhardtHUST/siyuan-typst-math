@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-16",
+  "timezone": "Asia/Shanghai",
+  "executionState": "paused-by-human",
+  "requiresExplicitHumanResume": true,
+  "handoffIsNotResumeAuthorization": true,
+  "goal": {
+    "id": "goal-3835341a-cfaa-4a1d-b29c-82f631e1188e",
+    "revision": 11,
+    "phase": "paused",
+    "activation": "disarmed",
+    "roundsStarted": 6,
+    "maxGoalRounds": 256,
+    "objective": "依据 docs/ENGINEERING_MASTER_PLAN.md（TYM-2026-11，修订1.1）完成本仓库从 Typst 公式渲染插件到数学编辑与排版工具的总体工程：E0-01至E6-03共43个必需任务全部实施并通过阶段门禁和独立评审，包含公式块SVG裁切与垂直布局修复。优先完成用户新增请求：插件改名siyuan-typst-plugin-next，仓库/主页设为https://github.com/LeonhardtHUST/siyuan-typst-plugin-next，维护者为LeonhardtHUST，保留Clouder0原作者与upstream归属，维护CREDITS.md，隔离Next运行时身份，同步本地origin并准备思源集市发布材料及本地校验候选。后续43项稳定化、编辑器/补全/Snippets、诊断预设、转换/包字体/VFS/科研图形、公式索引编号引用与Agent安全接口、.typ多页/图像及PDF导出、跨端静态发布及E6总验收范围不变；不得用本次改名准备完成替代43项目标。可选服务端按计划交付ADR，实施/部署另授权。用户已授权本仓库实现测试与subagents，以及本地origin改为新仓库；保留原user工作树。不得未经明确授权创建远程仓库、提交/打标签/推送、公开发布/提交集市或生产部署，不改真实笔记或外部仓库。"
+  },
+  "acceptance": {
+    "completedRequiredTasks": ["E0-01", "E0-02", "E0-03"],
+    "completedCount": 3,
+    "requiredCount": 43,
+    "E0_04": "in_progress",
+    "M0Complete": false,
+    "E1_04Complete": false
+  },
+  "todoList": {
+    "executionPaused": true,
+    "statusSemantics": "Original TODO progress is retained. The in_progress item denotes the interrupted phase, not permission for an agent to execute while paused.",
+    "items": [
+      {"content": "复核协议和 SDK 运行边界", "status": "completed"},
+      {"content": "并行实现 Worker 运行时、客户端与侧构建", "status": "in_progress"},
+      {"content": "独立验证会话、资源与编译隔离", "status": "pending"},
+      {"content": "接入主入口并运行真实 Worker 冒烟", "status": "pending"},
+      {"content": "保存证据并保留未关闭门禁", "status": "pending"}
+    ]
+  },
+  "teamBoardCheckpoint": [
+    {"id": "task-105", "revision": 3, "status": "completed", "owner": "worker-runtime", "result": "Implementation only; initial independent backend review task-108 failed."},
+    {"id": "task-106", "revision": 3, "status": "completed", "owner": "worker-client", "result": "Implemented; task-109 independent pure-module PASS."},
+    {"id": "task-107", "revision": 3, "status": "completed", "owner": "worker-build", "result": "Prepared build configuration and fixtures only; no actual Vite Worker build."},
+    {"id": "task-108", "revision": 3, "status": "completed", "owner": "worker-runtime-review", "result": "FAIL: outbound UTF-8/output validation could silently discard terminal messages; single-file strict nullable header issue."},
+    {"id": "task-109", "revision": 3, "status": "completed", "owner": "worker-protocol-review", "result": "PASS: fake Worker client/protocol, not real thread/CSP/WASM."},
+    {"id": "task-110", "revision": 3, "status": "pending", "result": "Not started. Main entry still imports SDK and uses SerialContextExecutor. Blocked by task-114 among other completed dependencies."},
+    {"id": "task-111", "revision": 3, "status": "completed", "owner": "worker-build-review", "result": "Prepared PASS only; actual emit path, ZIP and Worker loading remain unverified."},
+    {"id": "task-112", "revision": 3, "status": "completed", "owner": "lead", "result": "Canonical relative/absolute Worker URL tightening; 17 combined targeted tests passed. No separate incremental reviewer sign-off."},
+    {"id": "task-113", "revision": 3, "status": "completed", "owner": "worker-outbound-fix", "result": "Implementation self-reported 47/47 backend tests and single-file strict PASS; independent re-review not finished."},
+    {"id": "task-114", "revision": 2, "status": "in_progress", "owner": "worker-runtime-review", "executionState": "interrupted-by-human", "result": "Agent explicitly stopped before finishing; no closing report and no PASS. Board progress is intentionally retained rather than forged complete."}
+  ],
+  "agentsAtFreeze": "All descendants inactive; no new subagents launched for handoff preparation.",
+  "backgroundJobsAtFreeze": [],
+  "resumeRule": "Do not create or resume agents, tests, builds, installs or remote operations merely because this handoff is read. Wait for a new direct human request to resume; then read the live goal and use its current revision for update_goal(action=resume). Re-read board revisions before claiming or reassigning interrupted work."
+}

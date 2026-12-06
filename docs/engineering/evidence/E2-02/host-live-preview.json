@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-live-preview",
+  "recordedAt": "2026-11-26T07:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 223970,
+      "sha256Prefix": "afdcf6a51d0353f0"
+    }
+  },
+  "scope": "E2-02 的实时编译预览：编辑器内改草稿 → 经调度器编译 → SVG 更新；同时把编译路径收敛成单一漏斗。",
+  "architectureChange": {
+    "what": "抽出唯一的编译出口 run_compile(source, display, baseline, signal)，块级/行内/编辑器预览三条执行都经它调用 compile_service.compileSvg",
+    "why": "此前钉死断言要求 compileSvg 恰好出现 2 次（块级/行内）。预览若直连服务会绕开调度器与背压；改为单漏斗后不变量更强：compileSvg 只出现 1 次，run_compile 恰好 3 处",
+    "testUpdates": "compiler-integration / index-entry / render-requests 中 6 处形状断言按新结构更新（保持原意：signal 透传、baseline 传递、经调度器、模板合成点数量）"
+  },
+  "result": {
+    "initialPreview": {
+      "hasSvg": true,
+      "viewBox": "0 0 47.000 13.000"
+    },
+    "afterEdit": {
+      "draft": "\\t{ m + n }",
+      "hasSvg": true,
+      "viewBox": "0 0 53.000 13.000"
+    },
+    "meaning": "草稿变化触发了重新编译，渲染尺寸随内容变化；只消费最新 revision（旧结果被 revision 过滤）"
+  },
+  "tests": {
+    "total": "1357 通过 / 0 失败",
+    "new": "dialog 预览 API 2 例 + 漏斗不变量断言"
+  },
+  "notCovered": [
+    "编译错误时的预览诊断呈现（当前显示一行文案）",
+    "预览的取消与背压交互（复用调度器语义，未单独测）",
+    "真实 IME 下的连续输入"
+  ]
+}

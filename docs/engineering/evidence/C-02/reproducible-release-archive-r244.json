@@ -1,0 +1,14 @@
+{
+  "scope":"C-02 exact archive reproducibility and stock install smoke; no publication",
+  "rootCause":"Prior Vite archive hook encoded distribution member mtimes and wall-clock timezone. r243 supplementary rebuild had identical extracted bytes but a different ZIP SHA-256.",
+  "implementation":"Deterministic relative member order, fixed DOS timestamp 1980-01-01 00:00:00, no filesystem metadata or directory entries; ZIP32 STORE or raw DEFLATE using pinned Node zlib; write to a temporary file, replace only after successful complete write. Refuse links, unsafe or aliased names and archive output inside its own input.",
+  "environment":{"node":"v26.13.1","zlib":"1.3.2.1-motley-456ae73","network":"private loopback only","archiveBytes":35952689,"members":67,"methods":[0,8],"archiveSha256":"6bbf8feed06fe497f39f8e62849a562b3557261524349c509bb9b29042b125dc","entrySha256":"0f767f34ad036be55d33d539dcd3e60e1cb000c5c19bb30307b9638c680c86de","workerSha256":"40fd0c79d6661668929d922babbe299b96944b32e4cb496b7cecb5805e4e0a2f"},
+  "builds":[{"timezone":"UTC","umask":"022","artifact":"tmp/e108-ci-r244b-zip-utc/package.zip","p0":"tmp/e108-ci-r244b-zip-utc/ci-p0.json","reportSha256":"7e5b96a36332a81797af5ee2d460103e7535e6182896a9470b3a8980c07448b3","passed":1879},{"timezone":"Asia/Shanghai","umask":"077","artifact":"tmp/e108-ci-r244b-zip-shanghai/package.zip","p0":"tmp/e108-ci-r244b-zip-shanghai/ci-p0.json","reportSha256":"34143f97380a10464e911116d7ac6895b71669b203937ada3f8b1c36a42a3a14","passed":1879}],
+  "readback":{"archivesByteEqual":true,"pythonZipFileCrcVerified":67,"eachDecodedMemberMatchesDist":true,"commonFixedTimestamps":true,"linkRejectedAndPreviousOutputPreservedInRegression":true},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-6bbf8feed06f/strict-browser-r244-zip-reproducibility/result.json","sha256":"ecf001f1bac49402016cbe8888534223e8fafb4b03c90fb87a907968e59cded7"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 isolated Linux","report":"tmp/e502-native-r244/attempt-a/report.json","sha256":"38df20cf608664b9399e50b36cdd181c9811fed5c94b5fefe8f3b7834d92cb90","installedArchiveShaMatched":true,"bothPagePreviewsAndDownloadsPassed":true,"noteUnchanged":true,"safeQuit":true},
+  "rootArchiveUnchangedSha256":"930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c",
+  "limits":["Same frozen inputs and Node/zlib version. Cross-version or cross-platform byte identity is not claimed.","No root promotion, OBL-15 upload or public release."],
+  "promoted":false,
+  "published":false
+}

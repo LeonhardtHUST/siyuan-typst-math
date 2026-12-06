@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-17T11:33:35.329Z",
+  "status": "pure-planner-zero-SHA-defect-closed-workflow-open",
+  "tasks": {
+    "implementation": "task-60",
+    "originalFailReview": "task-72",
+    "fixReview": "task-74",
+    "workflowStillOpen": "task-55"
+  },
+  "inputs": [
+    {
+      "path": "scripts/publication/release-plan.mjs",
+      "bytes": 11455,
+      "sha256": "e523ad414c756434f6544c1ecd725704975f51ef774ae8998422f338113b020d"
+    },
+    {
+      "path": "tests/publication/release-plan.test.mjs",
+      "bytes": 23611,
+      "sha256": "8070971312bebadf1ef69f49fef0b741d58acac2bcfd6cb40963215008ad5e8b"
+    },
+    {
+      "path": "docs/engineering/PUBLICATION_POLICY.json",
+      "bytes": 963,
+      "sha256": "0629b2858d79f83f3cca9333f71b66a8731d5228afb2739bfc9ef3b9283aaf19"
+    }
+  ],
+  "evidenceFiles": [
+    {
+      "path": "tmp/r6-plan-fixed-20261117-192953/tests.tap",
+      "bytes": 198322,
+      "sha256": "98bd685a179fb2cdd6924657d3991c453aa767ff28b42c235be0266679ad6ffc"
+    },
+    {
+      "path": "tmp/r6-plan-fixed-20261117-192953/typecheck.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tmp/r6-plan-fixed-20261117-192953/commands.json",
+      "bytes": 90,
+      "sha256": "9aef0cabb9c39e40065351d16eb8439da0ad4a2ebc22603bf7ed125bb24a883a"
+    }
+  ],
+  "tests": {
+    "focused": 25,
+    "full": 996,
+    "fail": 0,
+    "skip": 0,
+    "typecheckExit": 0,
+    "rebuilt": false
+  },
+  "review": {
+    "originalVerdict": "FAIL",
+    "defect": "All-zero 40/64 target commit SHA was accepted as a real commit under a green fixture.",
+    "fix": "Target SHA excludes the all-zero sentinel; zero before remains permitted for an initial push.",
+    "incrementalVerdict": "PASS",
+    "reviewer": "r6-plan-review",
+    "independentFocusedPass": 25,
+    "independentProbes": "push/manual/initial zero target rejected for 40/64; valid nonzero initial retained"
+  },
+  "realPolicyPlan": {
+    "shouldValidate": true,
+    "versionChanged": true,
+    "canPublish": false,
+    "tag": "v0.1.0",
+    "reasonCodes": [
+      "policy-tasks-incomplete",
+      "policy-release-not-approved",
+      "policy-trusted-publisher-missing",
+      "policy-open-obligations",
+      "policy-baseline-evidence-missing"
+    ]
+  },
+  "limits": [
+    "Stable-core-only version parsing still rejects prerelease/build metadata; release-channel support remains pending.",
+    "validateExistingTag is identity equality only, not a remote-existence proof.",
+    "The evidence path is syntax-only in this pure function; the workflow must independently verify file content and identities.",
+    "The helper does not perform remote duplicate checks and is not yet wired to the release workflow.",
+    "No GitHub/npm publication, account login, OIDC trust or workflow execution was performed."
+  ],
+  "acceptance": {
+    "R6Signed": false,
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "publicReleaseReady": false
+  }
+}

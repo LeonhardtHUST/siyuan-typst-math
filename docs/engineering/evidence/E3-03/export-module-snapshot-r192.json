@@ -1,0 +1,62 @@
+{
+  "scope": "Portable document exporter takes complete local literal graph snapshots before compilation and revalidates origin and bytes ahead of artifact handoff",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "3bddb87fba9038fd1baee9e7d2e97c67ef533541db40ce17a795281021a30123"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "ef80b7d431c47f05d10dbe1b6f7f09091f31b900d767ffe78d167685408d9077"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r192-export-graph-b/package.zip",
+      "sha256": "f446ad2fe0dd90a67c645b4765f1ff87cae10b0af0367ccbce5d1a6bcfb4a2ac"
+    },
+    "entry": "1e2fd8ff637f808587509eee7ecc3187083a0f6991895e1986a2a5c2205ddfb8",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r192-export-graph-b/ci-p0.json",
+      "sha256": "1ba90f8de4e523bdfb79e3f24fa548a0e372d74bd8f1e3c8935327914c765ae3"
+    },
+    "passed": 1797,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-f446ad2fe0dd/strict-browser-v192-export-graph/result.json",
+    "sha256": "c504ab6b239e164c13bc05a3372ded43eebb2731fea295fed7139c43cd104515"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e303-r192/focused-b.log",
+      "sha256": "b8272b99dfc832dcb6a0b870a47fe2f78feafbf58395fa4666dccefda1dde5c7"
+    },
+    "passed": 255
+  },
+  "checks": [
+    "Same formula dependency set shares captured workspace bytes",
+    "Second pass starts a fresh cache and reloads all actual descendant paths",
+    "Equal-length transitive CSV replacement and CSV deletion are rejected as stale",
+    "Uses existing aggregate export budget and backs out on resource errors"
+  ],
+  "limits": [
+    "Test substitutes the host transport, not the production exporter plan. Native artifact and download not exercised with present candidate.",
+    "Supported local literals only; no dynamic or nested parent-relative import",
+    "Verified before output handoff, not an atomic FS snapshot"
+  ],
+  "priorLockedTypst": {
+    "file": "docs/engineering/evidence/E3-03/transitive-module-resources-r191.json",
+    "sha256": "3a3e5ec1e09c531c8d3fad98df0348cb73687f7ec1060cf2dfcbff3b5e89c91d"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

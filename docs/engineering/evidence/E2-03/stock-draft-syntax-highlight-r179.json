@@ -1,0 +1,100 @@
+{
+  "scope": "Draft highlighter on stock SiYuan 3.8.12 native Electron on Linux; no persistence",
+  "runtime": {
+    "file": "tmp/e203-stock-highlight-r179-evidence/c-run02-pass.json",
+    "sha256": "cb40756f57d73ce884d48d9c8fcf78c5eaacf6266ed5563e49ab70583ce0acd1"
+  },
+  "proof": {
+    "file": "tmp/e203-stock-highlight-r179-evidence/c-final-proof.json",
+    "sha256": "90e8c4e9f6d3b9ff30797e24698d86429f06adc78c31d27fd45ba7e654925fd2"
+  },
+  "screenshot": {
+    "file": "tmp/e203-stock-highlight-r179-evidence/c-run02-highlight-tokens.png",
+    "sha256": "dcfbe2f76f10f9395141539cfd90a53545bb5da74ba8fd767dc20d5ef67f973c"
+  },
+  "previousFailure": {
+    "widthDeltaPx": 8,
+    "reports": [
+      {
+        "file": "tmp/e203-stock-highlight-r179-evidence/run01-width-mismatch.json",
+        "sha256": "fd09636529c9b1f4a04540f6e9085a752febf133aa1a1610b27288bf52149813"
+      },
+      {
+        "file": "tmp/e203-stock-highlight-r179-evidence/run02-complete-width-mismatch.json",
+        "sha256": "e202f87bfe6b7547bb2e268d99d52f532b2c4ed7546a84d3a14824e78dab502e"
+      },
+      {
+        "file": "tmp/e203-stock-highlight-r179-evidence/c-run01-padding-assertion.json",
+        "sha256": "cc58a34a7f8dfbe051094152f003b2d35029883f7aeff6615a6fda4babd02b2b"
+      }
+    ]
+  },
+  "verified": {
+    "window": [
+      1012,
+      100
+    ],
+    "sameNativeExtent": [
+      2410,
+      450
+    ],
+    "sameMaxScroll": [
+      1398,
+      350
+    ],
+    "tokenRgbSampleCounts": [
+      20,
+      10
+    ],
+    "oversizeFallbackChars": 16477,
+    "simulatedIncComposition": true,
+    "unchangedSyntheticNotes": 2,
+    "recordedWrites": 0
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r179-highlight-c/package.zip",
+      "sha256": "8b75d895e1490bdf13c327fed4427bbc8f4a0ec9f2fe5d9791f2892f2808a986"
+    },
+    "entry": "99e0b183b2c33115e30373fddc13e76cb0b4b8fa559898d4e8db08e0bbd43445",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r179-highlight-c/ci-p0.json",
+      "sha256": "8653c3c88326eec79d50f159f44e7c890685d73b348a124fda9497c29dfe50f3"
+    },
+    "passed": 1754,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-8b75d895e149/strict-browser-v179-draft-highlight-c/result.json",
+    "sha256": "8241284ecd138ad62c1be6d244cb00fe094ea80583a7468c1b25a9c0743863cf"
+  },
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "0ec47dc785905372dd052259a8a0ab321fbbb471e2a16477d473788d5098ce48"
+    },
+    {
+      "file": "src/features/formula-editor/dialog.ts",
+      "sha256": "abdac22b111367dbe8471e144358d1983a356f55f0274f329664c7dd33f4048e"
+    },
+    {
+      "file": "src/features/formula-editor/highlight.ts",
+      "sha256": "338863e8c9ec369bf3b5ea954f662ae23096c8719be8e557d193f4f0532ae2f8"
+    }
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "sideEffects": false,
+  "promoted": false,
+  "remaining": [
+    "Actual OS-level Chinese IME and other platforms",
+    "E2-02 conditional save/real document undo",
+    "Independent full parent sign-off"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "E2-02",
+  "status": "feasibility-only",
+  "scope": "Inert serialization comparison, not connected to product host API or formula saving",
+  "supportedCases": {
+    "Lute": "18fb7e8f8a9f",
+    "pinnedRenderer": "Tree2BlockDOM",
+    "fixtureCases": 9,
+    "targets": 10,
+    "GoOfflineIndependent": {
+      "file": "tmp/e202-blockdom-go-r169/independent.jsonl",
+      "sha256": "4cf58d1f60377d4e15089d8522f0f05657b9acf3cf4d9245b18b5d7b4152b12b"
+    },
+    "data": {
+      "file": "tmp/e202-blockdom-go-r169/cases.json",
+      "sha256": "f162653547fd5014f6cdc6535a001347af62c7f10440be0dc70da03f7667993e"
+    },
+    "Chrome": {
+      "file": "tmp/e202-browser-witness-r169/native-b.report.json",
+      "sha256": "23eb1784a7126d04189633310b233cfa78b61c5c6ec6b139ae7effe83e030ae5"
+    },
+    "tests": 37,
+    "liveCaptureComparisonRows": 11,
+    "assetProbeFetched": false
+  },
+  "originalNative": {
+    "stage": {
+      "file": "tmp/e202-draft-stage-r167-b/package.zip",
+      "sha256": "0390ba80e2eb3f6ce9e15cc1bf5f74e4188991d43b01546f08073dcb00e659d9"
+    },
+    "host": {
+      "file": "tmp/e202-native-dom-r169/attempt-01/host.json",
+      "sha256": "73c3f7911b34064492299ebeb3bd0109631701475ab74c5e5f7e5db474d6182c"
+    },
+    "captures": {
+      "file": "tmp/e202-native-dom-r169/attempt-01/structure.json",
+      "sha256": "19ddd42473e6f0902c88b8c6999f5bc1aea7d461d1c51d572a0e3d1b3adb3bf7"
+    },
+    "wire": {
+      "file": "tmp/e202-native-dom-r169/attempt-01/wire.jsonl",
+      "sha256": "79d49784b1d03682a41ce7b145e1fd46fbb638d127ac06f3ca2bd25171961734"
+    },
+    "twoDistinctNotesUnchanged": true,
+    "actualSelections": [
+      {
+        "kind": "raw block",
+        "path": []
+      },
+      {
+        "kind": "plain block",
+        "path": []
+      },
+      {
+        "kind": "first inline twin",
+        "path": [
+          3
+        ]
+      },
+      {
+        "kind": "second inline twin",
+        "path": [
+          7
+        ]
+      }
+    ]
+  },
+  "browserProbe": {
+    "runner": {
+      "file": "tmp/e202-browser-witness-r169/run.mjs",
+      "sha256": "f37300184b04248746890caacee49a0ac716843028062964a7aa83fc1f1cafbb"
+    },
+    "witness": {
+      "file": "tmp/e202-browser-witness-r169/witness.js",
+      "sha256": "b45eb3ef7ddb50dcad3d73c68769b9ad3985140bc7a211f62561f045dc8db8ed"
+    },
+    "suite": {
+      "file": "tmp/e202-browser-witness-r169/suite.js",
+      "sha256": "68724f4003a6d7fc81c892606ed561e2f64c30d3afa4a3b62dbf38ec2b406fcb"
+    }
+  },
+  "failClosed": [
+    "Trimmed block, embedded entity and quote normalization refused when no once-parsed exact source equality.",
+    "Body text, anchors, style attributes, custom attrs, and Unicode prose preserved in signature; duplicate insertion and same-source movement across distinct anchors rejected.",
+    "Single U+FEFF inside actual runtime-owned rendered inline terminal ignored; none ignored in prose. Unknown paint/formatting structure fails closed.",
+    "Synthetic serialized snapshots do not establish ownership after an awaited read or protect unknown host builds."
+  ],
+  "remaining": [
+    "Versioned authenticated host snapshot and lock-integrated conditional save",
+    "Commit/undo/redo and later live view lease, independent from inert captures"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "publication": false
+}

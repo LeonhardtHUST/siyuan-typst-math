@@ -1,0 +1,61 @@
+{
+  "scope": "Actual stock Linux native file-selection and fresh-workspace install failure; not a gate pass",
+  "native": {
+    "file": "tmp/e304-stock-native-task80-r203/report.json",
+    "sha256": "3fee0b04de39483d04a1dae0185a007008479cd971852a42f287491b248dae67"
+  },
+  "independentSummary": {
+    "file": "tmp/e304-stock-native-task80-r203/summary.md",
+    "sha256": "f4eb770ed720d4e9b3e26dd7698551814a7c75320c94e4a35daadf1c87819f5b"
+  },
+  "pin": {
+    "host": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "electron": "25ab04dfd586b5061ff2250fcb5f587764e0327f263e34111e14733f5b4fd149",
+    "kernel": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "node": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "zip": "27ec775c79500b39a5bf7b403190d6710e54a431146e27071c3be0195cbbb05d",
+    "index.js": "92559dbb584e3f07760c0b90d33f61d58082d498d83637b541c310b806446fc5",
+    "typst-worker.mjs": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f",
+    "fixture": "5eca30464102c495f434d0247471b3f349c9a172bdbdfcd53a62359946474bc9",
+    "rootZip": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "host": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "uid": 1000,
+    "networkInterfaces": [
+      "lo"
+    ]
+  },
+  "selection": {
+    "file": true,
+    "size": 224,
+    "name": "offline-fixture.tar.gz",
+    "accept": ".tar.gz,.tgz,application/gzip",
+    "digest": "5eca30464102c495f434d0247471b3f349c9a172bdbdfcd53a62359946474bc9",
+    "scope": "document",
+    "target": "20261130171657-imfm9ab",
+    "url": "https://127.0.0.1:36809/e304-task80-network-sentinel.tar.gz"
+  },
+  "observedFailure": {
+    "status": "安装失败 · Installation failed: 包注册表含未确认条目，未发起下载。 · Unverified registry; no download was started.",
+    "phase": "before digest validation",
+    "capturedPosts": 0,
+    "appExit": {
+      "code": 0,
+      "signal": null
+    },
+    "remainingProcesses": []
+  },
+  "sourceDiagnosis": {
+    "upstreamCommit": "c901a60323f3ad22867145f16ace0cface627b5a",
+    "url": "https://raw.githubusercontent.com/siyuan-note/siyuan/c901a60323f3ad22867145f16ace0cface627b5a/app/src/plugin/index.ts",
+    "shippedBundle": {
+      "member": "resources/stage/build/app/common.c2856ba4833674661c09.js",
+      "sha256": "598e94c8e5ead5f6498b30956ba2d2b1e5d30792183d3e6e7e76116ff8aae017",
+      "loadDataOffset": 2494127
+    },
+    "cause": "Fresh missing or failed Plugin.loadData returns the default empty-string cache value. r203 treats this sentinel as a malformed package registry. Native wire startup response has not been measured; do not accept empty strings as known missing."
+  },
+  "next": "Use the authoritative bounded getFile contract at startup, distinguish 404 from read or parse failure, then retest first install, readback, restart and scopes on native candidate.",
+  "published": false
+}

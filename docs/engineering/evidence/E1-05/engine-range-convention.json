@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-05/engine-range-convention",
+  "recordedAt": "2026-11-24T20:15:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E1-05 遗留未知项「引擎行列口径」的实测结论、由此发现并修复的 P1 坐标口径缺陷、修复前后的真实引擎对照、以及独立复核后补强的三条判别式。仅到 Node 内真实 WASM + 生产映射函数；不含 SiYuan 宿主端到端。",
+  "headCommit": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+  "headCommitNote": "HEAD 只是祖先提交；本证据覆盖未提交工作树（含本次修复与补强）。",
+  "finding": {
+    "previousAssumption": "1 基行号 + 1 基 UTF-16 代码单元列",
+    "measuredConvention": "0 基行号 + 0 基 Unicode 代码点列；end 排他",
+    "lineTerminators": "\\r\\n、\\n 与单个 \\r 都是行分隔符（引擎口径；映射必须同口径，否则含孤立 \\r 的公式整体错行）",
+    "displayConvention": "输出给用户的仍是 1 基行 + 1 基代码点列",
+    "decisiveObservations": [
+      "块级模板共 8 行（0 基 0..7），用户内容落在 0 基第 6 行；引擎对该行内错误报 '6:…'，即行号 0 基。",
+      "同一行 '$ a + 𝕏 + nopeF $' 里 nopeF 的三种口径下标：代码点 10 / UTF-16 11 / UTF-8 字节 13；引擎报列 10，只有代码点口径吻合。",
+      "第二行错误报 '7:…'，与 0 基第 7 行（内容第二行）一致，排除「1 基但首行特殊」的解释。",
+      "孤立 \\r：content 'a\\rb + nopeZ' 引擎报 '7:4-7:9'，说明单个 \\r 也换行。",
+      "更正（第二轮复核）：孤立 \\r 不会让行号算错，只会让起点在引擎行数 > \\n 行数时被判 template；CRLF 的问题是行尾 \\r 让越界终点多收敛 1 列。"
+    ],
+    "impactBeforeFix": {
+      "singleLine": "引擎行号 6 被当作 1 基 → 落到模板空行 → 判 template，用户看不到任何公式内位置（功能静默失效）",
+      "multiLine": "整体错一行，并把模板前缀 '$ ' 的两列算进用户列号 → 显示错误行列",
+      "loneCr": "含孤立 \\r 或 CRLF 的公式：引擎行数按 \\r\\n|\\r|\\n 计，旧实现只按 \\n 切，导致 ①引擎行数大于 \\n 行数时起点被判 template（回退到虚拟路径，功能失效）；②CRLF 行尾 \\r 被算进行长，越界终点多收敛 1 列。**不是「整体错一行」**——行号是「引擎行号 − 前缀行数」，与内容如何切分无关；该定级已由第二轮复核更正为 P3，修复价值在于「回退 → 正确映射」与「收敛列数准确」。"
+    }
+  },
+  "engine": {
+    "packages": {
+      "typst.ts": "0.6.1-rc3",
+      "typst-ts-web-compiler": "0.6.1-rc3"
+    },
+    "wasm": {
+      "wasm/typst_ts_renderer_bg.wasm": {
+        "bytes": 981128,
+        "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2"
+      },
+      "wasm/typst_ts_web_compiler_bg.wasm": {
+        "bytes": 21732903,
+        "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a"
+      }
+    },
+    "template": "renderer/math-source-template.ts（block 变体，与生产同一函数）"
+  },
+  "endToEnd": {
+    "probe": "scripts/test/engine-diagnostic-range.mjs",
+    "command": "node scripts/test/engine-diagnostic-range.mjs --json",
+    "summary": {
+      "cases": 7,
+      "passed": 7,
+      "durationMs": 3566.5,
+      "ok": true
+    },
+    "cases": [
+      {
+        "caseId": "single-line-ascii",
+        "note": "最常见的单行公式：旧 1 基解析会把它判成模板位置，功能静默失效",
+        "content": "a + zz",
+        "token": "zz",
+        "userOffset": 210,
+        "contentLineCount": 1,
+        "engineRange": "6:6-6:8",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: zz, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `z z`, or if you meant to display this as te",
+        "expectedUserRange": "1:5-1:7",
+        "mapped": {
+          "origin": "user",
+          "userRange": "1:5-1:7"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "1:5-1:7",
+          "preservedRange": "6:6-6:8"
+        },
+        "pass": true
+      },
+      {
+        "caseId": "single-line-astral",
+        "note": "星面字符在错误 token 之前：代码点列与 UTF-16 列相差 1",
+        "content": "a + 𝕏 + nopeF",
+        "token": "nopeF",
+        "userOffset": 210,
+        "contentLineCount": 1,
+        "engineRange": "6:10-6:15",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: nopeF, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `n o p e F`, or if you meant to display t",
+        "expectedUserRange": "1:9-1:14",
+        "mapped": {
+          "origin": "user",
+          "userRange": "1:9-1:14"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "1:9-1:14",
+          "preservedRange": "6:10-6:15"
+        },
+        "pass": true
+      },
+      {
+        "caseId": "single-line-two-astral",
+        "note": "两个星面字符连写并被当作同一个标识符：起点应在标识符首字符",
+        "content": "𝕏𝕏nopeC",
+        "token": "𝕏𝕏nopeC",
+        "userOffset": 210,
+        "contentLineCount": 1,
+        "engineRange": "6:2-6:9",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: 𝕏𝕏nopeC, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `𝕏 𝕏 n o p e C`, or if you meant to",
+        "expectedUserRange": "1:1-1:8",
+        "mapped": {
+          "origin": "user",
+          "userRange": "1:1-1:8"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "1:1-1:8",
+          "preservedRange": "6:2-6:9"
+        },
+        "pass": true
+      },
+      {
+        "caseId": "multi-line-second-line",
+        "note": "错误在第二行：旧解析会整体错一行并多算两列",
+        "content": "a + b\nc + 𝕏 + nope4",
+        "token": "nope4",
+        "userOffset": 210,
+        "contentLineCount": 2,
+        "engineRange": "7:8-7:13",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: nope4, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `n o p e 4`, or if you meant to display t",
+        "expectedUserRange": "2:9-2:14",
+        "mapped": {
+          "origin": "user",
+          "userRange": "2:9-2:14"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "2:9-2:14",
+          "preservedRange": "7:8-7:13"
+        },
+        "pass": true
+      },
+      {
+        "caseId": "lone-cr-separator",
+        "note": "孤立 \\r 被引擎当换行：行切分必须与引擎同口径，否则整体错一行",
+        "content": "a\rb + nopeZ",
+        "token": "nopeZ",
+        "userOffset": 210,
+        "contentLineCount": 1,
+        "engineRange": "7:4-7:9",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: nopeZ, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `n o p e Z`, or if you meant to display t",
+        "expectedUserRange": "2:5-2:10",
+        "mapped": {
+          "origin": "user",
+          "userRange": "2:5-2:10"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "2:5-2:10",
+          "preservedRange": "7:4-7:9"
+        },
+        "pass": true
+      },
+      {
+        "caseId": "crlf-separator",
+        "note": "CRLF 算一个行分隔符，\\r 不得抵消行内列号",
+        "content": "a\r\nb + nopeY",
+        "token": "nopeY",
+        "userOffset": 210,
+        "contentLineCount": 2,
+        "engineRange": "7:4-7:9",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: nopeY, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `n o p e Y`, or if you meant to display t",
+        "expectedUserRange": "2:5-2:10",
+        "mapped": {
+          "origin": "user",
+          "userRange": "2:5-2:10"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "2:5-2:10",
+          "preservedRange": "7:4-7:9"
+        },
+        "pass": true
+      },
+      {
+        "caseId": "cjk-identifier",
+        "note": "CJK 与拉丁连写会被当成一个标识符，起点在 CJK 字符",
+        "content": "中nopeD",
+        "token": "中nopeD",
+        "userOffset": 210,
+        "contentLineCount": 1,
+        "engineRange": "6:2-6:8",
+        "enginePath": "/project/.jobs/job-1.typ",
+        "engineMessage": "unknown variable: 中nopeD, hints: if you meant to display multiple letters as is, try adding spaces between each letter: `中 n o p e D`, or if you meant to displa",
+        "expectedUserRange": "1:1-1:7",
+        "mapped": {
+          "origin": "user",
+          "userRange": "1:1-1:7"
+        },
+        "wiring": {
+          "status": "compile-error",
+          "origin": "user",
+          "userRange": "1:1-1:7",
+          "preservedRange": "6:2-6:8"
+        },
+        "pass": true
+      }
+    ]
+  },
+  "beforeAfter": [
+    {
+      "caseId": "single-line-ascii",
+      "content": "a + zz",
+      "engineRange": "6:6-6:8",
+      "expectedUserRange": "1:5-1:7",
+      "beforeFix_1based_utf16": {
+        "origin": "template",
+        "userRange": null
+      },
+      "afterFix_engineConvention": {
+        "origin": "user",
+        "userRange": "1:5-1:7"
+      }
+    },
+    {
+      "caseId": "single-line-astral",
+      "content": "a + 𝕏 + nopeF",
+      "engineRange": "6:10-6:15",
+      "expectedUserRange": "1:9-1:14",
+      "beforeFix_1based_utf16": {
+        "origin": "template",
+        "userRange": null
+      },
+      "afterFix_engineConvention": {
+        "origin": "user",
+        "userRange": "1:9-1:14"
+      }
+    },
+    {
+      "caseId": "multi-line-second-line",
+      "content": "a + b\nc + 𝕏 + nope4",
+      "engineRange": "7:8-7:13",
+      "expectedUserRange": "2:9-2:14",
+      "beforeFix_1based_utf16": {
+        "origin": "user",
+        "userRange": "1:6-2:15"
+      },
+      "afterFix_engineConvention": {
+        "origin": "user",
+        "userRange": "2:9-2:14"
+      }
+    }
+  ],
+  "mutationChecks": [
+    {
+      "mutation": "codePointLength 改为 text.length（UTF-16 代码单元）",
+      "result": "18 例中 1 例失败：'判别式：列必须是代码点而不是 UTF-16'（期望 1:5-1:10，变异后 1:5-1:11）；还原后 18/18 通过",
+      "purpose": "证明「代码点 vs UTF-16」这一维被测试钉住，不是仅靠 ASCII 前缀巧合通过"
+    },
+    {
+      "mutation": "splitLines 改为 text.split(\"\\n\")（只按 LF 切）",
+      "result": "1 例失败：'孤立 \\r 也当换行'；还原后 18/18 通过",
+      "purpose": "证明行分隔口径被测试钉住"
+    }
+  ],
+  "independentReview": {
+    "conclusion": "PASS-with-nits",
+    "file": "docs/engineering/evidence/E1-05/review-coordinate-convention.json",
+    "nitsFixed": [
+      "补「代码点 vs UTF-16」判别式用例（原 15 例在纯 UTF-16 变异下全绿）",
+      "修正实现注释与上一版证据里的列号：该行三口径是 10/11/13，不是 6/8/10 或 10/12/16",
+      "行分隔改为与引擎同口径（\\r\\n | \\r | \\n），并补两条实测 range 用例"
+    ]
+  },
+  "regressionPinnedIn": [
+    "tests/renderer/diagnostic-source-map.test.mjs（18 例，含 4 条真实引擎实测 range 与 1 条判别式）",
+    "tests/renderer/compiler-integration.test.mjs（引擎坐标 helper 与模板区用例）"
+  ],
+  "verification": {
+    "fullSuite": "node --test \"tests/**/*.test.mjs\" → 1196 pass / 0 fail / 0 skipped（本轮修复前 1191、补强后 1196）",
+    "typecheck": "npx tsc --noEmit → exit 0",
+    "build": "npm run build:offline → exit 0（含 verify-assets 25/25 与 check-abi）",
+    "releaseCheck": "npm run check:release → exit 0，仅既有 2 条 warning",
+    "artifacts": {
+      "dist/index.js": {
+        "bytes": 163805,
+        "sha256": "8d844401e5854ca3796627e1663e0e382bf0797624d2c9a8b60114d16e3cdc53"
+      },
+      "dist/typst-worker.mjs": {
+        "bytes": 208115,
+        "sha256": "a43604cec848058436d04eb5fd2de03589826e7eb0317c18e236d8e01c2618dc",
+        "note": "与修复前逐字节相同，符合改动只在主线程"
+      },
+      "package.zip": {
+        "bytes": 35562687,
+        "sha256": "42eef3620d92c94141373267384ccc2dc23dc8c16c535d71d886ebc2d9bc2e71",
+        "note": "zip 内嵌时间戳，每次构建字节不同；不作逐字节口径"
+      }
+    }
+  },
+  "notVerified": [
+    "真实 SiYuan 宿主内诊断面板的实际显示（本轮到 classify→映射→面板文本断言与 index 接线断言为止）",
+    "宿主端由 Worker 线程产生的诊断是否与 Node 内同构（同一 SDK/WASM 版本与 diagnostics:full 入口，但线程与打包形态不同）",
+    "warning/info 级诊断的位置口径（与 error 同通道，未单独实测）"
+  ],
+  "notAccepted": "本文件不签 E1-05 父任务；父任务仍需真实宿主端到端与完整调试面板验收。"
+}

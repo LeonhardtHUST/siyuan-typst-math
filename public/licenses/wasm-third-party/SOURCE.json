@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-17",
+  "file": "THIRD-PARTY-LICENSES.txt",
+  "bytes": 3663367,
+  "sha256": "25413c5c7f405511d3713fc97de3cbde16e87d1f85215864b8e05297b324849a",
+  "compilerRebuildHeader": {
+    "scope": "Only the introductory paragraph changed; all license blocks and supplemental insertions are unchanged.",
+    "previousBytes": 3663245,
+    "previousSha256": "ecb45938d512279e8944204334887c39954d28463b56e87d7252ffa6ccd3d920",
+    "provenance": "../typst-sdk/COMPILER-REBUILD.json"
+  },
+  "generatedBytes": 3661072,
+  "generatedSha256": "d4217ea625c8c5f000eed4212c9fa6a3c19427f22c0acde51c2a683dae6359f9",
+  "supplementalInsertions": [
+    {
+      "crate": "seahash",
+      "version": "4.1.0",
+      "insertedAt": "2026-11-17T21:35+08:00",
+      "reason": "E6-02: the published crate carries no license text, so the upstream MIT text was appended inside the seahash block after the generated [no license file in crate source] marker. The insertion keeps the block count at 372 and leaves every generated file block untouched.",
+      "textPath": "licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE",
+      "textBytes": 1023,
+      "textSha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "origin": "LICENSE member of GitLab's master archive as replayed by the Internet Archive (capture 20250720020444); the origin host answered HTTP 403 Cloudflare challenges",
+      "details": "licenses/wasm-third-party/supplemental/SOURCE.json (unresolved[seahash]) and tmp/e602-seahash/provenance.json"
+    }
+  ],
+  "crateCount": 372,
+  "headerBlockCount": 372,
+  "inventory": "docs/licenses/wasm-crates.json",
+  "inputCommit": {
+    "repo": "https://github.com/Myriad-Dreamin/typst.ts",
+    "commit": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+    "typstFork": {
+      "repo": "https://github.com/Myriad-Dreamin/typst",
+      "tag": "typst.ts/v0.6.0",
+      "commit": "f238f4e52ae25b195868dc64b344b95b85a63a41",
+      "upstreamComparison": "NOTICE and LICENSE at the fork commit are byte-identical to typst/typst tag v0.13.1 (8ace67d942a4b8c6b9d95b73b3a39f5d0259c7b2): NOTICE 3765 B sha256 c7d2272e134313f6fe5de032243dd06b2e33b66a9110f7e3c25c9badd8c516ac, LICENSE 9723 B sha256 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a."
+    },
+    "rustLibrary": {
+      "repo": "https://github.com/rust-lang/rust",
+      "tag": "1.88.0",
+      "commit": "6b00bc3880198600130e1cf62b8f8a93494488cc",
+      "submodules": {
+        "library/stdarch": "https://github.com/rust-lang/stdarch.git@2e155e6aa45705470146c3e2ecd51a45fff9c1e8",
+        "library/backtrace": "https://github.com/rust-lang/backtrace-rs.git@6c882eb11984d737f62e85f36703effaf34c2453"
+      },
+      "commandLine": "RUSTC_BOOTSTRAP=1 cargo +stable tree --manifest-path <rust@1.88.0>/library/Cargo.toml -p std --target wasm32-unknown-unknown -e normal,no-proc-macro --prefix none -f \"{p} {l}\" --locked"
+    }
+  },
+  "generator": {
+    "description": "Node.js script kept outside the repository. Reads cargo metadata/cargo tree outputs for the typst.ts workspace (and the Rust 1.88.0 library workspace), copies each crate's license/notice files verbatim (CRLF->LF only where marked) into one aggregate sorted by crate name then version, and writes docs/licenses/wasm-crates.json.",
+    "path": "C:/Users/Leon/AppData/Local/Temp/wasmlic-scripts/gen-wasm-licenses.mjs",
+    "sha256": "b6e1e3c5ee3a738979fbcc8bc61319f58f54bdbb0cc77014bf6b6fbf8b0590ba",
+    "config": "C:/Users/Leon/AppData/Local/Temp/wasmlic-scripts/config.json",
+    "configSha256": "7dafab31e3211152b834a7a6f25819723c2ac5e39eba0d2f955950b8815fad36"
+  },
+  "format": {
+    "header": "==== <name> <version> (<license expression>) ====",
+    "fileStart": "---- file: <path> (sha256 <hex>, <bytes> bytes[, CRLF normalized to LF]) ----",
+    "fileEnd": "---- end of file: <path> ----",
+    "noFile": "[no license file in crate source; declared license: <expr>]",
+    "note": "File bodies are verbatim; if a body does not end in LF, one LF is inserted before the end marker (listed in docs/licenses/wasm-crates.json summary.aggregateNewlineAppendedAfter)."
+  }
+}

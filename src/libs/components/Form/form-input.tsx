@@ -14,7 +14,7 @@ export default function FormInput(props: IProps) {
     }
 
     function changed(val: any) {
-        props?.changed(val);
+        props?.changed?.(val);
     }
 
     const attrStyle = createMemo(() => {
@@ -121,9 +121,9 @@ export default function FormInput(props: IProps) {
                         classList={{ fn__size200: fn_size }}
                         {...attrStyle()}
                         id={props.key}
-                        min={props.slider.min}
-                        max={props.slider.max}
-                        step={props.slider.step}
+                        min={props.slider?.min}
+                        max={props.slider?.max}
+                        step={props.slider?.step}
                         type="range"
                         value={props.value}
                         onInput={(e) => {

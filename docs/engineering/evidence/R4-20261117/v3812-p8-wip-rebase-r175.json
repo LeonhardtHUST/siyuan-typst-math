@@ -1,0 +1,55 @@
+{
+  "scope": "Read public pinned source and staged existing WIP only. No host source or release workflow changed.",
+  "upstream": {
+    "revision": "c901a60323f3ad22867145f16ace0cface627b5a",
+    "sourceURL": "https://codeload.github.com/siyuan-note/siyuan/tar.gz/c901a60323f3ad22867145f16ace0cface627b5a",
+    "archiveSha256": "d26c3163a12988047c614d21e6d304f946deff5226104c9a17a31cb5d622f0f6",
+    "projectPreimages": 99
+  },
+  "localPatchRepo": "1abf72cc2385b5319e53b203cdd873f95daa1f1a",
+  "shipping7Applied": true,
+  "wip6Of7Applied": true,
+  "record": {
+    "file": "tmp/r5-v3812-r175/result.json",
+    "sha256": "b0be25c16ac8d90042e153ed8910ed5fea06fabf516485d9eb88f242c3d6fb0f"
+  },
+  "transactionRebase": {
+    "file": "tmp/r5-v3812-r175/transaction-rebase-result.json",
+    "sha256": "40258ab5117816459acd77560337d8b9ba013c7fa92fece1c77080abca1864c0"
+  },
+  "bridgeRebase": {
+    "file": "tmp/r5-v3812-r175/bridge-rebase-result.json",
+    "sha256": "08941f524217ca3f9e1b14427df6c007f7aa1584bc86d51da7b12e0167100f98"
+  },
+  "resolvedPatches": [
+    {
+      "file": "tmp/r5-v3812-r175/math-conversion-transaction-v3812.patch",
+      "sha256": "4e448adacf4f66e3abf99511dd7f4f2c491f5bbd5d10b0f43a7d5957b6706099"
+    },
+    {
+      "file": "tmp/r5-v3812-r175/math-conversion-bridge-v3812.patch",
+      "sha256": "dfe0d4170680178cdf1d0bff676791bc473d47c563b0ae28534de12ebe233a67"
+    }
+  ],
+  "last": {
+    "file": "wip/math-conversion/math-render-surface-context.patch",
+    "sha256": "7030d22194ee19e000bb63cbdfa87157b0770fbe6273bd35f8872b13eccb8fd0",
+    "log": {
+      "file": "tmp/r5-v3812-r175/bridge-rebase-attempts/tail-01-math-render-surface-context.log",
+      "sha256": "f29cc2dafd6e0c846fcb2383a5888534425307951bc0bd15437333c06706553a"
+    },
+    "unresolved": [
+      {
+        "path": "app/src/protyle/render/mathRender.ts",
+        "reason": "Keep p8 bakeMathInHtml(html,documentAttrs) and correct per-document routing when adding stats/surface contexts."
+      },
+      {
+        "path": "app/src/protyle/util/destroy.ts",
+        "reason": "Coexist with dynamic document prefetch invalidation, mobile editor sheet and AV cleanup."
+      }
+    ]
+  },
+  "kernelBuilt": false,
+  "runtimeVerified": false,
+  "publication": false
+}

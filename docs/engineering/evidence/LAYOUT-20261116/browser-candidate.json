@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-16",
+  "kind": "real-candidate-in-mock-host",
+  "candidate": {
+    "indexSha256": "241e3d9338927d21a8f7bed13d1c28218c10e2b07eecd60c4000562bb1865d40",
+    "indexBytes": 140662,
+    "packageZipSha256": "61671f4a3a71f394484d4d4a8e1398372871932a9b51903786af710085fa97bd",
+    "packageZipBytes": 35074231,
+    "sourceIndexSha256": "8efb3c5a88a3136e165e7e850278711e6b04dbfa4455878f4583e78912b1c631"
+  },
+  "host": {
+    "type": "synthetic mock host, not SiYuan",
+    "urlAtRun": "http://127.0.0.1:10034/",
+    "cspMode": "legacy-sdk",
+    "authorization": "The user explicitly allowed only the local compatibility experiment. Strict CSP remains the server default; no production or browser-global security change was made.",
+    "browser": "connected Chrome",
+    "realPluginBundle": true,
+    "realLocalSdkWasmAndFonts": true,
+    "remoteWorkspaceTouched": false
+  },
+  "startup": {
+    "ready": true,
+    "casesBeforeAddition": 0,
+    "runtimeAssetRequestsBeforeAddition": 0,
+    "rendererNames": ["typst"],
+    "ownedStylePresent": true,
+    "ownedModeApiPresent": true
+  },
+  "rendering": {
+    "fixedCases": 7,
+    "mathNodes": 8,
+    "runtimeAssetRequests": 25,
+    "wasmRequests": 2,
+    "fontRequests": 23,
+    "allRuntimeRequestsLocalAndSuccessful": true,
+    "fixtureErrors": [],
+    "measuredBlockChecks": [
+      {"caseId": "block-a-b", "rootHeightPx": 34.90, "svgHeightPx": 18.90, "topGapPx": 8, "bottomGapPx": 8, "inkContained": true, "viewBox": "0 -1.4570388793945312 29 13"},
+      {"caseId": "block-riemann", "rootHeightPx": 38.03, "svgHeightPx": 22.03, "topGapPx": 8, "bottomGapPx": 8, "inkContained": true, "viewBox": "0 -2.1460399627685547 210 15.146039962768555"},
+      {"caseId": "block-mat", "rootHeightPx": 63.41, "svgHeightPx": 47.41, "topGapPx": 8, "bottomGapPx": 8, "inkContained": true, "viewBox": "0 -0.5990409851074219 38 32.59904098510742"},
+      {"caseId": "block-duplicate", "nodeCount": 2, "rootHeightPx": 34.90, "svgHeightPx": 18.90, "topGapPx": 8, "bottomGapPx": 8, "inkContained": true}
+    ],
+    "allMeasuredBlocksContainedAndBalanced": true,
+    "blockAndInlineContextKeysDifferent": true,
+    "inlineRetainsItsBaselineAndPadding": true,
+    "rawLayoutState": "skipped",
+    "invalidSource": {"svgCount": 0, "diagnosticStatus": "compile-error", "textOnly": true},
+    "console": {"pluginErrorsObserved": false, "unrelatedFavicon404": true, "sdkDeprecatedInitWarnings": true},
+    "successfulSvgSanitized": false,
+    "scriptElementsObservedInSomeSdkOutputs": true
+  },
+  "unload": {
+    "unloaded": true,
+    "ownedStylePresent": false,
+    "ownedModeApiPresent": false,
+    "rendererNames": [],
+    "mockEventHandlersRemain": 4,
+    "stoppedCallbackGuardsReviewed": true,
+    "longRunningServerStopped": true,
+    "managedJob": "pwsh-92efdb436475437e",
+    "finalJobStatus": "Background shell killed after plugin unload; a final TCP check found the owned Node children still listening. Their exact Node command lines, PIDs 53840/45956 and 127.0.0.1 ports were verified, then only those processes were stopped. A final Get-NetTCPConnection check found no listeners on 16927/10034."
+  },
+  "unverified": [
+    "Actual stock/patched SiYuan integration and the user's original document.",
+    "Rapid-edit stress and onload/unload memory stability over 100 cycles.",
+    "Worker main-thread performance and Android/iOS or other desktop platforms.",
+    "Full successful-SVG sanitization; diagnostic text safety is a different control.",
+    "Strict CSP legacy SDK rendering: the earlier strict run failed at SDK new Function and remains a recorded incompatibility."
+  ],
+  "screenshot": {
+    "saved": false,
+    "reason": "Chrome screenshot file save was denied because the target path was outside that MCP server's configured workspace roots. No alternate-tool or alternate-path retry was performed.",
+    "attemptedPath": "tmp/local-plugin-layout-round4.png"
+  }
+}

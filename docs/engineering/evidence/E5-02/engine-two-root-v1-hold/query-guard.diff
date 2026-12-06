@@ -1,0 +1,58 @@
+--- v1/rust-dispatch.py
++++ v1-query-fix/rust-dispatch.py
+@@ -23,6 +23,27 @@
+ manifest = os.getenv('CARGO_MANIFEST_DIR')
+ record = dict(invocation=route, cwd=str(cwd), manifest=manifest, incoming=sys.argv[1:])
+ 
++QUERY_ARGS = ['-','--crate-name','___','--print=file-names','--crate-type','bin','--crate-type','rlib','--crate-type','dylib',
++              '--crate-type','cdylib','--crate-type','staticlib','--crate-type','proc-macro','--print=sysroot',
++              '--print=split-debuginfo','--print=crate-name','--print=cfg','-Wwarnings']
++WASM_QUERY_STDOUT_SHA256 = '6034a9cd5635262be0fc2bc29dbf664ab19dc89278389d8c002819a2255ea108'
++WASM_QUERY_WARNINGS = (
++    b'warning: dropping unsupported crate type `dylib` for target `wasm32-unknown-unknown`\n\n'
++    b'warning: dropping unsupported crate type `proc-macro` for target `wasm32-unknown-unknown`\n\n'
++    b'warning: 2 warnings emitted\n\n'
++)
++
++
++def validate_query_result(kind, target, forwarded, result):
++    expected_argv = QUERY_ARGS[:4] + M + ['--target',wasm] + QUERY_ARGS[4:]
++    exact_wasm_query = (kind == 'cargo-target-information-query' and target == wasm and forwarded == expected_argv)
++    assert result.returncode == 0, (result.returncode,result.stderr)
++    if exact_wasm_query:
++        assert hashlib.sha256(result.stdout).hexdigest() == WASM_QUERY_STDOUT_SHA256, 'changed WASM target-information stdout'
++        assert result.stderr in (b'',WASM_QUERY_WARNINGS), result.stderr
++    else:
++        assert not result.stderr, result.stderr
++
+ 
+ def log(which, data):
+     payload = (json.dumps(data,ensure_ascii=True,separators=(',',':')) + '\n').encode()
+@@ -54,13 +75,10 @@
+         kind = 'version-query'
+     elif '--print=file-names' in args and not emit and route == 'wrapper' and cwd == Path('/'):
+         kind = 'cargo-target-information-query'
+-        expected_query = ['-','--crate-name','___','--print=file-names','--crate-type','bin','--crate-type','rlib','--crate-type','dylib',
+-                          '--crate-type','cdylib','--crate-type','staticlib','--crate-type','proc-macro','--print=sysroot',
+-                          '--print=split-debuginfo','--print=crate-name','--print=cfg','-Wwarnings']
+         skip = set(M)
+         if target:
+             skip.update(('--target',target))
+-        assert [x for x in args if x not in skip] == expected_query, args
++        assert [x for x in args if x not in skip] == QUERY_ARGS, args
+         assert mapping == (M if target == wasm else []), mapping
+     elif emit and '--error-format=json' in args and one('--crate-name') and '--crate-type' in args and route == 'wrapper': 
+         kind = 'cargo-wasm-compile' if target == wasm else 'cargo-host-compile'
+@@ -125,10 +143,11 @@
+     p = subprocess.run([real,*forwarded],capture_output=True)
+     log('rustc-queries.jsonl', {**record,'exit':p.returncode,'stdout':p.stdout.decode(errors='backslashreplace'),
+                               'stderr':p.stderr.decode(errors='backslashreplace')})
+-    assert p.returncode == 0 and not p.stderr, (p.returncode,p.stderr)
++    validate_query_result(kind,target,forwarded,p)
+     if kind == 'version-query':
+         assert p.stdout.splitlines()[0] == b'rustc 1.88.0 (6b00bc388 2025-06-23)'
+     sys.stdout.buffer.write(p.stdout)
++    sys.stderr.buffer.write(p.stderr)
+     return 0
+ 
+ 

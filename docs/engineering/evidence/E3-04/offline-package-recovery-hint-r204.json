@@ -1,0 +1,75 @@
+{
+  "scope": "Missing exact @preview dependency gets actionable offline guidance from production diagnostic panel while keeping original compiler error",
+  "source": [
+    {
+      "file": "src/renderer/diagnostic-view.ts",
+      "sha256": "f39546f92ac97b7a09e375b50a30dac274040840871f9b5a84d4d9d649de2265"
+    },
+    {
+      "file": "tests/renderer/diagnostic-view.test.mjs",
+      "sha256": "c3a72dd88f3de8b46a6c4f11c92b0a93950be90adda0c5fdb948dbc8b557b23c"
+    },
+    {
+      "file": "tmp/e304-r204-browser/gate-hint.mjs",
+      "sha256": "a6ed511211e5bf4ce81e47d5967d9ff1b9028a88480ab8b7c28bcbfa42d62925"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r204-offline-package-hint-b/package.zip",
+      "sha256": "229c72f1ea7ed7da771359aa171fc85d42e5018221654eb3a194d785fc41af97"
+    },
+    "entry": "4599d00edb077500e4004e6d2620f245f8223895a26c1b9eca1f4b2eecb8c20e",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r204-offline-package-hint-b/ci-p0.json",
+      "sha256": "4447889be3ef261f7a239d8469e24e0d57ad0f433f9aa3359be2a52a117822d2"
+    },
+    "passed": 1830,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r204-browser/hint-focused.log",
+      "sha256": "8899ea2156b1267512fa14812ad40af0c2ece2f2acd1daca813e1668fdc94b70"
+    },
+    "passed": 17
+  },
+  "browser": {
+    "report": {
+      "file": "tmp/e304-r204-browser/scoped-hint/result.json",
+      "sha256": "cf7832cc796259989b0e6275b3f9af5992f7f213c1743ce87965ab2f9d1cd3a0"
+    },
+    "strictCsp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; worker-src 'self'",
+    "missing": "Typst 编译失败：1 个错误缺少 @preview/scopewitness:1.0.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/scopewitness:1.0.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:38>: package not found (searched for @preview/scopewitness:1.0.0)",
+    "actualSvgWidths": [
+      14,
+      28,
+      null
+    ],
+    "workers": 3,
+    "external": 0,
+    "cleanup": {
+      "browserExit": {
+        "code": 0,
+        "signal": null
+      },
+      "serverListening": false,
+      "profileExists": false
+    }
+  },
+  "limits": [
+    "Browser uses a simulated SiYuan host and three real Chromium Worker/WASM environments",
+    "Native Linux task-80 tests earlier r203 pin separately; no assumption of r204 UI platform acceptance",
+    "No automatic package fetch or file mutation from error display"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

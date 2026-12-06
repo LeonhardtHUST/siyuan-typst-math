@@ -1,0 +1,24 @@
+{
+  // R4「全 app 类型检查」的落地方式：
+  //   - 基础 tsconfig.json 的 strict 一直关着（历史原因，模板代码 src/libs/** 有 6 处类型松散点）；
+  //   - 这里对**核心代码**（组合根 / 渲染器 / 转换 / 编辑器 / typst 运行时）单独开启 strict，
+  //     由 `npm run typecheck:strict` 强制执行；
+  //   - src/libs/** 是 SiYuan 插件模板带来的 UI 组件，不参与 strict，已知 6 处问题见
+  //     docs/engineering/evidence/R4/typecheck-strict-core.json 的 knownExcludedErrors。
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": [
+    "src/index.ts",
+    "src/renderer/**/*.ts",
+    "src/features/**/*.ts",
+    "src/editor/**/*.ts",
+    "src/typst/**/*.ts"
+  ],
+  "exclude": [
+    "src/libs/**"
+  ]
+}

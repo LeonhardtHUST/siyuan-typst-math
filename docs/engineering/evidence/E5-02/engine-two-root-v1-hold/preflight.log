@@ -1,0 +1,234 @@
+PASS physical roots and path bytes: [('/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a', 81), ('/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer', 127)]
+PASS installed task-17 binary SHA-256 a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01 /root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node
+PASS installed task-17 binary SHA-256 d66c6724c07334155720eb2def29c434dcaaf741ce859b4f7f389e22674f9c4a /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt
+PASS installed task-17 binary SHA-256 5172892fb0253966d74be4d24f181b2b5fdaa0d20604fc41998d813f08633152 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen
+PASS installed task-17 binary SHA-256 de9be4299324f5c1f5d12103792d35e8b8ab195df3a374194b8ffc33562c7e3d /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo
+PASS installed task-17 binary SHA-256 ac3e92e45fe15c789939deedf7614f4f9578cc9609cb9ead39c9b1808a316c5b /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc
+PASS local official channel input 431b7c5c0b9a511d8e31d29b378bbc74124e8521f14beb92d3a5a5f7e7e55449 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml
+PASS local official channel input 4a1d51f5045ab5db003f82a78f40f1a81e67c27af9a14c57388dcf41ec2cbc5f /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml.sha256
+PASS local official Rust archive b049fd57fce274d10013e2cf0e05f215f68f6580865abc52178f66ae9bf43fd8 rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz https://static.rust-lang.org/dist/2025-06-26/rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz
+PASS installed payload byte match to official local archive rustc 40 files
+PASS local official Rust archive 856962610ee821648cee32e3d6abac667af7bb7ea6ec6f3d184cc31e66044f6b cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz https://static.rust-lang.org/dist/2025-06-26/cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz
+PASS installed payload byte match to official local archive cargo 43 files
+PASS local official Rust archive 36d7eacf46bd5199cb433e49a9ed9c9b380d82f8a0ebc05e89b43b51c070c955 rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz https://static.rust-lang.org/dist/2025-06-26/rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz
+PASS installed payload byte match to official local archive rust-std-x86_64-unknown-linux-gnu 35 files
+PASS local official Rust archive a7e18bf7751375caaba9cbe049dd3f2158bb48e67126eaafd969e7baf08fc2a1 rust-std-1.88.0-wasm32-unknown-unknown.tar.xz https://static.rust-lang.org/dist/2025-06-26/rust-std-1.88.0-wasm32-unknown-unknown.tar.xz
+PASS installed payload byte match to official local archive rust-std-wasm32-unknown-unknown 28 files
+PASS local release archive 63d6a38deb65bd7023c02bdf382ab66b0d2c0241c8582fd3413b5a808b8aeb5b wasm-bindgen-0.2.100-x86_64-unknown-linux-musl.tar.gz https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.100/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl.tar.gz
+PASS archived release binary equals task-17 binary /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen
+PASS local release archive e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe binaryen-version_123-x86_64-linux.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz
+PASS archived release binary equals task-17 binary /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt
+COMMAND /root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node --version
+v24.22.3
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt --version
+wasm-opt version 123 (version_123)
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen --version
+wasm-bindgen 0.2.100
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo --version
+cargo 1.88.0 (873a06493 2025-05-10)
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo -vV
+cargo 1.88.0 (873a06493 2025-05-10)
+release: 1.88.0
+commit-hash: 873a0649350c486caf67be772828a4f36bb4734c
+commit-date: 2025-05-10
+host: x86_64-unknown-linux-gnu
+libgit2: 1.9.0 (sys:0.20.0 vendored)
+libcurl: 8.12.1-DEV (sys:0.4.80+curl-8.12.1 vendored ssl:OpenSSL/3.4.1)
+ssl: OpenSSL 3.4.1 11 Feb 2025
+os: Ubuntu 24.4.0 (noble) [64-bit]
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --version
+rustc 1.88.0 (6b00bc388 2025-06-23)
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc -vV
+rustc 1.88.0 (6b00bc388 2025-06-23)
+binary: rustc
+commit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc
+commit-date: 2025-06-23
+host: x86_64-unknown-linux-gnu
+release: 1.88.0
+LLVM version: 20.1.5
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print sysroot
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print target-libdir --target x86_64-unknown-linux-gnu
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/lib
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print target-libdir --target wasm32-unknown-unknown
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/wasm32-unknown-unknown/lib
+PASS Rust 1.88.0/host+wasm32 std and pinned glue tools, no alternate tools
+SYSTEM TOOL /usr/bin/cc /usr/bin/x86_64-linux-gnu-gcc-13 1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26 cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+SYSTEM TOOL /usr/bin/gcc /usr/bin/x86_64-linux-gnu-gcc-13 1b99826121ae6682a634e5efe09bd3e3df58ce58e0b28f849114ab5b89139c26 gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+SYSTEM TOOL /usr/bin/ld /usr/bin/x86_64-linux-gnu-ld.bfd e9ceb054c12207970f2726dfc07e9a66b411602748628baf27399f02a9bbb31b GNU ld (GNU Binutils for Ubuntu) 2.42
+SYSTEM TOOL /usr/bin/as /usr/bin/x86_64-linux-gnu-as 21aff249b692b5c31a44007491f922dcb49f41323e362c57d2ada3f52eddb7f0 GNU assembler (GNU Binutils for Ubuntu) 2.42
+SYSTEM TOOL /usr/bin/git /usr/bin/git eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201 git version 2.43.0
+SYSTEM TOOL /usr/bin/patch /usr/bin/patch a7ae8b838a75711c06f86a2a8293dcad85a20b564670a120717e704c436e6f3a GNU patch 2.7.6
+SYSTEM TOOL /usr/bin/python3 /usr/bin/python3.12 e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f Python 3.12.3
+SYSTEM TOOL /usr/bin/timeout /usr/bin/timeout 12690a043dfd555a6c14ccc1564f5649c18f1762c0d6ff66729948130898ec52 timeout (GNU coreutils) 9.4
+LINKER ROUTE -print-prog-name=collect2 /usr/libexec/gcc/x86_64-linux-gnu/13/collect2 /usr/libexec/gcc/x86_64-linux-gnu/13/collect2 4d1f341ae5b763b513258ee2812422a45e063c30a2f1924a0cf63d3699f3a158
+LINKER ROUTE -print-prog-name=ld ld /usr/bin/x86_64-linux-gnu-ld.bfd e9ceb054c12207970f2726dfc07e9a66b411602748628baf27399f02a9bbb31b
+LINKER ROUTE -print-prog-name=as as /usr/bin/x86_64-linux-gnu-as 21aff249b692b5c31a44007491f922dcb49f41323e362c57d2ada3f52eddb7f0
+PASS outer SHA-256 947615d586d9e81eb4fe4f9a8ffb524fcafb1c590343926c8663906d5d56d6fd
+PASS archive member paths/types: e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1 {'files': 33} (zero links/special members)
+PASS fresh extraction: 9 files -> /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs
+PASS archived material f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0 base/typst.ts-6b489ea8-corresponding-source.tar.gz
+PASS archived material 2cb77c6c87a664377b3fd94bf58cfbaac462a80b764c66a2b6cdf5de8a861627 effective/cargo-config.toml
+PASS archived material ac6d40c3fce8b4acc759d7afd4f0fcdf5b612b3cdf960bf912731428b3321f10 patches/compile-pdf-range-diagnostics-clock.patch
+PASS archived material 38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e patches/compile-pdf-range.patch
+PASS archived material ae15f80ff508b3e6e0eddc972acc0596ad40bf19ae814bc8d0e3880cc5e4718f patches/typst-pdf-xmp-page-count.patch
+PASS archived material c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch
+PASS archived material 95d40d9144287fd8026544234e383483e5cc7e62f1bb0310f2cc55474314c13c task17/outputs.sha256
+PASS archived material f7711ea32632cdb39c57c1c2a5ecfbcaa5b78251f367ca01edab55dc24460c56 task17/source-after.sha256
+PASS archived material 2ae7ac6c039d1a92bd82cf987d22e10a97b37563d481e3a0167f54368b0ec137 task17/source-before.sha256
+PASS original 11 artifacts hash against archived, live, and manifest receipts
+PASS archive member paths/types: typst.ts-6b489ea8-corresponding-source {'dirs': 4929, 'files': 29460} (zero links/special members)
+PASS fresh extraction: 27317 files -> /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source
+PASS vendor manifest completeness and hashes: 582 crates, 25184 files
+PASS byte hashes for workspace: 1549 source-before.sha256
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file crates/reflexo-typst/Cargo.toml
+patching file crates/reflexo-typst/src/lib.rs
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+PASS byte hashes for workspace: 1550 source-after.sha256
+Archived workspace config inert (Cargo starts outside workspace): packages/typst.node/.cargo/config.toml a57ce42f18f6f6d5670305edeacba54e5e012fad8a1adb569f1de18561995218
+PASS Cargo.lock unchanged byte-for-byte 37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+checking file src/catalog.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+patching file src/catalog.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+checking file src/catalog.rs
+PASS XMP overlay catalog/checksum 25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f 6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7
+PASS vendor manifest completeness and hashes: 582 crates, 25184 files
+ONE EXPLICIT CONFIG /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/config/cargo-vendor.toml 5b8ea783b5dbb684e0dbeb3656b41eac9809ed6013868b883c9c46bd61698799 # Vendored-source configuration produced by `cargo vendor --locked --versioned-dirs`
+# for typst.ts commit 6b489ea8c8f11e7cceb61386365a5c9d3b4cd699.
+#
+# Copy or merge this into `.cargo/config.toml` inside the typst.ts checkout, and
+# adjust `directory` so it points at the `vendor/` directory of this archive.
+# Then `cargo build --locked --offline ...` resolves every dependency from the
+# vendored copies instead of the network.
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts/v0.6.0"]
+git = "https://github.com/Myriad-Dreamin/typst.git"
+tag = "typst.ts/v0.6.0"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/typst/typst-dev-assets?rev=61aebe9"]
+git = "https://github.com/typst/typst-dev-assets"
+rev = "61aebe9"
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source/typst.ts-6b489ea8-corresponding-source/vendor"
+
+[target.wasm32-unknown-unknown]
+rustflags = ["--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a=/__e502_engine_v1", "--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed=/__e502_rust_1_88_0"]
+
+PASS reviewed debundler 83ec035734174235f48bb4926064e473f1e3801bb2317fb2856304e918d0567a
+PASS tree readback /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/a/source 32146 source-before-build
+PASS archive member paths/types: typst.ts-6b489ea8-corresponding-source {'dirs': 4929, 'files': 29460} (zero links/special members)
+PASS fresh extraction: 27317 files -> /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source
+PASS vendor manifest completeness and hashes: 582 crates, 25184 files
+PASS byte hashes for workspace: 1549 source-before.sha256
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file crates/reflexo-typst/Cargo.toml
+patching file crates/reflexo-typst/src/lib.rs
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+PASS byte hashes for workspace: 1550 source-after.sha256
+Archived workspace config inert (Cargo starts outside workspace): packages/typst.node/.cargo/config.toml a57ce42f18f6f6d5670305edeacba54e5e012fad8a1adb569f1de18561995218
+PASS Cargo.lock unchanged byte-for-byte 37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+checking file src/catalog.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+patching file src/catalog.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+checking file src/catalog.rs
+PASS XMP overlay catalog/checksum 25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f 6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7
+PASS vendor manifest completeness and hashes: 582 crates, 25184 files
+ONE EXPLICIT CONFIG /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/config/cargo-vendor.toml 02242defeaa2d15a13a05592e174f1879835b0bb98b0ad189f64f0a7a8ffffb7 # Vendored-source configuration produced by `cargo vendor --locked --versioned-dirs`
+# for typst.ts commit 6b489ea8c8f11e7cceb61386365a5c9d3b4cd699.
+#
+# Copy or merge this into `.cargo/config.toml` inside the typst.ts checkout, and
+# adjust `directory` so it points at the `vendor/` directory of this archive.
+# Then `cargo build --locked --offline ...` resolves every dependency from the
+# vendored copies instead of the network.
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts/v0.6.0"]
+git = "https://github.com/Myriad-Dreamin/typst.git"
+tag = "typst.ts/v0.6.0"
+replace-with = "vendored-sources"
+
+[source."git+https://github.com/typst/typst-dev-assets?rev=61aebe9"]
+git = "https://github.com/typst/typst-dev-assets"
+rev = "61aebe9"
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source/typst.ts-6b489ea8-corresponding-source/vendor"
+
+[target.wasm32-unknown-unknown]
+rustflags = ["--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer=/__e502_engine_v1", "--remap-path-prefix=/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed=/__e502_rust_1_88_0"]
+
+PASS reviewed debundler 83ec035734174235f48bb4926064e473f1e3801bb2317fb2856304e918d0567a
+PASS tree readback /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-engine-two-root-v1-query-fix/b-second-real-physical-root-deliberately-longer/source 32146 source-before-build
+PASS staged relative path/mode/hash comparison from separately verified archives

@@ -1,0 +1,36 @@
+{
+  "scope": "Exact r180 draft-only completion on original Linux Electron, no document storage change",
+  "report": {
+    "file": "tmp/e204-stock-r180-evidence/run01-pass.json",
+    "sha256": "c5774d798ace9f89d6d5e61120c084e8e36eb8c156965c11c571a47309ab2456"
+  },
+  "proof": {
+    "file": "tmp/e204-stock-r180-evidence/final-proof.json",
+    "sha256": "a4db328875fa9667019b1c457aab6f451a5c778dbd690ce9e0d998bc0763507e"
+  },
+  "packagedGate": {
+    "file": "docs/engineering/evidence/E2-04/draft-completion-lease-p0-r180.json",
+    "sha256": "ab98e85ba48ac85b6bab30e543f177deedf6df7fe3699a5fd1f2fea906e315a5"
+  },
+  "verified": {
+    "firstSixLookup": true,
+    "realKeyboardAndPointer": true,
+    "unicodePreservesNeighbors": true,
+    "oneDraftUndoRedo": true,
+    "selectedOrRepositionedCaretDoesNotReplace": true,
+    "normalTabOnCanonical": true,
+    "commentsStringsMidwordNoCandidate": true,
+    "chromiumCompositionOnly": true,
+    "katexAndExplicitTypst": true,
+    "unchangedSyntheticDocs": 3,
+    "noteWrites": 0
+  },
+  "notAccepted": [
+    "OS IME and cross-platform E2-04",
+    "E2-02 conditional save and document history",
+    "Live knowledge store connection"
+  ],
+  "promoted": false,
+  "reportMissing": true,
+  "reportMissingNote": "The raw run log lived under tmp/ and was removed with scratch space; the verdict, artifact identity and observations were kept, but the original log cannot be re-read."
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/resource-paths-core",
+  "recordedAt": "2026-11-26T11:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 250257,
+      "sha256Prefix": "df28b63b5573f3eb"
+    },
+    "note": "本轮只加模块与单测，产物未变"
+  },
+  "scope": "E3-03 规则层：相对路径解析、越权/远程拒绝、引用抽取、移动/删除报告、内容指纹。",
+  "acceptanceMapping": {
+    "import/image/CSV 相对路径可解析": "resolveResourcePath 支持 ./、../、无前缀与反斜杠；单测覆盖同目录/子目录/上级/根目录",
+    "移动/删除资源能报告": "diffResourceRefs 给出 added/removed；resourceFingerprint 参与缓存键",
+    "拒绝穿越/越权/远程隐式请求": "6 类拒绝原因（remote-url / protocol-relative / data-uri / absolute-path / path-traversal / empty-reference）逐一断言",
+    "内容变化传播缓存和预览失效": "resourceFingerprint（path+size+digest，排序拼接）顺序无关、内容变则变"
+  },
+  "bugsFound": [
+    {
+      "what": "引用抽取顺序不稳定",
+      "why": "先跑所有调用模式再跑 import 模式，拼接后与源码顺序不符",
+      "fix": "按 match.index 排序后去重"
+    },
+    {
+      "what": "模块级全局正则 lastIndex 残留",
+      "why": "同一正则对象多次调用，matchAll 从上次位置继续",
+      "fix": "每次调用新建 RegExp"
+    },
+    {
+      "what": "带参数的调用抽不到",
+      "why": "模式要求 '\"' 后紧跟 ')'，而 image(\"x\", width: 10pt) 还有参数",
+      "fix": "放宽为不要求闭括号"
+    }
+  ],
+  "tests": {
+    "total": "1449 通过 / 0 失败",
+    "new": "resources-paths 6 例"
+  },
+  "notCovered": [
+    "尚未接入渲染/缓存路径",
+    "文件系统存在性与 VFS 挂载未做",
+    "真机验证未做"
+  ]
+}

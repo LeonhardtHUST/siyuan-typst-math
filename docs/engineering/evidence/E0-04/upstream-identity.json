@@ -1,0 +1,868 @@
+{
+  "schemaVersion": 1,
+  "task": "E0-04a (OBL-02): upstream identity of the 25 runtime assets in scripts/assets-lock.json",
+  "recordedAt": "2026-11-17T00:09:55+08:00",
+  "objective": "Establish whether each of the 25 locked runtime assets (23 fonts, 2 WASM) is byte-identical to a file published by the upstream declared in scripts/asset-sources.mjs, and record how strong that identity is.",
+  "inputs": {
+    "lockPath": "scripts/assets-lock.json",
+    "lockSha256": "5e1360086ed7a15a62182e88a2659d8e3884fcb645cdfe48158fcd7f044e9680",
+    "lockBytes": 4686,
+    "assetCount": 25,
+    "declaredTotalBytes": 56668895,
+    "sumOfLockedSizes": 56668895,
+    "sourceTablePath": "scripts/asset-sources.mjs",
+    "sourceTableSha256": "146c928c2daf562ee0794274b1b67393b97a73f629c41a6fd2ada8523fe7da61",
+    "licensesPath": "public/licenses/SOURCES.json",
+    "licensesSha256": "a85a442f8d92e47bd3f81bd3fa3178d300b474eee1bea5227cc073c4793a6693"
+  },
+  "method": {
+    "localBaseline": "Hashed every file under public/ named by the lock and compared SHA-256 and size with the lock entry. All 25 matched, so the lock describes the shipped bytes.",
+    "tagResolution": "Queried https://api.github.com/repos/<owner>/<repo>/git/ref/tags/v0.13.1 anonymously for both font repositories. Both tags are lightweight, so the ref object is the commit itself; no annotated tag object needed dereferencing. Also fetched the commit to record its tree SHA.",
+    "fonts": "Downloaded each font twice: once from the raw URL under the mutable tag, once from the same path under the resolved commit. Hashed both, required the two byte streams to be identical, and compared with the lock. Separately fetched the jsdelivr URL declared in scripts/asset-sources.mjs.",
+    "wasm": "Read dist.integrity and dist.shasum from the registry metadata for @myriaddreamin/typst-ts-web-compiler@0.6.1-rc3 and @myriaddreamin/typst-ts-renderer@0.6.1-rc3, downloaded both tarballs, checked sha512 against integrity and sha1 against shasum, extracted package/pkg/*_bg.wasm with a Node zlib plus tar reader, hashed it with SHA-256, and compared with the lock, with the installed node_modules copy, and with the jsdelivr URL. Also verified each dist.signatures entry with the ECDSA P-256 key published at https://registry.npmjs.org/-/npm/v1/keys against the signed payload name@version:integrity.",
+    "noto": "Downloaded the font from the fixed-commit raw URL already recorded in the lock, hashed it, and read _manifest/spdx_2.2/manifest.spdx.json at the same commit to compare the published SHA-256 and SHA-1.",
+    "network": "Anonymous HTTPS requests only. No tokens, no credentials, no proxies. Anonymous GitHub API core limit was 60/h; this audit used fewer than 10 calls.",
+    "tooling": [
+      "Node.js v26.13.1 (global fetch, node:crypto with createHash and createVerify, node:zlib, hand-rolled tar reader)",
+      "PowerShell 7 (Invoke-WebRequest for connectivity probes)",
+      "git status (read-only)"
+    ]
+  },
+  "upstreamRefs": {
+    "typst/typst-assets": {
+      "tag": "v0.13.1",
+      "refType": "lightweight",
+      "commit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+      "treeSha": "f3d0281176a5ed5b1eef0a8b53a66bb77b57f13e",
+      "repository": "https://github.com/typst/typst-assets",
+      "filesFetchedFrom": "files/fonts/<name> under the tag and under the commit"
+    },
+    "typst/typst-dev-assets": {
+      "tag": "v0.13.1",
+      "refType": "lightweight",
+      "commit": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+      "treeSha": "d1daf0f39d70d2d68137411439e57598466d324d",
+      "repository": "https://github.com/typst/typst-dev-assets",
+      "filesFetchedFrom": "files/fonts/<name> under the tag and under the commit"
+    },
+    "notofonts/noto-cjk": {
+      "commit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+      "repository": "https://github.com/notofonts/noto-cjk",
+      "filesFetchedFrom": "Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Regular.otf under the fixed commit"
+    },
+    "npm": {
+      "registry": "https://registry.npmjs.org",
+      "keysUrl": "https://registry.npmjs.org/-/npm/v1/keys",
+      "keysSha256": "faf23d8753d5bb79df250f10391ac89b63ecf7743e48487a544a99c847f9c8df",
+      "signingKeys": [
+        {
+          "keyid": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+          "keytype": "ecdsa-sha2-nistp256",
+          "scheme": "ecdsa-sha2-nistp256",
+          "expires": "2025-01-29T00:00:00.000Z"
+        },
+        {
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "keytype": "ecdsa-sha2-nistp256",
+          "scheme": "ecdsa-sha2-nistp256",
+          "expires": null
+        }
+      ],
+      "packages": [
+        {
+          "package": "@myriaddreamin/typst-ts-web-compiler",
+          "version": "0.6.1-rc3",
+          "integrity": "sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+          "shasum": "27a5ece217ce75ae433e4668ab0cee099fb3e602",
+          "gitHead": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+          "publishSignatureKeyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publishSignatureVerified": true
+        },
+        {
+          "package": "@myriaddreamin/typst-ts-renderer",
+          "version": "0.6.1-rc3",
+          "integrity": "sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+          "shasum": "9ca2a16635cf81c8a9588bb58c5177acde50d1e0",
+          "gitHead": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+          "publishSignatureKeyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "publishSignatureVerified": true
+        }
+      ]
+    }
+  },
+  "localBaseline": {
+    "checked": 25,
+    "matched": 25,
+    "mismatched": 0,
+    "statement": "Every file under public/ named by the lock hashes to the locked SHA-256 and size."
+  },
+  "items": [
+    {
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "kind": "font",
+      "lockSha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+      "lockSize": 331992,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/DejaVuSansMono-Bold.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/DejaVuSansMono-Bold.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/DejaVuSansMono-Bold.ttf"
+      },
+      "upstreamSha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769",
+      "upstreamSize": 331992,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+      "kind": "font",
+      "lockSha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+      "lockSize": 253580,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/DejaVuSansMono-BoldOblique.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/DejaVuSansMono-BoldOblique.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/DejaVuSansMono-BoldOblique.ttf"
+      },
+      "upstreamSha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e",
+      "upstreamSize": 253580,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/DejaVuSansMono-Oblique.ttf",
+      "kind": "font",
+      "lockSha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+      "lockSize": 251932,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/DejaVuSansMono-Oblique.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/DejaVuSansMono-Oblique.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/DejaVuSansMono-Oblique.ttf"
+      },
+      "upstreamSha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0",
+      "upstreamSize": 251932,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "kind": "font",
+      "lockSha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+      "lockSize": 340712,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/DejaVuSansMono.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/DejaVuSansMono.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/DejaVuSansMono.ttf"
+      },
+      "upstreamSha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582",
+      "upstreamSize": 340712,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/LibertinusSerif-Bold.otf",
+      "kind": "font",
+      "lockSha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+      "lockSize": 293908,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/LibertinusSerif-Bold.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/LibertinusSerif-Bold.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-Bold.otf"
+      },
+      "upstreamSha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64",
+      "upstreamSize": 293908,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/LibertinusSerif-BoldItalic.otf",
+      "kind": "font",
+      "lockSha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+      "lockSize": 259176,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/LibertinusSerif-BoldItalic.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/LibertinusSerif-BoldItalic.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-BoldItalic.otf"
+      },
+      "upstreamSha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce",
+      "upstreamSize": 259176,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/LibertinusSerif-Italic.otf",
+      "kind": "font",
+      "lockSha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+      "lockSize": 332312,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/LibertinusSerif-Italic.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/LibertinusSerif-Italic.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-Italic.otf"
+      },
+      "upstreamSha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24",
+      "upstreamSize": 332312,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/LibertinusSerif-Regular.otf",
+      "kind": "font",
+      "lockSha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+      "lockSize": 337132,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/LibertinusSerif-Regular.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/LibertinusSerif-Regular.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-Regular.otf"
+      },
+      "upstreamSha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733",
+      "upstreamSize": 337132,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/LibertinusSerif-Semibold.otf",
+      "kind": "font",
+      "lockSha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+      "lockSize": 291640,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/LibertinusSerif-Semibold.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/LibertinusSerif-Semibold.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-Semibold.otf"
+      },
+      "upstreamSha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308",
+      "upstreamSize": 291640,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+      "kind": "font",
+      "lockSha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+      "lockSize": 343148,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/LibertinusSerif-SemiboldItalic.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/LibertinusSerif-SemiboldItalic.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/LibertinusSerif-SemiboldItalic.otf"
+      },
+      "upstreamSha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101",
+      "upstreamSize": 343148,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCM10-Bold.otf",
+      "kind": "font",
+      "lockSha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+      "lockSize": 517332,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCM10-Bold.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCM10-Bold.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCM10-Bold.otf"
+      },
+      "upstreamSha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724",
+      "upstreamSize": 517332,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCM10-BoldItalic.otf",
+      "kind": "font",
+      "lockSha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+      "lockSize": 465316,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCM10-BoldItalic.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCM10-BoldItalic.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCM10-BoldItalic.otf"
+      },
+      "upstreamSha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2",
+      "upstreamSize": 465316,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCM10-Italic.otf",
+      "kind": "font",
+      "lockSha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+      "lockSize": 607160,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCM10-Italic.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCM10-Italic.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCM10-Italic.otf"
+      },
+      "upstreamSha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1",
+      "upstreamSize": 607160,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCM10-Regular.otf",
+      "kind": "font",
+      "lockSha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+      "lockSize": 586328,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCM10-Regular.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCM10-Regular.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCM10-Regular.otf"
+      },
+      "upstreamSha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077",
+      "upstreamSize": 586328,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCMMath-Bold.otf",
+      "kind": "font",
+      "lockSha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+      "lockSize": 1073052,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCMMath-Bold.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCMMath-Bold.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCMMath-Bold.otf"
+      },
+      "upstreamSha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7",
+      "upstreamSize": 1073052,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCMMath-Book.otf",
+      "kind": "font",
+      "lockSha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+      "lockSize": 1277868,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCMMath-Book.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCMMath-Book.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCMMath-Book.otf"
+      },
+      "upstreamSha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693",
+      "upstreamSize": 1277868,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NewCMMath-Regular.otf",
+      "kind": "font",
+      "lockSha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+      "lockSize": 1150844,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "ad8080d46d42fca909562572cfa14a86f00eb945",
+        "url": "https://raw.githubusercontent.com/typst/typst-assets/v0.13.1/files/fonts/NewCMMath-Regular.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-assets/ad8080d46d42fca909562572cfa14a86f00eb945/files/fonts/NewCMMath-Regular.otf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/NewCMMath-Regular.otf"
+      },
+      "upstreamSha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7",
+      "upstreamSize": 1150844,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/InriaSerif-Bold.ttf",
+      "kind": "font",
+      "lockSha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+      "lockSize": 95832,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-dev-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+        "url": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/files/fonts/InriaSerif-Bold.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/9879589f4b3247b12c5e694d0d7fa86d4d8a198e/files/fonts/InriaSerif-Bold.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/InriaSerif-Bold.ttf"
+      },
+      "upstreamSha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609",
+      "upstreamSize": 95832,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/InriaSerif-BoldItalic.ttf",
+      "kind": "font",
+      "lockSha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+      "lockSize": 98104,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-dev-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+        "url": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/files/fonts/InriaSerif-BoldItalic.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/9879589f4b3247b12c5e694d0d7fa86d4d8a198e/files/fonts/InriaSerif-BoldItalic.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/InriaSerif-BoldItalic.ttf"
+      },
+      "upstreamSha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b",
+      "upstreamSize": 98104,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/InriaSerif-Italic.ttf",
+      "kind": "font",
+      "lockSha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+      "lockSize": 100352,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-dev-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+        "url": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/files/fonts/InriaSerif-Italic.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/9879589f4b3247b12c5e694d0d7fa86d4d8a198e/files/fonts/InriaSerif-Italic.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/InriaSerif-Italic.ttf"
+      },
+      "upstreamSha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53",
+      "upstreamSize": 100352,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/InriaSerif-Regular.ttf",
+      "kind": "font",
+      "lockSha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+      "lockSize": 98456,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-dev-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+        "url": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/files/fonts/InriaSerif-Regular.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/9879589f4b3247b12c5e694d0d7fa86d4d8a198e/files/fonts/InriaSerif-Regular.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/InriaSerif-Regular.ttf"
+      },
+      "upstreamSha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5",
+      "upstreamSize": 98456,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/Roboto-Regular.ttf",
+      "kind": "font",
+      "lockSha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+      "lockSize": 305608,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "typst/typst-dev-assets",
+        "ref": "v0.13.1",
+        "refType": "lightweight",
+        "resolvedCommit": "9879589f4b3247b12c5e694d0d7fa86d4d8a198e",
+        "url": "https://raw.githubusercontent.com/typst/typst-dev-assets/v0.13.1/files/fonts/Roboto-Regular.ttf",
+        "pinnedUrl": "https://raw.githubusercontent.com/typst/typst-dev-assets/9879589f4b3247b12c5e694d0d7fa86d4d8a198e/files/fonts/Roboto-Regular.ttf",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/Roboto-Regular.ttf"
+      },
+      "upstreamSha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+      "upstreamSize": 305608,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "tagUrlBytesMatchLock": true,
+        "commitPinnedBytesIdenticalToTagBytes": true,
+        "declaredCdnBytesMatchLock": true
+      },
+      "notes": "The tag URL and the commit-pinned URL returned the same bytes, and both match the locked SHA-256. The URL that scripts/asset-sources.mjs actually fetches (jsdelivr, same tag) returned bytes with the same hash."
+    },
+    {
+      "path": "fonts/NotoSerifCJKsc-Regular.otf",
+      "kind": "font",
+      "lockSha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+      "lockSize": 24543080,
+      "upstream": {
+        "kind": "git-raw",
+        "repo": "notofonts/noto-cjk",
+        "ref": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+        "refType": "fixed-commit",
+        "resolvedCommit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+        "url": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Regular.otf",
+        "pinnedUrl": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Regular.otf",
+        "declaredSourceUrl": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/OTF/SimplifiedChinese/NotoSerifCJKsc-Regular.otf",
+        "spdxEvidencePath": "_manifest/spdx_2.2/manifest.spdx.json"
+      },
+      "upstreamSha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+      "upstreamSize": 24543080,
+      "match": true,
+      "strength": "commit-pinned",
+      "evidence": {
+        "commitPinnedBytesMatchLock": true,
+        "spdxManifestUrl": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/_manifest/spdx_2.2/manifest.spdx.json",
+        "spdxManifestSha256": "156952609cf62ec7b2431ef53272621f6353d226c48e939a89d38de3f56cbe7e",
+        "spdxManifestBytes": 343185,
+        "spdxFileSha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+        "spdxFileSha1": "4d03592b89f848fc23f9fcf17469e0b5cee57675",
+        "spdxLicenseConcluded": "OFL-1.1"
+      },
+      "notes": "The source URL already carries an immutable commit, so no tag resolution step applies. The upstream SPDX manifest at the same commit lists this file with a SHA-256 equal to the lock and licenseConcluded OFL-1.1."
+    },
+    {
+      "path": "wasm/typst_ts_web_compiler_bg.wasm",
+      "kind": "wasm",
+      "lockSha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+      "lockSize": 21732903,
+      "upstream": {
+        "kind": "npm-package",
+        "package": "@myriaddreamin/typst-ts-web-compiler",
+        "version": "0.6.1-rc3",
+        "ref": "0.6.1-rc3",
+        "resolvedCommit": null,
+        "url": "https://registry.npmjs.org/@myriaddreamin/typst-ts-web-compiler/-/typst-ts-web-compiler-0.6.1-rc3.tgz",
+        "metadataUrl": "https://registry.npmjs.org/%40myriaddreamin%2Ftypst-ts-web-compiler/0.6.1-rc3",
+        "integrity": "sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+        "shasum": "27a5ece217ce75ae433e4668ab0cee099fb3e602",
+        "tarball": "https://registry.npmjs.org/@myriaddreamin/typst-ts-web-compiler/-/typst-ts-web-compiler-0.6.1-rc3.tgz",
+        "wasmPathInPackage": "package/pkg/typst_ts_web_compiler_bg.wasm",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3/pkg/typst_ts_web_compiler_bg.wasm",
+        "gitHead": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+        "repositoryField": null,
+        "publishSignature": {
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "keytype": "ecdsa-sha2-nistp256",
+          "scheme": "ecdsa-sha2-nistp256",
+          "signedPayload": "@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3:sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+          "verified": true
+        }
+      },
+      "upstreamSha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+      "upstreamSize": 21732903,
+      "match": true,
+      "strength": "registry-integrity",
+      "evidence": {
+        "tarballSha512": "sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+        "tarballSha1": "27a5ece217ce75ae433e4668ab0cee099fb3e602",
+        "tarballSize": 8443901,
+        "tarballSha512MatchesDistIntegrity": true,
+        "tarballSha1MatchesDistShasum": true,
+        "wasmInTarballMatchesLock": true,
+        "wasmSizeMatchesLock": true,
+        "nodeModulesCopyMatches": true,
+        "publicCopyMatches": true,
+        "declaredCdnBytesMatchLock": true,
+        "packageLicenseDeclared": "Apache-2.0",
+        "registryPublishSignatureVerified": true
+      },
+      "notes": "The registry tarball passed its own sha512 integrity check, and the wasm file extracted from that tarball hashes to the locked value. The installed node_modules copy and the jsdelivr-served file also hash to the same value. The registry publish signature over the string name@version:integrity verifies with the registry's current signing key."
+    },
+    {
+      "path": "wasm/typst_ts_renderer_bg.wasm",
+      "kind": "wasm",
+      "lockSha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+      "lockSize": 981128,
+      "upstream": {
+        "kind": "npm-package",
+        "package": "@myriaddreamin/typst-ts-renderer",
+        "version": "0.6.1-rc3",
+        "ref": "0.6.1-rc3",
+        "resolvedCommit": null,
+        "url": "https://registry.npmjs.org/@myriaddreamin/typst-ts-renderer/-/typst-ts-renderer-0.6.1-rc3.tgz",
+        "metadataUrl": "https://registry.npmjs.org/%40myriaddreamin%2Ftypst-ts-renderer/0.6.1-rc3",
+        "integrity": "sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+        "shasum": "9ca2a16635cf81c8a9588bb58c5177acde50d1e0",
+        "tarball": "https://registry.npmjs.org/@myriaddreamin/typst-ts-renderer/-/typst-ts-renderer-0.6.1-rc3.tgz",
+        "wasmPathInPackage": "package/pkg/typst_ts_renderer_bg.wasm",
+        "declaredSourceUrl": "https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-renderer@0.6.1-rc3/pkg/typst_ts_renderer_bg.wasm",
+        "gitHead": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+        "repositoryField": null,
+        "publishSignature": {
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+          "keytype": "ecdsa-sha2-nistp256",
+          "scheme": "ecdsa-sha2-nistp256",
+          "signedPayload": "@myriaddreamin/typst-ts-renderer@0.6.1-rc3:sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+          "verified": true
+        }
+      },
+      "upstreamSha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+      "upstreamSize": 981128,
+      "match": true,
+      "strength": "registry-integrity",
+      "evidence": {
+        "tarballSha512": "sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+        "tarballSha1": "9ca2a16635cf81c8a9588bb58c5177acde50d1e0",
+        "tarballSize": 367243,
+        "tarballSha512MatchesDistIntegrity": true,
+        "tarballSha1MatchesDistShasum": true,
+        "wasmInTarballMatchesLock": true,
+        "wasmSizeMatchesLock": true,
+        "nodeModulesCopyMatches": true,
+        "publicCopyMatches": true,
+        "declaredCdnBytesMatchLock": true,
+        "packageLicenseDeclared": "Apache-2.0",
+        "registryPublishSignatureVerified": true
+      },
+      "notes": "The registry tarball passed its own sha512 integrity check, and the wasm file extracted from that tarball hashes to the locked value. The installed node_modules copy and the jsdelivr-served file also hash to the same value. The registry publish signature over the string name@version:integrity verifies with the registry's current signing key."
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "matched": 25,
+    "mismatched": 0,
+    "unverified": 0,
+    "byKind": {
+      "fonts": 23,
+      "wasm": 2
+    },
+    "byStrength": {
+      "commit-pinned": 23,
+      "registry-integrity": 2,
+      "tag-only": 0,
+      "unverified": 0
+    },
+    "publishSignaturesVerified": 2
+  },
+  "crossChecks": [
+    {
+      "id": "lock-internal-consistency",
+      "result": "25 entries, sizes sum to 56668895 bytes, which equals the declared totalBytes 56668895."
+    },
+    {
+      "id": "local-public-bytes",
+      "result": "25/25 files under public/ hash to the locked entry; no lock entry is stale relative to the shipped tree."
+    },
+    {
+      "id": "declared-cdn-url",
+      "result": "25/25 URLs declared in scripts/asset-sources.mjs (jsdelivr, same tags and versions) returned bytes with the locked SHA-256, so the copy the plugin would download today is the locked copy."
+    },
+    {
+      "id": "install-lockfile-integrity",
+      "result": "bun.lock records sha512 values equal to the registry dist.integrity for both packages. package-lock.json records the same values but resolves the tarballs from registry.npmmirror.com rather than registry.npmjs.org."
+    },
+    {
+      "id": "npm-publish-signatures",
+      "result": "Both dist.signatures entries verify as ECDSA P-256 over name@version:integrity with the key SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U from https://registry.npmjs.org/-/npm/v1/keys (keys document sha256 faf23d8753d5bb79df250f10391ac89b63ecf7743e48487a544a99c847f9c8df). The other key in that document, SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA, expired 2025-01-29 and did not sign either package."
+    },
+    {
+      "id": "sources-json-prior-observation",
+      "result": "public/licenses/SOURCES.json records priorObservationsNotReverified.observedTreeSha values ad8080d46d42fca909562572cfa14a86f00eb945 and 9879589f4b3247b12c5e694d0d7fa86d4d8a198e. Those values equal the commits that refs/tags/v0.13.1 resolves to today. The field name says tree SHA; the values are commit SHAs. SOURCES.json was read, not modified."
+    },
+    {
+      "id": "font-layout",
+      "result": "All 22 tag-fetched fonts exist and were fetched from files/fonts/. The assets/fonts/ layout mentioned as an open question in SOURCES.json was not probed because the first layout worked for every file."
+    }
+  ],
+  "limits": [
+    "Byte agreement with upstream is not a legal conclusion. This file shows 25 files match bytes served by the declared upstreams on the audit date. It says nothing about license compatibility, notice obligations, or redistribution terms; those remain in the license inventory.",
+    "The tags are mutable. v0.13.1 resolves to one commit today, and the bytes at that commit match the bytes at the tag. That does not prove the tag pointed to the same commit when the plugin first downloaded these files, and it cannot rule out a tag move in between. scripts/asset-sources.mjs fetches through the tag, so the declared pipeline is not commit-bound by itself.",
+    "The npm identity covers one registry snapshot. dist.integrity matched the tarball served by registry.npmjs.org during this audit, and the registry publish signature verifies against the registry's signing key. That signature authenticates registry signing of name@version:integrity, not the publisher account, and no npm provenance attestation was checked. The version metadata has no repository field, so gitHead 6b489ea8c8f11e7cceb61386365a5c9d3b4cd699 is the only commit reference and this audit cannot tie the package to a source repository. The installed node_modules copy came from registry.npmmirror.com under the same locked integrity, so a mirror sits in the local supply chain.",
+    "The registry signature check relies on the registry's own key endpoint. A party able to rewrite both the metadata and the key document consistently could pass it. The check catches tampering with the tarball or the metadata alone, and it is not an independent trust anchor.",
+    "No git signature was verified. GitHub API responses and raw bytes were accepted over TLS from anonymous requests. Nothing here authenticates repository ownership or rules out a forced tag move in the past. Only the npm packages carry a verified signature, and it covers the registry tarball, not the git tags.",
+    "The Noto SPDX manifest is an upstream self-publication. The manifest at the fixed commit lists SHA-256 2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca and SHA-1 4d03592b89f848fc23f9fcf17469e0b5cee57675 for the file, matching the lock, but the same party wrote the font and the manifest.",
+    "The audit ran once on the audit date from this machine. Repeated fetches within that run returned the same bytes for every file, and the jsdelivr copy matched the origin for all 25 items. That rules out a stale CDN copy for this run, not for future runs.",
+    "WASM binaries were not rebuilt. Matching bytes prove the shipped file is the published package file. They do not show the package was built from the tagged Rust sources or that its build is reproducible.",
+    "The two WASM binaries and the full Noto font have no upstream license text in public/licenses/; this audit records byte identity only and does not close that gap.",
+    "Scope is the 25 locked runtime assets. The four legal text files under public/licenses/ were not re-downloaded; their recorded hashes come from public/licenses/SOURCES.json."
+  ],
+  "boundary": {
+    "filesCreated": [
+      "docs/engineering/evidence/E0-04/upstream-identity.json"
+    ],
+    "filesModified": [],
+    "assetsOrLockModified": false,
+    "gitWriteOperations": false,
+    "downloadLocation": "%TEMP%\\e004a-workspace\\downloads (tarballs kept outside the repository)"
+  }
+}

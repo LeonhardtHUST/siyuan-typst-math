@@ -1,0 +1,35 @@
+PASS exact task-17 executable SHA-256 de9be4299324f5c1f5d12103792d35e8b8ab195df3a374194b8ffc33562c7e3d /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo
+PASS exact task-17 executable SHA-256 ac3e92e45fe15c789939deedf7614f4f9578cc9609cb9ead39c9b1808a316c5b /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc
+PASS official channel input SHA-256 431b7c5c0b9a511d8e31d29b378bbc74124e8521f14beb92d3a5a5f7e7e55449 /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml
+PASS official channel input SHA-256 4a1d51f5045ab5db003f82a78f40f1a81e67c27af9a14c57388dcf41ec2cbc5f /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml.sha256
+PASS local official std archive SHA-256 and all installed payload bytes 36d7eacf46bd5199cb433e49a9ed9c9b380d82f8a0ebc05e89b43b51c070c955 x86_64-unknown-linux-gnu 35
+PASS local official std archive SHA-256 and all installed payload bytes a7e18bf7751375caaba9cbe049dd3f2158bb48e67126eaafd969e7baf08fc2a1 wasm32-unknown-unknown 28
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo -vV
+cargo 1.88.0 (873a06493 2025-05-10)
+release: 1.88.0
+commit-hash: 873a0649350c486caf67be772828a4f36bb4734c
+commit-date: 2025-05-10
+host: x86_64-unknown-linux-gnu
+libgit2: 1.9.0 (sys:0.20.0 vendored)
+libcurl: 8.12.1-DEV (sys:0.4.80+curl-8.12.1 vendored ssl:OpenSSL/3.4.1)
+ssl: OpenSSL 3.4.1 11 Feb 2025
+os: Ubuntu 24.4.0 (noble) [64-bit]
+EXIT 0
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc -vV
+rustc 1.88.0 (6b00bc388 2025-06-23)
+binary: rustc
+commit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc
+commit-date: 2025-06-23
+host: x86_64-unknown-linux-gnu
+release: 1.88.0
+LLVM version: 20.1.5
+EXIT 0
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print sysroot
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed
+EXIT 0
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print target-libdir --target x86_64-unknown-linux-gnu
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/x86_64-unknown-linux-gnu/lib
+EXIT 0
+COMMAND /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc --print target-libdir --target wasm32-unknown-unknown
+/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/lib/rustlib/wasm32-unknown-unknown/lib
+EXIT 0

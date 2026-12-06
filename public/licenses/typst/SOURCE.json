@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-17",
+  "component": "Typst compiler crates (typst, typst-library, typst-syntax, typst-eval, typst-layout, typst-realize, typst-pdf, typst-svg, typst-render, typst-html, typst-utils, typst-timing; typst-macros is a proc-macro) as compiled into public/wasm/typst_ts_web_compiler_bg.wasm and public/wasm/typst_ts_renderer_bg.wasm",
+  "license": "Apache-2.0",
+  "repo": "https://github.com/Myriad-Dreamin/typst",
+  "tag": "typst.ts/v0.6.0",
+  "commit": "f238f4e52ae25b195868dc64b344b95b85a63a41",
+  "isFork": true,
+  "forkOf": "https://github.com/typst/typst (crate version 0.13.1)",
+  "resolvedBy": "Cargo.lock of Myriad-Dreamin/typst.ts at 6b489ea8c8f11e7cceb61386365a5c9d3b4cd699 (npm gitHead of @myriaddreamin/typst-ts-web-compiler and -renderer 0.6.1-rc3): source = git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e52ae25b195868dc64b344b95b85a63a41",
+  "whichNotice": "The fork's own NOTICE at the fork commit (it exists). It is byte-identical to typst/typst v0.13.1's NOTICE, so no difference had to be reconciled.",
+  "whyShipped": "The WASM binaries are object-code Derivative Works of the Typst crates. Apache-2.0 section 4(a) requires giving recipients a copy of the License and section 4(d) requires including a readable copy of the attribution notices in the NOTICE file of the Work with any Derivative Works distributed. typst.ts itself has no NOTICE at 6b489ea8 (HTTP 404), and the npm packages ship neither file.",
+  "files": [
+    {
+      "file": "NOTICE",
+      "url": "https://raw.githubusercontent.com/Myriad-Dreamin/typst/f238f4e52ae25b195868dc64b344b95b85a63a41/NOTICE",
+      "bytes": 3765,
+      "sha256": "c7d2272e134313f6fe5de032243dd06b2e33b66a9110f7e3c25c9badd8c516ac",
+      "copyIsByteIdentical": true,
+      "lineEndings": "LF",
+      "crossCheckedAgainst": [
+        "cargo git checkout of git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e52ae25b195868dc64b344b95b85a63a41 (byte-identical)",
+        "raw.githubusercontent.com download of the URL above (byte-identical)"
+      ],
+      "upstreamTypstV0_13_1": {
+        "url": "https://raw.githubusercontent.com/typst/typst/v0.13.1/NOTICE",
+        "tagCommit": "8ace67d942a4b8c6b9d95b73b3a39f5d0259c7b2",
+        "bytes": 3765,
+        "sha256": "c7d2272e134313f6fe5de032243dd06b2e33b66a9110f7e3c25c9badd8c516ac",
+        "identicalToFork": true
+      }
+    },
+    {
+      "file": "LICENSE",
+      "url": "https://raw.githubusercontent.com/Myriad-Dreamin/typst/f238f4e52ae25b195868dc64b344b95b85a63a41/LICENSE",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "copyIsByteIdentical": true,
+      "lineEndings": "LF",
+      "crossCheckedAgainst": [
+        "cargo git checkout of git+https://github.com/Myriad-Dreamin/typst.git?tag=typst.ts%2Fv0.6.0#f238f4e52ae25b195868dc64b344b95b85a63a41 (byte-identical)",
+        "raw.githubusercontent.com download of the URL above (byte-identical)"
+      ],
+      "upstreamTypstV0_13_1": {
+        "url": "https://raw.githubusercontent.com/typst/typst/v0.13.1/LICENSE",
+        "tagCommit": "8ace67d942a4b8c6b9d95b73b3a39f5d0259c7b2",
+        "bytes": 9723,
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+        "identicalToFork": true
+      }
+    }
+  ]
+}

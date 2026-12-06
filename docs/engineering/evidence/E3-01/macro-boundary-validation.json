@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/macro-boundary-validation",
+  "recordedAt": "2026-11-26T11:36:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 247321,
+      "sha256Prefix": "6f85d109b765b4ac"
+    }
+  },
+  "scope": "E3-01 的边界探测：预设宏名/宏值不合法时会发生什么。",
+  "bugsFound": [
+    {
+      "id": "invalid-name-never-applies",
+      "was": "resolvePresets 原样接受任意宏名（`a b`、`1abc`、空串）；referencedMacros 是标识符匹配，永远匹配不到它们 → **用户以为宏生效、实际永不注入**，且无任何提示",
+      "now": "只保留 ^[A-Za-z_][A-Za-z0-9_]*$；非法名进入 droppedMacros（reason=invalid-name），组合根用 showMessage 明确告知"
+    },
+    {
+      "id": "multi-line-value-breaks-typst",
+      "was": "多行宏值会被拼成 `#let name = a\\nb`，是非法 Typst → 所有引用该宏的公式一起编译失败",
+      "now": "多行值丢弃（reason=multi-line-value）并提示；空值/纯空白值也丢弃（empty-value）"
+    },
+    {
+      "id": "fingerprint-noisy",
+      "was": "若把无效宏也计入指纹，改一个无效宏会让所有公式缓存失效",
+      "now": "指纹只含被保留的宏（有测试断言：含无效宏与不含时的指纹相同）"
+    }
+  ],
+  "apiChange": "ResolvedPreset 增加 droppedMacros: {scope,name,reason}[]（新增字段，向后兼容）",
+  "tests": {
+    "total": "1438 通过 / 0 失败",
+    "new": "预设非法宏 1 例（含指纹不受影响断言）"
+  },
+  "gates": {
+    "presetsCompile": "exit 0（含坏 preamble 定位仍正确）",
+    "build": 0
+  },
+  "stillOpen": [
+    "设置 UI 里编辑预设时尚未把 droppedMacros 展示成行内提示（当前只有消息提示）"
+  ]
+}

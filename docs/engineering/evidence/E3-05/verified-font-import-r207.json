@@ -1,0 +1,136 @@
+{
+  "scope": "E3-05 hardening of font settings import and activation: production code, host doubles, real standalone locked Typst/compiler-renderer, strict generic packaged Worker",
+  "source": [
+    {
+      "file": "src/features/fonts/ttf.ts",
+      "sha256": "9dcdf6bd0ed2015ee98a1e2a4720b3fc0a1090acce935836e4d01b7e5c84424b"
+    },
+    {
+      "file": "src/features/fonts/imported-store.ts",
+      "sha256": "17b5be2c1d7a1b5c19a8670af777021d3b1e56b30bfbb49b367b991904958423"
+    },
+    {
+      "file": "src/features/resources/plugin-private-json.ts",
+      "sha256": "011a295de8e2a5dd4d25592787ec5154f254b5ff820804c17810f936ef9c38fc"
+    },
+    {
+      "file": "src/index.ts",
+      "sha256": "f18c58cddba138273e829ee6b38c411d1edc1d3d81096dc5d95b76a6d05705bb"
+    },
+    {
+      "file": "tests/features/fonts-imported-store.test.mjs",
+      "sha256": "73f766b718cf44484a53f540a4d52a991236e094979593bfc18d9820a5c0ebf6"
+    },
+    {
+      "file": "tests/features/fonts-ttf.test.mjs",
+      "sha256": "4155e2376636ee6cf8ebcae7c8db47d6559cd1186a5fb00d792278be37c7ba59"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "7d55c97d8364215192d0ea95a4ee338aa627a10b9e399490a26eb5baa08b8460"
+    },
+    {
+      "file": "tmp/e305-r207-font-store/real-fonts.mjs",
+      "sha256": "abf3f6003145731e23c001adc3eee6a9c7ded89f9253e05ffdcf168e011f28ff"
+    },
+    {
+      "file": "tmp/e305-r207-font-store/real-font-wasm.mjs",
+      "sha256": "6bc359f33020ca2c2e5478b5819fd08b31c2576a65146a23c6a9d6f54eeaa1e1"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r207-font-store/package.zip",
+      "sha256": "dba2ae032427244bf62e4c666832cc3db1ba2d0a1cec98f9e1bcbf45b03bcab4"
+    },
+    "entry": "9f31e7f766fe39e73d440965ce42f7a9d242bef7cd72e268c72fda89c183a92f",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r207-font-store/ci-p0.json",
+      "sha256": "e8e2f308d6df86b039e19e3fa676f1f86895c7bf88b6cc174fd143e229d6d02b"
+    },
+    "passed": 1836,
+    "failed": 0,
+    "skipped": 0
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e305-r207-font-store/focused-final.log",
+      "sha256": "2f6dde1c1d6df44c58155543c50fe372fe122b6b355cd72069bdcf37b10c9010"
+    },
+    "passed": 290
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-dba2ae032427/strict-browser-r207-font-store/result.json",
+    "sha256": "9f003952cc0e762c0a5bdcc1b6d993fd8c2b95b977edfcb6d859ee1bb4f5882b"
+  },
+  "realFontParsing": {
+    "report": {
+      "file": "tmp/e305-r207-font-store/real-fonts.json",
+      "sha256": "0b5020a331896f61793254c8afddb258a7a9df8b7ddac6669789a6d8ae0e1d53"
+    },
+    "parsed": 23,
+    "rename": {
+      "original": "InriaSerif-Regular.ttf",
+      "localName": "Renamed.ttf",
+      "family": "Inria Serif"
+    },
+    "budget": {
+      "maxSingleBytes": 16777216,
+      "maxTotalBytes": 33554432
+    }
+  },
+  "realMixedWasm": {
+    "report": {
+      "file": "tmp/e305-r207-font-store/real-font-wasm-e.json",
+      "sha256": "0e9a54b5d6f4016a664855c403e4efe27961b333e983c3ab89b12261a5ed728b"
+    },
+    "text": "A酉阈 $x + 1$",
+    "font": "Liberation Serif",
+    "attemptedNetwork": 0,
+    "stages": [
+      {
+        "stage": "not-loaded",
+        "messages": [
+          "unknown font family: liberation serif"
+        ],
+        "vectorBytes": 5328,
+        "vectorSha256": "6deaa134c2e1daad00bd9d8acb139ec42f3c95362f1e803ea1b2cc816d1af438",
+        "glyphs": 6,
+        "outlineSha256": "53c4faf6c5e772e25c3434ef693fbe340be1c71490fe87b7dcc5d9bd81ed15f2"
+      },
+      {
+        "stage": "after-load",
+        "messages": [],
+        "vectorBytes": 5424,
+        "vectorSha256": "580032d7961ee8339030b2e69aab56f4e432ff7f13ccaaea12a111fdb1f94cb3",
+        "glyphs": 6,
+        "outlineSha256": "90348de979b2b553f6246cdc170116d712005d156758b10914f740dc2b2060b8"
+      },
+      {
+        "stage": "after-removal",
+        "messages": [
+          "unknown font family: liberation serif"
+        ],
+        "vectorBytes": 5328,
+        "vectorSha256": "047b3d698dbc3ee70e9d1a328c283b5d7b5bdd1b883357902da816591adc7d19",
+        "glyphs": 6,
+        "outlineSha256": "53c4faf6c5e772e25c3434ef693fbe340be1c71490fe87b7dcc5d9bd81ed15f2"
+      }
+    ]
+  },
+  "limits": [
+    "No native SiYuan File UI or installed font activation/restart tested for r207",
+    "No claim of CAS or real multi-window font stack invalidation",
+    "Independent WASM worlds: verified SVG glyph outline digests, not deterministic vector serialization",
+    "Legacy pending imported list is distinct from active boot font coverage"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

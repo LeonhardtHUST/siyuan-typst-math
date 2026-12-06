@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "1.0",
+  "task": "task-55 (offline candidate Noto license accompaniment and root GPL copy)",
+  "component": "Noto Serif CJK SC",
+  "declaredSpdxLicense": "OFL-1.1",
+  "upstreamUnverifiedNotoOriginalLicenseFile": true,
+  "storedFiles": {
+    "license": {
+      "path": "public/licenses/noto-cjk/LICENSE",
+      "bytes": 4128,
+      "sha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a",
+      "gitBlobSha1": "10ab55db6eb5f7f696da856041026d3625f70923",
+      "encoding": "UTF-8 (ASCII subset)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "content": "Generic SIL Open Font License 1.1 text: the source's ASCII rule line, the 'SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007' title, PREAMBLE, DEFINITIONS, PERMISSION & CONDITIONS with conditions 1-5, TERMINATION and DISCLAIMER. No copyright line and no Reserved Font Name was added by this file."
+    },
+    "copyright": {
+      "path": "public/licenses/noto-cjk/COPYRIGHT",
+      "bytes": 678,
+      "sha256": "9fb94a8b84149521a317a22c0eb81547a7fd20a5cdcc42e7e21cecfabf31c0e6",
+      "gitBlobSha1": "d8633055da2611f4c88643fd9f1062e9fea24220",
+      "encoding": "UTF-8 (no BOM)",
+      "lineEndings": "LF",
+      "terminatedWithNewline": true,
+      "content": "Transcription of the local font's own OpenType name table records 0, 7, 13 and 14 as written by the font producer. The four quoted strings are verbatim; only the field labels and the platform description are added."
+    },
+    "rootLicenseCopy": {
+      "path": "public/LICENSE",
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "gitBlobSha1": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "copiedFrom": "LICENSE",
+      "copyIsByteIdentical": true,
+      "content": "Verbatim byte copy of the repository root LICENSE (GNU General Public License version 3). No header, notice, appendix or other modification was added."
+    }
+  },
+  "licenseTextOrigin": {
+    "kind": "generic-ofl-1.1-text-extracted-from-bundled-notice",
+    "isNotoOriginalLicenseFile": false,
+    "sourceFile": "public/licenses/typst-assets/NOTICE",
+    "sourceFileBytes": 22100,
+    "sourceFileSha256": "e33cd2ec7ac4730aff2497293c4012cfeb2560099563cc2fafc30ff120433d06",
+    "sourceLineRange": {
+      "firstLine": 10,
+      "lastLine": 95,
+      "firstByteOffset": 404,
+      "endByteOffsetExclusive": 4532
+    },
+    "sourceRangeBytes": 4128,
+    "sourceRangeSha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a",
+    "storedPath": "public/licenses/noto-cjk/LICENSE",
+    "storedSha256EqualsSourceRange": true,
+    "extractionNotes": "The slice starts at the source's ASCII rule line that precedes the OFL title and ends immediately before the '====' divider that starts the next component section. Source lines 1-9 (the Libertinus Serif declaration with its copyright and Reserved Font Names) and source line 96 onward (GUST, Bitstream/DejaVu/Arev, CC0) are excluded. The generic OFL body is not restated or reflowed; it is the exact source byte range.",
+    "upstreamNotoLicenseFileConsulted": false
+  },
+  "font": {
+    "path": "public/fonts/NotoSerifCJKsc-Regular.otf",
+    "bytes": 24543080,
+    "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+    "nameTableDescription": "The font's OpenType name table holds 18 records. Name IDs 0, 7, 13 and 14 each occur once, as platform 3 (Windows), encoding 1, language 0x0409 (en-US). Name IDs 1, 2 and 4 also occur in language 0x0804 (zh-CN), but no copyright, trademark or license-description record exists in that language, so there is no multilingual conflict for the fields transcribed into COPYRIGHT."
+  },
+  "upstreamLicenseDeclaration": {
+    "declaredSpdxLicense": "OFL-1.1",
+    "repository": "notofonts/noto-cjk",
+    "commit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+    "evidencePath": "_manifest/spdx_2.2/manifest.spdx.json",
+    "manifestEvidenceUrl": "https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/_manifest/spdx_2.2/manifest.spdx.json",
+    "urlFormNote": "The URL is the canonical repository/commit/path form of the evidence recorded in task-21; it was not fetched during task-55.",
+    "manifestDeclaredFontSha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+    "matchesLocalFontSha256": true,
+    "establishedIn": "task-21 (read-only upstream identity check by lead), also recorded in scripts/assets-lock.json verifiedIdentities",
+    "refetchedInThisTask": false,
+    "networkUsedInThisTask": false
+  },
+  "embeddedNameRecords": [
+    {
+      "nameId": 0,
+      "field": "Copyright",
+      "platform": 3,
+      "encoding": 1,
+      "language": "0x0409 (en-US)",
+      "text": "© 2017-2024 Adobe (http://www.adobe.com/)."
+    },
+    {
+      "nameId": 7,
+      "field": "Trademark",
+      "platform": 3,
+      "encoding": 1,
+      "language": "0x0409 (en-US)",
+      "text": "Noto is a trademark of Google Inc."
+    },
+    {
+      "nameId": 13,
+      "field": "License Description",
+      "platform": 3,
+      "encoding": 1,
+      "language": "0x0409 (en-US)",
+      "text": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This Font Software is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the SIL Open Font License for the specific language, permissions and limitations governing your use of this Font Software."
+    },
+    {
+      "nameId": 14,
+      "field": "License Info URL",
+      "platform": 3,
+      "encoding": 1,
+      "language": "0x0409 (en-US)",
+      "text": "http://scripts.sil.org/OFL"
+    }
+  ],
+  "reservedFontName": {
+    "designationObserved": false,
+    "basis": "The font's name ID 0 and name ID 13 records contain no 'Reserved Font Name' designation.",
+    "limitation": "Absence from these embedded records is not proof that no Reserved Font Name is designated in another upstream document. No reserved name is asserted here and none was invented."
+  },
+  "legalBoundary": {
+    "statements": [
+      "This bundle is a candidate license accompaniment prepared offline for independent review; it is not a legal opinion or a compliance certification.",
+      "The LICENSE body is the generic SIL Open Font License 1.1 text extracted byte for byte from the bundled typst-assets NOTICE (see licenseTextOrigin). It is not a Noto original LICENSE file and was not obtained from notofonts/noto-cjk.",
+      "The copyright, trademark, license-description and license-URL strings come from the local font's own name table. Nothing was invented or substituted, and the generic OFL text is not presented as a substitute for the font family's copyright notice.",
+      "No Reserved Font Name is claimed. Its absence from the checked records does not establish that no upstream document designates one.",
+      "Byte identity of the local font to the notofonts/noto-cjk SPDX manifest SHA-256 was established upstream in task-21; it is cited here and was not re-verified over the network.",
+      "This bundle covers Noto Serif CJK SC only. It does not include the typst.ts SDK Apache-2.0 text or any other dependency, and it does not claim repository-wide license compliance."
+    ]
+  },
+  "openItems": [
+    "A Noto original LICENSE file from the upstream repository has not been obtained offline; only the generic OFL 1.1 text is shipped.",
+    "The Apache-2.0 license text for the typst.ts SDK remains open and is out of scope for task-55.",
+    "Whether notofonts/noto-cjk publishes a separate full-font LICENSE file was not checked in this task."
+  ],
+  "currentStatus20261117": {
+    "recordedDate": "2026-11-17",
+    "supersedesOpenItems": [
+      {
+        "item": 0,
+        "current": "Resolved: the upstream original Serif/LICENSE is shipped; see upstreamOriginalLicenseFile."
+      },
+      {
+        "item": 1,
+        "current": "Resolved outside this file: the typst.ts SDK Apache-2.0 text is shipped at licenses/typst-sdk/LICENSE (task-58/61)."
+      },
+      {
+        "item": 2,
+        "current": "Resolved: notofonts/noto-cjk publishes Serif/LICENSE at the pinned commit; the repository root has no LICENSE file (HTTP 404)."
+      }
+    ],
+    "note": "openItems is kept verbatim as the task-55 record."
+  },
+  "generation": {
+    "tool": "Node.js v26.13.1",
+    "networkUsed": false,
+    "buildAbiOrFetchRun": false,
+    "fontOrAssetBytesModified": false,
+    "existingLegalTextsModified": false,
+    "createdFiles": [
+      "public/LICENSE",
+      "public/licenses/noto-cjk/LICENSE",
+      "public/licenses/noto-cjk/COPYRIGHT",
+      "public/licenses/noto-cjk/SOURCE.json",
+      "tests/build/license-accompaniment.test.mjs"
+    ]
+  },
+  "upstreamOriginalLicenseFile": {
+    "task": "E0-04 OBL-01 follow-up (2026-11-17)",
+    "path": "public/licenses/noto-cjk/upstream/LICENSE",
+    "bytes": 4301,
+    "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+    "repository": "notofonts/noto-cjk",
+    "commit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
+    "upstreamPath": "Serif/LICENSE",
+    "sourceUrl": "https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Serif/LICENSE",
+    "copyIsByteIdentical": true,
+    "encoding": "UTF-8 (ASCII subset, no BOM)",
+    "lineEndings": "LF",
+    "relationToStoredLicense": "Same OFL 1.1 terms as public/licenses/noto-cjk/LICENSE after whitespace normalization; the upstream file adds a five-line preamble and wraps lines differently. Neither file contains a copyright line or a Reserved Font Name declaration; the producer copyright stays in COPYRIGHT.",
+    "note": "The existing LICENSE and the flag upstreamUnverifiedNotoOriginalLicenseFile keep describing that generic extracted file, which is still not the upstream original. This entry adds the original alongside it without rewriting history."
+  }
+}

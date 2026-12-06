@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/host-precise-invalidation",
+  "recordedAt": "2026-11-26T12:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 234186,
+      "sha256Prefix": "ab5584fa73381486"
+    }
+  },
+  "scope": "E3-01「修改宏后只失效相关结果」的真机证明：改一个宏，只有**引用它的公式**换渲染键，其它公式保持缓存命中。",
+  "designEvolution": [
+    "第一版把 presetFingerprint（preamble+全部宏）放进渲染键 → 改任何宏都会让所有键变化，等于全失效，达不到验收。",
+    "第二版尝试按缓存键删除，但 StringLruCache 不支持枚举键，且键是哈希、拿不到源文本 → 放弃。",
+    "最终方案：**按公式注入**——注入前缀 = 预设 preamble 文本 + **该公式实际引用的宏定义**；渲染键也带同样两部分。于是未引用变更宏的公式，注入文本与键都逐字节不变。"
+  ],
+  "result": {
+    "setup": "两条公式分别用宏 AA、BB；预设只通过 macros 定义（不写在 preamble 文本里）",
+    "before": {
+      "AA": {
+        "keyHash": "803f0e8c38a53b25",
+        "presetMacros": [
+          "AA=$RR$"
+        ]
+      },
+      "BB": {
+        "keyHash": "51fa66b127e1afde",
+        "presetMacros": [
+          "BB=$NN$"
+        ]
+      }
+    },
+    "change": "只把 BB 从 $NN$ 改成 $QQ$，然后调用 window.__typstNextPresets.reload()",
+    "after": {
+      "AA": {
+        "keyHash": "803f0e8c38a53b25",
+        "changed": false
+      },
+      "BB": {
+        "keyHash": "62a424fd1b130c68",
+        "changed": true
+      }
+    },
+    "render": "两条公式均 layout=measured 且有 SVG",
+    "verdict": "AA 的键逐字节未变（缓存命中，不重编译）；BB 的键变化（重新编译）"
+  },
+  "constraintDiscovered": "宏应通过结构化 macros 定义，而不是写进 preamble 文本——写进文本的话它属于所有公式的注入前缀，改动必然让所有键变化（这一点已在证据中说明，不是缺陷而是设计边界）。",
+  "tests": {
+    "total": "1398 通过 / 0 失败",
+    "invalidation": 5
+  },
+  "notCovered": [
+    "设置 UI 触发 reload（当前用 window API）",
+    "预设 preamble 文本变化时的整体失效（结构性必然，未单独门禁）"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06/svg-export-core-and-host",
+  "recordedAt": "2026-11-26T01:53:43+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 242393,
+      "sha256Prefix": "991876051e8c8108"
+    }
+  },
+  "scope": "E2-06 第一片：单公式 SVG 导出（复制/下载）与 PNG 栅格化路径。",
+  "implementation": {
+    "svg-export.ts": "buildExportSvg（尺寸统一 px、按 scale 放大、可选背景矩形、解析 var(--x)、拒绝外部引用）、resolveCssVariables、readIntrinsicSize、exportFileName、readThemeColors",
+    "export-actions.ts": "triggerDownload（必释放 object URL）、rasterizePng（Image+canvas，失败返回 null 供降级）、copyToClipboard（PNG 优先→SVG→unsupported 明确降级）",
+    "menu": "块菜单新增『复制公式 SVG · Copy SVG』『下载公式 SVG · Download SVG』『下载公式 PNG · Download PNG』",
+    "debugHook": "window.__typstNextExport.read/download，与菜单共用同一条读取路径"
+  },
+  "realHostResult": {
+    "block": "20261126011341-r9bcz85（内容 `\\t{ a + b }`）",
+    "intrinsic": {
+      "width": 29,
+      "height": 11
+    },
+    "svgLength": 3383,
+    "checks": {
+      "noCssVarResidue": true,
+      "hasXmlns": true,
+      "explicitPxSize": true,
+      "noScript": true,
+      "noExternalRef": true
+    },
+    "download": {
+      "ok": true,
+      "fileName": "typst-formula-cfc7ed8f.svg",
+      "objectUrlsCreated": 1
+    },
+    "negativeCase": "内容为 `\\t{ kbd_1 }`（未知变量）时 read 返回 null、菜单提示『没有可导出的渲染结果』——不导出错误页"
+  },
+  "tests": {
+    "total": "1431 通过 / 0 失败",
+    "svgExport": 9,
+    "exportActions": 6
+  },
+  "remainingForE206": [
+    "PNG 真机验证（栅格化目前仅单测层用替身覆盖）",
+    "思源资源保存/插入（attachment 上传 + 插入图片块）",
+    "背景/倍率的用户可选项（当前 PNG 固定 3x、透明）"
+  ]
+}

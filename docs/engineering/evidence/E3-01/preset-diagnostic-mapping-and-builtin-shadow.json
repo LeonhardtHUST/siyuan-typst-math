@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-01/preset-diagnostic-mapping-and-builtin-shadow",
+  "recordedAt": "2026-11-26T21:34:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 289374,
+      "sha256Prefix": "e57a492215ad4a85"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "E3-01 剩余两项：预设错误映射回「哪一层第几行」（并隐藏内部路径）+ 宏名与内置同名的拦截。",
+  "implemented": {
+    "diagnosticHint": "src/features/presets/diagnostic-hint.ts：定位预设行、剔除内部 job 路径（消息与 path 字段都处理）、生成『预设 X 层第 N 行』",
+    "wiring": "块级与行内两处呈现前调用 annotate_preset_diagnostics",
+    "builtinShadow": "presets.ts 新增 droppedMacros 原因 builtin-shadow（text/page/state/measure/box/… 会 shadow 模板依赖的内置）"
+  },
+  "factsLearnedOnRealHost": [
+    "worker 报的 range 行号是 **0 基**：源码第 5 行报成 4:16-4:38；开始时按 1 基处理导致『总是差一行』",
+    "内部 job 路径来自诊断的 **path 字段**（呈现层拼在消息前），只清洗 message 挡不住",
+    "靠 pagePreambleLineCount + 偏移推算行号已两次错位（+1 与 0 基问题），最终改为**在合成源码里直接定位 preamble 子串**，按事实而非推算"
+  ],
+  "realHost": {
+    "diagnosticMapping": {
+      "diagnostic": "compile-error",
+      "text": "Typst 编译失败：1 个错误[error] <4:16-4:38>: unknown variable: totally-undefined-name, hints: if you meant to use subtraction, try adding spaces around the minus signs: `totally - undefined - name`（预设 global 层第 1 行）",
+      "exposesJobPath": false,
+      "hasPresetLocation": true
+    },
+    "builtinShadow": {
+      "saved": {
+        "ok": true,
+        "dropped": [
+          {
+            "name": "text",
+            "reason": "builtin-shadow"
+          }
+        ]
+      },
+      "macros": [
+        "size"
+      ],
+      "hasSvg": true,
+      "diagnostic": null
+    },
+    "verdict": "①错误消息不再暴露 job 路径，且给出『（预设 global 层第 1 行）』（与真实所在层一致）；②宏名 text 被拒为 builtin-shadow，其余宏（size）正常保留，公式仍正常渲染、无诊断"
+  },
+  "tests": {
+    "total": "1563 通过 / 0 失败",
+    "new": [
+      "presets-diagnostic-hint 6 例（含 0 基行号、层定位、路径判定）",
+      "presets：builtin-shadow 1 例"
+    ]
+  },
+  "stillOpen": [
+    "文档/公式层仍是全局单槽（无 docId/blockId 作用域）",
+    "宏冲突名单只覆盖模板依赖的内置，未覆盖全部 Typst 内置"
+  ]
+}

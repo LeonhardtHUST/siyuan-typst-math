@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-124",
+  "status": "implementation-verified-independent-review-pending",
+  "initialBytesPreservedAt": "tmp/e1-03-task-124-baseline/",
+  "defectsFixed": ["shared execution rejection was only rethrown to the first waiter", "undefined rejection was not representable as an original error", "late rejection after all waiters cancelled left stale error state"],
+  "verification": {
+    "changedSuite": {"tests": 86, "passed": 86, "failed": 0, "exitCode": 0},
+    "fullSuite": {"tests": 1121, "passed": 1121, "failed": 0, "skipped": 0, "exitCode": 0},
+    "typecheck": {"command": "node node_modules/typescript/bin/tsc --noEmit", "exitCode": 0},
+    "initialMutation": {"tests": 15, "passed": 12, "failed": 3, "exitCode": 1, "note": "Each new regression failed against task-122 source before the fix."}
+  },
+  "files": [
+    {"path": "src/renderer/compile-scheduler-adapter.ts", "bytes": 11869, "sha256": "3771829a6818d8f2f3f8abbd6729957ead711dc9e3a6fa837f73424fcf8a4777"},
+    {"path": "tests/renderer/compile-scheduler-adapter.test.mjs", "bytes": 19066, "sha256": "9907501b6c4bd7c0af109469d63c5d6b40c01466f02b25bf4811e56a08b36ae8"},
+    {"path": "src/index.ts", "bytes": 77103, "sha256": "390f59629b44718f07d14dc00ae278c5f0c40a7ef78af81254f722177db63b01", "unchanged": true},
+    {"path": "src/renderer/scheduler.ts", "bytes": 23907, "sha256": "09425321535e9af547d984af389c503c1cb08aa4a94fcae71e9ce26c548fd75f", "unchanged": true}
+  ],
+  "scope": ["Adapter-only; production index remains unwired", "E1-03 parent remains pending", "Independent review task-123 is pending; native recipient approval prevented dispatch earlier"],
+  "productionBudgetNote": "worker-runtime already enforces maxSvgOutputBytes (8 MiB) using UTF-8 length, but TypstCompileResult exposes no measured bytes field; adapter tests use measured envelopes and the production measureOutput contract remains a blocker for index wiring."
+}

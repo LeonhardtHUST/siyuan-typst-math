@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-16T10:29:49+08:00",
+  "kind": "offline-candidate-checkpoint",
+  "source": {
+    "head": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+    "uncommitted": true,
+    "implementationTasks": [54, 55, 58, 59, 60, 62, 63],
+    "independentReviews": [56, 61, 64],
+    "released": false,
+    "installedOnRemote": false
+  },
+  "verification": {
+    "unitTests": {
+      "command": "node --test --test-reporter=spec \"tests/**/*.test.mjs\"",
+      "nodeVersion": "v26.13.1",
+      "exitCode": 0,
+      "tests": 250,
+      "passed": 250,
+      "failed": 0,
+      "skipped": 0,
+      "boundary": "Before the new task-65 byte cache and task-66 serial context modules."
+    },
+    "typecheck": {
+      "command": "node node_modules/typescript/bin/tsc --noEmit --pretty false",
+      "exitCode": 0
+    },
+    "offlineBuild": {
+      "command": "node --run build:offline",
+      "exitCode": 0,
+      "order": ["fetch-assets --offline", "verify-assets", "tsc --noEmit", "vite build", "check-abi"],
+      "assetsChecked": 25,
+      "assetBytes": 56668895,
+      "networkDownloads": 0,
+      "transformedModules": 26,
+      "glueImportKeys": 220,
+      "compilerWasmImportsSatisfied": 80,
+      "rendererWasmImportsSatisfied": 153
+    },
+    "packagedLegalTexts": {
+      "method": "Read ZIP members and compare SHA-256 with public source files.",
+      "matchedFiles": [
+        "LICENSE",
+        "licenses/typst-assets/LICENSE",
+        "licenses/typst-assets/NOTICE",
+        "licenses/typst-dev-assets/LICENSE",
+        "licenses/typst-dev-assets/NOTICE",
+        "licenses/noto-cjk/LICENSE",
+        "licenses/noto-cjk/COPYRIGHT",
+        "licenses/typst-sdk/LICENSE"
+      ],
+      "allMatched": true,
+      "archiveEntries": 50
+    },
+    "sdkLicenseGitConversion": {
+      "attribute": "public/licenses/typst-sdk/LICENSE -text",
+      "rawGitBlobSha1": "c666e8dd9d6114642b3366029020f04712b96c33",
+      "gitFilteredBlobSha1": "c666e8dd9d6114642b3366029020f04712b96c33",
+      "bytesPreserved": true,
+      "purpose": "Preserve the original CRLF Apache text and its pinned SHA-256 on Git checkout."
+    }
+  },
+  "artifacts": [
+    {
+      "path": "dist/index.js",
+      "bytes": 135023,
+      "sha256": "233815a5d56551bb3bcd0f7c292b8c1401f8992c7a9c7f8b1066cb6911373a50"
+    },
+    {
+      "path": "package.zip",
+      "bytes": 35072931,
+      "sha256": "d244e9bc70c17b2dff159495ff740db3af9e42d0c05d89c6f0054b7b9b7f87f9"
+    }
+  ],
+  "completedSubwork": [
+    "All 25 runtime assets are checked against a single size/SHA-256 lock before fetched bytes are written.",
+    "Offline asset mode verifies existing bytes without downloading. Noto URL is commit-pinned and the implicit proxy fallback was removed.",
+    "Per-node in-flight requests deduplicate the same context and refuse stale results; infrastructure failures clear completion state for retry.",
+    "Diagnostic messages are rendered as bounded text nodes, not interpolated HTML; failed results are not stored in the success LRU.",
+    "Temporary compiler sources are unmapped in finally across compile, render, query and error paths.",
+    "Noto, root GPL and available SDK Apache text are accompanied with explicit provenance and scope limitations.",
+    "Fresh-clone license tests retain mandatory stored-text checks and skip only unavailable local-font/package comparisons."
+  ],
+  "notEstablished": [
+    "Original screenshot or full SiYuan host acceptance: no remote installation or production document write occurred.",
+    "The vertical CSS browser fixture was generated and opened, but its result-read tool call was safely blocked; no browser pass is claimed.",
+    "No Node 24 GitHub CI execution is claimed; local tests used Node 26.13.1.",
+    "No full 3200-formula compile benchmark, multi-platform matrix, Worker backend, dynamic preset invalidation, or completed 43-task objective is claimed.",
+    "Content hashes and copied legal declarations do not prove all upstream identities, transitive licensing or reproducible Bun dependency installation."
+  ],
+  "nextWork": [
+    "Independently review and integrate the byte-budget cache and serial compiler context modules.",
+    "Keep the current source HEAD, worktree and candidate hashes together; rebuilding replaces the generated candidate artifacts.",
+    "Do not deploy, publish, commit, or modify external repositories without direct human authorization."
+  ]
+}

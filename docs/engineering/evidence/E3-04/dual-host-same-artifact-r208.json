@@ -1,0 +1,53 @@
+{
+  "scope": "E3-04 dual-host acceptance on one exact artifact: stock Linux Electron 3.8.12 and frozen patched Windows Web 3.8.10",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r208-settings-stack-b/package.zip",
+      "sha256": "d5c6a1988fce82f3a7f74f91ed0af091b4551293d92db2127da7b8de2f4f0192"
+    },
+    "entry": "e11faa54b0d67e0cdfacab616616ab284e6d67e3feb0e584adb9b0cca292558e",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r208-settings-stack-b/ci-p0.json",
+      "sha256": "9cf810a95adc6728804342d563649aa024d1bc4424303a16965cc7fb82d1e13e"
+    },
+    "passed": 1838,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-d5c6a1988fce/strict-browser-r208-final/result.json",
+    "sha256": "aaf92c565b4af95f1d626cb426aeb51a760dac63ce5c66cbcd7cb2a709ae5779"
+  },
+  "stock": {
+    "file": "docs/engineering/evidence/E3-04/stock-linux-r208-same-artifact.json",
+    "sha256": "f8bdd035f5826c736981acc32f6e61b65b7c99a9289410217a152c2b44b8e73a"
+  },
+  "windows": {
+    "file": "docs/engineering/evidence/E3-04/windows-web-install-scoped-worker-r208.json",
+    "sha256": "d60b95b953f1ca31607663fb052fed9771fd9a728a479313c59f709a8ea31386"
+  },
+  "acceptance": {
+    "lockedIdentityAndDigest": "exact spec + user-supplied archive SHA-256, verified on both hosts",
+    "firstInstallGuidance": "fresh startup 202/code404 accepted as absent; wrong pin/identity rejected with zero writes; one acknowledged write and fresh readback on both hosts",
+    "offlineMissingPackage": "native diagnostic names the exact missing @preview dependency and the local-install remedy; no network fetch",
+    "corruptAndLimitInputs": "unit/P0 coverage for TAR validation, size caps, dependency cycles and depth (not re-measured natively here)",
+    "documentIsolation": "identical formula source rendered 51x9 SVG in the owning document and package-not-found without SVG in the sibling document, with separate real Workers, on both hosts",
+    "offlineWorker": "real dedicated Worker targets observed; zero external or package network during both compiles",
+    "strictCsp": "generic strict packaged Worker gate passes"
+  },
+  "limits": [
+    "Uninstall through the native settings UI was not exercised",
+    "Real Universe release inside either native host was not exercised; transport was measured separately in r203",
+    "Native PDF/mobile are out of this task",
+    "Independent review has not yet signed the parent task"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

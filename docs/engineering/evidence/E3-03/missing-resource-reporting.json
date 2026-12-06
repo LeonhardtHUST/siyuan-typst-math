@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/missing-resource-reporting",
+  "recordedAt": "2026-11-26T12:24:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 253363,
+      "sha256Prefix": "37b364beff078364"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "c986af389c53c295"
+    }
+  },
+  "scope": "E3-03『移动/删除资源能报告』：资源缺失时的检测、提示与调试可查状态。",
+  "bugFound": {
+    "what": "内核 `/api/file/getFile` 在文件**不存在**时仍返回 HTTP 200，body 是 JSON 错误对象",
+    "consequence": "第一版把这段 JSON 当图片字节塞进 VFS → 编译报 `Invalid PNG signature`（用户看到的是「图片解码失败」而不是「文件不存在」）",
+    "fix": "读取后检查内容：空字节或首字符为 `{`（JSON 错误响应）都判为缺失，不挂进 VFS"
+  },
+  "behaviour": {
+    "missingDetected": [
+      "assets/missing-probe.png"
+    ],
+    "compileError": true,
+    "errorText": "Typst 编译失败：1 个错误[error] <用户公式 1:9-1:35>: failed to load file (is a directory)",
+    "notice": "showMessage『公式引用的资源找不到：…（该公式会显示编译错误；补上文件后自动恢复）』——同一批缺失只提示一次，避免每次重渲染都弹",
+    "debugState": "window.__typstNextResources.lastMissing()（不依赖 snackbar 存活时间，便于门禁核对）"
+  },
+  "honestNote": "第一版提示写的是『已跳过，公式其余部分照常渲染』——那是**不成立的**：缺资源时 Typst 仍会编译失败，文案已改成如实描述。",
+  "improvementIdea": "可给缺失的图片挂 1x1 透明占位图，让公式其余部分照常渲染，并用 `data-typst-missing-resources` 属性报告；本轮未做（避免用占位图掩盖真实缺失）。",
+  "tests": {
+    "total": "1451 通过 / 0 失败"
+  }
+}

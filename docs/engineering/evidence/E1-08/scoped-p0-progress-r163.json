@@ -1,0 +1,165 @@
+{
+  "task": "E1-08",
+  "phase": "in_progress",
+  "currentLocalPackage": {
+    "file": "package.zip",
+    "sha256": "7950af05d5302093f2f9903eae9533936196f6b86a70ad73113ef037201a44c6"
+  },
+  "entry": {
+    "file": "dist/index.js",
+    "sha256": "2b63bc2855a97ee2b115f564e0b4b592a2ee1946ab2181be80b84ac539ff5eb1"
+  },
+  "worker": {
+    "file": "dist/typst-worker.mjs",
+    "sha256": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "largeUnique": {
+    "browser": "Chrome with exact packed entry and Worker under strict CSP",
+    "scope": "Registry fixture, not stock/patched application or an end-to-end editor latency measurement. Full corpus fed as distinct per-occurrence requests; compared worker sources, canonical fragment-linked ink, and diagnostic source mapping.",
+    "result": {
+      "file": "tmp/e108-large-unique-r163-full-b/report.json",
+      "sha256": "004f028a49235616ff67bf1ea5b18d31c620e780bfe93b20b5150dffcb7b5da1"
+    },
+    "trials": [
+      {
+        "documentJobs": 3201,
+        "wallMs": 22878.301366,
+        "medianMs": 4.299999998882413,
+        "p95Ms": 7.100000001490116,
+        "maxMs": 2066.4000000003725,
+        "workerP95Ms": 2.5,
+        "workerGenerations": 9,
+        "lockedAssetsTransferredOnce": 25
+      },
+      {
+        "documentJobs": 3201,
+        "wallMs": 21692.818777,
+        "medianMs": 4.199999999254942,
+        "p95Ms": 7.099999999627471,
+        "maxMs": 1306,
+        "workerP95Ms": 2.5,
+        "workerGenerations": 9,
+        "lockedAssetsTransferredOnce": 25
+      },
+      {
+        "documentJobs": 3201,
+        "wallMs": 20166.623928,
+        "medianMs": 4,
+        "p95Ms": 6.400000000372529,
+        "maxMs": 1157.9000000003725,
+        "workerP95Ms": 2.200000001117587,
+        "workerGenerations": 9,
+        "lockedAssetsTransferredOnce": 25
+      },
+      {
+        "documentJobs": 3201,
+        "wallMs": 20175.128280000004,
+        "medianMs": 4,
+        "p95Ms": 6.699999999254942,
+        "maxMs": 1123.5,
+        "workerP95Ms": 2.200000001117587,
+        "workerGenerations": 9,
+        "lockedAssetsTransferredOnce": 25
+      },
+      {
+        "documentJobs": 3201,
+        "wallMs": 24598.574538,
+        "medianMs": 4.599999999627471,
+        "p95Ms": 8.199999999254942,
+        "maxMs": 1119.2000000011176,
+        "workerP95Ms": 2.899999998509884,
+        "workerGenerations": 9,
+        "lockedAssetsTransferredOnce": 25
+      }
+    ],
+    "validFormulasPerTrial": 3200,
+    "expectedLocatedErrorsPerTrial": 1,
+    "wall": {
+      "count": 5,
+      "totalMs": 109511.446889,
+      "minimumMs": 20166.623928,
+      "maximumMs": 24598.574538,
+      "meanMs": 21902.2893778,
+      "medianMs": 21692.818777,
+      "p95Ms": 24598.574538,
+      "method": "nearest-rank",
+      "medianMethod": "nearest-rank(0.50)",
+      "p95Method": "nearest-rank(0.95)"
+    },
+    "priorHarnessFailure": {
+      "file": "tmp/e108-large-unique-r163-full-a/report.json",
+      "sha256": "c1d2078a444c8437fe0f4bcf4b0fd2749a08396dcbfc25dccee3060bbb43c04d"
+    },
+    "priorFailureReason": "All 3201 rows were valid; harness wrongly expected a single Worker, but production rotates after 400. Final gate proves exact planned rotation and only one download per locked asset."
+  },
+  "native": {
+    "stockLinuxElectron": {
+      "file": "tmp/e108-stock-evidence/06-pass/report.json",
+      "sha256": "df2f5b01258a7719a1be5c076f71bba9eee92c12198fd4e9dc4bf4c10bbd0a09"
+    },
+    "frozenPatchedDesktopWeb": {
+      "file": "tmp/e108-patched-tabs-7950a-i.json",
+      "sha256": "bc6d07416ab2eda5739cccfc7953ed41858bffc07afcbc2a7314dd82d564479c"
+    },
+    "diagnosticsOnPatched": {
+      "file": "tmp/e108-patched-diagnostic-7950a-a.json",
+      "sha256": "397f99dc64d832222f892310482eec5aae4f31f5ab2840067bfaab0a624066f4"
+    },
+    "exportAgingOnPatched": {
+      "file": "tmp/e108-patched-aging-7950a-a.json",
+      "sha256": "9fad1b0d31cd8eccae3c6f04320c7c871cd89777a52b879b66e9f239259d3738"
+    },
+    "presetsOnPatched": {
+      "file": "tmp/e108-patched-preset-7950a-a.json",
+      "sha256": "4ac5a1b2ac045be0a641583f5e3d8d0c16f9a75164351adfa2e03c9b7ce5774e"
+    },
+    "patchedSurfaces": {
+      "file": "tmp/e108-patched-surfaces-7950a-a.json",
+      "sha256": "7ca8d257fdda2d2f12bf8c8948008fef5b98b312ce1f00f2a01aca419e0a2e51"
+    }
+  },
+  "ci": {
+    "workflow": {
+      "file": ".github/workflows/test.yml",
+      "sha256": "52a62f3a9f23a8be70207bac82334a44298b03503ed50514459e46e7ff036e8a"
+    },
+    "runner": {
+      "file": "scripts/test/ci-p0.mjs",
+      "sha256": "b88adba5cde9b9c74d108016c1970bebcc624ba677f3118389a2beb188dcf490"
+    },
+    "localPrior": {
+      "file": "tmp/e108-ci-local-r163-a/ci-p0.json",
+      "sha256": "b82d83cfb631bce4d5b458696fffe5a80a982bcacb5c440d5025f75d6ee82f84"
+    },
+    "localDocsCandidate": {
+      "file": "tmp/e108-ci-r163-doc-candidate/ci-p0.json",
+      "sha256": "7ceb8a6b67ac15ca6ea816ca4907b8dd91609e781416d117d3f412cef3f52a0f"
+    },
+    "tests": {
+      "passed": 1718,
+      "failed": 0,
+      "skipped": 0
+    },
+    "githubActionsInvoked": false,
+    "buildAbiAndRealCompilePassed": true
+  },
+  "stagedDocsCandidate": {
+    "archive": {
+      "file": "tmp/e108-ci-r163-doc-candidate/package.zip",
+      "sha256": "0e12a5c4ef7be7fb5145347d617fb4d69d523349bc03232e42f28574d3a58ecc"
+    },
+    "members": 82,
+    "changedMembers": [
+      "README.md",
+      "README_zh_CN.md"
+    ],
+    "identicalOtherMembers": 80,
+    "rootUnchanged": true
+  },
+  "outstanding": [
+    "Native full-document large-unique proof (separate from this fully compiled registry corpus).",
+    "Track residual repeated editor lifecycle/stability and outstanding cache/context matrix scopes before final independent signoff.",
+    "Reconcile exact package identity after README-only staging; do not call a new ZIP exact merely because executable bytes match.",
+    "Full cross-platform/mobile, upstream native PDF, OBL-14/15 and any publication remain separate."
+  ]
+}

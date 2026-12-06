@@ -1,0 +1,47 @@
+PASS vendor manifest completeness and hashes: 582 crates, 25184 files
+PASS byte hashes for workspace: 1549 source-before.sha256
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file crates/reflexo-typst/Cargo.toml
+patching file crates/reflexo-typst/src/lib.rs
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/Cargo.toml
+checking file crates/reflexo-typst/src/lib.rs
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+Hunk #1 succeeded at 399 (offset 14 lines).
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+patching file crates/reflexo-typst/src/pdf_range.rs
+patching file packages/compiler/src/lib.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p1 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/compile-pdf-range-diagnostics-clock.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+PASS byte hashes for workspace: 1550 source-after.sha256
+PASS Cargo.lock unchanged byte-for-byte 37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --forward --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+checking file src/catalog.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --forward cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+patching file src/catalog.rs
+COMMAND /usr/bin/patch --batch --fuzz=0 --no-backup-if-mismatch -p3 -i /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/inputs/e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1/patches/typst-pdf-xmp-page-count.patch --reverse --dry-run cwd= /root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-matching-source-rebuild/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1
+checking file src/catalog.rs
+PASS XMP overlay catalog/checksum 25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f 6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7
+PASS vendor manifest completeness and hashes: 582 crates, 25184 files
+PASS config differs from task-17 only in absolute vendored-source directory 20f1912a08f735c865e39132c9ccef74339212c439c86143a16939872c07cda3
+PASS original 11 artifacts hash against archived, live, and manifest receipts

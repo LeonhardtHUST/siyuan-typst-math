@@ -1,0 +1,82 @@
+{
+  "scope": "E3-04 same exact r208 artifact on stock Linux 3.8.12 after the Windows Web run",
+  "report": {
+    "file": "tmp/e304-stock-native-r208/report.json",
+    "sha256": "7fc61502dfab7180f088469db5966143cbd0acff92fcd94fe16f7a75ef285f0d"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e304-stock-native-r208/gate.mjs",
+      "sha256": "e3683ec469328656478faaed0fecd33a0c8c9e20b60f59d34c82678d8320d5c4"
+    },
+    {
+      "file": "tmp/e304-stock-native-r208/observe-formulas.js",
+      "sha256": "eee57f93612c895d23c965a080d1c0c15851149728276955dde26020effca3f6"
+    },
+    {
+      "file": "tmp/e304-stock-native-r208/run.sh",
+      "sha256": "94359a8798113eba8d467574f71d5502d0709a76dca82eaf58881b8a377227f8"
+    }
+  ],
+  "artifact": {
+    "zip": "d5c6a1988fce82f3a7f74f91ed0af091b4551293d92db2127da7b8de2f4f0192",
+    "entry": "e11faa54b0d67e0cdfacab616616ab284e6d67e3feb0e584adb9b0cca292558e",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "host": {
+    "kind": "stock SiYuan 3.8.12 / Electron 44.11.5, nonroot bwrap, Xvfb, loopback only",
+    "hostPin": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4"
+  },
+  "install": {
+    "freshStartup": [
+      202,
+      404
+    ],
+    "wrongPinWrites": 0,
+    "wrongIdentityWrites": 0,
+    "validWrites": 1,
+    "readbackStatus": 200
+  },
+  "restart": {
+    "safeQuit": [
+      "native Safe Quit",
+      "native Safe Quit"
+    ],
+    "exits": [
+      {
+        "code": 0,
+        "signal": null
+      },
+      {
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "restartedStartupStatus": 200,
+    "sameRegistry": true
+  },
+  "scopedRender": {
+    "ownerViewBox": "0 0 51.000 9.000",
+    "ownerSvg": true,
+    "otherSvg": false,
+    "otherDiagnostic": "Typst 编译失败：1 个错误缺少 @preview/e304witness:0.3.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/e304witness:0.3.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:37>: package not found (searched for @preview/e304witness:0.3.0)",
+    "workers": 2,
+    "externalAttempts": 0
+  },
+  "cleanup": {
+    "remainingAppProcesses": 0,
+    "notesUnchanged": true
+  },
+  "crossHost": {
+    "sameArtifact": true,
+    "windows": {
+      "file": "docs/engineering/evidence/E3-04/windows-web-install-scoped-worker-r208.json",
+      "sha256": "d60b95b953f1ca31607663fb052fed9771fd9a728a479313c59f709a8ea31386"
+    }
+  },
+  "limits": [
+    "Observer is a reconstruction of the deleted r206 helper; it asserts the same block/source/claim/SVG contract",
+    "No uninstall, real Universe release or native PDF here"
+  ],
+  "published": false
+}

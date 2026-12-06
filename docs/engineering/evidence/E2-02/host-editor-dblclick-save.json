@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-02/host-editor-dblclick-save",
+  "recordedAt": "2026-11-25T23:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 208632,
+      "sha256Prefix": "3f68233ec2c6b22e"
+    }
+  },
+  "scope": "E2-02 的核心闭环在真实宿主跑通：双击已渲染公式 → 对话框 → 改源 → 保存 → 内容落库 + 插件重渲染。入口是自建的双击监听（不依赖宿主菜单）。",
+  "whyOwnEntry": "上一轮证明宿主块菜单无法被脚本驱动（菜单项 getBoundingClientRect() 恒为 0，合成与可信输入都点不中）。改为自建入口：document 级 dblclick 捕获，只接管带 data-render-typst 的公式，避免抢占宿主原生公式编辑。",
+  "result": {
+    "before": {
+      "content": "\\t{ a + b }",
+      "claimed": true
+    },
+    "dblclick": {
+      "ok": true
+    },
+    "dialog": {
+      "open": true,
+      "value": "\\t{ a + b }",
+      "status": "未修改",
+      "saveButtonDisabled": true
+    },
+    "afterEdit": {
+      "value": "\\t{ a + c }",
+      "status": "已修改",
+      "saveButtonDisabled": false
+    },
+    "afterSave": {
+      "dialogOpen": false,
+      "kernelContent": "\\t{ a + c }",
+      "dom": {
+        "claimed": true,
+        "layout": "measured",
+        "hasSvg": true
+      }
+    }
+  },
+  "guardBehaviourObserved": "第一轮因为测试脚本把 `\\t` 写成了 JS 制表符，写回后的校验立刻报出『写入后校验不一致（实际为 \"{ a + c }\"）』——说明写后验证确实在工作，不是空转。",
+  "notCovered": [
+    "行内公式（本次只测块级）",
+    "并发外部修改时的 stale 分支（模块层与转换路径已验，本条 UI 路径未验）",
+    "撤销/重做、CodeMirror、实时编译预览（预览需把编辑器请求接入调度器）",
+    "移动端"
+  ],
+  "gate": "scripts/test/host/siyuan-formula-editor-dblclick-gate.ps1"
+}

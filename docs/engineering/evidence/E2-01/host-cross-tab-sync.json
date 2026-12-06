@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-01/host-cross-tab-sync",
+  "recordedAt": "2026-11-25T20:35:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 201182,
+      "sha256Prefix": "97277bd21146bd39",
+      "tag": "current-overrides-earlier"
+    }
+  },
+  "supersedes": "E2-01/host-priority-matrix-and-cross-view.json 的 part2（当时跨视图未同步）",
+  "scope": "用同一 origin 的 localStorage + storage 事件补齐跨标签的档位同步；先前的失败点与修复点都记录在案。",
+  "problem": {
+    "observed": "A 标签点『强制 Typst』后 A 立即切换，B 仍为宿主 KaTeX",
+    "rootCause1": "宿主不广播仅属性变更（hook window.siyuan.ws.onmessage 抓到 0 条）",
+    "rootCause2": "首版 handler 用 `.protyle-title[data-node-id=...]` 定位视图 → 真机里该选择器命中失败，handler 提前 return（诊断脚本 titleSelector 返回 null，手动 dispatch 后状态不变）"
+  },
+  "fix": {
+    "signal": "切档位成功后写 localStorage 键 `siyuan-typst-plugin-next:document-mode`（信号不承载真相）",
+    "handler": "window 的 storage 事件 → 解析信号 → 用插件自维护的 `docId → wysiwyg` 映射定位视图 → **重新向内核读取属性** → 把属性镜像到 DOM → sync_typst_math_flag + scan_element",
+    "cleanup": "unload 时移除 window 监听（放在 stop_runtime 末尾，避免破坏『900 字符内必须出现 compile_service.dispose()』的钉死断言）",
+    "tests": "tests/document-mode/sync.test.mjs 5 例（信号发布失败不影响主流程、解析容错、仅在本文档打开时处理、docId 收集去重）"
+  },
+  "result": {
+    "before": {
+      "A": {
+        "claimed": false,
+        "hasKatex": true
+      },
+      "B": {
+        "claimed": false,
+        "hasKatex": true
+      }
+    },
+    "action": "A 的文档菜单 → 『本文件强制 Typst』",
+    "after": {
+      "A": {
+        "claimed": true,
+        "hasSvg": true,
+        "hasKatex": false
+      },
+      "B": {
+        "claimed": true,
+        "hasSvg": true,
+        "hasKatex": false
+      }
+    },
+    "verdict": "两个独立标签都切到了 Typst"
+  },
+  "scopeLimits": [
+    "同一浏览器同一 origin（http://127.0.0.1:6810）的标签/窗口",
+    "SiYuan 桌面版多窗口若共用同一 profile 才有效；不共用时不保证",
+    "移动端未验证",
+    "信号只用于通知，权威值始终由接收方重新读内核属性"
+  ],
+  "gate": "scripts/test/host/siyuan-docmode-multiview-gate.ps1 + scripts/test/host/siyuan-docmode-sync-diagnose.ps1"
+}

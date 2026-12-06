@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-gates-current-artifact",
+  "recordedAt": "2026-11-26T02:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 212711,
+      "sha256Prefix": "620ee12ff2617a06"
+    }
+  },
+  "supersedes": [
+    "E3-02/host-conversion-write（旧产物）",
+    "E3-02/host-diff-modal（旧产物，且未量几何）",
+    "E3-02/host-conversion-entry（旧产物）"
+  ],
+  "purpose": "回应复核的三条要求：①把 UI 门禁按**单一产物**重跑；②量双栏 diff 的几何；③验证拒绝行右栏文案。",
+  "gates": {
+    "diffGeometry": {
+      "gate": "scripts/test/host/siyuan-conversion-diff-geometry-gate.ps1",
+      "doc": "20261125203055-lz95k6n（一条可转换 `\\left( x + 1 \\right)`、一条不支持 `\\unknowncmd`）",
+      "modal": {
+        "open": true,
+        "rows": 2,
+        "panel": {
+          "x": 8,
+          "width": 746
+        }
+      },
+      "rows": [
+        {
+          "status": "converted",
+          "checkbox": true,
+          "grid": "351px 351px",
+          "left": {
+            "text": "\\left( x + 1 \\right)",
+            "x": 24,
+            "width": 351
+          },
+          "right": {
+            "text": "(x + 1)",
+            "x": 387,
+            "width": 351
+          }
+        },
+        {
+          "status": "refused",
+          "checkbox": false,
+          "grid": "351px 351px",
+          "left": {
+            "text": "\\unknowncmd",
+            "x": 24,
+            "width": 351
+          },
+          "right": {
+            "text": "（保留原文，不替换）",
+            "x": 387,
+            "width": 351
+          }
+        }
+      ],
+      "meaning": "两栏真实并排（x 24 与 387、各 351px，grid 1fr 1fr 生效）；拒绝行没有复选框且右栏明确写『保留原文，不替换』"
+    },
+    "writeThrough": {
+      "gate": "scripts/test/host/siyuan-conversion-write-gate.ps1",
+      "doc": "20261125203151-z7por2o（块 `\\frac{1}{2}`）",
+      "before": "\\frac{1}{2}",
+      "modal": {
+        "rows": 1,
+        "checkboxes": 1,
+        "checked": 1
+      },
+      "confirm": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 0；已写入 1 条，失败 0 条",
+      "after": "frac(1, 2)",
+      "meaning": "确认写入路径在当前产物上仍然成立"
+    }
+  },
+  "stillOpen": [
+    "前置 E2-07 仍 pending（总计划前置关系）",
+    "行内公式不参与转换（设计如此，已改为提示使用编辑器）",
+    "双栏 diff 在深色主题下的对比度未取值（只量了几何）"
+  ]
+}

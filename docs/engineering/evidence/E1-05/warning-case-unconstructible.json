@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-05/warning-case-unconstructible",
+  "recordedAt": "2026-11-25T15:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E1-05 的『warning 可出图』一条：尝试构造只产生 warning、仍能出图的 Typst 源，未能成功。记录为环境限制而不是通过。",
+  "attempts": [
+    {
+      "source": "#set text(font: \"NoSuchFont\")\\na + b",
+      "result": "compile-error：set is only allowed directly in code and content blocks"
+    },
+    {
+      "source": "a + b\\n#set text(font: \"NoSuchFont2\")",
+      "result": "compile-error：expected semicolon or line break"
+    },
+    {
+      "source": "emph[]",
+      "result": "compile-error：unknown variable: emph"
+    },
+    {
+      "source": "#text(font: \"Nope\")[x] + a",
+      "result": "成功出图，诊断为空（字体缺失静默回退，不产生 warning）"
+    },
+    {
+      "source": "#{ set text(font: \"Nope2\") }\\na + b",
+      "result": "成功出图，诊断为空"
+    },
+    {
+      "source": "x + #text(font: \"Nope3\", size: 20pt)[y]",
+      "result": "成功出图，诊断为空"
+    },
+    {
+      "source": "a + b #text(font: \"Nope5\")[tail]",
+      "result": "成功出图，诊断为空"
+    }
+  ],
+  "conclusion": "在 typst.ts 0.6.1-rc3 下，字体缺失等常见情况是静默回退而不是 warning；本轮没有找到稳定的 warning 用例，因此『warning 可出图』仍属未证。",
+  "nextSteps": [
+    "查 typst 0.13 的 warning 触发条件（如 missing bibliography、layout overflow、deprecated 语法）后重试",
+    "或在 worker 协议层用合成 warning 验证管线（但那不能替代真实引擎证据）"
+  ],
+  "artifact": {
+    "dist/index.js": {
+      "sha256Prefix": "67f0695cf98cbe64"
+    }
+  },
+  "gate": "tmp/probe-warning.mjs（临时探针）"
+}

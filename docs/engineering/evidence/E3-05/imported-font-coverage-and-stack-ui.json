@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/imported-font-coverage-and-stack-ui",
+  "recordedAt": "2026-11-26T23:32:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 300003,
+      "sha256Prefix": "e67f94f6e30d644f"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "修复核指出的 E3-05 两个问题：导入字体覆盖不参与缺字检查（误报）、字体栈无 UI。",
+  "fixes": [
+    {
+      "id": "imported-coverage",
+      "before": "缺字检查只认构建期索引里的随包字体；用户导入了覆盖该字的字体仍被误报『缺少字形』",
+      "after": "导入时用 `readFontCoverage` 解析码点并**随字体落盘**（ranges 区间压缩）；缺字检查改用 `missingGlyphsWithImported` 合并索引字体与导入字体",
+      "bugsFoundWhileFixing": [
+        "UI 路径解析了覆盖但调试入口没解析 → 两条入口行为不一致；抽出共享 `import_font_record`",
+        "`serializeImportedFonts` **没有写 ranges** → 解析结果在落盘时被丢掉（真机验证：fonts.json 无 ranges 字段）"
+      ]
+    },
+    {
+      "id": "font-stack-ui",
+      "before": "字体栈只能手改 settings.json（复核指出的低项）",
+      "after": "设置面板『字体栈（数学与正文）』输入框 + 保存按钮；保存走**合并写**（保留其它字段），并立即更新内存中的 font_families"
+    }
+  ],
+  "realHost": {
+    "coverageProbe": {
+      "bytes": 98456,
+      "coverage": {
+        "ok": true,
+        "bytes": 98456,
+        "codepoints": 420,
+        "format": 4,
+        "ranges": 48
+      },
+      "importResult": {
+        "ok": true,
+        "count": 1,
+        "note": "重新加载页面后生效"
+      },
+      "imported": [
+        "Inria Probe"
+      ]
+    },
+    "persisted": {
+      "fileName": "InriaSerif-Regular.ttf",
+      "family": "Inria Probe",
+      "ranges": 48,
+      "first": [
+        0,
+        0
+      ]
+    },
+    "verdict": "导入时解析出 420 码点 / 48 区间，并**确实写进 fonts.json**（修复前为 0）"
+  },
+  "tests": {
+    "total": "1580 通过 / 0 失败",
+    "new": [
+      "coverage-index：导入字体覆盖的字不再误报",
+      "imported-store：ranges 随字体落盘并可回读（含无 ranges 时不写该字段）"
+    ]
+  },
+  "stillOpen": [
+    "字体栈 UI 只有源码级证据（设置面板未打开时元素不在文档中），未做元素级验证"
+  ],
+  "honestNote": "本轮 3 次以为『已修好』（UI 解析/共享函数/序列化），每次都是真机里 fonts.json 仍无 ranges；最终定位到 serialize 漏字段。这类'数据在中间某层被丢掉'的问题只有端到端验证能发现。"
+}

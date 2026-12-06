@@ -1,0 +1,108 @@
+{
+  "scope": "E3-08 real frozen compiler/render/Worker-runtime capabilities, now executable in P0",
+  "script": {
+    "file": "scripts/test/engine-capability-gate.mjs",
+    "sha256": "3fb80f813e1aafb752a19f54af673a254f649814f09048a5b1a403851576b72a"
+  },
+  "pipeline": {
+    "file": "scripts/test/ci-p0.mjs",
+    "sha256": "9253c2a1c1946bb761b70b9f0b715b28b4e6bd95f4a797cfdba3bd17fa0a16b3"
+  },
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r219-engine-capability/package.zip",
+      "sha256": "61c993d3ebc749faacd19f197bd09053b5255acaae0eb604fbb83f5ef0ecaf2a"
+    },
+    "entry": "ff292bcc4ad47bf9db033b64aa7b73219ff59942388df80cf5fc8b367d5f7c0e",
+    "worker": "07b520f052e48cb2aff55749dd1fe2f797f591d2eebc21a6e517a5850b07dad3"
+  },
+  "tuple": {
+    "sdkVersion": "0.6.1-rc3",
+    "compilerSha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+    "rendererSha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+    "fontDigest": "3904ca202be78e6cfa9aa76a84a1a6a378de9f13ac49ca77ad70917a3564a2c9",
+    "resourceLockDigest": "1e21b4d2cf3542a96f658a56c1cc1a7132740a87e92ed1036b6d5830f18e03bd"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r219-engine-capability/ci-p0.json",
+      "sha256": "9b8304d3b8799ecc1cb8e0c4bdfddd3a0f40ddfd22b281497fa13203537e3f45"
+    },
+    "passed": 1844,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-61c993d3ebc7/strict-browser-r219-engine/result.json",
+    "sha256": "920b8bb110f11da5b517f2c8bce5edcb93167fc24b429ee800a75b070d184485"
+  },
+  "workerRuntimeGate": {
+    "file": "tmp/e108-ci-r219-engine-capability/engine-capability/report.json",
+    "sha256": "0d48e7b3b4722b602118c5b7ee584d10afe1a8b20f17eee17b8a2c7ceda63449"
+  },
+  "capabilities": [
+    "fixed-math-syntax",
+    "macro-and-real-inline-query",
+    "mixed-cjk-latin-math",
+    "offline-unregistered-package",
+    "offline-exact-registered-package",
+    "multipage-svg-fails-closed",
+    "pdf-byte-export",
+    "mixed-tuple-digest-rejected"
+  ],
+  "selection": {
+    "default": "pinned-typst-worker",
+    "multipageSvg": {
+      "ok": false,
+      "reason": "missing-features",
+      "missing": [
+        "multipage"
+      ]
+    },
+    "components": [
+      {
+        "id": "pinned-typst-worker",
+        "sdk": "0.6.1-rc3",
+        "compiler": "sha256:4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+        "fonts": "sha256:3904ca202be78e6cfa9aa76a84a1a6a378de9f13ac49ca77ad70917a3564a2c9"
+      }
+    ],
+    "decision": "retain-pinned-bundle"
+  },
+  "pdfReadback": {
+    "pdf": {
+      "file": "tmp/e108-ci-r219-engine-capability/engine-capability/two-pages.pdf",
+      "sha256": "2ec4bc5f573008b745d819c7a86631934d31ecdcdf26fa76fec569360b38d576"
+    },
+    "method": "Independent PDF render via office_render at 144 DPI; two actual pages visually checked in order",
+    "pages": [
+      {
+        "width": 288,
+        "height": 192,
+        "text": "First page",
+        "imageSha256": "0e38bea1d076fcd422cf4023ceefb57f64558002282fcf46f7a4286a5a89d251"
+      },
+      {
+        "width": 288,
+        "height": 192,
+        "text": "Second page",
+        "imageSha256": "3fef6a02be6fdd3a66473f880df9cc1e92472d3652d3fdff647ff7b2408096ba"
+      }
+    ]
+  },
+  "previousPayloadComparison": {
+    "file": "tmp/e108-ci-r219-engine-capability/payload-comparison.json",
+    "sha256": "7fd4b1fbc579979d22cd65a59b7fad35401e5727af8bfff3ccfc46824b0c21d2"
+  },
+  "limitations": [
+    "Feature matrix executes source Worker runtime, actual frozen SDK compiler/renderer and distribution asset bytes; packaged strict Chromium smoke is separate.",
+    "No new runtime engine routing, upgrade or rollback exercise. Multipage PDF is a backend result, not a native SiYuan PDF menu action.",
+    "E3-04/E3-05 prerequisites and independent parent acceptance remain open."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

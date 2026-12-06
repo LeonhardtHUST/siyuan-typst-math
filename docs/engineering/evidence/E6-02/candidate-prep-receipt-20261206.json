@@ -1,0 +1,33 @@
+{
+  "schema": "typst-candidate-prep-receipt/1",
+  "recordedAt": "2026-12-06",
+  "command": "node scripts/publication/prepare-candidate.mjs --supplement <supplement.tar.gz> --workspace tmp/candidate-final-check",
+  "result": {
+    "archiveSha256": "ed3936d2713b5f328e59895bf946edeb35a7ea3d96365230c5fc22a719614e4e",
+    "files": 67,
+    "npmStageDigest": "ca4fde82383cd3ca7030594e4259b225a2e0db2f0aee7e49ee928c2d69c2e961",
+    "sbomPackages": 4,
+    "pairingPass": true,
+    "supplementSha256": "c56c49d4e882b9b5143298abdd0ef1922a238f9da9b407ffab9a48c9ab8cb2af"
+  },
+  "artifacts": {
+    "localVerifyReceipt": {
+      "path": "tmp/candidate-final-check/local-verify.json",
+      "sha256": "5f697895fd74fa44c4fe3d7e02fba812687f0a1580975afd555e9e2f1fdc9ceb"
+    },
+    "finalCandidate": {
+      "path": "tmp/candidate-final-check/final-candidate.json",
+      "sha256": "b1cbfe4c5d8a6f1be97af0b68f58eadcc380ab6ce8201d9691e2d7eddc4735c3"
+    },
+    "sourceOfferPair": {
+      "path": "tmp/candidate-final-check/source-offer-pair.json",
+      "sha256": "82de07c9a17963ca078c9674a51016b5fc9c0825e037be0202215a926af5294c"
+    }
+  },
+  "meaning": "The whole preparation段 runs end-to-end on the current tree: build, gate, npm staging (with content digest), smoke, capture, reconcile, SBOM and source-offer pairing. It writes nothing into the repository and it is not a release: the policy gates, an approved candidate record and a host drill are still missing.",
+  "notDone": [
+    "--apply not run (records stay in scratch)",
+    "no publication",
+    "no host evidence"
+  ]
+}

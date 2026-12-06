@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "role": "index",
+  "taskId": "task-146",
+  "subject": "Frozen v3.8.10 desktop-Web native conversion UI evidence",
+  "note": "This path is an index, not run output. Two attempts of the same task were given this filename; each attempt's evidence now lives in its own file. See native-browser-evidence-reconciliation.json for the overwrite and what survives.",
+  "attempts": [
+    {
+      "attempt": 4,
+      "path": "native-browser-gutter-redo-attempt4.json",
+      "sha256": "5d554dbfef340eb6ee7de0ff5237190966b395b5fc4976ca55d92982a311fa12",
+      "summary": "PASS as reported by its implementer, not independently reviewed: gutter inline-to-block, right-click inline-to-block, one-step undo, Windows Ctrl+Y redo, gutter block-to-inline, mixed-paragraph menu denial; synthetic document 20261120230902-jo47tne on port 38172"
+    },
+    {
+      "attempt": 5,
+      "path": "native-browser-gutter-redo-attempt5-reconstructed.json",
+      "status": "reconstructed from surviving step records; the consolidated file that task-151 reviewed was overwritten at 2026-11-20T23:10:30+08:00",
+      "summary": "PASS: the same seven scenarios plus persistent-document readback; synthetic document 20261120223325-ieydcyq on port 38173"
+    }
+  ],
+  "independentReview": {
+    "verdict": "PASS (frozen v3.8.10 desktop Web scope only)",
+    "path": "native-browser-independent-review.json",
+    "hashBindingNote": "The review recorded SHA c9246c2e for the then-current consolidated file; that binding is void. Its claims were re-checked against the five surviving attempt-5 artifacts and the attempt-4 file."
+  },
+  "scopeLimits": ["R1 and R5 parent requirements are not signed", "Electron, cross-window WebSocket, encrypted/read-only notebooks, plugin loading and rendering were not tested"]
+}

@@ -1,0 +1,170 @@
+import type { RenderRequest } from "./render-requests.ts";
+
+export type RenderPreviewDisplay = "block" | "inline";
+
+const previewOwnerAttribute = "data-typst-preview";
+const ownedPreviewParents = new WeakMap<Node, Element>();
+/**
+ * 接管前父节点原有的子节点。插件用自己的容器替换它们（宿主 KaTeX 等内容），
+ * 清理时必须原位恢复：真实 SiYuan 的 Web 前端里没有可用的宿主重渲染钩子
+ * （`window.Protyle` 不存在），不恢复就会在停用插件后留下空白公式。
+ */
+const displacedPreviewChildren = new WeakMap<Node, readonly Node[]>();
+/**
+ * 恢复动作产生的一次性自有插入。用一次性集合而不是 ownedPreviewParents：
+ * 恢复出来的是**宿主**节点，只应把这一次插入判为自有，之后宿主再改动同一父节点
+ * 必须仍被观察器看到（否则会把宿主的重渲染一并吞掉）。
+ */
+const pendingOwnedAdditions = new WeakSet<Node>();
+
+export type RenderPreviewOptions = {
+  /**
+   * 导出烘焙在主窗口的临时容器里渲染，元素允许 detached。
+   * 只有宿主显式给出 surface === "export-bake" 时开启；其余表面仍要求活文档。
+   */
+  readonly allowDetached?: boolean;
+  /** Bound to the original live native preview; never used for detached export. */
+  readonly isProjectionCurrent?: () => boolean;
+};
+
+export function isOwnedPreviewMutation(mutation: MutationRecord): boolean {
+  if (mutation.type !== "childList") {
+    return false;
+  }
+  const addedNodes = Array.from(mutation.addedNodes ?? []);
+  const removedNodes = Array.from(mutation.removedNodes ?? []);
+  // 自己插入/移除预览容器的 childList 变更不能再触发一次扫描；容器可能在
+  // 清理后已经脱离，因此只认创建时登记的父节点，不要求仍相连。
+  // 插入：要么是我们创建的容器，要么是"清理时把宿主内容放回去"的一次性插入。
+  // 后者用一次性集合登记，避免把恢复出来的宿主节点永久标成自有——否则宿主随后
+  // 对同一父节点的重渲染会被一并吞掉。
+  const addedByPlugin = addedNodes.some(
+    (node) =>
+      ownedPreviewParents.get(node) === mutation.target
+      || pendingOwnedAdditions.delete(node),
+  );
+  return addedByPlugin || removedNodes.some(
+    (node) => ownedPreviewParents.get(node) === mutation.target,
+  );
+}
+
+/**
+ * 在父节点的直接子元素里按属性找插件容器。
+ * 不能用 firstElementChild：宿主可能在容器之前插入节点（例如游标/装饰 span），
+ * 那时首个子元素不是容器，会误判成"还没有容器"并新建一个，旧容器随后会被
+ * 当成宿主内容保存下来。
+ */
+function findPreviewContainer(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+): Element | null {
+  const parent = display === "block" ? element.firstElementChild : element;
+  if (parent === null || parent === undefined) {
+    return null;
+  }
+  for (const child of Array.from(parent.children)) {
+    if (child.getAttribute(previewOwnerAttribute) === display) {
+      return child;
+    }
+  }
+  return null;
+}
+
+export function renderPreviewRootOf(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+): ShadowRoot | null {
+  return findPreviewContainer(element, display)?.shadowRoot ?? null;
+}
+
+/** 已提交的可视输出（svg 或诊断面板）；克隆节点没有 shadow root，会返回 null。 */
+export function renderPreviewOutputOf(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+): Element | null {
+  return renderPreviewRootOf(element, display)?.firstElementChild ?? null;
+}
+
+/**
+ * 移除本插件挂在元素上的预览容器。只动 data-typst-preview 容器，不碰宿主的
+ * data-render；宿主自己负责清认领标记。
+ */
+export function clearRenderPreview(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+): boolean {
+  const parent = display === "block" ? element.firstElementChild : element;
+  if (parent === null || parent === undefined) {
+    return false;
+  }
+  const container = findPreviewContainer(element, display);
+  if (container === null) {
+    return false;
+  }
+  const displaced = displacedPreviewChildren.get(container);
+  container.remove();
+  displacedPreviewChildren.delete(container);
+  // 原位恢复被接管时挤掉的宿主内容；顺序保持接管前状态。
+  if (displaced !== undefined && displaced.length > 0) {
+    // 恢复本身也是一次 childList 变更；登记成自有变更，否则变更观察器会把这次
+    // "把宿主内容放回去"当成新的宿主改动，触发一轮无意义的重扫甚至循环。
+    for (const node of displaced) {
+      pendingOwnedAdditions.add(node);
+    }
+    parent.append(...displaced);
+  }
+  return true;
+}
+
+export function ensureRenderPreview(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+  request: RenderRequest,
+  options?: RenderPreviewOptions,
+): ShadowRoot | null {
+  if (!request.isCurrent() || request.signal.aborted) {
+    return null;
+  }
+  const projection = options?.isProjectionCurrent;
+  if (projection !== undefined) {
+    if (!element.isConnected || !projection()) return null;
+  } else if (options?.allowDetached !== true) {
+    const root = element.closest(".protyle-wysiwyg");
+    if (!element.isConnected || root === null || !root.isConnected) {
+      return null;
+    }
+  }
+  const existing = renderPreviewRootOf(element, display);
+  if (existing !== null) {
+    return existing;
+  }
+  const parent = display === "block" ? element.firstElementChild : element;
+  if (parent === null) {
+    return null;
+  }
+  const container = element.ownerDocument.createElement(display === "block" ? "div" : "span");
+  container.setAttribute(previewOwnerAttribute, display);
+  // 让公式可聚焦：宿主把块内容渲染成 contenteditable="false" 的 KaTeX 回退，
+  // 用户点公式时 caret 落不到块里，Ctrl+Enter（依赖事件目标在块内）就永远不成立。
+  // 加 tabindex 后点击即可聚焦宿主，键盘入口随之可用（E2-07「无鼠标」）。
+  if (projection === undefined) {
+    container.setAttribute("tabindex", "0");
+    container.setAttribute("role", "button");
+    container.setAttribute("aria-label", "Typst 公式（点击后按 Ctrl/Cmd+Enter 编辑）");
+  }
+  if (display === "inline") {
+    container.setAttribute("class", "typst-display");
+  }
+  const shadowRoot = container.attachShadow({ mode: "open" });
+  ownedPreviewParents.set(container, parent);
+  // 先记住将被挤掉的宿主内容，再接管；清理时据此恢复（见 displacedPreviewChildren）。
+  // 快照只收宿主内容：任何带 data-typst-preview 的节点都是本插件的容器（包括宿主
+  // 克隆出来的无 shadow 陈旧副本），恢复它们只会把插件痕迹写回 DOM。
+  const displaced = Array.from(parent.childNodes).filter(
+    (node) => (node as Element).getAttribute?.(previewOwnerAttribute) === null
+      || (node as Element).getAttribute?.(previewOwnerAttribute) === undefined,
+  );
+  displacedPreviewChildren.set(container, displaced);
+  parent.replaceChildren(container);
+  return shadowRoot;
+}

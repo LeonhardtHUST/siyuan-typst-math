@@ -1,0 +1,47 @@
+{
+  "schema": "typst-gate-adversarial-audit/1",
+  "recordedAt": "2026-12-06",
+  "method": "Each mutation was applied to a copy of a real locally built candidate and the release gate was run with --root <copy>/dist --source-root . --archive <copy>/package.zip. A mutation counts as caught when the gate exits non-zero.",
+  "candidate": {
+    "path": "/tmp/release-runbook-check-132433",
+    "archiveSha256": "ed3936d2 (recorded in local-verify receipt of that build)"
+  },
+  "cases": [
+    {
+      "mutation": "tamper packaged compiler WASM in dist only",
+      "exit": 1,
+      "caught": true,
+      "firstError": "asset/lock mismatch reported (2 errors)"
+    },
+    {
+      "mutation": "tamper README inside package.zip only",
+      "exit": 1,
+      "caught": true,
+      "firstError": "archive entry bytes differ from dist"
+    },
+    {
+      "mutation": "add an extra file to dist",
+      "exit": 1,
+      "caught": true,
+      "firstError": "unexpected dist file"
+    },
+    {
+      "mutation": "bump version in dist/plugin.json only",
+      "exit": 1,
+      "caught": true,
+      "firstError": "dist/plugin.json differs from the source plugin.json"
+    },
+    {
+      "mutation": "tamper packaged CSL attribution text only (previous round)",
+      "exit": 1,
+      "caught": true,
+      "firstError": "packaged ... ATTRIBUTION.md does not match the source"
+    }
+  ],
+  "conclusion": "every mutation was rejected",
+  "note": "The gate compares packaged copies against the repository source root, not against the candidate itself. One case passed my first heuristic for \"caught\" because the error text did not contain the word I searched for; the gate had in fact rejected it twice. That is why the audit records the first error text rather than a boolean.",
+  "limits": [
+    "one candidate build, one host",
+    "does not cover a tampered source tree (that is the reviewer’s job, not the gate’s)"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "E2-02",
+  "subtask": "task-48",
+  "status": "feasibility-only",
+  "scope": "Private copy of the formula owner AST, no host runtime, API, write or history",
+  "go": "1.26.10 linux/amd64",
+  "lute": "18fb7e8f8a9f",
+  "checks": {
+    "offline": true,
+    "race": true,
+    "topLevelPassed": 5,
+    "subtestsPassed": 37,
+    "coveragePercent": 84.8,
+    "vet": true,
+    "goModuleVerify": true,
+    "log": {
+      "file": "tmp/e202-ast-planner-r168/independent-race.jsonl",
+      "sha256": "ccbaf0583096dc2b0808389370117668b593faebceae50fd0405f5c42899fcb3"
+    }
+  },
+  "inputs": [
+    {
+      "file": "tmp/e202-ast-planner-r168/planner.go",
+      "sha256": "84ec883bfadb3248986be354ffd08bbc56a09ae7ce55ea1d0ee60f5afdd5451b"
+    },
+    {
+      "file": "tmp/e202-ast-planner-r168/planner_test.go",
+      "sha256": "0c3795bef49551c5e67fdf344fd43c570d461366a21e3c362a1ea4e91d3a9f95"
+    },
+    {
+      "file": "tmp/e202-ast-planner-r168/bounds.go",
+      "sha256": "8fb03a6780246aeb16a6a425c84248967760651fb4fe20bd64689ed97f6fe521"
+    },
+    {
+      "file": "tmp/e202-ast-planner-r168/go.mod",
+      "sha256": "b53b97bdc0f029566db999129c1423465104b81626d90fa592d5271ec0d977de"
+    },
+    {
+      "file": "tmp/e202-ast-planner-r168/go.sum",
+      "sha256": "6f73c0a36b45592b62c4eb8561183a7033e1022b1cddaec6e8924fd4bb1daaca"
+    }
+  ],
+  "proof": [
+    "Path-bound origin/owner snapshot and current exact formula source checked before planning. Same-source insertion, shape change, or reorder in containing block is rejected.",
+    "Canonical persisted fixtures for block, classic inline, and pure text mark exhibit exactly one allowed field change through serialization/reload. Ordered transient IAL from reload is compared by unique key/value, not Go map iteration order.",
+    "Block ID, IAL keys/values, markers, prose, links, and untouched formulas remain unchanged. Malformed inputs and unsupported compound wrapping fail closed."
+  ],
+  "doesNotEstablish": [
+    "Source revision of whole document",
+    "DOM-to-AST mapping",
+    "Permissions/leases and kernel lock",
+    "Atomic final compare-write or persistence",
+    "Native undo/redo, or public API"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "proposal": {
+    "file": "docs/engineering/FORMULA_EDIT_TRANSACTION_CONTRACT.md",
+    "sha256": "7dcb0956d1e1fdae14e7610998ff8806c3a02fdfde1b74fb2af077eebb15ef78"
+  }
+}

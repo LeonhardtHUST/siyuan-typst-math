@@ -1,0 +1,186 @@
+{
+  "scope": "E3-05 stock native Linux Electron font import, live math font stack priority, removal, and cold restart; partial parent evidence",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r211-font-world/package.zip",
+      "sha256": "245b7330a87ca842d0ecb1b78f5f4f52175d4e87bbbbe6af65f4cfed72916ba0"
+    },
+    "entry": "5096ba6770c9babe272d0f6f877991bea32b69eed0f7df657482723a4dd854ad",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "build": {
+    "file": "docs/engineering/evidence/E3-05/actual-font-world-r211.json",
+    "sha256": "a19bfa2a0cfb88eea2995117d8b71ad689406c33b7aadb037c5675fdc4d8eaa7"
+  },
+  "report": {
+    "file": "tmp/e305-native-r212/attempt-d/report.json",
+    "sha256": "c2ccf7e353898322caad92bcaf928a9a7024ae34d9354e6e591ac412629ecbe0"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e305-native-r212/attempt-d/run.sh",
+      "sha256": "4769c8ee32fd171e0af1ba2d30d9c23c977d42fd09ef90a56a4af9bde09b6e39"
+    },
+    {
+      "file": "tmp/e305-native-r212/attempt-d/gate.mjs",
+      "sha256": "7e07ea9c0fa1a10c4d822ddfbeffa543d5d39cf6e150c753f08eb27d52e12a67"
+    },
+    {
+      "file": "tmp/e305-native-r212/attempt-d/observe-formulas.js",
+      "sha256": "9136908f62ed38f412ba082e05c2cc974c483068467f6d7ea983f49f72cf8a0b"
+    },
+    {
+      "file": "tmp/e305-native-r212/attempt-d/font-actions.mjs",
+      "sha256": "00e7abe02b1d61c277d4b5e5e3b31ad08e979e283b9e46be6c264cd970b63337"
+    },
+    {
+      "file": "tmp/e305-native-r212/attempt-d/assemble.py",
+      "sha256": "7c5b9eed78290201ac08645a5e986d44025eb727b5e5115b991b4af6b1ca73ba"
+    }
+  ],
+  "runLog": {
+    "file": "tmp/e305-native-r212/run-d.log",
+    "sha256": "e409c94eaee33c08b270afbf7a977b37ee5562ac194934e7cd54e10ff23681ea"
+  },
+  "priorAttempts": [
+    {
+      "file": "tmp/e305-native-r212/attempt-a/report.json",
+      "sha256": "1d01c6c6bdf188615e3c869c75257ba802ffae257da306d4659916e320ad2b1a"
+    },
+    {
+      "file": "tmp/e305-native-r212/attempt-b/report.json",
+      "sha256": "65c403d61005db2823fee7f377c9ae17e7dbf5a82d72237204f89b550db26ce9"
+    },
+    {
+      "file": "tmp/e305-native-r212/attempt-c/report.json",
+      "sha256": "a664919e142e6d514f492901eadb2a77b44a0dff40a75f394af7710d8277d770"
+    }
+  ],
+  "host": {
+    "version": "3.8.12",
+    "electron": "44.11.5",
+    "hostSha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+  },
+  "isolation": "non-root bwrap private PID, mount and network namespaces / Xvfb / only loopback",
+  "font": {
+    "family": "Liberation Serif",
+    "sha256": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65"
+  },
+  "source": "\\t{\"Aé酉阈\" + x + 1}",
+  "visual": {
+    "baseline": {
+      "boot": 1,
+      "viewBox": "0 -1.494999885559082 90 12.494999885559082",
+      "outlineSha256": "dd09c04018a8b501372be9148369c4fd3205ac45bc80196fd7e48b6c4fac6ae9",
+      "diagnostic": "warning"
+    },
+    "import-before-restart": {
+      "boot": 1,
+      "viewBox": "0 -1.494999885559082 90 12.494999885559082",
+      "outlineSha256": "dd09c04018a8b501372be9148369c4fd3205ac45bc80196fd7e48b6c4fac6ae9",
+      "diagnostic": "warning"
+    },
+    "import-active": {
+      "boot": 2,
+      "viewBox": "0 -1.494999885559082 91 12.494999885559082",
+      "outlineSha256": "6bd9be241352a4e0c96214019071ae13765a9905603d3f52614ea42724e2470e",
+      "diagnostic": null
+    },
+    "stack-live-roboto": {
+      "boot": 2,
+      "viewBox": "0 -1.494999885559082 92 12.494999885559082",
+      "outlineSha256": "8380617a5a09bc256229f6fc4523fa1c5fd9d56084395791a0bdd98dcde737be",
+      "diagnostic": null
+    },
+    "stack-live-restored": {
+      "boot": 2,
+      "viewBox": "0 -1.494999885559082 91 12.494999885559082",
+      "outlineSha256": "6bd9be241352a4e0c96214019071ae13765a9905603d3f52614ea42724e2470e",
+      "diagnostic": null
+    },
+    "remove-before-restart": {
+      "boot": 2,
+      "viewBox": "0 -1.494999885559082 91 12.494999885559082",
+      "outlineSha256": "6bd9be241352a4e0c96214019071ae13765a9905603d3f52614ea42724e2470e",
+      "diagnostic": null
+    },
+    "removed-after-restart": {
+      "boot": 3,
+      "viewBox": "0 -1.494999885559082 90 12.494999885559082",
+      "outlineSha256": "dd09c04018a8b501372be9148369c4fd3205ac45bc80196fd7e48b6c4fac6ae9",
+      "diagnostic": "warning"
+    }
+  },
+  "writes": [
+    {
+      "boot": 1,
+      "action": "import-font",
+      "statuses": [
+        202,
+        200,
+        200
+      ],
+      "receipt": 0,
+      "readbackSha256": "b990574f8c2af109740e3699e60410d5c5c771ce383fecc14ae759f94e7171a9"
+    },
+    {
+      "boot": 2,
+      "action": "stack-select-roboto",
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "receipt": 0,
+      "readbackSha256": "06d4beda47cab872875e70498983e1fe9932291895307bc795c663d2140d40e0"
+    },
+    {
+      "boot": 2,
+      "action": "stack-restore",
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "receipt": 0,
+      "readbackSha256": "dbba68f8a8e56b85a7d3fb6cd60b3af2683d25369b66d0941abe0892a1c8b486"
+    },
+    {
+      "boot": 2,
+      "action": "remove-font",
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "receipt": 0,
+      "readbackSha256": "f0e6f050da676410591bd55d61d952e993ce80c103761804b28253e2a2c517d1"
+    }
+  ],
+  "startupHttp": [
+    202,
+    200,
+    200
+  ],
+  "shutdown": {
+    "nativeSafeQuit": 3,
+    "exitCode": 0,
+    "remainingAppProcesses": 0,
+    "externalObservedRequests": 0,
+    "noteUnchanged": true
+  },
+  "limits": [
+    "Stock Linux only, no patched Windows E3-05 run yet",
+    "Non-raw math formula exercises stack rule; raw Typst markup keeps its own authoring rules and is not a stack-priority witness",
+    "Byte-pinned registry and observed responses are not atomic CAS",
+    "Font choice paths, glyph outlines and fallback warning verified. Missing-character check and 16/32 MiB budget bounds tested separately, not remeasured here",
+    "Independent parent sign-off pending; no root promotion or publication"
+  ],
+  "rootZip": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

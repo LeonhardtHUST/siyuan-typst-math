@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07+E3-02/host-rerun-current-artifact",
+  "recordedAt": "2026-11-26T01:02:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 234902,
+      "sha256Prefix": "a59eee098dec68c8"
+    }
+  },
+  "scope": "按复核要求，在**当前产物**上重跑 E2-07 与 E3-02 的真机门禁。",
+  "gates": {
+    "e2_07Workflow": {
+      "gate": "siyuan-editor-workflow-gate.ps1",
+      "result": "四类（矩阵/分段/CJK/长公式）全部 save ok、layout=measured、有 SVG、对话框关闭"
+    },
+    "e2_07Multiview": {
+      "gate": "siyuan-editor-multiview-gate.ps1（本轮改为草稿带唯一后缀）",
+      "result": "A 写 `\\t{ AA + 25799 }` 成功；B 写 `\\t{ AA - 25799 }` 被 stale 拒绝（对话框保持、状态显示当前值）；内核保持 A 的写入",
+      "note": "首轮因草稿与当前内容相同（save → unchanged）未能构造并发，已修门禁"
+    },
+    "e3_02DiffGeometry": {
+      "gate": "siyuan-conversion-diff-geometry-gate.ps1",
+      "result": {
+        "rows": 2,
+        "panelWidth": 892,
+        "grid": "424px 424px",
+        "convertedHasCheckbox": true,
+        "refusedHasCheckbox": false,
+        "refusedRightText": "（保留原文，不替换）· kept as-is"
+      }
+    },
+    "e3_02Write": {
+      "gate": "siyuan-conversion-write-gate.ps1（新增 DOM 夹具一致性守卫）",
+      "fixture": "用 createDocWithMd 新建文档（块内容 `\\frac{1}{2}`）",
+      "result": {
+        "contentBefore": "\\frac{1}{2}",
+        "modal": "1 行/1 复选框默认勾选",
+        "message": "已写入 1 条，失败 0 条",
+        "contentAfter": "frac(1, 2)"
+      }
+    }
+  },
+  "hostQuirkFound": {
+    "what": "用 `/api/block/updateBlock` 把块内容写成 **含反斜杠的 LaTeX**（`$$\\n\\frac{1}{2}\\n$$`）后，宿主在 DOM 上给出的 `data-content` 变成**带引号**字符串 `\"\\frac{1}{2}\"`，而 `getBlockKramdown` 返回的仍是无引号形式。",
+    "impact": "转换器按 DOM 的 `data-content` 取源，于是把引号当普通字符参与转换，写出 `\" frac(1, 2) \"`。",
+    "notAffected": "我们自己的写回写出的是**无反斜杠**的目标（`frac(1, 2)`），写后 DOM 与 kramdown 都干净，已实测确认。",
+    "openQuestion": "该引号是宿主对 updateBlock 路径的转义行为还是偶发状态，需要单独实验；若普遍成立，转换入口应对 `data-content` 剥离外层引号。"
+  },
+  "tests": {
+    "total": "1404 通过 / 0 失败",
+    "conversionCompile": "22/22",
+    "new": "空 overset/underset 拒绝 1 例"
+  },
+  "stillOpen": [
+    "E2-07 使用文档未写；E2-06（formula-export）未做",
+    "E3-02 五构造各自失败语料仍偏薄；反向是否有用户入口未定",
+    "上述 hostQuirkFound 需单独实验并决定是否在入口剥离引号"
+  ]
+}

@@ -1,0 +1,254 @@
+{
+    "version":  "3.8.12",
+    "date":  "2026-11-29T02:14:14.4406378+08:00",
+    "docId":  "20261129021403-qg74obs",
+    "host":  "stock-web",
+    "cacheDisabled":  true,
+    "manualRescan":  false,
+    "sha256":  {
+                   "index.js":  "9dace49c0b0d04ae4f314f2cdd0539cacb72eb6cd6acdd171a42d078ab44f947",
+                   "typst-worker.mjs":  "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d"
+               },
+    "before":  {
+                   "docId":  "20261129021403-qg74obs",
+                   "attrs":  {
+                                 "custom-e1-01-fixture":  "e1-01-format-cold-open",
+                                 "id":  "20261129021403-qg74obs",
+                                 "title":  "e1-01-format-cold-open-200b7d14",
+                                 "type":  "doc",
+                                 "updated":  "20261129021403"
+                             },
+                   "blocks":  [
+                                  {
+                                      "id":  "20261129021404-05ololk",
+                                      "type":  "p",
+                                      "kramdown":  "Plain $c+d$ and explicit $\\t{ a+b }$ inline.\n{: id=\"20261129021404-05ololk\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-05ololk\"}",
+                                      "attrs":  {
+                                                    "custom-e1-01-fixture":  "20261129021404-05ololk",
+                                                    "id":  "20261129021404-05ololk",
+                                                    "updated":  "20261129021404"
+                                                }
+                                  },
+                                  {
+                                      "id":  "20261129021404-5z7mcoh",
+                                      "type":  "m",
+                                      "kramdown":  "$$\n\\t{ mat(1,2;3,4) }\n$$\n{: id=\"20261129021404-5z7mcoh\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-5z7mcoh\"}",
+                                      "attrs":  {
+                                                    "custom-e1-01-fixture":  "20261129021404-5z7mcoh",
+                                                    "id":  "20261129021404-5z7mcoh",
+                                                    "updated":  "20261129021404"
+                                                }
+                                  },
+                                  {
+                                      "id":  "20261129021404-h1fyqcx",
+                                      "type":  "m",
+                                      "kramdown":  "$$\n\\traw{ #rect(width: 19pt, height: 7pt, fill: red, stroke: none) }\n$$\n{: id=\"20261129021404-h1fyqcx\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-h1fyqcx\"}",
+                                      "attrs":  {
+                                                    "custom-e1-01-fixture":  "20261129021404-h1fyqcx",
+                                                    "id":  "20261129021404-h1fyqcx",
+                                                    "updated":  "20261129021404"
+                                                }
+                                  },
+                                  {
+                                      "id":  "20261129021404-pmpgzsh",
+                                      "type":  "m",
+                                      "kramdown":  "$$\n\\t{ \"A酉阈\" }\n$$\n{: id=\"20261129021404-pmpgzsh\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-pmpgzsh\"}",
+                                      "attrs":  {
+                                                    "custom-e1-01-fixture":  "20261129021404-pmpgzsh",
+                                                    "id":  "20261129021404-pmpgzsh",
+                                                    "updated":  "20261129021404"
+                                                }
+                                  },
+                                  {
+                                      "id":  "20261129021404-tspz4re",
+                                      "type":  "m",
+                                      "kramdown":  "$$\n\\t{ a+b }\n$$\n{: id=\"20261129021404-tspz4re\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-tspz4re\"}",
+                                      "attrs":  {
+                                                    "custom-e1-01-fixture":  "20261129021404-tspz4re",
+                                                    "id":  "20261129021404-tspz4re",
+                                                    "updated":  "20261129021404"
+                                                }
+                                  }
+                              ]
+               },
+    "after":  {
+                  "docId":  "20261129021403-qg74obs",
+                  "attrs":  {
+                                "custom-e1-01-fixture":  "e1-01-format-cold-open",
+                                "id":  "20261129021403-qg74obs",
+                                "title":  "e1-01-format-cold-open-200b7d14",
+                                "type":  "doc",
+                                "updated":  "20261129021403"
+                            },
+                  "blocks":  [
+                                 {
+                                     "id":  "20261129021404-05ololk",
+                                     "type":  "p",
+                                     "kramdown":  "Plain $c+d$ and explicit $\\t{ a+b }$ inline.\n{: id=\"20261129021404-05ololk\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-05ololk\"}",
+                                     "attrs":  {
+                                                   "custom-e1-01-fixture":  "20261129021404-05ololk",
+                                                   "id":  "20261129021404-05ololk",
+                                                   "updated":  "20261129021404"
+                                               }
+                                 },
+                                 {
+                                     "id":  "20261129021404-5z7mcoh",
+                                     "type":  "m",
+                                     "kramdown":  "$$\n\\t{ mat(1,2;3,4) }\n$$\n{: id=\"20261129021404-5z7mcoh\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-5z7mcoh\"}",
+                                     "attrs":  {
+                                                   "custom-e1-01-fixture":  "20261129021404-5z7mcoh",
+                                                   "id":  "20261129021404-5z7mcoh",
+                                                   "updated":  "20261129021404"
+                                               }
+                                 },
+                                 {
+                                     "id":  "20261129021404-h1fyqcx",
+                                     "type":  "m",
+                                     "kramdown":  "$$\n\\traw{ #rect(width: 19pt, height: 7pt, fill: red, stroke: none) }\n$$\n{: id=\"20261129021404-h1fyqcx\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-h1fyqcx\"}",
+                                     "attrs":  {
+                                                   "custom-e1-01-fixture":  "20261129021404-h1fyqcx",
+                                                   "id":  "20261129021404-h1fyqcx",
+                                                   "updated":  "20261129021404"
+                                               }
+                                 },
+                                 {
+                                     "id":  "20261129021404-pmpgzsh",
+                                     "type":  "m",
+                                     "kramdown":  "$$\n\\t{ \"A酉阈\" }\n$$\n{: id=\"20261129021404-pmpgzsh\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-pmpgzsh\"}",
+                                     "attrs":  {
+                                                   "custom-e1-01-fixture":  "20261129021404-pmpgzsh",
+                                                   "id":  "20261129021404-pmpgzsh",
+                                                   "updated":  "20261129021404"
+                                               }
+                                 },
+                                 {
+                                     "id":  "20261129021404-tspz4re",
+                                     "type":  "m",
+                                     "kramdown":  "$$\n\\t{ a+b }\n$$\n{: id=\"20261129021404-tspz4re\" updated=\"20261129021404\" custom-e1-01-fixture=\"20261129021404-tspz4re\"}",
+                                     "attrs":  {
+                                                   "custom-e1-01-fixture":  "20261129021404-tspz4re",
+                                                   "id":  "20261129021404-tspz4re",
+                                                   "updated":  "20261129021404"
+                                               }
+                                 }
+                             ]
+              },
+    "snapshotsMatch":  true,
+    "rendered":  {
+                     "mode":  "katex-first",
+                     "href":  "http://127.0.0.1:6810/stage/build/desktop/?id=20261129021403-qg74obs\u0026r=80eg9f5",
+                     "nowMs":  6153,
+                     "math":  [
+                                  {
+                                      "id":  "20261129021404-05ololk",
+                                      "display":  "inline",
+                                      "source":  "c+d",
+                                      "claimed":  false,
+                                      "katex":  true,
+                                      "previews":  0,
+                                      "layout":  null,
+                                      "diagnostic":  null,
+                                      "width":  0,
+                                      "height":  0,
+                                      "glyphs":  [
+
+                                                 ]
+                                  },
+                                  {
+                                      "id":  "20261129021404-05ololk",
+                                      "display":  "inline",
+                                      "source":  "\\t{ a+b }",
+                                      "claimed":  true,
+                                      "katex":  false,
+                                      "previews":  1,
+                                      "layout":  null,
+                                      "diagnostic":  null,
+                                      "width":  29,
+                                      "height":  22,
+                                      "glyphs":  [
+
+                                                 ]
+                                  },
+                                  {
+                                      "id":  "20261129021404-tspz4re",
+                                      "display":  "block",
+                                      "source":  "\\t{ a+b }",
+                                      "claimed":  true,
+                                      "katex":  false,
+                                      "previews":  1,
+                                      "layout":  "measured",
+                                      "diagnostic":  null,
+                                      "width":  29,
+                                      "height":  11,
+                                      "glyphs":  [
+
+                                                 ]
+                                  },
+                                  {
+                                      "id":  "20261129021404-5z7mcoh",
+                                      "display":  "block",
+                                      "source":  "\\t{ mat(1,2;3,4) }",
+                                      "claimed":  true,
+                                      "katex":  false,
+                                      "previews":  1,
+                                      "layout":  "measured",
+                                      "diagnostic":  null,
+                                      "width":  38,
+                                      "height":  32,
+                                      "glyphs":  [
+
+                                                 ]
+                                  },
+                                  {
+                                      "id":  "20261129021404-h1fyqcx",
+                                      "display":  "block",
+                                      "source":  "\\traw{ #rect(width: 19pt, height: 7pt, fill: red, stroke: none) }",
+                                      "claimed":  true,
+                                      "katex":  false,
+                                      "previews":  1,
+                                      "layout":  "skipped",
+                                      "diagnostic":  null,
+                                      "width":  19,
+                                      "height":  7,
+                                      "glyphs":  [
+
+                                                 ]
+                                  },
+                                  {
+                                      "id":  "20261129021404-pmpgzsh",
+                                      "display":  "block",
+                                      "source":  "\\t{ \"A酉阈\" }",
+                                      "claimed":  true,
+                                      "katex":  false,
+                                      "previews":  1,
+                                      "layout":  "measured",
+                                      "diagnostic":  null,
+                                      "width":  39,
+                                      "height":  12.024999618530273,
+                                      "glyphs":  [
+                                                     {
+                                                         "ref":  "#t524284f7c-i0",
+                                                         "inkWidth":  687,
+                                                         "inkHeight":  660,
+                                                         "pathSha256":  "5cf998ceca8d843a9cebdac177ca1dba1ba23bb5c9dae3b5c07d9131ace21e3c"
+                                                     },
+                                                     {
+                                                         "ref":  "#t524284f7c-i1",
+                                                         "inkWidth":  909,
+                                                         "inkHeight":  906,
+                                                         "pathSha256":  "2929de2278238f9570d5ad8f65d47385e3c5277db5c812cf15126cbe783a26d3"
+                                                     },
+                                                     {
+                                                         "ref":  "#t524284f7c-i2",
+                                                         "inkWidth":  848,
+                                                         "inkHeight":  922,
+                                                         "pathSha256":  "bcf47f3b7dc6e7140b8ea4b090315180b21b619ed336d09a57d784380f3e9f28"
+                                                     }
+                                                 ]
+                                  }
+                              ]
+                 },
+    "failures":  [
+
+                 ]
+}

@@ -1,19 +1,31 @@
-import { resolve } from "path";
+import { dirname, resolve } from "path";
 
 import { defineConfig, loadEnv } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import livereload from "rollup-plugin-livereload";
 import solidPlugin from "vite-plugin-solid";
-import zipPack from "vite-plugin-zip-pack";
+import { deterministicReleaseZip } from "./scripts/deterministic-release-zip";
 import fg from "fast-glob";
 
 import vitePluginYamlI18n from "./yaml-plugin";
+import { typstWorkerCspPlugin } from "./scripts/typst-worker-csp-plugin";
+import { buildEvidenceCapture } from "./scripts/publication/capture-build-evidence.mjs";
 
 const env = process.env;
 const isSrcmap = env.VITE_SOURCEMAP === "inline";
 const isDev = env.NODE_ENV === "development";
 
-const outputDir = isDev ? "dev" : "dist";
+const outputDir = env.TYPST_OUTPUT_DIR ? resolve(env.TYPST_OUTPUT_DIR) : isDev ? "dev" : "dist";
+const packageOutputDir = env.TYPST_OUTPUT_DIR ? dirname(resolve(env.TYPST_OUTPUT_DIR)) : "./";
+// Opt-in E6-02 build capture. Absent unless an authorized private build sets it;
+// the default build must produce identical output with or without this file.
+const captureEvidencePath = env.TYPST_CAPTURE_BUILD_EVIDENCE
+  ? resolve(env.TYPST_CAPTURE_BUILD_EVIDENCE)
+  : null;
+const capturePlugin = (distDir: string) =>
+  captureEvidencePath === null
+    ? []
+    : [buildEvidenceCapture({ outPath: captureEvidencePath, repoRoot: __dirname, distDir })];
 
 console.log("isDev=>", isDev);
 console.log("isSrcmap=>", isSrcmap);
@@ -39,12 +51,18 @@ export default defineConfig({
     //   outDir: `${outputDir}/i18n`,
     // }),
 
+    ...capturePlugin(outputDir),
+
     viteStaticCopy({
       targets: [
         { src: "./README*.md", dest: "./" },
+        { src: "./MARKETPLACE.md", dest: "./" },
+        { src: "./RELEASE_NOTES.md", dest: "./" },
+        { src: "./CREDITS.md", dest: "./" },
         { src: "./plugin.json", dest: "./" },
         { src: "./preview.png", dest: "./" },
         { src: "./icon.png", dest: "./" },
+        { src: "./asset/*.png", dest: "./asset" },
       ],
     }),
   ],
@@ -52,6 +70,17 @@ export default defineConfig({
   define: {
     "process.env.DEV_MODE": JSON.stringify(isDev),
     "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
+  },
+
+  worker: {
+    format: "es",
+    plugins: () => [typstWorkerCspPlugin(resolve(__dirname, "src/typst/wasm-bindgen-static-functions.ts")), ...capturePlugin(outputDir)],
+    rollupOptions: {
+      output: {
+        entryFileNames: "typst-worker.mjs",
+        inlineDynamicImports: true,
+      },
+    },
   },
 
   build: {
@@ -90,11 +119,7 @@ export default defineConfig({
                 patterns: ["i18n/*.yaml", "i18n/*.md"],
                 distDir: outputDir,
               }),
-              zipPack({
-                inDir: "./dist",
-                outDir: "./",
-                outFileName: "package.zip",
-              }),
+              deterministicReleaseZip(outputDir, resolve(packageOutputDir, "package.zip")),
             ]),
       ],
 

@@ -1,0 +1,138 @@
+{
+  "scope": "Local verification on a host that is not a loopback-only namespace. Complements P0; it does not replace it and grants no release approval.",
+  "workspace": "tmp/lv-cap-201300",
+  "node": "v24.22.3",
+  "steps": [
+    {
+      "label": "strict-types",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node node_modules/typescript/bin/tsc -p tsconfig.strict.json --noEmit",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 5447,
+      "tail": [
+        ""
+      ]
+    },
+    {
+      "label": "verify-assets",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node scripts/verify-assets.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 271,
+      "tail": [
+        "ok       wasm/typst_ts_renderer_bg.wasm (981128 bytes)",
+        "ok       wasm/typst_ts_web_compiler_bg.wasm (21678478 bytes)",
+        "passed 25/25 assets"
+      ]
+    },
+    {
+      "label": "offline-build",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node node_modules/vite/bin/vite.js build",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 4684,
+      "tail": [
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-cap-201300/dist/i18n/en_US.yaml",
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-cap-201300/dist/i18n/zh_CN.yaml",
+        "✓ built in 4.17s"
+      ]
+    },
+    {
+      "label": "check-abi",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node scripts/check-abi.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 132,
+      "tail": [
+        "typst_ts_renderer_bg.wasm: 链接成功（需要 153 个 import，全部由胶水提供）",
+        "",
+        "ABI 自检通过：胶水与 public/wasm 二进制同构建。"
+      ]
+    },
+    {
+      "label": "compiler-smoke",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node scripts/test/compiler-smoke.mjs --out-dir /root/Projects/GitHub/siyuan-typst-plugin/tmp/local-verify-smoke-271221-1796559180502",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 667,
+      "tail": [
+        "[compiler-smoke] phases {\"manifestMs\":1.7659540000000007,\"assetsMs\":139.55913900000002,\"versionsMs\":1.9709959999999853,\"outputDirMs\":1.5683269999999823,\"importMs\":7.797932000000003,\"coldInitMs\":284.27982199999997,\"casesMs\":98.22289699999999,\"totalMs\":537.639238}",
+        "[compiler-smoke] reportMs 0.6ms",
+        "[compiler-smoke] finished ok=true cases=6/6"
+      ]
+    },
+    {
+      "label": "engine-capability",
+      "command": "unshare -n -- sh -c 'ip link set lo up && node scripts/test/engine-capability-gate.mjs tmp/e108-ci-local-271221-1796559180502/dist'",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 0,
+      "tail": [
+        "{\"pass\":true,\"cases\":[\"fixed-math-syntax\",\"macro-and-real-inline-query\",\"mixed-cjk-latin-math\",\"offline-unregistered-package\",\"offline-exact-registered-package\",\"multipage-svg-fails-closed\",\"pdf-byte-export\",\"mixed-tuple-digest-rejected\"]}",
+        "using deprecated parameters for the initialization function; pass a single object instead",
+        "using deprecated parameters for the initialization function; pass a single object instead"
+      ],
+      "report": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-local-271221-1796559180502/engine-capability/report.json"
+    },
+    {
+      "label": "capture-build",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node node_modules/vite/bin/vite.js build",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 4877,
+      "tail": [
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-cap-201300/capture/dist/i18n/en_US.yaml",
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-cap-201300/capture/dist/i18n/zh_CN.yaml",
+        "✓ built in 4.44s"
+      ]
+    }
+  ],
+  "notRun": [
+    {
+      "step": "scripts/test/ci-p0.mjs",
+      "why": "requires a private loopback-only network namespace; run it with unshare -n (see RELEASE-RUNBOOK)"
+    }
+  ],
+  "artifact": {
+    "archiveSha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c",
+    "files": 67,
+    "entries": 67
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish",
+      "preview"
+    ]
+  },
+  "npmStage": {
+    "files": 67,
+    "bytes": 62006017
+  },
+  "capture": {
+    "sha256": "09a669c6acd1767ec8e2f49f826219ce7f0d332c73b58ba22e317817c8c56438",
+    "outputs": [
+      "main-chunk",
+      "worker-chunk",
+      "main-worker-asset"
+    ]
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c"
+  },
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  }
+}

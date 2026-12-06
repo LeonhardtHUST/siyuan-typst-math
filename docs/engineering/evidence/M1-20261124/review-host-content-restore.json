@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/review-host-content-restore",
+  "recordedAt": "2026-11-24T22:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "kind": "independent-review",
+  "reviewedChange": {
+    "files": [
+      "src/renderer/render-preview.ts",
+      "tests/renderer/render-preview.test.mjs"
+    ],
+    "baseline": "git tag backup/20261124（src/renderer/render-preview.ts 102 行 → 121 行；测试 +1 个 childNodes getter、+2 条用例，无既有断言被改松）",
+    "diffCommand": "git show backup/20261124:src/renderer/render-preview.ts | diff -u - src/renderer/render-preview.ts",
+    "verdict": "PASS-with-nits"
+  },
+  "gatesRerun": {
+    "tests": "node --test \"tests/**/*.test.mjs\" → tests 1198 / pass 1198 / fail 0",
+    "typecheck": "npx tsc --noEmit → exit 0（无输出）",
+    "build": "未运行（按复核约束，避免覆盖 dist）"
+  },
+  "staticReview": {
+    "coreBehaviorsChecked": [
+      {
+        "item": "重复接管不覆盖已保存的宿主内容",
+        "result": "正确",
+        "evidence": "render-preview.ts:102-105 命中已存在容器时直接返回，不重写 displaced 快照；探针 P12 三次 ensure 后 clear 仍完整恢复 2 个子节点（katex=1）"
+      },
+      {
+        "item": "clear 反复调用 / 容器已被外部移除",
+        "result": "正确",
+        "evidence": "render-preview.ts:68-71 以 parent.firstElementChild 的属性判定，非本插件容器直接 return false；探针 P2（第二次/第三次 clear 均 false、innerHTML 不变）、P3（宿主重建子树后 clear=false，宿主新内容未被改动）"
+      },
+      {
+        "item": "恢复后再次接管保存的是最新一轮子节点",
+        "result": "正确",
+        "evidence": "render-preview.ts:74 清理时删除旧快照，再次接管由 :118 重新快照；探针 P4 两轮 HTML 完全一致（stable=true, katex=1）"
+      },
+      {
+        "item": "inline / block 的 parent 推导",
+        "result": "正确",
+        "evidence": "block: element.firstElementChild（真实宿主为 holder div，同级还有 .protyle-attr）；inline: element 自身；探针 P9 证明 element 的 .protyle-attr 未被波及，P8 证明行内 [文本节点(BOM/ZWSP), span.katex] 顺序原样恢复"
+      },
+      {
+        "item": "detached 树副作用",
+        "result": "存在但不构成缺陷",
+        "evidence": "探针 P7：元素脱离后 clear 仍会把 2 个宿主节点写回脱离子树（childNodes=2，记录 2 条 childList）。宿主懒加载重新挂回时这正是期望结果；对 destroy-protyle 的垃圾子树无副作用"
+      },
+      {
+        "item": "内存持有",
+        "result": "有界，不构成泄漏",
+        "evidence": "displacedPreviewChildren 以容器为弱键（render-preview.ts:12）；容器可达性 = 元素子树，元素销毁即随键回收。留存的唯一后果是 restore 后 ownedPreviewParents 中宿主节点的陈旧归属（见 findings.masking）"
+      }
+    ],
+    "loopAnalysis": {
+      "claim": "恢复会触发 childList；登记 ownedPreviewParents 后 isOwnedPreviewMutation 判为自有，不会重扫",
+      "verified": "真实 MutationRecord 形状（记录同时含 addedNodes/removedNodes）下：接管 1 条记录、清理 2 条记录（container.remove + parent.append），全部 isOwnedPreviewMutation=true。探针 P1 clearAllOwned=true",
+      "counterVerification": "把 clear 中的 ownedPreviewParents.set 循环删掉（mutants/render-preview.no-owned-registration.ts）：探针 P1 clearAllOwned=false、P1b owned=false —— 说明该登记是承重的，不是可选项",
+      "noLoopPath": "观察器 attributeFilter 仅 [\"data-content\"]（index.ts:2059-2064），清理时的 removeAttribute 不入观察；卸载时 stopped=true（index.ts:420 先于 release_claims）且 scan_element 首行即 return（index.ts:1888-1890），不会重扫。未找到\"恢复→重扫→再接管\"的可复现回路"
+    }
+  },
+  "probe": {
+    "script": "tmp/review-restore/probe.mjs（一次性探针，仓库外）",
+    "model": "自建替身：append/replaceChildren/remove 都记录真实形状的 {target, addedNodes, removedNodes}；块宿主按 stock SiYuan 结构 div[data-type=NodeMathBlock].render-node > div(holder) > [span(KaTeX 外层), span.protyle-cursor] + 同级 div.protyle-attr",
+    "command": "node tmp/review-restore/probe.mjs ./mutants/render-preview.pristine.ts",
+    "results": {
+      "p1_block_records": { "takeoverRecords": 1, "takeoverAllOwned": true, "clearRecords": 2, "clearAllOwned": true, "holderKatexRestored": 1, "holderOrderOk": true },
+      "p1b_restore_record": { "owned": true },
+      "p2_repeat_clear": { "first": true, "second": false, "third": false, "unchangedAfterRepeats": true },
+      "p3_container_removed_externally": { "cleared": false, "holderHTML": "<span class=\"katex\">host-rendered-again</span>" },
+      "p4_retakeover": { "stable": true, "katex": 1 },
+      "p5_stale_container_restored": { "prependBreaksDetection": true, "residualPluginContainers": 1, "hostKatexRestoredAfterClear": 0 },
+      "p6_host_mutation_masked": { "removedCount": 2, "classifiedOwned": true },
+      "p7_detached": { "cleared": true, "holderChildrenAfter": 2, "mutationsRecorded": 2 },
+      "p8_inline_text_nodes": { "afterClear": "﻿<span class=\"katex\">c+d</span>", "childNodeTypes": [3, 1] },
+      "p9_block_scope": { "elementChildCountBefore": 2, "elementChildCountAfter": 2, "protyleAttrIntact": true },
+      "p10_empty_holder": { "cleared": true, "holderChildren": 0 },
+      "p11_holder_replaced": { "cleared": false, "newHolderHTML": "<span class=\"katex\">host-rebuilt</span>", "residualContainers": 0 },
+      "p12_ensure_idempotent": { "katex": 1, "childElements": 2 }
+    }
+  },
+  "mutationTesting": {
+    "method": "复制 src/ + tests/renderer + package.json + plugin.json + scripts/assets-lock.json 到 tmp/review-restore/repo，删除式变异后跑 node --test tests/renderer/render-preview.test.mjs（沙箱基线 128/128 通过）",
+    "experiments": [
+      { "mutant": "no-restore（clear 只 remove 容器）", "result": "126 pass / 2 fail：block、inline 两条新用例均失败", "conclusion": "新用例确实能杀掉\"不恢复\"的实现" },
+      { "mutant": "no-snapshot（ensure 不保存 childNodes）", "result": "126 pass / 2 fail：同上两条", "conclusion": "新用例同时锁住\"不保存快照\"" },
+      { "mutant": "no-owned-registration（clear 中不登记 ownedPreviewParents）", "result": "128 pass / 0 fail", "conclusion": "循环防护这一唯一承重逻辑零覆盖：删掉后全套测试仍全绿" },
+      { "mutant": "no-delete（clear 中不 delete 快照）", "result": "128 pass / 0 fail", "conclusion": "快照生命周期无覆盖（弱键使其无可观测泄露，风险低）" }
+    ]
+  },
+  "faithfulDoubleExperiment": {
+    "method": "在两份沙箱副本里只改测试替身，使 append/replaceChildren/remove 都记录真实形状的 childList（含 removedNodes），其余不动：repo-faithful（含本轮改动）与 repo-faithful-baseline（render-preview.ts 与测试换回 backup/20261124）",
+    "current": "128 tests → 119 pass / 9 fail",
+    "baseline": "126 tests → 117 pass / 9 fail",
+    "sameFailures": [
+      "block/inline raw 各组合 settled host replacement restores cache without compile or mutation loop",
+      "inline different-key / abort prevents reconstruction and late {success,compile-error} commit",
+      "inline source error preserves last-good preview and never becomes success cache"
+    ],
+    "conclusion": "失败集合在改前改后完全相同（只多出 2 条通过的新用例）→ 该替身缺口是既有问题，本轮改动没有引入新的循环/重扫失败；但它说明现有 1198 全绿不能作为\"观察器不会循环\"的证据：替身 replaceChildren 只记 addedNodes、append/remove 完全不记录（tests/renderer/render-preview.test.mjs:81-100），而真实浏览器这两条路径正是恢复逻辑依赖的记录"
+  },
+  "realHostCaliber": {
+    "hostAvailability": "复核时 127.0.0.1:6810 不可达、无 9222 CDP 端口 → 未能重新上真机；以下基于仓库内探针脚本与其留档产物（tmp/siyuan-host-20261124/cycle-out.json、ctrl-katex.json、re-en.json、un1.json、block-state.json）",
+    "correctParts": [
+      "按 doc id 选 page target 并导航（cycle-test.ps1:17），避免上一轮的目标漂移",
+      "断言基于 [data-typst-preview] 容器 / 容器 shadowRoot / data-typst-layout，而不是公式节点自身 shadowRoot 或 innerHTML（HOST-HARNESS.md 已记录这三种错误口径）",
+      "卸载后同时检查 containers=0、claimed=0、styleNode=0、modeApi=undefined、protyle=undefined（cycle-out.json），排除了\"容器其实还在\"的假阳性"
+    ],
+    "weaknesses": [
+      {
+        "item": "行内恢复实际上没有被断言",
+        "evidence": "cycle-test.ps1:73 只记录 inlineWidth；inlineWidth 在卸载前就是 42（cycle-out.json rendered.inlineWidth=[42]），卸载后仍 42 → 该数字无法区分\"恢复宿主 KaTeX\"与\"插件 SVG 还在\"（插件行内 SVG 约 42px 宽）。katex 计数只覆盖块：cycle-test.ps1:71 blocks.filter(...)",
+        "suggestion": "增加断言：span[data-type=\"inline-math\"] 内存在 .katex 且其 textContent 含公式文本，且该 span 下不存在 [data-typst-preview]"
+      },
+      {
+        "item": "块级几何口径与对照不一致，且有一块对不上",
+        "evidence": "卸载后 holderHeights=[72,56,52]、holderChildren=[2,2,2]（cycle-out.json）；插件禁用对照 ctrl-katex.json 为 holderHeight=[32,56,52]。第 2、3 块吻合，第 1 块 72 vs 32 差异未解释；holderChildren=2 与 stock 宿主 genRenderFrame 的 [span, span.protyle-cursor] 结构吻合，说明子节点确实恢复",
+        "suggestion": "同一次会话、同一测量方法对照；每块额外记录 frame.className、frame.children 的 {tagName,className} 序列、.katex 元素个数、innerHTML 长度，再与\"插件禁用时新开同文档\"逐块比对（而不是只比高度）"
+      },
+      {
+        "item": "恢复只恢复了子节点，没有恢复插件改过的父节点属性",
+        "evidence": "presentBlockMath 会给 element.firstElementChild 加 class=\"katex-display\"（block-presentation.ts:224），全仓无任何移除该 token 的代码；stock 宿主该 holder 原本 class=\"\"（ctrl-katex.json holderClass:\"\"），插件运行时变成 \"katex-display\"（block-state.json、re-en.json），卸载后仍然保留（un1.json/un2.json holderClass:\"katex-display\"）",
+        "suggestion": "接管时记下 holder 的 class 基线（或记下本次是否由插件添加），clearRenderPreview 恢复子节点后把该 token 还原；并把\"卸载后 frame.className 必须等于接管前\"写进真实宿主断言"
+      },
+      {
+        "item": "卸载后残留标记未一起断言",
+        "evidence": "cycle-test.ps1 只查 containers/claimed/styleNode/modeApi，未查 data-typst-layout、data-typst-katex-fallback、data-render",
+        "suggestion": "断言四类标记（data-typst-layout / data-render-typst / data-typst-katex-fallback / data-render）在宿主节点上全部消失，并断言全页 [data-typst-preview] 数量为 0"
+      },
+      {
+        "item": "页内作用域",
+        "evidence": "cycle-test.ps1 在整页 document.querySelectorAll('[data-type=\"NodeMathBlock\"]') 上取数，未按 .protyle-wysiwyg 限定；多页签/浮窗/嵌入块同时存在时计数会串",
+        "suggestion": "按 doc id 选 target 后，再以该文档的 .protyle-wysiwyg 根（或 protyle.contentElement）为作用域取数，并断言作用域内公式节点数等于预期"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "R1",
+      "severity": "low",
+      "kind": "confirmed-counterexample",
+      "title": "宿主在本插件容器之前插入元素后再接管，会把旧插件容器当宿主内容保存并恢复，宿主 KaTeX 永久丢失",
+      "location": "src/renderer/render-preview.ts:118（快照取 parent.childNodes，未排除自身容器）+ :41-45/:68-71（只认 firstElementChild）",
+      "trigger": "1) ensure 接管 → parent = [ourContainer]；2) 宿主在容器前插入一个元素（parent = [hostNode, ourContainer]）；3) 再次 ensure：renderPreviewRootOf 返回 null（firstElementChild 不再是容器）→ 新建容器并把 [hostNode, ourContainer] 当\"宿主内容\"保存；4) clear",
+      "evidence": "探针 p5_stale_container_restored: prependBreaksDetection=true, residualPluginContainers=1, hostKatexRestoredAfterClear=0；holderHTMLAfterClear 中出现 <div data-typst-preview=\"block\"></div>",
+      "impact": "该块在卸载后既没有宿主 KaTeX、也没有插件输出（容器无 shadow 内容），等于把本轮要修的\"停用后空白\"在一条边缘路径上重新引入，并留下插件标记节点",
+      "minimalFix": "查找容器时不要只认 firstElementChild（在 parent 的直接子元素里找带 data-typst-preview=display 的节点），或在保存快照时跳过/展开自身容器（递归取其已保存的上一轮宿主节点）",
+      "likelihood": "stock 3.8.10 当前未观察到宿主往 holder 里插元素（宿主重渲染走 innerHTML 整体替换，属于\"容器被移除\"的已处理分支），故定为低概率；但这是本轮新引入的失败模式，建议用 3 行代码收紧"
+    },
+    {
+      "id": "R2",
+      "severity": "low",
+      "kind": "confirmed-behavior-change",
+      "title": "恢复把宿主节点永久登记为\"自有\"，宿主随后对这些节点的变更会被观察器吞掉",
+      "location": "src/renderer/render-preview.ts:79-81；判定见 :22-35；入口过滤 src/index.ts:1934",
+      "trigger": "clear 恢复 K1/K2 后，宿主自己 holder.replaceChildren(newKatex)（removedNodes=[K1,K2]）",
+      "evidence": "探针 p6_host_mutation_masked: removedCount=2, classifiedOwned=true（删掉登记后为 false）；改动前该记录不会被判自有",
+      "impact": "宿主自身的公式重渲染在该父节点上不再触发重扫。目前无害（触发 clear 的路径都是\"本意交给 KaTeX\"的回退路径），但它把 M1-11 已挂账的过滤缺口从\"只吞掉自己的容器\"扩大到\"吞掉恢复出的任意宿主节点\"",
+      "minimalFix": "登记改成一次性：在 process_mutations 里对已消费的自有记录撤销 ownedPreviewParents 登记（需要给 isOwnedPreviewMutation 增加\"记录被使用\"的出口），或只对\"恢复期间\"的父节点做短暂豁免"
+    },
+    {
+      "id": "R3",
+      "severity": "medium",
+      "kind": "test-gap",
+      "title": "循环防护与恢复边界零覆盖：删掉 ownedPreviewParents.set 后全套 128 条用例仍全绿",
+      "location": "tests/renderer/render-preview.test.mjs:81-100（替身 append/remove 不记录 mutation、replaceChildren 不记录 removedNodes）",
+      "evidence": "mutationTesting.experiments: no-owned-registration → 128 pass/0 fail；no-delete → 128 pass/0 fail；而探针 P1 在真实记录形状下 clearRecords=2 且全部依赖该登记才判自有",
+      "impact": "本轮核心论证\"恢复不会被观察器当成宿主改动\"在单测层没有证据，只有真实宿主的一次人工观察；将来回归（例如有人删掉这三行）不会被 CI 拦住",
+      "minimalFix": "把替身的 append/remove 改成记录真实形状的 childList（可在 tests/renderer/render-preview.test.mjs 的 FakeElement 内加 recordMutation），再补一条断言：ensure + clear 产生的每条记录 !isOwnedPreviewMutation 均为 false"
+    },
+    {
+      "id": "R4",
+      "severity": "low",
+      "kind": "test-gap",
+      "title": "新增用例未覆盖本轮明确关切的边界：重复 clear、容器被外部移除、恢复后再次接管、文本节点",
+      "location": "tests/renderer/render-preview.test.mjs:591-620",
+      "evidence": "探针 P2/P3/P4/P8 均已验证实现正确，但仓库用例只覆盖\"接管→幂等→清理\"一条直线；替身 childNodes 只返回元素（:70），文本节点路径无覆盖",
+      "impact": "实现目前正确，但缺少防回归；R1 一旦被修，没有用例可锁",
+      "minimalFix": "补 3 条：clear 重复调用返回 false 且 DOM 不变；宿主替换子树后 clear 返回 false 且不动宿主内容；clear→ensure→clear 两轮 HTML 一致"
+    }
+  ],
+  "noDefectFound": [
+    "ensureRenderPreview 幂等分支不会覆盖首次保存的宿主内容（render-preview.ts:102-105）",
+    "clearRenderPreview 不会重复 append、不会把节点插到别的父节点、空快照/空 holder 安全（探针 P2/P10/P12）",
+    "WeakMap 以容器为键，元素销毁即回收，未发现长期持有导致的泄漏",
+    "恢复后再次接管保存的是最新一轮子节点（探针 P4）",
+    "inline/block 的 parent 推导与真实 stock 宿主结构（holder + .protyle-attr；行内 element 自身）一致（探针 P9/P8）"
+  ],
+  "recommendedFollowups": [
+    "真实宿主复测（内核当前未运行）：逐块记录 frame.className / 子元素序列 / .katex 数 / 高度，并与\"插件禁用新开同文档\"同方法对照；行内补 .katex 断言",
+    "把 block-presentation.ts:224 添加的 katex-display token 纳入恢复语义（记录基线并在 clear 时还原）",
+    "按 R3 升级测试替身，让\"恢复记录被判自有\"成为可失败断言",
+    "按 R1 收紧容器查找/快照排除自身容器"
+  ]
+}

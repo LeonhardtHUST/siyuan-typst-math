@@ -1,0 +1,94 @@
+{
+  "scope": "E3-04 stock Linux native install/restart/scoped Worker subgate passed, not a parent acceptance",
+  "native": {
+    "file": "tmp/e304-stock-native-r206-scrim/report.json",
+    "sha256": "77d3c5d7efe24739025e3dc8bf9e2c0cea20d44a320190641572a63c688c4320"
+  },
+  "summary": {
+    "file": "tmp/e304-stock-native-r206-scrim/summary.md",
+    "sha256": "7edd03a99b2c0f9e2a75b5d5293be58e8d0e5848c8a34b4a4353f48970e84254"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e304-stock-native-r206-scrim/gate.mjs",
+      "sha256": "522c612bbf0f8e79104952f8478895548e0e7c0809befa380e83287bb2d2bad8"
+    },
+    {
+      "file": "tmp/e304-stock-native-r206-scrim/run.sh",
+      "sha256": "b403c6621f681042885b53bb8b0f8db0997bc5000ed6428ac9242ba361288374"
+    }
+  ],
+  "candidate": {
+    "file": "docs/engineering/evidence/E3-04/first-install-authoritative-read-r205.json",
+    "sha256": "67287992c778eb52581c044811af7a5cebdbead594768b84e416d8e1c5823aa0"
+  },
+  "host": {
+    "stockPin": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "isolatedUid": 1000,
+    "interfaces": [
+      "lo"
+    ]
+  },
+  "firstInstall": {
+    "startupStatus": 202,
+    "startupCode": 404,
+    "wrongPinWrites": 0,
+    "wrongIdentityWrites": 0,
+    "validWrites": 1,
+    "writeCode": 0,
+    "freshReadback": 200
+  },
+  "restart": {
+    "safeQuit": [
+      "native Safe Quit",
+      "native Safe Quit"
+    ],
+    "browserPids": [
+      83,
+      248
+    ],
+    "kernelPids": [
+      151,
+      315
+    ],
+    "startupStatus": 200,
+    "persistedRegistrySha256": "9bb73712fe76361be963695ae17895fd2422d9429c041d947ec3db77ba2ba64e"
+  },
+  "isolatedCompile": {
+    "sameSource": true,
+    "ownerSvg": [
+      51,
+      9
+    ],
+    "otherSvg": false,
+    "otherDiagnostic": "Typst 编译失败：1 个错误缺少 @preview/e304witness:0.3.0。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing @preview/e304witness:0.3.0: install its locked local archive in the matching scope, then reload.[error] <用户公式 1:9-1:37>: package not found (searched for @preview/e304witness:0.3.0)",
+    "workers": 2,
+    "externalAttempts": 0,
+    "privateWrites": 0
+  },
+  "cleanup": {
+    "bothExits": [
+      {
+        "code": 0,
+        "signal": null
+      },
+      {
+        "code": 0,
+        "signal": null
+      }
+    ],
+    "unchangedDocs": 2,
+    "remainingAppProcesses": 0
+  },
+  "notVerified": [
+    "Windows patched host",
+    "Real Universe release in native host or separately scoped same-name override variants on native stock"
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

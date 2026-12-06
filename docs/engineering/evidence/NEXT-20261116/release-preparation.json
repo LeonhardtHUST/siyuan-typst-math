@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-16",
+  "kind": "next-identity-and-marketplace-preparation",
+  "request": {
+    "pluginName": "siyuan-typst-plugin-next",
+    "displayName": "Typst Next",
+    "maintainer": "LeonhardtHUST",
+    "repository": "https://github.com/LeonhardtHUST/siyuan-typst-plugin-next",
+    "version": "0.1.0",
+    "originalProject": "https://github.com/Clouder0/siyuan-typst-plugin",
+    "license": "GPL-3.0-only",
+    "newRemoteOriginExplicitlyAuthorized": true
+  },
+  "repository": {
+    "physicalDirectoryUnchanged": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+    "head": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+    "uncommitted": true,
+    "origin": "https://github.com/LeonhardtHUST/siyuan-typst-plugin-next.git",
+    "upstream": "https://github.com/Clouder0/siyuan-typst-plugin.git",
+    "publicRepositoryApiObservation": "HTTP 404 from the unauthenticated GitHub API. The repository may be missing or non-public; public availability was not confirmed.",
+    "remoteRepositoryCreated": false,
+    "commitCreated": false,
+    "tagCreated": false,
+    "pushed": false,
+    "releasePublished": false,
+    "bazaarPullRequestCreated": false
+  },
+  "identity": {
+    "packageAndPluginAligned": true,
+    "localeKeys": ["default", "zh-CN"],
+    "styleElementId": "siyuan-typst-plugin-next-style",
+    "consoleApi": "window.__typstNextRenderMode",
+    "rendererRegistrationId": "siyuan-typst-plugin-next",
+    "persistentFormulaSyntaxChanged": false,
+    "documentAttributesChanged": false,
+    "oldSettingsCopiedOrDeleted": false,
+    "originalLicenseAndCopyrightHeadersRetained": true,
+    "oldPluginMustBeDisabledForSameDocument": true
+  },
+  "materials": ["CREDITS.md", "MARKETPLACE.md", "RELEASE_NOTES.md", "SHA256SUMS"],
+  "validation": {
+    "node": "v26.13.1",
+    "unitTests": {"tests": 412, "passed": 412, "failed": 0, "skipped": 0, "exitCode": 0},
+    "typecheckExitCode": 0,
+    "offlineBuildExitCode": 0,
+    "assetCount": 25,
+    "assetBytes": 56668895,
+    "abiExitCode": 0,
+    "compilerWasmImportsSatisfied": 80,
+    "rendererWasmImportsSatisfied": 153,
+    "releaseCheck": {
+      "command": "node scripts/check-release.mjs --json",
+      "exitCode": 0,
+      "ok": true,
+      "errors": 0,
+      "archiveEntries": 57,
+      "archiveFiles": 48,
+      "archiveUncompressedBytes": 57326211,
+      "assetsPassed": 25,
+      "warnings": [
+        "disabledInPublish=true disables the SiYuan web publishing service; it does not prohibit marketplace listing.",
+        "The inherited preview is 2120x1608 rather than the recommended 1024x768, but remains within the 512 KiB size budget."
+      ]
+    },
+    "independentReviews": {
+      "task-82": "PASS: metadata, runtime identity, attribution, migration and preparation scope; 60 targeted tests and project typecheck passed.",
+      "task-83": "PASS: actual candidate archive and workflow gates; 21 tests, real release-check and 35 independent archive/workflow checks passed."
+    },
+    "freshFrozenLockInstallExecuted": false,
+    "githubWorkflowExecuted": false
+  },
+  "artifacts": [
+    {"path": "package.zip", "bytes": 35193721, "sha256": "039b58bac2343fb8496fdbb2fbad13b7fdedcd817e49530d9fe4b8abd4d436ee"},
+    {"path": "dist/index.js", "bytes": 140717, "sha256": "603b713c04a00036c43d78fd9d8ed2b4c2397df3be7ae7dcb3e4fbaff3c7bb5f"},
+    {"path": "dist/plugin.json", "bytes": 823, "sha256": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"},
+    {"path": "dist/CREDITS.md", "bytes": 13813, "sha256": "6dd344d6111ace117f6ac63c80cf5a16ab26b22a92bd53dc199828aa7eead55d"}
+  ],
+  "frozenCandidate": {
+    "directory": "tmp/release-candidates/siyuan-typst-plugin-next-0.1.0-20261116",
+    "zip": "tmp/release-candidates/siyuan-typst-plugin-next-0.1.0-20261116/package.zip",
+    "checksums": "tmp/release-candidates/siyuan-typst-plugin-next-0.1.0-20261116/SHA256SUMS",
+    "sha256": "039b58bac2343fb8496fdbb2fbad13b7fdedcd817e49530d9fe4b8abd4d436ee",
+    "exclusiveNewDirectory": true
+  },
+  "marketplace": {
+    "path": "new plugin listing; preserve the original Clouder0 entry",
+    "lineToAdd": "LeonhardtHUST/siyuan-typst-plugin-next",
+    "statsAutomaticallyInherited": false,
+    "workflowDefault": "manual preparation only; publish input defaults to false",
+    "publishGates": ["explicit publish input", "repository URL identity", "existing v<version> tag", "tag points at built commit", "no existing Release", "verified package checksum"],
+    "regularLatestReleaseConfigured": true,
+    "published": false,
+    "readyForUnconditionalProductionListing": false
+  },
+  "remainingReleaseGates": [
+    "Confirm the target repository is public and uses main as its default branch.",
+    "Verify dependency installation with the committed Bun lock in a clean environment; declaration alignment is not installation evidence.",
+    "Complete actual stock/patched SiYuan and platform compatibility checks; do not inherit pre-rename mock-host acceptance as a new host run.",
+    "Complete successful-SVG security handling and audit the legacy SDK CSP constraints.",
+    "Review remaining upstream/transitive notices and redistribution obligations.",
+    "Obtain direct authorization before committing, tagging, pushing, publishing a Release or submitting a Bazaar PR."
+  ],
+  "team": {"flashWorkers": 6, "solWorkers": 0, "actualTokenAndMonetaryCost": "not observable"},
+  "longRunningEngineeringGoalComplete": false
+}

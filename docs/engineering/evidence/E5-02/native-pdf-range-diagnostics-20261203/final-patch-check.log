@@ -1,0 +1,6 @@
+checking file crates/reflexo-typst/src/pdf_range.rs
+checking file packages/compiler/src/lib.rs
+ac6d40c3fce8b4acc759d7afd4f0fcdf5b612b3cdf960bf912731428b3321f10  patches/compile-pdf-range-diagnostics-clock.patch
+38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e  patches/compile-pdf-range.patch
+ae15f80ff508b3e6e0eddc972acc0596ad40bf19ae814bc8d0e3880cc5e4718f  patches/typst-pdf-xmp-page-count.patch
+c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c  patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch

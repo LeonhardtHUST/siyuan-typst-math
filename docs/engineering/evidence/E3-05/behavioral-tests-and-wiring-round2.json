@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-composition-root-behavioral-tests/round2",
+  "recordedAt": "2026-11-26T20:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 286234,
+      "sha256Prefix": "c16a84c26eb525e8"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "补字体导入/重复导入两条行为用例，并把复核指出的两处死代码接线（imported_fonts.families、fontStackFingerprint、describeFontBudget）。",
+  "wiredThisRound": [
+    {
+      "id": "imported-families-into-stack",
+      "before": "load_imported_fonts 返回的 families 无消费者，导入字体只能靠手写 #set text(font:)",
+      "after": "家族名并入字体栈（内部字体在前、导入字体作为回退）",
+      "evidence": "真机：families = [Libertinus Serif, Noto Serif CJK SC, Roboto]"
+    },
+    {
+      "id": "fontStackFingerprint-into-key",
+      "before": "渲染键只有家族名，同名不同文件（换字体内容）不会失效",
+      "after": "键里加入 fontStackFingerprint（含每个导入字体摘要）"
+    },
+    {
+      "id": "describeFontBudget-into-panel",
+      "before": "无消费者",
+      "after": "导入字体面板显示数量/合计体积/超限/未声明许可"
+    }
+  ],
+  "newBehavioralTests": [
+    {
+      "name": "导入字体写入 fonts.json（含 family）",
+      "asserts": [
+        "写 1 次",
+        "fileName/family 正确",
+        "imported() 含家族名"
+      ]
+    },
+    {
+      "name": "重复导入同名文件被拒绝且不重复写盘",
+      "asserts": [
+        "ok=false",
+        "reason 含已导入",
+        "写入次数仍为 1"
+      ]
+    }
+  ],
+  "realHostFamilies": {
+    "ok": true,
+    "families": [
+      "Libertinus Serif",
+      "Noto Serif CJK SC",
+      "Roboto"
+    ],
+    "imported": [
+      "Roboto"
+    ]
+  },
+  "gates": {
+    "unit": "1546 通过 / 0 失败（+2）",
+    "tsc": "0",
+    "strict": "0"
+  },
+  "stillOpen": [
+    "缺字提示路径行为用例未做",
+    "engine/matrix、manager 四函数、topo、resetScope、locatePreambleLine、diffResourceRefs 仍无生产接线（见 dead-code-disposition.json）"
+  ]
+}

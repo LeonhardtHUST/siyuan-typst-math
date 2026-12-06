@@ -1,0 +1,39 @@
+{
+  "task": "E3-05",
+  "scope": "Fix and verify the named imported-font Worker initialization regression only; not parent sign-off.",
+  "recordedAt": "2026-11-29T02:03:00+08:00",
+  "rootCause": "The plugin sent enumerable UI metadata 'family' as part of extraFonts[0]; the main-thread Worker client rejected it under the strict resource schema before postMessage.",
+  "fix": "Keep family metadata separate from the typed ResourceManifestEntry; send only the nested manifest. Use opaque unique virtual paths and restore boot-loaded font families to the shared settings/default fallback stack.",
+  "artifacts": {
+    "index.js": "9dace49c0b0d04ae4f314f2cdd0539cacb72eb6cd6acdd171a42d078ab44f947",
+    "typst-worker.mjs": "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d"
+  },
+  "redBeforeFix": [
+    { "variant": "temporary disabled extraFonts", "exitCode": 1, "assertion": "fonts must not be disabled to avoid initialization failure (undefined !== 2)" },
+    { "variant": "original initialization shape re-enabled", "exitCode": 1, "assertion": "initialize.extraFonts[0] has unexpected field family" }
+  ],
+  "checks": {
+    "node --test 'tests/**/*.test.mjs'": { "exitCode": 0, "passed": 1605, "failed": 0, "skipped": 0 },
+    "tsc --noEmit -p tsconfig.strict.json": { "exitCode": 0 },
+    "npm run build:offline": { "exitCode": 0, "includes": "regular typecheck, 25/25 assets, build, Worker ABI check" },
+    "build-font-coverage --check": { "exitCode": 0 },
+    "build-font-manifest --check": { "exitCode": 0 }
+  },
+  "stockHost": {
+    "version": "3.8.12",
+    "surface": "Chromium CDP against isolated ws2 at local port 6810; no note edits",
+    "testDocument": "20261126011341-no11w10",
+    "fixture": "existing persisted Roboto-Regular.ttf (305608 bytes, family Roboto)",
+    "fontStack": ["Libertinus Serif", "Noto Serif CJK SC", "Roboto"],
+    "before": { "extraFonts": "enabled with family", "claimedBlocks": 0 },
+    "after": { "claimedBlocks": 1, "layout": "measured", "shadowSvg": true, "renderErrors": [], "servedAssetHashesMatch": true },
+    "limit": "Roboto is also bundled, so the host case alone does not prove an imported-only family can draw glyphs."
+  },
+  "independentCheck": {
+    "agent": "font-investigator",
+    "route": "gpt-6.2-sol/high",
+    "method": "Offline real service/client, structured-clone transfer, default Worker runtime and locked SDK/WASM 0.6.1-rc3",
+    "results": "Invalid entry: zero initialize posts, no ready. Exact DTO with same Roboto bytes: one initialize post, ready, SVG. Unique-family in-memory variant: 59×8 SVG with font vs 58×8 without."
+  },
+  "remaining": ["E3-05 parent-wide font UI and acceptance review", "No remote or production deployment"]
+}

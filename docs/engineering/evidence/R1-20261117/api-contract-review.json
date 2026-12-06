@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "status": "public-api-contract-independent-pass-frontend-host-open",
+  "recordedAt": "2026-11-17T22:47:00+08:00",
+  "tasks": {"implementation": "task-84", "review": "task-91", "interruptedReviewer": "r1-api-review (DeepSeek route failure, no verdict)", "reviewer": "r1-api-review-2 (Claude Sonnet fallback)"},
+  "patch": {"path": "../siyuan-patch/patches/siyuan/math-conversion-api.patch", "bytes": 584310, "sha256": "c30ec4d70ad7a793de3918a1068a9bb75b130d3f8585cb4b72bd452dbef966e6", "files": 10, "applyOrder": ["math-renderer-registry.patch", "math-conversion-menu.patch", "math-conversion-core.patch", "math-conversion-transaction.patch", "math-conversion-transaction-guards.patch", "math-conversion-api.patch"]},
+  "stage": "tmp/r1-math-api/src",
+  "baseline": {"commit": "be17ed1e0510bb6371cb8a162e16898a697fa118", "version": "3.8.10", "go": "go1.26.10"},
+  "implementation": ["POST /api/mathConversion/getTarget with authenticated+admin+writable access", "convertMath in /api/transactions limited to one transaction with one operation, no client undo or collection-removal versions, rebuilt from 8 typed fields and executed by PerformTransactionSync before any push", "error mapping conflict -409, unsupported 422, permission 403, other -1", "generated declarations and schema from the generator (771 pairs, --check exit 0)", "app transactionContract known-action list adds convertMath without DOM pre-application"],
+  "verification": {"implementer": {"TestAPIContractMathConversion": "8 subtests pass", "apiRegression": "9 pass", "apicontract": "195 pass", "apiCheck": "exit 0", "freshChain": "12 apply/check exit 0, 7509 files byte-identical"}, "reviewer": {"TestAPIContractMathConversion": "ok", "apiRegression": "9 pass 0 fail", "apicontract": "ok", "vet": "exit 0", "gofmt": "clean", "generatorCheck": "exit 0, 771 pairs", "raceApi": "ok 20.5s", "raceModelMathConversion": "ok 35.7s, no data race"}},
+  "nonBlocking": ["Extra operation fields are silently dropped rather than rejected.", "Failure path pushes the existing transaction error message containing the block ID, as other synchronous paths do.", "Encrypted successful conversion untested without SQLCipher.", "403/422 business codes are new conventions in this patch."],
+  "releaseBlockers": ["Petal cross-repository declaration synchronization not done; no Petal repository on this machine."],
+  "limits": ["No frontend menu bridge, DOM mapping, native Ctrl+Z route or patched host acceptance.", "Does not sign R1."],
+  "acceptance": {"apiSigned": true, "R1Signed": false, "requiredTasksCompleted": 4, "requiredTasksTotal": 43}
+}

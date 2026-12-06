@@ -1,0 +1,137 @@
+{
+  "scope": "Local consolidated verification of the renamed tree on one offline build. Every step ran here; the P0 wrapper and the engine capability matrix could not run because this host is not a loopback-only namespace, so they are recorded as not-run rather than inferred.",
+  "checkedAt": "2026-12-05",
+  "identity": "siyuan-typst-math",
+  "steps": [
+    {
+      "step": "strict TypeScript",
+      "command": "node node_modules/typescript/bin/tsc -p tsconfig.strict.json --noEmit",
+      "result": "exit 0"
+    },
+    {
+      "step": "offline asset verification",
+      "command": "node scripts/verify-assets.mjs",
+      "result": "25/25"
+    },
+    {
+      "step": "production build (isolated output)",
+      "command": "TYPST_OUTPUT_DIR=<tmp>/dist node node_modules/vite/bin/vite.js build",
+      "result": "ok"
+    },
+    {
+      "step": "glue/WASM ABI link",
+      "command": "TYPST_OUTPUT_DIR=<tmp>/dist node scripts/check-abi.mjs",
+      "result": "220 glue keys; compiler 80/80; renderer 153/153"
+    },
+    {
+      "step": "full test suite",
+      "command": "node --test 'tests/**/*.test.mjs'",
+      "result": "2222/2222"
+    },
+    {
+      "step": "real compiler smoke",
+      "command": "node scripts/test/compiler-smoke.mjs --out-dir tmp/<dir>",
+      "result": {
+        "ok": true,
+        "summary": {
+          "cases": 6,
+          "passed": 6,
+          "failed": 0,
+          "svg": 5,
+          "expectedErrors": 1,
+          "errorDiagnostics": 1,
+          "warningDiagnostics": 0
+        },
+        "fetch": {
+          "http": 0,
+          "local": 25,
+          "bytes": 56614470,
+          "files": [
+            "fonts/DejaVuSansMono-Bold.ttf",
+            "fonts/DejaVuSansMono-BoldOblique.ttf",
+            "fonts/DejaVuSansMono-Oblique.ttf",
+            "fonts/DejaVuSansMono.ttf",
+            "fonts/InriaSerif-Bold.ttf",
+            "fonts/InriaSerif-BoldItalic.ttf",
+            "fonts/InriaSerif-Italic.ttf",
+            "fonts/InriaSerif-Regular.ttf",
+            "fonts/LibertinusSerif-Bold.otf",
+            "fonts/LibertinusSerif-BoldItalic.otf",
+            "fonts/LibertinusSerif-Italic.otf",
+            "fonts/LibertinusSerif-Regular.otf",
+            "fonts/LibertinusSerif-Semibold.otf",
+            "fonts/LibertinusSerif-SemiboldItalic.otf",
+            "fonts/NewCM10-Bold.otf",
+            "fonts/NewCM10-BoldItalic.otf",
+            "fonts/NewCM10-Italic.otf",
+            "fonts/NewCM10-Regular.otf",
+            "fonts/NewCMMath-Bold.otf",
+            "fonts/NewCMMath-Book.otf",
+            "fonts/NewCMMath-Regular.otf",
+            "fonts/NotoSerifCJKsc-Regular.otf",
+            "fonts/Roboto-Regular.ttf",
+            "wasm/typst_ts_renderer_bg.wasm",
+            "wasm/typst_ts_web_compiler_bg.wasm"
+          ],
+          "unique": 25
+        },
+        "enginePackages": {
+          "@myriaddreamin/typst.ts": "0.6.1-rc3",
+          "@myriaddreamin/typst-ts-web-compiler": "0.6.1-rc3",
+          "@myriaddreamin/typst-ts-renderer": "0.6.1-rc3",
+          "@myriaddreamin/typst-all-in-one.ts": "0.6.1-rc3"
+        }
+      }
+    },
+    {
+      "step": "release gate",
+      "command": "validateRelease({root:<dist>,sourceRoot:repo,archivePath:<zip>})",
+      "result": {
+        "ok": true,
+        "warnings": 2
+      }
+    },
+    {
+      "step": "build capture + reconciliation",
+      "command": "capture-build-evidence.mjs then reconcileWithAssetLock",
+      "result": {
+        "reconcile": "ok",
+        "bound": "ok",
+        "archiveSha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98"
+      }
+    },
+    {
+      "step": "npm stage",
+      "command": "stageNpmPackage + verifyNpmStage",
+      "result": {
+        "files": 67,
+        "bytes": 61970011,
+        "runtimeJsonPresent": true
+      }
+    }
+  ],
+  "notRun": [
+    {
+      "step": "engine capability matrix",
+      "why": "scripts/test/engine-capability-gate.mjs requires <repo>/tmp/e108-ci-*/dist and a loopback-only namespace; this host exposes non-internal interfaces (172.30.225.138, 100.100.78.60, \u2026)."
+    },
+    {
+      "step": "P0 wrapper (ci-p0.mjs)",
+      "why": "same loopback-only precondition; running it without a private namespace would falsify its isolation claim."
+    }
+  ],
+  "evidence": {
+    "smokeReport": {
+      "path": "tmp/e6-02-smoke2-004659",
+      "sha256": "a9b2b56dae1a8872468774a3cfd2d1c737bf3e7b3fa1df78551e1469e7dbc6af"
+    },
+    "buildCapture": "f5f007daa52a9e7f5b4600bf5303fe86b10c1c157ff7e82338b4dc204d8bea6b",
+    "moduleLedger": "docs/engineering/evidence/E6-02/module-ledger-20261205.json",
+    "reconcileReceipt": "docs/engineering/evidence/E6-02/real-reconcile-20261205.json"
+  },
+  "limits": [
+    "No native SiYuan host, Windows/macOS/mobile lifecycle, attachment save or PDF readback ran.",
+    "Nothing was pushed or published; publication policy stays preparation-only.",
+    "The capability matrix and P0 wrapper are not equivalent to any step above."
+  ]
+}

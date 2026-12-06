@@ -1,0 +1,11 @@
+{
+  "scope":"E5-01 explicitly selected flat virtual dependencies for full document compilation",
+  "candidate":{"file":"tmp/e108-ci-r240-document-dependencies/package.zip","sha256":"99289d8c66bb6d979437ccea09ba0701e21b706cb6ec78215c5e0683f68c02a6"},
+  "p0":{"file":"tmp/e108-ci-r240-document-dependencies/ci-p0.json","sha256":"f519be2f1cd8a7bc504af50998740220c42ef0f97d4999a1d5a7fa970a193d30","passed":1872,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-99289d8c66bb/strict-browser-r240-document-dependencies/result.json","sha256":"9997c96fa2f10cb1deeb7265d33237d9385cf57096a9fc57980444a97e963fed"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e501-native-r240/attempt-b/report.json","sha256":"012c9c6da1308c77cf53414e555c53342ff930158bc3555036ec7c211a95ca80"},"driver":{"file":"tmp/e501-native-r240/attempt-b/gate.mjs","sha256":"6a8028dcd06de3230c2da76e4d021212f3f6893abddb8ede4a92c0f66710c748"},"chooserEvents":2,"sourceUnchanged":true,"sameLengthCsvReplacement":true,"dependencyFilesAndNoteHashesUnchanged":true,"stalePdfRevokedOnReplacementAndClear":true,"clearedCompileFailedAt":"\"helpers.typ\"","dependencyHttpReadsObserved":0,"safeQuit":true,"remainingProcesses":0},
+  "pdfReadback":{"renderer":"independent Office PDF renderer at 144 DPI","dimensionsPx":[340,200],"first":{"file":"tmp/e501-native-r240/attempt-b/first.pdf","sha256":"cd7d892ecbcbe4cda28b0bf3ec3f753d2b3ac52cd6c248681d9038349a262a6f","imageSha256":"b3ed338ada4379f9c623b5e39d6f66ad6b6686b55a106b91ddc7315c127bee61","visible":"Data reading: 25, red PNG"},"changed":{"file":"tmp/e501-native-r240/attempt-b/changed.pdf","sha256":"48e3e6998fca6fc25266e23b9faf7a817a5b5d8bd6ac2eca538b30b6c0ed2538","imageSha256":"64e62afdaccebf1155f7989bc5ee74c2d105eca518e2eed2fdf8c02b8056951b","visible":"Data reading: 91, red PNG"}},
+  "limits":["Flat basenames and explicitly selected files only, with no directory mount or file monitoring. No attachment transaction, automatic recovery, or editor highlighting.","Second host and independent acceptance remain pending."],
+  "promoted":false,
+  "published":false
+}

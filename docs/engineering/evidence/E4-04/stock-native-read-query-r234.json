@@ -1,0 +1,11 @@
+{
+  "scope":"E4-04 v1 in-process read session and its native current-document query panel",
+  "candidate":{"file":"tmp/e108-ci-r234-agent-read/package.zip","sha256":"7d00ac222e1302ae05056734dc1d18abab4d1b57fa576486adbc5712c7938366"},
+  "p0":{"file":"tmp/e108-ci-r234-agent-read/ci-p0.json","sha256":"6329d92f813cea2bbd9cfc8aee3b25e4838bd39f769ede73d841e5ea2206cc4c","passed":1862,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-7d00ac222e13/strict-browser-r234-agent-read/result.json","sha256":"56ef9a2674173861e88fc6be2dea02e840c3581a27e150b7aaf1a79a70f91206"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e404-native-r234/attempt-b/report.json","sha256":"52fe0c3618b6a72364d3398dae407ae1baf02df226a0e71c2cfd1ab6b9f3bd95"},"driver":{"file":"tmp/e404-native-r234/attempt-b/gate.mjs","sha256":"59a2c2011c4f7091ccbea8df589ebeba09e25eebc688e422d71649e3b8428755"},"pages":[20,4],"exactSearchRows":1,"inspectMatchedRevisionAndSource":true,"queryChangeAndCollapseClearedOutput":true,"savedReadsOfCurrentDocumentOnly":1,"writes":0,"documentHashUnchanged":true,"safeQuit":true,"remainingAppProcesses":0},
+  "unitScope":["Unknown operations, wrong versions, accessors, extra arbitrary paths and other document IDs are rejected.","Cursor from another query or session is rejected; close/activity revocation invalidates the session.","Inspect rejects ambiguous or changed source; byte budget failure never skips the oversized row."],
+  "limits":["In-process consumer and visible panel only. No externally authorized Agent transport or global bridge is shipped.","Source comes from one saved snapshot. Diagnostics not captured and engine inferred only from explicit Typst prefix. Referenced blocks are verified same-document equation targets only.","E4-01, E4-03, second host, and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

@@ -1,0 +1,13 @@
+{
+  "scope":"E4-01 explicit per-document rebuild from host saved preview, alongside loaded-view index",
+  "candidate":{"file":"tmp/e108-ci-r226-saved-index/package.zip","sha256":"6e8274bfdd0879bafd7cf4f502488b57fe1a716b1c3e37f3c8194b3d1e44c02e"},
+  "p0":{"file":"tmp/e108-ci-r226-saved-index/ci-p0.json","sha256":"e7b38da5458a141bcd0963ed68dec1e42c285009abaaf2e418c4dce29191c535","passed":1849,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-6e8274bfdd08/strict-browser-r226-saved-index/result.json","sha256":"84a21a0d40b4aad9e05fcc6f6d462b32a931dc8b671c6cb45d6958d7d7fe4509"},
+  "host":"stock Linux SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb",
+  "nativeReport":{"file":"tmp/e401-native-r226/attempt-d/report.json","sha256":"bcc58af0a662fb0bfcb14b882fa6851dcfc3d419ecd961ffbbf2a8f0505a8e8c"},
+  "driver":{"file":"tmp/e401-native-r226/attempt-d/gate.mjs","sha256":"f04335887cf46d1ddc92adb235a49aaa33fc7e59dc91652c79c70cff15dbf600"},
+  "asserted":{"fixtureSpacerParagraphs":600,"formulaRowsInitiallyMaterialized":4,"savedRows":5,"explicitFreshReadsOfSelectedDocument":2,"defaultPanelPreviewReads":0,"equalNormalizedRowsAcrossTwoRebuilds":true,"identicalHostHtmlBytes":false,"duplicatesDisabled":2,"unloadedSavedRowDisabled":1,"searchAndOpenUniqueMatchingLiveRow":true,"documentHashUnchanged":true,"pluginWrites":0,"safeQuit":true,"remainingAppProcesses":0},
+  "limits":["Per-document snapshot only. Rebuild is explicit; live changes update the loaded-view index, not the saved snapshot.","An unloaded or modified formula may be found but cannot be jumped to without a verified live match. There is no editable or persisted formula registry or Agent API in this slice.","Workspace-wide/incremental saved index, cross-client identity, earlier dependency E3-09 and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

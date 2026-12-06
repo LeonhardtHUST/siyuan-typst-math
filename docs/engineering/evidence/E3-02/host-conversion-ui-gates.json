@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-conversion-ui-gates",
+  "recordedAt": "2026-11-25T14:45:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E3-02/E2-02 写回契约的两条 UI 门禁在真实宿主验证：①不可逆项默认不勾、需显式勾选才写入；②打开模态后源被外部改动时拒绝覆盖。",
+  "setup": {
+    "doc": "合成文档 + custom-typstmath=1",
+    "block": "20261125101934-xu3ok11",
+    "gate": "scripts/test/host/siyuan-conversion-gates.ps1"
+  },
+  "phase1_lossyConfirm": {
+    "content": "\\left( x + 1 \\right)",
+    "modal": {
+      "rows": 1,
+      "hasCheckbox": true,
+      "checked": false,
+      "note": "含不可逆构造 → 默认不勾选"
+    },
+    "afterManualCheck": true,
+    "confirmMessage": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 1；已写入 1 条，失败 0 条",
+    "contentAfter": "(x + 1)",
+    "domAfter": {
+      "layout": "measured",
+      "containerSvg": true
+    },
+    "conclusion": "不可逆项必须显式勾选才写入；写入后插件自动重渲染"
+  },
+  "phase2_staleRefusal": {
+    "content": "\\left( y + 2 \\right)",
+    "snackbarBeforePhase": [],
+    "modal": {
+      "rows": 1,
+      "hasCheckbox": true,
+      "checked": false
+    },
+    "externalChange": "打开模态后由内核 API 把源改成 '\\left( y + 3 \\right)'",
+    "contentBeforeConfirm": "\\left( y + 3 \\right)",
+    "confirmMessage": "共 1 条：可替换 1、拒绝 0、无变化 0、含不可逆 1；已写入 0 条，失败 1 条；首个失败：20261125101934-xu3ok11: 源已变化（计划为 \"\\\\left( y + 2 \\\\right)\"，当前为 \"\\\\left( y + 3 \\\\right)\"），已拒绝覆盖",
+    "contentAfter": "\\left( y + 3 \\right)",
+    "conclusion": "stale 分支在 UI 路径上生效：写入 0 条、内容保持不变、提示明确指出计划值与当前值"
+  },
+  "significance": "这是 E2-02 写回契约（确认后才写、写前核对源版本、失败不静默）的第一条端到端实证；也说明 stock 宿主上的保护是『检测并拒绝』，而非原子条件写。",
+  "notCovered": [
+    "两个窗口真正同时写入的竞态（本实验是同一窗口 + 外部 API 改动）",
+    "写入的撤销单元语义",
+    "跨窗口广播",
+    "加密/只读笔记本",
+    "Electron/移动端"
+  ],
+  "artifacts": {
+    "dist/index.js": {
+      "bytes": 195179,
+      "sha256Prefix": "0b294a9c6b3cdf86"
+    }
+  }
+}

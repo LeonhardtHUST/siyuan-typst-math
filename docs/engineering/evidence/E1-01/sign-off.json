@@ -1,0 +1,33 @@
+{
+  "task": "E1-01",
+  "verdict": "PASS",
+  "recordedAt": "2026-11-29T03:03:00+08:00",
+  "normativeAcceptance": "docs/ENGINEERING_MASTER_PLAN.md §4 E1-01: unified compiler service with phased extraction; original math formats, CJK, cold start, registry/DOM regression",
+  "candidate": {
+    "index.js": "9dace49c0b0d04ae4f314f2cdd0539cacb72eb6cd6acdd171a42d078ab44f947",
+    "typst-worker.mjs": "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d",
+    "package.zip": "5dee5d2256d065d32fefbb83af863114e40d8897655ab51c11f55fcd866b45b9"
+  },
+  "evidence": {
+    "incrementalExtraction": "../M1-20261117/adapter-regression.json",
+    "stockWebFormatsCjkAndColdOpen": "stock-3.8.12-formats-reviewed.json",
+    "patchedWebActualClaimAndFallback": "patched-3.8.10-registry-attestation.json",
+    "stockElectronActualRestart": "linux-3.8.12-electron-restart.json",
+    "olderOpenFindingSupersededForThisRowOnly": "../M1-20261125/signoff-audit.json"
+  },
+  "review": {
+    "agent": "e1-01-signoff-review",
+    "route": "gpt-6.2-sol/high",
+    "verdict": "PASS on the exact master plan row",
+    "verification": [
+      "Stock DOM discovery and patched registry remain separate adapters, both feed the same inline/block pipeline and scheduled compileSvg; SDK work remains inside Worker.",
+      "Current stock Web outputs and CJK paths match the frozen candidate and show no Kramdown, block ID or attribute changes.",
+      "Frozen patched Web trace shows real host claim, successful SVG, and genuine host release and fallback on rejection; final KaTeX events are correlated by the exact node and last claim context.",
+      "Desktop Linux boot 2 restored the same active note with no navigation or open dispatch, using a different app and kernel process. Four sentinel IDs and saved layout agree with the isolated raw result.",
+      "Recomputed complete hashes for host and plugin files and compared all 66 Linux-installed plugin files with the ZIP."
+    ],
+    "scope": "Read-only independent review of code and recorded runtime evidence; did not restart hosts or change files."
+  },
+  "leadRecheck": { "node24WorkerServiceAndRenderPreview": { "pass": 192, "fail": 0, "skip": 0 }, "workerAbiExitCode": 0, "desktopGateRejectsMissingEditorOrInlineSvg": true, "kernelStorageSha256AllThreeReadbacks": "bee9f90f461f5acf1a2659990465cbd1175aab61dc543c368c619fb369fac3c2" },
+  "excluded": ["E1-02+ requirements", "Windows/macOS Electron restart", "Mobile and full surface matrix", "Newer patched host versions", "KaTeX zero-load attribution", "Full lifecycle and publication"]
+}

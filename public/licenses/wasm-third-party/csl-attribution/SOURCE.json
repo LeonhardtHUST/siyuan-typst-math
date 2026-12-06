@@ -1,0 +1,5118 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-17",
+  "subject": "CSL styles and locales embedded in the web-compiler WASM through hayagriva 0.8.1 (feature \"archive\") under CC BY-SA 3.0",
+  "companionDocument": "ATTRIBUTION.md",
+  "upstream": {
+    "crate": "hayagriva",
+    "version": "0.8.1",
+    "downloadUrl": "https://static.crates.io/crates/hayagriva/hayagriva-0.8.1.crate",
+    "bytes": 343788,
+    "sha256": "954907554bb7fcba29a4f917c2d43e289ec21b69d872ccf97db160eca6caeed8",
+    "cratesIoApiUrl": "https://crates.io/api/v1/crates/hayagriva/0.8.1",
+    "cratesIoPublishedChecksum": "954907554bb7fcba29a4f917c2d43e289ec21b69d872ccf97db160eca6caeed8",
+    "checksumMatches": true,
+    "cratesIoReportedCrateSize": 343788,
+    "publishedAt": "2025-02-05T11:16:06.144349Z",
+    "licenseExpression": "MIT OR Apache-2.0",
+    "features": {
+      "archive": [
+        "ciborium"
+      ],
+      "cli": [
+        "clap",
+        "strum"
+      ],
+      "csl-json": [
+        "citationberg/json"
+      ],
+      "default": [
+        "biblatex",
+        "archive"
+      ]
+    },
+    "cargoVcsCommit": "edec836b302687316f9e5461e2bb133a326a6365",
+    "repository": "https://github.com/typst/hayagriva"
+  },
+  "embedding": {
+    "feature": "archive",
+    "enabledBecause": "hayagriva 0.8.1 declares default = [\"biblatex\", \"archive\"], so any consumer that does not disable default features links the archive",
+    "mechanism": "src/csl/archive.rs include_bytes!() of every archive/styles/*.cbor and archive/locales/*.cbor",
+    "generatorInCrate": "tests/archiver.rs",
+    "generatorBehaviour": "reads CSL XML from the citation-style-language/styles and citation-style-language/locales repositories (master branch at generation time) plus hayagriva's own styles/alphanumeric.csl, parses each with citationberg, serialises to CBOR with ciborium; STYLE_IDS only whitelists which styles are included",
+    "upstreamDataSources": [
+      {
+        "kind": "styles",
+        "repo": "https://github.com/citation-style-language/styles",
+        "commit": null,
+        "note": "commit at archive generation time is not recorded by the crate"
+      },
+      {
+        "kind": "locales",
+        "repo": "https://github.com/citation-style-language/locales",
+        "commit": null,
+        "note": "commit at archive generation time is not recorded by the crate"
+      },
+      {
+        "kind": "own-style",
+        "path": "styles/alphanumeric.csl",
+        "cslId": "http://typst.org/csl/alphanumeric",
+        "note": "maintained by hayagriva itself; rights MIT OR Apache-2.0, not CC BY-SA"
+      }
+    ],
+    "crossCheckIncludeBytes": {
+      "styles": {
+        "includeBytesCount": 81,
+        "includeBytesUnique": 81,
+        "onDiskCount": 81,
+        "referencedButMissing": [],
+        "onDiskButNotReferenced": []
+      },
+      "locales": {
+        "includeBytesCount": 56,
+        "includeBytesUnique": 56,
+        "onDiskCount": 56,
+        "referencedButMissing": [],
+        "onDiskButNotReferenced": []
+      }
+    },
+    "binaryEvidence": {
+      "webCompilerWasm": "public/wasm/typst_ts_web_compiler_bg.wasm",
+      "styleIdsFound": "81/81",
+      "localeStringsFound": "56/56 (longest term string of each locale)",
+      "ccRightsTextOccurrences": 136,
+      "rendererWasm": "public/wasm/typst_ts_renderer_bg.wasm",
+      "rendererWasmContainsAnyStyleId": false
+    }
+  },
+  "licenseStatement": {
+    "noticeFile": "public/licenses/wasm-third-party/THIRD-PARTY-LICENSES.txt",
+    "noticeCrateBlock": "hayagriva 0.8.1 (MIT OR Apache-2.0)",
+    "noticeText": "The Creative Commons BY-SA 3.0 DEED License applies to:\n* The CSL styles found in `tests/data/*`\n* The CSL styles and locales found in `archive/`\n\nhttps://creativecommons.org/licenses/by-sa/3.0/",
+    "appliesTo": "the CSL styles and locales in archive/",
+    "rightsTextCcBySa": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+    "rightsUrlCcBySa": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "exception": "archive/styles/alphanumeric.cbor carries rights \"MIT OR Apache-2.0\" and has no license URL; it is hayagriva's own style",
+    "noRelicensing": "neither the plugin nor this document re-licenses these styles or locales under GPL-3.0-only"
+  },
+  "extraction": {
+    "method": "decode archive/*.cbor as CBOR (RFC 8949, ciborium output) and read the info map; no manual transcription",
+    "decoder": "dependency-free CBOR decoder written for this audit (tmp/e602-csl/cbor.mjs, not shipped)",
+    "script": "tmp/e602-csl/extract-info.mjs (not shipped)",
+    "fields": [
+      "file",
+      "bytes",
+      "sha256",
+      "cslId",
+      "title",
+      "titleShort",
+      "authors",
+      "contributors",
+      "rights.text",
+      "rights.licenseUrl",
+      "links",
+      "updated"
+    ],
+    "localeFields": [
+      "file",
+      "bytes",
+      "sha256",
+      "lang",
+      "translators",
+      "authors",
+      "contributors",
+      "rights.text",
+      "rights.licenseUrl",
+      "links",
+      "updated"
+    ],
+    "itemNames": "map keys of the CBOR document: info, @version, citation, bibliography, macro, locale for styles; @lang, info, terms, date, style-options for locales"
+  },
+  "counts": {
+    "styles": 81,
+    "locales": 56,
+    "total": 137,
+    "styleRightsTally": {
+      "MIT OR Apache-2.0": 1,
+      "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License": 80
+    }
+  },
+  "digests": {
+    "entriesManifest": "one line per entry: \"<file> <sha256>\", sorted",
+    "entriesManifestSha256": "497db551379452080368bc13337504c9af40c9e06c257ef0564b9e557924c1ed",
+    "archivedBytesTotal": 1830162,
+    "stylesBytesTotal": 884240,
+    "localesBytesTotal": 945922
+  },
+  "entries": [
+    {
+      "file": "archive/styles/alphanumeric.cbor",
+      "bytes": 912,
+      "sha256": "1a4e29a72aefeaabf39f2feb073ad563b4ce9ed030883beb3f6d0b1cf93a433c",
+      "cslId": "http://typst.org/csl/alphanumeric",
+      "title": "Alphanumeric",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Martin Haug",
+          "email": "martin.haug@typst.app"
+        },
+        {
+          "name": "Laurenz Mädje",
+          "email": "laurenz.maedje@typst.app"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "MIT OR Apache-2.0",
+        "licenseUrl": null
+      },
+      "links": [],
+      "updated": null
+    },
+    {
+      "file": "archive/styles/american-anthropological-association.cbor",
+      "bytes": 11843,
+      "sha256": "3dcc4da12c82cc56c388f25aa25ce6744029bc8f4c7c0d2c8477d74de1daff8a",
+      "cslId": "http://www.zotero.org/styles/american-anthropological-association",
+      "title": "American Anthropological Association",
+      "titleShort": "AAA",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Mark Dingemanse",
+          "email": "mark.dingemanse@mpi.nl"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-anthropological-association",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.aaanet.org/publications/style_guide.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-27T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/american-chemical-society.cbor",
+      "bytes": 9857,
+      "sha256": "da4ac39673aa0fb4c367d7204795a6fc2b1ec51ffb86555ed83392984f97f2b5",
+      "cslId": "http://www.zotero.org/styles/american-chemical-society",
+      "title": "American Chemical Society",
+      "titleShort": "ACS",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Ivan Bushmarinov",
+          "email": "ib@ineos.ac.ru"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-chemical-society",
+          "rel": "self"
+        },
+        {
+          "href": "https://pubs.acs.org/doi/full/10.1021/acsguide.40303",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://pubs.acs.org/doi/book/10.1021/acsguide",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-09-19T18:32:56+00:00"
+    },
+    {
+      "file": "archive/styles/american-geophysical-union.cbor",
+      "bytes": 21011,
+      "sha256": "9ffc59bc427221011d62ae2552f6995b222c5a31b8d37dfc973d29761a7bcc28",
+      "cslId": "http://www.zotero.org/styles/american-geophysical-union",
+      "title": "American Geophysical Union",
+      "titleShort": "AGU",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Simon Kornblith",
+          "email": "simon@simonster.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Bruce D'Arcus"
+        },
+        {
+          "name": "Curtis M. Humphrey"
+        },
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Brenton M. Wiernik",
+          "email": "zotero@wiernik.org"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-geophysical-union",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/apa",
+          "rel": "template"
+        },
+        {
+          "href": "http://publications.agu.org/brief-guide-agu-style-grammar/",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-27T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/american-institute-of-aeronautics-and-astronautics.cbor",
+      "bytes": 8219,
+      "sha256": "380bda369cce552dbb13d6cf78e5871e69fea745a28db4a473037b5b2883dd63",
+      "cslId": "http://www.zotero.org/styles/american-institute-of-aeronautics-and-astronautics",
+      "title": "American Institute of Aeronautics and Astronautics",
+      "titleShort": "AIAA",
+      "authors": [
+        {
+          "name": "Garrett Foster",
+          "email": "garrett.d.foster@gmail.com",
+          "uri": "http://sdoresearch.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-institute-of-aeronautics-and-astronautics",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/ieee-with-url",
+          "rel": "template"
+        },
+        {
+          "href": "https://www.aiaa.org/publications/journals/reference-style-and-format",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-09-26T07:49:11+00:00"
+    },
+    {
+      "file": "archive/styles/american-institute-of-physics.cbor",
+      "bytes": 5559,
+      "sha256": "01fe2c0371bf0d2ac5abd516a3972a5454c53b0f038fcf27a06c5a6fdf5b4e09",
+      "cslId": "http://www.zotero.org/styles/american-institute-of-physics",
+      "title": "American Institute of Physics 4th edition",
+      "titleShort": "AIP",
+      "authors": [
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-institute-of-physics",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.aip.org/pubservs/style/4thed/toc.html",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://publishing.aip.org/wp-content/uploads/2021/03/AIP_Style_4thed.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-03-27T11:18:50+00:00"
+    },
+    {
+      "file": "archive/styles/american-medical-association.cbor",
+      "bytes": 9705,
+      "sha256": "58abc7b0ea393300f479ed94a259753fe73a6f3bee5327fc36de3574b42c831b",
+      "cslId": "http://www.zotero.org/styles/american-medical-association",
+      "title": "American Medical Association 11th edition",
+      "titleShort": "AMA (11th ed.)",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Christian Pietsch",
+          "uri": "http://purl.org/net/pietsch"
+        },
+        {
+          "name": "Daniel W Chan",
+          "email": "danwchan@protonmail.com"
+        },
+        {
+          "name": "Patrick O'Brien",
+          "email": "obrienpat86@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-medical-association",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/american-medical-association-10th-edition",
+          "rel": "template"
+        },
+        {
+          "href": "https://westlibrary.txwes.edu/sites/default/files/pdf/AMACitationStyle.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://www.amamanualofstyle.com/fileasset/AMAMOS/aaaAMWA%20presentation%20Nov%202019%20FULL.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-03-17T08:48:24+00:00"
+    },
+    {
+      "file": "archive/styles/american-meteorological-society.cbor",
+      "bytes": 8661,
+      "sha256": "b00a037afbca71ccee9a781e496e0fdad28e803fb95f14a4b6a659c2cb9f2462",
+      "cslId": "http://www.zotero.org/styles/american-meteorological-society",
+      "title": "American Meteorological Society",
+      "titleShort": "AMS",
+      "authors": [
+        {
+          "name": "Carl J. Schreck, III",
+          "email": "carl.schreck@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-meteorological-society",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/cold-spring-harbor-laboratory-press",
+          "rel": "template"
+        },
+        {
+          "href": "https://www.ametsoc.org/ams/index.cfm/publications/authors/journal-and-bams-authors/formatting-and-manuscript-components/references/",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-06-25T09:03:36+00:00"
+    },
+    {
+      "file": "archive/styles/american-physics-society.cbor",
+      "bytes": 7108,
+      "sha256": "6b9a4bb325609835f9d866b7210188aa75c07a055c6262e50c9cb8774ed5044d",
+      "cslId": "http://www.zotero.org/styles/american-physics-society",
+      "title": "American Physical Society",
+      "titleShort": "APS",
+      "authors": [
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Anna C. Véron"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-physics-society",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/american-institute-of-physics",
+          "rel": "template"
+        },
+        {
+          "href": "https://journals.aps.org/prl/authors#techformat",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-03-02T11:58:54+00:00"
+    },
+    {
+      "file": "archive/styles/american-physiological-society.cbor",
+      "bytes": 6472,
+      "sha256": "41efbd3ff40c7fdaaa09533ee8e1e3c13d9b097e9e6ba3b6c3c249404348557d",
+      "cslId": "http://www.zotero.org/styles/american-physiological-society",
+      "title": "American Physiological Society",
+      "titleShort": "APS",
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-physiological-society",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/vancouver",
+          "rel": "template"
+        },
+        {
+          "href": "https://journals.physiology.org/author-info.references",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2020-05-21T09:18:04+00:00"
+    },
+    {
+      "file": "archive/styles/american-political-science-association.cbor",
+      "bytes": 7788,
+      "sha256": "799c8a60d794f5fb67c9b78fec60e7df3fd88cd90e30d89d5b2d02c176af9ec2",
+      "cslId": "http://www.zotero.org/styles/american-political-science-association",
+      "title": "American Political Science Association",
+      "titleShort": "APSA",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Aaron Guerra"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-political-science-association",
+          "rel": "self"
+        },
+        {
+          "href": "https://connect.apsanet.org/stylemanual/wp-content/uploads/sites/43/2023/12/Style-Manual-for-Political-Science-December-2023-Revision.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-03-13T15:37:50+00:00"
+    },
+    {
+      "file": "archive/styles/american-society-for-microbiology.cbor",
+      "bytes": 5631,
+      "sha256": "9c24a1aa750e541353ae5d2e0725c6f70dd20e6469ca3a2eae81e81fa66d9a19",
+      "cslId": "http://www.zotero.org/styles/american-society-for-microbiology",
+      "title": "American Society for Microbiology",
+      "titleShort": "ASM",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        },
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Charles Parnot",
+          "email": "charles.parnot@gmail.com",
+          "uri": "http://twitter.com/cparnot"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-society-for-microbiology",
+          "rel": "self"
+        },
+        {
+          "href": "https://journals.asm.org/references",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-01-13T16:47:12+00:00"
+    },
+    {
+      "file": "archive/styles/american-society-of-civil-engineers.cbor",
+      "bytes": 6360,
+      "sha256": "3e21668e0fcc497ca9325cf40f85a57ef58e799e3a205a1c94e1e9bfb6f8adf8",
+      "cslId": "http://www.zotero.org/styles/american-society-of-civil-engineers",
+      "title": "American Society of Civil Engineers",
+      "titleShort": "ASCE",
+      "authors": [
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-society-of-civil-engineers",
+          "rel": "self"
+        },
+        {
+          "href": "https://ascelibrary.org/doi/book/10.1061/9780784479018",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://ascelibrary.org/doi/pdf/10.1061/9780784479018",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-02-04T18:00:42+00:00"
+    },
+    {
+      "file": "archive/styles/american-society-of-mechanical-engineers.cbor",
+      "bytes": 5027,
+      "sha256": "0caa121b360598efbd9394d4d2458203608c0652073c1c02ce6ee6f9946599a0",
+      "cslId": "http://www.zotero.org/styles/american-society-of-mechanical-engineers",
+      "title": "American Society of Mechanical Engineers",
+      "titleShort": "ASME",
+      "authors": [
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-society-of-mechanical-engineers",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/ieee",
+          "rel": "template"
+        },
+        {
+          "href": "https://www.asme.org/publications-submissions/journals/information-for-authors/journal-guidelines/references",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-11-03T07:25:27+00:00"
+    },
+    {
+      "file": "archive/styles/american-sociological-association.cbor",
+      "bytes": 11036,
+      "sha256": "b073a15d9779546ed0bd7f44a8446b1692859912c6763138752714abd8656634",
+      "cslId": "http://www.zotero.org/styles/american-sociological-association",
+      "title": "American Sociological Association 6th/7th edition",
+      "titleShort": "ASA",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/american-sociological-association",
+          "rel": "self"
+        },
+        {
+          "href": "http://owl.english.purdue.edu/owl/resource/583/03/",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-07-16T21:48:56+00:00"
+    },
+    {
+      "file": "archive/styles/angewandte-chemie.cbor",
+      "bytes": 5584,
+      "sha256": "850164ff35c97c0aeec2a9453dd738f439edc60709513148a7a0424aac534081",
+      "cslId": "http://www.zotero.org/styles/angewandte-chemie",
+      "title": "Angewandte Chemie International Edition",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/angewandte-chemie",
+          "rel": "self"
+        },
+        {
+          "href": "https://onlinelibrary.wiley.com/page/journal/15213773/homepage/notice-to-authors",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2020-05-15T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/annual-reviews-author-date.cbor",
+      "bytes": 11636,
+      "sha256": "6a0bfb5b5d7c07d6d64052c4ec86e888615494d15b01e17ae6e602f2f5958f18",
+      "cslId": "http://www.zotero.org/styles/annual-reviews-author-date",
+      "title": "Annual Reviews (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Aurimas Vinckevicius",
+          "email": "aurimas.dev@gmail.com"
+        },
+        {
+          "name": "Brenton Wiernik",
+          "email": "wiernik@workpsy.ch"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/annual-reviews-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/annual-reviews-alphabetical",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.annualreviews.org/page/authors/author-instructions/preparing/handbooks",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2018-10-24T03:09:48+00:00"
+    },
+    {
+      "file": "archive/styles/annual-reviews.cbor",
+      "bytes": 8407,
+      "sha256": "4d89b492ea6b96cbfe8d65c8fc552489161f9b4c31b804b6a49525e00a260e62",
+      "cslId": "http://www.zotero.org/styles/annual-reviews",
+      "title": "Annual Reviews (sorted by order of appearance)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Aurimas Vinckevicius",
+          "email": "aurimas.dev@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/annual-reviews",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.annualreviews.org/page/authors/author-instructions/preparing/handbooks",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2013-03-28T21:58:08+00:00"
+    },
+    {
+      "file": "archive/styles/apa.cbor",
+      "bytes": 58891,
+      "sha256": "344dfe1df75f4d0c30eb7857c12f880987cf3246f108e479fc0a089afe14628e",
+      "cslId": "http://www.zotero.org/styles/apa",
+      "title": "American Psychological Association 7th edition",
+      "titleShort": "APA",
+      "authors": [
+        {
+          "name": "Brenton M. Wiernik",
+          "email": "zotero@wiernik.org"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/apa",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/apa-6th-edition",
+          "rel": "template"
+        },
+        {
+          "href": "https://apastyle.apa.org/style-grammar-guidelines/references/examples",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-07-09T20:08:41+00:00"
+    },
+    {
+      "file": "archive/styles/associacao-brasileira-de-normas-tecnicas.cbor",
+      "bytes": 17267,
+      "sha256": "c503b5a24db5452afa4a0d03d2b5ae9a413d621040c3730b9a53708cae28bb59",
+      "cslId": "http://www.zotero.org/styles/associacao-brasileira-de-normas-tecnicas",
+      "title": "Associação Brasileira de Normas Técnicas (Português - Brasil)",
+      "titleShort": "ABNT",
+      "authors": [
+        {
+          "name": "Juliana Geyna Régis",
+          "email": "juliana.regis@ipea.gov.br"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Lucas Mation",
+          "email": "lucas.mation@ipea.gov.br"
+        },
+        {
+          "name": "Eduardo Michelotti Bettoni",
+          "email": "webtur@ufpr.br"
+        },
+        {
+          "name": "Paulo Augusto Nascimento",
+          "email": "paulo.nascimento@ipea.gov.br"
+        },
+        {
+          "name": "Iuri Gavronski",
+          "email": "iuri at ufrgs dot br"
+        },
+        {
+          "name": "José Antonio Meira da Rocha",
+          "email": "joseantoniorocha@gmail.com",
+          "uri": "http://meiradarocha.jor.br"
+        },
+        {
+          "name": "Mario José",
+          "email": "gnumario [at-mark] gmail [dot-mark] com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/associacao-brasileira-de-normas-tecnicas",
+          "rel": "self"
+        },
+        {
+          "href": "https://forums.zotero.org/discussion/22148/how-to-apply-disambiguation-in-citation-just-when-works-of-different-authors-are-in-the-same-year/?Focus=147094#Comment_147094",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2013-05-01T03:53:13+00:00"
+    },
+    {
+      "file": "archive/styles/association-for-computing-machinery.cbor",
+      "bytes": 7249,
+      "sha256": "e842bb052d4edcc62701c6e14b4d65d3d7474eb4e7682dffe964fe95c89ac030",
+      "cslId": "http://www.zotero.org/styles/association-for-computing-machinery",
+      "title": "Association for Computing Machinery",
+      "titleShort": "ACM",
+      "authors": [
+        {
+          "name": "Patrick O'Brien",
+          "email": "obrienpat86@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Junliang Hu",
+          "email": "vtta0124@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/association-for-computing-machinery",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/acm-sigchi-proceedings",
+          "rel": "template"
+        },
+        {
+          "href": "https://www.acm.org/publications/authors/reference-formatting",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-01-24T11:32:48+00:00"
+    },
+    {
+      "file": "archive/styles/biomed-central.cbor",
+      "bytes": 5335,
+      "sha256": "3adcde674315532feb56ac6808e8fef4e6c565e8ebccc43c2f6510a6a15f41ca",
+      "cslId": "http://www.zotero.org/styles/biomed-central",
+      "title": "BioMed Central",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Robert M Flight",
+          "email": "rflight79@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/biomed-central",
+          "rel": "self"
+        },
+        {
+          "href": "http://bmcbioinformatics.biomedcentral.com/submission-guidelines/preparing-your-manuscript/research-article",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2021-11-02T17:11:28+00:00"
+    },
+    {
+      "file": "archive/styles/bmj.cbor",
+      "bytes": 5772,
+      "sha256": "b1e7bc8217e8c83663c755db94c537f8e00c61e330257e02031637e4aeac3298",
+      "cslId": "http://www.zotero.org/styles/bmj",
+      "title": "BMJ",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/bmj",
+          "rel": "self"
+        },
+        {
+          "href": "http://group.bmj.com/products/journals/instructions-for-authors/formatting#references",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://authors.bmj.com/writing-and-formatting/formatting-your-paper/",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-06-06T09:34:02+00:00"
+    },
+    {
+      "file": "archive/styles/bristol-university-press.cbor",
+      "bytes": 14015,
+      "sha256": "cc21aaacb2a4637d1bad5781a393b93f950f0dea3f99ee96a53241a1e1277fb1",
+      "cslId": "http://www.zotero.org/styles/bristol-university-press",
+      "title": "Bristol University Press",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/bristol-university-press",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/harvard-university-of-birmingham",
+          "rel": "template"
+        },
+        {
+          "href": "https://bristoluniversitypressdigital.com/view/journals/evp/evp-overview.xml?tab_body=instructions-for-authors",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-01-02T10:41:13+00:00"
+    },
+    {
+      "file": "archive/styles/cell.cbor",
+      "bytes": 5428,
+      "sha256": "46c9a189a0543b83e5e17eea3cf375000921ade2a63e2a072ba9a449cec5f34d",
+      "cslId": "http://www.zotero.org/styles/cell",
+      "title": "Cell",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Adam Mark",
+          "email": "a.mark@uoguelph.ca"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Aurimas Vinckevicius",
+          "email": "aurimas.dev@gmail.com"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/cell",
+          "rel": "self"
+        },
+        {
+          "href": "https://www.cell.com/cell/authors",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-03-28T09:46:58+00:00"
+    },
+    {
+      "file": "archive/styles/chicago-author-date.cbor",
+      "bytes": 21374,
+      "sha256": "b5841497b7f7f9ba47bce8c7ad4df248dd6933dde9c46389002eeb9297a5dd7d",
+      "cslId": "http://www.zotero.org/styles/chicago-author-date",
+      "title": "Chicago Manual of Style 17th edition (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Andrew Dunning",
+          "uri": "https://orcid.org/0000-0003-0464-5036"
+        },
+        {
+          "name": "Matthew Roth",
+          "email": "matthew.g.roth@yale.edu",
+          "uri": "https://orcid.org/0000-0001-7902-6331"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        },
+        {
+          "name": "Zeping Lee",
+          "email": "zepinglee@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/chicago-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.chicagomanualofstyle.org/tools_citationguide.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-05-09T13:08:37+00:00"
+    },
+    {
+      "file": "archive/styles/chicago-fullnote-bibliography.cbor",
+      "bytes": 42512,
+      "sha256": "21322ef3eb7d6ccd8e35b7e159f30250562d3354229a5c79512b9531def5681a",
+      "cslId": "http://www.zotero.org/styles/chicago-fullnote-bibliography",
+      "title": "Chicago Manual of Style 17th edition (full note)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Simon Kornblith",
+          "email": "simon@simonster.com"
+        },
+        {
+          "name": "Elena Razlogova",
+          "email": "elena.razlogova@gmail.com"
+        },
+        {
+          "name": "Frank Bennett",
+          "email": "biercenator@gmail.com"
+        },
+        {
+          "name": "Andrew Dunning",
+          "uri": "https://orcid.org/0000-0003-0464-5036"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/chicago-fullnote-bibliography",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.chicagomanualofstyle.org/tools_citationguide.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-01-16T19:46:01+00:00"
+    },
+    {
+      "file": "archive/styles/chicago-note-bibliography.cbor",
+      "bytes": 41207,
+      "sha256": "1387c90b9d4740683396ea63305c77231b8916a3b9c5f22cc3cb5c4b48e3946e",
+      "cslId": "http://www.zotero.org/styles/chicago-note-bibliography",
+      "title": "Chicago Manual of Style 17th edition (note)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Simon Kornblith",
+          "email": "simon@simonster.com"
+        },
+        {
+          "name": "Elena Razlogova",
+          "email": "elena.razlogova@gmail.com"
+        },
+        {
+          "name": "Frank Bennett",
+          "email": "biercenator@gmail.com"
+        },
+        {
+          "name": "Andrew Dunning",
+          "uri": "https://orcid.org/0000-0003-0464-5036"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/chicago-note-bibliography",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.chicagomanualofstyle.org/tools_citationguide.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2017-10-12T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/china-national-standard-gb-t-7714-2015-author-date.cbor",
+      "bytes": 12755,
+      "sha256": "65984260ef1821333b28a737b588809705a48643e122d3ee87ed5d2c047a8582",
+      "cslId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-author-date",
+      "title": "China National Standard GB/T 7714-2015 (author-date, 中文)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "牛耕田",
+          "email": "buffalo_d@163.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Zeping Lee",
+          "email": "zepinglee@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric",
+          "rel": "template"
+        },
+        {
+          "href": "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D8055ED3A7E05397BE0A0AB82A",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-01-22T23:27:33+08:00"
+    },
+    {
+      "file": "archive/styles/china-national-standard-gb-t-7714-2015-note.cbor",
+      "bytes": 13048,
+      "sha256": "8780da275728c631fb8a8806cd4ad8922b4337687b104178beccb3907b686e2a",
+      "cslId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-note",
+      "title": "China National Standard GB/T 7714-2015 (note, 中文)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "牛耕田",
+          "email": "buffalo_d@163.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Zeping Lee",
+          "email": "zepinglee@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-note",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric",
+          "rel": "template"
+        },
+        {
+          "href": "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D8055ED3A7E05397BE0A0AB82A",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-01-22T22:42:27+08:00"
+    },
+    {
+      "file": "archive/styles/china-national-standard-gb-t-7714-2015-numeric.cbor",
+      "bytes": 12211,
+      "sha256": "93bd7384c4d87fe6ba8d9f3ad7657a89269f6bc910934065a813787a13723817",
+      "cslId": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric",
+      "title": "China National Standard GB/T 7714-2015 (numeric, 中文)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "牛耕田",
+          "email": "buffalo_d@163.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Zeping Lee",
+          "email": "zepinglee@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric",
+          "rel": "self"
+        },
+        {
+          "href": "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D8055ED3A7E05397BE0A0AB82A",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-01-22T22:07:03+08:00"
+    },
+    {
+      "file": "archive/styles/chinese-gb7714-2005-numeric.cbor",
+      "bytes": 12258,
+      "sha256": "194c8750e1b57eb33a675aeda4ea1fcf41bf64cfec9fefacbfc22532918b606e",
+      "cslId": "http://www.zotero.org/styles/chinese-gb7714-2005-numeric",
+      "title": "China National Standard GB/T 7714-2005 (numeric, 中文)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "heromyth",
+          "email": "zxpmyth@yahoo.com.cn"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Zeping Lee",
+          "email": "zepinglee@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/chinese-gb7714-2005-numeric",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric",
+          "rel": "template"
+        },
+        {
+          "href": "https://std.samr.gov.cn/gb/search/gbDetailed?id=71F772D78562D3A7E05397BE0A0AB82A",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-01-22T22:56:37+08:00"
+    },
+    {
+      "file": "archive/styles/copernicus-publications.cbor",
+      "bytes": 10142,
+      "sha256": "c99cb15772ab2a746cec140499f2f6d790dc3d672715d0679fed200879bf8028",
+      "cslId": "http://www.zotero.org/styles/copernicus-publications",
+      "title": "Copernicus Publications",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Didier Voisin"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Johannes Wagner",
+          "email": "johannes.wagner@copernicus.org"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/copernicus-publications",
+          "rel": "self"
+        },
+        {
+          "href": "https://publications.copernicus.org/for_authors/manuscript_preparation.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-06-05T10:43:11+00:00"
+    },
+    {
+      "file": "archive/styles/council-of-science-editors-author-date.cbor",
+      "bytes": 8459,
+      "sha256": "6222999d83cd3fbba0d0538b92dddfd2c71664b2594b2037df67c101b0911055",
+      "cslId": "http://www.zotero.org/styles/council-of-science-editors-author-date",
+      "title": "Council of Science Editors, Name-Year (author-date)",
+      "titleShort": "CSE N-Y",
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien",
+          "email": "obrienpat86@gmail.com"
+        },
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/council-of-science-editors-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://library.osu.edu/sites/guides/csegd.php",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2017-06-19T16:27:46+00:00"
+    },
+    {
+      "file": "archive/styles/council-of-science-editors-brackets.cbor",
+      "bytes": 8359,
+      "sha256": "37e609a8f95b5113166fc27cd9d6b70c67edbe082da521846d6b2007bf337fec",
+      "cslId": "http://www.zotero.org/styles/council-of-science-editors-brackets",
+      "title": "Council of Science Editors, Citation-Sequence (numeric, brackets)",
+      "titleShort": "CSE C-S brackets",
+      "authors": [
+        {
+          "name": "Pavel Giverts"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/council-of-science-editors-brackets",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/council-of-science-editors-brackets",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.scientificstyleandformat.org/Tools/SSF-Citation-Quick-Guide.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2021-08-12T04:37:16+00:00"
+    },
+    {
+      "file": "archive/styles/current-opinion.cbor",
+      "bytes": 4251,
+      "sha256": "e7122b7fd98699f3d9724da96d9cefa91e5ddf66f00bf25e802988f153e9c728",
+      "cslId": "http://www.zotero.org/styles/current-opinion",
+      "title": "Current Opinion journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "David M. Kaplan",
+          "email": "david.kaplan@ird.fr"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/current-opinion",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.elsevier.com/journals/current-opinion-in-biotechnology/0958-1669/guide-for-authors",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-27T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/deutsche-gesellschaft-fur-psychologie.cbor",
+      "bytes": 12506,
+      "sha256": "b640c8f1f2209e8ccadebee912c6e3aeaa9b14717f71a81725309cb95b8df2a5",
+      "cslId": "http://www.zotero.org/styles/deutsche-gesellschaft-fur-psychologie",
+      "title": "Deutsche Gesellschaft für Psychologie 5. Auflage (Deutsch)",
+      "titleShort": "DGP 5. Auflage",
+      "authors": [
+        {
+          "name": "Daniel Hirsbrunner",
+          "email": "dhirsbrunner@gmx.ch"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Michael Zaugg"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Tobias Stocker",
+          "email": "tobistocker@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/deutsche-gesellschaft-fur-psychologie",
+          "rel": "self"
+        },
+        {
+          "href": "https://github.com/citation-style-language/styles/pull/432",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://doi.org/10.1026/02954-000",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-03-08T08:13:34+00:00"
+    },
+    {
+      "file": "archive/styles/deutsche-sprache.cbor",
+      "bytes": 6356,
+      "sha256": "eefa47dfe93c498ce6313a8268edfc55732bea0d243fa1d4fb9c03d8e8ad42b9",
+      "cslId": "http://www.zotero.org/styles/deutsche-sprache",
+      "title": "Deutsche Sprache (Deutsch)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Philipp Zumstein"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/deutsche-sprache",
+          "rel": "self"
+        },
+        {
+          "href": "http://pub.ids-mannheim.de/laufend/deusprach/hinweise.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2014-08-12T18:40:54+00:00"
+    },
+    {
+      "file": "archive/styles/elsevier-harvard.cbor",
+      "bytes": 7739,
+      "sha256": "5ab8d9f7e1bbe6a294f5b82cf8371152d5f3f8ee6b319a7fd6cf43efcc2dc7fe",
+      "cslId": "http://www.zotero.org/styles/elsevier-harvard",
+      "title": "Elsevier - Harvard (with titles)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "David Kaplan",
+          "email": "david.kaplan@ird.fr"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Simon Kornblith",
+          "email": "simon@simonster.com"
+        },
+        {
+          "name": "Bruce D'Arcus"
+        },
+        {
+          "name": "Curtis M. Humphrey"
+        },
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/elsevier-harvard",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/ecology-letters",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.elsevier.com/journals/biological-conservation/0006-3207/guide-for-authors#68000",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2014-03-04T00:09:00+00:00"
+    },
+    {
+      "file": "archive/styles/elsevier-vancouver.cbor",
+      "bytes": 5708,
+      "sha256": "3153b524f4893d2b80cfb88dacf80796b72e3293a88f9c7bbf205423c880112a",
+      "cslId": "http://www.zotero.org/styles/elsevier-vancouver",
+      "title": "Elsevier - Vancouver",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/elsevier-vancouver",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.elsevier.com/journals/energy/0360-5442/guide-for-authors#68000",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-10-15T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/elsevier-with-titles.cbor",
+      "bytes": 5433,
+      "sha256": "bc5beacf0c9552d65b676343e4a3e95d3abf40f2fae1bea0e2310b8b6fc58a6e",
+      "cslId": "http://www.zotero.org/styles/elsevier-with-titles",
+      "title": "Elsevier (numeric, with titles)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/elsevier-with-titles",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/elsevier-without-titles",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.elsevier.com/journals/journal-of-hazardous-materials/0304-3894/guide-for-authors#68001",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-10-15T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/frontiers.cbor",
+      "bytes": 5871,
+      "sha256": "ff35db955441338f0996c5c05886e252a619467c64e78965d1c2ef2655abda26",
+      "cslId": "http://www.zotero.org/styles/frontiers",
+      "title": "Frontiers journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/frontiers",
+          "rel": "self"
+        },
+        {
+          "href": "https://www.frontiersin.org/guidelines/author-guidelines",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-02-20T20:07:43+00:00"
+    },
+    {
+      "file": "archive/styles/future-medicine.cbor",
+      "bytes": 7250,
+      "sha256": "839338c4900ca202bf6a6c73969242bebab045d0dd3d9f2a60f5fc4569a08346",
+      "cslId": "http://www.zotero.org/styles/future-medicine",
+      "title": "Future Medicine journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Patrick O'Bien"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/future-medicine",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/journal-of-applied-pharmaceutical-research",
+          "rel": "template"
+        },
+        {
+          "href": "https://www.futuremedicine.com/authorguide/preparingyourarticle",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://www.futuremedicine.com/pb-assets/Future-Medicine-Author-Guidelines-1585216135307.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2020-06-03T12:27:46+00:00"
+    },
+    {
+      "file": "archive/styles/future-science-group.cbor",
+      "bytes": 5561,
+      "sha256": "0ede134cb9ae8017b12c2e513569797c9df4339e6a26fa2f4eea65f68ad6da43",
+      "cslId": "http://www.zotero.org/styles/future-science-group",
+      "title": "Future Science Group",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/future-science-group",
+          "rel": "self"
+        },
+        {
+          "href": "https://www.futuremedicine.com/pb-assets/Nanomedicine%20Author%20Guidelines-1540302236583.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-01-14T11:57:07+00:00"
+    },
+    {
+      "file": "archive/styles/gost-r-7-0-5-2008-numeric.cbor",
+      "bytes": 7965,
+      "sha256": "1ad432118bf87edb7c3baa9e9ea3f8859d811185a018261bb593c1089ac5dcd3",
+      "cslId": "http://www.zotero.org/styles/gost-r-7-0-5-2008-numeric",
+      "title": "Russian GOST R 7.0.5-2008 (numeric)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Yurkin Maxim",
+          "email": "yurkin@gmail.com",
+          "uri": "http://sites.google.com/site/yurkin/"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/gost-r-7-0-5-2008-numeric",
+          "rel": "self"
+        },
+        {
+          "href": "http://protect.gost.ru/document.aspx?control=7&id=173511",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2021-04-23T02:03:08+00:00"
+    },
+    {
+      "file": "archive/styles/harvard-cite-them-right.cbor",
+      "bytes": 10085,
+      "sha256": "5bbf5fe11c1d003f28a0b30668392ac053452572005ab82a0f87ba76dadaa708",
+      "cslId": "http://www.zotero.org/styles/harvard-cite-them-right",
+      "title": "Cite Them Right 12th edition - Harvard",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/harvard-cite-them-right",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/harvard-cite-them-right-11th-edition",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.citethemrightonline.com/",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-06-27T11:10:37+00:00"
+    },
+    {
+      "file": "archive/styles/ieee.cbor",
+      "bytes": 16054,
+      "sha256": "0e182e6481f4803c4b42aca5d3cb132d3085e6be2b2b08b8fba45cbf9af615dd",
+      "cslId": "http://www.zotero.org/styles/ieee",
+      "title": "IEEE",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        },
+        {
+          "name": "Stephen Frank",
+          "uri": "http://www.zotero.org/sfrank"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Giuseppe Silano",
+          "email": "g.silano89@gmail.com",
+          "uri": "http://giuseppesilano.net"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        },
+        {
+          "name": "Oliver Couch",
+          "email": "oliver.couch@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/ieee",
+          "rel": "self"
+        },
+        {
+          "href": "http://journals.ieeeauthorcenter.ieee.org/wp-content/uploads/sites/7/IEEE_Reference_Guide.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "https://journals.ieeeauthorcenter.ieee.org/your-role-in-article-production/ieee-editorial-style-manual/",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-03-27T11:41:27+00:00"
+    },
+    {
+      "file": "archive/styles/institute-of-physics-numeric.cbor",
+      "bytes": 4615,
+      "sha256": "638232f28cb0aab0abb1884402ae0ec6d4f8773d45abb5350ec5ae8484f93e82",
+      "cslId": "http://www.zotero.org/styles/institute-of-physics-numeric",
+      "title": "Institute of Physics (numeric)",
+      "titleShort": "IOP",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/institute-of-physics-numeric",
+          "rel": "self"
+        },
+        {
+          "href": "http://authors.iop.org/atom/help.nsf/7765E7F03B07DE5080257020002E4D9B/$File/IOPWordGuidelines.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-27T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/iso690-author-date-en.cbor",
+      "bytes": 21975,
+      "sha256": "e6cf0902590a46dafcda6308e11091f4456f5b98b69a0a6f778d43dbac1e1e6d",
+      "cslId": "http://www.zotero.org/styles/iso690-author-date-en",
+      "title": "ISO-690 (author-date, English)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Laure Mellifluo",
+          "email": "laure.melli@gmail.com"
+        },
+        {
+          "name": "Raphael Grolimund",
+          "email": "grolimur@protonmail.ch"
+        },
+        {
+          "name": "Michel Hardegger",
+          "email": "hardegger@gmail.com"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/iso690-author-date-en",
+          "rel": "self"
+        },
+        {
+          "href": "https://forums.zotero.org/discussion/20342",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.iso.org/iso/catalogue_detail.htm?csnumber=43320",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-10-20T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/iso690-numeric-en.cbor",
+      "bytes": 17821,
+      "sha256": "fe0722937fef2be273f40fbfd15a35f4f148185ccc79a4c1ebc1c278b96d9da5",
+      "cslId": "http://www.zotero.org/styles/iso690-numeric-en",
+      "title": "ISO-690 (numeric, English)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Laure Mellifluo",
+          "email": "laure.melli@gmail.com"
+        },
+        {
+          "name": "Raphael Grolimund",
+          "email": "raphael.grolimund@epfl.ch"
+        },
+        {
+          "name": "Michel Hardegger",
+          "email": "hardegger@gmail.com"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/iso690-numeric-en",
+          "rel": "self"
+        },
+        {
+          "href": "https://forums.zotero.org/discussion/20342",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-03-24T00:29:32+00:00"
+    },
+    {
+      "file": "archive/styles/karger-journals.cbor",
+      "bytes": 5630,
+      "sha256": "586a36405322c882844d2fd8fc31fe84aeb224e0412235c25bfaec85bb30c6cf",
+      "cslId": "http://www.zotero.org/styles/karger-journals",
+      "title": "Karger journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        },
+        {
+          "name": "Patrick O'Brien",
+          "email": "citationstyler@gmail.com"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/karger-journals",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.karger.com/Journal/Guidelines/223832#05",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-07-08T19:49:43+00:00"
+    },
+    {
+      "file": "archive/styles/mary-ann-liebert-vancouver.cbor",
+      "bytes": 6606,
+      "sha256": "e811a75074615b9c8f5dbd46ed046aa330853eef4449c98aef927e79203dffeb",
+      "cslId": "http://www.zotero.org/styles/mary-ann-liebert-vancouver",
+      "title": "Mary Ann Liebert - Vancouver",
+      "titleShort": "MAL",
+      "authors": [
+        {
+          "name": "Patrick O'Brien",
+          "email": "obrienpat86@gmail.com"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/mary-ann-liebert-vancouver",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/mary-ann-liebert-harvard",
+          "rel": "template"
+        },
+        {
+          "href": "https://home.liebertpub.com/authors/writing-guidelines/151",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-09-09T07:53:38+00:00"
+    },
+    {
+      "file": "archive/styles/modern-humanities-research-association.cbor",
+      "bytes": 15522,
+      "sha256": "1401a06955da29453ecbf1330bef4cf36bd7426a4bd03a14ab773684edb21eda",
+      "cslId": "http://www.zotero.org/styles/modern-humanities-research-association",
+      "title": "Modern Humanities Research Association 4th edition (note with bibliography)",
+      "titleShort": "MHRA",
+      "authors": [
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Andrew Dunning",
+          "uri": "https://orcid.org/0000-0003-0464-5036"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/modern-humanities-research-association",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.mhra.org.uk/Publications/Books/StyleGuide/download.shtml",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-10-30T15:33:25+00:00"
+    },
+    {
+      "file": "archive/styles/modern-language-association-8th-edition.cbor",
+      "bytes": 10147,
+      "sha256": "4db85d71fd0a13a0d0e5b3c75836703e21085f8dcffdfa9f9163a9b745fefd59",
+      "cslId": "http://www.zotero.org/styles/modern-language-association-8th-edition",
+      "title": "Modern Language Association 8th edition",
+      "titleShort": "MLA",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/modern-language-association-8th-edition",
+          "rel": "self"
+        },
+        {
+          "href": "http://style.mla.org",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2018-12-13T20:05:10+00:00"
+    },
+    {
+      "file": "archive/styles/modern-language-association.cbor",
+      "bytes": 10493,
+      "sha256": "4bb063799f5f2bab820b0a1c2ca4abd4b228ddbe867823b650dbe8addaffed3f",
+      "cslId": "http://www.zotero.org/styles/modern-language-association",
+      "title": "Modern Language Association 9th edition",
+      "titleShort": "MLA",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/modern-language-association",
+          "rel": "self"
+        },
+        {
+          "href": "http://style.mla.org",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-07-21T20:05:10+00:00"
+    },
+    {
+      "file": "archive/styles/multidisciplinary-digital-publishing-institute.cbor",
+      "bytes": 9605,
+      "sha256": "819d54dde8397cd69d0b85f6b4769b9ac4e6d92188ff6d2ebe559bf5cea51024",
+      "cslId": "http://www.zotero.org/styles/multidisciplinary-digital-publishing-institute",
+      "title": "Multidisciplinary Digital Publishing Institute",
+      "titleShort": "MDPI",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Johan van der Molen Moris"
+        },
+        {
+          "name": "Szilárd Enyedi"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/multidisciplinary-digital-publishing-institute",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/american-chemical-society",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.mdpi.com/authors/references",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-08-03T20:34:58+00:00"
+    },
+    {
+      "file": "archive/styles/nature.cbor",
+      "bytes": 5716,
+      "sha256": "72984a1d0950dbf0cfd78d78f470f22391be58eea9fda95a5ae2d36791ec02d6",
+      "cslId": "http://www.zotero.org/styles/nature",
+      "title": "Nature",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/nature",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.nature.com/nature/authors/gta/index.html#a5.4",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.nature.com/srep/publish/guidelines#references",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-07-01T16:03:34+00:00"
+    },
+    {
+      "file": "archive/styles/pensoft-journals.cbor",
+      "bytes": 7569,
+      "sha256": "2aa12944755fa5c427bf4039a810ec5d4aa553aa89d35a1d3c02d3ca4690d62f",
+      "cslId": "http://www.zotero.org/styles/pensoft-journals",
+      "title": "Pensoft Journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Brian Stucky",
+          "email": "stuckyb@colorado.edu"
+        },
+        {
+          "name": "Teodor Georgiev",
+          "email": "t.georgiev@pensoft.net"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/pensoft-journals",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/zootaxa",
+          "rel": "template"
+        },
+        {
+          "href": "https://zookeys.pensoft.net/about#CitationsandReferences",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2020-08-21T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/plos.cbor",
+      "bytes": 9486,
+      "sha256": "a4746ac401dc670a8f46bdd29ff5c73d7948a75551eed2629dc149c16ab39570",
+      "cslId": "http://www.zotero.org/styles/plos",
+      "title": "Public Library of Science",
+      "titleShort": "PLOS",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/plos",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/vancouver",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.plosone.org/static/guidelines#references",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-29T19:19:07+00:00"
+    },
+    {
+      "file": "archive/styles/royal-society-of-chemistry.cbor",
+      "bytes": 8126,
+      "sha256": "071908e59557c6a222b0168e21aa2788432aab0d66af822d98bbf21b45080006",
+      "cslId": "http://www.zotero.org/styles/royal-society-of-chemistry",
+      "title": "Royal Society of Chemistry",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Ivan Bushmarinov",
+          "email": "ib@ineos.ac.ru"
+        },
+        {
+          "name": "Steven R. Kirk",
+          "email": "steven.kirk@cantab.net"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/royal-society-of-chemistry",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.rsc.org/learn-chemistry/resource/download/res00001664/cmp00004956/pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.rsc.org/journals-books-databases/journal-authors-reviewers/prepare-your-article/#format-layout",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-11-02T19:25:57+00:00"
+    },
+    {
+      "file": "archive/styles/sage-vancouver.cbor",
+      "bytes": 6266,
+      "sha256": "665a700cc772f92136d2abcd61fc6130ead9b84873d2d8f05ed5c99ad2e70abb",
+      "cslId": "http://www.zotero.org/styles/sage-vancouver",
+      "title": "SAGE - Vancouver",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/sage-vancouver",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.uk.sagepub.com/repository/binaries/pdf/SAGE_Vancouver_reference_style.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2016-04-07T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/sist02.cbor",
+      "bytes": 9083,
+      "sha256": "9a87d6c1b54c837f44c35eb86359f20929c55665c4400c5607a9a7db2f4225b0",
+      "cslId": "http://www.zotero.org/styles/sist02",
+      "title": "SIST02 (日本語)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Shoji Takahashi",
+          "email": "s.takahashi@elsevier.com",
+          "uri": "http://www.mendeley.com/profiles/shoji-takahashi3/"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Eriko Amano",
+          "uri": "http://www.mendeley.com/profiles/eriko-amano/"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/sist02",
+          "rel": "self"
+        },
+        {
+          "href": "http://sti.jst.go.jp/sist/handbook/sist02_2007/main.htm",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2015-12-13T06:04:50+00:00"
+    },
+    {
+      "file": "archive/styles/spie-journals.cbor",
+      "bytes": 8665,
+      "sha256": "d03baa5f21b0d1033f83f3e1995a70aaa2efaeab49997eb512a8830741788c0c",
+      "cslId": "http://www.zotero.org/styles/spie-journals",
+      "title": "SPIE journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Yurkin Maxim",
+          "email": "yurkin@gmail.com",
+          "uri": "http://sites.google.com/site/yurkin/"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/spie-journals",
+          "rel": "self"
+        },
+        {
+          "href": "http://spie.org/x85036.xml",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2015-01-23T09:18:00+00:00"
+    },
+    {
+      "file": "archive/styles/springer-basic-author-date.cbor",
+      "bytes": 7096,
+      "sha256": "0db7943b19a5679daa9171c18a60d1fa2ca658ef69dfbb61fc0e4847dac21cdf",
+      "cslId": "http://www.zotero.org/styles/springer-basic-author-date",
+      "title": "Springer - Basic (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Jens Allmer",
+          "email": "jens@allmer.de",
+          "uri": "http://jens.allmer.de"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-basic-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/instruct-authors-e.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/manuscript-guidelines-1.0.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/Key_Style_Points_1.0.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-25T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/springer-basic-brackets.cbor",
+      "bytes": 6025,
+      "sha256": "4b9bf7cff0f705cbece65ba5eebe4cd9eefcaa82cc38b48307a6a815fa250f24",
+      "cslId": "http://www.zotero.org/styles/springer-basic-brackets",
+      "title": "Springer - Basic (numeric, brackets)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Charles Parnot",
+          "email": "charles.parnot@gmail.com",
+          "uri": "http://twitter.com/cparnot"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-basic-brackets",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/springer-basic-author-date",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/instruct-authors-e.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/manuscript-guidelines-1.0.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/Key_Style_Points_1.0.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2016-03-04T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/springer-fachzeitschriften-medizin-psychologie.cbor",
+      "bytes": 5925,
+      "sha256": "7483229a079c7cdf7c68eb65402a8b9290c502805f8ecf27f3c37e3f1e7257e4",
+      "cslId": "http://www.zotero.org/styles/springer-fachzeitschriften-medizin-psychologie",
+      "title": "Springer - Fachzeitschriften Medizin Psychologie (Deutsch)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Philipp Zumstein",
+          "uri": "https://github.com/zuphilip"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-fachzeitschriften-medizin-psychologie",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/springer-basic-brackets-no-et-al-alphabetical",
+          "rel": "template"
+        },
+        {
+          "href": "http://static.springer.com/sgw/documents/135255/application/pdf/Musterbeitrag_Uebersichten_Leitthema_Schwerpunkt.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://static.springer.com/sgw/documents/69331/application/pdf/Leitfaden_Uebersichten_Leitthemen_Schwerpunkt.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-25T17:55:52+00:00"
+    },
+    {
+      "file": "archive/styles/springer-humanities-author-date.cbor",
+      "bytes": 14224,
+      "sha256": "4fb6bf43203ebc0c272663e14329ddc2fd98ed23c4cb81e2b399a3cd2dfe80bf",
+      "cslId": "http://www.zotero.org/styles/springer-humanities-author-date",
+      "title": "Springer - Humanities (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Richard Karnesky",
+          "email": "karnesky+zotero@gmail.com",
+          "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+        },
+        {
+          "name": "Charles Parnot",
+          "email": "charles.parnot@gmail.com",
+          "uri": "http://twitter.com/cparnot"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-humanities-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/Key_Style_Points_1.0.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-25T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/springer-lecture-notes-in-computer-science.cbor",
+      "bytes": 5723,
+      "sha256": "eef6821b1c66ceb0d4bf98b122eeae4b865ced7b7cedae0b18a0ed7f3f95c21f",
+      "cslId": "http://www.zotero.org/styles/springer-lecture-notes-in-computer-science",
+      "title": "Springer - Lecture Notes in Computer Science",
+      "titleShort": "Springer LNCS",
+      "authors": [
+        {
+          "name": "Ammar Memari",
+          "email": "memari@wi-ol.de"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Mikko Ronkko"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-lecture-notes-in-computer-science",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.springer.com/computer/lncs?SGWID=0-164-6-793341-0",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-25T13:54:37+00:00"
+    },
+    {
+      "file": "archive/styles/springer-mathphys-brackets.cbor",
+      "bytes": 5683,
+      "sha256": "93d9ce7f993ef17362a75d76b08d68aacfb588918420fd4dd04018bc7e3b8cd4",
+      "cslId": "http://www.zotero.org/styles/springer-mathphys-brackets",
+      "title": "Springer - MathPhys (numeric, brackets)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Charles Parnot",
+          "email": "charles.parnot@gmail.com",
+          "uri": "http://twitter.com/cparnot"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-mathphys-brackets",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/springer-lecture-notes-in-computer-science",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/manuscript-guidelines-1.0.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/Key_Style_Points_1.0.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-25T12:00:00+00:00"
+    },
+    {
+      "file": "archive/styles/springer-socpsych-author-date.cbor",
+      "bytes": 13447,
+      "sha256": "7bcb15f6bce3f1c38040430e2dd741f4a72b7e9faed720f8f30d9cd66bd180d2",
+      "cslId": "http://www.zotero.org/styles/springer-socpsych-author-date",
+      "title": "Springer - SocPsych (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Charles Parnot",
+          "email": "charles.parnot@gmail.com",
+          "uri": "http://twitter.com/cparnot"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-socpsych-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/apa",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/instruct-authors-e.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/manuscript-guidelines-1.0.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/Key_Style_Points_1.0.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2019-09-25T20:48:24+00:00"
+    },
+    {
+      "file": "archive/styles/springer-vancouver-brackets.cbor",
+      "bytes": 8425,
+      "sha256": "a73d396e8b92436a0b017f2dcf8b39ce2a7ddea260619a266a69f5655a184a2a",
+      "cslId": "http://www.zotero.org/styles/springer-vancouver-brackets",
+      "title": "Springer - Vancouver (brackets)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Charles Parnot",
+          "email": "charles.parnot@gmail.com",
+          "uri": "http://twitter.com/cparnot"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/springer-vancouver-brackets",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/vancouver",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/manuscript-guidelines-1.0.pdf",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.springer.com/cda/content/document/cda_downloaddocument/Key_Style_Points_1.0.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2023-05-14T09:16:49+00:00"
+    },
+    {
+      "file": "archive/styles/taylor-and-francis-chicago-author-date.cbor",
+      "bytes": 16486,
+      "sha256": "13c72741131c1f91253f4eb80d4c3aa35cf87a50499f670a9ed6ef3ec57896e2",
+      "cslId": "http://www.zotero.org/styles/taylor-and-francis-chicago-author-date",
+      "title": "Taylor & Francis - Chicago Manual of Style (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/taylor-and-francis-chicago-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/chicago-author-date",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.tandf.co.uk/journals/authors/style/reference/tf_ChicagoAD.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-09T21:58:08+00:00"
+    },
+    {
+      "file": "archive/styles/taylor-and-francis-national-library-of-medicine.cbor",
+      "bytes": 8293,
+      "sha256": "aa43dea8ac96abc975f3c37d91e200f292f4ceedcc046858bdd6e8a0be6dae4f",
+      "cslId": "http://www.zotero.org/styles/taylor-and-francis-national-library-of-medicine",
+      "title": "Taylor & Francis - National Library of Medicine",
+      "titleShort": "TF-NLM",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/taylor-and-francis-national-library-of-medicine",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/vancouver-brackets",
+          "rel": "template"
+        },
+        {
+          "href": "https://files.taylorandfrancis.com/tf_NLM.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2024-03-11T10:34:15+00:00"
+    },
+    {
+      "file": "archive/styles/the-institution-of-engineering-and-technology.cbor",
+      "bytes": 5863,
+      "sha256": "b3f3cdbcc51e2fc8f2cf4410491f0b05b8e72ff338f9f5447ec24107ab9c794b",
+      "cslId": "http://www.zotero.org/styles/the-institution-of-engineering-and-technology",
+      "title": "The Institution of Engineering and Technology",
+      "titleShort": "IET",
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/the-institution-of-engineering-and-technology",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/acta-polytechnica",
+          "rel": "template"
+        },
+        {
+          "href": "http://digital-library.theiet.org/journals/author-guide",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2013-05-09T23:17:00+00:00"
+    },
+    {
+      "file": "archive/styles/the-lancet.cbor",
+      "bytes": 5931,
+      "sha256": "1224c391ddb0314f7be7dc4072db19cedf1f6e26e0d71b5f328440c4da620abf",
+      "cslId": "http://www.zotero.org/styles/the-lancet",
+      "title": "The Lancet",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/the-lancet",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/bmj",
+          "rel": "template"
+        },
+        {
+          "href": "http://download.thelancet.com/flatcontentassets/authors/lancet-information-for-authors.pdf",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-27T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/thieme-german.cbor",
+      "bytes": 4947,
+      "sha256": "7dfb22de74df50b573375904258e38f34084de14d1dca32f911267a82ea656d8",
+      "cslId": "http://www.zotero.org/styles/thieme-german",
+      "title": "Thieme-German (Deutsch)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        },
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Christoph Mann",
+          "email": "rounzli@googlemail.com"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/thieme-german",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.thieme.de/de/autorenlounge/fuer-zeitschriftenautoren-1789.htm",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2021-11-10T14:09:06+00:00"
+    },
+    {
+      "file": "archive/styles/trends-journals.cbor",
+      "bytes": 8267,
+      "sha256": "afcb1ec6afa8dfe92c08599852d9d5c8aa390c9a1c228cd1587cb4006c0d1010",
+      "cslId": "http://www.zotero.org/styles/trends-journals",
+      "title": "Trends journals",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Adam Zeilinger",
+          "email": "arzeilinger@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Julian Onions",
+          "email": "julian.onions@gmail.com"
+        },
+        {
+          "name": "Rintze Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        },
+        {
+          "name": "Stephen Frank",
+          "uri": "http://www.zotero.org/sfrank"
+        },
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        },
+        {
+          "name": "Thomas Kluyver",
+          "email": "takowl@gmail.com"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/trends-journals",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.cell.com/trends/ecology-evolution/authors",
+          "rel": "documentation"
+        },
+        {
+          "href": "http://www.cell.com/cellpress/trends",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-09-12T12:37:15+00:00"
+    },
+    {
+      "file": "archive/styles/turabian-author-date.cbor",
+      "bytes": 20211,
+      "sha256": "293506d002fcd270c477bf65c4f0437c82d00a1cb96544dc3d13aa610ef9cbdb",
+      "cslId": "http://www.zotero.org/styles/turabian-author-date",
+      "title": "Turabian 9th edition (author-date)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Tony Chuang",
+          "email": "zcchuang@tiu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "J. David Stark",
+          "email": "david@jdavidstark.com",
+          "uri": "https://www.jdavidstark.com/"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/turabian-author-date",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.zotero.org/styles/chicago-author-date",
+          "rel": "template"
+        },
+        {
+          "href": "http://www.chicagomanualofstyle.org/tools_citationguide.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2021-10-29T15:28:42+00:00"
+    },
+    {
+      "file": "archive/styles/turabian-fullnote-bibliography-8th-edition.cbor",
+      "bytes": 25921,
+      "sha256": "4d28ba177ad1be09f2339a2b21521f029455315d7d55617441ff687664e8f683",
+      "cslId": "http://www.zotero.org/styles/turabian-fullnote-bibliography-8th-edition",
+      "title": "Turabian 8th edition (full note)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Elena Razlogova",
+          "email": "elena.razlogova@gmail.com"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/turabian-fullnote-bibliography-8th-edition",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.press.uchicago.edu/books/turabian/turabian_citationguide.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2021-12-31T11:50:55+00:00"
+    },
+    {
+      "file": "archive/styles/vancouver-superscript.cbor",
+      "bytes": 10954,
+      "sha256": "9308f1ae6e53ed5dde79530d7d7d799a42f018d29a0b2fe8bd8f72111b96d4c6",
+      "cslId": "http://www.zotero.org/styles/vancouver-superscript",
+      "title": "Vancouver (superscript)",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/vancouver-superscript",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.nlm.nih.gov/bsd/uniform_requirements.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2012-09-27T22:06:38+00:00"
+    },
+    {
+      "file": "archive/styles/vancouver.cbor",
+      "bytes": 11617,
+      "sha256": "90524638030d1405ecf61a902c704730aa6fbce2ad4f28c140063b267a26d9bc",
+      "cslId": "http://www.zotero.org/styles/vancouver",
+      "title": "Vancouver",
+      "titleShort": null,
+      "authors": [
+        {
+          "name": "Michael Berkowitz",
+          "email": "mberkowi@gmu.edu"
+        }
+      ],
+      "contributors": [
+        {
+          "name": "Sean Takats",
+          "email": "stakats@gmu.edu"
+        },
+        {
+          "name": "Sebastian Karcher"
+        }
+      ],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [
+        {
+          "href": "http://www.zotero.org/styles/vancouver",
+          "rel": "self"
+        },
+        {
+          "href": "http://www.nlm.nih.gov/bsd/uniform_requirements.html",
+          "rel": "documentation"
+        }
+      ],
+      "updated": "2022-09-28T11:33:04+00:00"
+    }
+  ],
+  "locales": [
+    {
+      "file": "archive/locales/af-ZA.cbor",
+      "bytes": 16542,
+      "sha256": "28b0a9c426aba44e9c01b5de9517634bdcc2b57e9bff0b67138992ce21a89b94",
+      "lang": "af-ZA",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/ar.cbor",
+      "bytes": 16243,
+      "sha256": "428ad211f6f2f8229639ab07e6a03cb62bb48e9dc1b9dbc1c2c0fbb07565fbd6",
+      "lang": "ar",
+      "translators": [
+        {
+          "name": "abdealikhurrum"
+        },
+        {
+          "name": "Dr. Ayman Saleh"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/bg-BG.cbor",
+      "bytes": 19855,
+      "sha256": "afcb1448cd086537385845b7adf70aaaff27cbc990e2f7aceffb1bee176bf2a2",
+      "lang": "bg-BG",
+      "translators": [
+        {
+          "name": "Valeriya Simeonova",
+          "email": "simeonova@fmi.uni-sofia.bg",
+          "uri": "http://www.mendeley.com/profiles/valeriya-simeonova/"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2024-03-12T14:00:50+00:00"
+    },
+    {
+      "file": "archive/locales/ca-AD.cbor",
+      "bytes": 16347,
+      "sha256": "ad09815b64ee7ddffbfdb4f4241a938e33c7032032e40dd1f5f99c62d81d2a7f",
+      "lang": "ca-AD",
+      "translators": [
+        {
+          "name": "anidal"
+        },
+        {
+          "name": "javimat"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/cs-CZ.cbor",
+      "bytes": 16499,
+      "sha256": "fa75cfd87738f69db271d67a4179b5cd8ea16f20d672997d5d52524dd4e2b9e7",
+      "lang": "cs-CZ",
+      "translators": [
+        {
+          "name": "nosaal"
+        },
+        {
+          "name": "Andrew Dunning"
+        },
+        {
+          "name": "libora"
+        },
+        {
+          "name": "Michal Hoftich"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/cy-GB.cbor",
+      "bytes": 16715,
+      "sha256": "88e5892269ad6a9335f5c8406a10a8590496ec4a0cd3c4483d46ab52d34a75fe",
+      "lang": "cy-GB",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2014-10-08T12:00:00+00:00"
+    },
+    {
+      "file": "archive/locales/da-DK.cbor",
+      "bytes": 16431,
+      "sha256": "158f1305ed07a44efd358e4832fbe10768dfdfb679a944d8376f9d589ae70363",
+      "lang": "da-DK",
+      "translators": [
+        {
+          "name": "Niels Erik Wille"
+        },
+        {
+          "name": "Jonas Nyrup"
+        },
+        {
+          "name": "hafnius"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/de-AT.cbor",
+      "bytes": 16725,
+      "sha256": "0399fcab4687cf5138b31ba5961f8850779839040a9f974ccaf78dce02260627",
+      "lang": "de-AT",
+      "translators": [
+        {
+          "name": "Till A. Heilmann"
+        },
+        {
+          "name": "Georg Duffner"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Sylvester Keil"
+        },
+        {
+          "name": "jakov"
+        },
+        {
+          "name": "Frank Bennett"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Nicolas Chachereau"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2023-03-28T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/de-CH.cbor",
+      "bytes": 16851,
+      "sha256": "e06167fb3e4c4d78e345f1b206e173cdcadbf5ecfc365d2fc7eebe9dd81a3720",
+      "lang": "de-CH",
+      "translators": [
+        {
+          "name": "Till A. Heilmann"
+        },
+        {
+          "name": "Sylvester Keil"
+        },
+        {
+          "name": "jakov"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Nicolas Chachereau"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2023-03-28T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/de-DE.cbor",
+      "bytes": 16699,
+      "sha256": "6d22dfa9e18f974d70a072df3a2498fefb96bac427eff0cbf714291912c8b904",
+      "lang": "de-DE",
+      "translators": [
+        {
+          "name": "Till A. Heilmann"
+        },
+        {
+          "name": "Ulrich"
+        },
+        {
+          "name": "Rintze M. Zelle"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "jakov"
+        },
+        {
+          "name": "Patrick O'Brien"
+        },
+        {
+          "name": "Nicolas Chachereau"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2024-03-28T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/el-GR.cbor",
+      "bytes": 18118,
+      "sha256": "51111b26eb67ea276deb937e5819f0c51b59ee0551c76fb5a8dcc6251a310192",
+      "lang": "el-GR",
+      "translators": [
+        {
+          "name": "thanasis57"
+        },
+        {
+          "name": "dimtamb"
+        },
+        {
+          "name": "Patrick O'Brien"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2013-11-08T20:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/en-GB.cbor",
+      "bytes": 16790,
+      "sha256": "e0bae752d4fe9a2d9bf06804489603bd7c97e346c9542b2e16d3ff8872962134",
+      "lang": "en-GB",
+      "translators": [
+        {
+          "name": "Andrew Dunning"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Rintze M. Zelle"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2015-10-10T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/en-US.cbor",
+      "bytes": 17086,
+      "sha256": "9f9bb903522c6846babb7d9529ddd652090c55e012f8f8d0839be57106c47589",
+      "lang": "en-US",
+      "translators": [
+        {
+          "name": "Andrew Dunning"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Rintze M. Zelle"
+        },
+        {
+          "name": "Denis Meier"
+        },
+        {
+          "name": "Brenton M. Wiernik"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2024-03-12T13:41:31+00:00"
+    },
+    {
+      "file": "archive/locales/es-CL.cbor",
+      "bytes": 16452,
+      "sha256": "d95bdd17cbd913ab2cf29cc650c33833f33d7d49b142fc6fbed36aceb60279d2",
+      "lang": "es-CL",
+      "translators": [
+        {
+          "name": "Scott Sadowsky",
+          "uri": "http://sadowsky.cl/"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2013-10-28T13:57:31-04:00"
+    },
+    {
+      "file": "archive/locales/es-ES.cbor",
+      "bytes": 16395,
+      "sha256": "f18e277ee89d4daaa8267de2718bdffb8fb94bf95ce4829375bc3e9b4f67ce15",
+      "lang": "es-ES",
+      "translators": [
+        {
+          "name": "javimat"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/es-MX.cbor",
+      "bytes": 16906,
+      "sha256": "4f3efbdad194c425d42403622d9a6fb80174d130ab90c29fe92f6f1f1ac63dff",
+      "lang": "es-MX",
+      "translators": [
+        {
+          "name": "Juan Ignacio Flores Salgado",
+          "uri": "https://www.mendeley.com/profiles/juan-ignacio-flores-salgado/"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2015-06-13T13:57:31-04:00"
+    },
+    {
+      "file": "archive/locales/et-EE.cbor",
+      "bytes": 16278,
+      "sha256": "513fa00cdb3a473914ff961e87f80e2102a1b92b00d1677fda32fff131361e3f",
+      "lang": "et-EE",
+      "translators": [
+        {
+          "name": "Andrew Dunning"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/eu.cbor",
+      "bytes": 16608,
+      "sha256": "181d74fbf93e5972bcd5f84afde043f651f3bfe9bfde6091bffc7809e22d0cf6",
+      "lang": "eu",
+      "translators": [
+        {
+          "name": "Amaraun"
+        },
+        {
+          "name": "Miren BZ"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/fa-IR.cbor",
+      "bytes": 17395,
+      "sha256": "9b4016a0f985f20e6ce2a52b409da6943c75d147da813986d45292157e0743ef",
+      "lang": "fa-IR",
+      "translators": [
+        {
+          "name": "Hamed Heydari"
+        },
+        {
+          "name": "abdealikhurrum"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/fi-FI.cbor",
+      "bytes": 16584,
+      "sha256": "f8292fe9ee743b060da242722be8f9c3b140f0b4bfc2895cf8ca093953aaa5e8",
+      "lang": "fi-FI",
+      "translators": [
+        {
+          "name": "Janne Huovari"
+        },
+        {
+          "name": "snissine"
+        },
+        {
+          "name": "villelahtinen"
+        },
+        {
+          "name": "Juhana Venäläinen"
+        },
+        {
+          "name": "Tuomas Hietala"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/fr-CA.cbor",
+      "bytes": 17056,
+      "sha256": "0feab9435a3fceb653dee9b1de6213dc3f38b8494d42610cca3a0f47df5da10a",
+      "lang": "fr-CA",
+      "translators": [
+        {
+          "name": "Grégoire Colly"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/fr-FR.cbor",
+      "bytes": 17422,
+      "sha256": "c3ac29e617bdaa552c48696ae879f269e619ba78ff0097f5410b82eb0c064d64",
+      "lang": "fr-FR",
+      "translators": [
+        {
+          "name": "Grégoire Colly"
+        },
+        {
+          "name": "Collectif Zotero francophone"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/gl-ES.cbor",
+      "bytes": 17156,
+      "sha256": "608ee8310caff13e59a9312b2b92043a49a1ab1d64bc102320680083e12c0450",
+      "lang": "gl-ES",
+      "translators": [
+        {
+          "name": "Manuel Magán"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2021-04-20T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/he-IL.cbor",
+      "bytes": 16890,
+      "sha256": "874ee91eabe8a17814184f893d0badc5fe2b5cdaaa9c05bdfedb15a228f70de3",
+      "lang": "he-IL",
+      "translators": [
+        {
+          "name": "roypeled1"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/hi-IN.cbor",
+      "bytes": 18866,
+      "sha256": "a59c4974384d406540a1ef430b1ae8534ea4a79120076bba7a05019ae8085c0f",
+      "lang": "hi-IN",
+      "translators": [
+        {
+          "name": "Neha Srivastava",
+          "email": "neha-srivastava@outlook.com"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2021-02-22T12:13:02+05:30"
+    },
+    {
+      "file": "archive/locales/hr-HR.cbor",
+      "bytes": 16410,
+      "sha256": "6576a4b6e354ef7f1b03d4bce3e3840fb9cff41c00edbd6d1d3633800e1356b8",
+      "lang": "hr-HR",
+      "translators": [
+        {
+          "name": "tvrbanec"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/hu-HU.cbor",
+      "bytes": 16521,
+      "sha256": "e929ad156afa869e73e8fc8482a7e74945c56c763e6b1e4d51f746fbfdf86bda",
+      "lang": "hu-HU",
+      "translators": [
+        {
+          "name": "Miklos Vajna"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2014-06-17T09:56:35+02:00"
+    },
+    {
+      "file": "archive/locales/id-ID.cbor",
+      "bytes": 16569,
+      "sha256": "69a215e9f7ef7f128963e6b6fe35e84a733f13228270fdbc9accc037790ba467",
+      "lang": "id-ID",
+      "translators": [
+        {
+          "name": "faizhabibullah"
+        },
+        {
+          "name": "Deden Habibi"
+        },
+        {
+          "name": "xbypass"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2015-08-05T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/is-IS.cbor",
+      "bytes": 16520,
+      "sha256": "435ad6eac398323afc0a8ac1f4725d2f8d669c697719cc7b92a22fb658a58e53",
+      "lang": "is-IS",
+      "translators": [
+        {
+          "name": "dadamaster"
+        },
+        {
+          "name": "styrmirm"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/it-IT.cbor",
+      "bytes": 18587,
+      "sha256": "962d7c3d38e7c465594ef225abac75ba2d30e292902c95f2e396384202dd0664",
+      "lang": "it-IT",
+      "translators": [
+        {
+          "name": "Filippo Vomiero",
+          "email": "filippo.vomiero@unipd.it"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2022-07-07T17:56:02+01:00"
+    },
+    {
+      "file": "archive/locales/ja-JP.cbor",
+      "bytes": 16554,
+      "sha256": "3f3dbdd4e6911f0cb55f07ab1c132c6befcdaf89bffe73db254ee0727669cee4",
+      "lang": "ja-JP",
+      "translators": [
+        {
+          "name": "Shoji Takahashi"
+        },
+        {
+          "name": "cmplstofB"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2024-03-12T14:01:18+00:00"
+    },
+    {
+      "file": "archive/locales/km-KH.cbor",
+      "bytes": 17099,
+      "sha256": "f63f42fdc3ea1a51edb96fcccec2a1952c05bd652393f94d8561cb6950617576",
+      "lang": "km-KH",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/ko-KR.cbor",
+      "bytes": 16519,
+      "sha256": "efee2d676ac3ed3feee62e1ddc54c2908cfa8b6f91b429c1827355e959c52e6e",
+      "lang": "ko-KR",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/la.cbor",
+      "bytes": 16388,
+      "sha256": "a13e2089c9df2c4ac3c744e7fb03a8b35b177c986ce1f27f752f29583687fe25",
+      "lang": "la",
+      "translators": [
+        {
+          "name": "Andrew Dunning"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2019-01-21T13:33:33+00:00"
+    },
+    {
+      "file": "archive/locales/lt-LT.cbor",
+      "bytes": 17719,
+      "sha256": "011e88e4ead8d271e891a2212c7a6ee314564f0d022ac5a119352a7512910a49",
+      "lang": "lt-LT",
+      "translators": [
+        {
+          "name": "Valdemaras Klumbys"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2017-01-18T10:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/lv-LV.cbor",
+      "bytes": 17784,
+      "sha256": "39cd8b81923ca4e23901a0478f620566f0a89eb62d1b284308fa74f9a32a38a6",
+      "lang": "lv-LV",
+      "translators": [
+        {
+          "name": "Andris Lupgins"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-12-27T11:40:58+02:00"
+    },
+    {
+      "file": "archive/locales/mn-MN.cbor",
+      "bytes": 17088,
+      "sha256": "c97d97f4bf3001edc9a54c1756448e7c78fbf4a6be7bbc89d369daa9d5357ff8",
+      "lang": "mn-MN",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/nb-NO.cbor",
+      "bytes": 14720,
+      "sha256": "c9f4d1ed0d0c526b78da9140dc1b3555abfc184710180b208d43e1b1dd9609db",
+      "lang": "nb-NO",
+      "translators": [
+        {
+          "name": "Guttorm Flatabø"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2013-03-01T12:20:00+01:00"
+    },
+    {
+      "file": "archive/locales/nl-NL.cbor",
+      "bytes": 17399,
+      "sha256": "595c590560fdcf5bdb31dd5791c0b54846fa8db4cac60d0636697f4f4f817d66",
+      "lang": "nl-NL",
+      "translators": [
+        {
+          "name": "Rintze M. Zelle",
+          "uri": "http://twitter.com/rintzezelle"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2017-04-01T12:00:00+00:00"
+    },
+    {
+      "file": "archive/locales/nn-NO.cbor",
+      "bytes": 14670,
+      "sha256": "8b71175ec461852df99940a08415abc756f053f3709bab6a433f0a020cfe93dd",
+      "lang": "nn-NO",
+      "translators": [
+        {
+          "name": "Guttorm Flatabø"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2013-03-01T12:20:00+01:00"
+    },
+    {
+      "file": "archive/locales/pa-PK.cbor",
+      "bytes": 15819,
+      "sha256": "cc627e9dac84d6614aeca119ea08f72833420ad870f86ea98d7b7ffeb5fbf453",
+      "lang": "pa-PK",
+      "translators": [
+        {
+          "name": "عثمان"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2024-03-18T11:52:00+00:00"
+    },
+    {
+      "file": "archive/locales/pl-PL.cbor",
+      "bytes": 16425,
+      "sha256": "61f5797f2981e3cbd7d5356002447807e4c4f899742eae3ab69c0c985607884f",
+      "lang": "pl-PL",
+      "translators": [
+        {
+          "name": "pAo"
+        },
+        {
+          "name": "Michal"
+        },
+        {
+          "name": "Pendzoncymisio"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/pt-BR.cbor",
+      "bytes": 17741,
+      "sha256": "2c3851a2d27baec0fbcc6fe7e4e808bc581088fc05181267e7d6f2055be4af43",
+      "lang": "pt-BR",
+      "translators": [
+        {
+          "name": "José Antonio Meira da Rocha"
+        },
+        {
+          "name": "Meira da Rocha"
+        },
+        {
+          "name": "Renato Cirino"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2024-03-12T14:06:50+00:00"
+    },
+    {
+      "file": "archive/locales/pt-PT.cbor",
+      "bytes": 17635,
+      "sha256": "f7012d4ea788a89d99e5e1ee544ae6213bd66b701647c619a5c1f20e27813675",
+      "lang": "pt-PT",
+      "translators": [
+        {
+          "name": "Jonadabe PT"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2013-09-20T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/ro-RO.cbor",
+      "bytes": 16784,
+      "sha256": "5cc0a33b08dfbaa514a1eeabe5c89739df827c6ec7c6511f3f96a9fa3c82f337",
+      "lang": "ro-RO",
+      "translators": [
+        {
+          "name": "Nicolae Turcan",
+          "email": "nturcan@gmail.com"
+        },
+        {
+          "name": "Alin Andrei Bălașa",
+          "email": "alin.andrei.balasa@blsalin.dev"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/ru-RU.cbor",
+      "bytes": 19125,
+      "sha256": "c64fdd58e61047b75db162e05bc4af383c361b9123e517e3fbd69eaa50be1e22",
+      "lang": "ru-RU",
+      "translators": [
+        {
+          "name": "Alexei Kouprianov",
+          "email": "alexei.kouprianov@gmail.com"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/sk-SK.cbor",
+      "bytes": 16590,
+      "sha256": "f0bd721c24fd07c4c30aedcc4ef2eb329377e93f4e4c705a8c48bba7e080afa8",
+      "lang": "sk-SK",
+      "translators": [
+        {
+          "name": "Tomáš Ferianc"
+        },
+        {
+          "name": "kohafan"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2014-03-09T22:23:31+00:00"
+    },
+    {
+      "file": "archive/locales/sl-SI.cbor",
+      "bytes": 16334,
+      "sha256": "074e1b070dabda7963343dbfd7cfc32951713e8aba85607897989e0df35bf205",
+      "lang": "sl-SI",
+      "translators": [
+        {
+          "name": "Kristof Ostir"
+        },
+        {
+          "name": "ratek1"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2014-11-06T09:41:02+00:00"
+    },
+    {
+      "file": "archive/locales/sr-RS.cbor",
+      "bytes": 17244,
+      "sha256": "ea4e4470abb15722ec0cf1424d28b4d9e61ce23c7a7726f3ba6aace25bbceb4b",
+      "lang": "sr-RS",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/sv-SE.cbor",
+      "bytes": 16630,
+      "sha256": "d831034958f249ce211cbb0c4088c7331754d10878956f4f48c08d6ba1dd57a9",
+      "lang": "sv-SE",
+      "translators": [
+        {
+          "name": "torfeur"
+        },
+        {
+          "name": "Sylvester Keil"
+        },
+        {
+          "name": "Sebastian Karcher"
+        },
+        {
+          "name": "Ulf Harnhammar"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/th-TH.cbor",
+      "bytes": 18636,
+      "sha256": "ab3cf4fff6d8e4c79a1f1227bbd17b7d4d89e1e5854cd30ff9122a6f814f77ef",
+      "lang": "th-TH",
+      "translators": [
+        {
+          "name": "Dusit Laohasinnarong"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/tr-TR.cbor",
+      "bytes": 16535,
+      "sha256": "b0659f5bdefac7a053c24fc6618a0d411d5ed6f4228b1523adafb4316bb79ef5",
+      "lang": "tr-TR",
+      "translators": [
+        {
+          "name": "ekizyener"
+        },
+        {
+          "name": "Binici"
+        },
+        {
+          "name": "cengiza"
+        },
+        {
+          "name": "Muhammet Tarakçı",
+          "email": "muhammettarakci@gmail.com"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/uk-UA.cbor",
+      "bytes": 16736,
+      "sha256": "4b718466fb96f176b620493e26625acb0dbc6c02a83bed2fd5923df5c46b3f5d",
+      "lang": "uk-UA",
+      "translators": [],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2018-09-17T21:00:00+02:00"
+    },
+    {
+      "file": "archive/locales/vi-VN.cbor",
+      "bytes": 16877,
+      "sha256": "cca6ebb3427d5bf05484e5a4a7ce13b494e1038ae4625cb557300373af801b00",
+      "lang": "vi-VN",
+      "translators": [
+        {
+          "name": "dowens76"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2012-07-04T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/zh-CN.cbor",
+      "bytes": 15589,
+      "sha256": "ca77fda738fd96d0205ad2c5e5bd590e5a82fe9bdde2da9cccb58dfdba87167a",
+      "lang": "zh-CN",
+      "translators": [
+        {
+          "name": "rongls"
+        },
+        {
+          "name": "sati-bodhi"
+        },
+        {
+          "name": "Heromyth"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2014-05-15T23:31:02+00:00"
+    },
+    {
+      "file": "archive/locales/zh-TW.cbor",
+      "bytes": 15766,
+      "sha256": "0679c39fc2ce1838310a9abb522651d3f190813893e00e17486a90c5201b3b60",
+      "lang": "zh-TW",
+      "translators": [
+        {
+          "name": "sati-bodhi"
+        }
+      ],
+      "authors": [],
+      "contributors": [],
+      "rights": {
+        "text": "This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License",
+        "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "links": [],
+      "updated": "2014-05-15T23:31:02+00:00"
+    }
+  ],
+  "missingFields": [
+    {
+      "scope": "archive/styles/alphanumeric.cbor",
+      "missing": [
+        "link",
+        "rights.licenseUrl",
+        "updated"
+      ],
+      "note": "hayagriva-owned style; rights text is \"MIT OR Apache-2.0\""
+    },
+    {
+      "scope": "locales without <translator>",
+      "langs": [
+        "af-ZA",
+        "cy-GB",
+        "km-KH",
+        "ko-KR",
+        "mn-MN",
+        "sr-RS",
+        "uk-UA"
+      ],
+      "note": "the upstream locale files carry no translator; nothing was invented here"
+    },
+    {
+      "scope": "all locales",
+      "missing": [
+        "link"
+      ],
+      "note": "locale <info> has no link element"
+    },
+    {
+      "scope": "all entries",
+      "missing": [
+        "upstream commit for each entry"
+      ],
+      "note": "person uris are NOT missing: they are recorded in personUris (49 entries). What is missing is a per-entry upstream commit; the archive generation commit is not recorded, so per-entry upstream revisions cannot be pinned."
+    }
+  ],
+  "spotCheck": {
+    "date": "2026-11-17",
+    "upstreamMasterSource": "https://raw.githubusercontent.com/citation-style-language/styles/master/<name>.csl",
+    "purpose": "check whether the embedded info still matches upstream master, to decide whether the embedded bytes or current upstream should be credited",
+    "results": [
+      {
+        "style": "apa",
+        "idEqual": true,
+        "rightsTextEqual": true,
+        "rightsUrlEqual": true,
+        "titleEqual": false,
+        "updatedEqual": false,
+        "authorsEqual": false,
+        "embeddedTitle": "American Psychological Association 7th edition",
+        "embeddedUpdated": "2024-07-09T20:08:41+00:00",
+        "embeddedAuthors": [
+          "Brenton M. Wiernik"
+        ],
+        "upstreamMasterTitle": "APA Style 7th edition",
+        "upstreamMasterUpdated": "2026-02-07T00:00:00+00:00",
+        "upstreamMasterAuthors": [
+          "Andrew Dunning",
+          "Brenton M. Wiernik",
+          "Jay Pfaffman"
+        ]
+      },
+      {
+        "style": "chicago-author-date",
+        "idEqual": true,
+        "rightsTextEqual": true,
+        "rightsUrlEqual": true,
+        "titleEqual": false,
+        "updatedEqual": false,
+        "authorsEqual": false,
+        "embeddedTitle": "Chicago Manual of Style 17th edition (author-date)",
+        "embeddedUpdated": "2024-05-09T13:08:37+00:00",
+        "embeddedAuthors": [
+          "Andrew Dunning",
+          "Brenton M. Wiernik",
+          "Julian Onions",
+          "Matthew Roth",
+          "Richard Karnesky",
+          "Sebastian Karcher",
+          "Zeping Lee"
+        ],
+        "upstreamMasterTitle": "Chicago Manual of Style 18th edition (author-date)",
+        "upstreamMasterUpdated": "2025-02-09T00:00:00+00:00",
+        "upstreamMasterAuthors": [
+          "Andrew Dunning"
+        ]
+      },
+      {
+        "style": "ieee",
+        "idEqual": true,
+        "rightsTextEqual": true,
+        "rightsUrlEqual": true,
+        "titleEqual": false,
+        "updatedEqual": true,
+        "authorsEqual": false,
+        "embeddedTitle": "IEEE",
+        "embeddedUpdated": "2024-03-27T11:41:27+00:00",
+        "embeddedAuthors": [
+          "Brenton M. Wiernik",
+          "Giuseppe Silano",
+          "Julian Onions",
+          "Michael Berkowitz",
+          "Oliver Couch",
+          "Patrick O'Brien",
+          "Rintze Zelle",
+          "Sebastian Karcher",
+          "Stephen Frank"
+        ],
+        "upstreamMasterTitle": "IEEE Reference Guide version 11.29.2023",
+        "upstreamMasterUpdated": "2024-03-27T11:41:27+00:00",
+        "upstreamMasterAuthors": [
+          "Andrew Dunning",
+          "Brenton M. Wiernik",
+          "Giuseppe Silano",
+          "Julian Onions",
+          "Michael Berkowitz",
+          "Oliver Couch",
+          "Patrick O'Brien",
+          "Rintze Zelle",
+          "Sebastian Karcher",
+          "Stephen Frank"
+        ]
+      }
+    ],
+    "conclusion": "rights text, rights URL and CSL id match for all three; titles and author lists have moved on upstream since the archive snapshot, so attribution follows the embedded <info>"
+  },
+  "limitations": [
+    "CBOR is a citationberg serialisation of the upstream CSL, not the upstream XML bytes; \"content not edited\" is supported by the generator code, byte-identity with Zotero XML is not claimed",
+    "the archive-time upstream commit is not recorded, so each entry cannot be pinned to a fixed upstream revision",
+    "the WASM itself was not rebuilt; the archive data is attributed through the crate, and the binary check confirms the style ids and locale strings are present",
+    "this record does not conclude that CC BY-SA 3.0 data embedded in a GPL-3.0-only work is licence-compatible; OBL-14 keeps that question with the publisher decision of 2026-11-17 plus independent review"
+  ],
+  "boundaries": {
+    "wroteOnly": [
+      "public/licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md",
+      "public/licenses/wasm-third-party/csl-attribution/SOURCE.json",
+      "docs/licenses/compatibility-analysis.md",
+      "docs/licenses/third-party-inventory.json"
+    ],
+    "temporaryWork": "tmp/e602-csl/ (gitignored, not shipped)",
+    "usedNetwork": true,
+    "networkUses": [
+      "crates.io crate download",
+      "crates.io API metadata",
+      "three CSL styles from raw.githubusercontent.com for the spot check"
+    ],
+    "modifiedWasmOrCrateData": false,
+    "ranGlobalTests": true
+  },
+  "personUris": {
+    "count": 49,
+    "stylePersons": 45,
+    "localePersons": 4,
+    "note": "Every person entry that carries a uri in the crate archive, recorded verbatim. The earlier version of this file stated that person entries carry no uri; that statement was wrong and is corrected here.",
+    "source": "decoded from archive/styles/*.cbor and archive/locales/*.cbor of hayagriva 0.8.1 (crate sha256 954907554bb7fcba29a4f917c2d43e289ec21b69d872ccf97db160eca6caeed8)",
+    "entries": [
+      {
+        "scope": "locale",
+        "file": "archive/locales/bg-BG.cbor",
+        "role": "translator",
+        "name": "Valeriya Simeonova",
+        "uri": "http://www.mendeley.com/profiles/valeriya-simeonova/"
+      },
+      {
+        "scope": "locale",
+        "file": "archive/locales/es-CL.cbor",
+        "role": "translator",
+        "name": "Scott Sadowsky",
+        "uri": "http://sadowsky.cl/"
+      },
+      {
+        "scope": "locale",
+        "file": "archive/locales/es-MX.cbor",
+        "role": "translator",
+        "name": "Juan Ignacio Flores Salgado",
+        "uri": "https://www.mendeley.com/profiles/juan-ignacio-flores-salgado/"
+      },
+      {
+        "scope": "locale",
+        "file": "archive/locales/nl-NL.cbor",
+        "role": "translator",
+        "name": "Rintze M. Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-geophysical-union.cbor",
+        "role": "contributor",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-institute-of-aeronautics-and-astronautics.cbor",
+        "role": "author",
+        "name": "Garrett Foster",
+        "uri": "http://sdoresearch.com"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-institute-of-physics.cbor",
+        "role": "author",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-medical-association.cbor",
+        "role": "contributor",
+        "name": "Christian Pietsch",
+        "uri": "http://purl.org/net/pietsch"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-meteorological-society.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-physics-society.cbor",
+        "role": "author",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-physiological-society.cbor",
+        "role": "contributor",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-society-for-microbiology.cbor",
+        "role": "contributor",
+        "name": "Charles Parnot",
+        "uri": "http://twitter.com/cparnot"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-society-for-microbiology.cbor",
+        "role": "contributor",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-society-for-microbiology.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-society-of-civil-engineers.cbor",
+        "role": "author",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/american-society-of-mechanical-engineers.cbor",
+        "role": "author",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/angewandte-chemie.cbor",
+        "role": "author",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/annual-reviews-author-date.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/annual-reviews.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/associacao-brasileira-de-normas-tecnicas.cbor",
+        "role": "contributor",
+        "name": "José Antonio Meira da Rocha",
+        "uri": "http://meiradarocha.jor.br"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/chicago-author-date.cbor",
+        "role": "contributor",
+        "name": "Andrew Dunning",
+        "uri": "https://orcid.org/0000-0003-0464-5036"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/chicago-author-date.cbor",
+        "role": "contributor",
+        "name": "Matthew Roth",
+        "uri": "https://orcid.org/0000-0001-7902-6331"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/chicago-author-date.cbor",
+        "role": "contributor",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/chicago-fullnote-bibliography.cbor",
+        "role": "contributor",
+        "name": "Andrew Dunning",
+        "uri": "https://orcid.org/0000-0003-0464-5036"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/chicago-note-bibliography.cbor",
+        "role": "contributor",
+        "name": "Andrew Dunning",
+        "uri": "https://orcid.org/0000-0003-0464-5036"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/elsevier-harvard.cbor",
+        "role": "contributor",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/elsevier-vancouver.cbor",
+        "role": "author",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/elsevier-with-titles.cbor",
+        "role": "author",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/elsevier-with-titles.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/gost-r-7-0-5-2008-numeric.cbor",
+        "role": "author",
+        "name": "Yurkin Maxim",
+        "uri": "http://sites.google.com/site/yurkin/"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/ieee.cbor",
+        "role": "contributor",
+        "name": "Giuseppe Silano",
+        "uri": "http://giuseppesilano.net"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/ieee.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/ieee.cbor",
+        "role": "contributor",
+        "name": "Stephen Frank",
+        "uri": "http://www.zotero.org/sfrank"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/modern-humanities-research-association.cbor",
+        "role": "contributor",
+        "name": "Andrew Dunning",
+        "uri": "https://orcid.org/0000-0003-0464-5036"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/modern-humanities-research-association.cbor",
+        "role": "author",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/sist02.cbor",
+        "role": "contributor",
+        "name": "Eriko Amano",
+        "uri": "http://www.mendeley.com/profiles/eriko-amano/"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/sist02.cbor",
+        "role": "author",
+        "name": "Shoji Takahashi",
+        "uri": "http://www.mendeley.com/profiles/shoji-takahashi3/"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/spie-journals.cbor",
+        "role": "author",
+        "name": "Yurkin Maxim",
+        "uri": "http://sites.google.com/site/yurkin/"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-basic-author-date.cbor",
+        "role": "author",
+        "name": "Jens Allmer",
+        "uri": "http://jens.allmer.de"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-basic-brackets.cbor",
+        "role": "author",
+        "name": "Charles Parnot",
+        "uri": "http://twitter.com/cparnot"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-fachzeitschriften-medizin-psychologie.cbor",
+        "role": "author",
+        "name": "Philipp Zumstein",
+        "uri": "https://github.com/zuphilip"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-humanities-author-date.cbor",
+        "role": "contributor",
+        "name": "Charles Parnot",
+        "uri": "http://twitter.com/cparnot"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-humanities-author-date.cbor",
+        "role": "contributor",
+        "name": "Richard Karnesky",
+        "uri": "http://arc.nucapt.northwestern.edu/Richard_Karnesky"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-mathphys-brackets.cbor",
+        "role": "author",
+        "name": "Charles Parnot",
+        "uri": "http://twitter.com/cparnot"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-socpsych-author-date.cbor",
+        "role": "author",
+        "name": "Charles Parnot",
+        "uri": "http://twitter.com/cparnot"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/springer-vancouver-brackets.cbor",
+        "role": "author",
+        "name": "Charles Parnot",
+        "uri": "http://twitter.com/cparnot"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/trends-journals.cbor",
+        "role": "contributor",
+        "name": "Rintze Zelle",
+        "uri": "http://twitter.com/rintzezelle"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/trends-journals.cbor",
+        "role": "contributor",
+        "name": "Stephen Frank",
+        "uri": "http://www.zotero.org/sfrank"
+      },
+      {
+        "scope": "style",
+        "file": "archive/styles/turabian-author-date.cbor",
+        "role": "contributor",
+        "name": "J. David Stark",
+        "uri": "https://www.jdavidstark.com/"
+      }
+    ]
+  }
+}

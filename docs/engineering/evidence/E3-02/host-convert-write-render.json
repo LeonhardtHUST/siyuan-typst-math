@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/host-convert-write-render",
+  "recordedAt": "2026-11-25T13:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E3-02 的用户可见价值验证：LaTeX→Typst 转换结果写回块后，插件是否**自动重渲染**成正确 SVG（无需 reload）。stock SiYuan 3.8.10 browser-desktop、隔离合成工作区。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-conversion-e2e.ps1（-ConfigFile 模式）",
+    "case": "块内容 `\\t{ \\frac{1}{2} }`（LaTeX 内部的 \\frac，对 Typst 非法）→ 转换器把内层转为 `frac(1, 2)` → 写回 `\\t{ frac(1, 2) }`",
+    "conversion": "由 src/features/conversion 的转换器在离线计算（本门禁不内嵌 TS 运行时）"
+  },
+  "result": {
+    "before": {
+      "content": "\\t{ \\frac{1}{2} }",
+      "claimed": true,
+      "layout": "invalid",
+      "containerSvg": false,
+      "height": 104,
+      "interpretation": "LaTeX 写法对 Typst 非法 → 插件编译失败、显示诊断面板"
+    },
+    "afterWrite": {
+      "content": "\\t{ frac(1, 2) }",
+      "claimed": true,
+      "layout": "measured",
+      "containerSvg": true,
+      "height": 47,
+      "interpretation": "转换后写回 → 插件**自动重渲染**出 SVG（layout=measured），无需 reload"
+    },
+    "readBack": {
+      "matchesTarget": true
+    },
+    "externalChangeVisible": true,
+    "restore": {
+      "matchesSource": true
+    }
+  },
+  "conclusion": "转换 → 写回 → 重渲染 的完整链路在真实宿主成立；且这个案例同时演示了『源方言不匹配会显示诊断、转换后恢复正常』，正是 E3-02 想交付的用户价值。",
+  "notCovered": [
+    "写回与转换都由门禁脚本编排（转换在离线算好），不是插件内命令触发的；插件内 UI/命令接线仍未做",
+    "双栏 diff 与逐项确认在 UI 上的呈现未做",
+    "并发干扰下的 stale 分支只在模块层与并发探针里验证过，未在插件 UI 路径上跑一次",
+    "跨窗口广播、undo 语义、加密/只读笔记本未测"
+  ],
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-conversion-e2e.ps1 -ConfigFile <cfg.json>"
+  }
+}

@@ -1,0 +1,297 @@
+{
+  "auto-full-fixed": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "auto-range-2-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "auto-range-1-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "preset-full-fixed": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "preset-range-2-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "preset-range-1-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "none-full-fixed": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "none-range-2-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "none-range-1-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "auto-full-now": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "auto-range-now": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "auto-writer-no-timestamp": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "preset-full": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "preset-writer-control": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "preset-range-3-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "warning-range-2-3": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": true,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 1,
+    "pdf": true
+  },
+  "preset-full-embedded": {
+    "exit": 0,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": true
+  },
+  "guard-embed-subset": {
+    "exit": 2,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285930,
+      1796285930
+    ],
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "guard-embed-all": {
+    "exit": 2,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285931,
+      1796285931
+    ],
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "zero-first": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "zero-last": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "negative": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "fraction": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "nan": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "infinite": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "overflow": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "reversed": {
+    "exit": 2,
+    "compile_calls": 0,
+    "expected_warning": false,
+    "utc_window": null,
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "out-of-bounds-2-4": {
+    "exit": 2,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285931,
+      1796285931
+    ],
+    "injected_clock_calls": 0,
+    "pdf": false
+  },
+  "out-of-bounds-4-4": {
+    "exit": 2,
+    "compile_calls": 1,
+    "expected_warning": false,
+    "utc_window": [
+      1796285931,
+      1796285931
+    ],
+    "injected_clock_calls": 0,
+    "pdf": false
+  }
+}

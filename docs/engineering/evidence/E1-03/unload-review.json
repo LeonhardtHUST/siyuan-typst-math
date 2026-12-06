@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "implementerTaskId": "task-137",
+  "reviewTaskId": "task-144",
+  "reviewer": "e1-unload-review",
+  "verdict": "PASS (unload implementation scope only)",
+  "implementationRecord": {
+    "path": "tmp/e1-03-e-unload-20261120/evidence.json",
+    "sha256": "21af5742dbd0c7050e7f70c2dbaba3b4dfb3dd7c5a176a6c7f05fb8e7de453b7"
+  },
+  "reviewedFiles": {
+    "src/index.ts": "5cb6aa1362936cc0c18b6493fdcc5f24c9a46d2e174f6992aba0bdfbea94e3d1",
+    "tests/renderer/render-preview.test.mjs": "74a0b2980bb8f908d8891b5284c97519b5a7372c715c559218a10107500b2058",
+    "tests/typst/index-entry.test.mjs": "db759093178fb9a0b92e7dd5e41fc3ab8cb83208575fc8c649f8f189681412d5"
+  },
+  "independentChecks": {
+    "focused": { "passed": 158, "failed": 0, "skipped": 0 },
+    "full": { "passed": 1153, "failed": 0, "skipped": 5 },
+    "typecheckExitCode": 0,
+    "adapterIgnoresLateResolveAndRejectAfterDispose": true
+  },
+  "reviewLimits": [
+    "VM 中的 Worker 服务是替身，dispose 计数不证明真实 Worker 已终止。原 VM 替身在 abort 时已结算；晚到 resolve/reject 不覆盖 index.ts 的 stopped catch 分支。独立执行的真实调度适配器探针证明适配器会吸收忽略 abort 的执行器所产生的迟到结果。",
+    "原报告 changedFiles.lines 是非空行计数。原测试还未覆盖窗口 API 仍由插件持有时被删除的正向分支。",
+    "设置面板和顶栏回调仍待 E1-06 验证；没有新宿主运行或构建，不签收 E1-03、E1-06 或发布门禁。"
+  ],
+  "rootTestOnlyFollowup": {
+    "test": "unload removes the render mode API still owned by the plugin",
+    "afterTestFileSha256": "2fd1680835835803b48372835ab4058316f3052f35ff18ea5921446b901f6f41",
+    "productionSourceUnchanged": true,
+    "inMemoryMutation": "仅在内存里将 delete 置为空操作，新用例以 actual=true/expected=false 失败；未改写生产源。",
+    "focused": { "passed": 141, "failed": 0, "skipped": 0 },
+    "full": { "passed": 1154, "failed": 0, "skipped": 5, "skipReason": "Windows 文件符号链接创建不可用" },
+    "typecheckExitCode": 0
+  }
+}

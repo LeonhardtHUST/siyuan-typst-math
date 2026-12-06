@@ -1,0 +1,300 @@
+{
+  "buildInputHashReceipts": {
+    "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/cargo-1.88.0-x86_64-unknown-linux-gnu.tar.xz": "856962610ee821648cee32e3d6abac667af7bb7ea6ec6f3d184cc31e66044f6b",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml": "431b7c5c0b9a511d8e31d29b378bbc74124e8521f14beb92d3a5a5f7e7e55449",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/channel-rust-1.88.0.toml.sha256": "4a1d51f5045ab5db003f82a78f40f1a81e67c27af9a14c57388dcf41ec2cbc5f",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/rust-std-1.88.0-wasm32-unknown-unknown.tar.xz": "a7e18bf7751375caaba9cbe049dd3f2158bb48e67126eaafd969e7baf08fc2a1",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/rust-std-1.88.0-x86_64-unknown-linux-gnu.tar.xz": "36d7eacf46bd5199cb433e49a9ed9c9b380d82f8a0ebc05e89b43b51c070c955",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-rust188-official-20261203/rustc-1.88.0-x86_64-unknown-linux-gnu.tar.xz": "b049fd57fce274d10013e2cf0e05f215f68f6580865abc52178f66ae9bf43fd8",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-glue-tools-20261203/binaryen-version_123-x86_64-linux.tar.gz": "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-glue-tools-20261203/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl.tar.gz": "63d6a38deb65bd7023c02bdf382ab66b0d2c0241c8582fd3413b5a808b8aeb5b",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e602-corresponding-source/typst.ts-6b489ea8-corresponding-source.tar.gz": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0"
+  },
+  "candidate": "task-17 raw pre-CSP compiler pair",
+  "candidatePair": {
+    "typst_ts_web_compiler.mjs": {
+      "bytes": 49091,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+      "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0",
+      "type": "file"
+    },
+    "typst_ts_web_compiler_bg.wasm": {
+      "bytes": 21779129,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+      "sha256": "050b787fae0ee1212b83298cea284bad008a99e4fb39f91dd9f0214da937159f",
+      "type": "file"
+    }
+  },
+  "finalZip": {
+    "status": "not available; no pairing attempted"
+  },
+  "identity": "e502-task17-raw-compiler-source-LOCAL-ONLY-task55-v1",
+  "licenseClosureVerified": false,
+  "localOnly": true,
+  "lock": {
+    "nestedPath": "src/typst.ts/Cargo.lock",
+    "normalizedLfSha256": "e563f09cfbe3e85631e709f45bb95c1dcc4f7f6c46ef748985b14e89f82bc22b",
+    "sha256": "37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9"
+  },
+  "orderedPatches": [
+    {
+      "path": "patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch",
+      "sha256": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c",
+      "strip": 1,
+      "target": "src/typst.ts"
+    },
+    {
+      "path": "patches/compile-pdf-range.patch",
+      "sha256": "38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e",
+      "strip": 1,
+      "target": "src/typst.ts"
+    },
+    {
+      "path": "patches/compile-pdf-range-diagnostics-clock.patch",
+      "sha256": "ac6d40c3fce8b4acc759d7afd4f0fcdf5b612b3cdf960bf912731428b3321f10",
+      "strip": 1,
+      "target": "src/typst.ts"
+    },
+    {
+      "path": "patches/typst-pdf-xmp-page-count.patch",
+      "sha256": "ae15f80ff508b3e6e0eddc972acc0596ad40bf19ae814bc8d0e3880cc5e4718f",
+      "strip": 3,
+      "target": "vendor/typst-pdf-0.13.1"
+    }
+  ],
+  "outputHashReceipts": {
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/bindgen-web/typst_ts_web_compiler.d.ts": "55a24869ae82bf798a6daf016418b60e8d13f71f51675e7aff25bfd203571fa3",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/bindgen-web/typst_ts_web_compiler.js": "151444c14209565d83fb8db14e60da0f2beacedf4041e348b574f89dad451842",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/bindgen-web/typst_ts_web_compiler_bg.wasm": "0dbb0a90a3f0ea66acb1fd4ba7b391e3f73e5bb30cd5f2fb70dfa9436e258fcf",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/bindgen-web/typst_ts_web_compiler_bg.wasm.d.ts": "b22d5076ae9a04ce9c45c98cef03dd905dd600b8d8f5d6b4365b3823d0440ed1",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.d.ts": "55a24869ae82bf798a6daf016418b60e8d13f71f51675e7aff25bfd203571fa3",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm": "050b787fae0ee1212b83298cea284bad008a99e4fb39f91dd9f0214da937159f",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm.d.ts": "b22d5076ae9a04ce9c45c98cef03dd905dd600b8d8f5d6b4365b3823d0440ed1",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/wasm-pack-shim.d.mts": "4d44c3c2046805e1902352ced20571bba547ea88d670785dd4d4b03f3f11fca2",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/pipeline/pkg/wasm-pack-shim.mjs": "0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/artifact/typst_ts_web_compiler.wasm": "177d1e73c5ebdea15cf31b534a9e5c68cd72802c347da55623f998337b8dbd86"
+  },
+  "payload": {
+    "LOCAL-ONLY.md": {
+      "bytes": 3941,
+      "path": "tmp/e502-matching-source-draft/LOCAL-ONLY.md",
+      "sha256": "a0fcc6bb0a512b3209391f6c3931d7a333535a040c7e44881a61d524f70b8e70",
+      "type": "file"
+    },
+    "base/typst.ts-6b489ea8-corresponding-source.tar.gz": {
+      "bytes": 124611625,
+      "path": "tmp/e602-corresponding-source/typst.ts-6b489ea8-corresponding-source.tar.gz",
+      "sha256": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0",
+      "type": "file"
+    },
+    "effective/Cargo.lock": {
+      "bytes": 158183,
+      "path": "tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/src/typst.ts/Cargo.lock",
+      "sha256": "37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9",
+      "type": "file"
+    },
+    "effective/cargo-config.toml": {
+      "bytes": 1017,
+      "path": "tmp/e502-wasm-range-resume/cargo-home/config.toml",
+      "sha256": "2cb77c6c87a664377b3fd94bf58cfbaac462a80b764c66a2b6cdf5de8a861627",
+      "type": "file"
+    },
+    "effective/typst-pdf-0.13.1/.cargo-checksum.json": {
+      "bytes": 1512,
+      "path": "tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1/.cargo-checksum.json",
+      "sha256": "6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7",
+      "type": "file"
+    },
+    "effective/typst-pdf-0.13.1/src/catalog.rs": {
+      "bytes": 13366,
+      "path": "tmp/e502-wasm-range-resume/archives/source/typst.ts-6b489ea8-corresponding-source/vendor/typst-pdf-0.13.1/src/catalog.rs",
+      "sha256": "25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f",
+      "type": "file"
+    },
+    "generated/typst_ts_web_compiler.d.ts": {
+      "bytes": 8261,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.d.ts",
+      "sha256": "55a24869ae82bf798a6daf016418b60e8d13f71f51675e7aff25bfd203571fa3",
+      "type": "file"
+    },
+    "generated/typst_ts_web_compiler.mjs": {
+      "bytes": 49091,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+      "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0",
+      "type": "file"
+    },
+    "generated/typst_ts_web_compiler_bg.wasm.d.ts": {
+      "bytes": 4906,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm.d.ts",
+      "sha256": "b22d5076ae9a04ce9c45c98cef03dd905dd600b8d8f5d6b4365b3823d0440ed1",
+      "type": "file"
+    },
+    "generated/wasm-pack-shim.d.mts": {
+      "bytes": 123,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/wasm-pack-shim.d.mts",
+      "sha256": "4d44c3c2046805e1902352ced20571bba547ea88d670785dd4d4b03f3f11fca2",
+      "type": "file"
+    },
+    "generated/wasm-pack-shim.mjs": {
+      "bytes": 652,
+      "path": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/wasm-pack-shim.mjs",
+      "sha256": "0023261749a0ad3276dc7718d163d9967d9e5cf8b882a4ea60173e5cd8cac921",
+      "type": "file"
+    },
+    "independent/README.md": {
+      "bytes": 1580,
+      "path": "docs/engineering/evidence/E5-02/wasm-range-abi-20261203/README.md",
+      "sha256": "90119be102469c8e30f3d6fc8304c0c7868635310ae0dea7a44f42133420f49a",
+      "type": "file"
+    },
+    "independent/REPORT.md": {
+      "bytes": 4322,
+      "path": "docs/engineering/evidence/E5-02/wasm-range-abi-20261203/independent/REPORT.md",
+      "sha256": "3100e226f90342039cfec5ce734f4e2981b556ff067952005f9fdff9f3bfda5d",
+      "type": "file"
+    },
+    "independent/archived-SHA256SUMS": {
+      "bytes": 1975,
+      "path": "docs/engineering/evidence/E5-02/wasm-range-abi-20261203/SHA256SUMS",
+      "sha256": "2e03fc07b1dab690164c74f44f2011e3eac1994c45c703b961b01ceaedd943ab",
+      "type": "file"
+    },
+    "independent/receipts.log": {
+      "bytes": 6814,
+      "path": "docs/engineering/evidence/E5-02/wasm-range-abi-20261203/independent/receipts.log",
+      "sha256": "2bdabe9261ca3d0ce390b24c33de073e41508ac5da343525910da6d294c254bb",
+      "type": "file"
+    },
+    "patches/compile-pdf-range-diagnostics-clock.patch": {
+      "bytes": 3197,
+      "path": "docs/engineering/evidence/E5-02/native-pdf-range-diagnostics-20261203/patches/compile-pdf-range-diagnostics-clock.patch",
+      "sha256": "ac6d40c3fce8b4acc759d7afd4f0fcdf5b612b3cdf960bf912731428b3321f10",
+      "type": "file"
+    },
+    "patches/compile-pdf-range.patch": {
+      "bytes": 4162,
+      "path": "docs/engineering/evidence/E5-02/native-pdf-range-diagnostics-20261203/patches/compile-pdf-range.patch",
+      "sha256": "38a796f746c3bcfca101a6566043d37744fa67388c9a001ef24c7123f16d0f9e",
+      "type": "file"
+    },
+    "patches/typst-pdf-xmp-page-count.patch": {
+      "bytes": 589,
+      "path": "docs/engineering/evidence/E5-02/native-pdf-range-diagnostics-20261203/patches/typst-pdf-xmp-page-count.patch",
+      "sha256": "ae15f80ff508b3e6e0eddc972acc0596ad40bf19ae814bc8d0e3880cc5e4718f",
+      "type": "file"
+    },
+    "patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch": {
+      "bytes": 3349,
+      "path": "docs/engineering/evidence/E5-02/native-pdf-range-diagnostics-20261203/patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch",
+      "sha256": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c",
+      "type": "file"
+    },
+    "supplemental/hyph-sk.tex": {
+      "bytes": 20919,
+      "path": "docs/engineering/evidence/E0-04/hypher-pinned-source-20261203/hyph-sk.tex",
+      "sha256": "a3d18dada329f0893c55d56b456877472234304ce9c63480325dfe9ce211e257",
+      "type": "file"
+    },
+    "supplemental/hypher-receipt.md": {
+      "bytes": 2668,
+      "path": "docs/engineering/evidence/E0-04/hypher-pinned-source-20261203/COMPACT_RECEIPT.md",
+      "sha256": "f65f2e9102c28fd21e1876fb560a32b3754db4ac2cecc1f1f8ca6b1dc2738426",
+      "type": "file"
+    },
+    "task17/REPRODUCE.md": {
+      "bytes": 2514,
+      "path": "tmp/e502-wasm-range-resume/REPRODUCE.md",
+      "sha256": "c53e712085ac59641773ea43abff7e4544dafb3276003f7ee4abc726aa7a1289",
+      "type": "file"
+    },
+    "task17/build.log": {
+      "bytes": 24616,
+      "path": "docs/engineering/evidence/E5-02/wasm-range-abi-20261203/build/build.log",
+      "sha256": "bedb37e4af0704746ca8f5fcc5ea339ec21ff961854431a1deaae9218d50e6a6",
+      "type": "file"
+    },
+    "task17/inputs.sha256": {
+      "bytes": 1790,
+      "path": "tmp/e502-wasm-range-resume/inputs.sha256",
+      "sha256": "3c3fd482e834d1a7fca83c3acb02705e3d7e39388d1d44bea7b6633f40ad566e",
+      "type": "file"
+    },
+    "task17/outputs.sha256": {
+      "bytes": 2012,
+      "path": "tmp/e502-wasm-range-resume/artifact/outputs.sha256",
+      "sha256": "95d40d9144287fd8026544234e383483e5cc7e62f1bb0310f2cc55474314c13c",
+      "type": "file"
+    },
+    "task17/patches.sha256": {
+      "bytes": 896,
+      "path": "tmp/e502-wasm-range-resume/patches.sha256",
+      "sha256": "5ac03fdc9a54855903d205e280a5d12f4948d1cf26f4e66bb8778085d5a94eae",
+      "type": "file"
+    },
+    "task17/prepare-build.py": {
+      "bytes": 6058,
+      "path": "tmp/e502-wasm-range-resume/prepare-build.py",
+      "sha256": "b53269630d1c2ef773eb6a42b9b7f79e4441fad8ae4e44e4a4094728e60a213b",
+      "type": "file"
+    },
+    "task17/run-build.sh": {
+      "bytes": 4090,
+      "path": "tmp/e502-wasm-range-resume/run-build.sh",
+      "sha256": "16a1487fa0819833474d3ca82baebc34d0b58f11df9babb86338385366b3c5d0",
+      "type": "file"
+    },
+    "task17/source-after.sha256": {
+      "bytes": 162219,
+      "path": "tmp/e502-wasm-range-resume/source-after.sha256",
+      "sha256": "f7711ea32632cdb39c57c1c2a5ecfbcaa5b78251f367ca01edab55dc24460c56",
+      "type": "file"
+    },
+    "task17/source-before.sha256": {
+      "bytes": 162116,
+      "path": "tmp/e502-wasm-range-resume/source-before.sha256",
+      "sha256": "2ae7ac6c039d1a92bd82cf987d22e10a97b37563d481e3a0167f54368b0ec137",
+      "type": "file"
+    },
+    "task17/stage-archives.py": {
+      "bytes": 4824,
+      "path": "tmp/e502-wasm-range-resume/stage-archives.py",
+      "sha256": "b2e918bdc07099381d5cfa7cbaf05696e37f51db731f0a5504ff1951cbc01807",
+      "type": "file"
+    },
+    "task17/tool-binaries.sha256": {
+      "bytes": 901,
+      "path": "tmp/e502-wasm-range-resume/tool-binaries.sha256",
+      "sha256": "52b14c4fb063c7639bfd3d2e21ea64b342ccb6726255b860b49988003406e495",
+      "type": "file"
+    }
+  },
+  "pins": {
+    "Typst": "f238f4e52ae25b195868dc64b344b95b85a63a41",
+    "hypher": "6b40344866f2d7b2e156db93e91cf105cb75f7a2",
+    "typst.ts": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699"
+  },
+  "rebuildPerformed": false,
+  "relatedToMissingHistoricalPin": false,
+  "releaseSubstitute": false,
+  "schema": "local-only-source-draft/task55/v1",
+  "servedIdentityVerified": false,
+  "task": "E5-02/OBL-15 task-55",
+  "toolBinaryHashReceipts": {
+    "/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/binaryen-version_123-x86_64-linux/binaryen-version_123/bin/wasm-opt": "d66c6724c07334155720eb2def29c434dcaaf741ce859b4f7f389e22674f9c4a",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/archives/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen-0.2.100-x86_64-unknown-linux-musl/wasm-bindgen": "5172892fb0253966d74be4d24f181b2b5fdaa0d20604fc41998d813f08633152",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/cargo": "de9be4299324f5c1f5d12103792d35e8b8ab195df3a374194b8ffc33562c7e3d",
+    "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-range-resume/installed/bin/rustc": "ac3e92e45fe15c789939deedf7614f4f9578cc9609cb9ead39c9b1808a316c5b"
+  },
+  "writer": {
+    "after": "25c6342912f4e9db08c53daac20b9f67d1e58f15a0e401b9bd880a639bd99b8f",
+    "afterChecksumFile": "6e8268d2636a34014996e9e2a0059ef2849a822018d03d8ceda30bd0590254b7",
+    "before": "b53f2e0b27a8f94cc2bd9701c6a87a1f38ea329ffac1de5436bd5b85e54e03f7",
+    "beforeChecksumFile": "84f560017d93b5b1ad7cd4cdf4e39c820a58bd4a69f1615a6e2d6ba9a7ce27b4",
+    "checksumPath": "vendor/typst-pdf-0.13.1/.cargo-checksum.json",
+    "package": null,
+    "path": "vendor/typst-pdf-0.13.1/src/catalog.rs"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "typst-upgrade-rollback-drill-local/1",
+  "scope": "format level only; no host, no plugin install, no second version binary",
+  "schemaVersionAtDrill": 4,
+  "syntheticDocumentSha256": "3a540f3c54f808c35301399714b3fe14403f29591759d104ed92d1e7f9a79cbd",
+  "savedDocumentSha256": "c1de03afcf94c7aa250c14be54305fff898610e64a322f0aa56a41c60d4936da",
+  "steps": [
+    {
+      "id": "upgrade-migrates",
+      "ok": true,
+      "detail": {
+        "migratedFrom": null,
+        "version": 4
+      }
+    },
+    {
+      "id": "upgrade-preserves-layers",
+      "ok": true,
+      "detail": {
+        "layers": 2
+      }
+    },
+    {
+      "id": "save-writes-current-version",
+      "ok": true,
+      "detail": {
+        "savedVersion": 4,
+        "schemaVersion": 4
+      }
+    },
+    {
+      "id": "saved-document-round-trips",
+      "ok": true,
+      "detail": {
+        "stable": true
+      }
+    },
+    {
+      "id": "restore-old-bytes-loads",
+      "ok": true,
+      "detail": {
+        "version": 4
+      }
+    },
+    {
+      "id": "unknown-higher-version-refused",
+      "ok": true,
+      "detail": {
+        "reason": "未知的更高版本 5（当前支持到 4），拒绝猜测"
+      }
+    },
+    {
+      "id": "pre-upgrade-backup-restores",
+      "ok": true,
+      "detail": {
+        "bytes": 206
+      }
+    }
+  ],
+  "passed": true,
+  "notCovered": [
+    "installing the previous plugin version and observing what its reader does with a newer presets.json",
+    "any host API behaviour during upgrade (saveData receipts, readback timing, partial writes)",
+    "packages.json and fonts.json, which carry no schema version; their rollback risk depends only on validation rules"
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "scope": "Staged named Typst Processor; global/scoped v4 configuration; tracked by effective cache key. No runtime JS processor.",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "9fc9eb89b384ec5d97abb36c4b3c704db491d85d92f7b23b2d1d52eacf9dabfa"
+    },
+    {
+      "file": "src/renderer/math-source-template.ts",
+      "sha256": "a59b940dcdbc6d70b0363ac01e6f3d75bc4ef6ee6270af949077dcb08e3db945"
+    },
+    {
+      "file": "src/features/presets/storage.ts",
+      "sha256": "c7c376bd5d27f5bf748a269d4f34e8ff02acaec50bbdd496f9f6729c57985b63"
+    },
+    {
+      "file": "src/features/presets/presets.ts",
+      "sha256": "68aa560c61be31faab34365fed99821186f470c7d5c5b45d1069f1f93619ad49"
+    },
+    {
+      "file": "src/features/presets/editor-form.ts",
+      "sha256": "37648d2bd72c89e0be474eb444f459bf88ce911a0b4b461e38650d8f4e8800f3"
+    },
+    {
+      "file": "src/features/presets/scoped-editor.ts",
+      "sha256": "942f9752f5cd3c27918e563430e4af07489fe7e5901487032ff4a4cce58da59e"
+    },
+    {
+      "file": "src/features/presets/scoped-dialog.ts",
+      "sha256": "38f586675262718a7b2485b8e0eade376bdcd7cbb622a3a1e0415e893d299ed3"
+    },
+    {
+      "file": "scripts/test/presets-compile.mjs",
+      "sha256": "790a9f0346391385ce88569c5795c690fce51a84d554d6c82d7ae0d2628df6a4"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r188-processor/package.zip",
+      "sha256": "b4c6b16fa32a59a8642e5540c464f8efcafc44ff04d0a5f8e2eca2a99f84ad75"
+    },
+    "entry": "3657b223970bcf9336a93fa53e6408f4330d44c7629992447a003cea7e29740f",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r188-processor/ci-p0.json",
+      "sha256": "f6361caaa0cb9b26dd32066bb33bd57ed44193c8573220ab50e7d68966febc96"
+    },
+    "passed": 1790,
+    "failed": 0,
+    "skipped": 0
+  },
+  "compiler": {
+    "report": {
+      "file": "tmp/e301-r187/processor-compiler-c.log",
+      "sha256": "520f7600c0033dabeed598fc94e244d75acf617684a5ff269b0df99f1e44325d"
+    },
+    "checks": 15,
+    "processorVariants": 5,
+    "inlineMetric": "21.38pt",
+    "rawPlainCalls": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-b4c6b16fa32a/strict-browser-v188-preset-processor/result.json",
+    "sha256": "5d1e2f3f7d182ecffca4e33f0235e6d3978abae3b8b22c8e4ce9bcdd9b1533ce"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "native": "Not executed; task-79 preparation was interrupted before launch.",
+  "limitations": [
+    "Processor should preserve the input equation for the existing inline baseline scheme",
+    "No actual host settings/password/account changes or parent acceptance"
+  ],
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,10 @@
+{
+  "scope":"E5-01 standalone document lexical highlighting over a native editing surface",
+  "candidate":{"file":"tmp/e108-ci-r241-document-highlight/package.zip","sha256":"c7e58474dbdc8a8d27dec5c6e6088bfc913288b7454916f33b953be82590b13f"},
+  "p0":{"file":"tmp/e108-ci-r241-document-highlight/ci-p0.json","sha256":"95d9302569b89ec7e680a6974519061c24b0d5eaf0992eb0a2df41e438f59361","passed":1874,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-c7e58474dbdc/strict-browser-r241-document-highlight/result.json","sha256":"e1d5a62e63d2ba9939794b78fc62182214279c9aef4db26e71c74080362d9e7e"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5 in isolated Linux loopback/Xvfb","report":{"file":"tmp/e501-native-r241/attempt-a/report.json","sha256":"fad07de1231c5d5700a382ed758aaad9c7845adc694bd0379d4a259e684e25f1"},"driver":{"file":"tmp/e501-native-r241/attempt-a/gate.mjs","sha256":"e44adefaef126e69674ed27d61bdb1f5ff6fd86b6f78d20034002b1451580ff4"},"coloredTokens":["heading","keyword","string","comment","math delimiter"],"literalMarkupNeverControl":true,"mirrorAriaHidden":true,"realCdpImeCommitRestoredMirror":true,"savedDuringComposition":false,"textareaAndMirrorScrollPx":[8395,987],"overLimitSourceUnits":17008,"sourcePlainTextFallback":true,"byteExactDownload":{"bytes":85,"sha256":"6407a8b55965f4d1924c44ea6c4356cb51342303e5b6c28f2f2448b295bf3bc4"},"noteHashUnchanged":true,"safeQuit":true,"remainingProcesses":0},
+  "limits":["Lexical highlighting, not a full syntax parser or independent approval. Linux Electron only in this gate.","Directory roots, attachment writes, second host and independent parent acceptance remain pending."],
+  "promoted":false,
+  "published":false
+}

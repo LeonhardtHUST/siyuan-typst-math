@@ -1,0 +1,39 @@
+{
+  "scope": "Isolated v3.8.10 application source patch, no runtime acceptance",
+  "patch": {
+    "file": "tmp/r4-readonly-host-isolated-task59/initial-readonly-math-context.patch",
+    "sha256": "52383720fdfb463b3d84440f56271ca738f347caf9068147d26594940b76dbfd"
+  },
+  "focused": {
+    "log": {
+      "file": "tmp/r4-readonly-host-isolated-task59/checks/focused.log",
+      "sha256": "490dc0269aba71cd7e65b1f6bd5d591c9dde1ce3855dd2247d256e3cbbdd0834"
+    },
+    "passed": 29,
+    "failed": 0,
+    "skipped": 1
+  },
+  "independentCore": {
+    "log": {
+      "file": "tmp/r4-readonly-host-isolated-task59/checks/lead-headless-core.log",
+      "sha256": "43de634df88762d81821e5434a5acc36b969704cd60511f67ada5d5de904e0c9"
+    },
+    "passed": 20,
+    "failed": 0,
+    "skipped": 1
+  },
+  "skippedScope": "Existing dynamic Electron fixture not run in this package-free headless environment",
+  "gitApplyCheck": true,
+  "modes": [
+    "editor-readonly/readonly only for matching initial load scope",
+    "explicit preview scope preserved",
+    "end sync, history bypass and temporary unlock policy preserved"
+  ],
+  "related": {
+    "file": "docs/engineering/evidence/R4-20261117/native-readonly-caret-guard-r173.json",
+    "sha256": "4d79d114a22d77c70761a43654e925051808cc10ddbb9ebc6685dad782aed710"
+  },
+  "nativeBuildAndReplay": false,
+  "frozenHostChanged": false,
+  "published": false
+}

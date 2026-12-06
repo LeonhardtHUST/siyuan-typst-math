@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-03/host-worker-rotation",
+  "recordedAt": "2026-11-25T00:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "M1-03 的「400 次换池」：真实宿主里连续触发超过 400 次编译，验证 WorkerClient 在 rotateAfter 边界换掉 Worker 会话且渲染不中断。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-rotation-gate.ps1",
+    "doc": "单公式文档（一个 Typst 块），避免 FIFO 串行把时长放大",
+    "drive": "页面内 setInterval 每 400ms 改写该块的 data-content 为 \\t{ a + N }（N 递增），共 420 次；间隔大于一次编译耗时，确保每次改动都真的产生一次 worker 编译回执（被 abort 的排队任务不计数）",
+    "observation": "每 15s 记录一次 Chrome DevTools worker target 集合；同时校验首改后节点确实被认领（claimed=true），排除内容写坏导致空跑"
+  },
+  "result": {
+    "firstMutationCheck": {
+      "content": "\\t{ a + 3 }",
+      "claimed": true
+    },
+    "mutations": 420,
+    "intervalMs": 400,
+    "workerSetBefore": [
+      "08FEA62A",
+      "2001320F",
+      "253990F4",
+      "38A974D2"
+    ],
+    "workerSetAfter": [
+      "2001320F",
+      "253990F4",
+      "38A974D2",
+      "CB107BA8"
+    ],
+    "rotation": {
+      "removed": "08FEA62A60E5E12A40A98B0EA5517C7E",
+      "added": "CB107BA8FB4BABF60EF4DB4FFFC1CE02",
+      "observedBetween": "n=379 与 n=416 之间（约 23:57:07）"
+    },
+    "finalRender": {
+      "content": "\\t{ a + 420 }",
+      "layout": "measured",
+      "claimed": true
+    },
+    "conclusion": "页面未重载的前提下，插件 worker 会话在 400 次量级边界被换掉（旧 id 消失、新 id 出现，宿主自身的 3 个 worker 不变），换池后最后一次内容仍正常提交（layout=measured）"
+  },
+  "notCovered": [
+    "无法精确观察到第 400 次计数（client 内部计数不对外暴露；只能界定换池发生在 379~416 次之间）",
+    "换池期间的在途任务行为（是否被丢弃/重排）未单独断言",
+    "内存占用随换池的变化未采样（长时稳态另项）"
+  ],
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-rotation-gate.ps1 -DocId <singleFormulaDocId> -Port 6810 -Iterations 420 -IntervalMs 400"
+  },
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "同上",
+    "rebuildNote": "事后按日志补记"
+  }
+}

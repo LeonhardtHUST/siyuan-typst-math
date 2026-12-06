@@ -1,0 +1,159 @@
+{
+  "task": "E1-07",
+  "status": "accepted",
+  "candidate": "r162-g",
+  "localPackage": {
+    "file": "package.zip",
+    "sha256": "7950af05d5302093f2f9903eae9533936196f6b86a70ad73113ef037201a44c6"
+  },
+  "entry": {
+    "file": "dist/index.js",
+    "sha256": "2b63bc2855a97ee2b115f564e0b4b592a2ee1946ab2181be80b84ac539ff5eb1"
+  },
+  "worker": {
+    "file": "dist/typst-worker.mjs",
+    "sha256": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "lockedWasm": {
+    "compiler": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+    "renderer": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2"
+  },
+  "previousLocalCandidate": {
+    "file": "tmp/e107-root-before-promotion-r162/root-dist-and-archive.tar",
+    "sha256": "d17bb5227bdf2b8bbbd221a42c9b1d6751611d0843e76ad2f2c706ae9a4e0418"
+  },
+  "independentReview": {
+    "reviewer": "e107-native-review",
+    "verdict": "PASS",
+    "scope": "Scoped plugin export only, both exact hosted lanes, actual offline artifact readbacks, source fence/caching and strict gates. Same-version KaTeX replacement fails closed and gets a new epoch; supported host can still race to load duplicate scripts; code does not claim deduplicating host-owned loads."
+  },
+  "native": {
+    "patchedWeb3_8_10": {
+      "file": "tmp/e107-patched-large-r162-g-run2.json",
+      "sha256": "17adaabf1109661141ecba60b29a15ebf060679e173822c39fb00e62b8e11d84"
+    },
+    "patchedSmall": {
+      "file": "tmp/e107-patched-large-g-small-regression.json",
+      "sha256": "3f4bc21523210420205be68148ed6a92bdbef6a7de784d5e01c77930cd46a68c"
+    },
+    "stockElectron3_8_12": {
+      "file": "tmp/e107-stock-evidence/12-r162-g-pass/report.json",
+      "sha256": "16a15fa4ea197335e553fc933781f18862610f2f28a9ce15b295acc8131fec2e"
+    },
+    "isolatedCleanup": true
+  },
+  "largeRepeat": {
+    "cold": {
+      "formulas": 3003,
+      "exportedFormulas": 3002,
+      "failedFormulas": 1,
+      "cachedOrRepeated": 2900,
+      "rendered": 102,
+      "uniqueSvgFiles": 101,
+      "failures": [
+        {
+          "id": "f-3003",
+          "code": "compile"
+        }
+      ]
+    },
+    "warm": {
+      "formulas": 3003,
+      "exportedFormulas": 3002,
+      "failedFormulas": 1,
+      "cachedOrRepeated": 3002,
+      "rendered": 0,
+      "uniqueSvgFiles": 101,
+      "failures": [
+        {
+          "id": "f-3003",
+          "code": "compile"
+        }
+      ]
+    },
+    "oneControlledFixtureEdit": {
+      "formulas": 3003,
+      "exportedFormulas": 3002,
+      "failedFormulas": 1,
+      "cachedOrRepeated": 3001,
+      "rendered": 1,
+      "uniqueSvgFiles": 102,
+      "failures": [
+        {
+          "id": "f-3003",
+          "code": "compile"
+        }
+      ]
+    },
+    "compression": {
+      "portableBytes": 17169828,
+      "compactBytes": 982249,
+      "percentSmaller": 94.27921467821344
+    }
+  },
+  "offline": {
+    "large": {
+      "evidence": {
+        "file": "tmp/e107-native-offline-large-r162-g/report.json",
+        "sha256": "ea8d38500ca2db86fbb245af619a257e6d4b376f8f482ff321f8eec60f71f96b"
+      },
+      "portable": {
+        "file": "tmp/e107-patched-large-r162-g-run2/artifacts/E107-Large-Native-Export-math.html",
+        "sha256": "86635f59752b331a22281dce85cde2e0234d7fdaf0da34359c2cbae0eec5cfe0"
+      },
+      "compact": {
+        "file": "tmp/e107-patched-large-r162-g-run2/artifacts/E107-Large-Native-Export-math.zip",
+        "sha256": "7255f932d5e209e53b967533fde8854c36bd0ae5eef13bf3eeb45ffd0b57ec01"
+      },
+      "svgPayloadsEqual": 101,
+      "renderedPixels": "22b0ccb482efbaf069a080040d91985cda4911a3d2bcc55dec3ff13165a4cc75"
+    },
+    "stock": {
+      "evidence": {
+        "file": "tmp/e107-native-offline-stock-r162-g/report.json",
+        "sha256": "5f03cf66573bbf384889b788d85ac3baf7cbdbbb702529882a9fd1e0fde604b2"
+      },
+      "portable": {
+        "file": "tmp/e107-stock-evidence/12-r162-g-pass/E1-07-synthetic-export-math.html",
+        "sha256": "7f1e17e2d97eaedbac122b368d488657204ad15503e1213838e1c3154ffef3a5"
+      },
+      "compact": {
+        "file": "tmp/e107-stock-evidence/12-r162-g-pass/E1-07-synthetic-export-math.zip",
+        "sha256": "c8c79988e1c76dc150a9a1229a707b4732b2493af5b9544ff05ec1336be49265"
+      },
+      "svgPayloadsEqual": 36,
+      "renderedPixels": "5af53021650d7fc1241d1c85ae2ba4a89085791e0bebaa17e704799bff5a8142"
+    }
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-7950af05d530/strict-browser-v162-e107-gold/result.json",
+    "sha256": "ec45199a4fbae078f39e2b003e2660e1e473ed260e8a010b24d4b447907290fe"
+  },
+  "rebuild": {
+    "file": "tmp/e107-native-r162/rebuild-g/reproducibility.json",
+    "sha256": "ab6744c4f9cdb66844720d19c06dd4f80d3a9f72c6e3690563cd06a56b27bf9f",
+    "memberPayloadsMatched": 82,
+    "wholeArchiveByteIdentical": false
+  },
+  "suite": {
+    "file": "tmp/e107-native-r162/full-g.log",
+    "sha256": "6fdef69fcca5dc19be283e0f1884189f0ff471210c140841191f88f65e853371",
+    "passed": 1718,
+    "skipped": 0,
+    "strictTypes": true
+  },
+  "priorDiagnostics": {
+    "file": "docs/engineering/evidence/E1-07/native-export-intermediate-r162.json",
+    "sha256": "f33a50466f21e4d4c5348b6e224dea093ceb43991351f14fbe9bc50784cf283e"
+  },
+  "optionalSqlDenial": {
+    "file": "tmp/e107-stock-evidence/13-r162-g-sql-control-inconclusive/report.json",
+    "sha256": "601e268718ba8f55e989a730f66f0d6d5b9c27e514e05cab72e94c7bb214ccff",
+    "scope": "Saw one export SQL lookup and six explicit unavailable placeholders; native requests overlapped, no claimed zero exporter file read counts."
+  },
+  "exclusions": [
+    "No changes to original/frozen host export/PDF/mobile/detached windows, no release or publication.",
+    "Ready artifact is the verified saved-note snapshot, not a live file that tracks changes after readiness.",
+    "Cross-browser typography for KaTeX MathML, unsupported media/interactive content and object-literal macros are not verified features."
+  ]
+}

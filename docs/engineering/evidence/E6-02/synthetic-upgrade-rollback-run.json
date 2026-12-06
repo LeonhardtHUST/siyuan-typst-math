@@ -1,0 +1,55 @@
+{
+  "schema": "typst-upgrade-rollback-run/1",
+  "recordedAt": "2026-12-06",
+  "passed": true,
+  "environment": {
+    "host": "Debian 13 (Linux 6.12, x86_64), docker 29.10.1, image ghcr.io/leonhardthust/siyuan:v3.8.12-p8, isolated workspace under /tmp, reached over an SSH tunnel to localhost",
+    "isolation": "throwaway container; the user instance and /opt/siyuan/workspace were not touched"
+  },
+  "steps": [
+    {
+      "id": "record-baseline",
+      "ok": true,
+      "detail": "read presets.json (global preamble + one document-scoped layer) and fonts.json (1 font) through the kernel before touching files"
+    },
+    {
+      "id": "install-new-build",
+      "ok": true,
+      "detail": "stop container; copy the corrected 0.1.2 build over data/plugins/siyuan-typst-math; bump plugin.json and petals.json version"
+    },
+    {
+      "id": "start-and-load",
+      "ok": true,
+      "detail": "start; /api/petal/loadPetals reports 6 entries including siyuan-typst-math at 0.1.2"
+    },
+    {
+      "id": "render-check",
+      "ok": true,
+      "detail": "browser through an SSH tunnel: style tag injected, formula renders as SVG (viewBox 0 0 28.000 10.000), no KaTeX fallback"
+    },
+    {
+      "id": "data-preserved",
+      "ok": true,
+      "detail": "presets.json byte-identical to the baseline; fonts.json still lists 1 font"
+    },
+    {
+      "id": "rollback",
+      "ok": true,
+      "detail": "stop; restore the previous 0.1.1 directory; set version back in plugin.json and petals.json; start"
+    },
+    {
+      "id": "load-after-rollback",
+      "ok": true,
+      "detail": "loadPetals reports siyuan-typst-math at 0.1.1 and presets.json is byte-identical to the baseline"
+    }
+  ],
+  "sequence": "upgrade 0.1.1 -> 0.1.2, verify, then rollback 0.1.2 -> 0.1.1, verify",
+  "limits": [
+    "file replacement, not an install from a packaged archive",
+    "no downgrade across a preset schema change",
+    "one host, one image"
+  ],
+  "related": [
+    "docs/engineering/evidence/E6-02/second-host-upgrade-drill-20261206.json"
+  ]
+}

@@ -1,0 +1,21 @@
+2026-12-03T12:49:03+08:00
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
+v26.13.1
+Python 3.12.3
+installed Rust toolchains:
+stable-x86_64-unknown-linux-gnu
+installed Rust std targets:
+/root/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib
+wasm-bindgen not on PATH
+wasm-pack not on PATH
+wasm-opt not on PATH
+typst not on PATH
+pdfinfo not on PATH
+pdftotext not on PATH
+tmp/e105-tools-round158 absent
+tmp/e105-compiler-results-round158 absent
+/tmp/e105-tools-round158 absent
+/tmp/e105-compiler-results-round158 absent
+b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a  /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+1.4G	/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-pdf-range-prototype-20261203
+exit=0

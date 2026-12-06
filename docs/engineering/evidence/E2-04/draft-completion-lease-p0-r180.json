@@ -1,0 +1,67 @@
+{
+  "scope": "Draft-only E2-04 source and packaged P0/CSP; no full parent acceptance",
+  "source": [
+    {
+      "file": "src/features/completion/symbol-search.ts",
+      "sha256": "3de4b86c3999b6954b3775c04932f35c5b679d6a00abf1c9efa9dcfbd4e75e81"
+    },
+    {
+      "file": "src/features/formula-editor/dialog.ts",
+      "sha256": "1b6221c076e3323cbb153492ba012e75cfad4f48bd79f5bee78e5be373e51d0b"
+    },
+    {
+      "file": "src/index.ts",
+      "sha256": "79998c5d8d7e7e8d02c9e3cfe97511fb6647c40c99a8669ebd2c9aa908e47b86"
+    },
+    {
+      "file": "tests/features/formula-editor-dialog.test.mjs",
+      "sha256": "ed71a8be78b698950124622fe85ee7c4d5f4aadfc86ec8496b01c0eac7ec12f6"
+    },
+    {
+      "file": "tests/features/symbol-search.test.mjs",
+      "sha256": "f79a5b32d0de2334f2394fe16ab9aa7b7a68071f13f7ae956bcb0ca9573de396"
+    }
+  ],
+  "behavior": [
+    "Unicode aliases preserve literal neighbors; case-sensitive tie-break for uppercase Greek",
+    "No automatic completion in comments, strings or identifier fragments",
+    "Caret/selection/value lease and generation checks; no-op does not intercept Tab",
+    "Accessible listbox; accepted completion is one draft undo step",
+    "Local read-only injectable symbol source"
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r180-completion/package.zip",
+      "sha256": "3aa738273316946d3ff411c5bde29be51fa35dc28ace0d3c591e114ec7f77903"
+    },
+    "entry": "d34a91c2bd142225be5f02d4e66150c2b1796cd77895ae66590f88b24dad83af",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "verify": {
+    "focused": {
+      "report": {
+        "file": "tmp/e204-r180/focused.log",
+        "sha256": "09d84945bca8dc6ffad182db08a8e86fee29f3b3de8446e9a302687379c4186b"
+      },
+      "passed": 36
+    },
+    "p0": {
+      "report": {
+        "file": "tmp/e108-ci-r180-completion/ci-p0.json",
+        "sha256": "bc79fcc463e9b082bf374912a50a58ac3b048f8f761b84d219cb0f2e7b268a6b"
+      },
+      "passed": 1760,
+      "failed": 0,
+      "skipped": 0
+    },
+    "strictWorker": {
+      "file": "tmp/e1-04-strict-worker-diagnostic/packaged-3aa738273316/strict-browser-v180-draft-completion/result.json",
+      "sha256": "20fa67106d4ad6e27d9e4597b1d794c1489f269375909c9105d8d6bb9d6844be"
+    }
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false
+}

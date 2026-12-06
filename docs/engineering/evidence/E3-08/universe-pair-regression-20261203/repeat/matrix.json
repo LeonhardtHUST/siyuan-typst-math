@@ -1,0 +1,1355 @@
+{
+  "task": "E3-08/task-62",
+  "node": "v24.22.3",
+  "deniedScopes": [
+    "fs.read",
+    "fs.write",
+    "net",
+    "child",
+    "worker",
+    "addons",
+    "wasi",
+    "ffi",
+    "inspector"
+  ],
+  "initialized": [
+    "old",
+    "candidate",
+    "renderer"
+  ],
+  "worlds": {
+    "old/full": {
+      "registered": [
+        "preview/oxifmt:0.2.1",
+        "preview/cetz:0.3.4",
+        "preview/fletcher:0.5.8",
+        "preview/tiptoe:0.3.0",
+        "preview/zero:0.3.3",
+        "preview/lilaq:0.3.0"
+      ],
+      "status": "built"
+    },
+    "candidate/full": {
+      "registered": [
+        "preview/oxifmt:0.2.1",
+        "preview/cetz:0.3.4",
+        "preview/fletcher:0.5.8",
+        "preview/tiptoe:0.3.0",
+        "preview/zero:0.3.3",
+        "preview/lilaq:0.3.0"
+      ],
+      "status": "built"
+    },
+    "old/missing-fletcher": {
+      "registered": [
+        "preview/oxifmt:0.2.1",
+        "preview/cetz:0.3.4",
+        "preview/tiptoe:0.3.0",
+        "preview/zero:0.3.3",
+        "preview/lilaq:0.3.0"
+      ],
+      "status": "built",
+      "formulaRecovery": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    "candidate/missing-fletcher": {
+      "registered": [
+        "preview/oxifmt:0.2.1",
+        "preview/cetz:0.3.4",
+        "preview/tiptoe:0.3.0",
+        "preview/zero:0.3.3",
+        "preview/lilaq:0.3.0"
+      ],
+      "status": "built",
+      "formulaRecovery": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "geometry",
+      "path": "/project/geometry.typ",
+      "source": {
+        "bytes": 236,
+        "sha256": "0a55aafeaa5f201d6089639cfb746de8db34b38c0820f6670e38a3c7b248c263"
+      },
+      "world": "full",
+      "expectedSpec": "preview/cetz:0.3.4",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 1064,
+            "sha256": "d9a95a818070274e5df0dc3f7bfff64cb50c48336fb4f3e22e07e1ceede2e6dc"
+          },
+          "svg": {
+            "bytes": 14583,
+            "sha256": "0006ffdbfb44b495aa56adcb2a7eef9126354aa9486d0725545fdf1b79f47c9d"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 68.69291687011719,
+              "height": 51.68503952026367
+            },
+            "viewBox": [
+              0,
+              0,
+              69,
+              52
+            ],
+            "paths": 2,
+            "orderedOutlinesSha256": "78654636ac8d8e0904c462113461f19e6f08e06b71d395f53043d4b213599d90",
+            "idNormalizedSvgSha256": "0006ffdbfb44b495aa56adcb2a7eef9126354aa9486d0725545fdf1b79f47c9d"
+          },
+          "status": "rendered",
+          "lookups": [
+            {
+              "spec": "preview/cetz:0.3.4",
+              "root": "/@memory/packages/preview/cetz/0.3.4",
+              "calls": 36
+            },
+            {
+              "spec": "preview/oxifmt:0.2.1",
+              "root": "/@memory/packages/preview/oxifmt/0.2.1",
+              "calls": 2
+            }
+          ]
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 1064,
+            "sha256": "d9a95a818070274e5df0dc3f7bfff64cb50c48336fb4f3e22e07e1ceede2e6dc"
+          },
+          "svg": {
+            "bytes": 14583,
+            "sha256": "0006ffdbfb44b495aa56adcb2a7eef9126354aa9486d0725545fdf1b79f47c9d"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 68.69291687011719,
+              "height": 51.68503952026367
+            },
+            "viewBox": [
+              0,
+              0,
+              69,
+              52
+            ],
+            "paths": 2,
+            "orderedOutlinesSha256": "78654636ac8d8e0904c462113461f19e6f08e06b71d395f53043d4b213599d90",
+            "idNormalizedSvgSha256": "0006ffdbfb44b495aa56adcb2a7eef9126354aa9486d0725545fdf1b79f47c9d"
+          },
+          "status": "rendered",
+          "lookups": [
+            {
+              "spec": "preview/cetz:0.3.4",
+              "root": "/@memory/packages/preview/cetz/0.3.4",
+              "calls": 36
+            },
+            {
+              "spec": "preview/oxifmt:0.2.1",
+              "root": "/@memory/packages/preview/oxifmt/0.2.1",
+              "calls": 2
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": true,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    {
+      "id": "flow",
+      "path": "/project/flow.typ",
+      "source": {
+        "bytes": 287,
+        "sha256": "761c8d8381ab3a566ebeb06ce68f8225a49dd16702cb16abaacf9d298ea302a3"
+      },
+      "world": "full",
+      "expectedSpec": "preview/fletcher:0.5.8",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 11200,
+            "sha256": "d2e0b3451e723016d9854650e1c80beeb14e0566778cfa1069ee39f4a24ba1c7"
+          },
+          "svg": {
+            "bytes": 29874,
+            "sha256": "86f7d4dda200fb769d0ae90aa822b030d9247ff0838c5dcd0fa86d2471316904"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 199.74600219726562,
+              "height": 19.238000869750977
+            },
+            "viewBox": [
+              0,
+              0,
+              200,
+              20
+            ],
+            "paths": 22,
+            "orderedOutlinesSha256": "4df87470d64ef6ae88c019e82c85369f179324880a35f38a5aeb59b24f6e7718",
+            "idNormalizedSvgSha256": "39b747376f811a547fbd9fa09d2bde5de6a4a15554b44e6ff7b40f9476d47893"
+          },
+          "status": "rendered",
+          "lookups": [
+            {
+              "spec": "preview/fletcher:0.5.8",
+              "root": "/@memory/packages/preview/fletcher/0.5.8",
+              "calls": 12
+            }
+          ]
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 11200,
+            "sha256": "fe5e3e7572babcc9f7cc4f7866b43531e74281d7d8beb302d026dd25d0315787"
+          },
+          "svg": {
+            "bytes": 29874,
+            "sha256": "86f7d4dda200fb769d0ae90aa822b030d9247ff0838c5dcd0fa86d2471316904"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 199.74600219726562,
+              "height": 19.238000869750977
+            },
+            "viewBox": [
+              0,
+              0,
+              200,
+              20
+            ],
+            "paths": 22,
+            "orderedOutlinesSha256": "4df87470d64ef6ae88c019e82c85369f179324880a35f38a5aeb59b24f6e7718",
+            "idNormalizedSvgSha256": "39b747376f811a547fbd9fa09d2bde5de6a4a15554b44e6ff7b40f9476d47893"
+          },
+          "status": "rendered",
+          "lookups": [
+            {
+              "spec": "preview/fletcher:0.5.8",
+              "root": "/@memory/packages/preview/fletcher/0.5.8",
+              "calls": 12
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    {
+      "id": "curve",
+      "path": "/project/curve.typ",
+      "source": {
+        "bytes": 336,
+        "sha256": "659d32361da83c8f476bafe58da9e26d60ae71dca6af05902ea4c4c34467f90c"
+      },
+      "world": "full",
+      "csv": {
+        "bytes": 16,
+        "sha256": "427d39c018c0b96eb9651f37e33f3e434ecbe4d4a7bc4975b3940cb004be49ee"
+      },
+      "expectedSpec": "preview/lilaq:0.3.0",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 18184,
+            "sha256": "41ee033da202b6598fffd7b6a34b336b293954f9c6d078b1f9a56068d4792f13"
+          },
+          "svg": {
+            "bytes": 80168,
+            "sha256": "593d6e04162857ad85a29f071c67e4e93d608fa530268dc23688e9a0f53b89d8"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 142.93800354003906,
+              "height": 104.95099639892578
+            },
+            "viewBox": [
+              0,
+              0,
+              143,
+              105
+            ],
+            "paths": 101,
+            "orderedOutlinesSha256": "f7dff12e3c075e1b4519573be8a863f95e433155da3519157ccb22d329f86bb0",
+            "idNormalizedSvgSha256": "d6c19db2add456e5098c8d50b96c092187122af2bfffdd9f0aee7f3b4c5192d7"
+          },
+          "status": "rendered",
+          "lookups": [
+            {
+              "spec": "preview/lilaq:0.3.0",
+              "root": "/@memory/packages/preview/lilaq/0.3.0",
+              "calls": 77
+            },
+            {
+              "spec": "preview/tiptoe:0.3.0",
+              "root": "/@memory/packages/preview/tiptoe/0.3.0",
+              "calls": 11
+            },
+            {
+              "spec": "preview/zero:0.3.3",
+              "root": "/@memory/packages/preview/zero/0.3.3",
+              "calls": 12
+            }
+          ]
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 18184,
+            "sha256": "79a6bfdafcae59f0d993ef53f68802f8c5961930247141d6daa6e9a03ea9180b"
+          },
+          "svg": {
+            "bytes": 80168,
+            "sha256": "593d6e04162857ad85a29f071c67e4e93d608fa530268dc23688e9a0f53b89d8"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 142.93800354003906,
+              "height": 104.95099639892578
+            },
+            "viewBox": [
+              0,
+              0,
+              143,
+              105
+            ],
+            "paths": 101,
+            "orderedOutlinesSha256": "f7dff12e3c075e1b4519573be8a863f95e433155da3519157ccb22d329f86bb0",
+            "idNormalizedSvgSha256": "d6c19db2add456e5098c8d50b96c092187122af2bfffdd9f0aee7f3b4c5192d7"
+          },
+          "status": "rendered",
+          "lookups": [
+            {
+              "spec": "preview/lilaq:0.3.0",
+              "root": "/@memory/packages/preview/lilaq/0.3.0",
+              "calls": 77
+            },
+            {
+              "spec": "preview/tiptoe:0.3.0",
+              "root": "/@memory/packages/preview/tiptoe/0.3.0",
+              "calls": 11
+            },
+            {
+              "spec": "preview/zero:0.3.3",
+              "root": "/@memory/packages/preview/zero/0.3.3",
+              "calls": 12
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    {
+      "id": "curve-updated",
+      "path": "/project/curve.typ",
+      "source": {
+        "bytes": 336,
+        "sha256": "659d32361da83c8f476bafe58da9e26d60ae71dca6af05902ea4c4c34467f90c"
+      },
+      "world": "full",
+      "csv": {
+        "bytes": 16,
+        "sha256": "8214bdbd15d8311a1616bf45f1881db31e89178a229608fd75ff3f9badbdb340"
+      },
+      "expectedSpec": "preview/lilaq:0.3.0",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 18184,
+            "sha256": "f44d1742d3defec0ff88af4035703c13e004e152a4955a7f0eaac7e6e1faff2a"
+          },
+          "svg": {
+            "bytes": 80168,
+            "sha256": "a1160912cd2a8677391d5aab34bdb679c215936c83e12d35d6bfa9870d79f1a7"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 142.93800354003906,
+              "height": 104.95099639892578
+            },
+            "viewBox": [
+              0,
+              0,
+              143,
+              105
+            ],
+            "paths": 101,
+            "orderedOutlinesSha256": "22c296f7696a6d7dcf8eed44c8d9c870f6745e02d966bcee3cf1bebcd2eb8f7f",
+            "idNormalizedSvgSha256": "a5383c8bac0645f232255c074fc057be9bf5761ee63384d40a03525fca61fd16"
+          },
+          "status": "rendered",
+          "lookups": []
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 18184,
+            "sha256": "159fc0d100b8ac9c8b737ddb9908dd6ca6cb07bfa54ffc5219e3fb9e88c0b423"
+          },
+          "svg": {
+            "bytes": 80168,
+            "sha256": "a1160912cd2a8677391d5aab34bdb679c215936c83e12d35d6bfa9870d79f1a7"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 142.93800354003906,
+              "height": 104.95099639892578
+            },
+            "viewBox": [
+              0,
+              0,
+              143,
+              105
+            ],
+            "paths": 101,
+            "orderedOutlinesSha256": "22c296f7696a6d7dcf8eed44c8d9c870f6745e02d966bcee3cf1bebcd2eb8f7f",
+            "idNormalizedSvgSha256": "a5383c8bac0645f232255c074fc057be9bf5761ee63384d40a03525fca61fd16"
+          },
+          "status": "rendered",
+          "lookups": []
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    {
+      "id": "curve-restored",
+      "path": "/project/curve.typ",
+      "source": {
+        "bytes": 336,
+        "sha256": "659d32361da83c8f476bafe58da9e26d60ae71dca6af05902ea4c4c34467f90c"
+      },
+      "world": "full",
+      "csv": {
+        "bytes": 16,
+        "sha256": "427d39c018c0b96eb9651f37e33f3e434ecbe4d4a7bc4975b3940cb004be49ee"
+      },
+      "expectedSpec": "preview/lilaq:0.3.0",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 18184,
+            "sha256": "ea7d270d6cfb61335117eab167658ba83efca0cb2b6ef22155295670a8d04e80"
+          },
+          "svg": {
+            "bytes": 80168,
+            "sha256": "593d6e04162857ad85a29f071c67e4e93d608fa530268dc23688e9a0f53b89d8"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 142.93800354003906,
+              "height": 104.95099639892578
+            },
+            "viewBox": [
+              0,
+              0,
+              143,
+              105
+            ],
+            "paths": 101,
+            "orderedOutlinesSha256": "f7dff12e3c075e1b4519573be8a863f95e433155da3519157ccb22d329f86bb0",
+            "idNormalizedSvgSha256": "d6c19db2add456e5098c8d50b96c092187122af2bfffdd9f0aee7f3b4c5192d7"
+          },
+          "status": "rendered",
+          "lookups": []
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 18184,
+            "sha256": "65e88d7a0bea0350217302e9bdfc2eb067820bcfc9ba5244612c82abace6b536"
+          },
+          "svg": {
+            "bytes": 80168,
+            "sha256": "593d6e04162857ad85a29f071c67e4e93d608fa530268dc23688e9a0f53b89d8"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 142.93800354003906,
+              "height": 104.95099639892578
+            },
+            "viewBox": [
+              0,
+              0,
+              143,
+              105
+            ],
+            "paths": 101,
+            "orderedOutlinesSha256": "f7dff12e3c075e1b4519573be8a863f95e433155da3519157ccb22d329f86bb0",
+            "idNormalizedSvgSha256": "d6c19db2add456e5098c8d50b96c092187122af2bfffdd9f0aee7f3b4c5192d7"
+          },
+          "status": "rendered",
+          "lookups": []
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    {
+      "id": "ordinary-before-package-failure",
+      "path": "/project/ordinary.typ",
+      "source": {
+        "bytes": 57,
+        "sha256": "34c32f131bc70a623017a7f5e970fb0c2e82917b5764bca306f24649f3dc3729"
+      },
+      "world": "missing-fletcher",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 2352,
+            "sha256": "2b84b277fa1cfd08734a56e312d2796cf8860458ee72ec8c902d8626759deeff"
+          },
+          "svg": {
+            "bytes": 16045,
+            "sha256": "dcb7c63a939cd7510bc9ad0ba7dd12a4196f4d913b7bfcae0e03a4bff91948ed"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 25.238889694213867,
+              "height": 7.513000011444092
+            },
+            "viewBox": [
+              0,
+              0,
+              26,
+              8
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "3a0ae3fa28dd6270f065fdaafe10c79a89aae8876bf367628fe926d3c8ecb70e",
+            "idNormalizedSvgSha256": "a664ed28c929a5fb0f3e63c32f2dbf34e0f0d6a315835071eed92893ff57179a"
+          },
+          "status": "rendered",
+          "lookups": []
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 2352,
+            "sha256": "175161205486649ee3a8931a1212e902eb6765fde2a80d1a41b38d8cb3cca268"
+          },
+          "svg": {
+            "bytes": 16045,
+            "sha256": "dcb7c63a939cd7510bc9ad0ba7dd12a4196f4d913b7bfcae0e03a4bff91948ed"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 25.238889694213867,
+              "height": 7.513000011444092
+            },
+            "viewBox": [
+              0,
+              0,
+              26,
+              8
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "3a0ae3fa28dd6270f065fdaafe10c79a89aae8876bf367628fe926d3c8ecb70e",
+            "idNormalizedSvgSha256": "a664ed28c929a5fb0f3e63c32f2dbf34e0f0d6a315835071eed92893ff57179a"
+          },
+          "status": "rendered",
+          "lookups": []
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    },
+    {
+      "id": "missing-fletcher",
+      "path": "/project/flow.typ",
+      "source": {
+        "bytes": 287,
+        "sha256": "761c8d8381ab3a566ebeb06ce68f8225a49dd16702cb16abaacf9d298ea302a3"
+      },
+      "world": "missing-fletcher",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "diagnostics"
+          ],
+          "diagnosticsPresent": true,
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/project/flow.typ",
+              "range": "0:8-0:33",
+              "severity": "error",
+              "message": "package not found (searched for @preview/fletcher:0.5.8)"
+            }
+          ],
+          "status": "expected-error",
+          "lookups": [
+            {
+              "spec": "preview/cetz:0.3.4",
+              "root": "/@memory/packages/preview/cetz/0.3.4",
+              "calls": 2
+            },
+            {
+              "spec": "preview/fletcher:0.5.8",
+              "root": null,
+              "calls": 2
+            }
+          ]
+        },
+        "candidate": {
+          "envelope": [
+            "diagnostics"
+          ],
+          "diagnosticsPresent": true,
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/project/flow.typ",
+              "range": "0:8-0:33",
+              "severity": "error",
+              "message": "package not found (searched for @preview/fletcher:0.5.8)"
+            }
+          ],
+          "status": "expected-error",
+          "lookups": [
+            {
+              "spec": "preview/cetz:0.3.4",
+              "root": "/@memory/packages/preview/cetz/0.3.4",
+              "calls": 1
+            },
+            {
+              "spec": "preview/fletcher:0.5.8",
+              "root": null,
+              "calls": 1
+            }
+          ]
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": false
+      }
+    },
+    {
+      "id": "ordinary-after-package-failure",
+      "path": "/project/ordinary.typ",
+      "source": {
+        "bytes": 57,
+        "sha256": "34c32f131bc70a623017a7f5e970fb0c2e82917b5764bca306f24649f3dc3729"
+      },
+      "world": "missing-fletcher",
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 2352,
+            "sha256": "b7a71eaa8211f36f6451d0f5681ef7af34848af6de329db9728997b699263013"
+          },
+          "svg": {
+            "bytes": 16045,
+            "sha256": "dcb7c63a939cd7510bc9ad0ba7dd12a4196f4d913b7bfcae0e03a4bff91948ed"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 25.238889694213867,
+              "height": 7.513000011444092
+            },
+            "viewBox": [
+              0,
+              0,
+              26,
+              8
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "3a0ae3fa28dd6270f065fdaafe10c79a89aae8876bf367628fe926d3c8ecb70e",
+            "idNormalizedSvgSha256": "a664ed28c929a5fb0f3e63c32f2dbf34e0f0d6a315835071eed92893ff57179a"
+          },
+          "status": "rendered",
+          "lookups": []
+        },
+        "candidate": {
+          "envelope": [
+            "result"
+          ],
+          "diagnosticsPresent": false,
+          "diagnostics": [],
+          "vector": {
+            "bytes": 2352,
+            "sha256": "b7a71eaa8211f36f6451d0f5681ef7af34848af6de329db9728997b699263013"
+          },
+          "svg": {
+            "bytes": 16045,
+            "sha256": "dcb7c63a939cd7510bc9ad0ba7dd12a4196f4d913b7bfcae0e03a4bff91948ed"
+          },
+          "layout": {
+            "page": {
+              "offset": 0,
+              "width": 25.238889694213867,
+              "height": 7.513000011444092
+            },
+            "viewBox": [
+              0,
+              0,
+              26,
+              8
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "3a0ae3fa28dd6270f065fdaafe10c79a89aae8876bf367628fe926d3c8ecb70e",
+            "idNormalizedSvgSha256": "a664ed28c929a5fb0f3e63c32f2dbf34e0f0d6a315835071eed92893ff57179a"
+          },
+          "status": "rendered",
+          "lookups": []
+        }
+      },
+      "comparison": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": true,
+        "vectorExact": true,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      }
+    }
+  ],
+  "csvByPair": {
+    "old": {
+      "changedPathIndices": [
+        28
+      ],
+      "changedPaths": [
+        {
+          "index": 28,
+          "before": "<path class=\"typst-shape\" d=\"M 0 0 M 5.625 61.517857 L 36.875 22.827381 L 68.125 42.17262 L 99.375 3.482143 \" stroke-width=\"0.7\" stroke-miterlimit=\"4\" fill-rule=\"nonzero\" fill=\"none\" stroke=\"#3f90da\" />",
+          "edited": "<path class=\"typst-shape\" d=\"M 0 0 M 5.625 61.517857 L 36.875 42.17262 L 68.125 22.827381 L 99.375 3.482143 \" stroke-width=\"0.7\" stroke-miterlimit=\"4\" fill-rule=\"nonzero\" fill=\"none\" stroke=\"#3f90da\" />"
+        }
+      ],
+      "editChangesSvg": true,
+      "restore": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": false,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "tracePoints": {
+        "before": {
+          "x": [
+            5.625,
+            36.875,
+            68.125,
+            99.375
+          ],
+          "y": [
+            61.517857,
+            22.827381,
+            42.17262,
+            3.482143
+          ]
+        },
+        "edited": {
+          "x": [
+            5.625,
+            36.875,
+            68.125,
+            99.375
+          ],
+          "y": [
+            61.517857,
+            42.17262,
+            22.827381,
+            3.482143
+          ]
+        }
+      }
+    },
+    "candidate": {
+      "changedPathIndices": [
+        28
+      ],
+      "changedPaths": [
+        {
+          "index": 28,
+          "before": "<path class=\"typst-shape\" d=\"M 0 0 M 5.625 61.517857 L 36.875 22.827381 L 68.125 42.17262 L 99.375 3.482143 \" stroke-width=\"0.7\" stroke-miterlimit=\"4\" fill-rule=\"nonzero\" fill=\"none\" stroke=\"#3f90da\" />",
+          "edited": "<path class=\"typst-shape\" d=\"M 0 0 M 5.625 61.517857 L 36.875 42.17262 L 68.125 22.827381 L 99.375 3.482143 \" stroke-width=\"0.7\" stroke-miterlimit=\"4\" fill-rule=\"nonzero\" fill=\"none\" stroke=\"#3f90da\" />"
+        }
+      ],
+      "editChangesSvg": true,
+      "restore": {
+        "paired": true,
+        "status": true,
+        "envelope": true,
+        "diagnosticsPresent": true,
+        "diagnosticsExact": true,
+        "registryLookupCountsExact": false,
+        "vectorExact": false,
+        "svgExact": true,
+        "idNormalizedSvgExact": true,
+        "rendererPageExact": true,
+        "viewBoxExact": true,
+        "orderedPathDataExact": true
+      },
+      "tracePoints": {
+        "before": {
+          "x": [
+            5.625,
+            36.875,
+            68.125,
+            99.375
+          ],
+          "y": [
+            61.517857,
+            22.827381,
+            42.17262,
+            3.482143
+          ]
+        },
+        "edited": {
+          "x": [
+            5.625,
+            36.875,
+            68.125,
+            99.375
+          ],
+          "y": [
+            61.517857,
+            42.17262,
+            22.827381,
+            3.482143
+          ]
+        }
+      }
+    }
+  },
+  "failures": [],
+  "references": {
+    "docs/engineering/evidence/E3-07/locked-universe-examples-r222.json": {
+      "bytes": 1474,
+      "sha256": "d15a4ff3a58b05956796545a13ca170bb215a14029e5597839a3e59aa7b150eb"
+    },
+    "scripts/test/universe-examples-gate.mjs": {
+      "bytes": 8359,
+      "sha256": "213d7567f6360696ad0635e47e837bfbda1f3faa9ae27df8c1965c064f7ead6b"
+    },
+    "docs/engineering/evidence/E3-08/compiler-parity-20261203/REPORT.md": {
+      "bytes": 5607,
+      "sha256": "0a20f05686a4c5dd3ae3d3fe0c3936dff00f53807d0715f51b3684be5165eb2d"
+    }
+  },
+  "lock": {
+    "bytes": 882,
+    "sha256": "0de47f647740ff8fef9b93424e7667374cb12f83616249603cc5f3eff0b4a197"
+  },
+  "csv": {
+    "path": "/project/measurements.csv",
+    "original": {
+      "bytes": 16,
+      "sha256": "427d39c018c0b96eb9651f37e33f3e434ecbe4d4a7bc4975b3940cb004be49ee"
+    },
+    "edited": {
+      "bytes": 16,
+      "sha256": "8214bdbd15d8311a1616bf45f1881db31e89178a229608fd75ff3f9badbdb340"
+    },
+    "changedOffsets": [
+      6,
+      10
+    ]
+  },
+  "parserInputs": {
+    "src/features/packages/install.ts": {
+      "bytes": 6232,
+      "sha256": "45dcbf87fbc7046082f9aaa63724749300b57592d34f83fc082fe2886370a5bc"
+    },
+    "src/features/packages/validate.ts": {
+      "bytes": 3275,
+      "sha256": "d158fb559c5f305a397071d12e9b5e043634c540dc2180e34bc2c86d958a0542"
+    },
+    "src/features/packages/dependencies.ts": {
+      "bytes": 4694,
+      "sha256": "0251640d7250f5f004bfd01a0921698e934f6699bd02207c66bace46046d1ac0"
+    },
+    "src/features/packages/memory-vfs.ts": {
+      "bytes": 5231,
+      "sha256": "e7c6e8f2f593fe27c2f118a9b67d748a4904e7e144af478edc971a2236fa3186"
+    },
+    "src/features/packages/bounded-stream.ts": {
+      "bytes": 1630,
+      "sha256": "9ca1598bafe42894964b067e8349facb49a47e203902fa8cc4c4d5fbf482480b"
+    },
+    "src/features/packages/manager.ts": {
+      "bytes": 7893,
+      "sha256": "5de58e8e273b922da78a67723a31bb73fbd0de9266a3c3a589ec14bd8d93692f"
+    },
+    "src/features/packages/manifest.ts": {
+      "bytes": 7397,
+      "sha256": "47e9266e058b52d6bb47f38416d61e6aa0b6f9fe3a9bdfcbbe3f35d7ba13c6d4"
+    },
+    "src/features/packages/download.ts": {
+      "bytes": 5539,
+      "sha256": "9ee3f8c08e45975857256f9d9737ea5bcbb106c8e7334f00bfa22c23477ced2b"
+    },
+    "src/features/packages/extract.ts": {
+      "bytes": 6650,
+      "sha256": "3765cfd86ed307f5b13adbb4d6d7d8f564df10ab881843c3f43ca892d35869ee"
+    },
+    "src/features/packages/archive.ts": {
+      "bytes": 5443,
+      "sha256": "d36b71d0e2476f979e49b74a2f68e1c0b4bc2928ce5aba2c2c3d86e8eff3fcb4"
+    },
+    "src/features/packages/limits.ts": {
+      "bytes": 193,
+      "sha256": "3cc944db918e599a3a8a0404382ed42548a322daaa8969c30beb7ad46dd05072"
+    },
+    "src/features/resources/paths.ts": {
+      "bytes": 8547,
+      "sha256": "2c8c604845cb51ea3a07729b9600ec4ffafc2628592a786d625b63949326f1bd"
+    }
+  },
+  "archives": [
+    {
+      "file": "tmp/e307-universe-r222/oxifmt-0.2.1.tar.gz",
+      "bytes": 11994,
+      "sha256": "16fac2923032c59727de01e84d42cac45e8790da28df56effca49f4de41b09d9",
+      "spec": {
+        "namespace": "preview",
+        "name": "oxifmt",
+        "version": "0.2.1"
+      },
+      "entrypoint": "oxifmt.typ",
+      "dependencies": [],
+      "files": 4
+    },
+    {
+      "file": "tmp/e307-universe-r222/cetz-0.3.4.tar.gz",
+      "bytes": 76903,
+      "sha256": "4f4b5a8d311d519e749940a766fe50521e40c041129e1c91af0c42e61f307514",
+      "spec": {
+        "namespace": "preview",
+        "name": "cetz",
+        "version": "0.3.4"
+      },
+      "entrypoint": "src/lib.typ",
+      "dependencies": [
+        {
+          "namespace": "preview",
+          "name": "oxifmt",
+          "version": "0.2.1"
+        }
+      ],
+      "files": 39
+    },
+    {
+      "file": "tmp/e307-universe-r222/fletcher-0.5.8.tar.gz",
+      "bytes": 50668,
+      "sha256": "a61883a4af4ca923a37c597900e674f40dad3f7bde3f2a3d8fe8042e6ca8a66b",
+      "spec": {
+        "namespace": "preview",
+        "name": "fletcher",
+        "version": "0.5.8"
+      },
+      "entrypoint": "src/exports.typ",
+      "dependencies": [
+        {
+          "namespace": "preview",
+          "name": "cetz",
+          "version": "0.3.4"
+        }
+      ],
+      "files": 15
+    },
+    {
+      "file": "tmp/e307-universe-r222/tiptoe-0.3.0.tar.gz",
+      "bytes": 14720,
+      "sha256": "e5e0c0eeea18ef16bc2e75f35d93b5d3209065bb0c00cc20630f1976a321b5e0",
+      "spec": {
+        "namespace": "preview",
+        "name": "tiptoe",
+        "version": "0.3.0"
+      },
+      "entrypoint": "src/tiptoe.typ",
+      "dependencies": [],
+      "files": 13
+    },
+    {
+      "file": "tmp/e307-universe-r222/zero-0.3.3.tar.gz",
+      "bytes": 16546,
+      "sha256": "de8d081c9f47d0d4b9087f5cc3cb9323fe3966dc33a034655da996775c7e5096",
+      "spec": {
+        "namespace": "preview",
+        "name": "zero",
+        "version": "0.3.3"
+      },
+      "entrypoint": "src/zero.typ",
+      "dependencies": [],
+      "files": 14
+    },
+    {
+      "file": "tmp/e307-universe-r222/lilaq-0.3.0.tar.gz",
+      "bytes": 119229,
+      "sha256": "0c203c6e99d4072b5e954323785774e8e0c45200b87b07e0d53cb22a0876ca9c",
+      "spec": {
+        "namespace": "preview",
+        "name": "lilaq",
+        "version": "0.3.0"
+      },
+      "entrypoint": "src/lilaq.typ",
+      "dependencies": [
+        {
+          "namespace": "preview",
+          "name": "tiptoe",
+          "version": "0.3.0"
+        },
+        {
+          "namespace": "preview",
+          "name": "zero",
+          "version": "0.3.3"
+        }
+      ],
+      "files": 80
+    }
+  ],
+  "pairs": {
+    "old": {
+      "glue": {
+        "file": "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs",
+        "bytes": 47666,
+        "sha256": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25"
+      },
+      "wasm": {
+        "file": "public/wasm/typst_ts_web_compiler_bg.wasm",
+        "bytes": 21678478,
+        "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+      }
+    },
+    "candidate": {
+      "glue": {
+        "file": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+        "bytes": 49091,
+        "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0"
+      },
+      "wasm": {
+        "file": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+        "bytes": 21779129,
+        "sha256": "050b787fae0ee1212b83298cea284bad008a99e4fb39f91dd9f0214da937159f"
+      }
+    },
+    "renderer": {
+      "glue": {
+        "file": "node_modules/@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs",
+        "bytes": 94823,
+        "sha256": "d63f94417c70a038b12202c099aa6be40b755c260b7ed1a11b7ec60cfaa2ec29"
+      },
+      "wasm": {
+        "file": "public/wasm/typst_ts_renderer_bg.wasm",
+        "bytes": 981128,
+        "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2"
+      }
+    }
+  },
+  "assetLock": {
+    "bytes": 4686,
+    "sha256": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232"
+  },
+  "fonts": [
+    {
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "size": 331992,
+      "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769"
+    },
+    {
+      "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+      "size": 253580,
+      "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e"
+    },
+    {
+      "path": "fonts/DejaVuSansMono-Oblique.ttf",
+      "size": 251932,
+      "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0"
+    },
+    {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 340712,
+      "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582"
+    },
+    {
+      "path": "fonts/InriaSerif-Bold.ttf",
+      "size": 95832,
+      "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609"
+    },
+    {
+      "path": "fonts/InriaSerif-BoldItalic.ttf",
+      "size": 98104,
+      "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b"
+    },
+    {
+      "path": "fonts/InriaSerif-Italic.ttf",
+      "size": 100352,
+      "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53"
+    },
+    {
+      "path": "fonts/InriaSerif-Regular.ttf",
+      "size": 98456,
+      "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Bold.otf",
+      "size": 293908,
+      "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64"
+    },
+    {
+      "path": "fonts/LibertinusSerif-BoldItalic.otf",
+      "size": 259176,
+      "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Italic.otf",
+      "size": 332312,
+      "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Regular.otf",
+      "size": 337132,
+      "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Semibold.otf",
+      "size": 291640,
+      "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308"
+    },
+    {
+      "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+      "size": 343148,
+      "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101"
+    },
+    {
+      "path": "fonts/NewCM10-Bold.otf",
+      "size": 517332,
+      "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724"
+    },
+    {
+      "path": "fonts/NewCM10-BoldItalic.otf",
+      "size": 465316,
+      "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2"
+    },
+    {
+      "path": "fonts/NewCM10-Italic.otf",
+      "size": 607160,
+      "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1"
+    },
+    {
+      "path": "fonts/NewCM10-Regular.otf",
+      "size": 586328,
+      "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077"
+    },
+    {
+      "path": "fonts/NewCMMath-Bold.otf",
+      "size": 1073052,
+      "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7"
+    },
+    {
+      "path": "fonts/NewCMMath-Book.otf",
+      "size": 1277868,
+      "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693"
+    },
+    {
+      "path": "fonts/NewCMMath-Regular.otf",
+      "size": 1150844,
+      "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7"
+    },
+    {
+      "path": "fonts/NotoSerifCJKsc-Regular.otf",
+      "size": 24543080,
+      "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca"
+    },
+    {
+      "path": "fonts/Roboto-Regular.ttf",
+      "size": 305608,
+      "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174"
+    }
+  ],
+  "fontOrderSha256": "3904ca202be78e6cfa9aa76a84a1a6a378de9f13ac49ca77ad70917a3564a2c9",
+  "networkAttempts": 0,
+  "renderedOrDiagnosticDifferences": [],
+  "status": "measured"
+}

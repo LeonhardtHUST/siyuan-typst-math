@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-02/signoff-audit",
+  "kind": "independent-readonly-signoff-audit",
+  "recordedAt": "2026-11-25T20:25:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "auditor": "reviewer-4 (independent reviewer, read-only)",
+  "scope": "判定 docs/ENGINEERING_MASTER_PLAN.md:234 的 E3-02「LaTeX ↔ Typst 双向转换、确认替换」是否可签收。只读审计：未修改 src/、tests/、docs/ 既有文件，未跑 build/ABI，未提交 git，未重启 6810；唯一新增文件是本审计 JSON。",
+  "authority": {
+    "acceptanceSource": "docs/ENGINEERING_MASTER_PLAN.md:234",
+    "acceptanceText": "pmatrix/cases/left-right/overset/underset 与失败语料均有测试；逐项确认替换、失败留原文；非等价/不支持项提示，不承诺任意可逆",
+    "prerequisites": "docs/ENGINEERING_MASTER_PLAN.md:234 的「前置 E2-07、E0-04」；阶段依赖为 M2 → M3，且 §4 明确「不得绕过质量门禁提前认定下一阶段完成」",
+    "evidenceSet": "docs/engineering/evidence/E3-02/ 下 7 个 JSON（不是 5 个）：host-conversion-entry、host-conversion-write、host-diff-modal、host-conversion-ui-gates、host-convert-write-render、host-writeback-e2e、host-writeback-concurrency",
+    "ledger": "docs/engineering/EXECUTION_STATE.md（E2-07、E3-02 均 pending）；docs/engineering/BOARD-20261124.md 也记录 E3-02 不能签收"
+  },
+  "auditorRuns": {
+    "tests": {
+      "command": "node --test \"tests/**/*.test.mjs\"",
+      "exitCode": 0,
+      "tests": 1328,
+      "pass": 1328,
+      "fail": 0,
+      "skipped": 0,
+      "node": "v26.13.1",
+      "platform": "linux (WSL, /mnt/d)",
+      "note": "运行期间工作区有并发修改（dist/index.js 在 20:10 被重写），因此这组数字是真实运行结果，但不保证与某一冻结源码快照一一对应。"
+    },
+    "conversionTests": {
+      "command": "node --test tests/conversion/*.test.mjs",
+      "exitCode": 0,
+      "tests": 60,
+      "pass": 60,
+      "fail": 0
+    },
+    "typecheck": {
+      "command": "npx tsc --noEmit",
+      "exitCode": 0
+    },
+    "compileProbe": {
+      "purpose": "独立验证转换器输出是否是 pinned Typst 编译器能接受的公式，而不是只看测试里的字符串断言。",
+      "method": "node --input-type=module 内联脚本；使用仓库锁定的 public/wasm/typst_ts_web_compiler_bg.wasm（@myriaddreamin 0.6.1-rc3）与 public/fonts；用 src/renderer/math-source-template.ts 的 prepareMathSource 模板（与插件真实包装一致）把转换结果嵌入 $ ... $ 后编译。",
+      "limits": "不是完整宿主 E2E：不经过 Worker、窗口和 UI；只证明公式语法/类型层能否编译，不能替代真机证据。",
+      "result": {
+        "structuralSubset": "15 条结构化子集逐条转换后编译：14 条通过；cases 失败（expected content, found array ×2）。",
+        "pluginTemplate": [
+          { "latex": "\\frac{1}{2}", "typst": "frac(1, 2)", "ok": true },
+          { "latex": "\\begin{cases} a & x > 0 \\\\ b & x \\le 0 \\end{cases}", "typst": "cases(a, x > 0; b, x lt.eq 0)", "ok": false, "errors": ["expected content, found array", "expected content, found array"] },
+          { "latex": "\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}", "typst": "mat(a, b; c, d)", "ok": true },
+          { "latex": "\\int_0^1 f(x) dx", "typst": "integral_0^1 f(x) dx", "ok": false, "errors": ["unknown variable: dx"] },
+          { "latex": "\\overset{a}{b}", "typst": "attach(b, t: a)", "ok": true },
+          { "latex": "\\underset{a}{b}", "typst": "attach(b, b: a)", "ok": true },
+          { "latex": "\\left( x + 1 \\right)", "typst": "(x + 1)", "ok": true }
+        ],
+        "multiLetterTextRuns": [
+          { "latex": "ab", "typst": "ab", "ok": false, "errors": ["unknown variable: ab"] },
+          { "latex": "\\frac{ab}{cd}", "typst": "frac(ab, cd)", "ok": false, "errors": ["unknown variable: ab"] },
+          { "latex": "\\sqrt{ab}", "typst": "sqrt(ab)", "ok": false, "errors": ["unknown variable: ab"] },
+          { "latex": "ab^2", "typst": "ab^2", "ok": false, "errors": ["unknown variable: ab"] },
+          { "latex": "\\begin{pmatrix} ab & cd \\end{pmatrix}", "typst": "mat(ab, cd)", "ok": false, "errors": ["unknown variable: ab"] }
+        ],
+        "validTypstCases": {
+          "input": "cases(a & x > 0, b & x lt.eq 0)",
+          "convertTypstToLatex": "refused: 不支持的字符 &（26）",
+          "finding": "反向转换器既不接受 Typst 实际合法的 cases 写法，也因为 & 不在 tokenizer 中而无法处理该结构。"
+        }
+      }
+    },
+    "host": {
+      "endpoint": "http://127.0.0.1:6810",
+      "status": "不可用（curl 失败）；按任务约束未重启，故本轮没有新的真机证据。"
+    },
+    "notRun": [
+      "npm run build / build:offline（审计约束）",
+      "node scripts/check-abi.mjs",
+      "任何 PowerShell/CDP 真机门禁（宿主不在线）",
+      "git 写操作（代码、测试、证据目前均为 untracked）"
+    ]
+  },
+  "workspaceState": {
+    "git": "git status 显示 src/features/conversion/、tests/conversion/、docs/engineering/evidence/E3-02/ 全部是 ??（untracked），没有 commit/tag 可供证据绑定。",
+    "distObserved": [
+      {
+        "at": "审计开始（约 20:08）",
+        "bytes": 211187,
+        "sha256": "22e25ce30fc1c86dc513596f205ddcaa2d354115a882edd21ef4a8bc9b4d0f42",
+        "mtime": "2026-11-25 20:00:12"
+      },
+      {
+        "at": "审计结束（20:21）",
+        "bytes": 211684,
+        "sha256": "470bf182b64544b012b4bb5a26f6a071db9098365661ac99830e458703ac73be",
+        "mtime": "2026-11-25 20:10:44"
+      }
+    ],
+    "snapshotDrift": "dist/index.js 在审计窗口内被并发重建（20:00 → 20:10），源码 src/index.ts mtime 20:08:25、host-writeback.ts mtime 19:57:43，均晚于 E3-02 真机证据（09:53–14:45）。没有稳定的源码指纹或产物哈希可把「当前代码」与「已验收行为」绑定。",
+    "sourceMtimes": {
+      "subset.ts": "2026-11-25 09:37",
+      "typst-to-latex.ts": "09:41",
+      "plan.ts": "09:43",
+      "writeback.ts": "09:46",
+      "latex-to-typst.ts": "09:50",
+      "operation.ts": "09:58",
+      "index.ts (feature)": "09:59",
+      "kernel-post.ts": "10:16",
+      "diff-view.ts": "10:22",
+      "host-writeback.ts": "19:57",
+      "src/index.ts": "20:08"
+    }
+  },
+  "artifactBinding": {
+    "evidenceHashes": [
+      { "file": "host-conversion-entry.json:42", "sha256Prefix": "e6bf4b144a65a13d", "bytes": "196603（同文件 note）", "uiGeneration": "仅预览 snackbar（无模态、无写回）" },
+      { "file": "host-conversion-write.json:48-50", "sha256Prefix": "f74e77d0ec63fd89", "bytes": 192957, "uiGeneration": "两步点击（第一次预览、10 秒内第二次写入）" },
+      { "file": "host-diff-modal.json:58-60", "sha256Prefix": "0b294a9c6b3cdf86", "bytes": 195179, "uiGeneration": "双栏模态 + 勾选 + 写入" },
+      { "file": "host-conversion-ui-gates.json:52-54", "sha256Prefix": "0b294a9c6b3cdf86", "bytes": 195179, "uiGeneration": "双栏模态 + 不可逆确认 / stale 拒绝" }
+    ],
+    "evidenceWithoutArtifact": [
+      "host-convert-write-render.json（无 artifacts 字段；且转换由门禁脚本离线算好，不是插件内入口触发）",
+      "host-writeback-e2e.json（无 artifacts 字段；直接调内核 API，不是插件 UI）",
+      "host-writeback-concurrency.json（无 artifacts 字段；直接调内核 API）"
+    ],
+    "currentArtifactMatch": "none。当前 dist 先观察到 22e25ce3/211187 B，后变为 470bf182/211684 B；E3-02 证据中出现的是 e6bf4b14、f74e77d0、0b294a9c 三个不同构建。",
+    "byteInconsistency": [
+      "host-diff-modal.json:59 与 host-conversion-ui-gates.json:53 把 0b294a9c 记为 195,179 B；M1 签收审计（docs/engineering/evidence/M1-20261125/signoff-audit.json）已实测该哈希为 196,603 B，WORK_LOG:649-655 也写 196,603 B。同一 SHA 不可能有两种字节数。",
+      "host-conversion-entry.json:42-43 的 note 把 e6bf4b14 写成 196,603 B，而 WORK_LOG:636 记该构建为 179,999 B；三处记录互相冲突。",
+      "哈希前缀不是完整 SHA，且无 src/ 指纹；无法复算或确认对应源码。"
+    ],
+    "supersededEvidence": [
+      "host-conversion-entry.json 的「默认勾选 N 条」snackbar 与「写回未接」描述，已被 13:50 的两步写回、14:20 的双栏模态取代；它不是当前 UI 的证据。",
+      "host-conversion-write.json 的两步点击交互，已被 14:20 的模态取代；当前入口只有模态，不再有第二次点击写入。",
+      "host-diff-modal.json 的 notCovered 说「不可逆项真机显式确认未做」，但 host-conversion-ui-gates.json 阶段一后来做了——文件集没有 supersededBy 字段，读者容易把旧限制当现状。"
+    ],
+    "hostVersion": "E3-02 全部真机证据记录于 stock SiYuan 3.8.10；WORK_LOG:696-700 记录宿主随后自动升级到 3.8.12，仅「转换写回」基本路径在 3.8.12 复跑（docs/engineering/evidence/M1-20261125/host-3.8.12-critical-gates.json，绑定 67f0695c/196636 B），不可逆确认、stale、refused 行、双栏布局未在 3.8.12 复跑；E3-02 证据本身没有 hostVersion 字段。"
+  },
+  "acceptance": [
+    {
+      "id": "A1",
+      "requirement": "pmatrix/cases/left-right/overset/underset 与失败语料均有测试",
+      "verdict": "不满足",
+      "items": [
+        {
+          "construct": "pmatrix",
+          "status": "部分",
+          "positive": "tests/conversion/latex-to-typst.test.mjs:23-25、tests/conversion/typst-to-latex.test.mjs:18-20；编译探测通过。",
+          "failureCorpus": "无 pmatrix 自身的失败用例（无未闭合、\\end 不匹配、空单元格）。"
+        },
+        {
+          "construct": "cases",
+          "status": "不满足",
+          "positive": "tests/conversion/latex-to-typst.test.mjs:26-29 断言 cases 输出为 `cases(a, x > 0; b, x lt.eq 0)`；该字符串在锁定编译器下直接报 `expected content, found array`，说明测试断言本身是错的。",
+          "reverse": "tests/conversion/typst-to-latex.test.mjs:18-22 用同一个非法字符串做反向测试；Typst 实际合法写法 `cases(a & x > 0, b & x lt.eq 0)` 会被反向转换器以「不支持的字符 &」拒绝。",
+          "failureCorpus": "无 cases 自身的失败用例。"
+        },
+        {
+          "construct": "left-right",
+          "status": "部分",
+          "positive": "tests/conversion/latex-to-typst.test.mjs:32-38 覆盖四种定界符并断言不可逆提示；编译探测通过。",
+          "failureCorpus": "覆盖了 `\\left( x` 未闭合（latex-to-typst.test.mjs:78），但没有覆盖不支持的定界符组合或 `\\right` 无 `\\left`。"
+        },
+        {
+          "construct": "overset/underset",
+          "status": "部分",
+          "positive": "tests/conversion/latex-to-typst.test.mjs:41-43、tests/conversion/typst-to-latex.test.mjs:24-31；编译探测通过。",
+          "failureCorpus": "没有 `\\overset{a}` / `\\underset{a}` 缺第二个参数、mark 越界等失败用例。"
+        },
+        {
+          "construct": "失败语料",
+          "status": "部分",
+          "positive": "tests/conversion/latex-to-typst.test.mjs:71-91 有 11 条；tests/conversion/typst-to-latex.test.mjs:58-76 有 11 条，均断言拒绝且原样返回输入。",
+          "weakness": "11 条中没有 pmatrix/cases/overset/underset 各自构造的失败；理由断言写成 `outcome.reason.includes(hint) || outcome.reason.length > 0`（latex-to-typst.test.mjs:86-91），后半句使 hint 形同虚设，任何非空理由都能过。"
+        }
+      ],
+      "notes": "「有测试」在形式上成立，但 cases 的测试用错误期望值锁定错误行为；失败语料不是按五个必测构造逐项构造。"
+    },
+    {
+      "id": "A2",
+      "requirement": "逐项确认替换、失败留原文",
+      "verdict": "部分",
+      "items": [
+        {
+          "claim": "逐项勾选",
+          "status": "满足（块级公式）",
+          "evidence": "src/features/conversion/plan.ts:136-141（默认只勾可逆项）、149-172（refused 永不进 writes）；src/features/conversion/diff-view.ts:94-140（每行左原文/右结果、仅 converted 行有 checkbox）；tests/conversion/{plan,operation,diff-view,writeback}.test.mjs 通过；真机 host-diff-modal.json 与 host-conversion-ui-gates.json（3.8.10）验证了模态、勾选与写入。"
+        },
+        {
+          "claim": "失败留原文",
+          "status": "满足（模型/块级 UI）",
+          "evidence": "plan.ts:162-166 把 refused 放进 skipped；writeback 在 stale/missing/verify-failed 时不写（writeback.ts 全文件）；operation.test.mjs 与 writeback.test.mjs 覆盖；真机 ui-gates 阶段二验证 stale 后内容不变。"
+        },
+        {
+          "claim": "行内公式逐项替换",
+          "status": "不满足",
+          "evidence": "src/index.ts:745 同时收集 `span[data-type=\"inline-math\"]`；751 在无 data-node-id 时用 `inline-${index}` 假 id；803 对所有项使用 createHostWritebackDeps（块级 `$$` 专用）。src/index.ts:2397 明确注释「行内公式没有 data-node-id」，plugins 自己的 E2-02 行内编辑器走父块 + 行内序号（2470-2484），但转换入口没有复用。host-writeback.ts:27-37 的 extractMathBlockContent 只接受 `$$\\n…\\n$$`，因此行内项在真机必然因假 id/非块级 kramdown 失败；VM 用例（tests/renderer/render-preview.test.mjs:772-793）通过往 kernelStore 里塞 `inline-0` 掩盖了这一点，不是真机行为。"
+        },
+        {
+          "claim": "拒绝行 UI 展示",
+          "status": "部分",
+          "evidence": "diff-view.test.mjs 断言拒绝行无 checkbox、右栏为「保留原文，不替换」；真机证据只测了 lossy 行与 stale，没有在 3.8.10/3.8.12 上打开过一个 refused 行。"
+        }
+      ]
+    },
+    {
+      "id": "A3",
+      "requirement": "非等价/不支持项提示，不承诺任意可逆",
+      "verdict": "部分",
+      "items": [
+        {
+          "claim": "机制存在",
+          "status": "满足",
+          "evidence": "subset.ts 每条 structuralSubset 有 reversible/loss；latex-to-typst.ts 的 record/lossNotes 产生 notes；plan.ts 汇总 lossy；diff-view.ts:83 默认不勾有 notes 的行，renderDiff 把 badges 与 notes 用 textContent 渲染到 UI；默认接受只选无 notes 的项。"
+        },
+        {
+          "claim": "提示正确覆盖所有非等价/不支持",
+          "status": "不满足",
+          "evidence": "cases 被声明 reversible:true、loss:null（subset.ts:145-148），但转换输出不能编译，既不是等价也不是可逆；多字母文本 run（ab、dx、\\frac{ab}{cd}）被当作可转换、无 notes、默认勾选，输出实际是未知变量错误。提示机制没有识别这些情况。"
+        },
+        {
+          "claim": "真机可见性",
+          "status": "部分",
+          "evidence": "3.8.10 的 host-conversion-ui-gates.json 只捕获 snackbar 中的「含不可逆 1」；host-diff-modal.json 只检查 rows/checkboxes/buttons/visible，没有断言 badge/note 文本在真机可见，也没有双栏截图。"
+        }
+      ]
+    },
+    {
+      "id": "A4",
+      "requirement": "交付：双向转换工具、语法子集清单、双栏 diff",
+      "verdict": "部分",
+      "items": [
+        {
+          "claim": "双向转换工具",
+          "status": "部分",
+          "evidence": "两个模块都存在并通过 60 条单测；但 cases 正向产物非法、反向拒绝实际合法 cases；多字母 run 正向产物非法；反向没有 UI 入口，真机证据也只覆盖正向。"
+        },
+        {
+          "claim": "语法子集清单",
+          "status": "部分",
+          "evidence": "subset.ts 有 15 条结构与 8 条排除；但 docs/WORK_LOG/BOARD 写「41 符号 / 9 条排除」，实测 symbolTable 51 条、excludedLatex 8 条；cases 条目的 typst 示例本身非法。"
+        },
+        {
+          "claim": "双栏 diff",
+          "status": "部分",
+          "evidence": "实现是真正的两栏：diff-view.ts:132-137 生成 `typst-conversion-diff__columns` 下两个 `<pre>`，src/index.ts:2693 注入 `grid-template-columns: 1fr 1fr`；单测验证左右文本。但真机 host-diff-modal.json 只测 `modal.getBoundingClientRect().width > 0`（siyuan-conversion-write-probe.ps1:100-108），没有量测两栏几何/截图，也没有测窄屏换行。"
+        }
+      ]
+    }
+  ],
+  "prerequisiteAssessment": {
+    "E2-07": "pending（docs/engineering/EXECUTION_STATE.md:194；BOARD-20261124.md:109 也列为 pending），没有 E2-07 evidence 目录或签收记录。",
+    "E0-04": "completed（EXECUTION_STATE.md，有 sign-off 证据）。",
+    "verdict": "按总计划的前置关系，E2-07 未签收会阻断 E3-02 的签收。E3-02 的「逐项确认替换/写回」还实际依赖 E2-02 的写回契约，而 E2-02 本身也仍 pending。若队长要功能性提前验收，必须在文档里显式记录 waiver/解耦决定，并明确 E3-02 在总计划中仍是未完成，不能用子批次通过代替父任务。",
+    "recommendation": "先让 E2-07 走完独立验收；若因排期必须提前，写一份带范围、风险、补验动作的 waiver，且 E3-02 状态不得改为 completed，直到 E2-07 签收。"
+  },
+  "confirmedFindings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "title": "cases 的转换输出不能被锁定的 Typst 编译",
+      "where": [
+        "src/features/conversion/subset.ts:145-148",
+        "src/features/conversion/latex-to-typst.ts:478",
+        "src/features/conversion/typst-to-latex.ts:240-252",
+        "tests/conversion/latex-to-typst.test.mjs:26-29",
+        "tests/conversion/typst-to-latex.test.mjs:18-22"
+      ],
+      "trigger": "对 `\\begin{cases} a & x > 0 \\\\ b & x \\le 0 \\end{cases}` 执行转换，并把结果按插件模板编译。",
+      "actual": "输出 `cases(a, x > 0; b, x lt.eq 0)`；pinned typst.ts 0.6.1-rc3 报 `expected content, found array`（2 条）。",
+      "impact": "cases 是验收逐字点名的必测构造，却会写回一个编译失败的公式；用户看到「可替换」并默认勾选（cases 的 reversible:true、无 notes），写后插件显示诊断而非正确公式。即使不写回，子集清单的 typst 示例也是错的。",
+      "evidence": "本审计 compileProbe；subset.ts:147 的示例；latex-to-typst.test.mjs:27-28 的期望值。",
+      "minimalFix": "把 cases 发射改为 Typst 合法的 `cases(a & x > 0, b & x lt.eq 0)`（行内用 `&` 分隔值与条件、逗号分行），反向 tokenizer 支持 `&` 并解析该形式；更新 subset.ts 示例、单测和往返期望；增加用 pinned wasm 编译的测试。"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "title": "多字母 LaTeX 文本 run 被当作单个 Typst 标识符，输出未知变量错误",
+      "where": [
+        "src/features/conversion/latex-to-typst.ts:139-167（parseTextRun）",
+        "src/features/conversion/latex-to-typst.ts:454-460（text 发射）",
+        "src/features/conversion/plan.ts:136-141（默认接受无 notes 项）"
+      ],
+      "trigger": "`ab`、`\\frac{ab}{cd}`、`\\sqrt{ab}`、`ab^2`、`\\int_0^1 f(x) dx` 等常见写法。",
+      "actual": "分别输出 `ab`、`frac(ab, cd)`、`sqrt(ab)`、`ab^2`、`integral_0^1 f(x) dx`；pinned Typst 报 `unknown variable: ab` / `unknown variable: dx`。",
+      "impact": "转换器返回 converted 且无 notes，UI 默认勾选，用户确认后写入的是不可编译内容；`dx` 是积分公式的常见写法，影响面远大于边界用例。这同时使「非等价/不支持项提示」不成立：用户没有被提示，且写回后编译失败。",
+      "evidence": "本审计 compileProbe 的 multiLetterTextRuns 结果；tests/conversion/latex-to-typst.test.mjs 只测单字母 `x^2`。",
+      "minimalFix": "对多字母文本 run 发射为空格分隔的字母（`a b`、`d x`）或明确拒绝；补充 `\\frac{ab}{cd}`、`ab^2`、`dx` 的编译级测试，确保默认接受项都能编译。"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "title": "转换入口收集行内公式，但写回只支持块级 `$$`，行内项在真机必然失败",
+      "where": [
+        "src/index.ts:745-751",
+        "src/index.ts:803",
+        "src/index.ts:2397-2405",
+        "src/features/conversion/host-writeback.ts:27-37、62-72"
+      ],
+      "trigger": "文档里有 `span[data-type=\"inline-math\"]` 且用户打开转换模态、勾选该行并确认。",
+      "actual": "行内公式没有 data-node-id，入口用 `inline-${index}` 假 id；写回用 createHostWritebackDeps，extractMathBlockContent 只接受块级 `$$\\n…\\n$$`。结果是 missing/read failed，写入 0 条。VM 测试（tests/renderer/render-preview.test.mjs:772-793）通过 kernelStore 预置 `inline-0` 掩盖了该问题。",
+      "impact": "「逐项确认替换」对行内公式不成立；用户在模态里看到可勾选行，确认后却失败。真机证据只用了块级公式（host-diff-modal / ui-gates 都是块级），没有发现这个缺口。",
+      "evidence": "代码路径 + src/index.ts:2397 的自家注释；vm test 的 kernelStore 预置。",
+      "minimalFix": "二选一：①入口只收集 `NodeMathBlock`，明确当前只支持块级；②复用 E2-02 的 `writeInlineFormula` + `createHostMarkdownDeps`，用父块 id + 行内序号 + 期望内容做写回。无论哪种，都补一条真实宿主行内模态写入用例。"
+    },
+    {
+      "id": "F4",
+      "severity": "blocker",
+      "title": "证据没有绑定到当前产物，且证据集混用了三个不同构建",
+      "where": [
+        "docs/engineering/evidence/E3-02/*.json",
+        "docs/engineering/WORK_LOG.md:636、649-655",
+        "docs/engineering/evidence/M1-20261125/signoff-audit.json"
+      ],
+      "trigger": "用 E3-02 证据作为当前代码的验收依据。",
+      "actual": "证据中出现 e6bf4b14、f74e77d0、0b294a9c 三个构建；3 份真机证据没有 artifacts 字段；0b294a9c 的字节数在不同地方记为 195,179 与 196,603；当前 dist 在审计期间从 22e25ce3/211187 B 变为 470bf182/211684 B，均不在证据中；src/index.ts（20:08）、host-writeback.ts（19:57）晚于证据（≤14:45）。没有 src 指纹或 git commit。",
+      "impact": "无法证明「当前代码」就是「通过真机验证的代码」。不同哈希本身在按时间采集时可以是合法的，但这里缺少 supersededBy、产物字段和源码指纹，且最终 UI 行为只绑定在 0b294a9c 上；按本仓「证据链接」纪律不能据此签收。",
+      "evidence": "artifactBinding 段；M1 审计已指出同一 SHA 两种字节数；WORK_LOG:696 之后宿主升级到 3.8.12。",
+      "minimalFix": "修复后由执行方重建一次，记录唯一 dist sha256+bytes（不要只写前缀）、构建时间、git commit/src 指纹；在每份 E3-02 证据中写 hostVersion 与 artifactBinding；旧证据标 supersededBy；用当前产物重跑真机门禁。"
+    },
+    {
+      "id": "F5",
+      "severity": "blocker",
+      "title": "前置 E2-07 仍 pending，按计划阻断 E3-02 签收",
+      "where": [
+        "docs/ENGINEERING_MASTER_PLAN.md:234",
+        "docs/engineering/EXECUTION_STATE.md:194",
+        "docs/engineering/BOARD-20261124.md:109"
+      ],
+      "trigger": "尝试把 E3-02 标记为 signed/completed。",
+      "actual": "E2-07 为 pending，E2-01～E2-06 也 pending；E0-04 已完成。总计划 §4 明确不得绕过质量门禁提前认定下一阶段完成。",
+      "impact": "不满足前置条件就签收会破坏阶段依赖和质量门禁；E3-02 的写回还依赖 E2-02 的契约。",
+      "evidence": "EXECUTION_STATE.md:194、BOARD-20261124.md:109、master plan:234。",
+      "minimalFix": "先完成/签收 E2-07；若必须提前，写清 waiver 的范围与风险，并保持 E3-02 为未完成，直到前置签收。"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "title": "失败语料不是按五个必测构造逐项覆盖，且理由断言被弱化成恒真",
+      "where": [
+        "tests/conversion/latex-to-typst.test.mjs:71-91",
+        "tests/conversion/typst-to-latex.test.mjs:58-76"
+      ],
+      "trigger": "审查「失败语料均有测试」是否覆盖 pmatrix/cases/left-right/overset/underset 各自失败情形。",
+      "actual": "latex 侧 11 条中没有 pmatrix/cases/overset/underset 的失败用例；没有未闭合 pmatrix、环境名不匹配、缺参数、空单元格等；reason 断言 `includes(hint) || reason.length > 0` 使 hint 永不失败。反向 11 条也没有 cases 合法语法的拒绝/解析覆盖。",
+      "impact": "测试全绿不能证明关键构造的拒绝路径；新的 cases 缺陷和多字母缺陷都没有被现有测试发现。",
+      "evidence": "测试文件行号；本审计 compileProbe。",
+      "minimalFix": "为每个必测构造各加至少一条失败/拒绝用例（未闭合、错配、缺参、越界定界符、空单元格），并移除理由断言里的 `|| reason.length > 0` 逃生口。"
+    },
+    {
+      "id": "F7",
+      "severity": "medium",
+      "title": "双栏布局与 refused 行只有单测，没有真机几何/文本证据",
+      "where": [
+        "src/features/conversion/diff-view.ts:94-140",
+        "src/index.ts:2693",
+        "scripts/test/host/siyuan-conversion-write-probe.ps1:100-108",
+        "docs/engineering/evidence/E3-02/host-diff-modal.json"
+      ],
+      "trigger": "检查「双栏 diff」在真机上是否确实是左右两栏。",
+      "actual": "实现有 `grid-template-columns: 1fr 1fr` 和左右两个 pre，但真机探针只测 modal 宽度 > 0、行数、checkbox 数；没有列几何、没有截图、没有窄屏换行。",
+      "impact": "代码层面大概率是两栏，但真机证据不足以支持「双栏 diff 已验收」的强断言；CSS 注入失败/被覆盖时探测不到。",
+      "evidence": "探针 100-108 行；host-diff-modal.json 的 result 只有 rows/checkboxes/buttons/visible；其 notCovered 也写「CSS 真机截图未取」。",
+      "minimalFix": "在真机用 getComputedStyle 断言两栏 grid，记录每行左右两栏的 x/宽度；对 refused 行断言右栏文本「保留原文，不替换」；补一张截图即可。"
+    },
+    {
+      "id": "F8",
+      "severity": "medium",
+      "title": "子集清单与文档计数不一致，且清单里 cases 示例非法",
+      "where": [
+        "src/features/conversion/subset.ts:145-148",
+        "docs/engineering/WORK_LOG.md:552、expanded docs/engineering/BOARD-20261124.md:115"
+      ],
+      "trigger": "核对「符号表 41 条、9 条明确排除」的叙述与代码。",
+      "actual": "实测 symbolTable 51 条、structuralSubset 15 条、excludedLatex 8 条；BOARD/WORK_LOG 写 41/9；cases 的 typst 示例 `cases(a, x > 0; b, x lt.eq 0)` 不能编译。",
+      "impact": "清单本身是交付物之一；数字和示例错误会让后续实现者/审计者建立错误预期。",
+      "evidence": "本审计用 import 计数；subset.ts:147。",
+      "minimalFix": "按代码重新计数并统一文档；把 cases 示例改成合法形式。"
+    }
+  ],
+  "answersToSpecificQuestions": [
+    {
+      "question": "失败语料是否覆盖了 pmatrix/cases/left-right/overset/underset 各自的失败/拒绝情形？",
+      "answer": "没有逐项覆盖。latex 侧 11 条失败语料中只有 `\\left( x` 未闭合属于五个必测构造之一；pmatrix/cases/overset/underset 都没有各自的失败用例，也没有未闭合矩阵、环境名错配、缺参数、空单元格等。反向也是 11 条通用拒绝，不含合法的 cases 语法。并且理由断言被 `|| outcome.reason.length > 0` 弱化，hint 实际不校验。"
+    },
+    {
+      "question": "双栏 diff 是否真正的左右两栏，真机验证过吗？",
+      "answer": "实现是：diff-view.ts 每行生成 source/target 两个 pre，CSS 用 `display:grid; grid-template-columns:1fr 1fr`。但真机证据只验证了模态可见、行数、checkbox 数、按钮和写入，没有量测两栏几何/截图；host-diff-modal.json 自己把「CSS 真机截图未取」列为 notCovered。因此「代码是两栏」成立，「真机两栏布局已验收」不成立。"
+    },
+    {
+      "question": "非等价/不支持项提示是给用户看的，还是只在内部数据结构？",
+      "answer": "主要是给用户看的：diff-view 把 badges（可替换/不支持，保留原文/无变化/不可逆）和 notes 用 textContent 渲染成可见 DOM，plan 默认只勾无 notes 的项，宿主 snackbar 也会显示「含不可逆 N」。但提示的正确性不完整：cases 被标成 reversible:true 且无 note，多字母 run（dx、ab）也没有 note 并默认勾选，写回后编译失败；真机也只验证了 snackbar 的计数，没有断言模态里的 note 文本。"
+    },
+    {
+      "question": "前置 E2-07 尚未签收，会不会阻断 E3-02 签收？",
+      "answer": "按总计划口径会阻断。E3-02 的前置是 E2-07、E0-04；E0-04 已完成，E2-07 仍 pending（E2-01～E2-06 也 pending）。E3-02 的逐项确认/写回还实际依赖 E2-02 的契约。除非队长/用户以书面 waiver 明确解耦，否则不能把 E3-02 标为签收；即使 waiver，也只能记「有条件功能验收」，不能改总计划完成状态。"
+    },
+    {
+      "question": "证据里的产物哈希是否都是同一份？不同哈希混用是否构成问题？",
+      "answer": "不是同一份：有 e6bf4b14、f74e77d0、0b294a9c 三个不同哈希，另有 3 份真机证据（e2e、concurrency、convert-write-render）完全没有 artifact 字段。按时间采集时不同哈希可以解释为迭代构建，但这里没有 supersededBy/源码指纹，字节数还与 M1 审计冲突（0b294a9c 记 195,179 B，实测 196,603 B），当前 dist 又变为 470bf182/211684 B，且 src/index.ts、host-writeback.ts 在证据之后被修改。结论：构成签收问题——现有证据不能绑定当前代码；需要一次当前产物的有序重跑和单一身份记录。"
+    }
+  ],
+  "summary": {
+    "signable": false,
+    "verdict": "不可签收",
+    "blockingReasons": [
+      "F1：cases 是验收点名的必测构造，但输出不能被锁定 Typst 编译，且测试断言把这个错误输出锁死了。",
+      "F2：多字母 LaTeX 文本 run（含常见 dx）被转换成未知变量，默认勾选并写回，转换工具在常规公式上不可靠。",
+      "F3：行内公式被收集进逐项确认 UI，但写回只支持块级 $$，真机必然失败；VM 用例用假 id 掩盖。",
+      "F4：证据没有绑定当前产物；三个构建混用、字节数冲突、当前 dist 不在证据中、源码在证据后变更。",
+      "F5：前置 E2-07 仍 pending；按计划依赖不得签收。",
+      "F6：失败语料没有按五个必测构造逐项覆盖，理由断言被弱化。"
+    ],
+    "minimumMissing": [
+      "修 cases 双向：正向发射 `cases(a & x > 0, b & x lt.eq 0)` 形式，反向 tokenizer 支持 `&`；更新 subset.ts 示例和测试；用 pinned wasm 编译级断言，而不是只比字符串。",
+      "修多字母文本 run：发射为空格分隔字母或明确拒绝；覆盖 `ab`、`\\frac{ab}{cd}`、`\\sqrt{ab}`、`ab^2`、`\\int_0^1 f(x) dx` 的编译级测试，确保默认勾选项可编译。",
+      "修行内公式路径：入口要么只收 NodeMathBlock，要么用父块 id + 行内序号 + createHostMarkdownDeps/writeInlineFormula；补真实宿主行内写入用例，移除 `inline-N` 假 id。",
+      "补失败语料：pmatrix 未闭合/环境错配、cases 未闭合/错配、overset/underset 缺参、越界定界符、空单元格；删掉 reason 断言里的 `|| reason.length > 0`。",
+      "修复后重建并绑定单一产物：记录 dist sha256 全值 + bytes + 构建时间 + git commit/src 指纹；旧证据标 supersededBy；在 3.8.12 上重跑 entry/diff modal/ui gates/stale，并记录 hostVersion、两栏几何与 refused 行文本。",
+      "E2-07 完成独立验收并签收，或由用户/队长出具书面 waiver 且 E3-02 保持未完成状态。",
+      "更新文档计数（41→51 符号、9→8 排除）和 cases 示例；把已被取代的入口/两步点击证据标成 superseded。"
+    ],
+    "residualRisks": [
+      "宿主 3.8.12 上只复跑了转换写回基本路径；不可逆确认、stale、refused 行、双栏布局仍是 3.8.10 证据。",
+      "stock 宿主没有原子 CAS，writeback 的「写前回读 + 写后验证」只能缩小竞态窗口；并发证据已如实记录，但没有消除窗口。",
+      "反向 Typst→LaTeX 不产出逐项 changes（仅 notes），且没有 UI 入口/真机证据；即使修好 cases，也只能算库层能力。",
+      "当前工作区在审计中仍被并发修改（dist 20:10、src/index.ts 20:08），任何签收必须等代码冻结后重新绑定。"
+    ]
+  },
+  "methodology": {
+    "readOnly": true,
+    "filesRead": [
+      "docs/ENGINEERING_MASTER_PLAN.md（E3-02 及阶段依赖）",
+      "docs/engineering/EXECUTION_STATE.md、BOARD-20261124.md、WORK_LOG.md（E3-02 段与之后）",
+      "docs/engineering/evidence/E3-02/ 全部 7 个 JSON",
+      "docs/engineering/evidence/M1-20261125/{signoff-audit.json,host-3.8.12-critical-gates.json}",
+      "src/features/conversion/*.ts、src/index.ts（转换入口、行内编辑器、CSS）",
+      "src/renderer/math-source-template.ts",
+      "tests/conversion/*.test.mjs、tests/renderer/render-preview.test.mjs（转换用例）",
+      "scripts/test/host/siyuan-conversion-*.ps1、siyuan-concurrency-probe.ps1"
+    ],
+    "notDone": [
+      "未跑 build/build:offline、check-abi（约束）",
+      "未启动/重启 6810 宿主，未跑任何 PowerShell/CDP 门禁",
+      "未修改 src/、tests/、docs/ 既有文件；未 git commit",
+      "唯一新增文件：docs/engineering/evidence/E3-02/signoff-audit.json"
+    ],
+    "concurrentChanges": "审计期间 dist/index.js 从 22e25ce3/211187 B（20:00）变为 470bf182/211684 B（20:10）；src/index.ts mtime 20:08。测试/类型检查结果是在该并发窗口内取得的，结论对「当前代码」的绑定应视为未冻结。"
+  }
+}

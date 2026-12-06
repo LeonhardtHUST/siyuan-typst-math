@@ -1,0 +1,1643 @@
+{
+  "gate": "E5-03 original Linux Worker lifecycle partial gate",
+  "passed": true,
+  "pins": {
+    "host": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "electron": "25ab04dfd586b5061ff2250fcb5f587764e0327f263e34111e14733f5b4fd149",
+    "kernel": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "node": "d931c649850ffa7155b8ceffb400dc916ef325866e509cc52ae36e33e8fbb9a9",
+    "zip": "ecd62b726b46743a586e7dd9d5df5600b0a9ae7b581da68393d03e78bea3300e",
+    "index.js": "e835810fa59ad4cdbb65482a9e6a2139e087d3c2592d046092e5baab34a08e85",
+    "typst-worker.mjs": "bbb752607e573060e39becab8b539da7814082a9223c0e8f9ffa385cb7be08cc",
+    "fixture": "5eca30464102c495f434d0247471b3f349c9a172bdbdfcd53a62359946474bc9",
+    "rootZip": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "boots": [
+    {
+      "number": 1,
+      "flags": [
+        "--disable-setuid-sandbox",
+        "--disable-gpu",
+        "--ozone-platform=x11",
+        "--remote-debugging-port=39224"
+      ],
+      "process": {
+        "pid": 78,
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "log": "[78:1203/043838.585603:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[78:1203/043838.585987:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\napp is packaged [true], command line args [/opt/siyuan/siyuan, --disable-setuid-sandbox, --disable-gpu, --ozone-platform=x11, --remote-debugging-port=39224]\ncommand line switch [--disable-setuid-sandbox]\ncommand line switch [--disable-gpu]\ncommand line switch [--ozone-platform=x11]\ncommand line switch [--remote-debugging-port=39224]\n[78:1203/043840.925060:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[78:1203/043840.925108:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n\nDevTools listening on ws://127.0.0.1:39224/devtools/browser/f3c364e8-ea06-497b-be56-89273e2ebe7a\napp ready, preparing startup window\nread app crash info [4ms since app ready]\n[78:1203/043841.149337:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\ncreated connection manager [206ms since app ready]\ninitializing local kernel [209ms since app ready]\n[78:1203/043841.192047:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[78:1203/043841.192248:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[78:1203/043841.192432:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[78:1203/043841.192493:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\ngot kernel port [32831]\nui version [3.8.12], booting kernel [/opt/siyuan/resources/kernel/SiYuan-Kernel serve --port 32831 --wd /opt/siyuan/resources --attach-ui --workspace /fixture/workspace]\nspawned kernel process [18ms]\nbooted kernel process [pid=142, port=32831]\nchecking kernel version\n[78:1203/043841.371095:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[78:1203/043841.372078:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[78:1203/043841.404020:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.login1.Manager.Inhibit: object_path= /org/freedesktop/login1: unknown error type: \n[78:1203/043841.412810:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \nget kernel version failed: net::ERR_CONNECTION_REFUSED\nboot window ready to show [922ms since load]\nget kernel version failed: net::ERR_CONNECTION_REFUSED\nget kernel version failed: net::ERR_CONNECTION_REFUSED\ngot kernel version [3.8.12]\nread window state failed: Error: ENOENT: no such file or directory, open '/fixture/home/.config/siyuan/windowState.json'\nwindow stat [x=0, y=0, width=1024, height=720, isMaximized=false], default [x=0, y=0, width=1024, height=720], old [x=undefined, y=undefined, width=undefined, height=undefined, isMaximized=undefined]\n[78:1203/043843.518178:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nwindow position [x=0, y=0]\n[78:1203/043843.543620:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[78:1203/043843.544215:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nnetwork proxy [direct]\nwindow.siyuan.config.keymap.general is not found\nwindow.siyuan.config.keymap.editor is not found\nupdate keymap\n[78:1203/043845.638989:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\nexited ui\n"
+      },
+      "lastTargets": [
+        "https://127.0.0.1:32831/stage/build/app/?v=1796272723566",
+        "file:///opt/siyuan/resources/app/electron-dist/static/boot.html?v=3.8.12&port=32831&lang=en"
+      ],
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+      "origin": "https://127.0.0.1:32831",
+      "workers": [
+        {
+          "targetId": "72BC00937AB3BFF4BCF7CEA342D2ABFF",
+          "type": "worker",
+          "title": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "attached": true,
+          "parentId": "36C433C313F6AC04D603BABD8CB5F1CD",
+          "canAccessOpener": false,
+          "parentFrameId": "36C433C313F6AC04D603BABD8CB5F1CD",
+          "browserContextId": "573B00EEE49CC0B6A3C088B92C046F77",
+          "session": "4D7433D02E938472D9E2F3217D4E12ED",
+          "phase": "typst-document-idle",
+          "networkEnabled": true
+        },
+        {
+          "targetId": "68F562A0B59635D382491809021BA89E",
+          "type": "worker",
+          "title": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "attached": true,
+          "parentId": "36C433C313F6AC04D603BABD8CB5F1CD",
+          "canAccessOpener": false,
+          "parentFrameId": "36C433C313F6AC04D603BABD8CB5F1CD",
+          "browserContextId": "573B00EEE49CC0B6A3C088B92C046F77",
+          "session": "451015368070FF5BEEF4E120326B5A82",
+          "phase": "typst-document-idle",
+          "networkEnabled": true
+        },
+        {
+          "targetId": "0296CD1944B01262B2FCEA01CAF0123F",
+          "type": "worker",
+          "title": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "attached": true,
+          "parentId": "36C433C313F6AC04D603BABD8CB5F1CD",
+          "canAccessOpener": false,
+          "parentFrameId": "36C433C313F6AC04D603BABD8CB5F1CD",
+          "browserContextId": "573B00EEE49CC0B6A3C088B92C046F77",
+          "session": "66250B0E5A82D3D7B3B0D1685748CC09",
+          "phase": "typst-document-idle",
+          "networkEnabled": true
+        }
+      ],
+      "console": [
+        [
+          "[typst] 预设数据无法识别，已忽略（不改写原数据）"
+        ]
+      ],
+      "registryBeforeActions": {
+        "startup": [
+          {
+            "requestUrl": "https://127.0.0.1:32831/api/file/getFile",
+            "method": "POST",
+            "headers": {
+              "sec-ch-ua-platform": "\"Linux\"",
+              "Referer": "https://127.0.0.1:32831/stage/build/app/?v=1796272723566",
+              "User-Agent": "SiYuan/3.8.12 https://b3log.org/siyuan Electron Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+              "sec-ch-ua": "\"Not?A_Brand\";v=\"24\", \"Chromium\";v=\"152\"",
+              "Content-Type": "application/json",
+              "sec-ch-ua-mobile": "?0"
+            },
+            "status": 202,
+            "responseHeaders": {
+              "strict-transport-security": "max-age=31536000",
+              "access-control-allow-private-network": "false",
+              "content-encoding": "gzip",
+              "access-control-allow-credentials": "true",
+              "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, CONNECT, OPTIONS, TRACE",
+              "access-control-allow-origin": "*",
+              "content-length": "135",
+              "date": "Thu, 03 Dec 2026 04:38:45 GMT",
+              "content-type": "application/json; charset=utf-8",
+              "vary": "Accept-Encoding",
+              "access-control-allow-headers": "origin, Content-Length, Content-Type, Authorization, X-SiYuan-App-ID"
+            },
+            "redirect": false,
+            "fromDiskCache": false,
+            "fromServiceWorker": false,
+            "servedFromCache": false,
+            "requestBody": "{\"path\":\"/data/storage/petal/siyuan-typst-plugin-next/packages.json\"}",
+            "raw": "{\"code\":404,\"msg\":\"open /fixture/workspace/data/storage/petal/siyuan-typst-plugin-next/packages.json: file does not exist\",\"data\":null}"
+          }
+        ],
+        "direct": null,
+        "source": "native-plugin-startup",
+        "diskExists": false
+      },
+      "kernelPid": 142,
+      "processUids": {
+        "78": [
+          "1000",
+          "1000",
+          "1000",
+          "1000"
+        ],
+        "142": [
+          "1000",
+          "1000",
+          "1000",
+          "1000"
+        ]
+      },
+      "served": {
+        "index.js": {
+          "status": 200,
+          "same": true,
+          "sha256": "e835810fa59ad4cdbb65482a9e6a2139e087d3c2592d046092e5baab34a08e85"
+        },
+        "typst-worker.mjs": {
+          "status": 200,
+          "same": true,
+          "sha256": "bbb752607e573060e39becab8b539da7814082a9223c0e8f9ffa385cb7be08cc"
+        }
+      },
+      "baseWorkers": 0,
+      "workerTargets": {
+        "baseline": [],
+        "initial": "72BC00937AB3BFF4BCF7CEA342D2ABFF",
+        "afterIdle": [],
+        "afterRasterRebuild": "68F562A0B59635D382491809021BA89E",
+        "afterPdfRebuild": "0296CD1944B01262B2FCEA01CAF0123F"
+      },
+      "firstRasterReady": {
+        "status": "第 1/1 页 · 256 × 144 px · 144 DPI",
+        "png": true,
+        "pdf": false,
+        "release": true,
+        "source": "#set page(width:128pt,height:72pt,margin:8pt)\nRecovered 中文\n#image(\"red.png\",width:10pt)\n",
+        "deps": "1 份依赖：red.png",
+        "visibility": "visible"
+      },
+      "idleObservedMs": 29997,
+      "afterIdle": {
+        "status": "第 1/1 页 · 256 × 144 px · 144 DPI",
+        "png": true,
+        "pdf": false,
+        "release": true,
+        "source": "#set page(width:128pt,height:72pt,margin:8pt)\nRecovered 中文\n#image(\"red.png\",width:10pt)\n",
+        "deps": "1 份依赖：red.png",
+        "visibility": "visible"
+      },
+      "png": {
+        "guid": "7613cb2a-cdca-49d7-a86d-00cfaef760bb",
+        "sha256": "661dab2b2e86cf68838ae7b999d443b5cf74fd8c8199a46ac569b7f81b0f2e8c",
+        "bytes": 4531,
+        "size": [
+          256,
+          144
+        ],
+        "download": {
+          "begin": {
+            "method": "Browser.downloadWillBegin",
+            "frameId": "36C433C313F6AC04D603BABD8CB5F1CD",
+            "guid": "7613cb2a-cdca-49d7-a86d-00cfaef760bb",
+            "url": "blob:https://127.0.0.1:32831/bee491f3-9c4f-4c17-8a1e-6652d3df5570",
+            "suggestedFilename": "untitled-working-copy-p1-144dpi.png"
+          },
+          "end": {
+            "method": "Browser.downloadProgress",
+            "guid": "7613cb2a-cdca-49d7-a86d-00cfaef760bb",
+            "totalBytes": 4531,
+            "receivedBytes": 4531,
+            "state": "completed",
+            "filePath": "/fixture/downloads/7613cb2a-cdca-49d7-a86d-00cfaef760bb"
+          }
+        }
+      },
+      "restartedDistinctWorkers": 3,
+      "quit": "native Safe Quit",
+      "documentHashes": {
+        "A": "4f1a80494ab7ebac701e6910d386f505f2975df2260cb02d82511e40a84bb898"
+      },
+      "workerInstrumentationErrors": [],
+      "network": [
+        {
+          "url": "https://127.0.0.1:32831/api/notebook/lsNotebooks",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/getConf",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/stage/protyle/js/lute/lute.min.js?v=3.8.12",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/stage/protyle/js/protyle-html.js?v=3.8.12",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/bazaar/getInstalledPlugin",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/petal/loadPetals",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/storage/getLocalStorage",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/file/getFile",
+          "method": "POST",
+          "phase": "startup",
+          "status": 202,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/appearance/langs/en.json?v=3.8.12",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/file/getFile",
+          "method": "POST",
+          "phase": "startup",
+          "status": 202,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/file/getFile",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/setting/getCloudUser",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/file/getFile",
+          "method": "POST",
+          "phase": "startup",
+          "status": 202,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/ensureOnboarding",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/font-manifest.json",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/plugin/getLoadedPlugin",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/notebook/lsNotebooks",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/setting/patch",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/snippet/getSnippet",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/getEmojiConf",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/appearance/themes/daylight/theme.css?v=3.8.12",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/stage/protyle/js/highlight.js/styles/github.min.css?v=11.12.0",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/appearance/icons/litheness/icon.js?v=3.8.12",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/setting/getSection",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/storage/getInlineStyles",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/filetree/getPinnedDocs",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/setUILayout",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/stage/icon.png",
+          "method": "GET",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/getChangelog",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/storage/setLocalStorageVal",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/filetree/getPinnedDocs",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/setting/getSection",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/sync/getSyncCheckout",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/sync/getBootSync",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/setting/getCloudUser",
+          "method": "POST",
+          "phase": "startup",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/version",
+          "method": "GET",
+          "phase": "verify-stock-and-served-assets",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/getConf",
+          "method": "POST",
+          "phase": "verify-stock-and-served-assets",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/getWorkspaceInfo",
+          "method": "POST",
+          "phase": "verify-stock-and-served-assets",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/index.js",
+          "method": "GET",
+          "phase": "verify-stock-and-served-assets",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "method": "GET",
+          "phase": "verify-stock-and-served-assets",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/notebook/touchEncryptedNotebooks",
+          "method": "POST",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "session": null,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "blob:https://127.0.0.1:32831/87b5b893-c8f6-42ab-8201-aae29d7989b0",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/notebook/touchEncryptedNotebooks",
+          "method": "POST",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "session": null,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "blob:https://127.0.0.1:32831/160d5587-908d-44b2-a3fe-dfe7cd6d1e43",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "session": null,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Bold.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-BoldOblique.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono-Oblique.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/DejaVuSansMono.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Bold.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-BoldItalic.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Italic.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/InriaSerif-Regular.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-BoldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Italic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-Semibold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/LibertinusSerif-SemiboldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-BoldItalic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Italic.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCM10-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Bold.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Book.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NewCMMath-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/NotoSerifCJKsc-Regular.otf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/fonts/Roboto-Regular.ttf",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/wasm/typst_ts_renderer_bg.wasm",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/plugins/siyuan-typst-plugin-next/wasm/typst_ts_web_compiler_bg.wasm",
+          "method": "GET",
+          "phase": "typst-document-idle",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": true,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/getWorkspaces",
+          "method": "POST",
+          "phase": "safeQuit",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/setUILayout",
+          "method": "POST",
+          "phase": "safeQuit",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        },
+        {
+          "url": "https://127.0.0.1:32831/api/system/exit",
+          "method": "POST",
+          "phase": "safeQuit",
+          "status": 200,
+          "session": null,
+          "finished": true,
+          "fromDiskCache": false,
+          "fromServiceWorker": false,
+          "redirect": false
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "isolation": {
+    "uid": 1000,
+    "interfaces": {
+      "lo": [
+        {
+          "address": "127.0.0.1",
+          "netmask": "255.0.0.0",
+          "family": "IPv4",
+          "mac": "00:00:00:00:00:00",
+          "internal": true,
+          "cidr": "127.0.0.1/8"
+        },
+        {
+          "address": "::1",
+          "netmask": "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+          "family": "IPv6",
+          "mac": "00:00:00:00:00:00",
+          "internal": true,
+          "cidr": "::1/128",
+          "scopeid": 0
+        }
+      ]
+    },
+    "namespaces": {
+      "mnt": "mnt:[4026532483]",
+      "net": "net:[4026532488]",
+      "pid": "pid:[4026532486]"
+    },
+    "hostNamespaces": {
+      "mnt": "mnt:[4026532215]",
+      "net": "net:[4026531833]",
+      "pid": "pid:[4026532217]"
+    },
+    "node": "v26.13.1",
+    "readOnlyInputs": [
+      "/opt/siyuan",
+      "/opt/node",
+      "/gate"
+    ]
+  },
+  "seed": {
+    "process": {
+      "pid": 23,
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "log": "I 2026/12/03 04:38:33 working.go:159: \n      ___                                   ___           ___           ___\n     /  /\\        ___           ___        /__/\\         /  /\\         /__/\\\n    /  /:/_      /  /\\         /__/|       \\  \\:\\       /  /::\\        \\  \\:\\\n   /  /:/ /\\    /  /:/        |  |:|        \\  \\:\\     /  /:/\\:\\        \\  \\:\\\n  /  /:/ /::\\  /__/::\\        |  |:|    ___  \\  \\:\\   /  /:/~/::\\   _____\\__\\:\\\n /__/:/ /:/\\:\\ \\__\\/\\:\\__   __|__|:|   /__/\\  \\__\\:\\ /__/:/ /:/\\:\\ /__/::::::::\\\n \\  \\:\\/:/~/:/    \\  \\:\\/\\ /__/::::\\   \\  \\:\\ /  /:/ \\  \\:\\/:/__\\/ \\  \\:\\~~\\~~\\/\n  \\  \\::/ /:/      \\__\\::/    ~\\~~\\:\\   \\  \\:\\  /:/   \\  \\::/       \\  \\:\\  ~~~\n   \\__\\/ /:/       /__/:/       \\  \\:\\   \\  \\:\\/:/     \\  \\:\\        \\  \\:\\\n     /__/:/        \\__\\/         \\__\\/    \\  \\::/       \\  \\:\\        \\  \\:\\\n     \\__\\/                                 \\__\\/         \\__\\/         \\__\\/\nI 2026/12/03 04:38:33 runtime.go:96: kernel is booting:\n    * ver [3.8.12]\n    * arch [amd64]\n    * os []\n    * pid [23]\n    * runtime mode [prod]\n    * working directory [/opt/siyuan/resources]\n    * read only [false]\n    * container [std]\n    * database [ver=202607031200]\n    * workspace directory [/fixture/workspace]\nW 2026/12/03 04:38:33 conf.go:300: clean up retired install resources failed: unlinkat /opt/siyuan/resources/stage/map: read-only file system\nI 2026/12/03 04:38:33 conf.go:341: initialized the specified language [en]\nI 2026/12/03 04:38:33 runtime.go:236: use network proxy [direct]\nI 2026/12/03 04:38:33 pandoc.go:161: built-in pandoc [ver=3.10.1, bin=/opt/siyuan/resources/pandoc/bin/pandoc]\nI 2026/12/03 04:38:34 blocktree.go:86: reinitialized database [/fixture/workspace/temp/blocktree.db]\nI 2026/12/03 04:38:34 database.go:146: the database structure is changed, rebuilding database...\nI 2026/12/03 04:38:34 cert.go:53: generating local CA for TLS...\nI 2026/12/03 04:38:34 cert.go:75: generating TLS server certificates signed by local CA...\nI 2026/12/03 04:38:34 cert.go:81: generated TLS certificates at [/fixture/workspace/conf]\nI 2026/12/03 04:38:34 serve.go:253: kernel [pid=23] http server [127.0.0.1:38175] is booting (local HTTPS + HTTP/2 enabled)\nI 2026/12/03 04:38:34 blocktree.go:86: reinitialized database [/fixture/workspace/temp/blocktree.db]\nI 2026/12/03 04:38:34 database.go:161: reinitialized database [/fixture/workspace/temp/siyuan.db]\nI 2026/12/03 04:38:34 conf.go:1164: tree/block count [0/0]\nI 2026/12/03 04:38:34 working.go:275: kernel booted\nI 2026/12/03 04:38:34 manager.go:156: kernel plugins are disabled by configuration, skipping start\nI 2026/12/03 04:38:34 manager.go:163: kernel plugin manager starting\nI 2026/12/03 04:38:34 plugin.go:312: loaded petals [frontend=, isPublish=false, isKernel=true, petals=[]]\nI 2026/12/03 04:38:34 manager.go:181: kernel plugin manager started, 0/0 plugin(s) loaded\nI 2026/12/03 04:38:34 push_reload.go:170: reload plugins for global state, unloads=[], reloads=[], revision=1\nI 2026/12/03 04:38:34 push_reload.go:88: reload plugins, uninstalls=[], unloads=[], reloads=[siyuan-typst-plugin-next], dataChanges=[]\nI 2026/12/03 04:38:34 box.go:72: auto stat [trees=0, blocks=0, dataSize=62.09 MB, assetsSize=84.06 kB]\nI 2026/12/03 04:38:34 disk.go:21: disk usage [total=1.09 TB, used=162.96 GB, free=863.16 GB]\nI 2026/12/03 04:38:34 mount.go:112: created box [20261203043834-mokcsuy]\nI 2026/12/03 04:38:35 index.go:337: rebuilt database for notebook [20261203043834-mokcsuy] in [0.02s], tree [count=0, size=0 B]\nI 2026/12/03 04:38:35 index.go:432: resolved refs [0] in [3ms]\nE 2026/12/03 04:38:37 rhy.go:79: get version info failed: Get \"https://siyuan-sync.b3logfile.com/apis/siyuan/version?ver=3.8.12\": dial tcp: lookup siyuan-sync.b3logfile.com on [::1]:53: read udp [::1]:51545->[::1]:53: read: connection refused\nI 2026/12/03 04:38:37 cron.go:57: cron job [[RefreshRhyResultJob]] executed\nI 2026/12/03 04:38:37 process.go:23: received os signal [terminated], exit kernel process now\nI 2026/12/03 04:38:37 conf.go:739: exiting kernel [force=false, setCurrentWorkspace=true, execInstallPkg=1]\nI 2026/12/03 04:38:37 manager.go:201: kernel plugin manager stopping\nI 2026/12/03 04:38:37 manager.go:221: kernel plugin manager stopped, 0/0 plugin(s) unloaded\nI 2026/12/03 04:38:37 database.go:1558: closed database\nI 2026/12/03 04:38:37 conf.go:1391: cleared workspace temp\nI 2026/12/03 04:38:38 sync.go:1271: sync websocket closed\n"
+    },
+    "docs": {
+      "A": {
+        "id": "20261203043835-dh3gyc6",
+        "block": "20261203043835-j39lf4j",
+        "filename": "/fixture/workspace/data/20261203043834-mokcsuy/20261203043835-dh3gyc6.sy",
+        "kramdown": "$$\n\\traw{#rect(width: 31pt, height: 7pt, fill: blue, stroke: none)}\n$$\n{: id=\"20261203043835-j39lf4j\" updated=\"20261203043835\"}",
+        "sha256": "4f1a80494ab7ebac701e6910d386f505f2975df2260cb02d82511e40a84bb898"
+      }
+    },
+    "formulas": {
+      "A": "\\traw{#rect(width: 31pt, height: 7pt, fill: blue, stroke: none)}"
+    }
+  },
+  "remainingAppProcesses": []
+}

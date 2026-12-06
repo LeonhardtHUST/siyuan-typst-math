@@ -1,0 +1,67 @@
+{
+  "scope": "Local offline rebuild of the renamed tree; a fresh identity-consistent artifact for gate validation only. Not a release candidate approval, not a host run, not signed or published.",
+  "rebuiltAt": "2026-12-05T14:07:19.001Z",
+  "build": {
+    "command": "TYPST_OUTPUT_DIR=<dir>/dist node node_modules/vite/bin/vite.js build",
+    "preparation": "node scripts/fetch-assets.mjs --offline && node scripts/verify-assets.mjs (25/25 passed)",
+    "isolatedOutput": true,
+    "repoDistTouched": false,
+    "repoFrozenArchiveTouched": false,
+    "repoFrozenArchiveSha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "identity": {
+    "pluginName": "siyuan-typst-math",
+    "pluginUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math",
+    "packageName": "siyuan-typst-math",
+    "packageRepository": "https://github.com/LeonhardtHUST/siyuan-typst-math"
+  },
+  "archive": {
+    "sha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98",
+    "entries": 67,
+    "files": 67,
+    "directories": 0,
+    "uncompressedBytes": 61967277,
+    "hasFontCoverageJson": true,
+    "hasFontManifestJson": true,
+    "fontMembers": 23,
+    "wasmMembers": [
+      "wasm/typst_ts_renderer_bg.wasm",
+      "wasm/typst_ts_web_compiler_bg.wasm"
+    ]
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish: plugin.disabledInPublish is true; execution in SiYuan's web publishing service is disabled, not marketplace listing",
+      "preview: packaged preview is 2120x1608; the recommended size is 1024x768"
+    ],
+    "assetsChecked": 25,
+    "assetsPassed": 25,
+    "assetsFailed": 0
+  },
+  "limits": [
+    "A passing gate proves submitted bytes and shape only; it does not approve publication (policy stays preparation-only).",
+    "No native host ran: no Windows/macOS/mobile lifecycle, attachment save, or PDF readback evidence.",
+    "No SBOM, corresponding-source route, OBL-14 shipped attribution review, or Trusted Publisher setup is covered.",
+    "The artifact lives in a local temporary directory and is reproducible from the recorded command, not shipped in the repo.",
+    "The npm stage was produced into a temporary directory; nothing was published to any registry."
+  ],
+  "npmStage": {
+    "files": 67,
+    "totalBytes": 61970011,
+    "name": "siyuan-typst-math",
+    "version": "0.1.0",
+    "hasFontCoverageJson": true,
+    "hasFontManifestJson": true,
+    "mirrorsArchiveFileCount": true,
+    "note": "staged into a temporary directory and verified with verifyNpmStage; nothing was published"
+  },
+  "abi": {
+    "checkedBy": "scripts/check-abi.mjs with TYPST_OUTPUT_DIR pointing at the rebuilt dist",
+    "workerGlueImportKeys": 220,
+    "compilerImportsAllProvided": 80,
+    "rendererImportsAllProvided": 153,
+    "passed": true
+  }
+}

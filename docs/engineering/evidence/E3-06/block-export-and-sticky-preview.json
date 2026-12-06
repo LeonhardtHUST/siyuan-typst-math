@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-06/block-export-and-sticky-preview",
+  "recordedAt": "2026-11-27T13:30:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 313148,
+      "sha256Prefix": "e57fee6543628643"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "959e005b8a455b28"
+    }
+  },
+  "scope": "E3-06：代码块导出（SVG/PNG）接线 + 预览状态跨编辑保持；内容变化重编译**未验证**。",
+  "implemented": {
+    "export": "块菜单新增『下载代码块 SVG』『下载代码块 PNG』，复用既有导出动作（read_export_svg 增加容器选择器参数，代码块用 `[data-typst-block-preview]`）；文件名走 typstBlockExportFileName",
+    "stickyPreview": "预览状态按 **nodeId** 记在 Set 里。原因（真机踩到）：SiYuan 更新块内容后会**重建 DOM**，元素上的 view 属性丢失 → 只存属性会『一编辑就退回源码』"
+  },
+  "realHost": {
+    "sticky": {
+      "nodeId": "20261127114812-852w6ku",
+      "before": {
+        "view": "preview",
+        "box": "0 0 720.000 24.000"
+      },
+      "after": {
+        "view": "preview",
+        "box": "0 0 720.000 24.000"
+      }
+    },
+    "afterEdit": {
+      "code": "#for i in range(6) [line #str(i) \\\\ ]\n",
+      "diag": null,
+      "text": null,
+      "key": null
+    },
+    "verdict": "编辑块内容后预览状态仍为 `preview`（属性已按 nodeId 恢复）；但**预览容器内容为空、data-typst-block-key 缺失** —— 重编译没有跑完"
+  },
+  "verified": [
+    "导出菜单项存在（label 断言）",
+    "预览状态跨编辑保持（真机：view=preview）"
+  ],
+  "notVerified": [
+    "导出实际下载（真机未点击下载）",
+    "内容变化后重编译（真机 viewBox 未变、预览为空、key 缺失，**原因未定位**）"
+  ],
+  "tests": {
+    "total": "1604 通过 / 0 失败"
+  },
+  "honestNote": "重编译这条我实现了代码路径（mutation → mark → 源码变化才 force），但真机表现是『预览空了』。在定位前不宣称该验收项达成。",
+  "corrections": [
+    {
+      "recordedAt": "2026-11-27T13:42:00+08:00",
+      "artifact": {
+        "dist/index.js": {
+          "bytes": 313601,
+          "sha256Prefix": "a2121ce4713cbc32"
+        },
+        "dist/typst-worker.mjs": {
+          "sha256Prefix": "959e005b8a455b28"
+        }
+      },
+      "what": "对『内容变化重编译』做了进一步定位（加阶段追踪 + 把刷新逻辑移到 process_mutations 之前并单独 try），仍然**没有在真机上触发**。",
+      "ruledOut": [
+        "渲染本身没问题：手动 `__typstNextTypstBlock.render(block)` → stage=rendered、key 正常、viewBox 正确",
+        "预览状态按 nodeId 保持有效：编辑后 view 仍为 preview",
+        "不是构建/部署问题：产物哈希与部署一致"
+      ],
+      "stillOpen": "页面内修改 `.hljs` 文本后，observer 分支（refresh_typst_block_previews）似乎没有被调用——stage 停在上一次 rendered。可能是该 protyle 的 observer 未挂载、或 SiYuan 的代码块编辑不产生我们监听的 mutation（我们只监听 childList/subtree + data-content 属性）。",
+      "nextStepHint": "下一步应在 refresh 入口加计数器并用 MutationObserver 直接验证；或者改用 SiYuan 的 `updated` 事件/`input` 事件驱动，而不是依赖 DOM mutation。",
+      "keepCode": true,
+      "claim": "**不宣称该项达成**"
+    },
+    {
+      "recordedAt": "2026-11-27T13:55:00+08:00",
+      "supersededBy": "docs/engineering/evidence/E3-06/content-change-recompile.json",
+      "note": "本文件里『内容变化重编译未达成』的结论**已被推翻**：加计数器后确认 refresh 会被调用（rerendered 0→1），viewBox 由 720×24 变为 720×324。之前判断为『未触发』是夹具设计错误（用普通文本换行，Typst 里不算换行，高度自然不变），不是产品缺陷。"
+    }
+  ]
+}

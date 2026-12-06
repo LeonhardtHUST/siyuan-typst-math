@@ -1,0 +1,73 @@
+{
+  "scope": "Private package registration and removal require fresh current state, host success, and fresh disk confirmation",
+  "source": [
+    {
+      "file": "src/index.ts",
+      "sha256": "9f191bde16c2bb321505852ad0e420f3b7b6b6a15f607f1fa3e7373e534cde34"
+    },
+    {
+      "file": "src/features/resources/plugin-private-json.ts",
+      "sha256": "ddf513c0a41cc710050f3c031ef63f8a0fc794f2fbe2a850050ea9b4880dd231"
+    },
+    {
+      "file": "tests/renderer/render-preview.test.mjs",
+      "sha256": "0c3b32fa5a05cb7dcdcea3fa0ddcd12391513e3d7c140f4ffc34ba32f2afcd7d"
+    }
+  ],
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r196-package-readback-b/package.zip",
+      "sha256": "ea524dc14b99628e94f3390245fddab90f87e95e29744d1a8b9803ac5ac68fcc"
+    },
+    "entry": "a0e2a13383221929d126b12655ade3ade6cd68bbca2caa5f19ce49ec6d9ca05f",
+    "worker": "39a424cff4ab83e2142c87f4033c773fee92c9009ab41edaf91e986bbe047e9f"
+  },
+  "p0": {
+    "ci": {
+      "file": "tmp/e108-ci-r196-package-readback-b/ci-p0.json",
+      "sha256": "b7d23304d6ac5dd373b6982f56e57d643cd740b99d88955dff4bce2274b7518c"
+    },
+    "passed": 1805,
+    "failed": 0,
+    "skipped": 0
+  },
+  "strictWorker": {
+    "file": "tmp/e1-04-strict-worker-diagnostic/packaged-ea524dc14b99/strict-browser-v196-package-readback/result.json",
+    "sha256": "98242b3a0112960b0307943a5f1ef70697f48ea586b919db160629c0cf49ef09"
+  },
+  "focused": {
+    "report": {
+      "file": "tmp/e304-r196/focused.log",
+      "sha256": "c657e069d758d108682480af069dd3da5daf1dce84a03438fea00bda09bcf414"
+    },
+    "passed": 301
+  },
+  "checks": [
+    "Fresh GET prevents detected external changes from being overwritten",
+    "Unacknowledged write or mismatched reread does not change registered UI view and fences retries until reload",
+    "Bounded 64 MiB plugin-private package storage; same-origin no-cache requests",
+    "One confirmed registry write remains sufficient for valid local installation"
+  ],
+  "limitations": [
+    "No atomic compare-and-swap is provided by the host",
+    "Independent stock test task-80 stopped before launch; pinned stock binary not on local staging",
+    "No native installation or document-specific runtime verified"
+  ],
+  "independentPreflight": {
+    "report": {
+      "file": "tmp/e304-stock-r196-a/preflight.md",
+      "sha256": "a7ba63cbf2ea94019c3d9d3c19c614517fb20721856d45750d9fbbad012a00d0"
+    },
+    "fixture": {
+      "file": "tmp/e304-stock-r196-a/offline-fixture.tar.gz",
+      "sha256": "5eca30464102c495f434d0247471b3f349c9a172bdbdfcd53a62359946474bc9"
+    },
+    "nativeLaunched": false
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

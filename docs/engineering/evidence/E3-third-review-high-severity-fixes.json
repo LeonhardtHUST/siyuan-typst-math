@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-third-review-high-severity-fixes",
+  "recordedAt": "2026-11-27T00:20:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 300418,
+      "sha256Prefix": "e8e40edb893e1eaa"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "第三轮复核的高/中危项修复：作用域预设进渲染键（E3-01 高）、文档相对资源参与内容失效（E3-03 中高），并补三条『不变红』的空档用例。",
+  "fixed": [
+    {
+      "id": "scoped-preset-in-render-key",
+      "severity": "高",
+      "where": "E3-01",
+      "before": "键里的 `presetPreamble` 是**全部层合并**结果（含文档/公式层）→ 不同文档同源码得到**同一个键** → 第二处命中 LRU 挂别人的 SVG（跨文档串味）；且改任一作用域层会让所有公式失效",
+      "after": "渲染键改用**该元素解析出的预设**（`current_preset_for_key`，由 `presetForElement` 在算键前设置；渲染体通过 `element_preset_cache` 复用同一份解析结果，避免两次解析不一致）；`preset_preamble` 恢复为『仅无作用域层』的默认态"
+    },
+    {
+      "id": "doc-relative-invalidation",
+      "severity": "中高",
+      "where": "E3-03",
+      "before": "`invalidate_on_resource_change` 调 `load_formula_resources(source)` 时 baseDir 缺省 null → 只试工作区根；对『只在文档目录里』的文件，指纹永远反映不了它，改内容/删文件不重编译",
+      "after": "把文档目录解析**提前**到失效检查之前，并作为参数传给失效检查，使失效检查与编译共用同一候选集"
+    }
+  ],
+  "newTests": [
+    {
+      "name": "行为：不同文档的渲染键必须不同",
+      "why": "复核用变异指出『键的作用域身份无测试』；本用例断言 docA 键含文档层、docB 不含"
+    },
+    {
+      "name": "行为：保存预设时保留 scoped 层",
+      "why": "复核变异把 scoped 写成 [] 全绿，属数据丢失风险"
+    },
+    {
+      "name": "行为：文档目录缺该文件时退回到工作区根",
+      "why": "复核变异把『HTTP 200 即命中』改回来全绿，属假覆盖风险"
+    },
+    {
+      "name": "行为：导入字体覆盖的字符不再触发缺字提示",
+      "why": "复核变异把运行期 imported_fonts.fonts 换成 [] 全绿"
+    }
+  ],
+  "mutationProof": {
+    "method": "/tmp 隔离副本逐个回退，工作树零改动",
+    "results": [
+      {
+        "mutation": "键改回全局合并态",
+        "before": "全绿（假覆盖）",
+        "after": "红（新用例捕捉）"
+      },
+      {
+        "mutation": "保存时丢弃 scoped 层",
+        "result": "红"
+      },
+      {
+        "mutation": "候选集截断为 1 个（根回退失效）",
+        "result": "红"
+      },
+      {
+        "mutation": "运行期忽略导入字体覆盖",
+        "result": "红"
+      }
+    ]
+  },
+  "realHost": {
+    "probe": {
+      "context": {
+        "context": {
+          "documentId": "20261126233004-51csm0g",
+          "formulaId": "20261126233004-b8xgc2c"
+        },
+        "allLayers": [
+          {
+            "scope": "global",
+            "target": null
+          },
+          {
+            "scope": "document",
+            "target": {
+              "kind": "document",
+              "id": "20261126233004-51csm0g"
+            }
+          }
+        ],
+        "selected": [
+          {
+            "scope": "global",
+            "target": null
+          },
+          {
+            "scope": "document",
+            "target": {
+              "kind": "document",
+              "id": "20261126233004-51csm0g"
+            }
+          }
+        ]
+      },
+      "keyHasDocLayer": true,
+      "viewBox": "0 0 18.000 13.000",
+      "diag": null
+    },
+    "verdict": "文档层 `#set text(size: 19pt)` 出现在块的渲染键里（keyHasDocLayer=true），渲染 18×13、无诊断"
+  },
+  "gates": {
+    "unit": "1584 通过 / 0 失败（+4）",
+    "compileGates": "presets-compile / presets-layers-compile / presets-macro-order-compile 均 exit 0",
+    "tsc": "0 / strict 0"
+  },
+  "stillOpen": [
+    "E3-01：错误映射仍用合并态（跨文档可能失配）、笔记本层无可达路径（无 notebookId 来源）、removeLayerForTarget 死代码、pagePreambleLineCount 常量与注释待清理",
+    "E3-03：current_doc_dir 仍是全局可变状态（并发多文档可能串味）",
+    "E3-04：『锁定/离线可操作/文档隔离』三条验收未达成；当前产物仍无 E3-04 真机证据",
+    "E3-05：readFormat4/12 未校验 glyph id → .notdef 计入覆盖（过报）"
+  ]
+}

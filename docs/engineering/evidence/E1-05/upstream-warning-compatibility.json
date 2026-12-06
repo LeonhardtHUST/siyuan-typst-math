@@ -1,0 +1,80 @@
+{
+  "task": "E1-05",
+  "date": "2026-11-29 Asia/Shanghai",
+  "review": "warning-upstream-version (gpt-6.2-sol/high) tested exact public registry artifacts offline; this is comparative investigation, not acceptance",
+  "stable": {
+    "npm": "0.7.0",
+    "gitHead": "61cd6bdf5c08f508ce63406f58a92b0971ee84b8",
+    "tag": "0501ced21131dccc68d12c5602cdb20909a52541",
+    "typst": "0.14.2",
+    "bindgen": "0.2.106"
+  },
+  "rc": {
+    "npm": "0.8.0-rc4",
+    "gitHead": "ea3cf3a0de3529fe91cb6b9024ba11593743ac37",
+    "typst": "0.15.1",
+    "bindgen": "0.2.118"
+  },
+  "nearby": {
+    "versions": [
+      "0.6.1-rc4",
+      "0.6.1-rc5"
+    ],
+    "typst": "0.13.1",
+    "bindgen": "0.2.104",
+    "changedCrates": [
+      "hypher",
+      "rpds"
+    ]
+  },
+  "semantic": [
+    "All four upgraded direct compile calls still return successful bytes without diagnostics. New same-world compile + vector can retrieve the real warning by separate calls on the same graph.",
+    "All four new drivers change the numeric format contract: legacy string pdf returned vector. Direct query is incompatible; world.query after world.compile passed.",
+    "Artifact imports, generated glue and linked licence/NOTICE scope change with all candidates. This is not a drop-in SDK update."
+  ],
+  "decision": {
+    "status": "fixed-source patch staged; not integrated into packaged runtime",
+    "authorisation": "User approved latest behavior investigation and a pinned source patch if necessary.",
+    "reason": "Keep exact released engine 0.13.1 and Rust dependency lock. Use existing diagnostic converter for genuine g.compile() warnings, returning with the same artifact without a second compilation. Retain formats 0/1, old error shape and no-warning success keys. Patch tested for applying to exact Git source; compiler and runtime proofs pending.",
+    "file": "patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch",
+    "sha256": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c"
+  },
+  "raw": [
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.6.1-rc3/prepared.jsonl",
+      "sha256": "df769f40a40184500fab500acd2b4d8e15ea763d217bdbc3abd5aeca47d74177"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.6.1-rc4/prepared.jsonl",
+      "sha256": "d17ccd9763e3afa54bf01682ec4547f6ddeb1e41d248e5da950fdeb82a960dd9"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.6.1-rc4/compat.jsonl",
+      "sha256": "4a69e97a050a20e7ee0c533a3f8390ed870882cb78a624ca273f32da3875999e"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.6.1-rc5/prepared.jsonl",
+      "sha256": "98470313bdc0d8821b0e7ea546cdf8a0487a5751ac64403e6ff28f996fb67516"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.6.1-rc5/compat.jsonl",
+      "sha256": "4a69e97a050a20e7ee0c533a3f8390ed870882cb78a624ca273f32da3875999e"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.7.0/prepared.jsonl",
+      "sha256": "d509ad3783150c35e60d7613e4485bd7178456e7ef2e212bdefee09e3d5ffd3b"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.7.0/compat.jsonl",
+      "sha256": "923ade89dff94d40c9cd68da435f69acf828fc1daf748425eff547086485044c"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.8.0-rc4/prepared.jsonl",
+      "sha256": "7fed4ae98cde01f4472c4e118b917de2f08360f44dcb3aaf10666d83cd33a339"
+    },
+    {
+      "file": "/tmp/e105-npm.iyF0RHeJ/0.8.0-rc4/compat.jsonl",
+      "sha256": "923ade89dff94d40c9cd68da435f69acf828fc1daf748425eff547086485044c"
+    }
+  ]
+}

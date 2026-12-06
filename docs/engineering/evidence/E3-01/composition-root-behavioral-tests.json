@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-composition-root-behavioral-tests",
+  "recordedAt": "2026-11-26T20:38:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 284900,
+      "sha256Prefix": "9b942432e7e23f9f"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "9ea51b8edbd53c46"
+    }
+  },
+  "scope": "回应独立复核的系统性问题：组合根五条用户路径『零行为测试』。本轮先补前 5 条中最关键的三类（资源加载、预设保存、非法包拦截）。",
+  "whatChanged": {
+    "harness": "tests/renderer/render-preview.test.mjs 的 VM 宿主新增：①`dataWrites()` 记录 saveData 的 (文件名, 内容)；②可注入 `fetch`（默认抛错，绝不打真实网络）；③`options.debug` 打开 ?typst-debug=1 以便访问调试钩子；④`waitForJob()` 等待异步资源分支进入调度器",
+    "bugInHarness": "第一次注入 fetch 没生效：环境对象里有 fetch，但执行函数的解构列表没包含它 → 代码回落到 Node 全局 fetch 打到真实网络。这类错误只有行为测试才会暴露"
+  },
+  "newTests": [
+    {
+      "name": "公式引用资源时，宿主把字节与摘要随编译请求下发",
+      "asserts": [
+        "请求 /api/file/getFile 且 body.path=data/assets/a.png",
+        "编译请求 resources[0].path 保持公式写法",
+        "sha256 为 64 位十六进制"
+      ]
+    },
+    {
+      "name": "合法 JSON 资源不被误判（E3-03 修复的行为级回归）",
+      "asserts": [
+        "resources 长度 1"
+      ]
+    },
+    {
+      "name": "设置面板保存预设真的写 presets.json 且保留其它层",
+      "asserts": [
+        "写入 1 次",
+        "builtin 层保留",
+        "global 层新值",
+        "宏落盘"
+      ]
+    },
+    {
+      "name": "预设无法迁移时拒绝保存且不写盘",
+      "asserts": [
+        "ok=false",
+        "reason 含迁移/版本",
+        "零写入"
+      ]
+    },
+    {
+      "name": "包版本非法时拒绝安装且不落盘",
+      "asserts": [
+        "ok=false",
+        "packages.json 零写入"
+      ]
+    }
+  ],
+  "gates": {
+    "unit": "1544 通过 / 0 失败（+5 行为用例）",
+    "tsc": "0",
+    "strict": "0"
+  },
+  "stillOpen": [
+    "字体导入路径、缺字提示路径尚无行为用例",
+    "死代码清单未清理",
+    "旧证据需在最终产物上重跑"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-35",
+  "reviewer": "stock-cold-race",
+  "route": "packycode/gpt-6.1-sol medium (peak-time high-difficulty race analysis)",
+  "status": "reproduced-then-fixed-in-stock-web-sub-batch",
+  "closure": { "implementationTask": "task-38", "codeReviewTask": "task-39", "codeReviewVerdict": "PASS", "nativeReviewTask": "task-43", "nativeReviewVerdict": "PASS (stock Web only)", "evidence": "docs/engineering/evidence/M1-20261117/stock-web-regression-final.json", "parentTaskAccepted": false },
+  "followUp": {
+    "task": "task-38",
+    "coldStart": "A later final-candidate startup retained sixteen Typst marks but zero shadow hosts/SVG throughout an additional six-second bounded observation, after the page had already remained open. Manual diagnostic rescan restored output but is not counted as cold-start acceptance.",
+    "nativeEdit": "Native updateBlock of two known synthetic blocks read back correctly. After eight seconds without manual rescan, a-b lost its preview in both views while the corrected matrix recovered, leaving fourteen SVG and no diagnostics rather than sixteen SVG.",
+    "evidence": ["runtime/stock-final-cold-failure-bounded.json", "runtime/native-synthetic-edit-readback.json", "runtime/stock-native-after-edit.json"],
+    "implementation": "Controlled asynchronous host-replacement regression and narrow preview-commit repair are in progress; no fix acceptance yet."
+  },
+  "scope": "Read-only diagnosis; no production fix or task acceptance follows from this report.",
+  "observations": [
+    "An early real-stock native-Worker snapshot had data-render-typst marks but no surviving shadow hosts; a manual normal mode rescan later rendered the document.",
+    "A subsequent normal native reload with bounded read-only sampling automatically reached fourteen SVG and two expected compile-error panels across two views at about 1018ms after sampling began, then remained stable. No manual mode rescan was used in this replay."
+  ],
+  "possibleRace": {
+    "host": "Stock mathRender captures unrendered elements before asynchronous math-library completion, then writes error/KaTeX markup without rechecking this plugin's ownership.",
+    "plugin": "RenderRequestGate reuses same-target/same-key pending promises. A host child replacement while compilation is pending may consume observer/rescan notifications; compilation later finds no current shadow root and returns without rebuilding the owned preview.",
+    "classification": "Plausible from source; no deterministic failing test or persistent cold-start reproduction has yet been run."
+  },
+  "proposedNextTest": "Use deferred compile in a fake-host behavioral harness, replace the owned shadow host while the same-key job is pending, deliver childList and startup-scan notifications before resolving, then assert the final committed success/diagnostic remains visible without periodic polling. Cover inline/block/raw, source replacement, detached targets and bounded compile counts.",
+  "constraints": [
+    "Do not add timer polling or call a manual rescan as proof that cold startup passed.",
+    "Do not infer the source-level risk caused every early snapshot.",
+    "Any later fix should verify current source/config and effective document ownership before rebuilding a preview."
+  ],
+  "evidence": [
+    "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-native-worker-initial.json",
+    "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-native-shadow-placement.json",
+    "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-native-after-mode-rescan.json",
+    "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/stock-native-cold-reload.json"
+  ],
+  "pinnedStockSource": "https://github.com/siyuan-note/siyuan/tree/bfe36100477b7bbd66db1a8b8cff5547b2ccdb59",
+  "parentTaskStatus": "E1-01 in_progress; E1-06 lifecycle not accepted"
+}

@@ -1,0 +1,76 @@
+{
+  "scope": "Native baseline reproduction on exact r174 desktop Web only. No r175 artifact exists or was tested.",
+  "result": {
+    "file": "tmp/r4-native-lite-r174-d/result.json",
+    "sha256": "9c8df2ce0d999dde00ca111841a28d6c558a59ab09fb77b1ad9ebb6b907da12a"
+  },
+  "host": {
+    "file": "tmp/r4-native-lite-r174-d/host.json",
+    "sha256": "acd57541c857c96c1390e8d6f99d40ac68478887adae2313dbf64e60809a7c91"
+  },
+  "wire": {
+    "file": "tmp/r4-native-lite-r174-d/wire.jsonl",
+    "sha256": "ff6f5bdd14e5906653c2c039af515b4b22e95d729dd11af73281ee3a3b0f020c"
+  },
+  "manifest": {
+    "file": "tmp/r4-host-combined-r174/desktop-manifest.json",
+    "sha256": "b9452069b2dc12474964a4b088499291810dec0fd987a3933ca70bc1ab1f2988"
+  },
+  "plugin": {
+    "file": "tmp/e108-ci-r173-readonly/package.zip",
+    "sha256": "747bc0469e8c3c2b50bb4ddc66ce86d9b209b876f0f034c2173759afae4f41de"
+  },
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "observations": [
+    {
+      "route": "title",
+      "typstSourceReceivedEngine": "katex",
+      "firstRoot": "correct source root",
+      "firstAttributes": {},
+      "actualVisibleInTypstSource": true,
+      "katexControlVisible": true,
+      "katexPlainFreshContextObserved": true,
+      "explicitRawInk": [
+        43,
+        17
+      ]
+    },
+    {
+      "route": "table",
+      "typstSourceReceivedEngine": "katex",
+      "firstRoot": "correct source root",
+      "firstAttributes": {},
+      "actualVisibleInTypstSource": false,
+      "katexControlVisible": true,
+      "katexPlainFreshContextObserved": false,
+      "explicitRawInk": [
+        47,
+        19
+      ]
+    },
+    {
+      "route": "av",
+      "typstSourceReceivedEngine": "katex",
+      "firstRoot": "null",
+      "firstAttributes": {},
+      "actualVisibleInTypstSource": true,
+      "katexControlVisible": true,
+      "katexPlainFreshContextObserved": true,
+      "explicitRawInk": [
+        53,
+        21
+      ]
+    }
+  ],
+  "postSeedNoteWrites": 0,
+  "unchanged": {
+    "notes": 2,
+    "attributeViewFiles": 2
+  },
+  "scopeOfDeniedBuild": "Tool rejected applying Lite overlay in private build task-62; no retry, build, or corrected-app claim.",
+  "partial": false,
+  "r4Accepted": false
+}

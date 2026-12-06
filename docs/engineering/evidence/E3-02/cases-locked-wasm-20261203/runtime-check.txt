@@ -1,0 +1,1 @@
+/root/.local/share/vite-plus/js_runtime/node/24.22.3/bin/node: OK

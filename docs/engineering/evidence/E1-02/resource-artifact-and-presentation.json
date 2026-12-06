@@ -1,0 +1,26 @@
+{
+  "task": "E1-02",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "implementation partial; no parent sign-off",
+  "changes": {
+    "presentationAndScheduler": "Block and inline read the exact prepared program (including a global preamble) once per attempt; key sharing uses normalized mount paths, size, role and content SHA-256 of the same bytes forwarded to Worker. Use explicit context.rootID or this element's document, never the last global render directory. A fresh SQL read follows a moved document with unchanged ID; concurrent SQL reads for a document are joined. Missing resources choose a different presentation key and restored bytes can rejoin a valid success. Boundaries appear in per-request diagnostics.",
+    "compiledArtifacts": "The distinct settled-success LRU accepts resource-bearing contexts only if actual owned byte views hash to the claimed SHA-256 and protocol validation succeeds; normalized path/role/size/order included. Bad digests and hash failures bypass cache, not the Worker path. Reserved temporary-source aliases currently bypass this layer only."
+  },
+  "sha256": {
+    "dist/index.js": "a94ab24f4d70fccdd6c438599327e6162b55b801b7a2d1525fa8f4f332e1e155",
+    "dist/typst-worker.mjs": "959e005b8a455b28430ddd01cce3dd0c2963206ceee88b17046aa960f755868d",
+    "src/index.ts": "a8e9c43b9147f49de5bf5bd53bbb77fa3555c7ae8d3f198c1e9ec1f7093653c0",
+    "src/typst/worker-service.ts": "1e0a0c797541f1e0d2064b773365cd0418957c0e89b15cc5fe0224205b8448a4",
+    "tests/renderer/render-preview.test.mjs": "2fb30c9bea7865a3e5224ef0495d9316b2e2a841a39550b6278fb480626d7943",
+    "tests/typst/worker-service.test.mjs": "683e7126491f0da2bffae1f92ea0a932409d319e756a5b1a9d2d74d0699afc28"
+  },
+  "checks": {
+    "strictTypesAndOfflineBuildWithAbi": { "exitCode": 0 },
+    "node24.22.3FullStrictSdkAndRealFont": { "exitCode": 0, "passed": 1627, "failed": 0, "skipped": 0 },
+    "focusedServiceOwner": { "exitCode": 0, "passed": 133, "scope": "Worker service, client, protocol and renderer context key tests" },
+    "compositionBehavior": ["Concurrent same relative preamble filename in two document roots produces separate jobs and presentation keys; each successful reference is read only once per attempt", "Same exact loaded resource reuses the correct prior presentation on a new node", "Document with unchanged ID moved to another folder is re-resolved and compiled with new bytes", "Inline same-size resource edit, deletion and exact restoration exercise latest bytes, diagnostics and old exact-hit recovery"],
+    "negativeControl": "Isolated mutation replacing the resource presentation/scheduler key with the base key caused both named concurrent and inline resource behavior tests to fail at job-count/wait assertions."
+  },
+  "independentReview": "resource-cache-review (gpt-6.2-sol/high), read-only; verified separation for distinct elements; same-element pending gate and detached scoped preamble handling are unresolved. Core host and Worker remain doubles in this slice; no deployment or real-host cache measurements.",
+  "remaining": ["A second concurrent call on the same element can still coalesce at the base RenderRequestGate key before its document root or current resource bytes are known. Need establish actual snapshot identity at the gate boundary and test replacement/host fallback.", "Detached registry/export nodes may only have context.rootID; scoped preamble/notebook selection must use that authoritative document identity before resource collection.", "Temporary Worker source alias is bypassed at the artifact layer but not yet resolved for presentation/scheduler; avoid reporting complete resource isolation until semantics agree across layers.", "Audit resource lookup error versus missing semantics (a failed document-local read can currently fall back to a different workspace-root file).", "Bind acceptance to real Worker dispatch and host output; exercise inline/block in both directions, raw/math, preamble/font/theme/template and byte eviction per plan."]
+}

@@ -1,0 +1,120 @@
+{
+  "scope": "E3-03 native transitive CSV drift between graph capture and verification: same byte count, Linux stock rejection, then fresh successful retry",
+  "artifact": {
+    "zip": {
+      "file": "tmp/e108-ci-r216-resource-diagnostic/package.zip",
+      "sha256": "9a420c7e8bccac598e6c559abc480223b622c1392c3282e33cf1f351c84eade6"
+    },
+    "entry": "ff292bcc4ad47bf9db033b64aa7b73219ff59942388df80cf5fc8b367d5f7c0e",
+    "worker": "07b520f052e48cb2aff55749dd1fe2f797f591d2eebc21a6e517a5850b07dad3"
+  },
+  "priorExportEvidence": {
+    "file": "docs/engineering/evidence/E3-03/stock-native-resource-export-r217.json",
+    "sha256": "6d5d94bff7b77f6ce5da463ccce5b23058869ec4d1bde7d62196aedcebce779d"
+  },
+  "report": {
+    "file": "tmp/e303-drift-r218/attempt-a/report.json",
+    "sha256": "79597bd0722938c865b892496acb011db6cc5e7fd97e8e81d1c4b252dfe41248"
+  },
+  "drivers": [
+    {
+      "file": "tmp/e303-drift-r218/attempt-a/assemble.mjs",
+      "sha256": "a60f4bffb53923aeb71dbea51dfb7f2bbacf45ce6bbdc62fd1b17d60cefde9d0"
+    },
+    {
+      "file": "tmp/e303-drift-r218/attempt-a/gate.mjs",
+      "sha256": "f335258001665e0afcdde960f618fb4c8e0c8932ec2854c74183509244d207a2"
+    },
+    {
+      "file": "tmp/e303-drift-r218/attempt-a/run.sh",
+      "sha256": "8a44748d110c90ac31e4e466a5afb54b26c76284b9cef5713b1f403a345f94c9"
+    },
+    {
+      "file": "tmp/e303-drift-r218/attempt-a/observe-formulas.js",
+      "sha256": "597d4b9b5665e2423b478d0835907d56b9627183a6eb6fba68fccc9fc36ea2ff"
+    }
+  ],
+  "log": {
+    "file": "tmp/e303-drift-r218/run-a.log",
+    "sha256": "20db47e101a0284a29a3a4bfdab139eccca78df7e7c6400a9126c97fa1f809e0"
+  },
+  "host": "stock SiYuan 3.8.12 / Electron 44.11.5 in a private loopback-only namespace",
+  "externalFixtureEdit": "In the isolated workspace, a passive CDP event for completion of the first actual CSV getFile triggers an atomic replace of the three-byte CSV. HTTP/Worker/driver responses are not substituted.",
+  "drift": {
+    "reads": [
+      {
+        "id": "219.287",
+        "hash": "7f3d905fd916ac40ded4007bbe76e90633bb99a856b7bf512eaf5ae1e91f6ca7",
+        "bytes": 3,
+        "status": 200
+      },
+      {
+        "id": "219.294",
+        "hash": "816c83d0ac08a94e91547a30df27dbbe88c7643cfa3c99d33120fd361173759a",
+        "bytes": 3,
+        "status": 200
+      }
+    ],
+    "distinctHashes": true,
+    "dialog": "导出期间文档或资源已变化，请重试。",
+    "downloadDisabled": true,
+    "noNewDownload": true
+  },
+  "outputs": [
+    {
+      "phase": "portable-before",
+      "file": {
+        "file": "tmp/e303-drift-r218/attempt-a/portable-before.html",
+        "sha256": "f40141931e23fa4d31adf3ed6121c2af800cb5e40d80a44373c406a224c0039e"
+      },
+      "viewBox": "0 0 24.000 9.000",
+      "svgSha256": "41fdb1ecd8a2d529ad19fced72eb3ce904c065bd3863e9989620e5c691eedee7"
+    },
+    {
+      "phase": "portable-after",
+      "file": {
+        "file": "tmp/e303-drift-r218/attempt-a/portable-after.html",
+        "sha256": "0ef36dfceb6c0617ad48825300df1a95637cd67415ff18295d1d5a82c47316d8"
+      },
+      "viewBox": "0 0 86.000 9.000",
+      "svgSha256": "e2aeb3dab63aac0488baaf82c50cee56f1f43d427819fd31e4eb3283469a9895"
+    },
+    {
+      "phase": "compact-after",
+      "file": {
+        "file": "tmp/e303-drift-r218/attempt-a/compact-after.zip",
+        "sha256": "aa9f57ef50fa1b38cf8b94f6130367eb3599583503ad932d36b4cddb7fef5a02"
+      },
+      "viewBox": "0 0 86.000 9.000",
+      "svgSha256": "e2aeb3dab63aac0488baaf82c50cee56f1f43d427819fd31e4eb3283469a9895"
+    }
+  ],
+  "offlineRetry": {
+    "runner": {
+      "file": "tmp/e303-drift-r218/offline-retry.mjs",
+      "sha256": "13b4b413ca2b7376eb28595c1bc8d96ab122267ca18ea1094432b64ee59280ac"
+    },
+    "report": {
+      "file": "tmp/e303-drift-r218/offline/report.json",
+      "sha256": "862945e99484a4e97ada7e31829eedeaf8070c62a50eee48538064ec8a29a332"
+    },
+    "updatedHtmlAndZipIdenticalPixels": true
+  },
+  "shutdown": {
+    "nativeSafeQuit": true,
+    "remainingAppProcesses": 0,
+    "notesUnchanged": true,
+    "pluginPutFileWrites": 0,
+    "externalObservedRequests": 0
+  },
+  "limits": [
+    "Checks drift between capture and verify, not atomic file snapshots or changes after the dialog becomes ready.",
+    "Second host and independent parent acceptance remain open."
+  ],
+  "root": {
+    "file": "package.zip",
+    "sha256": "930a54f0bd07e80bdab1fe076fee3a831762c07d2d966538fac5ae66fae1729c"
+  },
+  "promoted": false,
+  "published": false
+}

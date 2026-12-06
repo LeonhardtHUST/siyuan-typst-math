@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-147",
+  "date": "2026-11-20",
+  "scope": "Local Git inspection only; no new patch apply, build, release, or v3.8.11 compatibility claim.",
+  "siyuanPatchHead": "31ffa6c3805760b60c09d80235875f0329d1ef06",
+  "previousHead": "68fc10c83123a5bcdb861366916e442d724a8764",
+  "currentRefs": ["main", "origin/main (local tracking ref)"],
+  "patchRevision": {"before": 1, "current": 3},
+  "observations": [
+    "The latest patch commit rebases content-prefetch for v3.8.11 and adds startup-slow-loading. The release workflows still select their upstream through version inputs rather than pinning v3.8.11 in each job.",
+    "Docker explicitly applies only the tracked math-renderer-registry patch from the eight-file math chain. The Docker watcher applies the same existing sequence. PC, Android and iOS do not explicitly apply any of those eight math patches.",
+    "The remaining seven math patches are local files outside HEAD. The bridge patch still hashes to C4D08027C1AA938C7FC6DED26B047F32A4FEA32780944AE9DCFFA3965A7F95AA.",
+    "The inspected .scratch/upstream checkout has the v3.8.10 tag at be17ed1 and no local v3.8.11 tag. No network lookup or fetch was performed; this does not prove that the v3.8.11 object is absent from every cache."
+  ],
+  "next": [
+    "Resolve v3.8.11 to an exact upstream commit in a fresh isolated source cache; record the tag/commit and archive hash before writing a candidate. Keep v3.8.10 evidence intact.",
+    "In independent Git roots for each distinct workflow chain, replay the existing patches in order, insert the math chain exactly once without reapplying registry, then verify actual resulting bytes as well as apply exits. Check overlap with content-prefetch, startup-slow-loading and platform-specific patches.",
+    "Regenerate public API declarations from the kernel contracts and synchronize the matching Petal declarations. Run targeted kernel/TS tests, builds for affected platforms, and synthetic native menu/undo/redo, WS and renderer tests on the resulting artifacts.",
+    "Only after review of the patch/CI candidate, align Docker watcher and release chains, increment the revision against the current baseline, and validate immutability. Do not trigger remote publishing or reuse v3.8.10 runtime results."
+  ]
+}

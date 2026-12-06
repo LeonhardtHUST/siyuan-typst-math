@@ -1,0 +1,21 @@
+{
+  "mode": "stock",
+  "node": "v26.13.1",
+  "rawRangeExport": false,
+  "wasm": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+  "glue": "1d81ea782bde86cf39acfff2f544f277261b4fe09b6cd3dfb66a12fe00ab0bfb",
+  "outputs": {
+    "full": {
+      "bytes": 12451,
+      "sha256": "17912a6c0d7062bf1f318382bd420509ce6cd89c7dc7dc83a1007fb9ea00cf11"
+    },
+    "full-embedded": {
+      "bytes": 13014,
+      "sha256": "a8a00c87fa89629e31cbda91d22bdeef82df055fd8d7a923f08463d2c2484ff5"
+    }
+  },
+  "invalid": [],
+  "net": [],
+  "exit": 0
+}
+command_exit=0

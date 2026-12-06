@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/host-multiview-concurrent-edit",
+  "recordedAt": "2026-11-26T12:50:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 234186,
+      "sha256Prefix": "ab5584fa73381486"
+    }
+  },
+  "scope": "E2-07『多视图并发不丢数据』：同一文档在两个视图里同时编辑同一条公式，后保存的一方必须被拒绝，双方数据都不丢。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-editor-multiview-gate.ps1",
+    "views": "两个独立标签（各自独立 JS 上下文），均打开同一文档同一块"
+  },
+  "result": {
+    "initial": {
+      "kernel": "\\t{ AA + 1 }",
+      "dialogA": "\\t{ AA + 1 }",
+      "dialogB": "\\t{ AA + 1 }"
+    },
+    "viewA": {
+      "draft": "\\t{ AA + 2 }",
+      "save": "ok",
+      "kernelAfter": "\\t{ AA + 2 }"
+    },
+    "viewB": {
+      "draft": "\\t{ AA + 3 }",
+      "save": "ok(点击成功)",
+      "kernelAfter": "\\t{ AA + 2 }",
+      "dialogStayed": true,
+      "draftKept": "\\t{ AA + 3 }",
+      "status": "源已被外部修改（当前为 \"\\t{ AA + 2 }\"），为避免覆盖已中止保存 · Changed elsewhere; save aborted"
+    },
+    "verdict": "A 的写入未被覆盖；B 的草稿保留在对话框里等用户决定——两侧都没有静默丢数据"
+  },
+  "tests": {
+    "total": "1398 通过 / 0 失败"
+  },
+  "notCovered": [
+    "三视图以上同时保存",
+    "同一视图内两个公式同时编辑",
+    "网络中断/重连后的并发"
+  ]
+}

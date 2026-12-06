@@ -1,0 +1,101 @@
+{
+  "task": "E1-04",
+  "date": "2026-11-29 Asia/Shanghai",
+  "verdict": "HOLD: initial evidence only",
+  "artifact": {
+    "zip": "ae27b055ccc6c5c1538e26c2af1b2b99acb8b1f0d2339e2e8d5561adaf077bdf",
+    "served": {
+      "index.js": "7fda2531f253b8e3a9aee19709b67f401811101905bac822e36d189cc44dbdea",
+      "typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e",
+      "plugin.json": "854bb0f620b107dca8e8ec4072235029600172e0318c485824e0a6d2f8a0b218"
+    }
+  },
+  "raw": {
+    "electron": {
+      "file": "/tmp/typst-linux-electron-3812.WUyWJE/cache.f0YgKd/fixture/report.json",
+      "sha256": "dcf509f9cae4e5583c5293af7a0eb66bf59d7952a7ad558d8e9f9a11b2720e8c"
+    },
+    "cspDefault": {
+      "file": "tmp/e1-04-csp-r154/result.json",
+      "sha256": "9cd5c558e52a70e6e247eae69f4f5cad5ad581f2622635dc820f27e054df3bf7"
+    },
+    "cspResponses": {
+      "file": "tmp/e1-04-csp-r154/responses.json",
+      "sha256": "ecf9de44ea4af4bea370b5c89a39bb1ed7fa3e695c18bb002b26cdcb08e541fc"
+    },
+    "strictWorker": {
+      "file": "tmp/e1-04-csp-r154/worker-policy/uninstrumented/result.json",
+      "sha256": "1e1bb0ecace3d97e286fc5b43bb97ba54616a1aece4b9487ef7b45beeb83c7d0"
+    }
+  },
+  "stock": {
+    "timeout": {
+      "sent": {
+        "kind": "worker-compile",
+        "seq": 4,
+        "time": 7869.79999999702,
+        "actor": 1,
+        "workerInstanceId": "typst-1-2effae08-ae7f-4f33-9e1b-8efb58474f8e",
+        "generation": 1,
+        "jobId": 1,
+        "tag": "E104_HARD_TIMEOUT"
+      },
+      "withheld": {
+        "kind": "worker-result-withheld",
+        "seq": 6,
+        "time": 7984.100000008941,
+        "actor": 1,
+        "workerInstanceId": "typst-1-2effae08-ae7f-4f33-9e1b-8efb58474f8e",
+        "generation": 1,
+        "jobId": 1,
+        "tag": "E104_HARD_TIMEOUT"
+      },
+      "terminated": {
+        "kind": "worker-terminate",
+        "seq": 7,
+        "time": 37876,
+        "actor": 1,
+        "pending": "1/typst-1-2effae08-ae7f-4f33-9e1b-8efb58474f8e/1/1"
+      },
+      "elapsedMs": 30006,
+      "retry": {
+        "kind": "worker-compile",
+        "seq": 11,
+        "time": 38313.20000000298,
+        "actor": 2,
+        "workerInstanceId": "typst-2-13fe1c16-890b-4f79-98de-9a6a56f25fc8",
+        "generation": 2,
+        "jobId": 2,
+        "tag": "E104_HARD_TIMEOUT"
+      },
+      "svg": {
+        "width": 41,
+        "height": 9
+      }
+    },
+    "nativeRotationAfter400Successes": [
+      {
+        "kind": "worker-terminate",
+        "seq": 811,
+        "time": 46730.5,
+        "actor": 2,
+        "pending": null
+      },
+      {
+        "kind": "injected-constructor-failure",
+        "seq": 812,
+        "time": 46730.5,
+        "url": "https://127.0.0.1:42589/plugins/siyuan-typst-plugin-next/typst-worker.mjs",
+        "subsequentActor": 3
+      }
+    ],
+    "exactError": "timed out: explicit failure on replacement constructor error",
+    "pinnedAssetRequests": 25,
+    "cleanup": []
+  },
+  "rootCauses": {
+    "rotation": "A successful normal rotation already closed previous session. Failed constructor for uncreated replacement emits a second fatal close for previous generation; upper scheduler reset cancels active subscriber before structured worker-create-failed can surface. Corrected in WorkerClient; rerun pending.",
+    "csp": "Default strict document loads the Worker’s script without a Worker-level response CSP. Actual same strict policy on Worker response fails; not counted. Passive exact diagnostic in progress.",
+    "prefix": "Stock root plugin route succeeded but not a no-root-alias reverse-proxy prefix. Product uses root absolute asset path; authoritative prefix review in progress."
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-06+E2-07+E3-02/delivery-artifact-gates",
+  "recordedAt": "2026-11-26T03:12:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246584,
+      "sha256Prefix": "c49382af3e423e0f"
+    },
+    "note": "交付产物；以下五类门禁全部在这一份上运行"
+  },
+  "trigger": "第四轮复核（signoff-audit-round4.json）指出 C8 引入的功能回退（PNG 两项菜单必抛）与 C6 只包 1/5 等问题。",
+  "fixes": [
+    {
+      "id": "F1",
+      "was": "PNG 两个菜单项依赖 window.__typstNextExport，被 C8 的调试开关切断 → 生产必抛 TypeError 且静默",
+      "now": "抽出 download_export_png 内部函数，菜单直接调用；调试入口复用同一函数",
+      "class": "功能回退（本轮唯一）"
+    },
+    {
+      "id": "F2",
+      "was": "safe_export 只包了『复制 SVG』一个入口",
+      "now": "复制/下载 SVG 走 safe_export；两个 PNG 与保存插入改为 .then/.catch 链",
+      "class": "错误处理不完整"
+    },
+    {
+      "id": "F3",
+      "was": "`<==` 静默转成 `\\le =`；`=>` → `\\implies` 与 subset 的 `\\Rightarrow` 矛盾",
+      "now": "`<==`→`\\Longleftarrow`、`=>`→`\\Rightarrow`、`<===` 明确拒绝；导出 operatorCoverage 并新增**类级测试**（15 个运算符逐个断言：要么映射、要么拒绝，转换成功不得残留原符号）",
+      "class": "逻辑缺陷"
+    },
+    {
+      "id": "C1-residual",
+      "was": "证据 verdict 仍写『拒绝行不可勾选』，correction 引用的文件没有该字段",
+      "now": "correction 改引 j-mixed3.json 的两行实测（refused hasCheckbox=false）",
+      "class": "证据引用错误"
+    },
+    {
+      "id": "USAGE-106",
+      "was": "写『插入的图片未写宽高』，与刚修的 C10 相反",
+      "now": "改为『按公式屏幕宽度写回（实测 42px 对 42px），不会显示成 3 倍大』",
+      "class": "文档与实现冲突"
+    }
+  ],
+  "deliveryGates": {
+    "e2_07_workflow": {
+      "exit": 0,
+      "blocks": 4
+    },
+    "e2_07_multiview": {
+      "exit": 0,
+      "before": "\\t{ AA + 29879 }",
+      "afterA": "\\t{ AA + 29879 }",
+      "afterB": "\\t{ AA + 29879 }"
+    },
+    "e2_07_keyboard": {
+      "exit": 0,
+      "opened": "{\"open\":true,\"activeIsTextarea\":true}",
+      "contentAfter": "\\t{ kbd_33954 }",
+      "expected": "\\t{ kbd_33954 }",
+      "assertions": []
+    },
+    "e3_02_mixed_row": {
+      "exit": 0,
+      "rows": "{\"open\":true,\"rows\":[{\"cls\":\"typst-conversion-diff__row typst-conversion-diff__row--converted\",\"hasCheckbox\":true,\"checked\":true,\"texts\":[\"可替换 · convertible\",\"frac(1, 2)\",\"f r a c(1, 2)\"]},{\"cls\":\"typst-conversion-diff__row typst-conversion-diff__row--refused\",\"hasCheckbox\":false,\"checked\":null,\"texts\":[\"不支持，保留原文 · unsupported, kept as-is\",\"\\\\unknowncmd{x}\",\"（保留原文，不替换）· kept as-is\",\"不支持：不支持的 LaTeX 命令 \\\\unknowncmd（不在声明的子集内）\"]}]}",
+      "assertions": []
+    },
+    "e2_06_insert_width": {
+      "exit": 0,
+      "probe": {
+        "ok": true,
+        "svgWidth": 42,
+        "beforeCount": 4,
+        "afterCount": 8,
+        "imgWidth": 42,
+        "ratio": 1,
+        "imgSrcTail": "20261126031218-gz9kxly.png"
+      },
+      "assertions": []
+    }
+  },
+  "tests": {
+    "total": "1435 通过 / 0 失败",
+    "conversionCompile": "22/22 + 15 条清单示例"
+  },
+  "stillOpen": [
+    "剪贴板写入与 PNG 下载的『菜单层』真机点按仍未覆盖（本轮只保证内部函数路径 + 宽度/插入）",
+    "无鼠标流程仍用页面内派发替代可信按键（环境限制，无书面 waiver）",
+    "E2-06 未签收 → E2-07 前置未满足"
+  ]
+}

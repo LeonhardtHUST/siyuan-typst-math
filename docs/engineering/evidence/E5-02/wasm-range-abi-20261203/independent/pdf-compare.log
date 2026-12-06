@@ -1,0 +1,7 @@
+/root/.cache/uv/archive-v0/S9J8-5riy_IkaFyu/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+Traceback (most recent call last):
+  File "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e502-wasm-abi-independent/pdf-compare.py", line 25, in <module>
+    assert a['pages'][1:]==b['pages']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

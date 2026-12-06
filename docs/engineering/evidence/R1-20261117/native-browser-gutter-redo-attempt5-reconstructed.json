@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "taskId": "task-146",
+  "attempt": 5,
+  "status": "reconstructed-from-surviving-artifacts",
+  "reconstructed": true,
+  "notTheReviewedBytes": true,
+  "reconstructionNote": "The consolidated attempt-5 evidence that task-151 reviewed (SHA-256 c9246c2e60b232384794478a2dc88bee32676f856985fe54355f9b0bb2a4bb19) was overwritten at 2026-11-20T23:10:30+08:00 by the attempt-4 writer, which used the same evidence path. That exact file is no longer available. This file restates the same findings from the surviving attempt-5 step records and observations; it must not be cited as the reviewed bytes. See native-browser-evidence-reconciliation.json.",
+  "reconstructionBasis": [
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/observations.json", "sha256": "07dd39b876847b0962db6bcf3ae3aa25cdc4f35930706a8ecafb62aca431be7b", "role": "consolidated per-scenario results and cleanup" },
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/step-03-fixture.json", "role": "fixture notebook, document and block ids" },
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/step-cleanup.json", "role": "final process and port cleanup record" },
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/smoke.ps1", "sha256": "f337a24450c4923f537e3b78abdce935a3c53995372ba31ca70822d194a496e1", "role": "browser input sequence" },
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/run-kernel.ps1", "sha256": "580fe44ed2d93bb78c638594eb9ae5cfb7af0cb43414c122f84289b44a92b3bb", "role": "hash gate, loopback and workspace checks" },
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/fixture.js", "sha256": "4ce24b7d154044d77190f4ff631588980a9a570cea509f313cd901b44c072ed8", "role": "normal-API fixture preparation and readback" },
+    { "path": "tmp/r1-native-browser-20261120/attempt-5/watchdog.ps1", "sha256": "a09da7a3a51e4425929d58336d3bf23c81bcc40701faa11d2b2c066d57c28bfa", "role": "bounded run lifetime" }
+  ],
+  "target": "Frozen SiYuan v3.8.10 desktop Web build, patched host, fresh loopback-only synthetic workspace and home, no Typst Next package loaded.",
+  "frozenHost": {
+    "kernelVersion": "3.8.10",
+    "kernelSha256": "879ca314ac2e3c7133c38d86e646664eeda8ff330be91cdb1b9bc9f0f0d0f1f1",
+    "desktopBundleSha256": "0b4762cf3f54d1f298a497bdb9f659552efa968308094b9835efdd2adaf4c69f"
+  },
+  "runtime": {
+    "port": 38173,
+    "kernelPid": 62184,
+    "loopbackOnly": true,
+    "workspaceVerified": true,
+    "browserSession": "r1-redo-38173-v5",
+    "allowedDomains": "127.0.0.1"
+  },
+  "fixture": {
+    "notebook": "20261120223323-aqofxt2",
+    "documentId": "20261120223325-ieydcyq",
+    "creationRetries": ["indexUnavailable", "success"],
+    "blocks": {
+      "heading": "20261120223325-coqdfte",
+      "soleInline": "20261120223325-sqayz38",
+      "mathBlock": "20261120223325-m4pmvgl",
+      "mixedParagraph": "20261120223325-lspr6pb"
+    }
+  },
+  "results": {
+    "context-inline-to-block": "pass",
+    "native-one-step-undo": "pass",
+    "windows-redo-ctrl-y": "pass",
+    "mixed-inline-menu-denies-conversion": "pass",
+    "gutter-block-to-inline": "pass",
+    "gutter-inline-to-block": "pass",
+    "gutter-conversion-undo": "pass"
+  },
+  "keyboard": {
+    "configuredBindingString": "⌘Y",
+    "effectiveWindowsRedo": "Ctrl+Y, pressed with real key input"
+  },
+  "cleanup": {
+    "browserExit": 0,
+    "ownedKernelExited": true,
+    "kernelProcessGone": true,
+    "portReleased": true,
+    "listenersOnPort": [],
+    "sessionChromeProcesses": 0
+  },
+  "notAccepted": ["R1 or R5 parent sign-off", "Electron, cross-window WebSocket, encrypted/read-only notebooks", "Typst Next plugin loading and rendering"]
+}

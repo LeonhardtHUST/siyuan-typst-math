@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-04/symbol-search-core",
+  "recordedAt": "2026-11-26T05:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 215648,
+      "sha256Prefix": "6aacb6a0e0d1ebf6"
+    },
+    "note": "新模块尚未被组合根引用，产物哈希未变"
+  },
+  "scope": "E2-04『符号搜索、LaTeX 别名、函数签名补全』的数据与规则层（纯逻辑），逐条对应验收口径。",
+  "acceptanceMapping": {
+    "alpha/nabla、mat/cases/sum/integral 检索正确": "searchSymbols 覆盖并测试；另支持大小写、反斜杠前缀、中文别名（矩阵/积分/梯度）",
+    "别名不误改原文": "applySymbolCompletion 只替换给定 token 区间，非法区间返回 null；测试断言原字符串不被修改",
+    "键盘选择与输入法不冲突": "shouldAcceptKey：isComposing 或 keyCode 229 时不接受 Enter/Tab/方向键；moveSelection 环绕移动",
+    "后续知识库补全有数据接口": "SymbolSource 为只读数据源接口，测试演示替换数据源后不再命中内置符号"
+  },
+  "implementation": {
+    "file": "src/features/completion/symbol-search.ts",
+    "entries": "12 个希腊/算符符号 + frac/sqrt/root/mat/cases/sum/integral/text 8 个函数"
+  },
+  "tests": {
+    "file": "tests/features/symbol-search.test.mjs",
+    "count": 10,
+    "total": "1343 通过 / 0 失败"
+  },
+  "notCovered": [
+    "UI 接线（建议列表、键盘交互在对话框里的落地）",
+    "真实输入法（IME）验证",
+    "知识库数据源的真实实现"
+  ],
+  "whyLocalOnly": "本轮启动类操作被审查预算限制（Electron 重启被拒），因此只做不依赖宿主的纯逻辑部分"
+}

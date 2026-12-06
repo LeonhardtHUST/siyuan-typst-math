@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-01/block-override-implemented",
+  "recordedAt": "2026-11-26T04:40:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 215648,
+      "sha256Prefix": "6aacb6a0e0d1ebf6"
+    }
+  },
+  "adr": "docs/engineering/ADR-single-formula-override.md（方案 B：块属性 + 块菜单三态），用户已批准",
+  "implementation": {
+    "logic": "features/document-mode/mode.ts 新增 readBlockOverride / planBlockOverrideUpdate / blockOverrideMenuItems（互斥、幂等，并存时 KaTeX 优先，与文档级读取顺序一致）",
+    "precedence": "index.ts 的 resolve_typst 在 raw/t-prefix 之后、文档 IAL 之前插入块级判定 → 新 decision \"block-attribute\"，并加入 explicitDecisions",
+    "menu": "click-blockicon 菜单新增三项『本公式跟随文档档位 / 本公式强制 Typst / 本公式强制 KaTeX』；写入 setBlockAttrs 后把属性镜像回 DOM 并重扫该元素",
+    "neverChanged": "源码内容不动，标记只存在于块属性（ADR 的 R2『不污染方言』）"
+  },
+  "hostFacts": {
+    "blockAttributeMirroredToDom": "真机确认：setBlockAttrs 后 `DIV[data-type=NodeMathBlock]` 上出现 custom-katexmath=\"1\"，因此渲染路径可直接读元素属性、无需额外 IO",
+    "precedenceCheck": {
+      "doc": "20261125203531-a5sqv0y（四块，均 custom-typstmath=1）",
+      "action": "只给第 1 块加 custom-katexmath=1",
+      "result": "第 1 块 claimed=false；其余三块 claimed=true、layout=measured",
+      "verdict": "块级覆盖优先于文档档位生效"
+    }
+  },
+  "tests": {
+    "unit": "tests/document-mode/mode.test.mjs 新增块级覆盖用例（读取/幂等/互斥/菜单勾选）",
+    "wiring": "render-preview 新增『单公式覆盖菜单』用例：点击后写 setBlockAttrs、属性镜像回 DOM、提示文案正确",
+    "total": "1333 通过 / 0 失败"
+  },
+  "notCovered": [
+    "块菜单的真实点击（宿主菜单不可脚本化，改用直接写属性 + 重载验证）",
+    "行内公式的块级覆盖（属性挂在父块上，语义需另定）",
+    "覆盖项在导出/复制后的保留"
+  ]
+}

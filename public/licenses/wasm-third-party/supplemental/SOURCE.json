@@ -1,0 +1,307 @@
+{
+  "schemaVersion": "1.0",
+  "task": "E0-04 B-1 follow-up: supplemental WASM notices not present in published crate sources",
+  "generator": {
+    "script": "gen-supplemental.mjs (kept outside the repository)",
+    "sha256": "507392512599386780b7e64a0f1a888fdfeeddef9990d89a29ec32f7a4253730"
+  },
+  "files": [
+    {
+      "path": "qcms-0.3.0-COPYING",
+      "crate": "qcms",
+      "version": "0.3.0",
+      "sourceUrl": "https://raw.githubusercontent.com/FirefoxGraphics/qcms/5ba6ed804b59273afc37794d5b04d27fb8835e48/COPYING",
+      "bytes": 1121,
+      "sha256": "36d847ae882f6574ebc72f56a4f354e4f104fde4a584373496482e97d52d31bc",
+      "copyIsByteIdentical": true
+    },
+    {
+      "path": "numerals-0.1.4-LICENCE",
+      "crate": "numerals",
+      "version": "0.1.4",
+      "sourceUrl": "https://raw.githubusercontent.com/ogham/rust-numerals/42700ad17491ba9bd145dfd3e90539a97b2be301/LICENCE",
+      "bytes": 1070,
+      "sha256": "df8d11b64ecce43b1229cd72745c59513b54ba39f05e3ec7c06780617b7b1fcc",
+      "copyIsByteIdentical": true
+    },
+    {
+      "path": "hypher-0.1.5-pattern-notices.txt",
+      "crate": "hypher",
+      "version": "0.1.5",
+      "generated": true,
+      "bytes": 129484,
+      "sha256": "0b3df9f10f5e51ea1305b4059d624bbef337ca9cadb63ed2db658680d7c2e85e",
+      "patternFiles": [
+        {
+          "file": "patterns/hyph-af.tex",
+          "sourceBytes": 80741,
+          "sourceSha256": "9c413b121d989ad8f0c95c0a4e4fa3bb78d412404919e04b71f609e10a85099f",
+          "headerLines": 46
+        },
+        {
+          "file": "patterns/hyph-be.tex",
+          "sourceBytes": 36788,
+          "sourceSha256": "ce0c69d86e03c40bdd0ab9f4535cee2503fe2894590380e45a99974f029cea6f",
+          "headerLines": 70
+        },
+        {
+          "file": "patterns/hyph-bg.tex",
+          "sourceBytes": 106100,
+          "sourceSha256": "d37886f8cecea60bf829e4dd9dc1107aea8e8ee3eb92425423534bafac5f59b0",
+          "headerLines": 893
+        },
+        {
+          "file": "patterns/hyph-ca.tex",
+          "sourceBytes": 8991,
+          "sourceSha256": "a5611c1761d09e5a85e34851715aba2633eb9d0a195013bac2b69b87e69b3f5e",
+          "headerLines": 67
+        },
+        {
+          "file": "patterns/hyph-cs-sojka.tex",
+          "sourceBytes": 51467,
+          "sourceSha256": "ed9da95124ba7127cc559ffefa432916dd882d392c3fba9633dcac9ba12b3018",
+          "headerLines": 14
+        },
+        {
+          "file": "patterns/hyph-da.tex",
+          "sourceBytes": 8454,
+          "sourceSha256": "23e0a50f0c20d632be06f973e700323463961eac737bb14f6c3787675a4f5575",
+          "headerLines": 56
+        },
+        {
+          "file": "patterns/hyph-de-1996.tex",
+          "sourceBytes": 261255,
+          "sourceSha256": "162ae879d2e61112bf7ab37b2bf47027e3df409f2641fb9b8cd6e6388c6d547d",
+          "headerLines": 65
+        },
+        {
+          "file": "patterns/hyph-el-monoton.tex",
+          "sourceBytes": 8327,
+          "sourceSha256": "abfd086443070d6c7e89710dc87429dce51bda1b55a6afd03e43f1d1cd04ff4a",
+          "headerLines": 47
+        },
+        {
+          "file": "patterns/hyph-en-us.tex",
+          "sourceBytes": 34128,
+          "sourceSha256": "f4ffcd96c5cbc886bdad23f95dcae8edc3cd3620eae62f7946eceda97c4e68f8",
+          "headerLines": 59
+        },
+        {
+          "file": "patterns/hyph-es.tex",
+          "sourceBytes": 42602,
+          "sourceSha256": "6a2e5f39a991a23d1cd8a23dbd0f6fe96a9f07561a6695f4f3320f47030e236c",
+          "headerLines": 61
+        },
+        {
+          "file": "patterns/hyph-et.tex",
+          "sourceBytes": 25785,
+          "sourceSha256": "617abc528446e33c1690a3d13ae7629292d2f00557b1b4ec96cb2a1d790ac090",
+          "headerLines": 61
+        },
+        {
+          "file": "patterns/hyph-fi.tex",
+          "sourceBytes": 4820,
+          "sourceSha256": "cf68be5eb003d299f85f2b7185f31d8ff5799c19dfad3f0300eaf9843e9cc8d3",
+          "headerLines": 34
+        },
+        {
+          "file": "patterns/hyph-fr.tex",
+          "sourceBytes": 30353,
+          "sourceSha256": "526cad6fe8f52fcd3caa3fcaf667cb1740cfc14bca198680e00dc343a84594de",
+          "headerLines": 71
+        },
+        {
+          "file": "patterns/hyph-hr.tex",
+          "sourceBytes": 10761,
+          "sourceSha256": "69d684289c626c2576678112699c960d5821b52e7addbd473c0e8d0ef0c1694e",
+          "headerLines": 66
+        },
+        {
+          "file": "patterns/hyph-hu.tex",
+          "sourceBytes": 529279,
+          "sourceSha256": "c6f02d2b6f49d5068035f7bbc91aaeefd0b691ff806c17539a033a716c374692",
+          "headerLines": 40
+        },
+        {
+          "file": "patterns/hyph-is.tex",
+          "sourceBytes": 27097,
+          "sourceSha256": "2707969ebe34a9ddfd861aaef40619e75ac78453718a56401aed91c5cbdcfcec",
+          "headerLines": 33
+        },
+        {
+          "file": "patterns/hyph-it.tex",
+          "sourceBytes": 5011,
+          "sourceSha256": "6ce56ed6ed2ca7c0688838e366e6595e0429f984f4fc6e96ec045cebb1e76a47",
+          "headerLines": 73
+        },
+        {
+          "file": "patterns/hyph-ka.tex",
+          "sourceBytes": 26863,
+          "sourceSha256": "8044f2b27b802b996209cdbf8594f4c2fbf6f7a3cbb142eb529ddf2a50bc1e3b",
+          "headerLines": 35
+        },
+        {
+          "file": "patterns/hyph-kmr.tex",
+          "sourceBytes": 2635,
+          "sourceSha256": "2299d69ff2e093291338275b20fa85a35c62abc156835647d5d91a9dfad476eb",
+          "headerLines": 40
+        },
+        {
+          "file": "patterns/hyph-la.tex",
+          "sourceBytes": 9443,
+          "sourceSha256": "84e0be1877beaf6d1d7a83d5639fb65a0e0645cd2447b0dbccfa5e63565abdfd",
+          "headerLines": 162
+        },
+        {
+          "file": "patterns/hyph-lt.tex",
+          "sourceBytes": 11601,
+          "sourceSha256": "6162b566620367abb827ba1457567e7a79680596919886a7138e48b346e983d1",
+          "headerLines": 70
+        },
+        {
+          "file": "patterns/hyph-mn.tex",
+          "sourceBytes": 16059,
+          "sourceSha256": "22903e12e25e5348d7c2285f8d3173215540296e1b47f38515936618993988fa",
+          "headerLines": 68
+        },
+        {
+          "file": "patterns/hyph-nl.tex",
+          "sourceBytes": 87546,
+          "sourceSha256": "c3749c79c435edc8273b701148462dc3751f38f4d4e4381f7850ae4432a0a5f4",
+          "headerLines": 59
+        },
+        {
+          "file": "patterns/hyph-no.tex",
+          "sourceBytes": 196495,
+          "sourceSha256": "05a2ac5fbf88bdc78c580e5cb8a158e6aa760d13756604f9523aa99feec3ec65",
+          "headerLines": 62
+        },
+        {
+          "file": "patterns/hyph-pl.tex",
+          "sourceBytes": 34118,
+          "sourceSha256": "83ddbbd21bc06a44bc4f4a4c49c38782e809cff5f026b764c044daa29e818843",
+          "headerLines": 77
+        },
+        {
+          "file": "patterns/hyph-pt.tex",
+          "sourceBytes": 4547,
+          "sourceSha256": "59fe5ef9929d5f82fb6fff2df4119ba30fcbb9c6a119953f8561679193e3c53d",
+          "headerLines": 63
+        },
+        {
+          "file": "patterns/hyph-ru.tex",
+          "sourceBytes": 68421,
+          "sourceSha256": "ce988fcc66e5e29d7474df5ab5b489d3f52a50ebccf570997f992d84221b922a",
+          "headerLines": 44
+        },
+        {
+          "file": "patterns/hyph-sh-cyrl.tex",
+          "sourceBytes": 32824,
+          "sourceSha256": "9b0f8f489868d3f98d4dec8a5d71f465ad5a70afde6857c6c2d79ec0344618fc",
+          "headerLines": 48
+        },
+        {
+          "file": "patterns/hyph-sk.tex",
+          "sourceBytes": 20919,
+          "sourceSha256": "a3d18dada329f0893c55d56b456877472234304ce9c63480325dfe9ce211e257",
+          "headerLines": 32
+        },
+        {
+          "file": "patterns/hyph-sl.tex",
+          "sourceBytes": 9070,
+          "sourceSha256": "27da982d03b881fe84f1c4fb42ba0948f33e01a3a44eaa5ebd07e01d20c72691",
+          "headerLines": 74
+        },
+        {
+          "file": "patterns/hyph-sq.tex",
+          "sourceBytes": 3777,
+          "sourceSha256": "d360272595d4c2e64a621aa07a9d999424b9ac7d11d811214b3d1dddc83f1256",
+          "headerLines": 63
+        },
+        {
+          "file": "patterns/hyph-sv.tex",
+          "sourceBytes": 31706,
+          "sourceSha256": "102253382bd91cdb7535de5c20744254c9ac9aaa4ca12ed420eb835e5004c0b3",
+          "headerLines": 55
+        },
+        {
+          "file": "patterns/hyph-tk.tex",
+          "sourceBytes": 15831,
+          "sourceSha256": "801ef59c14dab4fec0a9ae178632e63b8ef9f0362dcea74f4a3689a4a7908690",
+          "headerLines": 43
+        },
+        {
+          "file": "patterns/hyph-tr.tex",
+          "sourceBytes": 5744,
+          "sourceSha256": "9243b6fc1426b07dae71c6136bd7d4a907e01a36ab6326f349ee6c310e6bb2b5",
+          "headerLines": 64
+        },
+        {
+          "file": "patterns/hyph-uk.tex",
+          "sourceBytes": 43691,
+          "sourceSha256": "05fdacf5a771f5c528dd65f6f67b63fedb6f6caf768902c24ec81676e500966f",
+          "headerLines": 33
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "crate": "seahash",
+      "version": "4.1.0",
+      "declaredLicense": "MIT",
+      "status": "upstream-text-obtained-publisher-confirmed",
+      "publisherDecision": {"decidedAt": "2026-11-17T21:45+08:00", "publisher": "LeonhardtHUST", "decision": "The upstream MIT text from commit 3088c5c9 plus the Cargo.toml authors attribution is accepted as the seahash notice for distribution."},
+      "upstreamText": {
+        "path": "seahash-4.1.0-LICENSE",
+        "bytes": 1023,
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+        "gitBlobSha1": "31aa79387f27e730e33d871925e152e35e428031",
+        "lineEndings": "LF",
+        "copyIsByteIdentical": true,
+        "containsCopyrightHolderLine": false,
+        "retrievedAt": "2026-11-17T21:35+08:00",
+        "sourceUrl": "https://web.archive.org/web/20250720020444id_/https://gitlab.redox-os.org/redox-os/seahash/-/archive/master/seahash-master.tar.gz",
+        "sourceMember": "seahash-master/LICENSE",
+        "sourceBytes": 33106,
+        "sourceSha256": "3db1e6d74ae756706fda75346a26cc98c43f40e620c1d1309ee519c7ff7f6faa",
+        "sourceKind": "Internet Archive replay of GitLab's own /-/archive/master/ tarball, captured 2025-07-20T02:04:44Z; the worker's direct origin requests returned Cloudflare 403",
+        "originCommit": {
+          "id": "3088c5c912b70b586d27bf553fbe964e025a2c89",
+          "title": "fix: add missing MIT license text",
+          "author": "Fabio Valentini",
+          "authoredDate": "2023-10-24T19:11:13+02:00",
+          "parent": "94b632aeac099031c373599313d5b5f0acbbaec0",
+          "parentIsCrateVcsCommit": true,
+          "evidence": "On 2026-11-17 the lead's fetcher reached the GitLab REST API (HTTP 200): commits?path=LICENSE&ref_name=master lists only this commit, and its diff adds LICENSE as a new 23-line file. Rebuilding the file from that diff gives 1023 bytes, byte-identical to seahash-4.1.0-LICENSE, git blob 31aa79387f27e730e33d871925e152e35e428031. The raw path at 94b632ae returns HTTP 404, so the release commit has no LICENSE.",
+          "reconstructedCopy": "tmp/e602-seahash/commit-3088c5c9-diff-LICENSE (working tree only)"
+        }
+      },
+      "crateVerification": {
+        "crateUrl": "https://static.crates.io/crates/seahash/seahash-4.1.0.crate",
+        "crateBytes": 31976,
+        "crateSha256": "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b",
+        "crateMatchesCratesIoIndexChecksum": true,
+        "crateVcsCommit": "94b632aeac099031c373599313d5b5f0acbbaec0",
+        "crateFiles": 16,
+        "crateHasLicenseFile": false,
+        "cargoTomlOrigAuthors": [
+          "ticki <ticki@users.noreply.github.com>",
+          "Tom Almeida <tom@tommoa.me>"
+        ],
+        "cargoTomlOrigLicenseField": "MIT",
+        "cargoTomlOrigSha256": "dd213de338ca98b7ef7a2562bcf4e4214d215d1a8277750a6a72b4e809c8d0dd",
+        "masterArchiveFiles": 15,
+        "byteIdenticalSharedFiles": 13,
+        "filesOnlyInPublishedCrate": [".cargo_vcs_info.json", "Cargo.toml.orig"],
+        "filesOnlyInMasterArchive": ["LICENSE"],
+        "masterCargoTomlEqualsCrateCargoTomlOrig": true
+      },
+      "statement": "The published crate contains no LICENSE file and no copyright notice; Cargo.toml.orig lists authors \"ticki <ticki@users.noreply.github.com>\" and \"Tom Almeida <tom@tommoa.me>\" with license = \"MIT\". On 2026-11-17 gitlab.redox-os.org answered raw file paths, the REST API and the project page with HTTP 403 Cloudflare challenges, so the worker obtained no byte from the origin host; no GitHub mirror was found, and a Software Heritage lookup of the URL without `.git` returned 404 (the independent reviewer later found the `.git` origin archived, with commit 3088c5c9 and the same LICENSE blob). The text shipped here is the LICENSE member of GitLab's own master archive as replayed by the Internet Archive. That archive is byte-identical to the published crate for all 13 shared source files and its Cargo.toml equals the crate's Cargo.toml.orig byte for byte, differing only by the added LICENSE. The GitLab REST API later confirmed the origin: upstream commit 3088c5c9 (\"fix: add missing MIT license text\", 2023-10-24) adds exactly this file as the direct child of release commit 94b632ae, so the text is the maintainers' own MIT text for the unchanged v4.1.0 sources, added after publication. The file is the MIT permission text and carries no copyright holder line, so the Cargo.toml authors remain the only attribution upstream records; none was invented.",
+      "remainingGate": "None for the notice: the publisher confirmed on 2026-11-17 that the upstream LICENSE added by commit 3088c5c9 together with the Cargo.toml authors attribution is acceptable (see publisherDecision). The record here is engineering provenance, not a legal opinion.",
+      "provenance": "tmp/e602-seahash/provenance.json (working tree only; not shipped)"
+    }
+  ],
+  "boundary": "Verbatim notices for distribution; not a legal opinion.",
+  "entryPolicy": "files[] holds byte-identical copies of a license file that the published crate's own upstream commit contains. seahash is different: the published crate has no license file at all, so its text is recorded under unresolved[] with upstreamText, its hash and the note that the text was added to the repository after the release. Nothing here is a copyright line or attribution the upstream does not state."
+}

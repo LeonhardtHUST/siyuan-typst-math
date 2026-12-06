@@ -1,0 +1,648 @@
+{
+  "schemaVersion": "1.0",
+  "currentStatusOverlay20261117": {
+    "recordedDate": "2026-11-17",
+    "stageE0_04Complete": true,
+    "stageReviewStatus": "engineering-audit-accepted",
+    "stageReviewTask": "task-16",
+    "acceptanceBoundary": "Engineering audit accepted; E6-02 public-distribution obligations OBL-14/15 and seahash remain open. This does not certify legal compliance or authorize release.",
+    "stageEvidence": "docs/engineering/evidence/E0-04/sign-off.json",
+    "scope": "Takes precedence over currentStatusOverlay (2026-11-16) for the obligations listed here; obligations not listed keep their 2026-11-16 status. Neither overlay rewrites the historical snapshot below.",
+    "evidence": ["docs/engineering/evidence/E0-04/upstream-identity.json", "docs/engineering/evidence/E0-04/bundle-composition.json", "docs/licenses/sbom.json", "docs/engineering/evidence/WORKER-20261116/worker-wiring-candidate.json"],
+    "obligations": {
+      "OBL-01": {"status": "upstream-original-accompanied", "current": "The upstream original notofonts/noto-cjk@f8d157532fbfaeda587e826d4cd5b21a49186f7c Serif/LICENSE (4301 B, sha256 6a73f954...) is now shipped byte-identically at licenses/noto-cjk/upstream/LICENSE. Its OFL 1.1 terms equal the existing generic text after whitespace normalization; it adds a five-line preamble. The generic file and its provenance flags are kept unchanged."},
+      "OBL-02": {"status": "upstream-bytes-matched", "current": "All 25 locked runtime assets byte-match their declared upstreams on the audit date: 23 fonts via commit-pinned raw URLs (typst-assets and typst-dev-assets v0.13.1 are lightweight tags; the resolved commits are recorded), 2 WASM via npm tarballs whose dist.integrity and registry publish signatures verified. This does not prove tags never moved, that WASM was built from tagged sources, or any legal conclusion."},
+      "OBL-05": {"status": "sbom-and-lock-reproducibility-recorded", "current": "Four unreferenced dependencies (quick-lru, node-object-hash, vite-plugin-node-polyfills, vite-plugin-node-stdlib-browser) were removed; other resolved versions did not change; bun install --frozen-lockfile passes without altering bun.lock (sha256 593b119a...). A custom-script SBOM of all 307 lock entries is in docs/licenses/sbom.json. Not a CycloneDX/SPDX-standard SBOM; 55 non-installed platform binaries have no readable license field."},
+      "OBL-06": {"status": "candidate-accompaniment-verified", "current": "The 2026-11-17 candidate ZIP adds licenses/idb/LICENSE, licenses/idb/SOURCE.json and licenses/noto-cjk/upstream/LICENSE; check-release now requires each legal text and metadata file individually, and a test removes each one in turn to prove the requirement. Covers that exact candidate, not every future build."},
+      "OBL-11": {"status": "mostly-mitigated", "current": "SVG output goes through the narrow static sanitizer on fresh compiles and cache hits; compilation runs in a Web Worker with job/init timeouts, cancellation, hard termination and protocol budgets. Browser-measured hard timeout/rebuild, host CSP in real SiYuan, and privacy-safe logging remain open."},
+      "OBL-12": {"status": "accompanied", "current": "New obligation found by bundle analysis: idb@7.1.1 (ISC, about 3.5 KB) is bundled into typst-worker.mjs as a transitive dependency of @myriaddreamin/typst.ts. Its LICENSE is shipped byte-identically at licenses/idb/LICENSE with provenance in licenses/idb/SOURCE.json."},
+      "OBL-13": {"status": "wasm-content-inventoried-partially-open", "current": "Superseded in part after independent review FAIL B-1 (2026-11-17): the crates linked into both WASM binaries (314 union plus 14 Rust std crates) are inventoried in docs/licenses/wasm-crates.json from typst.ts source commit 6b489ea8 with cargo tree --locked, wasm32 target and the npm build features; their license/NOTICE texts are shipped at licenses/wasm-third-party/, the Typst fork f238f4e5 NOTICE and LICENSE at licenses/typst/, and missing upstream notices (qcms, numerals, 35 hypher pattern headers) at licenses/wasm-third-party/supplemental/. Still open: the two SDK sub-packages have no LICENSE file of their own; seahash 4.1.0 ships no license file in its published crate, and its upstream MIT text was obtained on 2026-11-17 as the LICENSE member of GitLab's master archive replayed by the Internet Archive (the origin host answered raw paths, the REST API and the project page with HTTP 403 Cloudflare challenges), shipped at licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE (1023 B, sha256 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3). The GitLab REST API later confirmed that upstream commit 3088c5c9 (\"fix: add missing MIT license text\", 2023-10-24), the direct child of release commit 94b632ae, adds exactly this file (byte-identical, git blob 31aa7938). It carries no copyright holder line, so attribution rests on the Cargo.toml authors; the publisher (LeonhardtHUST) confirmed on 2026-11-17 that this text plus the Cargo.toml authors attribution satisfies the notice requirement (docs/engineering/PUBLICATION_POLICY.json publisherDecisions); the WASM was not rebuilt from source."},
+      "OBL-14": {"status": "publisher-accepted-attribution-shipped-pending-review", "owner": "E6-02", "releaseGate": "docs/engineering/EXECUTION_STATE.md section 5, X-03 release checklist", "current": "Publisher decision 2026-11-17 (docs/engineering/PUBLICATION_POLICY.json publisherDecisions, id OBL-14, decision collection-reading-accepted) accepts the collection reading and makes a reviewed attribution list of the embedded CSL styles and locales the remaining condition. The list is shipped at public/licenses/wasm-third-party/csl-attribution/: ATTRIBUTION.md names 81 CSL styles and 56 locales with title, CSL id, author/contributor, rights text and links; SOURCE.json records the crate download URL, 343788 bytes, sha256 954907554bb7fcba29a4f917c2d43e289ec21b69d872ccf97db160eca6caeed8 (equal to the crates.io checksum), the entry counts, the extraction method and the upstream fields that are absent. Both files were decoded from hayagriva 0.8.1's archive/*.cbor (<info> maps), not transcribed from memory; all 81 style ids and one distinctive term string per locale were also found in public/wasm/typst_ts_web_compiler_bg.wasm, none in the renderer WASM. Attribution does not close the obligation: the CBOR is a citationberg re-encoding of the upstream CSL (byte identity with the Zotero XML is not claimed), the archive-time upstream commit is not recorded, the styles are not re-licensed under GPL-3.0-only, and independent review is still due. It stays a public-distribution gate and does not block local engineering use."},
+      "OBL-15": {"status": "release-obligation-open", "owner": "E6-02", "releaseGate": "docs/engineering/EXECUTION_STATE.md section 5, X-03 release checklist", "current": "hypher compiles in the Slovak hyphenation patterns under GPL-2.0-or-later, compatible with the plugin's GPL-3.0-only via the or-later clause. On public distribution of the WASM in object form, GPLv3 section 6 Corresponding Source covers typst.ts@6b489ea8, every crate locked by its Cargo.lock and the build scripts, none of which this repository contains. The five MPL-2.0 crates (resvg, usvg, rpds, archery, option-ext) carry the MPL-2.0 section 3.2 obligation to tell recipients where the source is; the shipped THIRD-PARTY-LICENSES.txt names each crate and version in its block header. Both are release obligations for E6-02, not satisfied by local records alone."}
+    }
+  },
+  "currentStatusOverlay": {
+    "recordedDate": "2026-11-16",
+    "scope": "The original observation fields and obligations below are a historical snapshot. This overlay records later observed mitigations without rewriting their provenance or claiming repository-wide compliance.",
+    "evidence": "docs/engineering/evidence/LAYOUT-20261116/offline-candidate.json",
+    "obligations": {
+      "OBL-01": {"status": "accompaniment-reviewed", "evidenceTasks": [55, 56], "current": "Noto generic OFL 1.1 text and embedded producer copyright/trademark are accompanied with explicit extraction provenance. The Noto original upstream LICENSE file remains unverified; the generic text is not falsely labelled as that file."},
+      "OBL-02": {"status": "open", "current": "Hashes cover local bytes; only the Noto official SPDX SHA comparison is fully recorded. Local public WASM and installed npm-package WASM also byte-match, without authenticating the original registry publication."},
+      "OBL-03": {"status": "specific-download-gaps-mitigated", "evidenceTasks": [59, 64], "current": "All 25 fetched assets use the single SHA-256/size lock before atomic placement. Noto is commit-pinned, implicit proxy fallback removed, offline mode never downloads. Tag/source authentication and hostile local filesystem races remain distinct open issues."},
+      "OBL-04": {"status": "build-gate-implemented", "evidenceTasks": [62, 64], "current": "Both build and build:offline enforce asset verification and typecheck before Vite, then ABI. Unit-only CI still has no installed runtime assets and does not claim a full build."},
+      "OBL-05": {"status": "open", "current": "Dev/transitive SBOM and reproducible committed Bun resolution are still incomplete."},
+      "OBL-06": {"status": "candidate-accompaniment-verified", "current": "The checkpoint ZIP contains root GPL, the four asset legal texts, Noto LICENSE/COPYRIGHT and SDK LICENSE with source-identical SHA-256. This statement covers that exact candidate, not every future build or public release."},
+      "OBL-07": {"status": "open", "current": "No blanket legal compliance or compatibility certification is made; retain component-specific terms and redistribution obligations."},
+      "OBL-08": {"status": "declaration-confirmed-no-code-port", "current": "Lead read the LICENSE at the user-specified fixed obsidian-typst-mate commit and observed Apache-2.0 with the publisher attribution. This work has not copied that project's source; any future port requires source-specific attribution review."},
+      "OBL-09": {"status": "baseline-error-fixed", "evidenceTasks": [53], "current": "The font cache now holds the actual ArrayBuffer returned by fetch. All 23 font Response roundtrips preserve bytes and the full project typecheck exits zero."},
+      "OBL-10": {"status": "explicit-split", "current": "Runtime binary integrity is checked by assets-lock; legal texts have separate pinned-byte tests. This does not claim i18n or every package file is in the runtime asset lock."},
+      "OBL-11": {"status": "partially-mitigated", "evidenceTasks": [54, 56, 60, 64], "current": "Diagnostic HTML interpolation, failure caching, temporary-source cleanup and per-node stale-result recovery are mitigated. Successful SVG sanitization, Worker execution, hard timeouts, full resource isolation and privacy-safe logging remain open."}
+    },
+    "sdkTextAccompaniment": {
+      "source": "public/licenses/typst-sdk/SOURCE.json",
+      "reviewTask": 61,
+      "packagesWithOriginalText": ["@myriaddreamin/typst.ts", "@myriaddreamin/typst-all-in-one.ts"],
+      "packagesWithDeclarationOnly": ["@myriaddreamin/typst-ts-web-compiler", "@myriaddreamin/typst-ts-renderer"],
+      "gitBytePreservation": "public/licenses/typst-sdk/LICENSE -text"
+    },
+    "stageE0_04Complete": false
+  },
+  "task": "task-14 (E0-04.b 编制供应链清单与威胁模型)",
+  "observedAt": "2026-11-15T17:27:00+08:00",
+  "updatedAt": "2026-11-15T17:53:00+08:00",
+  "revision": {
+    "task": "task-40 (E0-04.b correction after the task-38 independent review)",
+    "reason": "task-38 FAILed four factual points: package-lock.json was presented as authoritative although it is gitignored local residue; quick-lru was said to be pinned by package-lock.json although the only tracked lock is bun.lock v1 and it pins quick-lru 7.2.0 while 7.3.0 is installed; host CSP/meta and malicious-document event execution were not measured; and the 8 dependencies include two build-time plugins, so they are not 8 runtime dependencies.",
+    "changes": [
+      "scope: the 8 dependencies are now described as 6 runtime packages plus 2 build-time Vite plugins.",
+      "sourceReferences and dependencyBoundaries: tracked lockfile is bun.lock (lockfileVersion 1); package-lock.json is gitignored local residue and not authoritative; CI does not install dependencies, so reproducibility is unproven.",
+      "quick-lru usedBy and installed-lock drift: corrected to the bun.lock 7.2.0 pin vs installed 7.3.0.",
+      "remainingObligations OBL-05/OBL-11 and verificationPerformed: updated to the same facts; the threat model now records task-29 implemented / task-36 review PASS without a new dist or deployment, E1-02 still open, and host CSP/event execution as unmeasured."
+    ],
+    "assetsOrDepsOrHashesChanged": false,
+    "networkOrBuildOrInstallRun": false
+  },
+  "repository": {
+    "path": "D:\\Projects\\GitHub\\siyuan-typst-plugin",
+    "headCommit": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+    "pluginVersion": "0.1.0",
+    "declaredLicense": "GPL-3.0-only",
+    "declaredLicenseSource": "package.json:9",
+    "worktreeState": "dirty at observation time: src/index.ts (task-29 edit in progress), package.json, tsconfig.json, .gitignore modified; license bundle, tests, scripts and docs untracked"
+  },
+  "scope": {
+    "inScope": [
+      "the 8 direct dependencies declared in package.json dependencies (6 runtime packages plus 2 build-time Vite plugins; they are not 8 runtime dependencies)",
+      "the 25 runtime binary assets recorded in scripts/assets-lock.json",
+      "the 4 bundled legal texts and public/licenses/SOURCES.json",
+      "the asset download and verification scripts (read only)",
+      "current security-relevant behaviour observed in src/index.ts (read only)"
+    ],
+    "outOfScope": [
+      "devDependencies and transitive dependencies are not enumerated (the gitignored package-lock.json is local residue only, not an inventory)",
+      "legal compatibility, combinability or compliance conclusions",
+      "upstream re-authentication of asset bytes other than the single Noto identity already recorded",
+      "running the compiler, ABI checks, builds, installs, network requests or the global test suite",
+      "siyuan-patch and any external repository"
+    ],
+    "evidenceRule": "Every license/version/hash field below is either an observed local fact (with the file or command that produced it) or an upstream declaration quoted as a declaration. A local hash is never treated as upstream authentication. Declared != authenticated."
+  },
+  "evidenceClasses": {
+    "observedLocal": "Read or hashed from this checkout at observedAt; a local observation only.",
+    "manifestDeclaration": "The SPDX/license string written in an installed package.json. It is a publisher declaration, not an authentication of the package bytes and not proof that license text is complete.",
+    "installedPackageText": "License text file present in the installed node_modules copy. It is not shipped by this plugin unless explicitly stated.",
+    "sourceDeclaration": "A statement in an upstream NOTICE text that is bundled under public/licenses; quoted, not adjudicated.",
+    "upstreamIdentityMatch": "The only case where local bytes are tied to an upstream publisher: fonts/NotoSerifCJKsc-Regular.otf matches the SHA-256 published in notofonts/noto-cjk SPDX manifest at commit f8d157532fbfaeda587e826d4cd5b21a49186f7c (recorded in scripts/assets-lock.json verifiedIdentities, established in task-21). This proves content identity for that one asset; it does not provide the license body text."
+  },
+  "sourceReferences": [
+    {
+      "id": "package.json",
+      "kind": "observedLocal",
+      "path": "package.json",
+      "facts": "name siyuan-typst-plugin, version 0.1.0, license GPL-3.0-only, 8 dependencies, build script runs scripts/fetch-assets.mjs then vite build then scripts/check-abi.mjs (line 12)"
+    },
+    {
+      "id": "package-lock.json (ignored local residue)",
+      "kind": "observedLocal",
+      "path": "package-lock.json",
+      "facts": "matched by .gitignore:5 and therefore not authoritative: lockfileVersion 3 with 420 package entries (264 dev, 156 prod at observation time). The only tracked lockfile is bun.lock."
+    },
+    {
+      "id": "bun.lock",
+      "kind": "observedLocal",
+      "path": "bun.lock",
+      "facts": "the only tracked lockfile (lockfileVersion 1); it pins quick-lru@7.2.0 while node_modules contains 7.3.0, and its workspace dependency list mirrors package.json"
+    },
+    {
+      "id": "node_modules-direct-deps",
+      "kind": "observedLocal",
+      "path": "node_modules/<name>/package.json and license files",
+      "facts": "read-only inspection of the 8 installed direct dependencies; see npmDirectDependencies"
+    },
+    {
+      "id": "scripts/assets-lock.json",
+      "kind": "observedLocal",
+      "path": "scripts/assets-lock.json",
+      "facts": "schemaVersion 1, sourceObservation local-snapshot, 25 assets, totalBytes 56668895, one verifiedIdentities entry (Noto)"
+    },
+    {
+      "id": "scripts/verify-assets.mjs",
+      "kind": "observedLocal",
+      "path": "scripts/verify-assets.mjs",
+      "facts": "local-only verifier: manifest schema/path/duplicate/case-collision/size/hash validation, root confinement, lstat/realpath symlink rejection, per-asset 64 MiB and declared-total 512 MiB budgets; no network, no repair, no execution"
+    },
+    {
+      "id": "scripts/fetch-assets.mjs",
+      "kind": "observedLocal",
+      "path": "scripts/fetch-assets.mjs",
+      "facts": "build-time downloader: 22 fonts carry no expected size or hash, 2 WASM carry md5+size, Noto comes from a mutable main branch with a third-party proxy fallback, and files are written before they are verified"
+    },
+    {
+      "id": "public/licenses/SOURCES.json",
+      "kind": "observedLocal",
+      "path": "public/licenses/SOURCES.json",
+      "facts": "schemaVersion 1.1; records 4 legal texts with bytes/sha256, fontFamilies incl. Inria and Fira Math, explicitExclusions, pluginBundle (25 files) and open unknowns incl. notoFullLicenseAccompaniment"
+    },
+    {
+      "id": "public/licenses legal texts",
+      "kind": "observedLocal",
+      "path": "public/licenses/typst-assets/{LICENSE,NOTICE}, public/licenses/typst-dev-assets/{LICENSE,NOTICE}",
+      "facts": "re-hashed in this task; matches SOURCES.json byte counts and SHA-256 (see verification)"
+    },
+    {
+      "id": "src/index.ts (snapshot)",
+      "kind": "observedLocal",
+      "path": "src/index.ts",
+      "facts": "read-only security pass over the render, cache, VFS, init and event paths while task-29 was editing the file; function names are stable, line numbers drift"
+    },
+    {
+      "id": "docs/ENGINEERING_MASTER_PLAN.md",
+      "kind": "observedLocal",
+      "path": "docs/ENGINEERING_MASTER_PLAN.md",
+      "facts": "task-ID-to-acceptance mapping used for mitigation references (E0-04, E1-02, E1-03, E1-04, E1-05, E3-04, E3-05, E4-04, E4-05, E6-02)"
+    },
+    {
+      "id": "docs/architecture/compiler-service-contract.md",
+      "kind": "observedLocal",
+      "path": "docs/architecture/compiler-service-contract.md",
+      "facts": "design-only contract: Worker separation, cancel/timeout, diagnostics rendered as text, compiler SVG treated as untrusted, host CAS unproven and fail-closed (planned, not implemented)"
+    },
+    {
+      "id": "dist snapshot",
+      "kind": "observedLocal",
+      "path": "dist/",
+      "facts": "dist contains fonts (23), wasm (2), i18n, index.js, plugin.json and README, but no licenses/ directory and no repository-root GPL LICENSE; this dist predates the license bundle, so it is a stale-artifact observation, not a claim about a fresh build"
+    },
+    {
+      "id": "task board records",
+      "kind": "observedLocal",
+      "path": "team task board (task-21, task-22, task-23, task-24, task-25)",
+      "facts": "Noto upstream SPDX identity match (task-21); asset lock and verifier (task-22); bundled legal texts (task-23); independent review (task-24); Inria/path-semantics/hash-test correction (task-25)"
+    }
+  ],
+  "plugin": {
+    "name": "siyuan-typst-plugin",
+    "version": "0.1.0",
+    "declaredLicense": "GPL-3.0-only",
+    "rootLicenseText": {
+      "path": "LICENSE",
+      "shippedInBuiltArtifact": false,
+      "evidence": "vite.config.ts:42-49 copies only README*, plugin.json, preview.png and icon.png; public/ is copied by Vite; no build was run in this task, so a fresh-build outcome is unverified"
+    },
+    "distributionContentsObservedInDist": [
+      "index.js (bundled JS, minified; includes code from the @myriaddreamin and helper dependencies)",
+      "plugin.json",
+      "README.md / README_zh_CN.md",
+      "icon.png / preview.png",
+      "fonts/ (23 files)",
+      "wasm/ (2 files)",
+      "i18n/ (directory present but empty in the observed snapshot)"
+    ],
+    "licenseTextsInDistObserved": "none at observation time (dist/licenses absent); public/licenses only exists in the source tree and was added after the last build",
+    "reproBuildRun": false
+  },
+  "npmDirectDependencies": [
+    {
+      "name": "@myriaddreamin/typst-all-in-one.ts",
+      "declaredRange": "0.6.1-rc3",
+      "installedVersion": "0.6.1-rc3",
+      "manifestLicense": "Apache-2.0",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": "node_modules/@myriaddreamin/typst-all-in-one.ts/LICENSE",
+        "bytes": 11548,
+        "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0",
+        "shippedInPluginDistribution": false
+      },
+      "usedBy": "declared runtime dependency; whether its code survives tree-shaking into dist/index.js was not analyzed"
+    },
+    {
+      "name": "@myriaddreamin/typst-ts-renderer",
+      "declaredRange": "0.6.1-rc3",
+      "installedVersion": "0.6.1-rc3",
+      "manifestLicense": "Apache-2.0",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": null,
+        "missing": true,
+        "note": "no LICENSE/LICENCE/COPYING/NOTICE file in the installed package root"
+      },
+      "shippedInPluginDistribution": "its WASM binary is shipped (public/wasm/typst_ts_renderer_bg.wasm); no license text is shipped"
+    },
+    {
+      "name": "@myriaddreamin/typst-ts-web-compiler",
+      "declaredRange": "0.6.1-rc3",
+      "installedVersion": "0.6.1-rc3",
+      "manifestLicense": "Apache-2.0",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": null,
+        "missing": true,
+        "note": "no LICENSE/LICENCE/COPYING/NOTICE file in the installed package root"
+      },
+      "shippedInPluginDistribution": "its WASM binary is shipped (public/wasm/typst_ts_web_compiler_bg.wasm); no license text is shipped"
+    },
+    {
+      "name": "@myriaddreamin/typst.ts",
+      "declaredRange": "0.6.1-rc3",
+      "installedVersion": "0.6.1-rc3",
+      "manifestLicense": "Apache-2.0",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": "node_modules/@myriaddreamin/typst.ts/LICENSE",
+        "bytes": 11548,
+        "sha256": "1e7bedecf839e7b4aa9d5aa6c70a5e83f0a82c916d19248f30c1495b92a0cae0",
+        "shippedInPluginDistribution": false
+      },
+      "usedBy": "imported directly by src/index.ts:10-18; its JS is bundled into dist/index.js"
+    },
+    {
+      "name": "node-object-hash",
+      "declaredRange": "^3.1.1",
+      "installedVersion": "3.1.1",
+      "manifestLicense": "MIT",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": "node_modules/node-object-hash/LICENSE",
+        "bytes": 1064,
+        "sha256": "46cedd4aaee6ae05153f5cfa4f1ae0a52253ca2833273051dd9ae3597bfd0473",
+        "shippedInPluginDistribution": false
+      },
+      "usedBy": "declared dependency; a task-40 grep found no import in src, and whether its code reaches dist/index.js was not analyzed"
+    },
+    {
+      "name": "quick-lru",
+      "declaredRange": "^7.2.0",
+      "installedVersion": "7.3.0",
+      "manifestLicense": "MIT",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": "node_modules/quick-lru/license",
+        "bytes": 1117,
+        "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+        "shippedInPluginDistribution": false
+      },
+      "usedBy": "imported by src/index.ts:19 (LRU render cache); the committed lock is bun.lock (lockfileVersion 1), which pins quick-lru@7.2.0, while the installed copy is 7.3.0 (allowed by ^7.2.0 but deviating from the committed lock); package-lock.json is gitignored local residue and is not a pinning authority"
+    },
+    {
+      "name": "vite-plugin-node-polyfills",
+      "declaredRange": "^0.24.0",
+      "installedVersion": "0.24.0",
+      "manifestLicense": "MIT",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": "node_modules/vite-plugin-node-polyfills/LICENSE",
+        "bytes": 1071,
+        "sha256": "9edf87dae590dfa1a9e632dfb78246d4edfaea403455b018ec1c858df09c23f5",
+        "shippedInPluginDistribution": false
+      },
+      "usedBy": "build-time plugin; no runtime code expected in dist"
+    },
+    {
+      "name": "vite-plugin-node-stdlib-browser",
+      "declaredRange": "^0.2.1",
+      "installedVersion": "0.2.1",
+      "manifestLicense": "MIT",
+      "manifestLicenseEvidence": "manifestDeclaration",
+      "licenseText": {
+        "path": "node_modules/vite-plugin-node-stdlib-browser/LICENSE",
+        "bytes": 1069,
+        "sha256": "b362b8f0420e9c0f542350e307258842a9c3f018e916543559344cb30319610f",
+        "shippedInPluginDistribution": false
+      },
+      "usedBy": "build-time plugin; no runtime code expected in dist"
+    }
+  ],
+  "dependencyBoundaries": {
+    "dependencyKinds": {
+      "runtimeOrLibraryDeclared": [
+        "@myriaddreamin/typst-all-in-one.ts",
+        "@myriaddreamin/typst-ts-renderer",
+        "@myriaddreamin/typst-ts-web-compiler",
+        "@myriaddreamin/typst.ts",
+        "node-object-hash",
+        "quick-lru"
+      ],
+      "buildTimeOnly": [
+        "vite-plugin-node-polyfills",
+        "vite-plugin-node-stdlib-browser"
+      ],
+      "note": "The 8 entries in package.json dependencies are therefore 6 runtime/library packages plus 2 build-time Vite plugins, not 8 runtime dependencies. node-object-hash had no import found in src by a task-40 grep, so it stays a declared dependency without a verified runtime use."
+    },
+    "devAndTransitiveNotEnumerated": true,
+    "trackedLockfile": "bun.lock (lockfileVersion 1); the only tracked lockfile",
+    "ignoredLockfile": "package-lock.json (matched by .gitignore:5; local residue only, not authoritative)",
+    "observedScale": "bun.lock v1 is the only tracked lock; a gitignored package-lock.json v3 with 420 entries (264 dev, 156 prod) exists locally only",
+    "ciInstallsDependencies": false,
+    "ciEvidence": ".github/workflows/test.yml runs node --test only and documents 'No dependency install' (lines 37-41)",
+    "dependencyReproducibilityProven": false,
+    "noSbomProduced": true,
+    "versionRangesUsed": true,
+    "installedNotFromCommittedLock": ["quick-lru: bun.lock pins 7.2.0, installed 7.3.0 (caret-compatible but lock-deviating)"],
+    "note": "A complete dev/transitive inventory, license conclusion and NOTICE collection for the bundled JS remain open; this file does not claim SBOM completeness or reproducible dependency resolution."
+  },
+  "runtimeAssets": {
+    "lockReference": {
+      "path": "scripts/assets-lock.json",
+      "schemaVersion": 1,
+      "sourceObservation": "local-snapshot",
+      "assetCount": 25,
+      "fontCount": 23,
+      "wasmCount": 2,
+      "totalBytes": 56668895,
+      "contentIdentityMeaning": "The SHA-256 values in the lock are this checkout's local observation. They are not upstream authentication except for the single Noto entry in verifiedIdentities."
+    },
+    "integrityAtObservation": {
+      "command": "node scripts/verify-assets.mjs --json",
+      "exitCode": 0,
+      "checked": 25,
+      "passed": 25,
+      "failed": 0,
+      "root": "D:\\Projects\\GitHub\\siyuan-typst-plugin\\public",
+      "declaredTotal": 56668895
+    },
+    "upstreamAuthenticatedAssets": [
+      {
+        "path": "fonts/NotoSerifCJKsc-Regular.otf",
+        "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca",
+        "size": 24543080,
+        "spdxLicenseDeclaredUpstream": "OFL-1.1",
+        "upstream": "notofonts/noto-cjk, commit f8d157532fbfaeda587e826d4cd5b21a49186f7c, _manifest/spdx_2.2/manifest.spdx.json",
+        "scopeOfClaim": "abbreviated SHA-256 equality between local bytes and the upstream SPDX manifest entry, recorded in scripts/assets-lock.json verifiedIdentities; it proves content identity and the upstream SPDX declaration for this file only. It is not license accompaniment: the full OFL text for this font is still not bundled."
+      }
+    ],
+    "fontLicenseScopes": {
+      "typst-assets/libretinus-ofl-1.1": {
+        "components": ["Libertinus Serif"],
+        "declaredLicense": "SIL Open Font License 1.1",
+        "declarationEvidence": "public/licenses/typst-assets/NOTICE:4 (section), body at NOTICE:11",
+        "licenseTextBundled": "public/licenses/typst-assets/NOTICE",
+        "evidenceClass": "sourceDeclaration",
+        "fileCount": 6
+      },
+      "typst-assets/newcm-gust-1.0": {
+        "components": ["New Computer Modern (NewCM10-*, NewCMMath-*)"],
+        "declaredLicense": "GUST Font License 1.0 (version 1.0, dated 22 June 2009)",
+        "declarationEvidence": "public/licenses/typst-assets/NOTICE:99 (section), body at NOTICE:103",
+        "licenseTextBundled": "public/licenses/typst-assets/NOTICE",
+        "evidenceClass": "sourceDeclaration",
+        "fileCount": 7
+      },
+      "typst-assets/dejavu-bitstream-arev": {
+        "components": ["DejaVu Sans Mono"],
+        "declaredLicense": "Bitstream Vera Fonts Copyright terms plus Arev Fonts Copyright terms",
+        "declarationEvidence": "public/licenses/typst-assets/NOTICE:136-143 and following terms",
+        "licenseTextBundled": "public/licenses/typst-assets/NOTICE",
+        "evidenceClass": "sourceDeclaration",
+        "fileCount": 4
+      },
+      "typst-dev-assets/inria-ofl-1.1": {
+        "components": ["Inria Serif"],
+        "declaredLicense": "SIL Open Font License 1.1",
+        "declarationEvidence": "public/licenses/typst-dev-assets/NOTICE:54 (section), Inria entry at NOTICE:72-74",
+        "licenseTextBundled": "public/licenses/typst-dev-assets/NOTICE",
+        "evidenceClass": "sourceDeclaration",
+        "fileCount": 4
+      },
+      "typst-dev-assets/roboto-apache-2.0": {
+        "components": ["Roboto"],
+        "declaredLicense": "Apache License 2.0",
+        "declarationEvidence": "public/licenses/typst-dev-assets/NOTICE:165 (section), body at NOTICE:170",
+        "licenseTextBundled": "public/licenses/typst-dev-assets/NOTICE",
+        "evidenceClass": "sourceDeclaration",
+        "fileCount": 1
+      },
+      "noto-cjk/noto-serif-cjk-sc-declared-ofl-1.1-text-open": {
+        "components": ["Noto Serif CJK SC"],
+        "declaredLicense": "OFL-1.1 as declared in upstream SPDX manifest at a fixed commit (not the bundled typst-dev-assets Noto subset declaration)",
+        "declarationEvidence": "scripts/assets-lock.json verifiedIdentities; public/licenses/SOURCES.json fontFamilies Noto entry explicitly says the dev-assets subset declaration must not be stretched to this file",
+        "licenseTextBundled": null,
+        "evidenceClass": "upstreamIdentityMatch",
+        "fileCount": 1,
+        "open": "full license text accompaniment is not bundled"
+      },
+      "typst-ts/wasm-declaration-only": {
+        "components": ["typst_ts_renderer_bg.wasm", "typst_ts_web_compiler_bg.wasm"],
+        "declaredLicense": "Apache-2.0 in the installed @myriaddreamin package manifests (declaration)",
+        "declarationEvidence": "node_modules/@myriaddreamin/typst-ts-*/package.json (no license text file in those two packages)",
+        "licenseTextBundled": null,
+        "evidenceClass": "manifestDeclaration",
+        "fileCount": 2,
+        "open": "no license text accompanies the shipped WASM"
+      }
+    },
+    "assets": [
+      { "path": "fonts/DejaVuSansMono-Bold.ttf", "size": 331992, "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769", "kind": "font", "licenseScope": "typst-assets/dejavu-bitstream-arev" },
+      { "path": "fonts/DejaVuSansMono-BoldOblique.ttf", "size": 253580, "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e", "kind": "font", "licenseScope": "typst-assets/dejavu-bitstream-arev" },
+      { "path": "fonts/DejaVuSansMono-Oblique.ttf", "size": 251932, "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0", "kind": "font", "licenseScope": "typst-assets/dejavu-bitstream-arev" },
+      { "path": "fonts/DejaVuSansMono.ttf", "size": 340712, "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582", "kind": "font", "licenseScope": "typst-assets/dejavu-bitstream-arev" },
+      { "path": "fonts/InriaSerif-Bold.ttf", "size": 95832, "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609", "kind": "font", "licenseScope": "typst-dev-assets/inria-ofl-1.1" },
+      { "path": "fonts/InriaSerif-BoldItalic.ttf", "size": 98104, "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b", "kind": "font", "licenseScope": "typst-dev-assets/inria-ofl-1.1" },
+      { "path": "fonts/InriaSerif-Italic.ttf", "size": 100352, "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53", "kind": "font", "licenseScope": "typst-dev-assets/inria-ofl-1.1" },
+      { "path": "fonts/InriaSerif-Regular.ttf", "size": 98456, "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5", "kind": "font", "licenseScope": "typst-dev-assets/inria-ofl-1.1" },
+      { "path": "fonts/LibertinusSerif-Bold.otf", "size": 293908, "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64", "kind": "font", "licenseScope": "typst-assets/libretinus-ofl-1.1" },
+      { "path": "fonts/LibertinusSerif-BoldItalic.otf", "size": 259176, "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce", "kind": "font", "licenseScope": "typst-assets/libretinus-ofl-1.1" },
+      { "path": "fonts/LibertinusSerif-Italic.otf", "size": 332312, "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24", "kind": "font", "licenseScope": "typst-assets/libretinus-ofl-1.1" },
+      { "path": "fonts/LibertinusSerif-Regular.otf", "size": 337132, "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733", "kind": "font", "licenseScope": "typst-assets/libretinus-ofl-1.1" },
+      { "path": "fonts/LibertinusSerif-Semibold.otf", "size": 291640, "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308", "kind": "font", "licenseScope": "typst-assets/libretinus-ofl-1.1" },
+      { "path": "fonts/LibertinusSerif-SemiboldItalic.otf", "size": 343148, "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101", "kind": "font", "licenseScope": "typst-assets/libretinus-ofl-1.1" },
+      { "path": "fonts/NewCM10-Bold.otf", "size": 517332, "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NewCM10-BoldItalic.otf", "size": 465316, "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NewCM10-Italic.otf", "size": 607160, "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NewCM10-Regular.otf", "size": 586328, "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NewCMMath-Bold.otf", "size": 1073052, "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NewCMMath-Book.otf", "size": 1277868, "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NewCMMath-Regular.otf", "size": 1150844, "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7", "kind": "font", "licenseScope": "typst-assets/newcm-gust-1.0" },
+      { "path": "fonts/NotoSerifCJKsc-Regular.otf", "size": 24543080, "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca", "kind": "font", "licenseScope": "noto-cjk/noto-serif-cjk-sc-declared-ofl-1.1-text-open" },
+      { "path": "fonts/Roboto-Regular.ttf", "size": 305608, "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174", "kind": "font", "licenseScope": "typst-dev-assets/roboto-apache-2.0" },
+      { "path": "wasm/typst_ts_renderer_bg.wasm", "size": 981128, "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2", "kind": "wasm", "licenseScope": "typst-ts/wasm-declaration-only" },
+      { "path": "wasm/typst_ts_web_compiler_bg.wasm", "size": 21732903, "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a", "kind": "wasm", "licenseScope": "typst-ts/wasm-declaration-only" }
+    ]
+  },
+  "assetDownloadIntegrity": {
+    "script": "scripts/fetch-assets.mjs",
+    "observedAt": "2026-11-15",
+    "observations": [
+      {
+        "id": "DI-01",
+        "statement": "The 22 typst-assets/typst-dev-assets fonts are declared with only url+file; there is no expected size and no expected hash, so verify() can only reject an empty file (fetch-assets.mjs:52-84 and 102-107)."
+      },
+      {
+        "id": "DI-02",
+        "statement": "Noto Serif CJK SC is fetched from a mutable main branch (raw.githubusercontent.com/notofonts/noto-cjk/main/...) and falls back to a third-party proxy gh-proxy.com (fetch-assets.mjs:87-95). Nothing binds the fetched bytes to a commit."
+      },
+      {
+        "id": "DI-03",
+        "statement": "The three pinned files use MD5 only (fetch-assets.mjs:36,42,93; md5 helper at 100), which is not a collision-resistant integrity control. The 22 unpinned fonts are weaker still."
+      },
+      {
+        "id": "DI-04",
+        "statement": "Downloads are written to public/ before they are verified (writeFile at fetch-assets.mjs:148, verify at 151); a corrupted artifact stays on disk until a later run or manual deletion."
+      },
+      {
+        "id": "DI-05",
+        "statement": "Asset URLs use cdn.jsdelivr.net with the tag v0.13.1 (fetch-assets.mjs:71,82). Tag-to-commit binding for v0.13.1 was not established in task-23/task-25 and is recorded as unknown in public/licenses/SOURCES.json."
+      },
+      {
+        "id": "DI-06",
+        "statement": "The 25-file local lock and scripts/verify-assets.mjs are a separate, manual integrity path: package.json build (line 12) runs fetch-assets then vite build then check-abi, and does not run verify:assets."
+      },
+      {
+        "id": "DI-07",
+        "statement": "No upstream signature, checksum file or transparency proof is consumed for any asset."
+      },
+      {
+        "id": "DI-08",
+        "statement": "The two shipped WASM binaries are produced from published npm packages, but their bytes were not compared to the package tarballs by this task; the local lock records only this checkout's observation."
+      }
+    ],
+    "implementedControls": {
+      "verify-assets-local-only": "scripts/verify-assets.mjs checks declared path safety, duplicates, case collisions, per-asset size and SHA-256, root confinement (isInside), lstat/realpath symlink rejection, and declared per-asset/total budgets. It never downloads, repairs or executes.",
+      "declaredBudgets": "MAX_ASSET_BYTES 64 MiB per asset and MAX_TOTAL_BYTES 512 MiB apply to manifest-declared sizes and, per asset, to lstat size before hashing; they are declared/pre-read limits, not a streaming growth cap.",
+      "notAnAdversarialSandbox": "These controls detect divergence from the local snapshot; they are not an upstream authentication, not a sandbox against a hostile local filesystem, and known low-severity gaps (TOCTOU between lstat/realpath and read, NTFS alternate data streams / ':' in names, absent hash for the manifest itself) remain open per independent review."
+    }
+  },
+  "remainingObligations": [
+    {
+      "id": "OBL-01",
+      "status": "open",
+      "statement": "The full Noto Serif CJK SC OFL text is not bundled. The upstream SPDX hash match proves identity and the upstream OFL-1.1 declaration for that file, but it is not license accompaniment.",
+      "impact": "Redistribution of fonts/NotoSerifCJKsc-Regular.otf without the OFL text is an unresolved licensing obligation; the typst-dev-assets NOTICE covers only its own Noto subset and must not be stretched.",
+      "next": "follow-up under E0-04 / E6-02 (bundled full OFL text for noto-cjk)"
+    },
+    {
+      "id": "OBL-02",
+      "status": "open",
+      "statement": "24 of the 25 assets are not upstream-authenticated. Only the Noto font has an upstream-published hash match; all other SHA-256 values are local observations.",
+      "impact": "The lock can detect local drift and tampering relative to observed bytes, but cannot prove those bytes came from upstream.",
+      "next": "pin upstream digests per asset (E0-04 follow-up; engine-upgrade work E3-08)"
+    },
+    {
+      "id": "OBL-03",
+      "status": "open",
+      "statement": "fetch-assets.mjs integrity gaps: 22 fonts have no expected hash, Noto uses a mutable main branch plus a third-party proxy, verification uses MD5, and files are written before verification.",
+      "impact": "A compromised CDN/proxy or upstream branch change can ship attacker-controlled fonts or WASM into a build.",
+      "next": "no board task exists yet; recommend an E0-04.x hardening task (pinned commit + SHA-256 for every asset, fetch-to-temp then verify then move, drop or gate the proxy fallback)"
+    },
+    {
+      "id": "OBL-04",
+      "status": "open",
+      "statement": "build does not run verify:assets (package.json:12), and the CI workflow runs only node --test (.github/workflows/test.yml:37-41), so the 25-asset lock is not enforced by the build chain.",
+      "impact": "A build can succeed with drifted or missing assets unless someone runs verify:assets manually or CI does.",
+      "next": "wire verify:assets into CI/build gate (E0-04 follow-up; E1-08)"
+    },
+    {
+      "id": "OBL-05",
+      "status": "open",
+      "statement": "devDependencies and transitive dependencies are not enumerated: the only tracked lock is bun.lock v1 and no SBOM exists; a gitignored package-lock.json v3 (420 entries) is local residue, not an inventory.",
+      "impact": "Bundled-JS license/notice coverage for transitive code is unknown; this inventory must not be read as a complete SBOM.",
+      "next": "E6-02 (SBOM/NOTICE) and E0-04 follow-up"
+    },
+    {
+      "id": "OBL-06",
+      "status": "open",
+      "statement": "The distributed artifact observed at dist/ contains fonts, wasm, index.js, plugin.json and READMEs, but no license texts: public/licenses was added after the last build, the repository-root GPL-3.0 LICENSE is not copied into dist, and package.zip is stale.",
+      "impact": "The currently built artifact does not carry the bundled legal texts; a fresh build was not run in this task, so a corrected-build outcome is unverified.",
+      "next": "E6-02; rebuild and re-inspect dist/package.zip before any release claim"
+    },
+    {
+      "id": "OBL-07",
+      "status": "open",
+      "statement": "No legal compatibility/compliance conclusion is drawn for GPL-3.0-only plugin + Apache-2.0 dependencies + OFL-1.1/GUST-1.0/Bitstream-Arev/Apache-2.0 font terms.",
+      "impact": "This file is an inventory of declarations/observations, not legal advice; compatibility and redistribution obligations require separate review.",
+      "next": "E0-04 parent / E6-02"
+    },
+    {
+      "id": "OBL-08",
+      "status": "open",
+      "statement": "The Typst Mate Apache declaration / ported-code attribution check required by the master plan's E0-04 acceptance is not covered by this inventory.",
+      "impact": "Parent E0-04 cannot be called complete on the strength of this file.",
+      "next": "E0-04 follow-up"
+    },
+    {
+      "id": "OBL-09",
+      "status": "open",
+      "statement": "The whole-repository typecheck baseline error TS2345 in src/index.ts (Uint8Array<ArrayBufferLike> not assignable to BodyInit; recorded by task-21 near line 75, and src/index.ts is currently being edited by task-29 so the line may drift) is still present and unrelated to this task.",
+      "impact": "tsc --noEmit exits non-zero; CI/verification must keep reporting it as a known baseline, not as a pass.",
+      "next": "E0-03 baseline (task-26/TESTING.md); do not fix inside a docs task"
+    },
+    {
+      "id": "OBL-10",
+      "status": "open",
+      "statement": "public/i18n (2 yaml files plus a README) and the four license texts are outside scripts/assets-lock.json; the lock covers only the 25 runtime binaries.",
+      "impact": "The verifier's '25/25 passed' does not assert the integrity of i18n or legal texts (the four texts are covered by tests/build/licenses.test.mjs instead).",
+      "next": "decide whether to extend the lock or document the split (E0-04 follow-up)"
+    },
+    {
+      "id": "OBL-11",
+      "status": "open",
+      "statement": "Source-level security findings observed in this pass are recorded in docs/security/threat-model.md (diagnostics innerHTML injection; error HTML written into the render cache, with cache identity hardened by task-29 implemented and task-36 review PASS but no new dist or deployment, so E1-02 remains open; unsanitized renderer SVG with host CSP and event execution unmeasured; VFS temp naming/unmap gap; no compile timeout/cancel/Worker; console logging of failure reasons).",
+      "impact": "These are current open risks, not implemented mitigations.",
+      "next": "planned E1-02/E1-03/E1-04/E1-05; not implemented"
+    }
+  ],
+  "unknowns": [
+    {
+      "id": "commitBindingForAssetDownload",
+      "statement": "Whether tag v0.13.1 (and the main branch used for Noto) resolved to specific immutable commits at download time. UNKNOWN; no network was used in this task."
+    },
+    {
+      "id": "upstreamBytesFor23Assets",
+      "statement": "Whether the 23 bundled fonts and 2 WASM binaries byte-match their upstream sources. UNKNOWN except Noto identity."
+    },
+    {
+      "id": "legalCompatibility",
+      "statement": "Whether the combination of GPL-3.0-only, Apache-2.0, OFL-1.1, GUST-1.0 and Bitstream/Arev terms is compatible or what notices redistribution requires. NOT ASSESSED."
+    },
+    {
+      "id": "devTransitiveInventory",
+      "statement": "Complete license/notice inventory of devDependencies and transitive packages. NOT ENUMERATED."
+    },
+    {
+      "id": "bundleComposition",
+      "statement": "Which dependency code is present in dist/index.js after tree-shaking/minification. NOT ANALYZED."
+    }
+  ],
+  "verificationPerformed": [
+    {
+      "command": "node -e \"<hash public/licenses SOURCES.json texts>\"",
+      "exitCode": 0,
+      "result": "all four legal texts match SOURCES.json bytes and SHA-256 (9723/22100/9723/42509 bytes)"
+    },
+    {
+      "command": "node scripts/verify-assets.mjs --json",
+      "exitCode": 0,
+      "result": "checked 25 assets, passed 25, failed 0, declaredTotal 56668895"
+    },
+    {
+      "command": "node -e \"<MD5 check of the 3 pinned fetch-assets targets>\"",
+      "exitCode": 0,
+      "result": "the MD5 pins in fetch-assets.mjs match the local bytes for both WASM files and the Noto font"
+    },
+    {
+      "command": "node -e \"<read 8 installed direct dependency package.json/license metadata>\"",
+      "exitCode": 0,
+      "result": "8 dependencies; license strings and text bytes/SHA-256 recorded above"
+    },
+    {
+      "command": "node -e \"<count package-lock.json entries>\"",
+      "exitCode": 0,
+      "result": "gitignored local residue: lockfileVersion 3, 420 entries (264 dev, 156 prod); recorded as a local observation only, not as authority"
+    },
+    {
+      "command": "git check-ignore -v package-lock.json; Select-String -Path bun.lock -Pattern 'quick-lru'",
+      "exitCode": 0,
+      "result": "package-lock.json is ignored via .gitignore:5; bun.lock (lockfileVersion 1) is the tracked lock and pins quick-lru@7.2.0, while node_modules has 7.3.0"
+    }
+  ],
+  "boundaries": {
+    "wroteOnly": ["docs/licenses/third-party-inventory.json", "docs/security/threat-model.md"],
+    "modifiedSourceOrConfig": false,
+    "modifiedAssetsOrLegalTexts": false,
+    "ranGlobalTests": false,
+    "ranBuildAbiFetchInstall": false,
+    "usedNetwork": false,
+    "readCredentialsOrWorkbuddy": false,
+    "note": "src/index.ts was observed while task-29 was editing it; no write was made to it by this task."
+  }
+}

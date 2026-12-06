@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "tasks": ["task-36", "task-37", "task-40", "task-41"],
+  "status": "code-and-stock-web-sub-batch-accepted",
+  "nativeIntegratedRetest": { "reviewTask": "task-43", "verdict": "PASS (stock Web only)", "evidence": "docs/engineering/evidence/M1-20261117/stock-web-regression-final.json", "qualification": "The final integrated candidate passes unassisted native reloads and edits with the CJK glyph present. A separately selected slash-bearing native glyph was not captured; slash coverage is from the pinned SDK generator and regression tests." },
+  "incrementalIndependentReview": { "taskId": "task-41", "reviewer": "cjk-id-review", "verdict": "PASS", "tests": 96, "pass": 96, "fail": 0, "typecheckExit": 0, "mutation": "Virtual removal of slash preserves plus and fails exactly the two new slash regression tests.", "boundary": "Source and synthetic sanitizer behavior only; final integrated native-host candidate still needs retest." },
+  "observedDefect": {
+    "id": "STOCK-CJK-FRAGMENT-001",
+    "syntheticSource": "Def. 4.3.1 (酉空间与酉变换、阈值)",
+    "rawGlyphId": "gx6V1En+n",
+    "rawGlyphIndex": 14,
+    "failure": "The locked SDK produced a non-empty glyph path and matching use reference. The sanitizer's former ID grammar rejected plus, so the use lost its href and had zero geometry in native stock presentation.",
+    "probe": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/fresh-cjk-raw-worker-output.json",
+    "beforeGeometry": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cjk-glyph-reference-geometry.json",
+    "afterGeometry": "tmp/stock-siyuan-3.8.8-20261117-1022/runtime/cjkfixed-glyph-after-rescan.json",
+    "afterNativeGlyphGeometry": { "width": 817, "height": 922 },
+    "qualification": "Native glyph verification after a manual diagnostic rescan is not cold-start acceptance; a separate preview race is being repaired under task-38."
+  },
+  "generatorEvidence": {
+    "repository": "https://github.com/Myriad-Dreamin/typst.ts",
+    "commit": "6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+    "path": "crates/reflexo/src/vector/ir/primitives.rs",
+    "url": "https://raw.githubusercontent.com/Myriad-Dreamin/typst.ts/6b489ea8c8f11e7cceb61386365a5c9d3b4cd699/crates/reflexo/src/vector/ir/primitives.rs",
+    "function": "as_svg_id",
+    "lines": [8, 13],
+    "encoding": "base64::engine::general_purpose::STANDARD_NO_PAD",
+    "implication": "Valid generated input identifiers can contain both plus and slash after their alphabetic prefix. Supporting only the observed plus would leave the same class of loss for other glyphs.",
+    "generatedTestExample": { "bytes": [255, 239, 1], "id": "g/+8B" }
+  },
+  "changeBoundary": {
+    "inputIdAlphabet": "The former bounded alphanumeric/underscore/dot/hyphen alphabet plus SDK Base64 plus and slash.",
+    "firstCharacterAnd128CharacterLimit": "unchanged",
+    "outputIdentity": "Always newly generated safe ASCII scoped IDs; source identifiers are never emitted or used in author CSS selectors.",
+    "referencePolicy": "Only exact same-document fragment references whose targets survive sanitization are mapped; non-fragment relative/absolute URLs, missing targets, removed targets and encoded lookalikes remain rejected.",
+    "unchanged": ["Element allowlist", "Event-attribute rejection", "DTD/PI/XML checks", "Closed style grammar", "Node/depth/byte budgets", "Remote-resource prohibition"]
+  },
+  "verification": {
+    "plusOnlyIndependentReview": "task-37 PASS; 94/94; virtual removal of plus fails exactly four added tests.",
+    "latestTargetedCommand": "node --test --test-reporter=spec tests/renderer/svg-sanitizer.test.mjs tests/renderer/svg-presentation.test.mjs",
+    "latestTargetedTests": 96,
+    "latestTargetedPass": 96,
+    "latestTargetedFail": 0,
+    "latestTargetedSkipped": 0,
+    "slashIncrementalReview": "task-41 PASS (96/96, tsc 0, two slash-only mutation failures)"
+  },
+  "limits": [
+    "The slash example is derived from the pinned generator; a native-stock screenshot of a slash-bearing glyph has not yet been captured.",
+    "This fixes internal glyph-reference compatibility, not general SVG-resource support or a full security certification.",
+    "E1-01 and E1-06 are not signed by this evidence."
+  ]
+}

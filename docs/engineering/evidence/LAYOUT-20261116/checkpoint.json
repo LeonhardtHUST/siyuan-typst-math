@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-16T09:52:40+08:00",
+  "kind": "local-engineering-checkpoint",
+  "source": {
+    "head": "7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f",
+    "hasUncommittedChanges": true,
+    "isRelease": false,
+    "commitCreated": false,
+    "deployed": false
+  },
+  "verified": [
+    {
+      "check": "node-unit-suite",
+      "command": "node --test --test-reporter=spec \"tests/**/*.test.mjs\"",
+      "nodeVersion": "26.13.1",
+      "platform": "win32",
+      "execution": "original command retried once with approved wider access after sandbox spawn EPERM",
+      "exitCode": 0,
+      "tests": 162,
+      "passed": 162,
+      "failed": 0,
+      "skipped": 0,
+      "snapshotBoundary": "after task-50 and task-51; before task-54 and task-55"
+    },
+    {
+      "check": "project-typecheck",
+      "command": "node node_modules/typescript/bin/tsc --noEmit --pretty false",
+      "exitCode": 0,
+      "snapshotBoundary": "after task-53 font cache ArrayBuffer correction; before task-54"
+    },
+    {
+      "check": "font-response-byte-roundtrip",
+      "execution": "read-only inline Node assertion; no network",
+      "exitCode": 0,
+      "fontFilesChecked": 23,
+      "bytesPreserved": true,
+      "scope": "ArrayBuffer cached response body semantics; not a full plugin runtime test"
+    },
+    {
+      "check": "local-asset-integrity",
+      "command": "node scripts/verify-assets.mjs --json",
+      "exitCode": 0,
+      "assetCount": 25,
+      "passed": 25,
+      "totalBytes": 56668895,
+      "sourceObservation": "local-snapshot",
+      "upstreamIdentityBoundary": "Only Noto had a completed official SPDX hash comparison. Other asset origins remain separately tracked."
+    }
+  ],
+  "reviews": [
+    {
+      "task": "task-47",
+      "subject": "block presentation and compact CSS",
+      "staticResult": "pass",
+      "workerExecution": "blocked by sandbox pipe ACL",
+      "leadExecution": "162-test suite passed after approval",
+      "remainingFixes": "task-51 addressed stale measured state and first-child style tag checks"
+    },
+    {
+      "task": "task-52",
+      "subject": "diagnostic byte length and block state fixes",
+      "staticResult": "pass-with-boundaries",
+      "workerExecution": "blocked by sandbox pipe ACL",
+      "leadExecution": "162-test suite and clean project typecheck passed",
+      "boundaries": [
+        "ordinary SDK or structured-clone data only, not a sandbox for arbitrary JavaScript proxies/getters",
+        "structural DOM tests do not establish real SiYuan rendering or original screenshot acceptance"
+      ]
+    }
+  ],
+  "browserHeightProbe": {
+    "script": "scripts/test/build-block-height-probe.mjs",
+    "artifact": "tmp/block-height-probe-20261116-094525.html",
+    "artifactSha256": "08093312efaaa6cc632c0c18261b76971b45ac0059c9fd8e8c3419f953b89175",
+    "productionCssSha256": "f13b0dd15a061ca5ef93d567c1d31aaeb346a4e528a1480dddaf8961688f4431",
+    "generated": true,
+    "expectedCases": 14,
+    "pageOpened": true,
+    "resultRead": false,
+    "status": "unverified",
+    "blockedRead": "fallback review model request failed, timed out, or returned an invalid answer; tool body safely blocked",
+    "notClaims": [
+      "browser height assertions passed",
+      "original screenshot was reproduced and fixed",
+      "remote host was updated",
+      "production plugin was installed"
+    ]
+  },
+  "inProgressAtCheckpoint": [
+    "task-54 safe diagnostic UI and temporary compilation source cleanup",
+    "task-55 Noto license and root GPL accompaniment"
+  ],
+  "nextRequiredChecks": [
+    "Wait for both disjoint implementations to finish before rerunning the complete test suite.",
+    "Independently review task-54 and task-55; implementation self-reports are not final acceptance.",
+    "Obtain an actual browser probe result only through an admitted read; do not work around a blocked tool call.",
+    "Do not mark E0-03, E0-04, E1-05, or E1-06 completed based on this checkpoint alone."
+  ]
+}

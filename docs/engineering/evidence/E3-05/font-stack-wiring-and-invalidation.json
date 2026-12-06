@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-05/font-stack-wiring-and-invalidation",
+  "recordedAt": "2026-11-26T17:35:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 254564,
+      "sha256Prefix": "5059d5b4f1a6fc1c"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "c986af389c53c295"
+    }
+  },
+  "scope": "E3-05：字体栈接入模板与缓存键，切字体触发依赖失效（真机验证）。",
+  "implementation": {
+    "template": "math-source-template.ts 新增 buildCjkTextRule(families) 与 MathSourceOptions.fonts；未指定 fonts 时前缀**逐字节不变**（默认路径零风险）",
+    "index": "从 settings.json 读 fonts → buildFontStack 合并默认回退 → 三条模板合成与偏移计算都带 fonts；渲染键新增 fontStack（`\\u0000` 连接，顺序敏感）",
+    "offsetSafety": "userOffset 由前缀长度决定，字体栈变短会改变长度（实测 210 → 158），因此 mathSourceContentOffset 必须带同一 fonts——已同步，否则诊断错位"
+  },
+  "realHost": {
+    "default": {
+      "fontStack": "Libertinus Serif\\u0000Noto Serif CJK SC",
+      "layout": "measured",
+      "viewBox": "0 0 44.000 20.000"
+    },
+    "afterSwitch": {
+      "settingsFonts": [
+        "Noto Serif CJK SC",
+        "Libertinus Serif"
+      ],
+      "fontStack": "Noto Serif CJK SC\\u0000Libertinus Serif",
+      "layout": "measured",
+      "viewBox": "0 0 44.000 20.000"
+    },
+    "verdict": "设置里换字体后渲染键的 fontStack 随之改变（依赖失效成立），且公式仍正常 measured 渲染"
+  },
+  "tests": {
+    "total": "1458 通过 / 0 失败",
+    "updated": "3 处钉死断言按新参数更新（import 列表、两处模板合成正则、两处 offset 正则）"
+  },
+  "notCovered": [
+    "字体导入/移除（用户自带字体文件）未做",
+    "真实缺字提示未接（findMissingGlyphs 已实现，但需要字体解析器给出 codepoints）",
+    "字体许可提示未在 UI 展示（describeFontBudget 已实现）"
+  ]
+}

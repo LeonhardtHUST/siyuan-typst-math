@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-01/host-priority-matrix-and-cross-view",
+  "recordedAt": "2026-11-25T19:55:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 199200,
+      "sha256Prefix": "dc632a5838fa60fa"
+    }
+  },
+  "part1_priorityMatrix": {
+    "gate": "scripts/test/host/siyuan-docmode-matrix-gate.ps1",
+    "case": "块内容 `frac(1, 2)`：Typst 合法、KaTeX 非法，两类渲染可区分",
+    "results": [
+      {
+        "scenario": "全局 katex-first + 文档跟随",
+        "expect": "katex",
+        "observed": {
+          "claimed": false,
+          "hasKatex": true,
+          "hasSvg": false
+        },
+        "pass": true
+      },
+      {
+        "scenario": "全局 typst-first + 文档跟随",
+        "expect": "typst",
+        "observed": {
+          "claimed": true,
+          "hasKatex": false,
+          "hasSvg": true,
+          "layout": "measured"
+        },
+        "pass": true
+      },
+      {
+        "scenario": "全局 typst-first + 文档强制 KaTeX",
+        "expect": "katex",
+        "observed": {
+          "claimed": false,
+          "hasKatex": true
+        },
+        "pass": true,
+        "note": "文档档位覆盖全局"
+      },
+      {
+        "scenario": "全局 katex-first + 文档强制 Typst",
+        "expect": "typst",
+        "observed": {
+          "claimed": true,
+          "hasSvg": true
+        },
+        "pass": true,
+        "note": "文档档位覆盖全局"
+      }
+    ],
+    "conclusion": "跟随/覆盖四种组合全部符合预期；文档档位优先级高于全局档位。"
+  },
+  "part2_crossView": {
+    "gate": "scripts/test/host/siyuan-docmode-multiview-gate.ps1",
+    "setup": "同一文档在两个浏览器标签各自打开（两个独立 JS 上下文）",
+    "before": {
+      "A": {
+        "claimed": false,
+        "hasKatex": true
+      },
+      "B": {
+        "claimed": false,
+        "hasKatex": true
+      }
+    },
+    "action": "在 A 的文档菜单点『本文件强制 Typst』",
+    "after": {
+      "A": {
+        "claimed": true,
+        "hasSvg": true
+      },
+      "B": {
+        "claimed": false,
+        "hasKatex": true
+      }
+    },
+    "verdict": "**未同步**：A 立即切换，B 仍停留在旧档位",
+    "rootCauseProbe": {
+      "gate": "scripts/test/host/siyuan-attr-broadcast-probe.ps1",
+      "method": "hook window.siyuan.ws.onmessage 后由内核 API 改文档属性",
+      "observed": "wsLog 为空——宿主**不广播**仅属性变更",
+      "implication": "跨窗口/跨标签的视图无法通过 ws 感知档位变化"
+    },
+    "mitigationImplemented": {
+      "code": "src/index.ts 的档位应用路径改为重扫**同一窗口内所有 .protyle-wysiwyg**（分屏/多页签共享上下文）",
+      "verified": "同上下文内重扫逻辑由组合根单测覆盖；跨窗口仍依赖宿主广播缺失这一点未变"
+    },
+    "remaining": [
+      "跨窗口同步：需要宿主广播属性事务，或插件轮询/共享存储，当前未实现",
+      "切换窗口后重新加载（loaded-protyle / switch-protyle）会重新读属性并同步——这是当前唯一的兜底路径，未在跨窗口场景实测"
+    ]
+  },
+  "conclusion": "E2-01 的优先级矩阵（跟随/覆盖 × 两个全局档位）已在真机通过；跨视图同步在『两个独立窗口』场景**不成立**，根因是宿主不广播仅属性变更。"
+}

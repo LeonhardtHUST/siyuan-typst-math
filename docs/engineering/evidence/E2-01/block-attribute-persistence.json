@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-01/block-attribute-persistence",
+  "recordedAt": "2026-11-25T21:10:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "scope": "为 ADR-single-formula-override 取一条决定方案的事实：块级属性在公式块上能否持久化并进入 kramdown。",
+  "method": {
+    "steps": [
+      "POST /api/attr/setBlockAttrs {id: 20261125101934-xu3ok11, attrs: {custom-katexmath: '1'}}",
+      "POST /api/attr/getBlockAttrs {id}",
+      "POST /api/block/getBlockKramdown {id}"
+    ]
+  },
+  "result": {
+    "setCode": 0,
+    "blockAttrs": {
+      "custom-katexmath": "1",
+      "updated": "20261125181742"
+    },
+    "kramdown": "$$\nfrac(1, 2)\n$$\n{: id=\"20261125101934-xu3ok11\" updated=\"20261125181742\" custom-katexmath=\"1\"}",
+    "conclusion": "块级属性可以写在公式块上、持久化、并进入 kramdown 属性行；方案 B 的 R1（可往返）成立。"
+  },
+  "notCovered": [
+    "复制粘贴块后属性是否保留",
+    "导出 PDF/HTML 时是否保留并生效",
+    "移动端属性面板是否可见/可改"
+  ],
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 201219,
+      "sha256Prefix": "cab3b01dbdec1c08"
+    }
+  }
+}

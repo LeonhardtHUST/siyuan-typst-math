@@ -1,0 +1,29 @@
+{
+  "task": "E1-01",
+  "scope": "Stock Linux Electron bootstrap feasibility only; first-use window, no plugin or document restart acceptance",
+  "recordedAt": "2026-11-29T02:52:00+08:00",
+  "asset": {
+    "url": "https://github.com/siyuan-note/siyuan/releases/download/v3.8.12/siyuan-3.8.12-linux.tar.gz",
+    "metadata": "https://github.com/siyuan-note/siyuan/releases/expanded_assets/v3.8.12",
+    "sha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "verifiedBeforeExtraction": true,
+    "extractedRoot": "/tmp/typst-linux-electron-3812.WUyWJE/desktop/siyuan-3.8.12-linux"
+  },
+  "isolation": {
+    "outer": "runuser to existing nonroot Linux identity; bwrap --unshare-all --die-with-parent --clearenv",
+    "effectiveUid": 1000,
+    "windowsMountOrInteropEntrypointVisible": false,
+    "network": "Isolated network namespace with loopback checked; private Xvfb Unix socket, no X11 TCP",
+    "writableProfile": "/tmp/typst-linux-electron-3812.WUyWJE/fixture/preflight",
+    "launchFlags": ["--disable-setuid-sandbox", "--disable-gpu", "--ozone-platform=x11", "--remote-debugging-port=39224"],
+    "notes": "Neither --no-sandbox nor real Windows/Linux profile used. The profile and XDG and temporary directories were newly created. Only the legacy setuid path was disabled; this evidence separately establishes outer containment, not a chromium renderer sandbox audit."
+  },
+  "observation": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "page": "file:///opt/siyuan/resources/app/electron-dist/static/init.html",
+    "exit": { "after": "Browser.close on isolated CDP", "code": 0, "signal": null },
+    "rawReport": "/tmp/typst-linux-electron-3812.WUyWJE/fixture/preflight/report.json",
+    "temporaryDriver": "/tmp/typst-linux-electron-3812.WUyWJE/desktop-preflight.mjs"
+  },
+  "next": "In the same type of containment, use a sibling isolated profile and a synthetic workspace seeded with the pinned plugin. Boot the packaged local kernel, open the known formula document, quit app gracefully and prove unattended same-document resume and formula rendering on the second boot. This Linux test cannot establish Windows restart behavior."
+}

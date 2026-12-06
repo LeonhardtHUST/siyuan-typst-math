@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261125/host-3.8.12-full-gate-rerun",
+  "recordedAt": "2026-11-25T19:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 196636,
+      "sha256Prefix": "67f0695cf98cbe64"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "a43604ce"
+    }
+  },
+  "scope": "把 M1 的 Web 路径门禁在 3.8.12 + 单一产物哈希上统一复跑（此前证据分散在 3.8.10）。不含 Electron 桌面壳、移动端、patched 宿主。",
+  "gates": {
+    "lazyInit": {
+      "baseline": {
+        "pluginResources": {
+          "worker": 0,
+          "fonts": 0,
+          "wasm": 0
+        },
+        "containers": 0,
+        "hostKatexBlocks": 2,
+        "workers": 4
+      },
+      "afterOneTypstFormula": {
+        "pluginResources": {
+          "worker": 1,
+          "fonts": 23,
+          "wasm": 2
+        },
+        "containers": 1,
+        "workers": 5
+      },
+      "verdict": "普通 KaTeX 文档零 Typst 初始化；首次出现 Typst 内容才加载"
+    },
+    "slowNetwork": {
+      "throttle": {
+        "downloadBytesPerSec": 1048576,
+        "cacheDisabled": true
+      },
+      "firstSvgAtSeconds": 46,
+      "budgetSeconds": 180,
+      "resourceTimeline": "5s 8 fonts → 16s 21 fonts → 40s 首个 wasm → 46s 出图",
+      "verdict": "慢网络首屏 46s，远低于 180s 预算"
+    },
+    "hardTimeoutRebuild": {
+      "timeoutState": {
+        "containerDiagnostic": "infrastructure-error",
+        "text": "Typst 编译基础设施错误：TypstCompileServiceError: Worker compile hard timeout",
+        "claimReleased": true,
+        "katexFallbackMarked": true
+      },
+      "recoveryState": {
+        "layout": "measured",
+        "rendered": true
+      },
+      "workers": "6 → 5 → 6",
+      "verdict": "30s 硬超时可见 + 回退，重建后可恢复"
+    },
+    "rotation": {
+      "iterations": 420,
+      "windowNear": "n≈416：移除 1 个 + 新增 1 个 plugin worker",
+      "finalRender": {
+        "content": "\\t{ a + 420 }",
+        "layout": "measured"
+      },
+      "verdict": "400 次量级边界换掉 worker 会话，渲染不中断"
+    },
+    "multiwindow": {
+      "rendered": {
+        "A": {
+          "containers": 4
+        },
+        "B": {
+          "containers": 4
+        }
+      },
+      "unloaded": {
+        "A": {
+          "containers": 0,
+          "style": false
+        },
+        "B": {
+          "containers": 0,
+          "style": false
+        }
+      },
+      "reenabled": {
+        "A": {
+          "containers": 4
+        },
+        "B": {
+          "containers": 4
+        }
+      },
+      "workers": "6 → 4 → 6",
+      "verdict": "两个独立 realm 各自渲染与启停，无串扰"
+    },
+    "tableCell": {
+      "rendered": {
+        "containers": 3,
+        "tableCellsWithMath": 2
+      },
+      "unloaded": {
+        "containers": 0
+      },
+      "reenabled": {
+        "containers": 3
+      },
+      "verdict": "表格单元格内行内公式与正文块级同时被接管，启停对称"
+    }
+  },
+  "alreadyRerunEarlier": [
+    "卸载恢复",
+    "转换写回（含双栏 diff / 逐项勾选）",
+    "迟到结果不覆盖新源"
+  ],
+  "stillNotCovered": [
+    "Electron 桌面壳（硬阻断）",
+    "移动端 Android/iOS",
+    "patched 宿主（registry 路径、export-bake）",
+    "warning 级诊断出图（未能构造用例）",
+    "恶意诊断 / 资源释放计数的宿主侧证据",
+    "400 次换池的『失败恢复』分支",
+    "断网冷启动与 large-unique 宿主侧规模测试"
+  ],
+  "conclusion": "M1 的 Web 路径门禁现已统一在 3.8.12 + `67f0695c` 上；但 E1-04 的『Web/桌面』字面要求与 E1-06 的『两宿主』仍缺 Electron，因此父任务依然不可签收。"
+}

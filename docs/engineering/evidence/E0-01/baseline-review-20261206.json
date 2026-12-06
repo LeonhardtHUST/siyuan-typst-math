@@ -1,0 +1,37 @@
+{
+  "schema": "typst-independent-review/1",
+  "subject": "docs/engineering/CURRENT-BASELINE.json",
+  "reviewedAt": "2026-12-06",
+  "reviewer": "independent reviewer (read-only, separate agent instance)",
+  "verdict": "findings-open (no stale value; coverage and gating gaps)",
+  "confirmed": [
+    "every declared value matches the working tree: identity, counts (25 assets / 23 fonts / 2 wasm / 56,614,470 bytes, cross-checked against the lock AND the files on disk), the seven policy mirrors, and all six digests recomputed independently",
+    "the generator --check mode exits 0 and the stable-subset regression passes"
+  ],
+  "findings": [
+    {
+      "id": "F1-volatile-digests",
+      "severity": "by design, now gated",
+      "detail": "the file carries six digests that change with ordinary edits, each with a concrete moment of going stale (bun.lock, asset lock, two generated font artifacts, two workflows)."
+    },
+    {
+      "id": "F2-no-gate",
+      "severity": "substantive at review time, now fixed",
+      "detail": "nothing ran the generator --check in any lane, so drift would have been silent — the same failure mode as the 2026-11-15 baseline. tests/build/current-baseline-sync.test.mjs now runs --check inside the unit suite, so drift turns red with a one-line fix."
+    },
+    {
+      "id": "F3-mirror-gaps",
+      "severity": "substantive, now fixed",
+      "detail": "the display name, the package licence, the legal-text inventory and most policy fields were missing. The generator now records displayName/displayNameZh/license/description/homepage, a legal-text inventory (files and declarative texts), and mirrors schemaVersion, targetRepository, packageName, authorization presence, accountPrerequisites and publisherDecisionIds; three new tests pin them."
+    },
+    {
+      "id": "F4-uncommitted-tree",
+      "severity": "limitation",
+      "detail": "the snapshot certifies a dirty working tree (HEAD is older, many files untracked). A partial commit or checkout would silently invalidate the digests; nothing here claims repository-level provenance."
+    }
+  ],
+  "notChanged": [
+    "the 2026-11-15 baseline document was not touched; it stays a historical record"
+  ],
+  "limitation": "this review judged the snapshot file, not the product; it says nothing about host evidence or release readiness"
+}

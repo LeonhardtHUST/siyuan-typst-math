@@ -1,0 +1,189 @@
+#!/usr/bin/env node
+/**
+ * Release readiness report (read-only).
+ *
+ * The plan and the policy file already say, in prose, what is still missing
+ * before a public release. This turns that prose into a computed list so nobody
+ * has to re-derive it from a 300-line log — and so "what is left" cannot drift
+ * away from the artifacts that actually exist.
+ *
+ *   node scripts/publication/release-readiness.mjs           # human report
+ *   node scripts/publication/release-readiness.mjs --json     # machine output
+ *   node scripts/publication/release-readiness.mjs --require-ready   # exit 1 unless ready
+ *
+ * It writes nothing and publishes nothing. "Ready" only means every prerequisite
+ * this repository can check locally is satisfied; it is not a licence review, a
+ * host test, or an approval.
+ */
+
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { isSha256, referencedArtifactStatus, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repo = fileURLToPath(new URL('../../', import.meta.url));
+const json = process.argv.includes('--json');
+const requireReady = process.argv.includes('--require-ready');
+
+const policyPath = join(repo, 'docs', 'engineering', 'PUBLICATION_POLICY.json');
+const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
+
+const sha256Of = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
+const filePresent = (relative) => existsSync(join(repo, ...relative.split('/')));
+/** Read a JSON evidence file, or null when it is missing or malformed. */
+const readJson = (relative) => {
+  if (!filePresent(relative)) return null;
+  try {
+    return JSON.parse(readFileSync(join(repo, ...relative.split('/')), 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+/** Each item says what must be true and where the evidence is expected. */
+const checks = [
+  {
+    id: 'policy-release-approved',
+    label: '发布已获批准',
+    ok: policy.publicReleaseApproved === true,
+    evidence: 'docs/engineering/PUBLICATION_POLICY.json: publicReleaseApproved',
+  },
+  {
+    id: 'policy-tasks-accepted',
+    label: '所有必需项已签收',
+    ok: Number(policy.acceptedTasks) === Number(policy.requiredTasks),
+    evidence: `PUBLICATION_POLICY.json: acceptedTasks ${policy.acceptedTasks}/${policy.requiredTasks}`,
+  },
+  {
+    id: 'policy-no-open-obligations',
+    label: '无未履行义务',
+    ok: Array.isArray(policy.openObligations) && policy.openObligations.length === 0,
+    evidence: `PUBLICATION_POLICY.json: openObligations ${JSON.stringify(policy.openObligations ?? [])}`,
+  },
+  {
+    id: 'policy-baseline-review',
+    label: '独立基线复核已记录',
+    ok: policy.baselineReviewEvidence !== null && policy.baselineReviewEvidence !== undefined,
+    evidence: 'PUBLICATION_POLICY.json: baselineReviewEvidence',
+  },
+  {
+    id: 'policy-trusted-publisher',
+    label: '可信发布者已配置',
+    ok: policy.trustedPublisherConfigured === true,
+    evidence: 'PUBLICATION_POLICY.json: trustedPublisherConfigured',
+  },
+  {
+    id: 'source-offer',
+    label: '对应源码要约已与待发件配对验证',
+    // A pairing receipt, not prose: the document explaining the obligation can be
+    // correct while the archive it points at no longer exists (it did not).
+    ok: (() => {
+      const pair = readJson('docs/engineering/evidence/E6-02/source-offer-pair.json');
+      if (!validSourceOfferPair(pair)) return false;
+      // If the referenced bundle is still on this machine its digest must match; a
+      // missing bundle does not make the record invalid, but it must be visible.
+      // The pairing only counts when the bundle is on this machine and its bytes match.
+      // A missing bundle means the offer cannot be re-verified today, which is exactly
+      // what a release reader needs to know.
+      const status = referencedArtifactStatus(pair, existsSync, (path) => sha256Of(path));
+      return status === 'match';
+    })(),
+    evidence: ('docs/engineering/evidence/E6-02/source-offer-pair.json（最终候选 ZIP 的配对收据；**要求被引用的源码包仍在磁盘且摘要一致**）。'
+               + (filePresent('docs/engineering/evidence/E6-02/source-offer-pair-dryrun-20261206.json')
+                  ? ' 已有一次本地干跑通过（source-offer-pair-dryrun-20261206.json），但那用的是临时构建而非候选件。'
+                  : '')),
+  },
+  {
+    id: 'obl14-list-shipped',
+    label: 'OBL-14 署名清单随包（源码树）存在',
+    ok: filePresent('public/licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md') &&
+        filePresent('public/licenses/wasm-third-party/csl-attribution/SOURCE.json'),
+    evidence: 'public/licenses/wasm-third-party/csl-attribution/{ATTRIBUTION.md,SOURCE.json}',
+  },
+  {
+    id: 'obl14-list-in-gate',
+    label: 'OBL-14 清单受发布门的字节级随包核对保护',
+    ok: (() => {
+      const gate = readFileSync(join(repo, 'scripts', 'check-release.mjs'), 'utf8');
+      return gate.includes('licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md')
+        && gate.includes('licenses/wasm-third-party/csl-attribution/SOURCE.json');
+    })(),
+    evidence: 'scripts/check-release.mjs 的随包法律文本一致性清单',
+  },
+  {
+    id: 'obl14-review',
+    label: 'OBL-14 独立复核通过（不是仅仅有记录）',
+    // A receipt exists today, but it reports open findings. Presence alone would
+    // turn "someone looked at it" into "it is fine".
+    ok: (() => {
+      const relative = 'docs/engineering/evidence/E6-02/obl14-independent-review.json';
+      if (!filePresent(relative)) return false;
+      try {
+        return JSON.parse(readFileSync(join(repo, ...relative.split('/')), 'utf8')).conclusion === 'pass';
+      } catch {
+        return false;
+      }
+    })(),
+    evidence: 'docs/engineering/evidence/E6-02/obl14-independent-review.json: conclusion must be "pass"',
+  },
+  {
+    id: 'final-candidate-sbom',
+    label: '最终候选 SBOM',
+    ok: validCandidateSbom(readJson('docs/licenses/sbom-final-candidate.json')),
+    evidence: ('docs/licenses/sbom-final-candidate.json（绑定获准候选件的 SBOM）'
+               + (filePresent('docs/licenses/sbom-local-build-20261206.json')
+                  ? '；已有一份本地构建 SBOM（sbom-local-build-20261206.json），但它绑定的是临时构建'
+                  : '')),
+  },
+  {
+    id: 'upgrade-rollback-drill',
+    label: '合成升级/回退演练已在隔离宿主执行',
+    ok: validHostDrill(readJson('docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json')),
+    evidence: ('docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json（隔离宿主上的完整时序）'
+               + (filePresent('docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-local-20261206.json')
+                  ? '；已有一次**格式层**演练通过（synthetic-upgrade-rollback-local-20261206.json），它不安装插件、不跑两个版本'
+                  : '')),
+  },
+  {
+    id: 'candidate-archive',
+    label: '已确认的最终候选归档记录',
+    // The repository root keeps a frozen historical package.zip and a stale
+    // dist/. Neither is a candidate, so presence alone must not count as ready.
+    ok: validFinalCandidate(readJson('docs/engineering/evidence/E6-02/final-candidate.json')),
+    evidence: 'docs/engineering/evidence/E6-02/final-candidate.json（记录归档摘要、文件数与验证收据）',
+  },
+];
+
+const failing = checks.filter((check) => check.ok !== true);
+const ready = failing.length === 0;
+
+const report = {
+  schema: 'typst-release-readiness/1',
+  generatedAtNote: 'no timestamp on purpose: this report must be reproducible byte-for-byte',
+  policy: {
+    state: policy.state ?? null,
+    publicReleaseApproved: policy.publicReleaseApproved ?? null,
+    acceptedTasks: policy.acceptedTasks ?? null,
+    requiredTasks: policy.requiredTasks ?? null,
+    openObligations: policy.openObligations ?? null,
+  },
+  ready,
+  checks: checks.map(({ id, label, ok, evidence }) => ({ id, label, ok: ok === true, evidence })),
+  failing: failing.map((check) => check.id),
+};
+
+if (json) {
+  console.log(JSON.stringify(report, null, 2));
+} else {
+  console.log(`Release readiness: ${ready ? 'READY' : 'NOT READY'} (${checks.length - failing.length}/${checks.length})\n`);
+  for (const check of checks) {
+    console.log(`  ${check.ok === true ? 'ok  ' : 'MISS'} ${check.id.padEnd(30)} ${check.label}`);
+    if (check.ok !== true) console.log(`       evidence: ${check.evidence}`);
+  }
+  if (!ready) {
+    console.log('\n"Ready" still would not mean licensed, host-tested, or approved.');
+  }
+}
+
+if (requireReady && !ready) process.exit(1);

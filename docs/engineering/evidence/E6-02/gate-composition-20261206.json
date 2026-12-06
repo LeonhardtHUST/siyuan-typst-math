@@ -1,0 +1,43 @@
+{
+  "scope": "Composition check after the gate-strengthening rounds: one fresh offline build, then every check that now consumes dist/archive.",
+  "checkedAt": "2026-12-06",
+  "build": {
+    "command": "TYPST_OUTPUT_DIR=<tmp>/dist NODE_ENV=production node node_modules/vite/bin/vite.js build",
+    "archiveSha256": "68591f99dc2232694d8596500bda5ef668c6e40ff59edf43682b8abc03d00359",
+    "archiveFiles": 67
+  },
+  "determinism": "A separate build of the same tree produced the same archive SHA (68591f99\u2026), so the deterministic ZIP step is stable across two independent runs.",
+  "checks": [
+    {
+      "check": "verifyAssets on dist",
+      "result": "25/25",
+      "note": "includes the new unexpected-file scan over locked directories"
+    },
+    {
+      "check": "validateRelease",
+      "result": {
+        "ok": true,
+        "errors": 0,
+        "warnings": [
+          "publish: disabledInPublish",
+          "preview: 2120x1608 vs 1024x768 recommendation"
+        ]
+      }
+    },
+    {
+      "check": "stageNpmPackage + verifyNpmStage",
+      "result": {
+        "files": 67,
+        "bytes": 61970013
+      }
+    }
+  ],
+  "traceability": {
+    "previousArchiveSha256": "dec3bf195a395dad52cf3a0a1f63a8e28ff931a06d6fa9a67403f632207cdb98",
+    "whyItChanged": "font-manifest.json now records reading public/licenses/SOURCES.json instead of dist/licenses/SOURCES.json (+2 bytes); font entries, sizes and licenses are unchanged."
+  },
+  "limits": [
+    "Local synthetic/offline only: no native host, no mobile, no publication.",
+    "The engine capability matrix and P0 wrapper still cannot run: this host is not a loopback-only namespace."
+  ]
+}

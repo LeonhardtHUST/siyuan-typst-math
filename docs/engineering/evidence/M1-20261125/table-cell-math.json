@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261125/table-cell-math",
+  "recordedAt": "2026-11-25T09:35:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "M1-05 的另一半：同页多个容器（正文块级 + 表格单元格内行内公式）能否都被插件接管、并在启停时正确恢复。仅覆盖同 DOM root 内的嵌套容器；独立的 protyle root（浮窗/反链面板/AI 面板）仍未覆盖。",
+  "hostNote": "SiYuan 3.8.10 的表格单元格实际是 `div.table > div[contenteditable=false] > table > tbody > tr > td`，**没有** `.table__cell-rich` 类（上一轮探针按该类查找，得出 cellRich=0 的错误印象，已修正探针）。",
+  "method": "scripts/test/host/siyuan-unload-gate.ps1 + probe-doc-state.js（已扩展 inTable/cellSelector/tableCellsWithMath）。文档含 1 个正文块级公式和 2 个表格单元格内行内公式（均为 \\t{...} 写法）。",
+  "result": {
+    "rendered": {
+      "containers": 3,
+      "blocks": [
+        {
+          "inTable": false,
+          "layout": "measured",
+          "height": 24
+        }
+      ],
+      "inlines": [
+        {
+          "inTable": true,
+          "cell": "td",
+          "width": 42,
+          "height": 17
+        },
+        {
+          "inTable": true,
+          "cell": "td",
+          "width": 45,
+          "height": 17
+        }
+      ],
+      "style": true
+    },
+    "afterUnload": {
+      "containers": 0,
+      "style": false,
+      "blocks": [
+        {
+          "height": 26
+        }
+      ],
+      "inlines": [
+        {
+          "text": "KaTeX parse error: ...",
+          "width": 519
+        },
+        {
+          "text": "KaTeX parse error: ...",
+          "width": 575
+        }
+      ]
+    },
+    "afterReenable": {
+      "containers": 3,
+      "blocks": [
+        {
+          "layout": "measured",
+          "height": 24
+        }
+      ],
+      "inlines": [
+        {
+          "width": 42
+        },
+        {
+          "width": 45
+        }
+      ]
+    },
+    "conclusion": "表格单元格内的行内公式能够被接管并渲染；停用后容器清空、单元格内容交还宿主（因 \\t{...} 不是合法 LaTeX，宿主显示 parse error，符合预期）；重新启用后恢复。说明插件对该文档的嵌套容器都能覆盖，生命周期也对称。"
+  },
+  "notCovered": [
+    "独立的 protyle root：文档浮窗、反链/大纲预览面板、AI 面板（需要 GUI 交互，本轮未做）",
+    "表格单元格内的块级公式（SiYuan 表格内通常只支持行内）",
+    "跨 realm 的两个标签已由 multiwindow-gate.json 覆盖（不同用例）"
+  ],
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-unload-gate.ps1 -DocId <tableMathDocId> -Port 6810"
+  },
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "同上",
+    "rebuildNote": "事后按日志补记"
+  }
+}

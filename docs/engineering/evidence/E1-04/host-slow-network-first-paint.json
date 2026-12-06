@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-04/host-slow-network-first-paint",
+  "recordedAt": "2026-11-25T00:12:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "M1-02 / E1-04 的「慢网络首屏初始化时长」：真实宿主 + CDP 限速 + 禁用缓存，强制 56MB 资产重新下载，测量首次出图耗时并对照 180s 初始化预算。",
+  "method": {
+    "gate": "scripts/test/host/siyuan-slow-network-gate.ps1",
+    "conditions": {
+      "downloadBytesPerSec": 1048576,
+      "latencyMs": 100,
+      "cacheDisabled": true
+    },
+    "doc": "单公式文档（一个 Typst 块）",
+    "measurement": "导航后每 4s 采样一次：容器数、已提交 SVG 数、诊断数、认领数、插件资源计数（fonts/wasm 分别统计）、样式是否注入"
+  },
+  "result": {
+    "firstSvgAtSeconds": 49,
+    "budgetSeconds": 180,
+    "withinBudget": true,
+    "resourceTimeline": [
+      {
+        "at": 5,
+        "fonts": 8,
+        "wasm": 0
+      },
+      {
+        "at": 10,
+        "fonts": 19,
+        "wasm": 0
+      },
+      {
+        "at": 16,
+        "fonts": 21,
+        "wasm": 0
+      },
+      {
+        "at": 39,
+        "fonts": 23,
+        "wasm": 1
+      },
+      {
+        "at": 45,
+        "fonts": 23,
+        "wasm": 2
+      },
+      {
+        "at": 49,
+        "fonts": 23,
+        "wasm": 2,
+        "withSvg": 1
+      }
+    ],
+    "interpretation": "资源是**逐步**到达的（5s 时 8 个字体、39s 才出现第一个 wasm），说明限速确实作用在插件资产拉取上，不是本地满速；首个 SVG 在 49s 提交，未触发 180s 初始化超时，也没有出现诊断或回退"
+  },
+  "notCovered": [
+    "更差的网络（例如 200 KiB/s：56MB ≈ 280s，理论上会超出 180s 预算）——此时是否给出用户可见的超时提示未测",
+    "带 CJK 字的公式（CJK 字体 24.5MB 占比最大）在慢网络下的首屏未单独测",
+    "反向代理/HTTP2 复用、断流重连等真实链路情况",
+    "多次首屏（第二次是否命中资产缓存）未测"
+  ],
+  "reproduce": {
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-slow-network-gate.ps1 -DocId <singleFormulaDocId> -Port 6810 -DownloadBytesPerSec 1048576"
+  },
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "同上（该轮无 src 改动，产物未变）",
+    "rebuildNote": "事后按日志补记"
+  }
+}

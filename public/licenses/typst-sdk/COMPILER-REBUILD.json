@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "scope": "Compiler warning backport. The renderer Wasm and driver remain the pinned upstream release.",
+  "compiler": {
+    "path": "wasm/typst_ts_web_compiler_bg.wasm",
+    "bytes": 21678478,
+    "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+    "component": "typst-ts-web-compiler",
+    "baseSdk": "0.6.1-rc3",
+    "baseSource": "https://github.com/Myriad-Dreamin/typst.ts/tree/6b489ea8c8f11e7cceb61386365a5c9d3b4cd699",
+    "engineSource": "https://github.com/Myriad-Dreamin/typst/tree/f238f4e52ae25b195868dc64b344b95b85a63a41",
+    "cargoLockSha256": "37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9",
+    "sourcePatch": "patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch",
+    "sourcePatchSha256": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c",
+    "glue": "pkg/typst_ts_web_compiler.mjs",
+    "glueSha256BeforeCspTransform": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+    "glueChange": "Single compiler closure import moved from __wbindgen_closure_wrapper794 to __wbindgen_closure_wrapper796; use the patched matching pair. The browser build also applies the audited pinned Function policy; no CSP permissions were added."
+  },
+  "buildInputs": {
+    "rust": "1.88.0",
+    "target": "wasm32-unknown-unknown",
+    "features": "web,misc",
+    "wasmBindgen": "0.2.100",
+    "binaryen": "123",
+    "baseCorrespondingSourceArchiveSha256": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0",
+    "buildRecipeInRepository": "scripts/test/rebuild-typst-rc3-warning-candidate.sh"
+  },
+  "sourceSupplement": {
+    "filename": "e105-rc3-warning-source.tar.gz",
+    "bytes": 123972998,
+    "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+    "includes": "Frozen base source archive (f98ecc24...), both exact patches, the pre-CSP compiler glue, the offline rebuild recipe, tool version/hash records, the verbatim GPL-2.0-or-later hyph-sk.tex from the recorded hypher commit, and the other pattern notices.",
+    "supersedes": {
+      "sha256": "c56c49d4e882b9b5143298abdd0ef1922a238f9da9b407ffab9a48c9ab8cb2af",
+      "note": "the previous local bundle (c56c49d4…) was removed with scratch space; this one is rebuilt from the same recorded inputs and every member was re-read"
+    },
+    "rebuildOutcome": {
+      "byteIdentical": false,
+      "sizeDelta": 1910,
+      "abiIdentical": true,
+      "functionalSvgIdentical": true,
+      "evidence": "docs/engineering/evidence/E6-02/compiler-reproducibility-20261206.json",
+      "meaning": "the bundle ships the source actually used; it does not claim a byte-reproducible build"
+    },
+    "distributionStatus": "Local candidate. Not uploaded, not publicly retrievable, not paired with a published release, and not legally accepted by the publisher."
+  },
+  "distributionStatus": "Local validation candidate. A matching corresponding-source supplement and published source offer must accompany any authorized public release. This manifest is not an assertion that publication, GPL or other release obligations have been satisfied."
+}

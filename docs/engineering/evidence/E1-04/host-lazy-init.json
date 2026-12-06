@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E1-04/host-lazy-init",
+  "recordedAt": "2026-11-24T23:35:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "E1-04「普通 KaTeX 文档不初始化 Typst」在真实宿主的验证（此前只有严格 CSP 夹具）。stock SiYuan 3.8.10 browser-desktop、隔离合成工作区、单标签。",
+  "method": "scripts/test/host/siyuan-lazy-init-gate.ps1 + probe-lazy-init.js：打开纯 LaTeX 文档（$c+d$、$$a+b$$、$$\\begin{pmatrix}...$$，无 typst 标记、无文档属性）→ 等 15s 测量 → 用 CDP 把第一个块级公式的 data-content 改成 `\\t{ a + b }`（等价于一次编辑触发插件观察器）→ 等 12s 再测量。资源计数用 performance.getEntriesByType('resource') 过滤 /plugins/siyuan-typst-plugin-next/。",
+  "baseline_plainKatexDoc": {
+    "pluginStyleInjected": true,
+    "modeApi": "object",
+    "pluginResources": {
+      "worker": 0,
+      "fonts": 0,
+      "wasm": 0,
+      "other": 0,
+      "total": 0
+    },
+    "containers": 0,
+    "claimed": 0,
+    "hostKatexBlocks": 2,
+    "blockHeights": [
+      32,
+      56
+    ],
+    "workerTargets": 5,
+    "conclusion": "插件已加载（样式与全局 API 就位），但**零 Typst 资源**：worker、23 个字体、2 个 wasm 一个都没请求；没有认领、没有容器；宿主 KaTeX 正常显示"
+  },
+  "afterOneTypstFormula": {
+    "trigger": "把第一个块级公式的 data-content 改成 `\\t{ a + b }`",
+    "pluginResources": {
+      "worker": 1,
+      "fonts": 23,
+      "wasm": 2,
+      "other": 0,
+      "total": 26
+    },
+    "containers": 1,
+    "claimed": 1,
+    "hostKatexBlocks": 1,
+    "blockHeights": [
+      24,
+      56
+    ],
+    "workerTargets": 6,
+    "conclusion": "首次出现 Typst 内容时才初始化：worker 脚本请求 1 次、字体 23、wasm 2；恰好一个容器、一个认领；同文档另一个公式仍是宿主 KaTeX（混合渲染正确）；worker target 5→6，只多一个"
+  },
+  "significance": "E1-04 的「普通 KaTeX 文档零下载/零初始化」从夹具级提升到真实宿主级；同时证明初始化是**首次需要时才发生**，而不是插件加载即预热",
+  "notVerified": [
+    "从含 Typst 的文档切回纯 KaTeX 文档后，warm worker 是否释放（属长时稳态/换池，未测）",
+    "慢网络下首次初始化耗时（180s 预算未实测）",
+    "Node/浏览器之外的宿主（Electron、移动端）"
+  ],
+  "reproduce": {
+    "script": "scripts/test/host/siyuan-lazy-init-gate.ps1",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test/host/siyuan-lazy-init-gate.ps1 -DocId <plainKatexDocId> -Port 6810"
+  },
+  "artifactBinding": {
+    "deployedBuild": "833eae96e8f5e290",
+    "bytes": 164371,
+    "basis": "该轮 WORK_LOG 记录产物为 833eae96 / 164,371 B",
+    "rebuildNote": "事后按日志补记"
+  }
+}

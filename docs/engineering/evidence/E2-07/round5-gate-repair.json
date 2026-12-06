@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-07/round5-gate-repair",
+  "recordedAt": "2026-11-26T10:48:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 246584,
+      "sha256Prefix": "c49382af3e423e0f"
+    }
+  },
+  "trigger": "第五轮复核指出两个门禁空转：C3 把保存按钮改成双语后，workflow/multiview 仍用 trim() === 保存 精确匹配，按钮恒为空 → 一次没点保存却报 exit 0。",
+  "gateRepair": {
+    "workflow": {
+      "fix": "按钮查找改 includes(保存)；新增断言：每块 save.ok、dialogOpen=false、layout=measured、hasSvg",
+      "blocks": [
+        {
+          "index": 0,
+          "save": "{\"ok\":true}",
+          "layout": "measured",
+          "hasSvg": true,
+          "dialogOpen": false
+        },
+        {
+          "index": 1,
+          "save": "{\"ok\":true}",
+          "layout": "measured",
+          "hasSvg": true,
+          "dialogOpen": false
+        },
+        {
+          "index": 2,
+          "save": "{\"ok\":true}",
+          "layout": "measured",
+          "hasSvg": true,
+          "dialogOpen": false
+        },
+        {
+          "index": 3,
+          "save": "{\"ok\":true}",
+          "layout": "measured",
+          "hasSvg": true,
+          "dialogOpen": false
+        }
+      ]
+    },
+    "multiview": {
+      "fix": "同改按钮查找；新增断言：A 保存成功、内核=A 草稿、B 未覆盖、B 对话框仍开且草稿保留、状态含 stale 提示",
+      "afterA": "\\t{ AA + 60867 }",
+      "dialogB": "{\"open\":true,\"value\":\"\\\\t{ AA - 60867 }\",\"status\":\"源已被外部修改（当前为 \\\"\\\\\\\\t{ AA + 60867 }\\\"），为避免覆盖已中止保存 · Changed elsewhere; save aborted\"}"
+    },
+    "keyboardDefaultDraft": "默认草稿由未知变量改为合法表达式 a + N —— 否则会把块留成编译错误，后续导出门禁取不到 SVG（本轮踩到）"
+  },
+  "mixedRowClean": {
+    "doc": "20261126104147-hv5sm08",
+    "before": "$$\n\\frac{1}{2}\n$$\n{: id=\"20261126104147-3zcpsl6\" updated=\"20261126104147\"}",
+    "after": "$$\nfrac(1, 2)\n$$\n{: id=\"20261126104147-3zcpsl6\" updated=\"20261126104222\"}",
+    "refusedUnchanged": true,
+    "newAssertion": "写入内容必须等于 frac(1, 2)，不能只断言『变了』"
+  },
+  "e2_06_insertWidth": {
+    "probe": {
+      "ok": true,
+      "svgWidth": 42,
+      "beforeCount": 5,
+      "afterCount": 9,
+      "imgWidth": 42,
+      "ratio": 1,
+      "imgSrcTail": "20261126104459-aas6j07.png"
+    },
+    "assertions": []
+  },
+  "e2_07_keyboard": {
+    "opened": "{\"open\":true,\"activeIsTextarea\":true}",
+    "contentAfter": "\\t{ a + 120 }",
+    "expected": "\\t{ a + 120 }"
+  },
+  "c1Correction": "frozen-artifact-single-hash.json 的 verdict/引用已更正并加 supersededBy=c49382af；round3-fixes-frozen.json 同样加 supersededBy",
+  "environment": "门禁前 Chrome(9222) 与内核(6810) 已因长时间空闲退出，已重启：内核用 siyuan.exe serve --workspace=ws2 --port=6810，Chrome 用 launch-chrome.ps1",
+  "tests": {
+    "total": "1437 通过 / 0 失败",
+    "conversionCompile": "22/22 + 15 条清单示例"
+  }
+}

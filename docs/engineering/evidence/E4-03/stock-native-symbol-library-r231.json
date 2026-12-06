@@ -1,0 +1,11 @@
+{
+  "scope":"E4-03 derived library from effective notebook/global presets, concept lookup/navigation and real Typst draft completion",
+  "candidate":{"file":"tmp/e108-ci-r231-symbol-library/package.zip","sha256":"14046ecf8a3dcda8ca6749636110923f34cb968da5790b27d7a41ec7aa59bdc4"},
+  "p0":{"file":"tmp/e108-ci-r231-symbol-library/ci-p0.json","sha256":"ae899ef4fc8530b262a497f3dd17053b6afba4b5e065db7676794e9d4af470a3","passed":1859,"failed":0,"skipped":0},
+  "strictWorker":{"file":"tmp/e1-04-strict-worker-diagnostic/packaged-14046ecf8a3d/strict-browser-r231-symbols/result.json","sha256":"f273d10ba7ceaad0af680bd2481161f148ebcfc227204382a76b42bf6d6a0142"},
+  "native":{"host":"stock SiYuan 3.8.12 / Electron 44.11.5, isolated loopback and Xvfb","report":{"file":"tmp/e403-native-r231/attempt-c/report.json","sha256":"10c1db3756486dff533807305a3b4f42607cae00925045980b28e96c9b1c01b1"},"driver":{"file":"tmp/e403-native-r231/attempt-c/gate.mjs","sha256":"e83fdcf184f7f9da02984e92de0de4a26bb0f245738d5f7fbb51555858c8e9f3"},"notebookValue":"25","otherNotebookGlobalValue":"91","realVectorPathsDiffer":true,"matchingConceptBlockOpened":true,"notebookConceptUnavailableInOtherNotebook":true,"draftCompletion":"fieldG → fieldGain by Enter; draft then discarded","documentAndPresetHashesUnchanged":true,"safeQuit":true,"remainingAppProcesses":0},
+  "separateRegression":["Search by macro code, meaning and concept ID.","No Typst-only macro insertion in LaTeX.","Deleted definitions no longer appear in completion; invalid/duplicate concept metadata does not alter macro code."],
+  "limits":["Fixture preseeded the existing preset store; no new library writer, backup/import UI, or native mutation/invalidation test is claimed.","Native editor was opened through the actual block menu; an earlier double-click attempt did not open the draft.","Patch host and independent acceptance remain open."],
+  "promoted":false,
+  "published":false
+}

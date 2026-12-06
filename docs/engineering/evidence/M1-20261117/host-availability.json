@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "recordedDate": "2026-11-17",
+  "taskId": "task-27",
+  "scope": "Read-only availability check; no SiYuan process was started and no workspace, note or credential file was read.",
+  "observations": {
+    "commandEntry": "C:/Users/Leon/AppData/Local/Microsoft/WindowsApps/siyuan.exe",
+    "entryClassification": "Windows application alias only; executable package/version and patch status remain unknown.",
+    "matchingRunningProcesses": 0,
+    "kernelVersionProbe": {
+      "url": "http://127.0.0.1:6806/api/system/version",
+      "method": "POST",
+      "body": {},
+      "timeoutSeconds": 5,
+      "result": "connection-refused"
+    },
+    "commonPathsNotFound": [
+      "C:/Program Files/SiYuan/SiYuan.exe",
+      "C:/Program Files/SiYuan/SiYuan-Kernel.exe",
+      "C:/Users/Leon/AppData/Local/Programs/SiYuan/SiYuan.exe"
+    ]
+  },
+  "conclusion": "No running real SiYuan test host was found at the checked process names or conventional local port. An application alias is not evidence of an available installed host. The path check is not an exhaustive installation inventory.",
+  "nextRequired": "An explicitly isolated stock/patched SiYuan test host with synthetic workspace data, or authorization to prepare such an environment. Do not open the user's default workspace or use mock evidence as a substitute.",
+  "stageStatus": { "E1_01": "in_progress", "completedRequiredTasks": 4, "totalRequiredTasks": 43 },
+  "actionsNotTaken": [
+    "No application launch or dependency/application installation.",
+    "No changes to external siyuan-patch repository.",
+    "No note, credentials or real workspace access.",
+    "No plugin unload, production deployment or public release."
+  ]
+}

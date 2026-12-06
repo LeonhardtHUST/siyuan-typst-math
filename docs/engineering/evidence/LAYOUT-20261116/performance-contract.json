@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "kind": "performance-acceptance-contract",
+  "status": "frozen",
+  "contractVersion": "1.0.0",
+  "freeze": {
+    "frozenDate": "2026-11-16",
+    "frozenAt": "2026-11-16",
+    "independentClosureReview": {"task": "task-92", "status": "PASS", "scope": "E0-03 test framework, baseline comparison semantics, six fixture classes and source-bound verification; not a pass of future host, Worker or memory-stability gates"},
+    "timezone": "Asia/Shanghai",
+    "task": "task-91",
+    "basisReview": "task-89 conditional PASS; close G1-G5 and independently re-review under task-92 before E0-03 sign-off",
+    "meaning": "Freeze acceptance targets and comparison semantics, not claim that candidate targets have already passed.",
+    "evidenceRefs": [
+      "docs/engineering/evidence/LAYOUT-20261116/compiler-baseline.json",
+      "docs/engineering/evidence/LAYOUT-20261116/large-benchmark-summary.json",
+      "docs/engineering/evidence/LAYOUT-20261116/browser-candidate.json",
+      "docs/engineering/evidence/NEXT-20261116/release-preparation.json",
+      "docs/engineering/evidence/M0-20261116/verification-after-boundary-fix.json"
+    ]
+  },
+  "plan": "TYM-2026-11/1.1",
+  "referenceBaseline": "docs/engineering/evidence/LAYOUT-20261116/compiler-baseline.json",
+  "runSemantics": {
+    "smallColdProcess": "Five independent Node processes; OS caches were not flushed. Report init, case and process totals separately.",
+    "largeSameProcess": "Five sequential runs in one initialized Node process with the exact fixed SDK/font/template identities. Report all five runs; run 1 is separately labelled warm-up, compare runs 2-5 with nearest-rank median.",
+    "smallAndLargeNotInterchangeable": true,
+    "candidateComparison": "Same corpus, hardware, runtime, asset hashes, run count/order, cache mode and sampling semantics. A single best run or a new warm-up rule cannot substitute for the frozen baseline."
+  },
+  "largeDocumentBaseline": {
+    "unique": {
+      "report": "tmp/compiler-benchmark-3200-unique-five-round4.json",
+      "durableSummary": "docs/engineering/evidence/LAYOUT-20261116/large-benchmark-summary.json",
+      "casesPerRun": 3200,
+      "runs": 5,
+      "cache": "off",
+      "runDurationsMs": [5050.484, 6712.1354, 7292.2007, 9008.1525, 10222.0171],
+      "measuredRuns": [2, 3, 4, 5],
+      "statistic": "nearest-rank(0.50)",
+      "baselineMs": 7292.2007,
+      "maximumCandidateMedianMs": 8021.42077,
+      "processed": 16000,
+      "success": 16000,
+      "errors": 0,
+      "knownOldReportIssue": "svgMaxBytes in the pre-task-75 summary was summed across runs; ignore that field. The original report is preserved. Run-level maxima and all timing/count observations remain recorded."
+    },
+    "repeat": {
+      "report": "tmp/compiler-benchmark-repeat-five-round4-corrected.json",
+      "casesPerRun": 3000,
+      "runs": 5,
+      "cache": "context",
+      "globalUniqueContexts": 100,
+      "expectedCompiledPerRun": 100,
+      "expectedHitsPerRun": 2900,
+      "expectedCompiledAcrossRuns": 500,
+      "expectedHitsAcrossRuns": 14500,
+      "successAcrossRuns": 15000,
+      "errors": 0,
+      "observedMaximumSvgBytes": 17794,
+      "maximumRule": "max of per-run maxima, never a sum"
+    }
+  },
+  "knownRisks": [
+    "The unique same-process run duration rose from 5.05s to 10.22s. The independent one-run 3.98s smoke is not the comparison baseline.",
+    "Unique RSS samples rose from 338731008 bytes after initialization to 675516416 bytes at the end. This is an observed risk, not proof of steady-state memory stability or a guaranteed peak.",
+    "RSS observations include the SDK/process and benchmark harness. The cause of growth is not established; P-06 remains unverified.",
+    "Node fixed block-math compilation is not browser editing latency, inline-template behavior, mobile memory, actual SiYuan integration or complete project/resource validation."
+  ],
+  "fixtureCoverage": {
+    "datasets": ["small", "cache-order", "race", "large-unique", "large-repeat", "resource-project"],
+    "resourceProjectTask": "task-90",
+    "resourceProjectScope": "Deterministic synthetic source/resource/lock, traversal and multipage design cases. All expected outcomes are uncompiled/not-run; a placeholder font is explicitly not renderable. This is test data for later resource integration, not evidence that the VFS/package/multipage features already work."
+  },
+  "comparisonRules": {
+    "sameHardwareAndRuntime": true,
+    "sameEngineAndFontDigests": true,
+    "sameFixtureContextIdentity": true,
+    "repeats": 5,
+    "statistics": ["median", "nearest-rank-p95", "maximum-observed-rss"],
+    "coldAndWarmSeparated": true,
+    "compileAndDomTimeSeparated": true,
+    "skipIsNotPass": true,
+    "budgetChangeRequiresEvidenceAndAdr": true
+  },
+  "baselineScope": {
+    "node": "v26.13.1",
+    "platform": "win32/x64",
+    "osRelease": "10.0.26300",
+    "cpu": "AMD Ryzen 7 7840H with Radeon 780M Graphics",
+    "logicalCpuCount": 16,
+    "systemMemoryBytes": 31881809920,
+    "typstSdkVersion": "0.6.1-rc3",
+    "nodeProcessColdCase": "a + b",
+    "medianCaseMs": 105.3676,
+    "medianColdProcessTotalMs": 422.1154,
+    "caveat": "OS caches were not flushed. Node compilation does not measure browser input latency or UI responsiveness."
+  },
+  "targets": [
+    {
+      "id": "P-01",
+      "task": "E1-04",
+      "metric": "plugin-attributable-main-thread-long-tasks",
+      "scope": "warm ordinary-formula editor scenario after Worker integration",
+      "threshold": "No plugin-attributable main-thread compilation tasks exceeding 50 ms. DOM insertion measured separately and batched.",
+      "requiredEvidence": "browser trace with the same document and plugin-disabled control",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-02",
+      "task": "E2-02",
+      "metric": "input-stable-to-preview-p95",
+      "scope": "warm lightweight formulas, including debounce; excludes documented cold initialization and complex diagrams",
+      "thresholdMs": 300,
+      "requiredEvidence": "recorded input and newest-revision SVG presentation timing, not compile-only timing",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-03",
+      "task": "E1-08",
+      "metric": "large-document-throughput",
+      "fixtures": ["large-unique:3200", "large-repeat:3000:100-contexts"],
+      "threshold": "For unique3200/cache=off, report all five same-process runs and compare the nearest-rank median of runs 2-5 against 7292.2007 ms; candidate must be <=8021.42077 ms on the frozen environment. Run1 is separately reported as warm-up. Repeat3000/context must reconcile 100 compiles+2900 hits per run; editor/scroll responsiveness requires a separate browser trace.",
+      "requiredEvidence": "baseline and candidate process/browser runs with input, success, failure, cache-hit and unique-context counts reconciled",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-04",
+      "task": "E1-07",
+      "metric": "compact-export-size",
+      "fixture": "large-repeat:3000:100-contexts",
+      "threshold": "At least 70 percent smaller than the candidate portable-mode export with matching visual content; no such compression guarantee for all-unique formulas.",
+      "requiredEvidence": "both offline-openable artifacts with hashes, sizes, formula count and visual/resource validation",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-05",
+      "task": "E1-02",
+      "metric": "render-cache-occupancy",
+      "maxEntries": 1024,
+      "maxUtf8KeyAndValueBytes": 16777216,
+      "threshold": "Reported occupied bytes and entries never exceed configured limits, including key strings, replacement, deletion and rejected oversized results.",
+      "requiredEvidence": "boundary tests and observed candidate occupancy; the cache limit is not a process-memory ceiling",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-06",
+      "task": "E1-06",
+      "metric": "lifecycle-and-memory-stability",
+      "minimumCompileOperations": 1000,
+      "minimumOpenDestroyCycles": 100,
+      "steadyStateMinutes": 30,
+      "threshold": "No retained pending jobs, observers or subscriptions after their owners are disposed; no continuing unbounded memory growth under the repeatable scenario.",
+      "requiredEvidence": "resource counters and timed memory observations with active/current generations distinguished from released contexts",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-07",
+      "task": "E1-04",
+      "metric": "lazy-runtime-resource-loading",
+      "threshold": "No Typst compiler/font initialization for a session containing only ordinary KaTeX content; repeated use in the same generation reuses verified font bytes.",
+      "requiredEvidence": "browser request initiators and backend initialization counters, separated from unrelated third-party traffic",
+      "currentlyVerified": false
+    },
+    {
+      "id": "P-08",
+      "task": "E1-07",
+      "metric": "export-progress-cancellation-and-incrementality",
+      "threshold": "Progress reconciles total/success/failure/cache-hit counts; cancellation prevents later export commits without cancelling editor subscribers; incremental runs compile only invalidated contexts.",
+      "requiredEvidence": "deterministic task traces and offline artifact checks",
+      "currentlyVerified": false
+    }
+  ],
+  "correctnessAndSafetyGatesCannotBeRelaxed": [
+    "No cross-context cache reuse.",
+    "No outdated revision may overwrite a newer visible result.",
+    "No silent document overwrite or unconfirmed Agent write.",
+    "No diagnostic HTML execution or unauthorized resource access."
+  ],
+  "stageCompletionBoundary": "Targets are frozen, not achieved. Task-92 independently accepted the E0-03 framework, fixture, source-identity and comparison-semantics gate. E0-04 is still unsigned, so M0 as a whole is not complete. Stock/patched host correctness, future Worker/editor budgets, cross-platform execution and memory stability remain later stage gates; this document does not sign those off."
+}

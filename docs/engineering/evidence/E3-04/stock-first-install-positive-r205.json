@@ -1,0 +1,45 @@
+{
+  "scope": "Native stock Linux first install in fresh offline synthetic workspace. Install subgate passes; restart/isolation gate not run.",
+  "native": {
+    "file": "tmp/e304-stock-native-r205/report.json",
+    "sha256": "8b55d5b620fd410d37c9da7be82d1994f8d8882851dd6d3e57b725bf306d743f"
+  },
+  "candidate": {
+    "file": "docs/engineering/evidence/E3-04/first-install-authoritative-read-r205.json",
+    "sha256": "67287992c778eb52581c044811af7a5cebdbead594768b84e416d8e1c5823aa0"
+  },
+  "host": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+    "entry": "41bc37e1d12423bb9abb65ef78cb9ae99620a99c9826eda44c003281da5b46ad",
+    "worker": "701ad7a5b27037412858deef05f03804074c355d7105a6b3ac2d6178fb11de2f"
+  },
+  "startup": {
+    "source": "native-plugin-startup",
+    "diskExists": false,
+    "status": 202,
+    "code": 404
+  },
+  "wrongPinWrites": 0,
+  "wrongIdentityWrites": 0,
+  "valid": {
+    "writes": 1,
+    "status": 200,
+    "code": 0,
+    "readbackStatus": 200,
+    "diskSha256": "82e2ef32f8c94e9f0f64f4d4fab515e72ebe0e7822d125b86a0167c90729bc20",
+    "archiveSha256": "5eca30464102c495f434d0247471b3f349c9a172bdbdfcd53a62359946474bc9",
+    "scope": "document",
+    "externalAttempts": 0
+  },
+  "notRun": [
+    "Harness called click() on stock dialog close SVG; awaiting corrected native quit/restart and scope compilation",
+    "Windows patched host"
+  ],
+  "appExit": {
+    "code": 0,
+    "signal": null
+  },
+  "remainingAppProcesses": [],
+  "promoted": false,
+  "published": false
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "M1-20261124/host-unload-blank-rootcause",
+  "recordedAt": "2026-11-24T23:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "scope": "真实 stock SiYuan 3.8.10 browser-desktop + 隔离合成工作区 + 无头 Chrome/CDP，单连接脚本（按 doc id 选目标并断言 location.href），排除上一轮的目标漂移干扰。",
+  "rootCause": {
+    "primary": "`window.Protyle` 在该 Web 前端里是 undefined（渲染前后均为 undefined，两次独立测量一致）。插件所有「请宿主重渲染」的路径（`_n()` / `host_math_render`）都以 `typeof a.mathRender === \"function\"` 为前置，取不到就**静默跳过**；这与卸载期间 console 钩子只捕获到「本文档启用 Typst 渲染」一条、没有任何重渲染失败日志相符。",
+    "secondary": "插件接管时用的是 `parent.replaceChildren(ourContainer)`，把宿主原本渲染好的 KaTeX 子树**删除**了。因此即使能触发重渲染，宿主也可能因 `data-render` 等已渲染标记而不作为；而一旦不触发，页面上就没有任何可用内容 → 公式塌成空白。",
+    "evidenceChain": [
+      "卸载前：容器 4、认领 4、块高 24/104/130、宿主 .katex 计数 0（已被 replaceChildren 删除）",
+      "卸载后 5s：容器 0、认领 0、样式移除、mode API undefined、块高 8/0/0、行内宽 0、worker 5→3",
+      "对照（插件禁用时新开同一文档）：块高 32/56、.katex 存在、非法公式显示 KaTeX parse error、行内 42×17",
+      "同一连接内 console 钩子：卸载期间无任何「触发宿主重新渲染失败」日志，说明分支根本没进 try 里的调用（前置条件不满足）",
+      "手工恢复尝试：`window.Protyle.mathRender(...)` 直接抛 `Cannot read properties of undefined (reading 'mathRender')`，与「全局不存在」一致"
+    ]
+  },
+  "impact": [
+    "停用插件后，曾被 Typst 渲染的公式在**不重开文档**的情况下不可见（P1，不丢数据）",
+    "同类影响可能波及 KaTeX 回退路径：需要「请宿主重渲染」的场景在该前端都不会生效，本证据只覆盖卸载场景，其余未测"
+  ],
+  "fixPlan": [
+    "首选：接管时不再删除宿主子树——改为把插件容器**追加**在 `.katex-display` 内（或用独立兄弟容器），宿主原本的 KaTeX 保留在下方，由既有 CSS 隐藏；卸载时移除容器与样式即可直接露出宿主渲染结果，不依赖任何宿主钩子",
+    "同步调整：`renderPreviewRootOf` / `block_shadow_root_of` / 布局测量改为按 `[data-typst-preview]` 属性查找，而不是 `firstElementChild.firstElementChild`",
+    "备选/兜底：卸载时若无法恢复宿主渲染，明确提示「重新打开文档以恢复渲染」，而不是静默留白",
+    "回归：把「停用后公式可见（高度 > 0 且存在 .katex 或原始源文本）」做成真实宿主 + fixture 两层硬断言"
+  ],
+  "notVerified": [
+    "Electron 桌面壳里 `window.Protyle` 是否存在（若存在，桌面端可能没有此问题，属于前端差异）",
+    "「追加而不替换」改造对块级几何测量与紧凑布局的影响",
+    "patched（registry）宿主是否由 registry 负责重渲染"
+  ],
+  "reproduce": {
+    "scripts": "tmp/siyuan-host-20261124/unload-diag.ps1（单连接：导航→卸载→诊断→恢复尝试→重新启用）与 unload-console.ps1（同上，外加 console 钩子）",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File unload-diag.ps1 -DocId <docId> -WaitMs 20000"
+  }
+}

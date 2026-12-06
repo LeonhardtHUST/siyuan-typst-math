@@ -1,0 +1,35 @@
+{
+  "task": "M1-06",
+  "scope": "Local dependency-free recreation of the Node 24 unit workflow, plus separately run required asset/SDK checks; no GitHub run or parent sign-off",
+  "recordedAt": "2026-11-29T02:52:00+08:00",
+  "runtime": {
+    "version": "v24.22.3",
+    "platform": "Linux x64 / WSL2",
+    "distribution": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz",
+    "publishedArchiveSha256": "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb",
+    "executableSha256": "a7ec1b37e6ff9d187e4198c5b6df9a4eb1c74dd31804fb3bac55cc4ceca1ac01"
+  },
+  "inputs": {
+    ".github/workflows/test.yml": "268308f371e7fc84ef9545eaf25c40c8975dd3e0f7435af0483545891b70c4ed",
+    "tests/build/sdk-license.test.mjs": "470d3dc4453e5ce18cda86ef1c9850b8ba2a5636c09e80136bc81bb0a7312cd9",
+    "tests/features/fonts-ttf.test.mjs": "9776143add3ccfb2bd3c55dea254f716af24de82d888e9dbb4a57bb3641b1c03",
+    "scripts/test/fonts-ttf-real.test.mjs": "191c739a5d056bab923c84ee19f3f50d6b70afff9a3deb66180cb3a7374fd154"
+  },
+  "unitWorkflow": {
+    "command": "node --test 'tests/**/*.test.mjs'",
+    "conditions": "Project source, tests, scripts, docs and checked-in public data copied into an isolated snapshot. node_modules, dist and downloaded fonts/WASM absent; NODE_OPTIONS, NODE_PATH and strict-license mode unset.",
+    "before": { "exitCode": 1, "pass": 1592, "fail": 2, "skip": 7, "logSha256": "8491ede3d7a01991c78f2f758327b2015a8ac96e5e4f0cf600c1a47bc0db5ef1", "failures": ["Font test read ignored Inria Serif bytes at module import time", "SDK metadata-only case read a node_modules LICENSE file"] },
+    "after": { "exitCode": 0, "pass": 1598, "fail": 0, "skip": 7, "logSha256": "fbbeaeea33cb50c7125e40dfc3c1a1be1c8b77abbab7807586bc46e75b415366", "skips": "Existing optional installed idb/SDK comparisons, four Noto asset checks and one real asset lock check; not counted as passing here" }
+  },
+  "fullWithAssets": {
+    "command": "TYPST_REQUIRE_SDK_LICENSE_FILES=1 node --test 'tests/**/*.test.mjs' scripts/test/fonts-ttf-real.test.mjs",
+    "exitCode": 0, "pass": 1610, "fail": 0, "skip": 0,
+    "logSha256": "340c40871c778c1d1add41fcdbfdcdfc11e5e31ed56a0a2a26d08cc916eead5a",
+    "assetVerification": "Node 24 ran scripts/verify-assets.mjs; 25/25 locked assets matched"
+  },
+  "negativeControls": [
+    { "test": "Strict SDK source file comparison on dependency-free snapshot", "exitCode": 1, "skip": 0, "logSha256": "81ef3cc7054f434ccb4d6065ddfa3808ebf4477f775a616a4b8881b2a18afcce" },
+    { "test": "Real font gate on asset-free snapshot", "exitCode": 1, "skip": 0, "logSha256": "14b287091438ed756100778dc231d5c544b77b3086d17c0a1eba3c84a34c8e5e" }
+  ],
+  "limitations": ["Local Node 24 unit workflow equivalent, not an Actions job result", "Production source and build configuration unchanged", "No effect on release/license obligations or desktop acceptance"]
+}

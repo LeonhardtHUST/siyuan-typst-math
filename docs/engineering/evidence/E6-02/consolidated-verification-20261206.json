@@ -1,0 +1,92 @@
+{
+  "schema": "typst-consolidated-verification/2",
+  "recordedAt": "2026-12-06",
+  "workspace": "tmp/consolidated-184339",
+  "steps": [
+    {
+      "label": "strict-types",
+      "status": 0
+    },
+    {
+      "label": "verify-assets",
+      "status": 0
+    },
+    {
+      "label": "offline-build",
+      "status": 0
+    },
+    {
+      "label": "check-abi",
+      "status": 0
+    },
+    {
+      "label": "test-suite",
+      "status": 0
+    },
+    {
+      "label": "compiler-smoke",
+      "status": 0
+    },
+    {
+      "label": "capture-build",
+      "status": 0
+    }
+  ],
+  "notRun": [
+    {
+      "step": "scripts/test/ci-p0.mjs",
+      "why": "requires a private loopback-only network namespace"
+    },
+    {
+      "step": "scripts/test/engine-capability-gate.mjs",
+      "why": "requires <repo>/tmp/e108-ci-*/dist and a loopback-only namespace"
+    }
+  ],
+  "artifact": {
+    "archiveSha256": "5c8f44ccbf4ace777da4c32c90d43d16f7329d324861876d4b8cb76e908e9342",
+    "files": 67,
+    "entries": 67
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish",
+      "preview"
+    ]
+  },
+  "npmStage": {
+    "files": 67,
+    "bytes": 62006036
+  },
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "5c8f44ccbf4ace777da4c32c90d43d16f7329d324861876d4b8cb76e908e9342"
+  },
+  "receiptSha256": "7bbd4bf61bfb2ec84df4536c7dd2d405bcd5b2eaaf686185925dc3a0ccd11ff2",
+  "meaning": "one command reproduces the whole local chain on the current tree: strict types, asset lock, isolated offline build, ABI, the full unit suite, a real compiler smoke, the release gate, npm staging and the build-evidence reconciliation. The two loopback-only gates stay not-run by design.",
+  "secondHostSinceLastRun": [
+    "block/inline formulas",
+    "code-block preview + menu exports",
+    "PNG options with pixel check",
+    "numbered image positive/negative",
+    "document export (compact + portable)",
+    "toolbar + mode toggle",
+    "preset backup/restore + scoped isolation",
+    "asset insert",
+    "dialogs"
+  ]
+}

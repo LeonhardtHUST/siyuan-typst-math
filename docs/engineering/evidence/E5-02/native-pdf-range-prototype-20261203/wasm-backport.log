@@ -1,0 +1,21 @@
+{
+  "mode": "backport",
+  "node": "v26.13.1",
+  "rawRangeExport": false,
+  "wasm": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+  "glue": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+  "outputs": {
+    "full": {
+      "bytes": 12451,
+      "sha256": "17912a6c0d7062bf1f318382bd420509ce6cd89c7dc7dc83a1007fb9ea00cf11"
+    },
+    "full-embedded": {
+      "bytes": 13014,
+      "sha256": "a8a00c87fa89629e31cbda91d22bdeef82df055fd8d7a923f08463d2c2484ff5"
+    }
+  },
+  "invalid": [],
+  "net": [],
+  "exit": 0
+}
+command_exit=0

@@ -1,0 +1,936 @@
+{
+  "task": "E3-08/task-56",
+  "node": "v24.22.3",
+  "initialized": [
+    "old",
+    "new",
+    "renderer"
+  ],
+  "cases": [
+    {
+      "id": "math",
+      "kind": "vector",
+      "path": "/synthetic/math.typ",
+      "source": {
+        "sha256": "aef05120a789af7cd34d0f63d81f831887246b331efc7a9b6000a18d8dfe6b37",
+        "bytes": 248
+      },
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "4658efa03e5d7d630c451a63007e97098622086065b7201f258f25e2a117f85d",
+            "bytes": 5672
+          },
+          "svg": {
+            "sha256": "0db78dfcdb7ff5cda0c220753928b9885e343246be328723bed19dcada8f2661",
+            "bytes": 21378
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 73.87611389160156,
+                "height": 34.22380065917969
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              74,
+              35
+            ],
+            "paths": 8,
+            "orderedOutlinesSha256": "491bc5b638ec49390a2d71f344eab29e181292238726ed73c575f25be9cb368f",
+            "idNormalizedSvgSha256": "6042251634f13992d46324524a656637e6b3441375bac4c1104296bad6dabc9a"
+          }
+        },
+        "new": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "142e7981333bc6c15e7be743360fe2905c2dd6c7d1ca54cf504501df4c8b25e1",
+            "bytes": 5672
+          },
+          "svg": {
+            "sha256": "0db78dfcdb7ff5cda0c220753928b9885e343246be328723bed19dcada8f2661",
+            "bytes": 21378
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 73.87611389160156,
+                "height": 34.22380065917969
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              74,
+              35
+            ],
+            "paths": 8,
+            "orderedOutlinesSha256": "491bc5b638ec49390a2d71f344eab29e181292238726ed73c575f25be9cb368f",
+            "idNormalizedSvgSha256": "6042251634f13992d46324524a656637e6b3441375bac4c1104296bad6dabc9a"
+          }
+        }
+      },
+      "equal": {
+        "result": false,
+        "svg": true,
+        "layout": true,
+        "envelope": true,
+        "diagnostics": true
+      },
+      "exactBytes": {
+        "result": {
+          "equal": false,
+          "changedByteCount": 2528,
+          "firstChangedOffsets": [
+            694,
+            695,
+            696,
+            698,
+            699,
+            700,
+            702,
+            704,
+            705,
+            706,
+            709,
+            712,
+            713,
+            715,
+            716,
+            717
+          ]
+        },
+        "svg": {
+          "equal": true
+        }
+      }
+    },
+    {
+      "id": "inline-preset",
+      "kind": "vector",
+      "path": "/synthetic/inline-preset.typ",
+      "source": {
+        "sha256": "48dbf5cd6ac004f67f7baf14e4a4b00ed76edebeccd6790f53059efaedb21436",
+        "bytes": 551
+      },
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "5d4fbbc8f252c3a496ccbe098156c5c2a5eaef4a19887c3fa0824703eb1b652b",
+            "bytes": 1944
+          },
+          "svg": {
+            "sha256": "81496d6b32d83ba32e4cb760bdb4ee81ef846fc4ce6da333af86b81cc733783b",
+            "bytes": 15584
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 6.831500053405762,
+                "height": 21.878999710083008
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              7,
+              22
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "840447a7eff6925b2011fdb040b568188a742ba115c495a46699bf8fee74e1a4",
+            "idNormalizedSvgSha256": "74eb85d9e5743f412e3176326abcbd3a5430a69b4810afdbc067529cdcece8ad"
+          },
+          "baseline": {
+            "pt": 15.38,
+            "em": 1.3981818181818182,
+            "raw": {
+              "sha256": "19f33ff93b85385db6b3cb5ba837a327888a57d52c78c08849de3b69b3da330c",
+              "bytes": 82
+            },
+            "parsed": [
+              {
+                "func": "metadata",
+                "value": "15.38pt",
+                "label": "<label>"
+              }
+            ]
+          }
+        },
+        "new": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "80816ed9ea777138c8d99517df0b0086c6cb6115daceb4ab51a26401cb0d76ed",
+            "bytes": 1944
+          },
+          "svg": {
+            "sha256": "81496d6b32d83ba32e4cb760bdb4ee81ef846fc4ce6da333af86b81cc733783b",
+            "bytes": 15584
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 6.831500053405762,
+                "height": 21.878999710083008
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              7,
+              22
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "840447a7eff6925b2011fdb040b568188a742ba115c495a46699bf8fee74e1a4",
+            "idNormalizedSvgSha256": "74eb85d9e5743f412e3176326abcbd3a5430a69b4810afdbc067529cdcece8ad"
+          },
+          "baseline": {
+            "pt": 15.38,
+            "em": 1.3981818181818182,
+            "raw": {
+              "sha256": "19f33ff93b85385db6b3cb5ba837a327888a57d52c78c08849de3b69b3da330c",
+              "bytes": 82
+            },
+            "parsed": [
+              {
+                "func": "metadata",
+                "value": "15.38pt",
+                "label": "<label>"
+              }
+            ]
+          }
+        }
+      },
+      "equal": {
+        "result": false,
+        "svg": true,
+        "layout": true,
+        "envelope": true,
+        "diagnostics": true,
+        "baselineRaw": true,
+        "baselinePt": true
+      },
+      "exactBytes": {
+        "result": {
+          "equal": false,
+          "changedByteCount": 827,
+          "firstChangedOffsets": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101
+          ]
+        },
+        "svg": {
+          "equal": true
+        }
+      }
+    },
+    {
+      "id": "mixed-fonts",
+      "kind": "vector",
+      "path": "/synthetic/mixed-fonts.typ",
+      "source": {
+        "sha256": "424c06bf2bf2492a001f02ec6f88fd153f82e672c582cbc24ad323f8b804ac94",
+        "bytes": 232
+      },
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "5e963bb8ed4959425f77f9feb97ab566201b00f045a61221060b7184de805446",
+            "bytes": 6264
+          },
+          "svg": {
+            "sha256": "8a22fe6ec7087e4c0ca765b0efb4c09637b9c196e95d73c919123cfd99dad23b",
+            "bytes": 20899
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 89.20455932617188,
+                "height": 10.555999755859375
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              90,
+              11
+            ],
+            "paths": 7,
+            "orderedOutlinesSha256": "cec2486e55e52a948240051a135adeba0eb23f8a87a45eed9195cbfd83a954d3",
+            "idNormalizedSvgSha256": "d9d284ff8957d81e139e7403ec67f395d02ead168fe2a150031729e5335dacc9"
+          }
+        },
+        "new": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "eefba47d80a460e83f322e18f39f4af7a7f9e7b70128277bebb98faea74828ff",
+            "bytes": 6264
+          },
+          "svg": {
+            "sha256": "8a22fe6ec7087e4c0ca765b0efb4c09637b9c196e95d73c919123cfd99dad23b",
+            "bytes": 20899
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 89.20455932617188,
+                "height": 10.555999755859375
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              90,
+              11
+            ],
+            "paths": 7,
+            "orderedOutlinesSha256": "cec2486e55e52a948240051a135adeba0eb23f8a87a45eed9195cbfd83a954d3",
+            "idNormalizedSvgSha256": "d9d284ff8957d81e139e7403ec67f395d02ead168fe2a150031729e5335dacc9"
+          }
+        }
+      },
+      "equal": {
+        "result": false,
+        "svg": true,
+        "layout": true,
+        "envelope": true,
+        "diagnostics": true
+      },
+      "exactBytes": {
+        "result": {
+          "equal": false,
+          "changedByteCount": 4118,
+          "firstChangedOffsets": [
+            246,
+            247,
+            248,
+            250,
+            252,
+            254,
+            256,
+            257,
+            258,
+            260,
+            261,
+            262,
+            264,
+            265,
+            266,
+            267
+          ]
+        },
+        "svg": {
+          "equal": true
+        }
+      }
+    },
+    {
+      "id": "warning",
+      "kind": "vector",
+      "path": "/synthetic/warning.typ",
+      "source": {
+        "sha256": "341dd4c851102513af4c0e374af0d6b7b865e465b592783f78bcc92bb4ebd9f9",
+        "bytes": 232
+      },
+      "byPair": {
+        "old": {
+          "envelope": [
+            "diagnostics",
+            "result"
+          ],
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/synthetic/warning.typ",
+              "range": "3:9-3:13",
+              "severity": "warning",
+              "message": "the `path` function is deprecated, use `curve` instead"
+            }
+          ],
+          "result": {
+            "sha256": "636e4b0d302b90515de0561f86cf530c1dc589db5f0949a47c87b3d2f87bcf34",
+            "bytes": 2608
+          },
+          "svg": {
+            "sha256": "f662a953ea4727517e2351ca043d76d4c1d381394b79711981a2f82bbf55c1d1",
+            "bytes": 16507
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 28.52777862548828,
+                "height": 10.10099983215332
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              29,
+              11
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "192fc8ff1c3bfa71f545c468541bce15cd482dfe884113e0dbcef7b81399db9c",
+            "idNormalizedSvgSha256": "4c98e977b08cfbcf853e658917f1d0031d7426e7d93c2b7b07e644c27e1ef488"
+          }
+        },
+        "new": {
+          "envelope": [
+            "diagnostics",
+            "result"
+          ],
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/synthetic/warning.typ",
+              "range": "3:9-3:13",
+              "severity": "warning",
+              "message": "the `path` function is deprecated, use `curve` instead"
+            }
+          ],
+          "result": {
+            "sha256": "94066f379d6b3ec431146a088ce5ff89cc193f1d696504f2b814967a381c32be",
+            "bytes": 2608
+          },
+          "svg": {
+            "sha256": "f662a953ea4727517e2351ca043d76d4c1d381394b79711981a2f82bbf55c1d1",
+            "bytes": 16507
+          },
+          "layout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 28.52777862548828,
+                "height": 10.10099983215332
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              29,
+              11
+            ],
+            "paths": 3,
+            "orderedOutlinesSha256": "192fc8ff1c3bfa71f545c468541bce15cd482dfe884113e0dbcef7b81399db9c",
+            "idNormalizedSvgSha256": "4c98e977b08cfbcf853e658917f1d0031d7426e7d93c2b7b07e644c27e1ef488"
+          }
+        }
+      },
+      "equal": {
+        "result": false,
+        "svg": true,
+        "layout": true,
+        "envelope": true,
+        "diagnostics": true
+      },
+      "exactBytes": {
+        "result": {
+          "equal": false,
+          "changedByteCount": 1369,
+          "firstChangedOffsets": [
+            94,
+            98,
+            99,
+            102,
+            105,
+            106,
+            108,
+            109,
+            110,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118
+          ]
+        },
+        "svg": {
+          "equal": true
+        }
+      }
+    },
+    {
+      "id": "error",
+      "kind": "error",
+      "path": "/synthetic/error.typ",
+      "source": {
+        "sha256": "4e7284f0f066eab615fa9c30d5b0aa55c4d8d96ce2558bdf66ccf1820d24dbed",
+        "bytes": 227
+      },
+      "byPair": {
+        "old": {
+          "envelope": [
+            "diagnostics"
+          ],
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/synthetic/error.typ",
+              "range": "6:5-6:6",
+              "severity": "error",
+              "message": "unclosed delimiter"
+            }
+          ]
+        },
+        "new": {
+          "envelope": [
+            "diagnostics"
+          ],
+          "diagnostics": [
+            {
+              "package": "",
+              "path": "/synthetic/error.typ",
+              "range": "6:5-6:6",
+              "severity": "error",
+              "message": "unclosed delimiter"
+            }
+          ]
+        }
+      },
+      "equal": {
+        "envelope": true,
+        "diagnostics": true
+      },
+      "exactBytes": {}
+    },
+    {
+      "id": "whole-pdf",
+      "kind": "pdf",
+      "path": "/synthetic/whole-pdf.typ",
+      "source": {
+        "sha256": "1ca3a0d15b74eca6e62ab7b53478aee8a71f5ee8e9c4e3a0de101d1729f04c90",
+        "bytes": 214
+      },
+      "byPair": {
+        "old": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "05fc70627cde71a8501a0633a41b5caf11b85e14ef8e915eec0c6b16078ec7e0",
+            "bytes": 6868
+          },
+          "pdfPageObjects": 2,
+          "pdfMediaBoxes": [
+            [
+              0,
+              0,
+              144,
+              96
+            ],
+            [
+              0,
+              0,
+              144,
+              96
+            ]
+          ],
+          "pdfDates": [
+            [
+              "CreationDate",
+              "D:20250102030405"
+            ],
+            [
+              "ModDate",
+              "D:20250102030405"
+            ]
+          ],
+          "companionVector": {
+            "sha256": "e0779a8ddd94555a9cfb9551ad1185cc36eb37551b4b30075e0c493d58496b95",
+            "bytes": 8864
+          },
+          "companionSvg": {
+            "sha256": "dad690f3996f0121d9eaa65dfd5b926b36933b0201a60b40b44a1627e896ba56",
+            "bytes": 23157
+          },
+          "companionLayout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 144,
+                "height": 96
+              },
+              {
+                "offset": 1,
+                "width": 144,
+                "height": 96
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              144,
+              192
+            ],
+            "paths": 14,
+            "orderedOutlinesSha256": "71d9a8b4137f425949e73c2999df4dae0fee907ab8f454c2d69cb9f5a6c7e553",
+            "idNormalizedSvgSha256": "7627910fde450f69f2d33f0d461345c5602456e329614494abdc45e4183f452c"
+          }
+        },
+        "new": {
+          "envelope": [
+            "result"
+          ],
+          "diagnostics": [],
+          "result": {
+            "sha256": "05fc70627cde71a8501a0633a41b5caf11b85e14ef8e915eec0c6b16078ec7e0",
+            "bytes": 6868
+          },
+          "pdfPageObjects": 2,
+          "pdfMediaBoxes": [
+            [
+              0,
+              0,
+              144,
+              96
+            ],
+            [
+              0,
+              0,
+              144,
+              96
+            ]
+          ],
+          "pdfDates": [
+            [
+              "CreationDate",
+              "D:20250102030405"
+            ],
+            [
+              "ModDate",
+              "D:20250102030405"
+            ]
+          ],
+          "companionVector": {
+            "sha256": "b945222ff5b0f09a2790ec7289a36dd9d2ee6c75b5788c0e7ff4dbaefdf55b9e",
+            "bytes": 8864
+          },
+          "companionSvg": {
+            "sha256": "dad690f3996f0121d9eaa65dfd5b926b36933b0201a60b40b44a1627e896ba56",
+            "bytes": 23157
+          },
+          "companionLayout": {
+            "pages": [
+              {
+                "offset": 0,
+                "width": 144,
+                "height": 96
+              },
+              {
+                "offset": 1,
+                "width": 144,
+                "height": 96
+              }
+            ],
+            "viewBox": [
+              0,
+              0,
+              144,
+              192
+            ],
+            "paths": 14,
+            "orderedOutlinesSha256": "71d9a8b4137f425949e73c2999df4dae0fee907ab8f454c2d69cb9f5a6c7e553",
+            "idNormalizedSvgSha256": "7627910fde450f69f2d33f0d461345c5602456e329614494abdc45e4183f452c"
+          }
+        }
+      },
+      "equal": {
+        "result": true,
+        "envelope": true,
+        "diagnostics": true,
+        "pdfPageObjects": true,
+        "pdfMediaBoxes": true,
+        "pdfDates": true,
+        "companionVector": false,
+        "companionSvg": true,
+        "companionLayout": true
+      },
+      "exactBytes": {
+        "result": {
+          "equal": true
+        },
+        "companionVector": {
+          "equal": false,
+          "changedByteCount": 6590,
+          "firstChangedOffsets": [
+            86,
+            87,
+            88,
+            91,
+            92,
+            96,
+            97,
+            98,
+            101,
+            102,
+            104,
+            106,
+            108,
+            109,
+            110,
+            112
+          ]
+        },
+        "companionSvg": {
+          "equal": true
+        }
+      }
+    }
+  ],
+  "failures": [],
+  "packages": {
+    "typst.ts": {
+      "version": "0.6.1-rc3",
+      "direct": "0.6.1-rc3",
+      "lockIntegrity": "sha512-pGzaJ5SV0JjrNWn14Bicy0nPTtfD5+4kHwGUDYSebSMbfAtNHfi+Et7k4PiXqunwRm7Obkk5iZufiRM2jOlfbg==",
+      "manifest": {
+        "sha256": "e52b92384f208ee418ae1d706a028917120014f0b8968ad973f1a245a1aa871c",
+        "bytes": 10435
+      }
+    },
+    "typst-all-in-one.ts": {
+      "version": "0.6.1-rc3",
+      "direct": "0.6.1-rc3",
+      "lockIntegrity": "sha512-IFkPEDTfE8/IYEpJxeNMRCOqeQ0NP9+30VHk1EmLIGHMiDcqkMJ04MEF1eHdPX5L8XjAuyKI4jPZQvHSXaQRnA==",
+      "manifest": {
+        "sha256": "d0e5306d028c08522dce6cef77005e4e3b77acb103d9be2bff062dbcb86ed541",
+        "bytes": 1385
+      }
+    },
+    "typst-ts-web-compiler": {
+      "version": "0.6.1-rc3",
+      "direct": "0.6.1-rc3",
+      "lockIntegrity": "sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA==",
+      "manifest": {
+        "sha256": "a2cf963b41d3cc7519ad7e657c7373ffbfb8ec83d4b6b7d0d224e40e29cc8f22",
+        "bytes": 1852
+      }
+    },
+    "typst-ts-renderer": {
+      "version": "0.6.1-rc3",
+      "direct": "0.6.1-rc3",
+      "lockIntegrity": "sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA==",
+      "manifest": {
+        "sha256": "6215c4ec0a53ea37fa058964c9f3b30cb14bec096e62a723fadd1396a6729bb2",
+        "bytes": 2008
+      }
+    }
+  },
+  "pairs": {
+    "old": {
+      "glue": {
+        "file": "node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler.mjs",
+        "sha256": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+        "bytes": 47666
+      },
+      "wasm": {
+        "file": "public/wasm/typst_ts_web_compiler_bg.wasm",
+        "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+        "bytes": 21678478
+      }
+    },
+    "new": {
+      "glue": {
+        "file": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler.mjs",
+        "sha256": "76ce52d377ece9a2f0c4db6da558f9115ef6215353a70419a84934d562136ff0",
+        "bytes": 49091
+      },
+      "wasm": {
+        "file": "tmp/e502-wasm-range-resume/artifact/pipeline/pkg/typst_ts_web_compiler_bg.wasm",
+        "sha256": "050b787fae0ee1212b83298cea284bad008a99e4fb39f91dd9f0214da937159f",
+        "bytes": 21779129
+      }
+    },
+    "renderer": {
+      "glue": {
+        "file": "node_modules/@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer.mjs",
+        "sha256": "d63f94417c70a038b12202c099aa6be40b755c260b7ed1a11b7ec60cfaa2ec29",
+        "bytes": 94823
+      },
+      "wasm": {
+        "file": "public/wasm/typst_ts_renderer_bg.wasm",
+        "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+        "bytes": 981128
+      }
+    }
+  },
+  "assetLock": {
+    "sha256": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232",
+    "bytes": 4686
+  },
+  "assets": [
+    {
+      "path": "fonts/DejaVuSansMono-Bold.ttf",
+      "size": 331992,
+      "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769"
+    },
+    {
+      "path": "fonts/DejaVuSansMono-BoldOblique.ttf",
+      "size": 253580,
+      "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e"
+    },
+    {
+      "path": "fonts/DejaVuSansMono-Oblique.ttf",
+      "size": 251932,
+      "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0"
+    },
+    {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 340712,
+      "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582"
+    },
+    {
+      "path": "fonts/InriaSerif-Bold.ttf",
+      "size": 95832,
+      "sha256": "ac09cfde8d529b2cd63bd7f417556aa2c42ca17f5df6a022faf91cff43570609"
+    },
+    {
+      "path": "fonts/InriaSerif-BoldItalic.ttf",
+      "size": 98104,
+      "sha256": "d7c140cdb61a4c1edca17abed1d9d57fe5b345d0195d58129c98e61e8cc30f9b"
+    },
+    {
+      "path": "fonts/InriaSerif-Italic.ttf",
+      "size": 100352,
+      "sha256": "98422fd7b83cdfe3f9d23dabd60defa56f37e34cd39d7fceaf129bb200d1fb53"
+    },
+    {
+      "path": "fonts/InriaSerif-Regular.ttf",
+      "size": 98456,
+      "sha256": "907c200e38899bad5668d81b4c0fd3e880d7da051142405c3ccd7b1c2f45edb5"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Bold.otf",
+      "size": 293908,
+      "sha256": "0264914210ed51b3231ebc92ce529e9f2e166ba9eebf0cd4a579558690a27b64"
+    },
+    {
+      "path": "fonts/LibertinusSerif-BoldItalic.otf",
+      "size": 259176,
+      "sha256": "47a665259f09f554f5d133d7718cdad43ff462c6a6b2328f38023465e62d57ce"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Italic.otf",
+      "size": 332312,
+      "sha256": "9a393d63d6e05f620d3dc0190dfd35a8ede58c0808cf0fc9de7fcb9c723e4c24"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Regular.otf",
+      "size": 337132,
+      "sha256": "fcf06307a77367394fcb0ccb241e59eea70dba3d732be309647611224679c733"
+    },
+    {
+      "path": "fonts/LibertinusSerif-Semibold.otf",
+      "size": 291640,
+      "sha256": "a4b3f28e85881db34695c1f005e4c79233a6caf3a2bd286c9b418c025fb99308"
+    },
+    {
+      "path": "fonts/LibertinusSerif-SemiboldItalic.otf",
+      "size": 343148,
+      "sha256": "397f0d7aba35ae6a988948ae046c14c6b1e0d270fcc6e292b8bc29fd625c6101"
+    },
+    {
+      "path": "fonts/NewCM10-Bold.otf",
+      "size": 517332,
+      "sha256": "947931c42ca3a87c369b81d6de98533e0d5e4b2d713950781664644fb7d59724"
+    },
+    {
+      "path": "fonts/NewCM10-BoldItalic.otf",
+      "size": 465316,
+      "sha256": "0ddd9bab5b7d524602a27604f43e3be5f7c0968f7956b73733f7095f2036f1d2"
+    },
+    {
+      "path": "fonts/NewCM10-Italic.otf",
+      "size": 607160,
+      "sha256": "70c9c811bb0e4bcb36d1f18e364cd770cc5b781f36f127506e2bd46be19376d1"
+    },
+    {
+      "path": "fonts/NewCM10-Regular.otf",
+      "size": 586328,
+      "sha256": "2f751e3082cee78652f6f07f1614e653d2b395b33a0834b324990e354e31d077"
+    },
+    {
+      "path": "fonts/NewCMMath-Bold.otf",
+      "size": 1073052,
+      "sha256": "8956f7ef6c212ea647fe689abb66a3f3359126abcbb673fb58f3ecf033c7d1a7"
+    },
+    {
+      "path": "fonts/NewCMMath-Book.otf",
+      "size": 1277868,
+      "sha256": "b2e655d5cae5ab9569fa6f5d94e929156fe70bd3548d916b4b23d1a1c1a55693"
+    },
+    {
+      "path": "fonts/NewCMMath-Regular.otf",
+      "size": 1150844,
+      "sha256": "bfd2f9b22caacd41b8b29cfe3f6d72f976f221a65362e07eda35cbae863721b7"
+    },
+    {
+      "path": "fonts/NotoSerifCJKsc-Regular.otf",
+      "size": 24543080,
+      "sha256": "2a2eae2628df83556c54018c41e20fa532c1b862c5256ae8b3f23feb918d12ca"
+    },
+    {
+      "path": "fonts/Roboto-Regular.ttf",
+      "size": 305608,
+      "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174"
+    },
+    {
+      "path": "wasm/typst_ts_renderer_bg.wasm",
+      "size": 981128,
+      "sha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2"
+    },
+    {
+      "path": "wasm/typst_ts_web_compiler_bg.wasm",
+      "size": 21678478,
+      "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+    }
+  ],
+  "fontOrderSha256": "3904ca202be78e6cfa9aa76a84a1a6a378de9f13ac49ca77ad70917a3564a2c9",
+  "networkAttempts": 0,
+  "status": "measured"
+}

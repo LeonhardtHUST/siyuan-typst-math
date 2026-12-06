@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "status": "unit-tests-pass-independent-static-review-blocked-on-graph-validation",
+  "tasks": {
+    "implementation": "task-68",
+    "review": "task-70",
+    "nextFix": "task-71"
+  },
+  "patch": {
+    "path": "../siyuan-patch/patches/siyuan/math-conversion-core.patch",
+    "bytes": 43085,
+    "sha256": "801b43e287695d9a81306c242847fca98ea06933789573364a5f9e7635656a4a"
+  },
+  "inputs": [
+    {
+      "path": "tmp/r1-math-ast-core/kernel/mathconversion/planner.go",
+      "bytes": 13699,
+      "sha256": "e89680879ad603b57ec0e41e17a005f06a5d58f5f864ded66c2b77a03225ce69"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/kernel/mathconversion/roundtrip.go",
+      "bytes": 9261,
+      "sha256": "61152601192eedac28fb526989a9fb1b036b1c8419901a7fd1164c0a9ef1faf2"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/kernel/mathconversion/planner_test.go",
+      "bytes": 11102,
+      "sha256": "978f1317b5e38d2ae17dab1d804566437de04be8c0a82c6b1b5291765e1d50e5"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/kernel/mathconversion/preservation_test.go",
+      "bytes": 5708,
+      "sha256": "02fb45819fed73187d7094e512314c2034aa92bd450204d2120bcf1a762dc45c"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/kernel/mathconversion/reload_test.go",
+      "bytes": 1047,
+      "sha256": "76a43cc438c97ae1a2622f3b58c8d5ba715db8d1bc0fb3b96e44ecf59fdbef70"
+    }
+  ],
+  "manifests": [
+    {
+      "path": "tmp/r1-math-ast-core/kernel/go.mod",
+      "bytes": 12603,
+      "sha256": "8ff365952ab377adb1e4abea5a7db777b69898664476b8439ca875dafbf0658f"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/kernel/go.sum",
+      "bytes": 64241,
+      "sha256": "1e5f0054039656089c1258a545ce5c1f53d3486ab75208e5f41c3a30a2fcb263"
+    }
+  ],
+  "baseline": {
+    "siyuan": "be17ed1e0510bb6371cb8a162e16898a697fa118",
+    "lute": "v1.7.9-0.20261109055119-18fb7e8f8a9f",
+    "dataparser": "v0.0.0-20260115084335-b57cb8bc7c17",
+    "toolchain": "go1.26.10 windows/amd64",
+    "olderInstalledToolchain": "go1.26.5 rejected by unchanged go.mod",
+    "sourceRootIsGitCheckout": false
+  },
+  "verification": {
+    "implementationReported": {
+      "gofmtExit": 0,
+      "unitExit": 0,
+      "raceExit": 0,
+      "freshApplyCheckExit": 0,
+      "freshApplyExit": 0,
+      "freshUnitExit": 0
+    },
+    "integratorRun": {
+      "command": "go test -json -count=1 ./mathconversion",
+      "exit": 0,
+      "passedTestEventsIncludingSubtests": 104,
+      "topLevelPassedTests": 12,
+      "failedEvents": 0
+    },
+    "independentReviewerReported": {
+      "reviewer": "r1-cas-contract",
+      "unitExit": 0,
+      "raceExit": 0,
+      "readOnlyApplyCheckExit": 0,
+      "fiveFileHashesVerified": true,
+      "moduleFilesUnchanged": true
+    }
+  },
+  "demonstratedPlannerScope": [
+    "Independent Before/Fragments and explicit source/identity/focus results; sole directions and direct-child mixed paragraph planning.",
+    "Actual locked JSON persistence and BlockDOM reload checks; no Markdown delimiter concatenation used as proof.",
+    "Certain newline, whitespace, direction or compound metadata cases return Unsupported rather than silently repairing source."
+  ],
+  "reviewFindings": [
+    {
+      "severity": "blocking",
+      "summary": "Build clones before validating graph shape or resource budgets.",
+      "locations": [
+        "planner.go:69",
+        "planner.go:210",
+        "planner.go:226",
+        "planner.go:257"
+      ],
+      "staticReproducers": [
+        "FirstChild reference to itself recurses indefinitely before typed validation.",
+        "A Next sibling cycle never exits child traversal."
+      ],
+      "dangerousProcessProbeExecuted": false,
+      "qualification": "The reviewer explicitly reported this static blocker. Native kernel trees are not direct client graph objects, but the pure planner contract still requires bounded malformed-input behavior."
+    },
+    {
+      "severity": "scope-qualification",
+      "summary": "The DOM checker predicts locked renderer-generated ZWSP boundaries in its expected display signature; that is not DOM byte identity.",
+      "locations": [
+        "roundtrip.go:219",
+        "roundtrip.go:253"
+      ],
+      "qualification": "It does not directly mutate Plan.Fragments and separately checks JSON persistence bytes. No further entity-loss finding was delivered; full final review text was not received. Do not invent a broader PASS or a reproduced character-loss failure."
+    }
+  ],
+  "reviewExecution": {
+    "taskBoardStatus": "completed",
+    "fullFinalReportReceived": false,
+    "receivedEvidence": "Independent unit/race PASS plus the explicit static graph-validation blocker in reviewer messages.",
+    "followupInterruptedByLead": true,
+    "reason": "A later review follow-up was still running after an extended interval; stopped rather than recycling the same large history indefinitely."
+  },
+  "nextFix": {
+    "task": "task-71",
+    "status": "pending",
+    "required": [
+      "Iterative graph validation before clone or any recursive helper.",
+      "Cycle/shared-node/link checks with legitimate root context preserved.",
+      "Explicit depth, node, content and metadata budgets before callbacks or rendering.",
+      "Negative cases plus independent new review; preserve this unaccepted byte identity."
+    ]
+  },
+  "evidenceFiles": [
+    {
+      "path": "tmp/r1-math-ast-core/REPORT.md",
+      "bytes": 3848,
+      "sha256": "3f6619e43a1dcfff0e4432b535ab9e74158c85432014abd240c412d9e9a477d2"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/hashes-final.log",
+      "bytes": 1511,
+      "sha256": "3b3e315e8c48adf0a42e89e788eefc6adb12e2b9cc49677ab681c140d48ddc6c"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/identity-final.log",
+      "bytes": 166,
+      "sha256": "64082ab591bf248d6a0d9362039a7975be42698e24f72ffd5f92e00f54991df5"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/test-final.log",
+      "bytes": 81,
+      "sha256": "5b4fa18a6f2a1d01cc56ee7f456a3888c6671d1962ba2b4ae02c9ee8ab6b62e1"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/test-race.log",
+      "bytes": 81,
+      "sha256": "bb4c2a76a9c2266ee9373f6694a87f3124b64d88bb9e326c1d0b1dd7e3691cb6"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/apply-final.log",
+      "bytes": 34,
+      "sha256": "d0111d0d4cc5f023b8dace0d270b0369da269b94872df6e6eb88f611208afcf5"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/test-fresh-final.log",
+      "bytes": 87,
+      "sha256": "6d03b5f2aae8be074425b3ba18c6d8115df404cf8ca5c67d69f6568eb34db21f"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/environment-attempts.log",
+      "bytes": 1617,
+      "sha256": "5f5f0f50684eba8a2b57fa42b42f9352dfbf8138bec74eb9a0db2c96d6a020f5"
+    },
+    {
+      "path": "tmp/r1-math-ast-core/integrator-tests.jsonl",
+      "bytes": 106647,
+      "sha256": "e5201ccda3bbfa88aab955b96b7311c512600296aa887660f2aba7f8c59a44e4"
+    }
+  ],
+  "limits": [
+    "No CAS, permissions, API, disk journal, persistent commit, undo or broadcast integration.",
+    "No production kernel executable was built or started; only isolated Go package tests ran.",
+    "No actual host runtime conversion has been tested.",
+    "Cross-document ID occupancy and current host Lute configuration still belong to the later transaction adapter."
+  ],
+  "acceptance": {
+    "plannerSigned": false,
+    "R1Signed": false,
+    "requiredTasksCompleted": 4,
+    "requiredTasksTotal": 43,
+    "publicReleaseReady": false
+  }
+}

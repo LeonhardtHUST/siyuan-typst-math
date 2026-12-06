@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-03/worker-resource-vfs",
+  "recordedAt": "2026-11-26T11:56:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 250510,
+      "sha256Prefix": "336565787fded996"
+    }
+  },
+  "scope": "E3-03 的 VFS 接线：worker 端把资源挂到 job 目录，编译后卸载；请求/上下文把资源带进 worker。",
+  "discovery": "协议里**早就定义了** ResourceManifestEntry（virtualPath/role/sizeBytes/sha256/payload），但 worker 之前对非空 resources 直接返回 unsupported-resources —— 也就是说 VFS 是设计好了没实现。",
+  "implementation": {
+    "worker-runtime": "mountResources 用 compiler.mapShadow 逐条挂载（bytes/text 两种 payload），路径为 `${jobDir}/${virtualPath 去掉 /project/ 前缀}`；finally 中 unmapResources 全部卸载，避免跨 job 残留",
+    "worker-service": "TypstCompileRequest 新增可选 resources（path/bytes/sha256/role）；buildContext 映射成 ResourceManifestEntry，virtualPath 统一加 /project/ 前缀",
+    "protocolConstraint": "协议校验要求 virtualPath 必须以 /project/ 开头（第一版用工作区相对路径被拒，报 protocol-invalid）"
+  },
+  "tests": {
+    "total": "1450 通过 / 0 失败",
+    "workerRuntime": "51 例（含新增『资源 VFS：挂到 job 目录下，编译结束后卸载』）",
+    "note": "原『resources → unsupported-resources』的断言已按新设计移除"
+  },
+  "notCovered": [
+    "index.ts 尚未真正读取文件并填入 resources（宿主侧加载器还没接）",
+    "资源内容变化 → 缓存键失效尚未接线（resourceFingerprint 只在纯逻辑层）",
+    "真机验证未做"
+  ]
+}

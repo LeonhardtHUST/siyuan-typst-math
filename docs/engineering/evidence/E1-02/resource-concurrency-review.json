@@ -1,0 +1,31 @@
+{
+  "task": "E1-02",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "code slice approved; real-host acceptance open",
+  "implementation": {
+    "requestGate": "Block, inline and editor compose the prepared source with a render-local preset. Formula attempts with unresolved notebook scope or resource bytes take separate element revisions before I/O; eligible scheduler joins still happen on resolved content keys. Superseded registry dependency calls await the latest result instead of triggering an obsolete host fallback. A late AbortSignal from a superseded registry request cannot cancel its replacement.",
+    "scope": "Detached and connected render use the authoritative host rootID where provided. Notebook and directory come from a fresh query for a dependency revision. Reads share that revision's location where already resolved; an older pending SQL result cannot be reused by a fresh revision or publish stale cache state.",
+    "inlineCommit": "The pending host marker is not proof that the retained last-good SVG has the pending key. Actual committed SVG nodes carry an internal weak key; registry readback does not report true during an active request.",
+    "workerPaths": "The serialized Worker mounts the prepared source at fixed /project/.jobs/job-0.typ; job-2.typ remains ordinary, including compile ID 2. Exact collisions in manifests are refused before writes, and the host loader omits that reserved mount name by the same shared constant. The runtime no longer rejects comments or strings based on regex matching. A direct computed self-read of the reserved file can only see the current prepared source."
+  },
+  "sha256": {
+    "dist/index.js": "448af02c761ea3dfaebb5f83954dbe7ea6da3d2422f345ffe982eea8617a2727",
+    "dist/typst-worker.mjs": "f62a9bf00ebe79797ce00d2e638746bee0e7b57fb181f2447be774abe25e6d0e",
+    "src/index.ts": "fb91c65d475fbeebaf4dc47c8fe925d74d21fc4dbd0b540bbe9ff65749a90fa3",
+    "src/typst/worker-runtime.ts": "57c9b86d603a2e7b899622266a81292f6904cd19aa983b3b853079e076521cb5",
+    "src/typst/worker-service.ts": "b2a53b2ea5ab9cad903d4f0fc7de805e91bdb893195e123090fcec9b7d85d0e0",
+    "src/features/resources/paths.ts": "6892abc3d2741f7eb8611c195dcdcd2ea3fdbaec73b0c3ac7d33c70c89a69a60",
+    "tests/renderer/render-preview.test.mjs": "a288d55e0da56f15761a5fc4c8c183dc951b87c5f4a565b2521cf91daca8db81",
+    "tests/typst/worker-runtime.test.mjs": "7cc241a7fb1f36ad29d80332565027a2461e75e039c8c52e88f349dfaa93fddc",
+    "tests/typst/worker-service.test.mjs": "103492beb599063633b4c4261d986992ea8109b4a050a723aee7e8a731540580"
+  },
+  "verification": {
+    "fullNode24StrictSdkAndRealFont": { "passed": 1635, "failed": 0, "skipped": 0, "exitCode": 0 },
+    "strict_types_and_offline_build_WASM_ABI": { "exitCode": 0 },
+    "compositionDouble": ["same-node stale read and stale compile, old external abort, detached document/notebook preamble, fresh SQL capture during move, retained inline SVG not reported as current, normal reservation match in inert comment (no fetch)", "existing distinct-node isolation and content change/delete/restore"],
+    "pinnedRealWasm": "Compile/render/baseline equivalence across job IDs 1 and 2 for the same file, changed bytes produce changed SVG, no mounted bytes are available after unmount, comments and raw strings do not fail due to reserved-name text. This is runtime coverage, not real SiYuan host evidence.",
+    "mutation": "An isolated reversion to base-key gating for resource-bearing formula invocations makes both stalled-read and stalled-compile regressions fail."
+  },
+  "review": "resource-cache-review (gpt-6.2-sol/high) approved final code after independently checking all traced gaps. resource-worker-path (gpt-6.2-sol/high) implemented task-8, ran 216 focused tests with pinned real WASM. No actual SiYuan run in this round.",
+  "remaining": ["Run real isolated SiYuan host fixture and distinguish presentation hit from artifact hit via actual Worker messages, including isolation and acceptance matrix from master plan E1-02.", "E3-03 transport error vs missing file resolution is separate and not claimed by this evidence."]
+}

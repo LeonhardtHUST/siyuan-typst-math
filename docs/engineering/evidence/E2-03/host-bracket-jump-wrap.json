@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E2-03/host-bracket-jump-wrap",
+  "recordedAt": "2026-11-26T09:25:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 228254,
+      "sha256Prefix": "6e73ca95595cbfd7"
+    }
+  },
+  "scope": "E2-03『括号匹配/跳转/选区包裹』：编辑器内 Alt+J 跳到配对括号、Ctrl+B 用括号包裹选区。",
+  "implementation": {
+    "module": "features/formula-editor/brackets.ts：findMatchingBracket（跳过字符串与注释、支持嵌套、光标在括号前后都能配对）、wrapSelection（只动选区）",
+    "shortcuts": "Alt+J 跳转（选中配对括号）、Ctrl/Cmd+B 包裹（保留原选区内容为选中态）",
+    "guard": "输入法组合期不处理；未配对/越界返回 matched=false，不移动光标"
+  },
+  "result": {
+    "jump": {
+      "source": "frac(1, 2)",
+      "caret": 5,
+      "selection": [
+        4,
+        5
+      ],
+      "selected": "("
+    },
+    "wrap": {
+      "source": "x + y",
+      "selectionBefore": [
+        4,
+        5
+      ],
+      "after": "x + (y)",
+      "selectionAfter": [
+        5,
+        6
+      ]
+    }
+  },
+  "tests": {
+    "total": "1371 通过 / 0 失败",
+    "brackets": 6,
+    "dialogShortcuts": 2
+  },
+  "notCovered": [
+    "括号高亮（当前只在按键时跳转，没有持续高亮）",
+    "不配对时的视觉提示",
+    "真实 IME 下的组合键入"
+  ]
+}

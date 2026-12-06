@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "E3-06/block-export-download",
+  "recordedAt": "2026-11-27T14:05:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "hostVersion": "SiYuan 3.8.12",
+  "artifact": {
+    "dist/index.js": {
+      "bytes": 314297,
+      "sha256Prefix": "1b455c8f87151a0c"
+    },
+    "dist/typst-worker.mjs": {
+      "sha256Prefix": "959e005b8a455b28"
+    }
+  },
+  "scope": "E3-06『复制导出』：代码块 SVG/PNG 导出的真机验证。",
+  "implemented": {
+    "sharedPath": "抽出 `export_typst_block(block, kind)`，菜单点击与调试入口 `__typstNextTypstBlock.exportSvg/exportPng` 走同一条路径",
+    "themeMappingBug": "**真机先失败**：导出抛 `unresolved-variable`（`--glyph_fill`/`--glyph_stroke` 解析不到）。根因是代码块预览漏了数学块已有的主题映射——`applyBlockPresentationTheme` 把 `var(--glyph_fill)` 改写为宿主变量 `var(--b3-graph-doc-point)`。补上后导出成功",
+    "naming": "PNG 文件名原先沿用数学命名（`typst-formula-*.png`），现在按代码块 nodeId 命名（`typst-<id>.png`）"
+  },
+  "realHost": {
+    "svg": {
+      "ok": true,
+      "fileName": "typst-20261127114812-852w6ku.svg"
+    },
+    "png": {
+      "ok": true,
+      "fileName": "typst-20261127114812-852w6ku.png",
+      "reason": null
+    },
+    "box": "0 0 720.000 24.000"
+  },
+  "verdict": "SVG → `typst-20261127114812-852w6ku.svg`（ok）；PNG → `typst-20261127114812-852w6ku.png`（ok）",
+  "tests": {
+    "total": "1604 通过 / 0 失败"
+  },
+  "stillOpen": [
+    "多页预览（typst.ts 无按页 SVG 接口）",
+    "原版 vs patched 适配矩阵（patched 宿主不在本环境）"
+  ]
+}
