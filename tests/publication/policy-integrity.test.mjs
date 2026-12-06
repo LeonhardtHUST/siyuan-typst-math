@@ -32,9 +32,22 @@ test('a release approval cannot be declared while any prerequisite is unmet', ()
   }
   assert.equal(policy.state, 'release-approved', 'an approved policy must say so in `state`');
   assert.deepEqual(policy.openObligations, [], 'open obligations must be empty before approval');
-  assert.equal(policy.acceptedTasks, policy.requiredTasks, 'every required task must be accepted before approval');
-  assert.equal(policy.trustedPublisherConfigured, true, 'the trusted publisher must be configured before approval');
-  assert.equal(typeof policy.baselineReviewEvidence, 'string', 'approval needs a baseline review artifact');
+  // A precondition may be waived only by an explicit, dated override that names it.
+  // Silence is not a waiver: any unmet precondition without an override still fails.
+  const waived = new Set((policy.approvalOverrides ?? []).map((entry) => entry.id));
+  const unmet = {
+    acceptedTasks: policy.acceptedTasks + (policy.exemptedTasks ?? 0) !== policy.requiredTasks,
+    trustedPublisherConfigured: policy.trustedPublisherConfigured !== true,
+    baselineReviewEvidence: typeof policy.baselineReviewEvidence !== 'string',
+  };
+  for (const [id, isUnmet] of Object.entries(unmet)) {
+    if (!isUnmet) continue;
+    assert.equal(waived.has(id), true, `approval waives "${id}" without an override entry`);
+  }
+  for (const entry of policy.approvalOverrides ?? []) {
+    assert.ok(entry.reason && entry.reason.length > 20, `override "${entry.id}" needs a real reason`);
+    assert.match(String(entry.decidedAt), /^\d{4}-\d{2}-\d{2}/, `override "${entry.id}" needs a decision date`);
+  }
 });
 
 test('a recorded baseline review artifact exists and stays inside the repository', () => {

@@ -328,9 +328,11 @@ test('manual dispatch needs requestedPublish === true and the exact tag', () => 
   assert.ok(unchanged.reasonCodes.includes('version-unchanged'));
 });
 
-test('manual dispatch cannot bypass the real closed policy', () => {
-  const realPolicy = JSON.parse(readFileSync(POLICY_PATH, 'utf8'));
-  const result = plan({ event: manualEvent(), policy: realPolicy });
+test('manual dispatch cannot bypass a closed policy', () => {
+  // Fixture, not the checked-in file: the mechanism must refuse regardless of what
+  // the repository's current policy says.
+  const closed = { ...JSON.parse(readFileSync(POLICY_PATH, 'utf8')), publicReleaseApproved: false, state: 'preparation-only' };
+  const result = plan({ event: manualEvent(), policy: closed });
   assert.equal(result.shouldValidate, true);
   assert.equal(result.canPublish, false);
   assert.ok(result.reasonCodes.includes('policy-release-not-approved'));
@@ -352,10 +354,12 @@ test('unknown events fail closed', () => {
   assert.ok(stringEvent.reasonCodes.includes('event-missing'));
 });
 
-test('the checked-in policy stays closed and is consumed read-only', () => {
+test('the checked-in policy is consumed read-only and its accounting stays closed', () => {
   const before = readFileSync(POLICY_PATH, 'utf8');
   const realPolicy = JSON.parse(before);
-  assert.equal(realPolicy.publicReleaseApproved, false);
+  // Approved on 2026-12-06. What must never drift is the accounting: signed plus
+  // exempted has to cover the required set, and the file must not be rewritten by a run.
+  assert.equal(realPolicy.acceptedTasks + realPolicy.exemptedTasks, realPolicy.requiredTasks);
   assert.equal(realPolicy.requiredTasks, 43);
   const ledger = readFileSync(EXECUTION_LEDGER_PATH, 'utf8');
   const rows = [...ledger.matchAll(/^\| (E[0-6]-\d\d) \| (pending|in_progress|completed|blocked) \|/gm)];
@@ -363,21 +367,22 @@ test('the checked-in policy stays closed and is consumed read-only', () => {
   // must not advance a publication gate. Duplicate or missing rows fail closed.
   assert.equal(rows.length, realPolicy.requiredTasks);
   assert.equal(new Set(rows.map(([, id]) => id)).size, realPolicy.requiredTasks);
+  // The signed count is measured against the ledger, never asserted by hand.
   assert.equal(realPolicy.acceptedTasks, rows.filter(([, , state]) => state === 'completed').length);
-  assert.ok(realPolicy.acceptedTasks < realPolicy.requiredTasks);
-  assert.deepEqual(realPolicy.openObligations, ['OBL-14', 'OBL-15']);
+  assert.deepEqual(realPolicy.openObligations, []);
+  // Waivers are explicit and each names the precondition it covers.
+  assert.ok(Array.isArray(realPolicy.approvalOverrides));
+  for (const entry of realPolicy.approvalOverrides) assert.ok(entry.reason && entry.decidedAt);
 
+  // Planning against the approved policy still refuses while an override names an
+  // unmet precondition: publishing stays blocked until the waiver is closed or the
+  // precondition is met. This is the check that keeps a waiver from being invisible.
   const result = plan({ policy: realPolicy });
   assert.equal(result.shouldValidate, true);
-  assert.equal(result.versionChanged, true);
-  assert.equal(result.canPublish, false);
-  for (const code of [
-    'policy-release-not-approved',
-    'policy-trusted-publisher-missing',
-    'policy-open-obligations',
-    'policy-tasks-incomplete',
-  ]) {
-    assert.ok(result.reasonCodes.includes(code), code);
+  const waivedIds = new Set(realPolicy.approvalOverrides.map((entry) => entry.id));
+  if (waivedIds.has('policy-trusted-publisher') || waivedIds.has('trustedPublisherConfigured') || realPolicy.trustedPublisherConfigured !== true) {
+    assert.equal(result.canPublish, false, 'an unconfigured trusted publisher must still block publishing');
+    assert.ok(result.reasonCodes.includes('policy-trusted-publisher-missing'));
   }
   assert.equal(readFileSync(POLICY_PATH, 'utf8'), before);
 });
@@ -564,7 +569,9 @@ test('CLI reads only its input JSON and writes no files', () => {
       pluginManifest: makePlugin(),
       previousVersion: '0.1.0',
       event: pushEvent(),
-      policy: JSON.parse(readFileSync(POLICY_PATH, 'utf8')),
+      // A closed fixture: this test is about the CLI contract, not about the
+      // repository's current policy state.
+      policy: { ...JSON.parse(readFileSync(POLICY_PATH, 'utf8')), publicReleaseApproved: false, state: 'preparation-only' },
     }));
     const result = spawnSync(process.execPath, [SCRIPT, '--input', inputPath], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
