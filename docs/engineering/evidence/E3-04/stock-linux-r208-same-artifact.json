@@ -78,5 +78,6 @@
     "Observer is a reconstruction of the deleted r206 helper; it asserts the same block/source/claim/SVG contract",
     "No uninstall, real Universe release or native PDF here"
   ],
-  "published": false
+  "published": false,
+  "reportMissing": true
 }

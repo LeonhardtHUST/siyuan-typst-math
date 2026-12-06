@@ -16,12 +16,19 @@ import { fileURLToPath } from 'node:url';
 // the merged view.
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
+// Two kinds of reference cannot resolve inside a clone and are declared external:
+// dependency sources under node_modules/ (installed, not committed) and sibling
+// checkouts one level above the repository (a local WIP patch tree). Everything else
+// must resolve, because a reader of the clone has no way to follow it.
 const skippedTarget = (target) =>
   target.startsWith('http://') ||
   target.startsWith('https://') ||
   target.startsWith('mailto:') ||
   target.startsWith('#') ||
-  target.startsWith('<');
+  target.startsWith('<') ||
+  target.startsWith('node_modules/') ||
+  target.includes('node_modules/') ||
+  target.startsWith('../../../');
 
 const links = (text) => [...text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);
 const decode = (target) => {
@@ -54,6 +61,13 @@ test('actively maintained engineering and license documents link to files that e
 
 test('documents that ship resolve against the package layout', () => {
   const shipped = ['README.md', 'README_zh_CN.md', 'MARKETPLACE.md', 'RELEASE_NOTES.md', 'CREDITS.md'];
+  // Assets under public/ are fetched at build time and pinned in the lock, so a clone
+  // must not be required to carry them; a lock entry is enough for a shipped doc link.
+  const pinned = new Set(
+    (JSON.parse(readFileSync(join(repositoryRoot, 'scripts', 'assets-lock.json'), 'utf8')).assets ?? []).map(
+      (asset) => asset.path,
+    ),
+  );
   const broken = [];
   for (const name of shipped) {
     const text = readFileSync(join(repositoryRoot, name), 'utf8');
@@ -64,7 +78,8 @@ test('documents that ship resolve against the package layout', () => {
       // `dist` is the repository root with `public/` merged in.
       const fromRoot = existsSync(join(repositoryRoot, path));
       const fromPublic = existsSync(join(repositoryRoot, 'public', path));
-      if (!fromRoot && !fromPublic) broken.push(`${name} -> ${target}`);
+      const fromLock = path.startsWith('public/') && pinned.has(path.slice('public/'.length));
+      if (!fromRoot && !fromPublic && !fromLock) broken.push(`${name} -> ${target}`);
     }
   }
   assert.deepEqual(broken, []);
