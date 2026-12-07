@@ -25,8 +25,10 @@ test('every policy gate the readiness report checks appears in the sheet', () =>
   }
 });
 
-test('the sheet keeps the OBL-15 obligation honest', () => {
+test('the sheet records how OBL-15 was actually closed', () => {
   assert.match(sheet, /OBL-15/);
-  assert.match(sheet, /上传/);
-  assert.match(sheet, /不能用「已记录」代替「已公开」|不能用记录绕过/);
+  // The obligation is closed by a public release asset, and the sheet must say so
+  // instead of still instructing the publisher to upload something.
+  assert.match(sheet, /release 资产公网可取|公网可取关闭/);
+  assert.match(sheet, /已关闭/);
 });

@@ -23,8 +23,10 @@ test('each evidence-backed check calls a validator against a parsed record', () 
   // The pairing check now goes through a wrapper that also verifies a present artifact.
   assert.match(source, /const pair = readJson\('docs\/engineering\/evidence\/E6-02\/source-offer-pair\.json'\)/);
   assert.match(source, /validSourceOfferPair\(pair\)/);
-  assert.match(source, /referencedArtifactStatus\(pair/);
-  assert.match(source, /return status === 'match';/, 'a missing bundle must not count as paired');
+  // The pairing now decides local vs remote before verifying bytes.
+  assert.match(source, /sourceOfferMode\(pair, existsSync\)/);
+  assert.match(source, /sha256Of\(pair\.supplement\.path\) === pair\.supplement\.sha256/, 'a local bundle must be hashed');
+  assert.match(source, /remoteDigest\(pair\.supplement\.publicUrl\)/, 'a CI run must verify the downloaded bundle');
   // The SBOM check now receives the candidate archive so the binding is compared,
   // which is why it is asserted separately instead of through the simple call shape.
   assert.match(source, /validCandidateSbom\(/);

@@ -10,7 +10,7 @@
 
 **这是实验性后续维护版本，不是思源或 Typst 官方插件。当前正在准备新增集市条目，本地候选不等于已经上架或完成所有平台验证。请备份数据，并先在一次性测试工作空间验证。**
 
-## Next 0.1.0 候选
+## 0.1.1
 
 - **两个渲染档位**：通过顶栏按钮或 `window.__typstNextRenderMode.set("typst-first")` 切换。默认 `katex-first`；`custom-typstmath=1` 让文档使用 Typst，`custom-katexmath=1` 让文档回到 KaTeX。显式 `\t{}` / `\traw{}` 的原有语义保持不变；继续兼容旧的 `<!-- typst-math -->` 标记。
 - **块公式布局**：当实际墨迹超出原视口时扩展 SVG 视口；只对已测量的数学块解除多余最小高度。raw Typst 的有意裁剪与行内基线分别处理。

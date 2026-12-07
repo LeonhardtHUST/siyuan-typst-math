@@ -1,6 +1,6 @@
 # 发布待决事项（5 项策略闸门）
 
-> 更新（2026-12-07）：策略已批准、义务已关闭、豁免与 SBOM 已记录，**可信发布已配置**。`release-readiness.mjs` 现为 **11/12**，唯一未满足项是 `policy-baseline-review`（需要一份 conclusion=pass 的独立复核）；本文其余条目保留为决策记录。本文逐项写清：现在是什么、需要变成什么、谁能改、我需要什么授权才动手。
+> 更新（2026-12-07）：策略已批准、两项义务已关闭、豁免与 SBOM 已记录、可信发布已配置。`release-readiness.mjs` 现为 **12/13**，唯一未满足项是 `policy-baseline-review`（需要一份 conclusion=pass 的**真实**独立复核；单元测试夹具不算）。本文保留为决策记录。本文逐项写清：现在是什么、需要变成什么、谁能改、我需要什么授权才动手。
 
 审阅材料包：`/root/Projects/exports/candidate-<摘要前缀>/`（仓库之外）。
 复核命令：`node scripts/publication/release-readiness.mjs`。
@@ -25,8 +25,8 @@
 
 ## 3. `policy-no-open-obligations` — 开放义务
 
-- **现在**：`openObligations: []`（OBL-14 依发布者确认关闭；OBL-15 依 release 资产公网可取关闭）。
-- **需要**：逐项关闭。
+- **现在**：`openObligations: []`（OBL-14 依发布者确认关闭；OBL-15 依 v0.1.0 release 资产公网可取关闭）。
+- **需要**：~~逐项关闭~~ 已关闭（2026-12-06）。以下原文保留为历史：
   - **OBL-14**（署名清单）：代码与门禁侧已完成并有独立复核（`obl14-independent-review.json` 结论 `pass`）；关闭需要你确认接受。
   - **OBL-15**（对应源码要约公开可取）：**当前未完成**——补充源码包只在本机（123,972,998 字节，摘要见见配对收据）。要关闭它，必须把该包上传到可公开获取的位置，并更新 `COMPILER-REBUILD.json` 里的可达 URL。
 - **谁能改**：OBL-14 需你确认；OBL-15 需要你提供一个可公开托管的去处（或授权我用某个已有渠道）。

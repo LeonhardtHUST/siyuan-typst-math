@@ -86,6 +86,21 @@ export const referencedArtifactStatus = (record, exists, readBytes) => {
 export const validBaselineReview = (record) => record !== null
   && record.conclusion === 'pass'
   && typeof record.reviewer === 'string' && record.reviewer.length > 0
+  // A record that calls itself a fixture is not a review.
+  && record.fixture !== true
   && typeof record.reviewedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(record.reviewedAt)
   && typeof record.scope === 'string' && record.scope.length > 10
   && Array.isArray(record.findings) && record.findings.length === 0;
+
+/**
+ * Decide how a pairing can be satisfied. `local` means the bundle is on disk with a
+ * matching digest; `remote` means it is absent locally but a public URL is recorded, so
+ * the caller must download and verify it before the pairing counts.
+ */
+export const sourceOfferMode = (record, exists) => {
+  const path = record?.supplement?.path;
+  if (typeof path === 'string' && path.length > 0 && exists(path)) return 'local';
+  const url = record?.supplement?.publicUrl;
+  if (typeof url === 'string' && /^https:\/\//.test(url)) return 'remote';
+  return 'missing';
+};

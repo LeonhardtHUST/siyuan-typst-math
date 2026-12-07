@@ -18,17 +18,26 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { isSha256, referencedArtifactStatus, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
+import { isSha256, sourceOfferMode, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const json = process.argv.includes('--json');
 const requireReady = process.argv.includes('--require-ready');
+// CI has no local copy of the 124 MB corresponding-source bundle; with this flag the
+// gate downloads it once and compares the digest instead of trusting the receipt.
+const allowDownload = process.argv.includes('--allow-download');
 
 const policyPath = join(repo, 'docs', 'engineering', 'PUBLICATION_POLICY.json');
 const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
 
+const remoteDigest = async (url) => {
+  const response = await fetch(url, { redirect: 'follow' });
+  if (!response.ok) throw new Error(`download failed: ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return createHash('sha256').update(bytes).digest('hex');
+};
 const sha256Of = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const filePresent = (relative) => existsSync(join(repo, ...relative.split('/')));
 /** Read a JSON evidence file, or null when it is missing or malformed. */
@@ -42,6 +51,20 @@ const readJson = (relative) => {
 };
 
 /** Each item says what must be true and where the evidence is expected. */
+// The source-offer check may have to download the bundle, so it is resolved before the
+// synchronous check list is built. Leaving it as an un-awaited promise inside the list
+// would make every entry look satisfied.
+const sourceOfferOk = await (async () => {
+  const pair = readJson('docs/engineering/evidence/E6-02/source-offer-pair.json');
+  if (!validSourceOfferPair(pair)) return false;
+  const mode = sourceOfferMode(pair, existsSync);
+  if (mode === 'local') return sha256Of(pair.supplement.path) === pair.supplement.sha256;
+  if (mode === 'remote' && allowDownload) {
+    return (await remoteDigest(pair.supplement.publicUrl)) === pair.supplement.sha256;
+  }
+  return false;
+})();
+
 const checks = [
   {
     id: 'policy-identity',
@@ -87,6 +110,9 @@ const checks = [
     ok: (() => {
       const pointer = policy.baselineReviewEvidence;
       if (typeof pointer !== 'string' || pointer.length === 0) return false;
+      if (pointer.startsWith('/') || pointer.split('/').includes('..')) return false;
+      // Evidence the gate can trust lives with the evidence, not next to the tests.
+      if (!pointer.startsWith('docs/engineering/evidence/')) return false;
       const review = readJson(pointer);
       return validBaselineReview(review);
     })(),
@@ -103,17 +129,7 @@ const checks = [
     label: '对应源码要约已与待发件配对验证',
     // A pairing receipt, not prose: the document explaining the obligation can be
     // correct while the archive it points at no longer exists (it did not).
-    ok: (() => {
-      const pair = readJson('docs/engineering/evidence/E6-02/source-offer-pair.json');
-      if (!validSourceOfferPair(pair)) return false;
-      // If the referenced bundle is still on this machine its digest must match; a
-      // missing bundle does not make the record invalid, but it must be visible.
-      // The pairing only counts when the bundle is on this machine and its bytes match.
-      // A missing bundle means the offer cannot be re-verified today, which is exactly
-      // what a release reader needs to know.
-      const status = referencedArtifactStatus(pair, existsSync, (path) => sha256Of(path));
-      return status === 'match';
-    })(),
+        ok: sourceOfferOk,
     evidence: ('docs/engineering/evidence/E6-02/source-offer-pair.json（最终候选 ZIP 的配对收据；**要求被引用的源码包仍在磁盘且摘要一致**）。'
                + (filePresent('docs/engineering/evidence/E6-02/source-offer-pair-dryrun-20261206.json')
                   ? ' 已有一次本地干跑通过（source-offer-pair-dryrun-20261206.json），但那用的是临时构建而非候选件。'
