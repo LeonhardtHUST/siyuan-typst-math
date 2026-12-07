@@ -9,31 +9,53 @@
 
 export const isSha256 = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 
-/** A final candidate needs a hashed archive with a real file count, a staging digest and a clean reconcile. */
+/**
+ * A final candidate needs a hashed archive with a real file count, a staging digest
+ * and a clean reconcile — and the reconcile has to describe *this* archive. A record
+ * whose reconcile points at a different archive (or whose gate failed) is not a pass.
+ */
 export const validFinalCandidate = (record) => record !== null
   && isSha256(record.archive?.sha256)
   && Number.isInteger(record.archive?.files) && record.archive.files > 0
   && isSha256(record.npmStageDigest)
-  && record.reconcile?.ok === true;
+  && record.reconcile?.ok === true
+  && record.reconcile.archiveSha256 === record.archive.sha256
+  && record.gate?.ok === true;
 
-/** A source-offer pairing needs a passing verifier and both digests. */
+/**
+ * A source-offer pairing needs a passing verifier and both digests — and the two
+ * views of each digest (record top level vs verifier) must agree, otherwise the
+ * receipt contradicts itself and proves nothing about either artifact.
+ */
 export const validSourceOfferPair = (record) => record !== null
   && record.verifier?.pass === true
   && isSha256(record.candidate?.sha256)
-  && isSha256(record.supplement?.sha256);
+  && isSha256(record.supplement?.sha256)
+  && record.verifier.packageSha256 === record.candidate.sha256
+  && record.verifier.supplementSha256 === record.supplement.sha256;
 
-/** A candidate SBOM must be a real SPDX document bound to a hashed archive. */
-export const validCandidateSbom = (record) => record !== null
+/**
+ * A candidate SBOM must be a real SPDX document whose packages are identifiable and
+ * whose binding names a hashed archive; when the caller knows which archive is the
+ * candidate, the binding must be that one.
+ */
+export const validCandidateSbom = (record, expectedArchiveSha256 = null) => record !== null
   && typeof record.spdxVersion === 'string' && /^SPDX-2\.\d+$/.test(record.spdxVersion)
   && Array.isArray(record.packages) && record.packages.length > 0
-  && isSha256(record.buildBinding?.archive?.sha256);
+  && record.packages.every((entry) => typeof entry?.name === 'string' && entry.name.length > 0)
+  && isSha256(record.buildBinding?.archive?.sha256)
+  && (expectedArchiveSha256 === null || record.buildBinding.archive.sha256 === expectedArchiveSha256);
 
-/** A host drill must have run somewhere real and passed every step. */
+/**
+ * A host drill must have run somewhere real and passed every step. A single trivially
+ * true step is not a drill: the sequence has to cover install/verify and rollback.
+ */
 export const validHostDrill = (record) => record !== null
   && record.passed === true
   && typeof record.environment?.host === 'string' && record.environment.host.length > 0
-  && Array.isArray(record.steps) && record.steps.length > 0
-  && record.steps.every((step) => step?.ok === true);
+  && Array.isArray(record.steps) && record.steps.length >= 5
+  && record.steps.every((step) => step?.ok === true)
+  && record.steps.some((step) => /rollback|回滚/i.test(String(step.id ?? '')));
 
 /**
  * Optional deep check: when a receipt references a local file that still exists,

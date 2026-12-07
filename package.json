@@ -29,7 +29,8 @@
     "make-link-win": "bunx make-lin-win",
     "update-version": "bunx update-version",
     "make-install": "bun run build && bunx make-install",
-    "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json"
+    "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json",
+    "prepublishOnly": "node scripts/publication/refuse-root-publish.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.3.0",
@@ -58,7 +59,8 @@
     "@myriaddreamin/typst-all-in-one.ts": "0.6.1-rc3",
     "@myriaddreamin/typst-ts-renderer": "0.6.1-rc3",
     "@myriaddreamin/typst-ts-web-compiler": "0.6.1-rc3",
-    "@myriaddreamin/typst.ts": "0.6.1-rc3"
+    "@myriaddreamin/typst.ts": "0.6.1-rc3",
+    "typlet": "0.2.0"
   },
   "patchedDependencies": {
     "@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3": "patches/typst-ts-web-compiler-0.6.1-rc3-wasm-bindgen.patch"

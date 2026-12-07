@@ -31,6 +31,10 @@ export const REQUIRED_ROOT_FILES = ['index.js', 'LICENSE', 'CREDITS.md', 'MARKET
 export const RUNTIME_ROOT_ASSETS = ['font-coverage.json', 'font-manifest.json'];
 // Built runtime entries: index.js loads typst-worker.mjs as its worker.
 export const RUNTIME_ENTRY_FILES = ['typst-worker.mjs'];
+// OPT-TYPLET-01：轻量数学路径的同源发行文件（typlet mathml-only，运行期按需 import）。
+// 不放进 assets-lock（那张表是 Worker 的字体+WASM 运行资产），但必须随包，
+// 否则开启轻量路径时拿到 404。
+export const RUNTIME_VENDOR_FILES = ['vendor/typlet-mathml.js'];
 // check-release.mjs requires an index.css entry even when it is empty.
 export const REQUIRED_STYLESHEETS = ['index.css'];
 // Present in the release line but not required by check-release.mjs.
@@ -55,6 +59,10 @@ export const LEGAL_TEXT_PATHS = [
   'licenses/wasm-third-party/supplemental/qcms-0.3.0-COPYING',
   'licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE',
   'licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md',
+  'licenses/typlet/LICENSE',
+  'licenses/typlet/THIRD_PARTY_NOTICES.md',
+  'licenses/typlet/Apache-2.0.txt',
+  'licenses/typlet/W3C-2023.txt',
 ];
 
 // Copied verbatim from scripts/check-release.mjs (LICENSE_METADATA_PATHS).
@@ -67,6 +75,7 @@ export const LICENSE_METADATA_PATHS = [
   'licenses/wasm-third-party/SOURCE.json',
   'licenses/wasm-third-party/supplemental/SOURCE.json',
   'licenses/wasm-third-party/csl-attribution/SOURCE.json',
+  'licenses/typlet/SOURCE.json',
 ];
 
 // Directories copied wholesale. The runtime asset directories must be present;
@@ -323,6 +332,7 @@ function collectSourceFiles(distDir, plugin, readmeNames) {
   for (const relativePath of REQUIRED_ROOT_FILES) addFile(relativePath);
   for (const relativePath of RUNTIME_ROOT_ASSETS) addFile(relativePath);
   for (const relativePath of RUNTIME_ENTRY_FILES) addFile(relativePath);
+  for (const relativePath of RUNTIME_VENDOR_FILES) addFile(relativePath);
   for (const relativePath of REQUIRED_STYLESHEETS) addFile(relativePath);
   for (const relativePath of OPTIONAL_ROOT_FILES) addFile(relativePath, { optional: true });
   addFile('plugin.json');
@@ -513,6 +523,7 @@ export function verifyNpmStage(outDir) {
   const requiredFiles = [
     ...REQUIRED_ROOT_FILES,
     ...RUNTIME_ENTRY_FILES,
+    ...RUNTIME_VENDOR_FILES,
     ...REQUIRED_STYLESHEETS,
     'plugin.json',
     icon,

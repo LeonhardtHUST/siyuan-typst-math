@@ -699,6 +699,26 @@ async function createHost(display = "block", raw = false, registry = false, opti
       },
       serializePresentedSvg: () => "safe-svg",
     },
+    // OPT-WIRE-01：轻量 Typst 数学路径（默认 off）。这些宿主级用例不测轻量路径，
+    // 所以只提供"永不接管"的桩：分类恒 uncertain、后端恒 unavailable，渲染分支永不进入。
+    "./renderer/fastpath/index.ts": {
+      classifyMathSource: () => ({ kind: "uncertain", reason: "harness: light path disabled", constructs: [] }),
+      createLightMathBackend: () => ({
+        id: "typlet",
+        version: "0.2.0",
+        outputKinds: ["mathml"],
+        loadState: "idle",
+        preload: async () => ({ ok: false }),
+        render: () => ({ kind: "needs-full-compiler", reason: "unavailable", detail: "harness", diagnostics: [] }),
+      }),
+    },
+    "./renderer/light-math-presentation.ts": {
+      lightMathRenderKey: (key) => `${key}|typlet@0.2.0|mathml`,
+      mountLightMathMl: () => ({ kind: "failed", reason: "no-math", detail: "harness" }),
+      presentLightBlockMath: () => {},
+      markLightMathEngine: () => {},
+      shouldSkipLightMath: () => false,
+    },
     "./typst/worker-url.ts": { getTypstWorkerUrl: (base) => `${base}typst-worker.mjs` },
     "./typst/plugin-asset-base.ts": pluginAssetBase,
     "./typst/runtime-assets.ts": {

@@ -1,4 +1,5 @@
 import { dirname, resolve } from "path";
+import { copyFile, mkdir } from "node:fs/promises";
 
 import { defineConfig, loadEnv } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
@@ -22,6 +23,28 @@ const packageOutputDir = env.TYPST_OUTPUT_DIR ? dirname(resolve(env.TYPST_OUTPUT
 const captureEvidencePath = env.TYPST_CAPTURE_BUILD_EVIDENCE
   ? resolve(env.TYPST_CAPTURE_BUILD_EVIDENCE)
   : null;
+/**
+ * OPT-TYPLET-01：把 typlet 的 MathML-only 发行文件作为**同源静态资源**发到 dist/vendor/。
+ *
+ * 为什么不打进主 bundle：轻量数学路径默认关闭（D1），把 240 KB 的第三方 JS 内联进
+ * index.js 会让"没开开关的用户"也付这份传输。放到 asset 目录后由运行期 `import()` 按需拉取，
+ * 与 wasm/字体同一套 asset_base_url 机制（同源、无 eval、不需要 blob:）。
+ *
+ * 它**不进** scripts/assets-lock.json：那张表是 Worker 编译器的"锁定运行资产"（字体+WASM），
+ * 语义与这里的可选前端资源不同；本文件由构建产物与 release 校验覆盖。
+ */
+const typletAssetPlugin = (distDir: string) => ({
+  name: "copy-typlet-mathml-asset",
+  apply: "build" as const,
+  // 用 writeBundle 而不是 closeBundle：release ZIP 在 closeBundle 里打包，
+  // 若这里也放在 closeBundle，ZIP 先跑就会漏掉 vendor/（实测 gate 报 missing dist file）。
+  async writeBundle() {
+    const dir = resolve(__dirname, distDir, "vendor");
+    await mkdir(dir, { recursive: true });
+    await copyFile(resolve(__dirname, "node_modules/typlet/dist/mathml.js"), resolve(dir, "typlet-mathml.js"));
+  },
+});
+
 const capturePlugin = (distDir: string) =>
   captureEvidencePath === null
     ? []
@@ -52,6 +75,7 @@ export default defineConfig({
     // }),
 
     ...capturePlugin(outputDir),
+    typletAssetPlugin(outputDir),
 
     viteStaticCopy({
       targets: [

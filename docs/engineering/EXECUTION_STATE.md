@@ -10,6 +10,30 @@
 > 规范性范围与依赖见 [工程总计划](../ENGINEERING_MASTER_PLAN.md)。本文件是实现任务状态的唯一台账，不以聊天摘要覆盖真实结果。
 > 2026-11-24 中断后的现场清点、复验退出码与未完成事项索引见 [INVENTORY-20261124.md](INVENTORY-20261124.md)。
 
+## 0. OPT 性能工程轮次（2026-12-07，D1 接线完成、默认关闭、待真机验收）
+
+> 独立任务号前缀 `OPT-*`，不关闭也不改写既有 `E0～E6` 任务与签收状态。总报告：[OPT-REPORT](OPT/OPT-REPORT.md)。
+
+| 任务 | 状态 | 证据 |
+|---|---|---|
+| OPT-ARCH-01 架构决策与公共契约冻结 | ✅ 完成 | [ARCHITECTURE-FREEZE](OPT/ARCHITECTURE-FREEZE.md)（D1–D5、§5/§6/§7 契约、§9 W-1…W-6、§10 状态机） |
+| OPT-R01 候选引擎调研 | ✅ 完成 | [ENGINE-MATRIX](OPT/research/ENGINE-MATRIX.md) + `engine-matrix.json` |
+| OPT-S01 宿主与安全边界审计 | ✅ 完成（**BLOCKED，有条件放行**） | [HOST-SECURITY-AUDIT](OPT/audit/HOST-SECURITY-AUDIT.md)（三处封闭点、R-01…R-18、NM-01…NM-16、AC-01…AC-24） |
+| OPT-B01 性能基线 | ✅ 完成 | [BENCH-BASELINE](OPT/bench/BENCH-BASELINE.md) + [TYPST-0131-SYNTAX-GATE](OPT/bench/TYPST-0131-SYNTAX-GATE.md)，`node scripts/test/opt-benchmark.mjs --json` exit 0 |
+| OPT-FP-01 轻量 Typst fast path | ✅ 模块完成、**未接线** | `src/renderer/fastpath/`、[FASTPATH-SEMANTICS](OPT/reports/FASTPATH-SEMANTICS.md) |
+| OPT-TEX-01 Temml TeX 后端 | ✅ 模块完成、**未接线**、**不建议进默认** | `src/renderer/tex-backends/`、[TEMML-EVALUATION](OPT/reports/TEMML-EVALUATION.md) |
+| OPT-TYPLET-01 引入 typlet 依赖与发行合规 | ✅ 完成 | `package.json`/`bun.lock`、`public/licenses/typlet/`、`CREDITS.md`、`npm-stage`/`check-release` 数组、`CURRENT-BASELINE.json` |
+| OPT-FID-01 保真度四臂 A/B | ✅ 完成（**无臂达标**） | [FIDELITY-AB](OPT/bench/FIDELITY-AB.md)、`tmp/opt-bench/fidelity.json` |
+| OPT-WIRE-01 轻量路径接线（D1，默认 off） | ✅ 代码完成、**真机验收未做** | `src/renderer/light-math-presentation.ts`、`src/index.ts`（`light_math_render`/设置开关）、`vite.config.ts`（vendor 资产） |
+| OPT-INT-01 决策层与渲染链路集成 | ✅ 决策层 + 接线完成（平行分支，未改 scheduler/cache/结果类型） | [OPT-REPORT §10](OPT/OPT-REPORT.md) |
+| OPT-B02 优化后复测 | ✅ 完成 | [BENCH-AFTER](OPT/bench/BENCH-AFTER.md)，`node scripts/test/opt-bench-fastpath.mjs` exit 0 |
+| OPT-VER-01 独立验收 | ✅ 完成（**PASS，条件性/模块级**）；F-01/F-02/F-04 已修，D-8/AC-05 已裁定 | [INDEPENDENT-REVIEW](OPT/audit/INDEPENDENT-REVIEW.md) |
+
+**本轮实测关键数字**（完整口径见 OPT-REPORT §2）：锁定资源 56,614,470 B；首次传输 brotli 30,533,009 B；冷启动 ready p50 478.8 ms + 首编 111.1 ms。轻量路径：`workerFactory` spy 证明**0 次 WASM 初始化**（正控 1 次），首次可见 ≈162 ms、首次传输 70,427 B、批 1000 混合 77.76 ms vs 817.15 ms。**显示保真度四臂 A/B 为 8/8 mismatch**（MathML / MathML+对齐CSS / Typlet HTML / HTML+document 字体均未落进 ±15%；系统性 ~18–20% 尺度差，矩阵 MathML 宽差 40%），故只做 **D1 默认关的可选开关**，并在开关说明里写明"排版与 Typst 不同"。第二轮已接线：平行渲染分支 + 独立缓存（键带 `|typlet@0.2.0|mathml`）+ `dist/vendor/typlet-mathml.js` 按需加载（主包 brotli +6.2 KB），全量 2486/2474 pass / 0 fail、`local-verify` pass（73 文件、smoke 6/6）。
+
+**第二轮（2026-12-07）状态**：用户已裁决——引入 `typlet`（是）、授权接线（是）、保真度先行（b）、Temml 不接线（否）、接入深度 **D1 默认关**、含中文公式**强制完整编译器**。对应落地：依赖与许可合规完成；四臂保真度 A/B 完成（**8/8 mismatch，无臂达标**）→ 只做 opt-in 并在开关说明里写明"排版与 Typst 不同"；`src/index.ts` 已接入平行轻量分支 + 独立缓存 + 设置开关；`dist/vendor/typlet-mathml.js` 按需加载（不进主 bundle，主包 brotli +6.2 KB）。验证：全量 **2486/2474 pass / 0 fail / 12 skip**、`tsc` 0、`local-verify` `pass:true`（73 文件、gate 0 错误、smoke 6/6）。
+**仍未做**：真机验收（本环境无 SiYuan 宿主）、保真度收敛、`rendered 带警告` 类别可达性、`temml` 未引入、typst.ts 未升级、assets-lock/ABI/Worker 协议/持久化格式未改、未发布未推送。
+
 ## 1. 当前控制状态
 
 - **r248 恢复证据：累计仍 13/43。** [E5-03 原版 Linux 桌面空闲回收子门禁](evidence/E5-03/stock-native-idle-worker-r248-recovery/REVIEW.md)固定候选 `ecd62b72…`，预览可用并保持可见时约 30 秒回收 Worker，仍可下载缓存 256×144 PNG，后续两种编译重建不同 Worker；私有隔离、正常退出、归档和独立复核通过。原不完整证据不作通过。E5-03 转入 `in_progress`，Android/iOS、后台及内存仍未验收；根包未动、未发布。

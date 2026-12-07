@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0",
+  "task": "OPT-TYPLET-01 (introduce typlet as a runtime dependency)",
+  "component": "typlet",
+  "version": "0.2.0",
+  "declaredSpdxLicense": "MIT",
+  "whyShipped": "Typlet renders Typst math without WASM (light fast path, OPT-FP-01). Its distributed JS is a TypeScript port of Typst's Rust source and of typst/codex (both Apache-2.0), and its math layout styles come from Typst; Typlet's own THIRD_PARTY_NOTICES.md declares these obligations and the W3C MathML Core notice.",
+  "storedFiles": {
+    "LICENSE": {
+      "path": "public/licenses/typlet/LICENSE",
+      "bytes": 1063,
+      "sha256": "f97d1e0ab5068cc84050bc17c63ea8da6861fffc8710f4cb7f69db6c720a4bf6",
+      "copiedFrom": "node_modules/typlet/LICENSE",
+      "copyIsByteIdentical": true
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "path": "public/licenses/typlet/THIRD_PARTY_NOTICES.md",
+      "bytes": 6245,
+      "sha256": "e28b14656402bb77be15cdd4bdc644a9e182df367d369b67d502dd466b405a38",
+      "copiedFrom": "node_modules/typlet/THIRD_PARTY_NOTICES.md",
+      "copyIsByteIdentical": true
+    },
+    "Apache-2.0.txt": {
+      "path": "public/licenses/typlet/Apache-2.0.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "copiedFrom": "node_modules/typlet/LICENSES/Apache-2.0.txt",
+      "copyIsByteIdentical": true
+    },
+    "W3C-2023.txt": {
+      "path": "public/licenses/typlet/W3C-2023.txt",
+      "bytes": 2770,
+      "sha256": "9ce5e2684a030d5004c1a591e12333fdf45b84d3a1e6ce6f05051dfa9040b1d6",
+      "copiedFrom": "node_modules/typlet/LICENSES/W3C-2023.txt",
+      "copyIsByteIdentical": true
+    }
+  },
+  "bundledFonts": "Not distributed by this plugin. We only use Typlet's code; `node_modules/typlet/fonts/**` (19 woff2, GUST Font License 1.0, sourced from typst-assets 0.15.1) is NOT copied into public/ or dist/. If the HTML layout channel is ever enabled with Typlet's own fonts, the GUST notice in THIRD_PARTY_NOTICES.md must be accompanied by the font files themselves.",
+  "installedFrom": "bun.lock (lockfileVersion 1); node_modules/typlet/package.json",
+  "boundary": "Records accompaniment of the notices for the bundled copy. Not a legal compatibility opinion."
+}

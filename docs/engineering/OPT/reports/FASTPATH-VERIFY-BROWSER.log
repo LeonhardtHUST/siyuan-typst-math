@@ -1,0 +1,35 @@
+# OPT-FP-01 · headless Chromium 验证日志（真实运行，未编辑）
+# 命令: TYPST_FASTPATH_TYPLET=tmp/opt-research/unpacked/typlet-0.2.0/package node tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs
+[browser-verify] real typlet module loaded (version 0.2.0), 3 samples
+[browser-verify] UA: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36
+[browser-verify] MathMLElement available: true
+[browser-verify] ✔ NM-01/typlet-like
+[browser-verify] ✔ NM-01/real:x^2
+[browser-verify] ✔ NM-01/real:mat(1,2;3,4)
+[browser-verify] ✔ NM-01/real:integral_0^infinity e^(-x^2) dif x = sqrt(pi)/2
+[browser-verify] ✔ NM-01/missing-root
+[browser-verify] ✔ NM-01/multiple-roots
+[browser-verify] ✔ NM-02/unknown-element
+[browser-verify] ✔ NM-03/unknown-attributes
+[browser-verify] ✔ NM-02/breakout-element
+[browser-verify] ✔ NM-06/style-element
+[browser-verify] ✔ NM-07/annotation-with-element
+[browser-verify] ✔ NM-07/encoding-whitelist
+[browser-verify] ✔ NM-08/semantics
+[browser-verify] ✔ NM-11/depth
+[browser-verify] ✔ NM-11/nodes
+[browser-verify] ✔ NM-12/idempotent
+[browser-verify] ✔ NM-13/importNode-layout
+[browser-verify] ✔ escape/text
+[browser-verify] ✔ preflight/negative
+[browser-verify] MathML layout: {"hostWidth":764,"hostHeight":18,"mathTagName":"math","mathNamespace":"http://www.w3.org/1998/Math/MathML","mathIsNativeMathMLElement":true,"miWidth":9.15625,"miHeight":7,"childElementCount":1}
+
+[browser-verify] PASS — 19 个浏览器内用例与 layout 断言 全部通过
+# EXIT:0
+
+# 无环境变量（baked sample）:
+[browser-verify] ✔ preflight/negative
+[browser-verify] MathML layout: {"hostWidth":764,"hostHeight":18,"mathTagName":"math","mathNamespace":"http://www.w3.org/1998/Math/MathML","mathIsNativeMathMLElement":true,"miWidth":9.15625,"miHeight":7,"childElementCount":1}
+
+[browser-verify] PASS — 17 个浏览器内用例与 layout 断言 全部通过
+# EXIT:0

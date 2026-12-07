@@ -97,6 +97,27 @@ curl -sS -X POST http://localhost:<port>/api/setting/setBazaar -H "Content-Type:
 
 > 完整的判定项与陷阱清单见 [真机验证判定清单](HOST-VERIFICATION-CHECKLIST.md)——它来自两台宿主上的实际执行，含 12 个判定项与两次真实事故。
 
+## 干净克隆的前置：先取资产
+
+`public/wasm/` 与 `public/fonts/` 被 `.gitignore` 排除（体积大、来源固定）。**新克隆里直接跑 `local-verify` 会停在 `verify-assets`**，这不是代码问题。正确顺序：
+
+```sh
+bun install --frozen-lockfile
+node scripts/fetch-assets.mjs      # 取回 25 项锁定资产（约 33 MB）
+node scripts/test/local-verify.mjs # 再跑一键验证
+```
+
+CI 的两个作业已经按这个顺序做（见 `.github/workflows/test.yml` 的 "Hydrate frozen dependencies and pinned assets"）。
+
+### 发布包不是仓库根
+
+可发布的包是 `npm-stage` 生成的**暂存树**（`index.js`、`typst-worker.mjs`、`fonts/`、`wasm/` 等 67 项）。在仓库根执行 `npm publish` 会把整棵源码树发出去——0.1.0 就这样错过了正确内容。现在 `prepublishOnly` 会直接拒绝：
+
+```sh
+node scripts/publication/npm-stage.mjs --verify <candidate>/npm-stage
+cd <candidate>/npm-stage && npm publish --access public --provenance
+```
+
 ## 仅回环命名空间的两道门禁（P0 与能力矩阵）
 
 `scripts/test/ci-p0.mjs` 与 `scripts/test/engine-capability-gate.mjs` 要求**只有回环**的网络命名空间，所以不能和普通验证一起跑。做法：

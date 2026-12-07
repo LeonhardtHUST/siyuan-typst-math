@@ -13,7 +13,7 @@ import {
 // exists" and "the release prerequisite is actually met".
 
 const hex = 'a'.repeat(64);
-const candidate = { archive: { sha256: hex, files: 67 }, npmStageDigest: hex, reconcile: { ok: true } };
+const candidate = { archive: { sha256: hex, files: 67 }, npmStageDigest: hex, reconcile: { ok: true, archiveSha256: hex }, gate: { ok: true } };
 
 test('a complete candidate record passes and every missing field fails', () => {
   assert.equal(validFinalCandidate(candidate), true);
@@ -22,17 +22,24 @@ test('a complete candidate record passes and every missing field fails', () => {
   assert.equal(validFinalCandidate({ ...candidate, npmStageDigest: null }), false);
   assert.equal(validFinalCandidate({ ...candidate, npmStageDigest: 'abc' }), false);
   assert.equal(validFinalCandidate({ ...candidate, reconcile: { ok: false } }), false);
+  // Self-contradictory records must fail: a reconcile for another archive, or a failed gate.
+  assert.equal(validFinalCandidate({ ...candidate, reconcile: { ok: true, archiveSha256: 'b'.repeat(64) } }), false);
+  assert.equal(validFinalCandidate({ ...candidate, reconcile: { ok: true } }), false);
+  assert.equal(validFinalCandidate({ ...candidate, gate: { ok: false } }), false);
   assert.equal(validFinalCandidate({}), false);
   assert.equal(validFinalCandidate(null), false);
 });
 
 test('a pairing record needs a passing verifier and both digests', () => {
-  const pair = { verifier: { pass: true }, candidate: { sha256: hex }, supplement: { sha256: hex } };
+  const pair = { verifier: { pass: true, packageSha256: hex, supplementSha256: hex }, candidate: { sha256: hex }, supplement: { sha256: hex } };
   assert.equal(validSourceOfferPair(pair), true);
   assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: false } }), false);
   assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: 'true' } }), false);
   assert.equal(validSourceOfferPair({ ...pair, candidate: {} }), false);
   assert.equal(validSourceOfferPair({ ...pair, supplement: { sha256: hex.toUpperCase() } }), false);
+  // The verifier's own view of each digest has to match the record's.
+  assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: true, packageSha256: 'b'.repeat(64), supplementSha256: hex } }), false);
+  assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: true, packageSha256: hex } }), false);
 });
 
 test('an SBOM record must be a real SPDX document with packages', () => {
@@ -42,14 +49,25 @@ test('an SBOM record must be a real SPDX document with packages', () => {
   assert.equal(validCandidateSbom({ ...sbom, spdxVersion: 'SPDX-3' }), false);
   assert.equal(validCandidateSbom({ ...sbom, packages: [] }), false);
   assert.equal(validCandidateSbom({ ...sbom, buildBinding: {} }), false);
+  assert.equal(validCandidateSbom({ ...sbom, packages: [{}] }), false);
+  // When the caller knows the candidate archive, the binding must name that archive.
+  assert.equal(validCandidateSbom(sbom, hex), true);
+  assert.equal(validCandidateSbom(sbom, 'b'.repeat(64)), false);
 });
 
 test('a host drill must name its host and have every step passing', () => {
-  const drill = { passed: true, environment: { host: 'siyuan 3.8.12 / linux' }, steps: [{ ok: true }, { ok: true }] };
+  const drill = {
+    passed: true,
+    environment: { host: 'siyuan 3.8.12 / linux' },
+    steps: [{ id: 'install', ok: true }, { id: 'verify', ok: true }, { id: 'rollback', ok: true }, { id: 'verify-again', ok: true }, { id: 'data', ok: true }],
+  };
   assert.equal(validHostDrill(drill), true);
   assert.equal(validHostDrill({ ...drill, environment: { host: '' } }), false);
   assert.equal(validHostDrill({ ...drill, steps: [{ ok: true }, { ok: false }] }), false);
   assert.equal(validHostDrill({ ...drill, steps: [] }), false);
+  // A token drill is not a drill: too few steps, or no rollback leg.
+  assert.equal(validHostDrill({ ...drill, steps: [{ id: 'install', ok: true }] }), false);
+  assert.equal(validHostDrill({ ...drill, steps: drill.steps.map((s) => ({ ...s, id: s.id.replace('rollback', 'x') })) }), false);
   assert.equal(validHostDrill({ ...drill, passed: 'yes' }), false);
 });
 

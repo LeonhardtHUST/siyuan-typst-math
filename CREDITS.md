@@ -125,3 +125,5 @@
 - 设计参考与代码移植必须区分：参考不自动产生复制关系；若实际复制/改编，应按上游许可补充归属、版权、修改说明和必要法律文本。
 - 本文件不提供法律意见或合规认证；涉及 GPL、OFL、GUST、Apache-2.0 的解释与再分发义务，应由发布者结合完整依赖和实际产物自行确认。
 - 记录时间：2026-11-16 初版，2026-11-17 更新（E0-04：上游身份、依赖清理、SBOM、产物构成、WASM crate 清单与新增随附文本）；依据为当前工作树、git 历史、上述来源 JSON 与随附许可文本。
+- 记录时间：2026-12-07 追加（OPT 性能工程轮次）；依据同前。
+- 2026-12-07（OPT 性能工程轮次）：**未引入任何新的第三方运行时依赖**。`typlet@0.2.0`（MIT，另有随包 Apache-2.0 与 GUST 字体许可）与 `temml@0.14.0`（MIT）只在仓库外（`tmp/opt-research/**`、`tmp/opt-bench-tex/**`）解包评估与实测，**未**写入 `package.json`/`bun.lock`/SBOM/本文件，也不进发布产物；`scripts/assets-lock.json`、`public/**`、`dist/**` 均未变更。若将来引入其中任一，按 §10 规则同步本文件 §5/§6/§9、`docs/licenses/sbom.json` 与 `scripts/check-release.mjs` 的许可数组。详见 [OPT-REPORT](docs/engineering/OPT/OPT-REPORT.md)。
