@@ -19,7 +19,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { isSha256, sourceOfferMode, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
+import { isSha256, sourceOfferMode, supplementFileName, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -77,7 +77,14 @@ const sourceOfferOk = await (async () => {
   let verifierSupplement = pair.supplement.path;
   if (!existsSync(verifierSupplement)) {
     if (!(mode === 'remote' && allowDownload)) return false;
-    verifierSupplement = join(tmpdir(), `source-supplement-${pair.supplement.sha256.slice(0, 16)}.tar.gz`);
+    // The verifier checks the supplement's file name against the manifest, so the
+    // download must land under the declared name. A digest-shaped temp name is rejected
+    // as "unrecognized supplement" even when the bytes are correct.
+    const name = supplementFileName(
+      readJson('public/licenses/typst-sdk/COMPILER-REBUILD.json'),
+      pair.supplement.sha256,
+    );
+    verifierSupplement = join(tmpdir(), name);
     if (!existsSync(verifierSupplement)) {
       const response = await fetch(pair.supplement.publicUrl, { redirect: 'follow' });
       if (!response.ok) return false;

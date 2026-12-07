@@ -102,3 +102,14 @@ export const sourceOfferMode = (record, exists) => {
   if (typeof url === 'string' && /^https:\/\//.test(url)) return 'remote';
   return 'missing';
 };
+
+/**
+ * Where a downloaded supplement must be written. The verifier compares the file name
+ * with the manifest's declared name, so a digest-shaped temp name is rejected even when
+ * the bytes are right.
+ */
+export const supplementFileName = (manifest, sha256) => {
+  const declared = manifest?.sourceSupplement?.filename;
+  if (typeof declared === 'string' && declared.endsWith('.tar.gz')) return declared;
+  return `source-supplement-${String(sha256).slice(0, 16)}.tar.gz`;
+};
