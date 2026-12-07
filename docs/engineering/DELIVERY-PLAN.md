@@ -7,7 +7,7 @@
 - 必需项：13 已签 + 30 豁免 = 43（豁免分类与逐条理由见 [TASK-EXEMPTIONS.md](TASK-EXEMPTIONS.md)）；策略 `release-approved`，`publicReleaseApproved: true`。
 - 版本：**0.1.1**（纠正 0.1.0 的发布内容）。候选归档 73 文件，摘要与 stageDigest 见 [final-candidate.json](evidence/E6-02/final-candidate.json)；SBOM 绑定同一归档。
 - **已发布，并已记录一次发布事故**：npm `siyuan-typst-math@0.1.0` 的内容是源码树而非插件包（0.1.1 为纠正版，尚未发布）；GitHub Release v0.1.0 资产含对应源码要约，公网可下载。
-- 就绪：`node scripts/publication/release-readiness.mjs` → **11/12**，唯一 MISS 是 `policy-baseline-review`（独立复核上次结论 findings-open，六项发现已修，待复跑）。
+- 就绪：`node scripts/publication/release-readiness.mjs` → **13/14**（新增 candidate-recomputable 与 policy-identity），唯一 MISS 是 `policy-baseline-review`（前三轮独立复核均 findings-open，已逐项修复，待第四轮复跑）。
 - 可信发布：已配置（`id: 209f7f55…`、`release.yml`、环境 `npm-publish`、publish + stage publish）。
 - 本地：全量 **2488 项（2476 通过 / 12 环境性跳过 / 0 失败）**、严格类型 0、基线一致；`local-verify` 默认七步全 0，真实能力矩阵需 `--with-capability` 单独跑（本轮未跑）。
 - 真机：3.8.10 与 3.8.12 两镜像 11 类判定项（[清单](HOST-VERIFICATION-CHECKLIST.md)）；真机产物对应 0.1.0 构建，0.1.1 尚未在真机复验。
