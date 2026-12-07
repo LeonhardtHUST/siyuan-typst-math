@@ -259,7 +259,10 @@ const checks = [
     // must include loading and rendering the build, plus a rollback leg.
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
-      const records = ['docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json'];
+      const records = [
+        'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261207.json',
+        'docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json',
+      ];
       return records.some((path) => {
         const record = readJson(path);
         if (!validHostDrill(record)) return false;
