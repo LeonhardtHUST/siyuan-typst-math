@@ -52,7 +52,31 @@
 - 生产 SVG 由 13pt 模板排版（1em = 13pt = 17.333 CSS px），而 A/B 页面默认 ~16px/em；
 - 上游自测用的是 **32 px per em + ink 比对**，不是 bbox 相对差。
 
-→ 已派 `OPT-FID-02` 做受控 em 基准复测（三臂统一 32px/em + ink 覆盖率）。**在结果回来之前，"Typlet 排版通道不达标"这一结论应视为未证实。**
+→ `OPT-FID-02` 已出结果，**上一轮 8/8 作为"排版不达标"的证据不成立**：
+
+| 夹具（非 CJK 块级） | 受控 32px/em 下 HTML vs SVG 缩放 | 判定 |
+|---|---|---|
+| frac | 宽 0.86% · 高 0.42% | ✅ |
+| matrix3 | 宽 2.55% · 高 1.13% | ✅ |
+| cases | 宽 0.19% · 高 2.50% | ✅ |
+| integral | 宽 1.14% · 高 1.71% | ✅ |
+| advanced（根式/大运算符） | 宽 1.98% · 高 1.53% | ✅ |
+
+- **五个非 CJK 块级类别全部 <5%**（受控 32px/em；`previous8of8WasMeasurementArtifact = true`）。上一轮 18–40% 的差几乎全部来自量法：SVG 的 1 unit = 1pt 且按 **1 unit = 1 CSS px** 呈现（实际 13px/em），而我们拿 16px/em 的页面去比。
+- **MathML 通道确实更差**：同基准下仅 2/8 过阈（matrix 宽 +26.5%、cases +20.2%，对齐 CSS 无效）→ 印证评审"MathML 舍弃了排版引擎"的判断，`MathML` 不应作为布局通道。
+- **CJK 仍不达标**：`"酉空间"` 高 +23.1%、`x_"阈值"` 高 +9.7%（宽几乎为 0 差），维持"含中文强制完整编译器"。
+- **inline 夹具量法不可比**（SVG 侧 inline 模板 units/em = 33.8，与块级 13 不同），需用生产 inline 产物重测，当前不算证据。
+- **生产口径陷阱（已修）**：若把轻量容器设成 13pt，会比同位置 SVG 整体大约 33%（1.333×）。已把 `lightMathFontSize` 从 `13pt` 改为 **`13px`** 并用测试钉死（`tests/renderer/light-math-presentation.test.mjs`）。
+
+### 3.4 WP-05 可行性实测（最小 WASM 体积上界）
+
+按 `typst = "=0.13.1"`（`default-features = false`）+ `typst-svg = "=0.13.1"` 建 cdylib（`opt-level="z"`、LTO、strip、`panic="abort"`、**不含字体**、World 为链接探针）：
+
+| 产物 | raw | gzip-9 | brotli-9 | brotli-11 | 对比生产 compiler WASM（21,678,478 B） |
+|---|---:|---:|---:|---:|---:|
+| `typst_math_min.wasm` | **10,177,216** | 3,466,753 | 2,822,441 | **2,565,477** | **46.9%** |
+
+结论：**「2 MB brotli」不是天方夜谭**——朴素构建已是 **2.57 MB brotli-11**，距目标约 28%；且依赖图里仍拉着 `typst-html`、`image`、`fontdb`（0.13 的硬依赖），再叠加 `wasm-opt -Oz`（本机未装）与裁剪，目标可达性属"**需 PoC 验证但方向正确**"，不能当作工程承诺。⚠️ 该探针 World **无字体**，只证明链接体积，不证明可运行。
 
 ## 4. 工作包与状态（本轮及后续）
 

@@ -36,10 +36,19 @@ try {
   run('strict-types',['--run','typecheck:strict']);
   run('offline-build-and-abi',['--run','build:offline']);
   const tap=run('all-tests',['--test','--test-reporter=tap','--test-timeout=30000','tests/**/*.test.mjs','scripts/test/fonts-ttf-real.test.mjs']);
-  for(const re of [/^# fail 0$/m,/^# skipped 0$/m,/^# todo 0$/m])assert.match(tap,re);
+  for(const re of [/^# fail 0$/m,/^# todo 0$/m])assert.match(tap,re);
   const passed=Number(/^# pass (\d+)$/m.exec(tap)?.[1]);
-  assert.ok(passed>0&&Number(/^# tests (\d+)$/m.exec(tap)?.[1])===passed);
-  report.tests={passed,failed:0,skipped:0};
+  const skipped=Number(/^# skipped (\d+)$/m.exec(tap)?.[1]);
+  assert.ok(passed>0&&Number(/^# tests (\d+)$/m.exec(tap)?.[1])===passed+skipped);
+  // Some tests are environment-conditional by design (browser-only DOM checks, an
+  // optional TeX backend). They may skip, but every skip has to say why, and the
+  // count is bounded so a broad condition cannot silently hide the suite.
+  const skipLines=[...tap.matchAll(/^ok \d+ - .+ # SKIP (.+)$/gm)].map(m=>m[1].trim());
+  assert.equal(skipLines.length,skipped,'every skipped test must carry an explicit reason');
+  assert.ok(skipLines.every(reason=>reason.length>0),'a skip without a reason is a silent hole');
+  assert.ok(skipped<=20,`unexpected number of skips: ${skipped}`);
+  for(const reason of skipLines){assert.ok(/浏览器|document|TYPST_TEX_TEMML|temml/.test(reason),`undeclared skip reason: ${reason}`);}
+  report.tests={passed,failed:0,skipped};
   const smokeDir=join(out,'compiler-smoke');
   run('real-compiler-smoke',['scripts/test/compiler-smoke.mjs','--out-dir',smokeDir]);
   run('real-worker-capability-matrix',['scripts/test/engine-capability-gate.mjs',dist]);

@@ -25,13 +25,15 @@
 | OPT-FP-01 轻量 Typst fast path | ✅ 模块完成、**未接线** | `src/renderer/fastpath/`、[FASTPATH-SEMANTICS](OPT/reports/FASTPATH-SEMANTICS.md) |
 | OPT-TEX-01 Temml TeX 后端 | ✅ 模块完成、**未接线**、**不建议进默认** | `src/renderer/tex-backends/`、[TEMML-EVALUATION](OPT/reports/TEMML-EVALUATION.md) |
 | OPT-TYPLET-01 引入 typlet 依赖与发行合规 | ✅ 完成 | `package.json`/`bun.lock`、`public/licenses/typlet/`、`CREDITS.md`、`npm-stage`/`check-release` 数组、`CURRENT-BASELINE.json` |
-| OPT-FID-01 保真度四臂 A/B | ✅ 完成（**无臂达标**） | [FIDELITY-AB](OPT/bench/FIDELITY-AB.md)、`tmp/opt-bench/fidelity.json` |
+| OPT-FID-01 保真度四臂 A/B | ✅ 完成（**原结论已被 FID-02 推翻**：属量法错误） | [FIDELITY-AB](OPT/bench/FIDELITY-AB.md) |
+| OPT-FID-02 受控 em 基准复测 | ✅ 完成：非 CJK 块级 **5/5 < 5%**（0.19–2.55%）；MathML 2/8；CJK 超标 | [FIDELITY-AB-EMBASIS](OPT/bench/FIDELITY-AB-EMBASIS.md)、`tmp/opt-bench/fidelity-embasis.json` |
+| WP-05 最小 WASM 体积上界探针 | ✅ 完成（**10,177,216 B raw / 2,565,477 B brotli-11**，不含字体） | [DECISION-20261207 §3.4](OPT/DECISION-20261207-ENGINE-ROADMAP.md) |
 | OPT-WIRE-01 轻量路径接线（D1，默认 off） | ✅ 代码完成、**真机验收未做** | `src/renderer/light-math-presentation.ts`、`src/index.ts`（`light_math_render`/设置开关）、`vite.config.ts`（vendor 资产） |
 | OPT-INT-01 决策层与渲染链路集成 | ✅ 决策层 + 接线完成（平行分支，未改 scheduler/cache/结果类型） | [OPT-REPORT §10](OPT/OPT-REPORT.md) |
 | OPT-B02 优化后复测 | ✅ 完成 | [BENCH-AFTER](OPT/bench/BENCH-AFTER.md)，`node scripts/test/opt-bench-fastpath.mjs` exit 0 |
 | OPT-VER-01 独立验收 | ✅ 完成（**PASS，条件性/模块级**）；F-01/F-02/F-04 已修，D-8/AC-05 已裁定 | [INDEPENDENT-REVIEW](OPT/audit/INDEPENDENT-REVIEW.md) |
 
-**本轮实测关键数字**（完整口径见 OPT-REPORT §2）：锁定资源 56,614,470 B；首次传输 brotli 30,533,009 B；冷启动 ready p50 478.8 ms + 首编 111.1 ms。轻量路径：`workerFactory` spy 证明**0 次 WASM 初始化**（正控 1 次），首次可见 ≈162 ms、首次传输 70,427 B、批 1000 混合 77.76 ms vs 817.15 ms。**显示保真度四臂 A/B 为 8/8 mismatch**（MathML / MathML+对齐CSS / Typlet HTML / HTML+document 字体均未落进 ±15%；系统性 ~18–20% 尺度差，矩阵 MathML 宽差 40%），故只做 **D1 默认关的可选开关**，并在开关说明里写明"排版与 Typst 不同"。第二轮已接线：平行渲染分支 + 独立缓存（键带 `|typlet@0.2.0|mathml`）+ `dist/vendor/typlet-mathml.js` 按需加载（主包 brotli +6.2 KB），全量 2486/2474 pass / 0 fail、`local-verify` pass（73 文件、smoke 6/6）。
+**本轮实测关键数字**（完整口径见 OPT-REPORT §2）：锁定资源 56,614,470 B；首次传输 brotli 30,533,009 B；冷启动 ready p50 478.8 ms + 首编 111.1 ms。轻量路径：`workerFactory` spy 证明**0 次 WASM 初始化**（正控 1 次），首次可见 ≈162 ms、首次传输 70,427 B、批 1000 混合 77.76 ms vs 817.15 ms。**保真度已按受控 em 基准复测（OPT-FID-02）**：上一轮 8/8 是量法错误（SVG 实际 13px/em，我们用了 ~16px/em）。复测后 **Typlet HTML 通道在非 CJK 块级 5/5 < 5%**，MathML 通道 2/8，CJK 仍超标（高 +23.1%/+9.7%）→ 结论：**MathML 不作为布局通道；D1 保留为实验、暂缓 D2**，并在实现里把 em 基准锚定 **13px**（原写 13pt 会整体放大 33%，已修 + 测试钉死）。第二轮已接线：平行渲染分支 + 独立缓存（键带 `|typlet@0.2.0|mathml`）+ `dist/vendor/typlet-mathml.js` 按需加载（主包 brotli +6.2 KB），全量 2486/2474 pass / 0 fail、`local-verify` pass（73 文件、smoke 6/6）。
 
 **第二轮（2026-12-07）状态**：用户已裁决——引入 `typlet`（是）、授权接线（是）、保真度先行（b）、Temml 不接线（否）、接入深度 **D1 默认关**、含中文公式**强制完整编译器**。对应落地：依赖与许可合规完成；四臂保真度 A/B 完成（**8/8 mismatch，无臂达标**）→ 只做 opt-in 并在开关说明里写明"排版与 Typst 不同"；`src/index.ts` 已接入平行轻量分支 + 独立缓存 + 设置开关；`dist/vendor/typlet-mathml.js` 按需加载（不进主 bundle，主包 brotli +6.2 KB）。验证：全量 **2486/2474 pass / 0 fail / 12 skip**、`tsc` 0、`local-verify` `pass:true`（73 文件、gate 0 错误、smoke 6/6）。
 **仍未做**：真机验收（本环境无 SiYuan 宿主）、保真度收敛、`rendered 带警告` 类别可达性、`temml` 未引入、typst.ts 未升级、assets-lock/ABI/Worker 协议/持久化格式未改、未发布未推送。

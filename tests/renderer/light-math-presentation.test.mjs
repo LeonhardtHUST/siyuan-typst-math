@@ -11,6 +11,7 @@ import test from "node:test";
 
 import {
   clearLightMathMarkers,
+  lightMathFontSize,
   lightMathEngineAttribute,
   lightMathEngineValue,
   lightMathLayoutState,
@@ -120,4 +121,11 @@ test("净化失败必须 fail-closed：目标节点一个字节都不许动", ()
   const dtd = mountLightMathMl(root, '<!DOCTYPE math><math><mi>x</mi></math>');
   assert.equal(dtd.kind, "failed");
   assert.equal(replaced, 0);
+});
+
+// 回归钉死：轻量输出的 em 基准必须是 13px（不是 13pt）。
+// 生产 SVG 的 1 user unit = 1pt 且按 1 unit = 1 CSS px 呈现 → 实际 em 基准 13px；
+// 写成 13pt 会让轻量输出整体大约 33%（OPT-FID-02 实测）。
+test("em 基准锚定 13px（不是 13pt）", () => {
+  assert.equal(lightMathFontSize, "13px");
 });
