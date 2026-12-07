@@ -18,7 +18,7 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { isSha256, referencedArtifactStatus, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
+import { isSha256, referencedArtifactStatus, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -68,7 +68,15 @@ const checks = [
   {
     id: 'policy-baseline-review',
     label: '独立基线复核已记录',
-    ok: policy.baselineReviewEvidence !== null && policy.baselineReviewEvidence !== undefined,
+    // The pointer alone proves nothing: the record it names has to be present and has
+    // to conclude pass with no findings. A findings-open or missing record leaves the
+    // gate open, which is exactly what this check is for.
+    ok: (() => {
+      const pointer = policy.baselineReviewEvidence;
+      if (typeof pointer !== 'string' || pointer.length === 0) return false;
+      const review = readJson(pointer);
+      return validBaselineReview(review);
+    })(),
     evidence: 'PUBLICATION_POLICY.json: baselineReviewEvidence',
   },
   {
@@ -134,7 +142,12 @@ const checks = [
   {
     id: 'final-candidate-sbom',
     label: '最终候选 SBOM',
-    ok: validCandidateSbom(readJson('docs/licenses/sbom-final-candidate.json')),
+    // Bind the SBOM to the candidate archive: an SBOM for a different build is not a
+    // candidate SBOM, and the previous version of this check could not tell them apart.
+    ok: validCandidateSbom(
+      readJson('docs/licenses/sbom-final-candidate.json'),
+      readJson('docs/engineering/evidence/E6-02/final-candidate.json')?.archive?.sha256 ?? null,
+    ),
     evidence: ('docs/licenses/sbom-final-candidate.json（绑定获准候选件的 SBOM）'
                + (filePresent('docs/licenses/sbom-local-build-20261206.json')
                   ? '；已有一份本地构建 SBOM（sbom-local-build-20261206.json），但它绑定的是临时构建'

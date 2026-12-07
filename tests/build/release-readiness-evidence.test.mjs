@@ -25,7 +25,11 @@ test('each evidence-backed check calls a validator against a parsed record', () 
   assert.match(source, /validSourceOfferPair\(pair\)/);
   assert.match(source, /referencedArtifactStatus\(pair/);
   assert.match(source, /return status === 'match';/, 'a missing bundle must not count as paired');
-  for (const call of ['validFinalCandidate(readJson(', 'validCandidateSbom(readJson(', 'validHostDrill(readJson(']) {
+  // The SBOM check now receives the candidate archive so the binding is compared,
+  // which is why it is asserted separately instead of through the simple call shape.
+  assert.match(source, /validCandidateSbom\(/);
+  assert.match(source, /final-candidate\.json'?\)\?\.archive\?\.sha256/);
+  for (const call of ['validFinalCandidate(readJson(', 'validHostDrill(readJson(']) {
     assert.equal(source.includes(call), true, `missing validation call: ${call}`);
   }
   // A missing or malformed file must read as null rather than throwing.

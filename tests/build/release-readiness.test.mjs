@@ -29,10 +29,16 @@ test('the report lists every open prerequisite and never claims readiness today'
   for (const id of ['policy-release-approved', 'policy-tasks-accepted', 'policy-no-open-obligations']) {
     assert.equal(report.failing.includes(id), false, `${id} is settled by the recorded decision`);
   }
-  // The SBOM and the upgrade/rollback drill were recorded on 2026-12-06 and must now count.
-  for (const id of ['final-candidate-sbom', 'upgrade-rollback-drill']) {
-    assert.equal(report.failing.includes(id), false, `${id} should be satisfied by the recorded evidence`);
-  }
+  // The drill is recorded; the SBOM only counts when it binds the candidate archive in
+  // final-candidate.json. Compute the expectation from the records instead of assuming.
+  assert.equal(report.failing.includes('upgrade-rollback-drill'), false, 'the recorded drill should satisfy its check');
+  const candidate = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'final-candidate.json'), 'utf8'));
+  const sbom = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'licenses', 'sbom-final-candidate.json'), 'utf8'));
+  assert.equal(
+    report.failing.includes('final-candidate-sbom'),
+    sbom.buildBinding?.archive?.sha256 !== candidate.archive?.sha256,
+    'the SBOM check must follow the binding, not the file name',
+  );
   // A candidate record and a source-offer pairing now exist (written 2026-12-06 after
   // an authorised preparation run), so those two must NOT be reported as missing —
   // while the policy gates that no record can satisfy still are.

@@ -1,9 +1,9 @@
 {
   "schema": "typst-final-candidate/1",
-  "preparedAt": "2026-12-07T04:04:23.159Z",
+  "preparedAt": "2026-12-07T05:53:33.139Z",
   "archive": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-011-115706-apply3/package.zip",
-    "sha256": "ef66cd4310bf5a1bf81f5c3599598d2e893ea7a0201795ded968cd6649ee95e8",
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-011c-135234/package.zip",
+    "sha256": "aca01ad094c8908e6732b9f6e50c98ceed8ce3df7db6ec8be936640db132b26f",
     "bytes": 36069848,
     "files": 73
   },
@@ -19,7 +19,7 @@
     "files": 73,
     "bytes": 62294537
   },
-  "npmStageDigest": "868352abc9f825a333660c69e0e31a3ab4ebe2a71a63900d63f9653f65b70c45",
+  "npmStageDigest": "aee9196cadd401f4d27f5119db294951cb1f74787debea91a7c09c5af7b90ec3",
   "smoke": {
     "ok": true,
     "cases": {
@@ -35,16 +35,16 @@
   "reconcile": {
     "ok": true,
     "code": null,
-    "archiveSha256": "ef66cd4310bf5a1bf81f5c3599598d2e893ea7a0201795ded968cd6649ee95e8"
+    "archiveSha256": "aca01ad094c8908e6732b9f6e50c98ceed8ce3df7db6ec8be936640db132b26f"
   },
   "sbom": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-011-115706-apply3/sbom.json",
-    "sha256": "1d44c6f97dde151d80a3308d343a68a166d55c4294cca418c708a7f00ced8719",
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-011c-135234/sbom.json",
+    "sha256": "e66aee800abb4d2f7593b08f65c76257e167b74e8263e7a641dd8b09f66f8480",
     "packages": 4
   },
   "localVerify": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/lv-011-115706-apply3/local-verify.json",
-    "sha256": "59562a1ca6e28629493a551ebf8b7bcb2966424312ca31292df68db1a1c4373b"
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-011c-135234/local-verify.json",
+    "sha256": "c76807ee18522406d9877adbb00e507af7a02b3e3c443fbfa005a6c877640e6d"
   },
   "preparedBy": "scripts/publication/prepare-candidate.mjs",
   "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision."

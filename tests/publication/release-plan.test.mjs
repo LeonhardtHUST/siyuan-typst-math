@@ -73,7 +73,8 @@ const greenPolicy = (overrides = {}) => ({
   publicReleaseApproved: true,
   requiredTasks: 43,
   acceptedTasks: 43,
-  baselineReviewEvidence: 'docs/engineering/evidence/E6-02/sign-off.json',
+  // A shipped fixture: the planner requires a real passing record, not just a path.
+  baselineReviewEvidence: 'tests/fixtures/baseline-review-pass.json',
   trustedPublisherConfigured: true,
   openObligations: [],
   ...overrides,
@@ -405,6 +406,8 @@ test('the policy gate rejects every incomplete or loosely typed field', () => {
     ['open obligation', { openObligations: ['OBL-14'] }, 'policy-open-obligations'],
     ['open not array', { openObligations: null }, 'policy-open-obligations-invalid'],
     ['baseline null', { baselineReviewEvidence: null }, 'policy-baseline-evidence-missing'],
+    ['baseline points at a findings-open record', { baselineReviewEvidence: 'docs/engineering/evidence/E6-02/independent-review-20261207.json' }, 'policy-baseline-evidence-invalid'],
+    ['baseline points at nothing', { baselineReviewEvidence: 'docs/engineering/evidence/E6-02/missing-review.json' }, 'policy-baseline-evidence-invalid'],
     ['baseline empty', { baselineReviewEvidence: '' }, 'policy-baseline-evidence-invalid'],
     ['baseline absolute', { baselineReviewEvidence: '/tmp/evidence.json' }, 'policy-baseline-evidence-invalid'],
     ['baseline parent', { baselineReviewEvidence: '../evidence.json' }, 'policy-baseline-evidence-invalid'],
@@ -518,7 +521,9 @@ test('importing the script has no side effects and declares only node builtins',
   const source = readFileSync(SCRIPT, 'utf8');
   const importLines = source.split('\n').filter((line) => line.startsWith('import '));
   assert.ok(importLines.length >= 3);
-  for (const line of importLines) assert.match(line, /from 'node:/);
+  // Builtins plus one local module (the shared evidence predicates). No network, no
+  // subprocess, no writes: the planner stays a pure decision function.
+  for (const line of importLines) assert.match(line, /from '(node:|.\/readiness-checks\.mjs')/);
   for (const forbidden of [
     'fetch(', 'child_process', 'execFile(', 'execSync(', 'spawn(', 'spawnSync(', 'eval(',
     'writeFileSync', 'appendFileSync', 'createWriteStream', 'process.exit(', 'require(',
@@ -526,7 +531,9 @@ test('importing the script has no side effects and declares only node builtins',
     assert.equal(source.includes(forbidden), false, forbidden);
   }
   assert.doesNotMatch(source, /[^.\w]exec\(/, 'no shell execution');
-  assert.equal((source.match(/readFileSync\(/g) || []).length, 1);
+  // Two reads at most: the CLI input and the baseline review record it validates.
+  const reads = (source.match(/readFileSync\(/g) || []).length;
+  assert.ok(reads <= 2, `the planner may read its input and the review record, saw ${reads}`);
 
   const childCode = [
     'let printed = 0;',

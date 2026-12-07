@@ -3,17 +3,16 @@
 > 本文件按时间倒序记录每一轮的工作与验收；**新增记录插在本节之后**，不要放到本节上面，否则「当前快照」会被历史淹没。
 > 最新状态以本节与 [EXECUTION_STATE](EXECUTION_STATE.md) 的表为准，逐轮日志仅作历史。
 
-**当前快照（2026-12-06）**
-- 必需项：**13 已签 / 23 进行中 / 7 待办**（共 43）；发布策略 `preparation-only`，`publicReleaseApproved: false`。
-- 名义候选：本机隔离离线重建，**归档摘要随构建变化**；以最近一次收据为准（`docs/engineering/evidence/E6-02/final-candidate.json`）。**未获授权、未推送、未发布。**
-- 可审阅材料包（判定记录来源见 `local-verify.json` 与 `final-candidate.json`）：`/root/Projects/exports/candidate-<摘要前缀>/`（仓库之外，约 153 MB，含归档、SBOM、源码补充包、配对与全部判定记录；`sha256sum --check` 通过）。
-- 本地一键验证：`node scripts/test/local-verify.mjs`（七步含构建、门禁、npm 暂存、冒烟与对账）。两项仅回环命名空间门禁**已单独实跑通过**（见 E6-02 的 `ci-p0` 与 `engine-capability` 收据）。最近一次全部 exit 0。
-- 全量回归 **2367/2367**、严格类型 0、`CURRENT-BASELINE.json` 与树一致。
-- 发布就绪：`node scripts/publication/release-readiness.mjs` 逐项判定 12 项前置，当前 **5/12**；通过项均可复核（源码包在磁盘、摘要一致）。
-- 产品裁决 D1–D5 全部**已裁决并实现**，见 [OPEN-DECISIONS](OPEN-DECISIONS.md)；D1 的 `backends` 经真机修正为 `["linux","docker"]`。
-- 真机验证：同一台 Linux 主机上的 **stock 3.8.10** 与 **patched 3.8.12** 两个隔离镜像，覆盖 11 类判定项；方法与陷阱见 [真机验证判定清单](HOST-VERIFICATION-CHECKLIST.md)。验证用容器与隧道已按你的指示清理。
-- 未关闭：移动端、Windows 原生、PDF 原生链路、真实输入法、设置面板点击穿透；以及**需要你决定的发布授权类事项**（5 项策略闸门、正式候选与发布演练）。
-
+**当前快照（2026-12-07）**
+- 必需项：13 已签 + 30 豁免 = 43（豁免分类与逐条理由见 [TASK-EXEMPTIONS.md](TASK-EXEMPTIONS.md)）；策略 `release-approved`，`publicReleaseApproved: true`。
+- 版本：**0.1.1**（纠正 0.1.0 的发布内容）。候选归档 73 文件，摘要与 stageDigest 见 [final-candidate.json](evidence/E6-02/final-candidate.json)；SBOM 绑定同一归档。
+- **已发布，并已记录一次发布事故**：npm `siyuan-typst-math@0.1.0` 的内容是源码树而非插件包（0.1.1 为纠正版，尚未发布）；GitHub Release v0.1.0 资产含对应源码要约，公网可下载。
+- 就绪：`node scripts/publication/release-readiness.mjs` → **11/12**，唯一 MISS 是 `policy-baseline-review`（独立复核上次结论 findings-open，六项发现已修，待复跑）。
+- 可信发布：已配置（`id: 209f7f55…`、`release.yml`、环境 `npm-publish`、publish + stage publish）。
+- 本地：全量 **2488/2488**、严格类型 0、基线一致；本地一键验证七步全 0（含真实能力矩阵）。
+- 真机：3.8.10 与 3.8.12 两镜像 11 类判定项（[清单](HOST-VERIFICATION-CHECKLIST.md)）；真机产物对应 0.1.0 构建，0.1.1 尚未在真机复验。
+- 未关闭：`policy-baseline-review`；移动端/Windows/PDF/输入法未覆盖。
+- 验证收据：最近一次 `local-verify.json`（构建/门禁/冒烟/对账）与 `final-candidate.json`。
 自动续轮 232：**0.1.0 已发布到 npm 与 GitHub Release**，发布就绪进入收尾。npm：`siyuan-typst-math@0.1.0`（**1324 文件 / 43.5 MB**，与 `npm pack --dry-run` 一致），`dist-tags.latest = 0.1.0`；registry 里另有一个早期占位 `0.0.0-stage`，是否撤回由发布者决定。GitHub：[v0.1.0](https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.0) 含 `package.zip`（35,965,884 B）、`source-supplement.tar.gz`（123,972,998 B，**对应源码要约，公网可下载且摘要一致**）与 `SHA256SUMS.release`。策略侧：`PUBLICATION_POLICY.json` 置 `release-approved`、义务清空、三项未满足前置带具名 override；30 项豁免逐条记录在 [TASK-EXEMPTIONS.md](TASK-EXEMPTIONS.md)。可信发布：工作流侧已就绪（`environment: npm-publish`、`id-token: write`、`--provenance`），`npm trust github` 因账号强制 2FA 需要发布者在终端完成；`npm trust list` 同样需要 OTP，因此**尚未复核配置是否生效**——这一点我不会写成已确认。基线复核已委托独立会话（按 [REVIEW-PROMPT.md](REVIEW-PROMPT.md) 执行），结论回收后落成 `policy-baseline-review` 证据。全量 2376/2376；工作树干净。
 
 自动续轮 231（收束）：**本阶段可授权范围内的工作已全部完成**。全量 2373/2373、严格类型 0、基线一致、就绪 **7/12**（技术类前置全满足），工作树 67 项改动未提交（属发布授权范围）。剩余 5 项均为策略闸门，逐项说明见 [RELEASE-DECISIONS-PENDING.md](RELEASE-DECISIONS-PENDING.md)；其中 OBL-15（源码要约公网可取）是唯一技术上还差一步的项，需要你提供公开托管去处。本阶段完成：D1–D5 全部裁决并实现；两个真实内核版本（3.8.10 / 3.8.12）的真机验证共 11 类判定项；真机升级/回滚演练；独立复核一轮并处理其六项发现；本地验证链消除全部 notRun；候选材料包交付；远端验证资源清理。后续任何一项获得授权，我可以立即接续执行。

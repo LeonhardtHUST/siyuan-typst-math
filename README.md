@@ -10,7 +10,7 @@ Experimental Typst math rendering for SiYuan Note, maintained by [LeonhardtHUST]
 
 **This is an experimental continuation, not an official Typst or SiYuan plugin. The repository is being prepared for a new marketplace listing; a local candidate is not proof of publication or full platform support. Keep backups and test in a disposable workspace.**
 
-## Next 0.1.0 candidate
+## 0.1.1
 
 - **Two render modes**: use the top-bar button or `window.__typstNextRenderMode.set("typst-first")`. `katex-first` is the default; `custom-typstmath=1` opts a document into Typst, and `custom-katexmath=1` opts it back into KaTeX. Explicit `\t{}` / `\traw{}` content keeps its existing meaning. The legacy `<!-- typst-math -->` marker remains readable.
 - **Block layout**: preserve visible SVG ink when it extends beyond the original viewport; remove excess block minimum-height only after a measured mathematical result. Raw Typst cropping and inline baseline behavior remain separate.

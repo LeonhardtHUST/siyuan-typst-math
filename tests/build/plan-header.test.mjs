@@ -29,8 +29,12 @@ test('the snapshot carries no build-specific digest', () => {
   assert.match(snapshot, /13 已签/, 'the parent counts are part of the snapshot');
 });
 
-test('the snapshot records that nothing has been released', () => {
+test('the snapshot states the real publication state, including a known defect', () => {
   const snapshotEnd = lines.findIndex((line) => line.startsWith('自动续轮 '));
   const snapshot = lines.slice(0, snapshotEnd).join('\n');
-  assert.match(snapshot, /未获授权、未推送、未发布/);
+  // The project has published. The snapshot must say so and must keep the 0.1.0
+  // content defect visible instead of quietly implying a clean first release.
+  assert.match(snapshot, /已发布/);
+  assert.match(snapshot, /0\.1\.0/);
+  assert.match(snapshot, /源码树|内容/);
 });
