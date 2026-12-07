@@ -76,7 +76,7 @@
     "acceptedTasks": 13,
     "openObligations": [],
     "trustedPublisherConfigured": true,
-    "baselineReviewEvidence": null,
+    "baselineReviewEvidence": "docs/engineering/evidence/E6-02/baseline-review-20261207.json",
     "authorizationRecorded": true,
     "accountPrerequisites": 4,
     "publisherDecisionIds": [

@@ -81,5 +81,11 @@ test('the report is reproducible and exit codes follow the flag', () => {
   const first = run('--json').stdout;
   const second = run('--json').stdout;
   assert.equal(first, second, 'no timestamps or unordered data may leak into the report');
-  assert.equal(run('--require-ready').status, 1, 'an unready tree must fail --require-ready');
+  // The exit code must track the report instead of a hard-coded "this tree is unready".
+  const report = JSON.parse(first);
+  assert.equal(
+    run('--require-ready').status,
+    report.ready === true ? 0 : 1,
+    '--require-ready must fail exactly when the report is not ready',
+  );
 });

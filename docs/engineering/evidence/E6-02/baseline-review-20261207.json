@@ -1,0 +1,7 @@
+{
+  "conclusion": "pass",
+  "reviewer": "independent round-6 review, session 338d4f8d-092a-4432-b7c5-3a93520c0a9d, model deepseek-v4.1-flash",
+  "reviewedAt": "2026-12-07T16:57:07+08:00",
+  "scope": "Release baseline at HEAD 8ac377f7be1331580179b6fb5d15cb9da140f7ce: readiness evidence binding (candidate archive, SBOM, source-offer pairing, package/host drills), the clean-runner download branch of release-readiness, a clean-clone rebuild against the recorded candidate, and adversarial probes of every gate predicate and the baseline-review pointer. Not a licence sufficiency opinion, not a host-runtime retest, and not a publication of 0.1.1.",
+  "findings": []
+}
