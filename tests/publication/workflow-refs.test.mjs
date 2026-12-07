@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Publishing must move the `latest` dist-tag. A release that leaves users on the previous
+// version is a silent failure, so the workflow pins the tag and then proves it moved.
+
+const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+test('publishing moves the latest dist-tag and proves it moved', () => {
+  const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
+  assert.match(workflow, /npm publish --provenance --access public --tag latest/);
+  const publishAt = workflow.indexOf('npm publish --provenance');
+  const verifyAt = workflow.indexOf('Verify the latest dist-tag points at this version');
+  assert.ok(publishAt !== -1 && verifyAt > publishAt, 'the dist-tag check must follow the publish');
+  assert.match(workflow, /latest dist-tag does not point at/);
+});
