@@ -14,6 +14,8 @@
 
 > 独立任务号前缀 `OPT-*`，不关闭也不改写既有 `E0～E6` 任务与签收状态。总报告：[OPT-REPORT](OPT/OPT-REPORT.md)。
 
+> **2026-12-07 开发决策（外部评审，已采纳）**：保留 Typlet MathML 为 **D1 实验功能（默认关闭）**、暂缓 D2/D3；研发重点转向 **Typst 原生排版管线精简（原生 Typst + `typst-svg` 最小 WASM）** 与 **字体按需加载**；否决"生产同版本 Typst → MathML"；`typst-svg::svg_frame(&Frame)` 在 v0.13.1 已核实存在；Typlet 上游 `DESIGN.md §2.4` 确认 `svg` 模式为 Planned（npm 0.2.0 尚无 `layout()` 导出）。同时更正我方两处口径：**"跳过 WASM 初始化"应按 `P(N)=p^N` 文档级评估**（N=20 仅 2.7%），**内存 490 MiB 与 202 MB 是不同采样点**。决策与 WP-01…WP-08 见 [DECISION-20261207](OPT/DECISION-20261207-ENGINE-ROADMAP.md)；"Typlet 排版通道是否达标"因 em 基准疑点已派 `OPT-FID-02` 复测，**结论暂标未证实**。
+
 | 任务 | 状态 | 证据 |
 |---|---|---|
 | OPT-ARCH-01 架构决策与公共契约冻结 | ✅ 完成 | [ARCHITECTURE-FREEZE](OPT/ARCHITECTURE-FREEZE.md)（D1–D5、§5/§6/§7 契约、§9 W-1…W-6、§10 状态机） |

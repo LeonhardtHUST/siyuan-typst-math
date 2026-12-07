@@ -1,3 +1,8 @@
+# 0.1.1
+
+纠正 0.1.0 的发布内容：0.1.0 在 npm 上发布的是源码树而不是插件包（缺 `index.js`、`typst-worker.mjs`、`fonts/`、`wasm/`）。
+本版从 `npm-stage` 暂存树发布，内容为 67 个文件的插件包；同时新增 `prepublishOnly` 守卫，在仓库根执行 `npm publish` 会被直接拒绝。
+
 # Typst Math 0.1.0 · Release candidate notes
 
 **Status: local release preparation, not a published GitHub Release or an accepted SiYuan marketplace listing.**

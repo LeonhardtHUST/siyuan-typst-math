@@ -6,7 +6,7 @@
   "requiredTasks": 43,
   "acceptedTasks": 13,
   "baselineReviewEvidence": null,
-  "trustedPublisherConfigured": false,
+  "trustedPublisherConfigured": true,
   "openObligations": [],
   "publisherDecisions": [
     {
@@ -219,5 +219,18 @@
       "decidedAt": "2026-12-06",
       "reason": "npm requires an interactive 2FA step to create the trust relationship; the workflow side (id-token: write, npm-publish environment, --provenance) is already in place and the CLI command is recorded in the runbook"
     }
-  ]
+  ],
+  "trustedPublisher": {
+    "type": "github",
+    "id": "209f7f55-f3f3-4cc4-b8af-78653fe5cac4",
+    "file": "release.yml",
+    "repository": "LeonhardtHUST/siyuan-typst-math",
+    "environment": "npm-publish",
+    "permissions": [
+      "publish",
+      "stage publish"
+    ],
+    "verifiedAt": "2026-12-07",
+    "verifiedBy": "publisher ran npm trust list and pasted the record; the CLI itself requires a 2FA OTP that the agent does not hold"
+  }
 }

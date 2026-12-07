@@ -379,10 +379,13 @@ test('the checked-in policy is consumed read-only and its accounting stays close
   // precondition is met. This is the check that keeps a waiver from being invisible.
   const result = plan({ policy: realPolicy });
   assert.equal(result.shouldValidate, true);
-  const waivedIds = new Set(realPolicy.approvalOverrides.map((entry) => entry.id));
-  if (waivedIds.has('policy-trusted-publisher') || waivedIds.has('trustedPublisherConfigured') || realPolicy.trustedPublisherConfigured !== true) {
+  // The trusted publisher is a fact about the registry, not about the waiver list:
+  // once it is configured the code disappears, and while it is missing publishing stays blocked.
+  if (realPolicy.trustedPublisherConfigured !== true) {
     assert.equal(result.canPublish, false, 'an unconfigured trusted publisher must still block publishing');
     assert.ok(result.reasonCodes.includes('policy-trusted-publisher-missing'));
+  } else {
+    assert.equal(result.reasonCodes.includes('policy-trusted-publisher-missing'), false, 'a configured publisher must clear the code');
   }
   assert.equal(readFileSync(POLICY_PATH, 'utf8'), before);
 });
