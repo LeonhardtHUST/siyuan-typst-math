@@ -315,6 +315,12 @@ jobs:
             exit 1
           fi
 
+      - name: Refuse to publish while the readiness report is not met
+        # The plan job only reads PUBLICATION_POLICY.json. Readiness is the report that
+        # looks at the evidence on disk, so publishing has to pass it too; otherwise a
+        # green policy could ship a package whose candidate/SBOM/pairing records are broken.
+        run: node scripts/publication/release-readiness.mjs --require-ready
+
       - name: Verify release identity
         env:
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
