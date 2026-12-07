@@ -18,9 +18,10 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { isSha256, sourceOfferMode, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -31,6 +32,9 @@ const requireReady = process.argv.includes('--require-ready');
 const allowDownload = process.argv.includes('--allow-download');
 // Re-running the verifier is slower but turns the pairing receipt into a re-checkable fact.
 const verifyPairing = process.argv.includes('--verify-pairing');
+// CI has no repository-external copy of the candidate; the downloaded artifact stands in.
+const artifactIndex = process.argv.indexOf('--artifact');
+const artifactOverride = artifactIndex === -1 ? null : process.argv[artifactIndex + 1] ?? null;
 
 const policyPath = join(repo, 'docs', 'engineering', 'PUBLICATION_POLICY.json');
 const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
@@ -68,11 +72,24 @@ const sourceOfferOk = await (async () => {
   } else {
     return false;
   }
+  // Resolve the supplement path the verifier will read: the local copy, or the bytes
+  // we just downloaded because this machine has none.
+  let verifierSupplement = pair.supplement.path;
+  if (!existsSync(verifierSupplement)) {
+    if (!(mode === 'remote' && allowDownload)) return false;
+    verifierSupplement = join(tmpdir(), `source-supplement-${pair.supplement.sha256.slice(0, 16)}.tar.gz`);
+    if (!existsSync(verifierSupplement)) {
+      const response = await fetch(pair.supplement.publicUrl, { redirect: 'follow' });
+      if (!response.ok) return false;
+      writeFileSync(verifierSupplement, Buffer.from(await response.arrayBuffer()));
+    }
+    if (sha256Of(verifierSupplement) !== pair.supplement.sha256) return false;
+  }
   if (!verifyPairing) return true;
   // Re-run the shipped verifier: a receipt that says pass is not the same as a pass.
-  const archivePath = pair.candidate.archive ?? readJson('docs/engineering/evidence/E6-02/final-candidate.json')?.archive?.path;
+  const archivePath = artifactOverride ?? pair.candidate.archive ?? readJson('docs/engineering/evidence/E6-02/final-candidate.json')?.archive?.path;
   try {
-    const output = execFileSync('python3', ['scripts/publication/verify-source-offer.py', archivePath, pair.supplement.path], {
+    const output = execFileSync('python3', ['scripts/publication/verify-source-offer.py', archivePath, verifierSupplement], {
       cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     });
     const result = JSON.parse(output);
@@ -90,7 +107,7 @@ const checks = [
     // recorded commit must be reachable from HEAD. Either one alone is a receipt claim.
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
-      const path = candidate?.archive?.path;
+      const path = artifactOverride ?? candidate?.archive?.path;
       const recorded = candidate?.archive?.sha256;
       if (typeof path !== 'string' || !existsSync(path)) return false;
       if (sha256Of(path) !== recorded) return false;
@@ -222,25 +239,37 @@ const checks = [
                   : '')),
   },
   {
-    id: 'upgrade-rollback-drill',
-    label: '升级/回退演练绑定候选件',
-    // Either a host drill or a package-level drill counts, but the record must name the
-    // archive it exercised and include a rollback leg. The label says "bound to the
-    // candidate" rather than "run on a host" because the weaker of the two is allowed.
+    id: 'package-upgrade-rollback-drill',
+    label: '包级升级/回退演练绑定候选件',
+    // A file-level drill: it proves the package replaces and restores cleanly, not that
+    // SiYuan loads it. Kept separate from the host drill so the two cannot be confused.
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
-      const expected = candidate?.archive?.sha256 ?? null;
-      const records = [
-        'docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json',
-        'docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json',
-      ];
+      const record = readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json');
+      return validHostDrill(record)
+        && record.artifact?.sha256 === candidate?.archive?.sha256
+        && /package drill|file-level|file replacement/i.test(JSON.stringify(record.environment ?? {}));
+    })(),
+    evidence: 'docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json（文件级，绑定候选归档）',
+  },
+  {
+    id: 'host-upgrade-rollback-drill',
+    label: '宿主级升级/回退演练绑定候选件',
+    // Requires a real application host: environment.scope must say "host" and the steps
+    // must include loading and rendering the build, plus a rollback leg.
+    ok: (() => {
+      const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
+      const records = ['docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json'];
       return records.some((path) => {
         const record = readJson(path);
-        return validHostDrill(record) && (expected === null || record.artifact?.sha256 === expected);
+        if (!validHostDrill(record)) return false;
+        if (record.artifact?.sha256 !== candidate?.archive?.sha256) return false;
+        if (String(record.environment?.scope ?? '') !== 'host') return false;
+        const ids = (record.steps ?? []).map((step) => String(step.id ?? ''));
+        return ids.some((id) => /render|load|launch/i.test(id)) && ids.some((id) => /rollback/i.test(id));
       });
     })(),
-    evidence: ('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json（包级演练，绑定候选归档）'
-               + ' 或 synthetic-upgrade-rollback-run.json（宿主级演练，需绑定同一归档）'),
+    evidence: '需要一份 environment.scope="host" 且绑定候选归档的宿主演练收据；目前没有，故如实为 MISS',
   },
   {
     id: 'candidate-archive',

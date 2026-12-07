@@ -8,9 +8,9 @@
 node scripts/publication/release-readiness.mjs
 ```
 
-十三项前置逐条判定。**只有全部 ok 才进入 A 段**；`--require-ready` 会在未就绪时以 exit 1 结束，可用于脚本前置。
+十五项前置逐条判定。**只有全部 ok 才进入 A 段**；`--require-ready` 会在未就绪时以 exit 1 结束，可用于脚本前置。
 
-当前已知未就绪项（2026-12-06 快照）：策略闸门、最终候选 SBOM、OBL-15 配对（只有干跑）、升级/回退演练、最终候选归档记录。`source-offer` 的干跑收据在 `docs/engineering/evidence/E6-02/source-offer-pair-dryrun-20261206.json`，**不能**当作最终配对。
+当前已知未就绪项（2026-12-07 快照）：策略闸门、最终候选 SBOM、OBL-15 配对（只有干跑）、升级/回退演练、最终候选归档记录。`source-offer` 的干跑收据在 `docs/engineering/evidence/E6-02/source-offer-pair-dryrun-20261206.json`，**不能**当作最终配对。
 
 ## A 段：准备候选（不发布，可反复）
 
@@ -59,7 +59,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 ## B 段：发布（需要明确的发布授权）
 
-1. **策略闸门**：由发布者更新 `PUBLICATION_POLICY.json`——`publicReleaseApproved: true`、`acceptedTasks + exemptedTasks` 等于 `requiredTasks`（豁免条数须等于逐项记录数）、`openObligations` 清空、`baselineReviewEvidence` 指向 `docs/engineering/evidence/E0-01/baseline-review-20261206.json`（或后续复核）、`trustedPublisherConfigured: true`。**这不是我可以代做的决定。**
+1. **策略闸门**：由发布者更新 `PUBLICATION_POLICY.json`——`publicReleaseApproved: true`、`acceptedTasks + exemptedTasks` 等于 `requiredTasks`（豁免条数须等于逐项记录数）、`openObligations` 清空、`baselineReviewEvidence` 指向 `docs/engineering/evidence/**` 下一份 `conclusion` 为 `pass`、`findings` 为空、且非 `fixture` 的独立复核记录（或后续复核）、`trustedPublisherConfigured: true`。**这不是我可以代做的决定。**
 2. **动作序列**（`.github/workflows/release.yml`）
    - 版本变更推送到 `main` → 触发 `plan`/`validate`，只校验不发布；
    - 需要发布时用 `workflow_dispatch` 并显式 `publish=true`、`tag=v<version>`；
