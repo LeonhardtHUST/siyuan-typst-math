@@ -112,3 +112,13 @@ test('a baseline review must be a passing, attributable review', async () => {
   assert.equal(validBaselineReview({ ...review, reviewedAt: 'yesterday' }), false);
   assert.equal(validBaselineReview(null), false);
 });
+
+test('a downloaded supplement keeps the manifest-declared file name', async () => {
+  const { supplementFileName } = await import('../../scripts/publication/readiness-checks.mjs');
+  const hex = 'a'.repeat(64);
+  // The verifier compares names; a digest-shaped temp name is rejected as unrecognized.
+  assert.equal(supplementFileName({ sourceSupplement: { filename: 'e105-rc3-warning-source.tar.gz' } }, hex), 'e105-rc3-warning-source.tar.gz');
+  assert.equal(supplementFileName({}, hex), `source-supplement-${hex.slice(0, 16)}.tar.gz`);
+  assert.equal(supplementFileName(null, hex), `source-supplement-${hex.slice(0, 16)}.tar.gz`);
+  assert.equal(supplementFileName({ sourceSupplement: { filename: 'x.zip' } }, hex), `source-supplement-${hex.slice(0, 16)}.tar.gz`);
+});
