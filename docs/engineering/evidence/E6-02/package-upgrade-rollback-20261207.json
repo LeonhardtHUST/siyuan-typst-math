@@ -1,0 +1,49 @@
+{
+  "schema": "typst-package-upgrade-rollback-drill/1",
+  "recordedAt": "2026-12-07",
+  "passed": true,
+  "environment": {
+    "host": "local workstation, file-level package drill (no application host was started)",
+    "isolation": "temporary directory under the system temp root; the real application workspace was not touched"
+  },
+  "artifact": {
+    "path": "tmp/candidate-011c-135234/package.zip",
+    "sha256": "aca01ad094c8908e6732b9f6e50c98ceed8ce3df7db6ec8be936640db132b26f"
+  },
+  "previousArtifact": {
+    "path": "/root/Projects/exports/candidate-91872730/package.zip",
+    "sha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c"
+  },
+  "steps": [
+    {
+      "id": "baseline",
+      "ok": true,
+      "detail": "empty install directory plus a presets.json user-data file"
+    },
+    {
+      "id": "install-previous",
+      "ok": true,
+      "detail": "unpacked the previous package into the install directory"
+    },
+    {
+      "id": "install-candidate",
+      "ok": true,
+      "detail": "unpacked the candidate; plugin.json version 0.1.1"
+    },
+    {
+      "id": "data-survived-upgrade",
+      "ok": true,
+      "detail": "presets.json is byte-identical after replacing the package"
+    },
+    {
+      "id": "rollback",
+      "ok": true,
+      "detail": "restored the previous package; plugin.json version 0.1.0"
+    }
+  ],
+  "limits": [
+    "file replacement only: it does not show that SiYuan loads or renders this build",
+    "no preset-schema downgrade is exercised",
+    "one host, two archives"
+  ]
+}

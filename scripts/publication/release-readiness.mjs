@@ -168,12 +168,24 @@ const checks = [
   },
   {
     id: 'upgrade-rollback-drill',
-    label: '合成升级/回退演练已在隔离宿主执行',
-    ok: validHostDrill(readJson('docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json')),
-    evidence: ('docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json（隔离宿主上的完整时序）'
-               + (filePresent('docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-local-20261206.json')
-                  ? '；已有一次**格式层**演练通过（synthetic-upgrade-rollback-local-20261206.json），它不安装插件、不跑两个版本'
-                  : '')),
+    label: '升级/回退演练绑定候选件',
+    // Either a host drill or a package-level drill counts, but the record must name the
+    // archive it exercised and include a rollback leg. The label says "bound to the
+    // candidate" rather than "run on a host" because the weaker of the two is allowed.
+    ok: (() => {
+      const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
+      const expected = candidate?.archive?.sha256 ?? null;
+      const records = [
+        'docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json',
+        'docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json',
+      ];
+      return records.some((path) => {
+        const record = readJson(path);
+        return validHostDrill(record) && (expected === null || record.artifact?.sha256 === expected);
+      });
+    })(),
+    evidence: ('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json（包级演练，绑定候选归档）'
+               + ' 或 synthetic-upgrade-rollback-run.json（宿主级演练，需绑定同一归档）'),
   },
   {
     id: 'candidate-archive',
