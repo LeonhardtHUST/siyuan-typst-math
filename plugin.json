@@ -2,7 +2,7 @@
   "name": "siyuan-typst-math",
   "author": "LeonhardtHUST",
   "url": "https://github.com/LeonhardtHUST/siyuan-typst-math",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "3.8.10",
   "disabledInPublish": true,
   "backends": [
@@ -19,7 +19,7 @@
   },
   "description": {
     "default": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes.",
-    "zh-CN": "\u4e3a\u601d\u6e90\u63d0\u4f9b\u5b9e\u9a8c\u6027 Typst \u6570\u5b66\u516c\u5f0f\u6e32\u67d3\uff0c\u652f\u6301\u4e2d\u6587\u5b57\u4f53\u4e0e\u5757\u516c\u5f0f\u5e03\u5c40\u4fee\u590d\u3002"
+    "zh-CN": "为思源提供实验性 Typst 数学公式渲染，支持中文字体与块公式布局修复。"
   },
   "readme": {
     "default": "README.md",
@@ -31,7 +31,7 @@
     "typst",
     "math",
     "formula",
-    "\u6570\u5b66",
-    "\u516c\u5f0f"
+    "数学",
+    "公式"
   ]
 }
