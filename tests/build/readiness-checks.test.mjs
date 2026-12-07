@@ -13,7 +13,7 @@ import {
 // exists" and "the release prerequisite is actually met".
 
 const hex = 'a'.repeat(64);
-const candidate = { archive: { sha256: hex, files: 67 }, npmStageDigest: hex, reconcile: { ok: true, archiveSha256: hex }, gate: { ok: true } };
+const candidate = { archive: { sha256: hex, files: 67 }, npmStageDigest: hex, reconcile: { ok: true, archiveSha256: hex }, gate: { ok: true }, smoke: { ok: true }, npmStage: { files: 67 } };
 
 test('a complete candidate record passes and every missing field fails', () => {
   assert.equal(validFinalCandidate(candidate), true);
@@ -26,6 +26,9 @@ test('a complete candidate record passes and every missing field fails', () => {
   assert.equal(validFinalCandidate({ ...candidate, reconcile: { ok: true, archiveSha256: 'b'.repeat(64) } }), false);
   assert.equal(validFinalCandidate({ ...candidate, reconcile: { ok: true } }), false);
   assert.equal(validFinalCandidate({ ...candidate, gate: { ok: false } }), false);
+  // A failed smoke run or an empty stage is not a candidate either.
+  assert.equal(validFinalCandidate({ ...candidate, smoke: { ok: false } }), false);
+  assert.equal(validFinalCandidate({ ...candidate, npmStage: { files: 0 } }), false);
   assert.equal(validFinalCandidate({}), false);
   assert.equal(validFinalCandidate(null), false);
 });
@@ -90,4 +93,16 @@ test('a referenced local artifact is checked when it is still present', async ()
   // match / mismatch when the file exists
   assert.equal(referencedArtifactStatus(record, () => true, () => hex), 'match');
   assert.equal(referencedArtifactStatus(record, () => true, () => 'b'.repeat(64)), 'mismatch');
+});
+
+test('a baseline review must be a passing, attributable review', async () => {
+  const { validBaselineReview } = await import('../../scripts/publication/readiness-checks.mjs');
+  const review = { conclusion: 'pass', reviewer: 'session-xyz', reviewedAt: '2026-12-07', scope: 'release readiness evidence at HEAD', findings: [] };
+  assert.equal(validBaselineReview(review), true);
+  assert.equal(validBaselineReview({ ...review, conclusion: 'findings-open' }), false);
+  assert.equal(validBaselineReview({ ...review, findings: [{ id: 'F1' }] }), false);
+  assert.equal(validBaselineReview({ ...review, reviewer: '' }), false);
+  assert.equal(validBaselineReview({ ...review, scope: 'short' }), false);
+  assert.equal(validBaselineReview({ ...review, reviewedAt: 'yesterday' }), false);
+  assert.equal(validBaselineReview(null), false);
 });

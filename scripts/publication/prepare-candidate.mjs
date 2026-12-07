@@ -131,6 +131,9 @@ const candidateRecord = {
   localVerify: { path: receiptPath, sha256: sha256(receiptPath) },
   preparedBy: 'scripts/publication/prepare-candidate.mjs',
   authorization: 'This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.',
+  // The archive is only meaningful for the tree it was built from: a candidate that
+  // lags behind HEAD would vouch for a different codebase.
+  commit: (await import('node:child_process')).execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(),
 };
 const pairRecord = {
   schema: 'typst-source-offer-pair/1',
@@ -152,7 +155,9 @@ if (!apply) {
   console.log('  docs/engineering/evidence/E6-02/source-offer-pair.json');
   process.exit(0);
 }
-// --apply: move the two records into their documented locations
+// --apply: move the records into their documented locations. The SBOM is one of them:
+// it has to describe *this* candidate, otherwise readiness keeps a green SBOM bound to
+// an older archive while the candidate moved on.
 const targetDir = join(repo, 'docs', 'engineering', 'evidence', 'E6-02');
 mkdirSync(targetDir, { recursive: true });
 for (const name of ['final-candidate.json', 'source-offer-pair.json']) {
@@ -161,4 +166,7 @@ for (const name of ['final-candidate.json', 'source-offer-pair.json']) {
   copyFileSync(source, destination);
   console.log(`applied ${destination.slice(repo.length)}`);
 }
+const sbomDestination = join(repo, 'docs', 'licenses', 'sbom-final-candidate.json');
+copyFileSync(join(workspace, 'sbom.json'), sbomDestination);
+console.log(`applied ${sbomDestination.slice(repo.length)}`);
 console.log('Readiness now sees these records; publication authority still belongs to the publisher.');

@@ -124,7 +124,7 @@ for (const row of rows) {
   });
 }
 
-const ok = results.filter((row) => row.status === "ok");
+const ok = results.filter((row) => row.compiler013 === "ok");
 const typletOnly = results.filter((row) => row.skew === "typlet-only");
 const summary = {
   schema: "opt-symbol-skew/v1",

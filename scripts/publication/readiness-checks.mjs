@@ -20,7 +20,9 @@ export const validFinalCandidate = (record) => record !== null
   && isSha256(record.npmStageDigest)
   && record.reconcile?.ok === true
   && record.reconcile.archiveSha256 === record.archive.sha256
-  && record.gate?.ok === true;
+  && record.gate?.ok === true
+  && record.smoke?.ok === true
+  && Number.isInteger(record.npmStage?.files) && record.npmStage.files > 0;
 
 /**
  * A source-offer pairing needs a passing verifier and both digests — and the two
@@ -70,3 +72,15 @@ export const referencedArtifactStatus = (record, exists, readBytes) => {
   const actual = readBytes(path);
   return actual === expected ? 'match' : 'mismatch';
 };
+
+/**
+ * A baseline review is evidence only if it says what was reviewed, who reviewed it,
+ * and concluded `pass`. A path that points at a findings-open record — or at nothing —
+ * must not close the gate.
+ */
+export const validBaselineReview = (record) => record !== null
+  && record.conclusion === 'pass'
+  && typeof record.reviewer === 'string' && record.reviewer.length > 0
+  && typeof record.reviewedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(record.reviewedAt)
+  && typeof record.scope === 'string' && record.scope.length > 10
+  && Array.isArray(record.findings) && record.findings.length === 0;

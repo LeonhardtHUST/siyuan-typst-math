@@ -99,15 +99,15 @@ function buildPage({ rows, css, fontFaceCss, hostFontPx, narrowRows }) {
       return host.querySelector('svg') || host;
     };
     for (const row of payload.rows) {
+      window.__optProgress = row.key;
+      try {
       const line = document.createElement('div');
       line.className = 'il-line';
-      line.appendChild(document.createTextNode('前'));
       const probe = document.createElement('span');
       probe.className = 'il-probe';
       line.appendChild(probe);
       const host = makeHost(row);
       line.appendChild(host);
-      line.appendChild(document.createTextNode('后'));
       document.body.appendChild(line);
       const artifact = artifactOf(host, row.arm);
       const probeRect = probe.getBoundingClientRect();
@@ -118,8 +118,13 @@ function buildPage({ rows, css, fontFaceCss, hostFontPx, narrowRows }) {
         baselineY: probeRect.top,
         textContent: (row.arm === 'html' ? (host.shadowRoot ? host.shadowRoot.textContent : '') : artifact.textContent).replace(/\s+/g, ' ').trim().slice(0, 80),
       });
+      } catch (rowError) {
+        out.rows.push({ key: row.key, fixtureId: row.fixtureId, arm: row.arm, ratio: row.ratio, error: String(rowError && rowError.stack ? rowError.stack : rowError) });
+      }
     }
+    window.__optProgress = 'narrow';
     for (const row of payload.narrowRows) {
+      try {
       const narrow = document.createElement('div');
       narrow.className = 'il-narrow';
       const host = makeHost(row);
@@ -129,8 +134,11 @@ function buildPage({ rows, css, fontFaceCss, hostFontPx, narrowRows }) {
       out.narrow.push({ key: row.key, fixtureId: row.fixtureId, arm: row.arm, ratio: row.ratio,
         scrollWidth: narrow.scrollWidth, clientWidth: narrow.clientWidth, width: rect.width, height: rect.height,
         overflow: narrow.scrollWidth > narrow.clientWidth + 0.5 || rect.width > 240.5 });
+      } catch (rowError) { out.narrow.push({ key: row.key, error: String(rowError && rowError.message ? rowError.message : rowError) }); }
     }
+    window.__optProgress = 'fonts';
     await document.fonts.ready;
+    window.__optProgress = 'done';
     window.__optResult = out;
   } catch (error) { window.__optError = String(error && error.stack ? error.stack : error); }
 })();
@@ -201,7 +209,7 @@ async function main() {
     { key: `inl-long::html@${THEORY_ANCHOR_RATIO}::narrow`, fixtureId: "inl-long", arm: "html", ratio: THEORY_ANCHOR_RATIO, markup: longFixture.htmlMarkup, fontSizePx: +(HOST_FONT_PX * THEORY_ANCHOR_RATIO).toFixed(4) },
   ];
 
-  const server = await startServer({ page: join(TMP, "inline-dom"), fonts: join(TYPLET_ROOT, "fonts") });
+  const server = await startServer({ page: join(TMP, "embasis-dom"), fonts: join(TYPLET_ROOT, "fonts") });
   const profileDir = join(TMP, `chrome-inline-${process.pid}`);
   await mkdir(profileDir, { recursive: true });
   const report = {
@@ -240,7 +248,7 @@ async function main() {
     report.png = { width: png.width, height: png.height, bytes: pngBuffer.length, sha256: sha256Hex(pngBuffer) };
     const rowByKey = new Map(measured.rows.map((row) => [row.key, row]));
     const maskByKey = new Map();
-    for (const row of measured.rows) maskByKey.set(row.key, cropMask(png, { x: row.x - 8, y: row.y - 8, width: row.width + 16, height: row.height + 16 }));
+    for (const row of measured.rows) maskByKey.set(row.key, cropMask(png, { x: row.x - 10, y: row.y - 10, width: row.width + 20, height: row.height + 20 }));
     const inkBBox = (mask) => {
       let minX = Infinity; let minY = Infinity; let maxX = -1; let maxY = -1;
       for (let y = 0; y < mask.height; y += 1) for (let x = 0; x < mask.width; x += 1) {
@@ -265,9 +273,11 @@ async function main() {
         const boxHeightDelta = Math.abs(svgRow.height - row.height) / Math.max(svgRow.height, row.height, 1);
         const inkWidthDelta = Math.abs(svgInk.width - ink.width) / Math.max(svgInk.width, ink.width, 1);
         const inkHeightDelta = Math.abs(svgInk.height - ink.height) / Math.max(svgInk.height, ink.height, 1);
-        const baselineDeltaPx = Math.abs((ink.y + ink.height) - svgInkBottom);
+        const svgOffset = (svgInk.y + svgInk.height) - svgRow.baselineY;
+        const htmlOffset = (ink.y + ink.height) - row.baselineY;
+        const baselineDeltaPx = Math.abs(htmlOffset - svgOffset);
         const inkCmp = inkMismatch(maskByKey.get(`${fixture.id}::svg-prod`), maskByKey.get(key));
-        variants.push({ ratio, key, boxWidthDelta, boxHeightDelta, inkWidthDelta, inkHeightDelta, baselineDeltaPx, inkMismatchPct: inkCmp.maxRatio, inkMean: inkCmp.meanRatio, htmlInk: { x: ink.x, y: ink.y, width: ink.width, height: ink.height } });
+        variants.push({ ratio, key, boxDeltaPct: { width: inkWidthDelta, height: inkHeightDelta }, elementBoxDelta: { width: boxWidthDelta, height: boxHeightDelta }, inkWidthDelta, inkHeightDelta, baselineDeltaPx, inkMismatchPct: inkCmp.maxRatio, inkMean: inkCmp.meanRatio, htmlInk: { x: ink.x, y: ink.y, width: ink.width, height: ink.height } });
       }
       variants.sort((left, right) => (left.inkWidthDelta + left.inkHeightDelta) - (right.inkWidthDelta + right.inkHeightDelta));
       const mathmlRow = rowByKey.get(`${fixture.id}::mathml@theory`);
@@ -297,8 +307,8 @@ async function main() {
       measuredBestRatioMedian: median,
       measuredBestRatios: bestRatios,
       anchorConfirmed: Math.abs(median - THEORY_ANCHOR_RATIO) <= 0.05,
-      atTheory: atTheory.map((variant) => variant === undefined ? null : ({ boxWidthDelta: variant.boxWidthDelta, boxHeightDelta: variant.boxHeightDelta, baselineDeltaPx: variant.baselineDeltaPx, inkMismatchPct: variant.inkMismatchPct })),
-      under5PctLayoutGate: atTheory.filter((variant) => variant !== undefined && variant.boxWidthDelta < 0.05 && variant.boxHeightDelta < 0.05).length,
+      atTheory: atTheory.map((variant) => variant === undefined ? null : ({ boxDeltaPct: variant.boxDeltaPct, elementBoxDelta: variant.elementBoxDelta, baselineDeltaPx: variant.baselineDeltaPx, inkMismatchPct: variant.inkMismatchPct })),
+      under5PctLayoutGate: atTheory.filter((variant) => variant !== undefined && variant.inkWidthDelta < 0.05 && variant.inkHeightDelta < 0.05).length,
       under05PxBaselineGate: atTheory.filter((variant) => variant !== undefined && variant.baselineDeltaPx <= 0.5).length,
       fixtures: atTheory.length,
       cjkResidual: cjkFixture === undefined ? null : { id: cjkFixture.id, best: cjkFixture.bestAnchor, warnings: cjkFixture.warnings },
@@ -326,9 +336,9 @@ function printSummary(report) {
   console.log(`  at theory: layout<5%=${report.verdict.under5PctLayoutGate}/${report.verdict.fixtures} baseline<=0.5px=${report.verdict.under05PxBaselineGate}/${report.verdict.fixtures}`);
   for (const fixture of report.fixtures) {
     const best = fixture.bestAnchor;
-    console.log(`  ${fixture.id}: best ratio=${best.ratio.toFixed(3)} box ${pct(best.boxWidthDelta)}%/${pct(best.boxHeightDelta)}% inkBox ${pct(best.inkWidthDelta)}%/${pct(best.inkHeightDelta)}% baseline=${best.baselineDeltaPx.toFixed(2)}px ink=${pct(best.inkMismatchPct)}% | mathml box ${pct(fixture.mathmlAtTheory.boxWidthDelta)}%/${pct(fixture.mathmlAtTheory.boxHeightDelta)}% ink=${pct(fixture.mathmlAtTheory.inkMismatchPct)}%`);
+    console.log(`  ${fixture.id}: best ratio=${best.ratio.toFixed(3)} inkBox ${pct(best.inkWidthDelta)}%/${pct(best.inkHeightDelta)}% element ${pct(best.elementBoxDelta.width)}%/${pct(best.elementBoxDelta.height)}% baseline=${best.baselineDeltaPx.toFixed(2)}px ink=${pct(best.inkMismatchPct)}% | mathml inkBox ${pct(fixture.mathmlAtTheory.boxWidthDelta)}%/${pct(fixture.mathmlAtTheory.boxHeightDelta)}% ink=${pct(fixture.mathmlAtTheory.inkMismatchPct)}%`);
   }
-  if (report.verdict.cjkResidual !== null) console.log(`  cjk residual: ${JSON.stringify({ box: report.verdict.cjkResidual.best.boxWidthDelta, ink: report.verdict.cjkResidual.best.inkMismatchPct, warnings: report.verdict.cjkResidual.warnings.html.length })}`);
+  if (report.verdict.cjkResidual !== null) console.log(`  cjk residual: ${JSON.stringify({ box: report.verdict.cjkResidual.best.boxDeltaPct, ink: report.verdict.cjkResidual.best.inkMismatchPct, warnings: report.verdict.cjkResidual.warnings.html.length })}`);
   console.log(`  narrow: ${JSON.stringify(report.verdict.narrowOverflow)}`);
 }
 

@@ -1,0 +1,7 @@
+{
+  "conclusion": "pass",
+  "reviewer": "unit-test fixture (not a real review)",
+  "reviewedAt": "2026-01-01",
+  "scope": "fixture used to exercise the planner; the real gate stays unset until an independent review passes",
+  "findings": []
+}

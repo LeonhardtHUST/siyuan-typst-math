@@ -11,7 +11,8 @@
 // publish decision.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { validBaselineReview } from './readiness-checks.mjs';
 
 export const TARGET_PACKAGE = 'siyuan-typst-math';
 export const TARGET_REPOSITORY = 'LeonhardtHUST/siyuan-typst-math';
@@ -91,6 +92,17 @@ function evaluatePolicy(policy) {
     codes.push('policy-baseline-evidence-missing');
   } else if (!isBoundedRelativePath(policy.baselineReviewEvidence)) {
     codes.push('policy-baseline-evidence-invalid');
+  } else {
+    // A pointer is not evidence: the named record must exist and must conclude pass.
+    // Readiness uses the same predicate, so the two entry points agree.
+    const reviewPath = new URL(`../../${policy.baselineReviewEvidence}`, import.meta.url);
+    let review = null;
+    try {
+      review = JSON.parse(readFileSync(fileURLToPath(reviewPath), 'utf8'));
+    } catch {
+      review = null;
+    }
+    if (!validBaselineReview(review)) codes.push('policy-baseline-evidence-invalid');
   }
   return codes;
 }

@@ -3,7 +3,7 @@
 
 # 工程执行状态与恢复入口
 
-> **工作树状态（2026-12-06）**：本仓库的 git 历史只包含早期快照，当前成果**全部位于工作树、尚未提交**（`src` 22 个文件已跟踪、4 个目录未跟踪；`scripts` 7/12；`tests` 0/1；`docs` 2/10）。文件都在磁盘上、验证也全部针对工作树执行，但 `git clone` 只会看到旧快照。提交与否属于发布授权范围，未擅自执行。
+> **工作树状态（2026-12-07）**：成果已提交并推送（`09072d5` 起），工作树保持干净；后续改动逐次提交。
 
 
 > 计划：`TYM-2026-11` · 修订：`1.5` · 更新日期：2026-12-03（Asia/Shanghai）
@@ -11,6 +11,8 @@
 > 2026-11-24 中断后的现场清点、复验退出码与未完成事项索引见 [INVENTORY-20261124.md](INVENTORY-20261124.md)。
 
 ## 0. OPT 性能工程轮次（2026-12-07，D1 接线完成、默认关闭、待真机验收）
+
+> **注意（2026-12-07 13:0x）**：本轮早期成果已被外部流程提交，HEAD 由 `3acdf71` 推进到 `a8f133e`（含 `release: 0.1.1 候选记录（73 文件）`），`package.json` 版本为 **0.1.1**。本表后续行是提交之后的新增工作（工作树未提交）。
 
 > 独立任务号前缀 `OPT-*`，不关闭也不改写既有 `E0～E6` 任务与签收状态。总报告：[OPT-REPORT](OPT/OPT-REPORT.md)。
 
@@ -32,6 +34,10 @@
 | OPT-INT-01 决策层与渲染链路集成 | ✅ 决策层 + 接线完成（平行分支，未改 scheduler/cache/结果类型） | [OPT-REPORT §10](OPT/OPT-REPORT.md) |
 | OPT-B02 优化后复测 | ✅ 完成 | [BENCH-AFTER](OPT/bench/BENCH-AFTER.md)，`node scripts/test/opt-bench-fastpath.mjs` exit 0 |
 | OPT-VER-01 独立验收 | ✅ 完成（**PASS，条件性/模块级**）；F-01/F-02/F-04 已修，D-8/AC-05 已裁定 | [INDEPENDENT-REVIEW](OPT/audit/INDEPENDENT-REVIEW.md) |
+| OPT-FID-03 / WP-03a inline 保真度 | ✅ 完成（**inline 未通过**：布局 <5% 仅 1/6；正确 em 锚定 1.1818em） | [FIDELITY-INLINE](OPT/bench/FIDELITY-INLINE.md) |
+| OPT-FONT-01 / WP-02 字体按需加载度量 | ✅ 完成（CJK 按需 30.57→**12.25 MB**；+数学最小集 **9.08 MB**；≤5 MB 不可能；子集化 ROI 为负） | [FONT-LOADING-ANALYSIS](OPT/bench/FONT-LOADING-ANALYSIS.md) |
+| OPT-SKEW-01 / WP-06 版本偏斜审计 | ✅ 完成（56 条支持表构造 → 55 接受 / **仅 `scr` 拒绝**） | [SYMBOL-SKEW](OPT/bench/SYMBOL-SKEW.md) |
+| OPT-MINWASM / WP-05 最小 WASM PoC | ✅ 完成（**可运行**：5.26 MB brotli-11、冷启 60 ms、1.06 ms/式、4/4 几何 <2.9%；CJK 静默失败） | [WP05-MINIMAL-WASM-POC](OPT/bench/WP05-MINIMAL-WASM-POC.md) |
 
 **本轮实测关键数字**（完整口径见 OPT-REPORT §2）：锁定资源 56,614,470 B；首次传输 brotli 30,533,009 B；冷启动 ready p50 478.8 ms + 首编 111.1 ms。轻量路径：`workerFactory` spy 证明**0 次 WASM 初始化**（正控 1 次），首次可见 ≈162 ms、首次传输 70,427 B、批 1000 混合 77.76 ms vs 817.15 ms。**保真度已按受控 em 基准复测（OPT-FID-02）**：上一轮 8/8 是量法错误（SVG 实际 13px/em，我们用了 ~16px/em）。复测后 **Typlet HTML 通道在非 CJK 块级 5/5 < 5%**，MathML 通道 2/8，CJK 仍超标（高 +23.1%/+9.7%）→ 结论：**MathML 不作为布局通道；D1 保留为实验、暂缓 D2**，并在实现里把 em 基准锚定 **13px**（原写 13pt 会整体放大 33%，已修 + 测试钉死）。第二轮已接线：平行渲染分支 + 独立缓存（键带 `|typlet@0.2.0|mathml`）+ `dist/vendor/typlet-mathml.js` 按需加载（主包 brotli +6.2 KB），全量 2486/2474 pass / 0 fail、`local-verify` pass（73 文件、smoke 6/6）。
 
