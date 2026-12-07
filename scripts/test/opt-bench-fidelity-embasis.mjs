@@ -553,19 +553,30 @@ async function main() {
   const mainHtml = summarize("main-html-vs-svg");
   const mainMathml = summarize("main-mathml-vs-svg");
   const control = summarize("control-prod-html-vs-native-svg");
+  const blockNonCjkIds = ["fid-frac", "fid-matrix3", "fid-cases", "fid-integral", "fid-advanced"];
+  const blockNonCjk = report.measurements.inks.filter((row) => row.comparison === "main-html-vs-svg" && blockNonCjkIds.includes(row.fixtureId));
+  const blockNonCjkPass = blockNonCjk.filter((row) => row.widthRelDiff < 0.05 && row.heightRelDiff < 0.05);
+  const inlineRow = report.measurements.inks.find((row) => row.comparison === "main-html-vs-svg" && row.fixtureId === "fid-inline") ?? null;
+  const cjkRows = report.measurements.inks.filter((row) => row.comparison === "main-html-vs-svg" && row.fixtureId.startsWith("fid-cjk"));
   report.verdict = {
+    blockNonCjk: {
+      fixtures: blockNonCjk.length,
+      passUnder5Pct: blockNonCjkPass.length,
+      ids: blockNonCjkPass.map((row) => row.fixtureId),
+      maxWidthRelDiff: blockNonCjk.length === 0 ? null : Math.max(...blockNonCjk.map((row) => row.widthRelDiff)),
+      maxHeightRelDiff: blockNonCjk.length === 0 ? null : Math.max(...blockNonCjk.map((row) => row.heightRelDiff)),
+      maxInkMismatch: blockNonCjk.length === 0 ? null : Math.max(...blockNonCjk.map((row) => row.ink.maxRatio)),
+    },
+    inlineFixture: inlineRow === null ? null : { widthRelDiff: inlineRow.widthRelDiff, heightRelDiff: inlineRow.heightRelDiff, note: "inline SVG uses the inline template (pin/measure machinery) and is not a like-for-like artifact; treat as unsuitable measurement, not as layout evidence" },
+    cjkFixtures: cjkRows.map((row) => ({ id: row.fixtureId, widthRelDiff: row.widthRelDiff, heightRelDiff: row.heightRelDiff, inkMax: row.ink.maxRatio })),
     mainHtml32VsScaledSvg: mainHtml,
     mainMathml32VsScaledSvg: mainMathml,
     controlHtmlProdVsNativeSvg: control,
     thresholds: { pass: 0.05, realDifference: 0.15, inkSmall: 0.15 },
     conclusions: {
-      previous8of8WasMeasurementArtifact:
-        mainHtml !== null && mainHtml.passUnder5Pct === mainHtml.fixtures && (mainHtml.maxInkMismatch ?? 1) <= 0.15
-          ? true
-          : mainHtml !== null && mainHtml.maxWidthRelDiff !== null && mainHtml.maxWidthRelDiff < 0.05 && mainHtml.maxHeightRelDiff < 0.05
-            ? true
-            : false,
+      previous8of8WasMeasurementArtifact: blockNonCjk.length > 0 && blockNonCjkPass.length === blockNonCjk.length,
       under5PctGate: mainHtml !== null && mainHtml.passUnder5Pct === mainHtml.fixtures,
+      blockNonCjkUnder5Pct: blockNonCjkPass.length === blockNonCjk.length,
       stillRealLayoutDifference: mainHtml !== null && mainHtml.realDifferenceOver15Pct > 0,
     },
   };
@@ -578,11 +589,12 @@ async function main() {
 function printSummary(report) {
   console.log(`embasis status=${report.status} totalMs=${report.totalRunMs?.toFixed(0)}`);
   if (report.status === "ok") {
-    console.log(`  k=${report.protocol.scaleK.toFixed(4)} svgEmPx=${report.protocol.svgEmPx.toFixed(4)} target=${report.protocol.targetEmPx}`);
+    console.log(`  k=${report.protocol.scaleK.toFixed(4)} svgUserUnitsPerEm=${report.protocol.svgUserUnitsPerEm} svgPhysicalEmPx=${report.protocol.svgPhysicalEmPx.toFixed(4)} target=${report.protocol.targetEmPx}`);
     const summary = report.verdict;
+    const pct = (value) => (value === null || value === undefined ? "n/a" : (value * 100).toFixed(2));
     for (const [label, value] of Object.entries(summary)) {
-      if (label === "thresholds" || label === "conclusions") continue;
-      console.log(`  ${label}: widthMean=${(value.meanWidthRelDiff * 100).toFixed(2)}% widthMax=${(value.maxWidthRelDiff * 100).toFixed(2)}% heightMean=${(value.meanHeightRelDiff * 100).toFixed(2)}% heightMax=${(value.maxHeightRelDiff * 100).toFixed(2)}% inkMean=${(value.meanInkMismatch * 100).toFixed(1)}% inkMax=${(value.maxInkMismatch * 100).toFixed(1)}% pass<5%=${value.passUnder5Pct}/${value.fixtures} real>15%=${value.realDifferenceOver15Pct}/${value.fixtures}`);
+      if (!["mainHtml32VsScaledSvg", "mainMathml32VsScaledSvg", "controlHtmlProdVsNativeSvg"].includes(label)) continue;
+      console.log(`  ${label}: widthMean=${pct(value.meanWidthRelDiff)}% widthMax=${pct(value.maxWidthRelDiff)}% heightMean=${pct(value.meanHeightRelDiff)}% heightMax=${pct(value.maxHeightRelDiff)}% inkMean=${pct(value.meanInkMismatch)}% inkMax=${pct(value.maxInkMismatch)}% pass<5%=${value.passUnder5Pct}/${value.fixtures} real>15%=${value.realDifferenceOver15Pct}/${value.fixtures}`);
     }
     console.log(`  conclusions ${JSON.stringify(summary.conclusions)}`);
     for (const row of report.measurements.inks) {
