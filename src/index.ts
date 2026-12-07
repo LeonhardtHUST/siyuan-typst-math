@@ -107,6 +107,14 @@ import type { DocumentMode, DocumentModeState } from "./features/document-mode/m
 import { createKernelPost } from "./features/conversion/kernel-post.ts";
 import { createCompileContextKey, StringLruCache } from "./renderer/cache.ts";
 import { createCompileSchedulerAdapter } from "./renderer/compile-scheduler-adapter.ts";
+import { classifyMathSource, createLightMathBackend } from "./renderer/fastpath/index.ts";
+import {
+  lightMathRenderKey,
+  markLightMathEngine,
+  mountLightMathMl,
+  presentLightBlockMath,
+  shouldSkipLightMath,
+} from "./renderer/light-math-presentation.ts";
 import { ScanAdmission } from "./renderer/scan-admission.ts";
 import type { JobPriority } from "./renderer/scheduler.ts";
 import {
@@ -1368,10 +1376,24 @@ export default class TypstPlugin extends Plugin {
     const resolve_font_stack = (primary: readonly string[]) => buildFontStack("math", primary, boot_font_fallbacks).families;
     let font_families = resolve_font_stack([]);
     let render_mode: RenderMode = "katex-first";
+    // OPT-WIRE-01：轻量 Typst 数学路径（实验，默认关闭）。默认 off 时本文件新增
+    // 的所有分支都不会执行，宿主可见行为与改动前完全一致。
+    type LightMathMode = "off" | "on";
+    let light_math_mode: LightMathMode = "off";
+    /** 轻量路径的独立缓存：键已带引擎身份后缀，绝不与 SVG 的 lru_cache 混用。 */
+    const light_math_cache = new Map<string, string>();
+    const light_math_cache_limit = 256;
     try {
       const saved = await this.loadData("settings.json");
       if (saved !== null && saved !== undefined && Array.isArray((saved as { fonts?: unknown }).fonts)) {
         font_families = resolve_font_stack((saved as { fonts: string[] }).fonts);
+      }
+      if (saved && (saved as { lightMath?: unknown }).lightMath === "on") {
+        light_math_mode = "on";
+      } else if (saved && (saved as { lightMath?: unknown }).lightMath !== undefined &&
+        (saved as { lightMath?: unknown }).lightMath !== "off") {
+        // 只接受明确的 "on"；非法值按 off 处理并留痕，不猜测用户意图。
+        console.warn("[typst] 设置里的轻量数学路径取值无法识别，按 off 处理");
       }
       if (saved && (saved.mode === "katex-first" || saved.mode === "typst-first")) {
         render_mode = saved.mode;
@@ -1717,6 +1739,38 @@ export default class TypstPlugin extends Plugin {
         );
       }
     };
+    const set_light_math = async (mode: LightMathMode) => {
+      if (stopped || (mode !== "off" && mode !== "on")) {
+        return;
+      }
+      try {
+        await write_settings_patch({ lightMath: mode });
+      } catch (e) {
+        console.warn("[typst] 保存轻量数学路径失败，档位未切换", e);
+        showMessage(`轻量数学路径未切换：${e instanceof Error ? e.message : String(e)}`, 7000);
+        return;
+      }
+      if (stopped) {
+        return;
+      }
+      light_math_mode = mode;
+      light_math_cache.clear();
+      // 切档后旧输出必须作废：SVG 与 MathML 不能同时留在同一节点上。
+      release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
+      document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((w) => {
+        sync_typst_math_flag(w);
+        scan_element(w);
+      });
+      document
+        .querySelectorAll<HTMLSelectElement>("#typst-light-math-select")
+        .forEach((el) => (el.value = mode));
+      showMessage(
+        mode === "on"
+          ? "轻量数学渲染已开启：速度更快，但排版与 Typst 精确输出不同"
+          : "轻量数学渲染已关闭（回到完整 Typst 编译器）",
+      );
+    };
+
     // 供控制台/自动化切换与查询
     render_mode_api = {
       get: () => render_mode,
@@ -1787,6 +1841,8 @@ export default class TypstPlugin extends Plugin {
       const setting = new Setting({
         confirmCallback: () => {
           void set_render_mode(mode_select.value as RenderMode);
+          // 轻量渲染开关由 select 的 change 事件自己持久化；这里**不再重复写**，
+          // 否则两个 write_settings_patch 会撞上"另一处设置正在保存"的互斥并双双失败。
           void save_presets_from_form();
         },
       });
@@ -1797,6 +1853,28 @@ export default class TypstPlugin extends Plugin {
           "typst-first：默认 Typst，文档加 custom-katexmath=1 才用 KaTeX。" +
           "公式内容带反斜杠-t 前缀时始终用 Typst。",
         actionElement: mode_select,
+      });
+      // OPT-WIRE-01：轻量数学路径开关。默认 off，显式声明外观变化后才允许开启。
+      const light_math_select = document.createElement("select");
+      light_math_select.id = "typst-light-math-select";
+      light_math_select.className = "b3-select fn__flex-1";
+      light_math_select.innerHTML = [
+        '<option value="off">off（默认：完整 Typst 编译器，排版与导出一致）</option>',
+        '<option value="on">on（实验：轻量渲染，更快但排版不同）</option>',
+      ].join("");
+      light_math_select.value = light_math_mode;
+      light_math_select.addEventListener("change", () => {
+        void set_light_math(light_math_select.value as LightMathMode);
+      });
+      setting.addItem({
+        title: "轻量数学渲染（实验）",
+        description:
+          "开启后，普通 Typst 数学公式先由内置轻量引擎直接生成 MathML，不再为它们启动完整 WASM 编译器：" +
+          "首次可见结果约 590ms→160ms、首次传输约 30.5MB→70KB。" +
+          "代价：MathML 由浏览器排版，与 Typst 的精确输出**不一致**（实测同式尺寸差 15%–40%），" +
+          "而导出/PDF 仍由完整编译器生成，屏幕与导出会不同。" +
+          "含中文的公式、含循环/宏/文档级构造的公式、raw 块、引用附件的公式始终走完整编译器。",
+        actionElement: light_math_select,
       });
       // 预设（E3-01）：只编辑 global 层，其它层保持不动——保存时读回原状态再替换 global。
       const preset_preamble_area = document.createElement("textarea");
@@ -3390,6 +3468,85 @@ export default class TypstPlugin extends Plugin {
       }
     };
 
+    // ── OPT-WIRE-01：轻量 Typst 数学路径（默认 off）──────────────────────────────
+    // 设计要点：**不改** scheduler/cache/TypstCompileResult。轻量结果不进 SVG 管道，
+    // 而是用独立渲染键前缀进独立缓存，直接挂 MathML；失败一律返回 null 交回原路径。
+    // 同源静态资源按需加载：不进主 bundle（默认关闭的用户不付这 240 KB），
+    // 也不改 CSP（script-src 'self' 允许同源动态 import；无 eval、无 blob:）。
+    const light_math_backend = createLightMathBackend({
+      load: () => import(/* @vite-ignore */ `${asset_base_url}vendor/typlet-mathml.js`),
+    });
+    const light_math_render = (
+      element: HTMLElement,
+      display: "block" | "inline",
+      resolved: ResolvedTypstSource,
+      plan: MathRenderPlan,
+      request: RenderRequest,
+      options: RenderOnceOptions,
+    ): RenderAttempt | null => {
+      if (light_math_mode !== "on" || stopped || !request.isCurrent()) {
+        return null;
+      }
+      // raw 块是"故意裁切"的完整 Typst 内容，轻量引擎只有数学子集。
+      if (resolved.raw) {
+        return null;
+      }
+      // 依赖附件/模块的公式要读资源图，轻量路径没有 VFS：直接升级。
+      if (plan.refs.length > 0) {
+        return null;
+      }
+      // 静态预筛：unsupported（循环/宏/文档级）与 uncertain（版本偏斜、含 CJK 等）都不抢答。
+      if (classifyMathSource(resolved.content).kind !== "plain") {
+        return null;
+      }
+      const light_key = lightMathRenderKey(plan.key);
+      const shadowRoot = ensureRenderPreview(element, display, request, options);
+      if (shadowRoot === null) {
+        return null;
+      }
+      if (shouldSkipLightMath(element, light_key, shadowRoot)) {
+        return committedAttempt;
+      }
+      let markup = light_math_cache.get(light_key);
+      if (markup === undefined) {
+        const outcome = light_math_backend.render(resolved.content, {
+          displayMode: display === "block",
+          signal: request.signal,
+        });
+        if (outcome.kind !== "rendered") {
+          // `failed` 是轻量后端自身缺陷，单独记一笔便于观察；两种非成功都交回完整路径。
+          if (outcome.kind === "failed") {
+            note_typst_render_error("light-path", new Error(outcome.detail));
+          }
+          return null;
+        }
+        markup = outcome.markup;
+        if (light_math_cache.size >= light_math_cache_limit) {
+          const oldest = light_math_cache.keys().next().value;
+          if (oldest !== undefined) light_math_cache.delete(oldest);
+        }
+        light_math_cache.set(light_key, markup);
+      }
+      if (stopped || !request.isCurrent()) {
+        return null;
+      }
+      const mounted = mountLightMathMl(shadowRoot, markup);
+      if (mounted.kind !== "mounted") {
+        // 净化或解析失败：DOM 未被改动，交回完整路径（fail-closed）。
+        note_typst_render_error("light-path-presentation", new Error(`${mounted.reason}: ${mounted.detail}`));
+        return null;
+      }
+      if (display === "block") {
+        presentLightBlockMath(element, shadowRoot);
+      }
+      element.setAttribute("data-render-typst", light_key);
+      element.classList.remove("ft__error");
+      markLightMathEngine(element);
+      claimed_elements.add(element);
+      remember_claim_scope(element);
+      return committedAttempt;
+    };
+
     const render_block_request = async (
       element: HTMLElement,
       request: RenderRequest,
@@ -3418,6 +3575,10 @@ export default class TypstPlugin extends Plugin {
           }
         }
         // 缺字检查不阻塞渲染：只提示，不影响编译。
+        const light_attempt = light_math_render(element, "block", resolved, plan, request, options);
+        if (light_attempt !== null) {
+          return light_attempt;
+        }
         void check_missing_glyphs(typst_content);
         const block_shadow_root = block_shadow_root_of(element);
         if (
@@ -3615,6 +3776,10 @@ export default class TypstPlugin extends Plugin {
             mark_katex_fallback(element);
             return abandonedAttempt("katex-fallback");
           }
+        }
+        const light_attempt = light_math_render(element, "inline", resolved, plan, request, options);
+        if (light_attempt !== null) {
+          return light_attempt;
         }
         void check_missing_glyphs(typst_content);
         const visible_svg = inline_shadow_root_of(element)?.firstElementChild;

@@ -1,0 +1,571 @@
+{
+  "schema": "opt-r01-engine-matrix/v1",
+  "generatedAt": "2026-12-06T23:59:00+08:00",
+  "environment": {
+    "node": "v26.13.1",
+    "npm": "11.20.0",
+    "registry": "https://registry.npmjs.org",
+    "measurementMethod": "npm pack -> tar -xzf -> node zlib (gzip level 9; brotli q11 for JS entries, brotli q9 for WASM because q11 on 28MB single file exceeded 10min)",
+    "workspace": "git HEAD 3acdf71, clean; no dependency installed into repo"
+  },
+  "baseline": {
+    "id": "baseline-typst-ts-0.6.1-rc3",
+    "npmName": "@myriaddreamin/typst.ts + @myriaddreamin/typst-ts-web-compiler + @myriaddreamin/typst-ts-renderer",
+    "version": "0.6.1-rc3",
+    "publishedAt": "2025-08-24T21:02:39Z",
+    "license": "Apache-2.0",
+    "licenseFile": "LICENSE (typst.ts tarball, 11548 B); web-compiler/renderer tarballs contain no LICENSE file",
+    "tarballBytes": 315573,
+    "unpackedBytes": 1368502,
+    "jsBytes": 1225085,
+    "wasmBytes": 22714031,
+    "gzipBytes": 1146,
+    "brotliBytes": 1090,
+    "outputs": [
+      "SVG",
+      "PDF",
+      "PNG",
+      "document SVG"
+    ],
+    "runtimeDeps": {
+      "idb": "^7.1.1"
+    },
+    "evalLike": true,
+    "dynamicImport": true,
+    "blobUrl": true,
+    "wasmCompile": true,
+    "workerRequired": true,
+    "externalCdnRefs": [
+      "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/",
+      "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/",
+      "https://fonts.gstatic.com/s/roboto/v27/KFOmCnqEu92Fr1Mu4mxKKTU1Kg.woff2",
+      "https://packages.typst.org/preview/"
+    ],
+    "syntaxTarget": "Typst 0.13.0 (Cargo.toml @ tag v0.6.1-rc3: typst = \"0.13.0\")",
+    "evidenceUrls": [
+      "https://registry.npmjs.org/@myriaddreamin%2ftypst.ts",
+      "https://raw.githubusercontent.com/Myriad-Dreamin/typst.ts/v0.6.1-rc3/Cargo.toml"
+    ],
+    "measured": true,
+    "notes": {
+      "gzipBytes": "dist/esm/index.mjs entry 2518 B -> gzip 1146 / brotli 1090; the dominant payload is WASM",
+      "lockedAssets": {
+        "totalBytes": 56614470,
+        "fontBytes": 33954864,
+        "wasmBytes": 22659606,
+        "notoCjkFontBytes": 24543080,
+        "source": "scripts/assets-lock.json"
+      },
+      "shippedCompilerWasm": {
+        "file": "public/wasm/typst_ts_web_compiler_bg.wasm",
+        "bytes": 21678478,
+        "sha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+        "note": "locally rebuilt warning backport, NOT the npm payload (vendor/typst-compiler-rc3-warning/README.md)"
+      },
+      "npmCompilerWasm": {
+        "bytes": 21732903,
+        "sha256": "5343822b1753af265f2311fef3cc088f65b40ac708f0b4d1c8492f50d4f8017a",
+        "gzip9": 8438607,
+        "brotli9": 6480256
+      },
+      "rendererWasm": {
+        "bytes": 981128,
+        "gzip9": 352867,
+        "brotli9": 300563
+      },
+      "cspPinning": "scripts/typst-worker-csp-plugin.ts replaces 3 exact new Function strings and fails build on drift"
+    }
+  },
+  "candidates": [
+    {
+      "id": "typlet",
+      "npmName": "typlet",
+      "version": "0.2.0",
+      "publishedAt": "2026-10-21T16:45:43Z",
+      "license": "MIT",
+      "licenseFile": "LICENSE (MIT, 1063 B, \"Copyright (c) 2026 dbcccc\") + LICENSES/Apache-2.0.txt + LICENSES/W3C-2023.txt + fonts/GUST-FONT-LICENSE.txt + THIRD_PARTY_NOTICES.md",
+      "tarballBytes": 3089843,
+      "unpackedBytes": 9458954,
+      "jsBytes": 1855557,
+      "wasmBytes": 0,
+      "gzipBytes": 153208,
+      "brotliBytes": 125919,
+      "outputs": [
+        "HTML (Typst-ported math layout)",
+        "MathML",
+        "HTML+MathML (default)"
+      ],
+      "runtimeDeps": {},
+      "peerDeps": {},
+      "optionalDeps": {},
+      "evalLike": false,
+      "dynamicImport": false,
+      "blobUrl": false,
+      "wasmCompile": false,
+      "workerRequired": false,
+      "externalCdnRefs": [],
+      "syntaxTarget": "Typst 0.15.1 (dist/version.d.ts typstVersion = \"0.15.1\"; docs/supported.md; THIRD_PARTY_NOTICES pins typst commit 9dfd3a0)",
+      "evidenceUrls": [
+        "https://registry.npmjs.org/typlet",
+        "https://github.com/dbccccccc/Typlet/blob/main/docs/supported.md",
+        "https://raw.githubusercontent.com/dbccccccc/Typlet/main/docs/supported.md",
+        "https://github.com/dbccccccc/Typlet/commits/main.atom",
+        "https://dbccccccc.github.io/Typlet/"
+      ],
+      "measured": true,
+      "recommendation": "benchmark-primary",
+      "sizes": {
+        "jsEntry": {
+          "file": "dist/index.js",
+          "bytes": 446841,
+          "gzip9": 153208,
+          "brotli11": 125919
+        },
+        "mathmlEntry": {
+          "file": "dist/mathml.js",
+          "bytes": 240049,
+          "gzip9": 84163,
+          "brotli11": 70427
+        },
+        "browserBundle": {
+          "file": "dist/typlet.min.js",
+          "bytes": 447329,
+          "gzip9": 153463,
+          "brotli11": 126089
+        },
+        "css": {
+          "file": "fonts/typlet.css",
+          "bytes": 13959,
+          "gzip9": 4565,
+          "brotli11": 3203,
+          "fontFaceCount": 19,
+          "externalUrls": 0
+        },
+        "fonts": {
+          "bytes": 545348,
+          "files": 19,
+          "format": "woff2, unicode-range split"
+        },
+        "sourcemaps": {
+          "bytes": 6554937,
+          "note": "not shipped at runtime"
+        },
+        "cjsDuplicate": true
+      },
+      "compatSmoke": {
+        "suite": "tmp/opt-research/compat-test.mjs (40 Typst math cases + preamble variants), Node 26 no DOM",
+        "ok": 40,
+        "failed": 0,
+        "drawnAs": {
+          "html": 39,
+          "mathml": 1
+        },
+        "warnings": {
+          "approximation": 3,
+          "fallback": 1
+        },
+        "warmMeanMsPerFormula": {
+          "full": 2.102,
+          "mathml-only": 1.244
+        },
+        "caveat": "string generation only; not browser layout performance"
+      },
+      "integrationCost": {
+        "outputContract": "HTML/MathML instead of SVG; requires a new output branch (repo has 146 src/**/*.ts, 21 files / 335 refs touching svg)",
+        "documentMode": "cannot cover src/features/typst-document (PDF/PNG/document SVG) or raw Typst markup",
+        "cjk": "NewCM has no CJK; browser font fallback, one em per character, 'approximation' warning",
+        "csp": "no eval/new Function/blob/WASM; HTML output uses inline style attributes (needs style-src 'unsafe-inline')"
+      }
+    },
+    {
+      "id": "mmtypst",
+      "npmName": "mmtypst",
+      "version": "0.3.1",
+      "publishedAt": "2026-10-27T04:20:11Z",
+      "license": "MIT",
+      "licenseFile": "LICENSE (MIT, 1064 B, \"Copyright (c) 2026 shiguri\")",
+      "tarballBytes": 19776,
+      "unpackedBytes": 73186,
+      "jsBytes": 59392,
+      "wasmBytes": 0,
+      "gzipBytes": 14641,
+      "brotliBytes": 12472,
+      "outputs": [
+        "MathML"
+      ],
+      "runtimeDeps": {},
+      "peerDeps": {},
+      "optionalDeps": {},
+      "evalLike": false,
+      "dynamicImport": false,
+      "blobUrl": false,
+      "wasmCompile": false,
+      "workerRequired": false,
+      "externalCdnRefs": [],
+      "syntaxTarget": "Typst 0.15.1 standalone math syntax (README); no embedded # code, no set/show, no mat(augment:)",
+      "evidenceUrls": [
+        "https://registry.npmjs.org/mmtypst",
+        "https://github.com/shiguri-01/mmtypst",
+        "https://github.com/shiguri-01/mmtypst/commits/main.atom"
+      ],
+      "measured": true,
+      "recommendation": "benchmark-size-floor",
+      "sizes": {
+        "jsEntry": {
+          "file": "dist/index.mjs",
+          "bytes": 59392,
+          "gzip9": 14641,
+          "brotli11": 12472
+        },
+        "fonts": {
+          "bytes": 0
+        },
+        "css": {
+          "bytes": 0
+        }
+      },
+      "compatSmoke": {
+        "suite": "same 40-case suite",
+        "ok": 35,
+        "failed": 5,
+        "failedIds": [
+          "embed-h",
+          "embed-let",
+          "matrix-aug",
+          "box",
+          "color"
+        ],
+        "failureReason": "Embedded Typst code (#) is not supported / Unsupported named argument for mat: augment",
+        "warmMeanMsPerFormula": 0.386
+      }
+    },
+    {
+      "id": "temml",
+      "npmName": "temml",
+      "version": "0.14.0",
+      "publishedAt": "2026-10-08T01:52:04Z",
+      "license": "MIT",
+      "licenseFile": "LICENSE (MIT, 1074 B, \"Copyright (c) 2020 Ron Kok\")",
+      "tarballBytes": 532769,
+      "unpackedBytes": 2165141,
+      "jsBytes": 2090376,
+      "wasmBytes": 0,
+      "gzipBytes": 115418,
+      "brotliBytes": 93250,
+      "outputs": [
+        "MathML"
+      ],
+      "runtimeDeps": {},
+      "peerDeps": {},
+      "optionalDeps": {},
+      "evalLike": false,
+      "dynamicImport": false,
+      "blobUrl": false,
+      "wasmCompile": false,
+      "workerRequired": false,
+      "externalCdnRefs": [],
+      "syntaxTarget": "LaTeX (KaTeX fork, MathML parts only)",
+      "evidenceUrls": [
+        "https://registry.npmjs.org/temml",
+        "https://temml.org/docs/en/comparison.html",
+        "https://github.com/ronkok/Temml/commits/main.atom"
+      ],
+      "measured": true,
+      "recommendation": "exclude-not-typst-syntax",
+      "exclusionReason": "TeX-to-MathML only; does not accept Typst math syntax. Fork of KaTeX with HTML parts removed; retains parser + macro expander + MathML.",
+      "sizes": {
+        "jsEntry": {
+          "file": "dist/temml.mjs",
+          "bytes": 478952,
+          "gzip9": 115418,
+          "brotli11": 93250
+        },
+        "minified": {
+          "file": "dist/temml.min.js",
+          "bytes": 167881,
+          "gzip9": 49850,
+          "brotli11": 41416
+        },
+        "css": {
+          "file": "dist/Temml-Latin-Modern.css",
+          "bytes": 9288,
+          "gzip9": 2962,
+          "brotli11": 2505
+        },
+        "fonts": {
+          "file": "dist/Temml.woff2",
+          "bytes": 9404
+        }
+      },
+      "authorClaims": {
+        "text": "coverage as good as MathJax, slightly better than KaTeX 0.16.0",
+        "measured": false,
+        "url": "https://temml.org/docs/en/comparison.html"
+      }
+    },
+    {
+      "id": "webc-site-math",
+      "npmName": "@webc.site/math",
+      "version": "0.1.41",
+      "publishedAt": "2026-09-16T03:20:23Z",
+      "license": "MulanPSL-2.0 (registry field only)",
+      "licenseFile": null,
+      "licenseVerified": false,
+      "tarballBytes": 22744,
+      "unpackedBytes": 64902,
+      "jsBytes": 9658,
+      "wasmBytes": 0,
+      "gzipBytes": 4727,
+      "brotliBytes": 4127,
+      "outputs": [
+        "MathML"
+      ],
+      "runtimeDeps": {},
+      "peerDeps": {},
+      "optionalDeps": {},
+      "evalLike": false,
+      "dynamicImport": false,
+      "blobUrl": false,
+      "wasmCompile": false,
+      "workerRequired": false,
+      "externalCdnRefs": [],
+      "syntaxTarget": "TeX subset",
+      "evidenceUrls": [
+        "https://registry.npmjs.org/@webc.site%2fmath",
+        "https://github.com/webc-site/math",
+        "https://raw.githubusercontent.com/webc-site/math/main/LICENSE (HTTP 404)",
+        "https://raw.githubusercontent.com/webc-site/math/master/LICENSE (HTTP 404)",
+        "https://github.com/webc-site/math/commits/main.atom"
+      ],
+      "measured": true,
+      "recommendation": "exclude-license-unverifiable-and-not-typst-syntax",
+      "exclusionReason": "No LICENSE text inside the tarball (8 files) and repository LICENSE returns HTTP 404 on main and master; TeX-subset to MathML, not Typst syntax.",
+      "authorClaims": {
+        "text": "300,000 ops/s, 3x KaTeX, 40x MathJax; 8.95 KB (4.62 KB gzipped)",
+        "measured": false,
+        "url": "https://github.com/webc-site/math"
+      }
+    },
+    {
+      "id": "mitex-wasm",
+      "npmName": "mitex-wasm",
+      "version": "0.2.5",
+      "publishedAt": "2025-04-05T13:27:35Z",
+      "license": "Apache-2.0",
+      "licenseFile": null,
+      "licenseFileNote": "no LICENSE file in tarball (5 files); repository LICENSE fetched (9722 B, Apache-2.0 full text)",
+      "licenseVerified": true,
+      "tarballBytes": 90067,
+      "unpackedBytes": 238140,
+      "jsBytes": 6082,
+      "wasmBytes": 230735,
+      "gzipBytes": 101,
+      "brotliBytes": 91,
+      "outputs": [
+        "Typst source string (not rendered output)"
+      ],
+      "runtimeDeps": {},
+      "peerDeps": {},
+      "optionalDeps": {},
+      "evalLike": false,
+      "dynamicImport": false,
+      "blobUrl": false,
+      "wasmCompile": true,
+      "workerRequired": false,
+      "externalCdnRefs": [],
+      "syntaxTarget": "LaTeX/TeX input -> Typst source output",
+      "evidenceUrls": [
+        "https://registry.npmjs.org/mitex-wasm",
+        "https://github.com/mitex-rs/mitex",
+        "https://raw.githubusercontent.com/mitex-rs/mitex/main/LICENSE",
+        "https://github.com/mitex-rs/mitex/commits/main.atom"
+      ],
+      "measured": true,
+      "recommendation": "exclude-as-render-engine",
+      "exclusionReason": "Converter only: convert_math(input, spec) / convert_text(input, spec) return Typst source strings; requires a separate Typst compiler to render, and its direction is TeX->Typst.",
+      "sizes": {
+        "wasm": {
+          "file": "mitex_wasm_bg.wasm",
+          "bytes": 230735,
+          "gzip9": 88107,
+          "brotli9": 79745
+        },
+        "glueEntry": {
+          "file": "mitex_wasm.js",
+          "bytes": 157,
+          "gzip9": 101,
+          "brotli11": 91
+        },
+        "mainGlue": {
+          "file": "mitex_wasm_bg.js",
+          "bytes": 5925,
+          "gzip9": 1506,
+          "brotli11": 1350
+        }
+      }
+    },
+    {
+      "id": "typst-ts-0.7.0",
+      "npmName": "@myriaddreamin/typst.ts (+ typst-ts-web-compiler, typst-ts-renderer)",
+      "version": "0.7.0",
+      "publishedAt": "2026-06-01T19:17:52Z",
+      "license": "Apache-2.0",
+      "licenseFile": "LICENSE (typst.ts tarball, 11348 B, \"Apache License / Version 2.0, January 2004\"); web-compiler/renderer tarballs contain no LICENSE file",
+      "tarballBytes": 336256,
+      "unpackedBytes": 1414268,
+      "jsBytes": 1258457,
+      "wasmBytes": 29297603,
+      "gzipBytes": 1177,
+      "brotliBytes": 1111,
+      "outputs": [
+        "SVG",
+        "PDF",
+        "PNG",
+        "document SVG",
+        "HTML (typst2hast)"
+      ],
+      "runtimeDeps": {
+        "idb": "^7.1.1"
+      },
+      "peerDeps": {
+        "@myriaddreamin/typst-ts-renderer": "^0.7.0",
+        "@myriaddreamin/typst-ts-web-compiler": "^0.7.0"
+      },
+      "optionalDeps": {},
+      "evalLike": true,
+      "dynamicImport": true,
+      "blobUrl": true,
+      "wasmCompile": true,
+      "workerRequired": true,
+      "externalCdnRefs": [
+        "https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/",
+        "https://cdn.jsdelivr.net/gh/typst/typst-dev-assets@v0.13.1/files/fonts/",
+        "https://fonts.gstatic.com/s/roboto/v27/KFOmCnqEu92Fr1Mu4mxKKTU1Kg.woff2",
+        "https://packages.typst.org/preview/"
+      ],
+      "syntaxTarget": "Typst 0.14.2 (Cargo.toml @ tag v0.7.0; release notes \"Bumped typst to v0.14.2 in #796, #811, and #814\")",
+      "evidenceUrls": [
+        "https://registry.npmjs.org/@myriaddreamin%2ftypst.ts",
+        "https://github.com/Myriad-Dreamin/typst.ts/releases/tag/v0.7.0",
+        "https://raw.githubusercontent.com/Myriad-Dreamin/typst.ts/v0.7.0/Cargo.toml",
+        "https://github.com/Myriad-Dreamin/typst.ts/commits/main.atom"
+      ],
+      "measured": true,
+      "recommendation": "benchmark-compiler-control-arm",
+      "sizes": {
+        "compilerWasm": {
+          "file": "pkg/typst_ts_web_compiler_bg.wasm",
+          "bytes": 28325178,
+          "gzip9": 10839742,
+          "brotli9": 8145949
+        },
+        "compilerGlue": {
+          "file": "pkg/typst_ts_web_compiler.mjs",
+          "bytes": 59874,
+          "gzip9": 8890,
+          "brotli11": 7762
+        },
+        "rendererWasm": {
+          "file": "pkg/typst_ts_renderer_bg.wasm",
+          "bytes": 972425,
+          "gzip9": 356810,
+          "brotli9": 304176
+        },
+        "rendererGlue": {
+          "file": "pkg/typst_ts_renderer.mjs",
+          "bytes": 96576,
+          "gzip9": 11841,
+          "brotli11": 10093
+        },
+        "typstTsJs": {
+          "bytes": 1258457,
+          "largestBundle": {
+            "file": "dist/esm/contrib/all-in-one-lite.bundle.js",
+            "bytes": 211268,
+            "gzip9": 45265,
+            "brotli11": 27730
+          }
+        }
+      },
+      "wasmSectionAnalysis": {
+        "totalBytes": 28325178,
+        "codeSectionBytes": 19098528,
+        "dataSectionBytes": 9152613,
+        "customSections": [
+          "producers (72 B)"
+        ],
+        "note": "no DWARF/debug sections and no embedded font binaries detected; growth over 0.6.1-rc3 is real code+data",
+        "baselineTotalBytes": 21732903,
+        "baselineCodeSectionBytes": 14712523,
+        "baselineDataSectionBytes": 6974139
+      },
+      "apiDiffVsBaseline": {
+        "webCompilerAdded": [
+          "TypstCompileWorld",
+          "TypstFontResolver",
+          "TypstFontResolverBuilder"
+        ],
+        "rendererChanged": [],
+        "typstTsAdded": [
+          "LazyFont",
+          "SweetLazyFont",
+          "TypstFontBuilder",
+          "TypstFontBuilderDriver",
+          "TypstFontInfo",
+          "TypstFontResolver",
+          "TypstWorld",
+          "createTypstFontBuilder",
+          "loadFontSync",
+          "loadFonts"
+        ],
+        "typstTsRemoved": [
+          "createTypstSvgRenderer"
+        ],
+        "pluginUsedSymbolsStillPresent": [
+          "createTypstCompiler",
+          "withAccessModel",
+          "createTypstRenderer",
+          "compiler.compile",
+          "renderer.renderSvg"
+        ],
+        "method": "static grep/diff of .d.ts / .d.mts in unpacked tarballs (no install)"
+      },
+      "integrationCost": {
+        "upgradeIsNotVersionBump": "repo ships a locally rebuilt warning backport (public/wasm sha 4c99d98b…, 21678478 B); vendor/typst-compiler-rc3-warning/README.md states it is not the upstream npm binary",
+        "patch": "patches/typst-ts-web-compiler-0.6.1-rc3-wasm-bindgen.patch is tied to 0.6.1-rc3 glue symbol hashes and will not apply",
+        "csp": "new Function sites in glue change 2 -> 3; scripts/typst-worker-csp-plugin.ts matches exact strings and fails the build on drift",
+        "assetsLock": "compiler wasm grows +6,592,275 B (21,732,903 -> 28,325,178) before the backport rebuild",
+        "coreJump": "Typst 0.13.0 -> 0.14.2 requires syntax/diagnostic regression review"
+      }
+    }
+  ],
+  "summary": {
+    "benchmark": [
+      "typlet",
+      "mmtypst",
+      "typst-ts-0.7.0"
+    ],
+    "excluded": {
+      "temml": "TeX->MathML, not Typst syntax",
+      "webc-site-math": "TeX subset->MathML and license unverifiable (no LICENSE in tarball; repo LICENSE 404)",
+      "mitex-wasm": "TeX->Typst source converter, needs a separate Typst compiler; not a render engine"
+    },
+    "keyNumbers": {
+      "baselineLockedAssets": 56614470,
+      "typletRuntimeUpperBound": 1006636,
+      "mmtypstRuntime": 59392,
+      "typstTs070RuntimeWasm": 29297603,
+      "typletBrotliEntry": 125919,
+      "mmtypstBrotliEntry": 12472
+    },
+    "versionSystemWarning": "npm package version != Typst core version: 0.6.1-rc3 -> Typst 0.13.0, 0.7.0 -> Typst 0.14.2; Typlet and mmtypst declare Typst 0.15.1 as reimplementation target. Production routing syntax must be defined by the actually enabled compiler, not by candidate READMEs."
+  },
+  "unknowns": [
+    "All author-reported performance numbers (Typlet 'as fast as KaTeX', @webc.site/math '300k ops/s', Temml coverage claims) are unmeasured marketing claims with links only.",
+    "Typlet per-page font transfer (author claims 202-214 KB) not measured; cross-browser MathML layout consistency not measured.",
+    "Rebuild feasibility of the warning backport on top of typst.ts 0.7.0 (and the typst-shim dependency moving to a tinymist git rev) not verified; no build was run.",
+    "@webc.site/math license cannot be verified beyond the registry field.",
+    "mitex-wasm spec (rkyv command specification) generation and conversion accuracy not evaluated.",
+    "GitHub stars / issue activity not available (REST API 403); maintenance evidence is limited to commits/main.atom timestamps."
+  ]
+}

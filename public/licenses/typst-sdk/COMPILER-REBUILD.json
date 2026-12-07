@@ -42,10 +42,10 @@
       "evidence": "docs/engineering/evidence/E6-02/compiler-reproducibility-20261206.json",
       "meaning": "the bundle ships the source actually used; it does not claim a byte-reproducible build"
     },
-    "distributionStatus": "Local candidate. Not uploaded, not publicly retrievable, not paired with a published release, and not legally accepted by the publisher.",
     "retrievableAt": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.0/source-supplement.tar.gz",
     "publishedAt": "2026-12-06",
-    "publishedAs": "GitHub Release asset for v0.1.0 (same digest as recorded here)"
+    "publishedAs": "GitHub Release asset for v0.1.0 (same digest as recorded here)",
+    "distribution": "published as a GitHub Release asset for v0.1.0 and verified by downloading it back over the public URL (same digest)"
   },
-  "distributionStatus": "Local validation candidate. A matching corresponding-source supplement and published source offer must accompany any authorized public release. This manifest is not an assertion that publication, GPL or other release obligations have been satisfied."
+  "distributionStatus": "The corresponding source was published as a GitHub Release asset for v0.1.0; the digest recorded here matches the downloaded copy. This manifest records what was shipped, not a legal opinion."
 }

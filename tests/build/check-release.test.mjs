@@ -285,6 +285,12 @@ const legalTexts = {
   "licenses/wasm-third-party/SOURCE.json": "{}\n",
   "licenses/wasm-third-party/supplemental/SOURCE.json": "{}\n",
   "licenses/wasm-third-party/csl-attribution/SOURCE.json": "{}\n",
+  // OPT-TYPLET-01：typlet 0.2.0 是新的生产依赖，四份法律文本 + 一份元数据随包。
+  "licenses/typlet/LICENSE": "Typlet MIT license text.\n",
+  "licenses/typlet/THIRD_PARTY_NOTICES.md": "# Third-party notices\n",
+  "licenses/typlet/Apache-2.0.txt": "Apache License 2.0 text.\n",
+  "licenses/typlet/W3C-2023.txt": "W3C license text.\n",
+  "licenses/typlet/SOURCE.json": "{}\n",
 };
 
 async function createReleaseFixture() {
@@ -444,8 +450,10 @@ test("accepts a synthetic release that satisfies every gate", async () => {
   assert.equal(report.assets.checked, 1);
   // 23 → 35：E0-04 新增 idb（GAP-01）、noto-cjk/upstream（OBL-01）、typst NOTICE/LICENSE 与 WASM 第三方许可（B-1）共 12 个法律文件。
   // 35 → 38：E6-02 新增 seahash 上游 MIT 正文、CSL 署名清单及其 SOURCE.json。
-  assert.equal(report.archive.entries, 38);
-  assert.equal(report.archive.files, 38);
+  // 38 → 43：OPT-TYPLET-01 新增 typlet 的 LICENSE / THIRD_PARTY_NOTICES / Apache-2.0 /
+  // W3C-2023 四份法律文本与 SOURCE.json（生产依赖，必须随包）。
+  assert.equal(report.archive.entries, 43);
+  assert.equal(report.archive.files, 43);
   assert.equal(
     warningMessages(report).some((message) => message.includes("disabledInPublish")),
     true,

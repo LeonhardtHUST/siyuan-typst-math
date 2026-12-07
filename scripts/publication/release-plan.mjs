@@ -73,7 +73,15 @@ function evaluatePolicy(policy) {
     if (isPositiveInt(policy.requiredTasks) && policy.acceptedTasks > policy.requiredTasks) {
       codes.push('policy-accepted-exceeds-required');
     }
-    if (policy.acceptedTasks !== 43) codes.push('policy-tasks-incomplete');
+    // Signed plus explicitly exempted must cover the required set. The readiness
+    // report uses the same arithmetic; two different definitions of "accepted" in
+    // the same repository would let one gate pass while the other blocks forever.
+    const exempted = Number.isInteger(policy.exemptedTasks) ? policy.exemptedTasks : 0;
+    const recorded = policy.taskExemptions && typeof policy.taskExemptions === 'object'
+      ? Object.keys(policy.taskExemptions).length
+      : 0;
+    if (exempted !== recorded) codes.push('policy-exemption-count-mismatch');
+    if (policy.acceptedTasks + exempted !== policy.requiredTasks) codes.push('policy-tasks-incomplete');
   }
   if (policy.publicReleaseApproved !== true) codes.push('policy-release-not-approved');
   if (policy.trustedPublisherConfigured !== true) codes.push('policy-trusted-publisher-missing');

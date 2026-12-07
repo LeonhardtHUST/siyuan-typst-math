@@ -1,0 +1,66 @@
+{
+  "schema": "typst-independent-review/1",
+  "reviewedAt": "2026-12-07",
+  "reviewer": "separate session session-34e8335a (ran docs/engineering/REVIEW-PROMPT.md), model deepseek-v4.1-flash",
+  "scope": "HEAD c30f0b3 release-readiness evidence, not the pre-release baseline at v0.1.0",
+  "conclusion": "findings-open",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "title": "发布时点的策略禁止发布，批准记录晚于发布",
+      "evidence": "git show v0.1.0:docs/engineering/PUBLICATION_POLICY.json -> publicReleaseApproved:false, openObligations:[OBL-14,OBL-15]; tag v0.1.0 = 09072d5; approval recorded in c30f0b3 afterwards",
+      "status": "cannot be undone; recorded honestly, see publication-timeline"
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "title": "npm 0.1.0 不是被验证的 npm stage",
+      "evidence": "npm pack siyuan-typst-math@0.1.0 -> 1324 files; tarball has src/docs/tests but no index.js, typst-worker.mjs, fonts/, wasm/. Stage tree is 67 files / 62,006,017 bytes",
+      "status": "fixed forward: prepublishOnly guard refuses the repository root; the staged tree is the publish target; a corrective version is required because 0.1.0 cannot be republished"
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "title": "任务签收存在两个互斥判据",
+      "evidence": "release-readiness used accepted+exempted; release-plan hardcoded acceptedTasks!==43 -> policy-tasks-incomplete",
+      "status": "fixed: release-plan now uses the same accounting and additionally rejects exemption-count mismatch"
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "title": "许可清单在已发布件内自相矛盾",
+      "evidence": "public/licenses/typst-sdk/COMPILER-REBUILD.json stated both \"Local candidate. Not uploaded\" and a public retrievableAt",
+      "status": "fixed: the stale status was replaced with the actual distribution fact"
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "title": "证据形状校验接受交叉不一致的记录",
+      "evidence": "final candidate with reconcile.archiveSha256 != archive.sha256 or gate.ok=false still passed; pairing with contradictory digests passed; SBOM with packages:[{}] passed; drill with one trivial step passed",
+      "status": "fixed: each predicate now requires the cross-fields to agree, packages to be named, at least five steps and a rollback leg"
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "title": "「一键验证」在纯净检出上不成立",
+      "evidence": "clean clone fails at verify-assets because public/wasm and public/fonts are gitignored; RELEASE-RUNBOOK did not say to fetch assets first",
+      "status": "fixed: runbook documents bun install + fetch-assets + then local-verify"
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "title": "就绪脚本不读 approvalOverrides，release-approved 与 NOT READY 同时成立",
+      "evidence": "release-readiness reports NOT READY while the policy records approval with overrides",
+      "status": "intentional: overrides record decisions, they do not satisfy mechanical prerequisites; the two statements describe different things and both are now documented"
+    }
+  ],
+  "notCovered": [
+    "pre-release baseline state at v0.1.0 (review started after publication)",
+    "mobile/Windows/PDF/IME environments"
+  ],
+  "gatesNotClosed": [
+    "policy-baseline-review stays unset: this review is findings-open, not pass",
+    "policy-trusted-publisher stays false until npm trust is verified"
+  ]
+}

@@ -1109,3 +1109,51 @@ test("context digests stay stable across compiles while source changes", async (
   assert.equal(other.dependencyDigest, first.dependencyDigest);
   state.service.dispose();
 });
+
+// OPT-ARCH-01 预算门禁：只有 KaTeX 公式的笔记不得因为插件就位而初始化完整 Typst。
+// 这里钉死"构造即惰性"：构造 service 不创建 Worker、不读 pinned WASM/字体资产；
+// 只有真正提交一条编译请求才允许加载（冷启动成本证据见 OPT-B01）。
+test("constructing a compile service creates no Worker and fetches no pinned asset", async () => {
+  let fetches = 0;
+  const state = harness({
+    clientOptions: {
+      fetcher: async () => {
+        fetches += 1;
+        return { ok: true, arrayBuffer: async () => Uint8Array.of(1, 2, 3).buffer };
+      },
+    },
+  });
+  try {
+    await flush();
+    assert.equal(state.workers.length, 0, "构造阶段不得创建 Worker");
+    assert.equal(fetches, 0, "构造阶段不得读取 pinned 资产");
+  } finally {
+    state.service.dispose();
+  }
+});
+
+test("a cancelled-before-start compile still leaves the service lazy", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let fetches = 0;
+  const state = harness({
+    clientOptions: {
+      fetcher: async () => {
+        fetches += 1;
+        return { ok: true, arrayBuffer: async () => Uint8Array.of(1, 2, 3).buffer };
+      },
+    },
+  });
+  try {
+    const result = await state.service.compileSvg(
+      { source: "$x$", display: "inline", baseline: false },
+      controller.signal,
+    );
+    assert.deepEqual(result, { kind: "cancelled" });
+    await flush();
+    assert.equal(state.workers.length, 0);
+    assert.equal(fetches, 0);
+  } finally {
+    state.service.dispose();
+  }
+});

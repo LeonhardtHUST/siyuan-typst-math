@@ -80,6 +80,12 @@ const LEGAL_TEXT_PATHS = [
   "licenses/wasm-third-party/supplemental/qcms-0.3.0-COPYING",
   "licenses/wasm-third-party/supplemental/seahash-4.1.0-LICENSE",
   "licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md",
+  // OPT-TYPLET-01：typlet 0.2.0 是新的生产依赖。它的 JS 是 Typst / typst-codex 的
+  // TypeScript 移植（均 Apache-2.0），MathML 样式来自 Typst，另带 W3C MathML Core 声明。
+  "licenses/typlet/LICENSE",
+  "licenses/typlet/THIRD_PARTY_NOTICES.md",
+  "licenses/typlet/Apache-2.0.txt",
+  "licenses/typlet/W3C-2023.txt",
 ];
 const LICENSE_METADATA_PATHS = [
   "licenses/SOURCES.json",
@@ -90,6 +96,7 @@ const LICENSE_METADATA_PATHS = [
   "licenses/wasm-third-party/SOURCE.json",
   "licenses/wasm-third-party/supplemental/SOURCE.json",
   "licenses/wasm-third-party/csl-attribution/SOURCE.json",
+  "licenses/typlet/SOURCE.json",
 ];
 const REQUIRED_ROOT_FILES = [
   "index.js",

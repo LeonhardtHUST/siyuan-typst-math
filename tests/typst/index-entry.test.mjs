@@ -397,7 +397,9 @@ test("entry adapts the registry renderer to commit-only semantics and context fi
   assert.match(source, /katex_fallback_keys\.get\(element\) === render_key/);
   assert.equal(count(/request_katex_fallback\(element, render_key\)/g), 2);
   assert.match(source, /if \(!active_registry_renders\.has\(element\)\) \{/);
-  assert.equal(count(/release_claims\(\{ removeHostClaim: true, rerender: true, clearFallbackExemption: true \}\)/g), 2);
+  // 3 处：render_mode 切换、light_math 切换、以及宿主 KaTeX 回退豁免清理。
+  // 每一处都必须是"用户可见的引擎语义变化"，不得被渲染主路径随意调用。
+  assert.equal(count(/release_claims\(\{ removeHostClaim: true, rerender: true, clearFallbackExemption: true \}\)/g), 3);
   assert.match(source, /release: \(element: HTMLElement\) =>\s*release_claim\(element, \{ deferToActiveRender: true \}\),/);
   assert.match(source, /const host_math_render = \(\s*element: HTMLElement,[\s\S]{0,150}\): boolean =>/);
   assert.match(source, /host\.mathRender\(element, undefined, replay\.maxWidth, replay\.options\)/);
