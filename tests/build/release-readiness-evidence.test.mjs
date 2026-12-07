@@ -29,7 +29,8 @@ test('each evidence-backed check calls a validator against a parsed record', () 
   // which is why it is asserted separately instead of through the simple call shape.
   assert.match(source, /validCandidateSbom\(/);
   assert.match(source, /final-candidate\.json'?\)\?\.archive\?\.sha256/);
-  for (const call of ['validFinalCandidate(readJson(', 'validHostDrill(readJson(']) {
+  assert.match(source, /validHostDrill\(record\)/, 'the drill check must be called through the record loop');
+  for (const call of ['validFinalCandidate(readJson(']) {
     assert.equal(source.includes(call), true, `missing validation call: ${call}`);
   }
   // A missing or malformed file must read as null rather than throwing.

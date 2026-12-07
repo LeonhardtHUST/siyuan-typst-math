@@ -29,18 +29,21 @@ test('the report lists every open prerequisite and never claims readiness today'
   for (const id of ['policy-release-approved', 'policy-tasks-accepted', 'policy-no-open-obligations']) {
     assert.equal(report.failing.includes(id), false, `${id} is settled by the recorded decision`);
   }
+  const candidate = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'final-candidate.json'), 'utf8'));
+  const sbom = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'licenses', 'sbom-final-candidate.json'), 'utf8'));
   // The drill is recorded; the SBOM only counts when it binds the candidate archive in
   // final-candidate.json. Compute the expectation from the records instead of assuming.
   // The drill now has to name the artifact it exercised. Compute the expectation from
   // the record so the test follows the rule instead of hard-coding today's state.
-  const drill = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'synthetic-upgrade-rollback-run.json'), 'utf8'));
-  assert.equal(
-    report.failing.includes('upgrade-rollback-drill'),
-    !(typeof drill.artifact?.sha256 === 'string' && /^[0-9a-f]{64}$/.test(drill.artifact.sha256)),
-    'the drill check must follow the artifact binding',
-  );
-  const candidate = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'final-candidate.json'), 'utf8'));
-  const sbom = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'licenses', 'sbom-final-candidate.json'), 'utf8'));
+  // A drill counts only when it names the candidate archive, whichever drill it is.
+  const drillBound = ['synthetic-upgrade-rollback-run.json', 'package-upgrade-rollback-20261207.json'].some((name) => {
+    const record = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', name), 'utf8'));
+    return record.artifact?.sha256 === candidate.archive?.sha256
+      && Array.isArray(record.steps) && record.steps.length >= 5
+      && record.steps.every((step) => step.ok === true)
+      && record.steps.some((step) => /rollback/i.test(String(step.id)));
+  });
+  assert.equal(report.failing.includes('upgrade-rollback-drill'), !drillBound, 'the drill check must follow the binding');
   assert.equal(
     report.failing.includes('final-candidate-sbom'),
     sbom.buildBinding?.archive?.sha256 !== candidate.archive?.sha256,
