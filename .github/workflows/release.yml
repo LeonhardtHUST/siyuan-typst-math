@@ -407,4 +407,23 @@ jobs:
       # this job's id-token permission. No long-lived npm token is stored.
       - name: Publish to npm with provenance
         working-directory: npm-stage
-        run: npm publish --provenance --access public
+        # `--tag latest` is explicit on purpose: a release must move the `latest`
+        # dist-tag, and a stale default would leave users on the previous version.
+        run: npm publish --provenance --access public --tag latest
+
+      - name: Verify the latest dist-tag points at this version
+        env:
+          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            actual="$(npm view "siyuan-typst-math" dist-tags.latest 2>/dev/null)" || actual=""
+            if [ "$actual" = "${RELEASE_VERSION}" ]; then
+              echo "latest -> ${actual}"
+              exit 0
+            fi
+            echo "attempt ${attempt}: latest is '${actual}', waiting for the registry"
+            sleep 10
+          done
+          echo "error: latest dist-tag does not point at ${RELEASE_VERSION}" >&2
+          exit 1
