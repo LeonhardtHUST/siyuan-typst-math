@@ -34,7 +34,8 @@ test('a complete candidate record passes and every missing field fails', () => {
 });
 
 test('a pairing record needs a passing verifier and both digests', () => {
-  const pair = { verifier: { pass: true, packageSha256: hex, supplementSha256: hex }, candidate: { sha256: hex }, supplement: { sha256: hex } };
+  const other = 'b'.repeat(64);
+  const pair = { verifier: { pass: true, packageSha256: hex, supplementSha256: other }, candidate: { sha256: hex }, supplement: { sha256: other } };
   assert.equal(validSourceOfferPair(pair), true);
   assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: false } }), false);
   assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: 'true' } }), false);
@@ -43,6 +44,8 @@ test('a pairing record needs a passing verifier and both digests', () => {
   // The verifier's own view of each digest has to match the record's.
   assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: true, packageSha256: 'b'.repeat(64), supplementSha256: hex } }), false);
   assert.equal(validSourceOfferPair({ ...pair, verifier: { pass: true, packageSha256: hex } }), false);
+  // The supplement must not be the package itself.
+  assert.equal(validSourceOfferPair({ ...pair, supplement: { sha256: hex }, candidate: { sha256: hex } }), false);
 });
 
 test('an SBOM record must be a real SPDX document with packages', () => {
@@ -63,6 +66,7 @@ test('a host drill must name its host and have every step passing', () => {
     passed: true,
     environment: { host: 'siyuan 3.8.12 / linux' },
     steps: [{ id: 'install', ok: true }, { id: 'verify', ok: true }, { id: 'rollback', ok: true }, { id: 'verify-again', ok: true }, { id: 'data', ok: true }],
+    artifact: { sha256: hex },
   };
   assert.equal(validHostDrill(drill), true);
   assert.equal(validHostDrill({ ...drill, environment: { host: '' } }), false);
@@ -72,6 +76,8 @@ test('a host drill must name its host and have every step passing', () => {
   assert.equal(validHostDrill({ ...drill, steps: [{ id: 'install', ok: true }] }), false);
   assert.equal(validHostDrill({ ...drill, steps: drill.steps.map((s) => ({ ...s, id: s.id.replace('rollback', 'x') })) }), false);
   assert.equal(validHostDrill({ ...drill, passed: 'yes' }), false);
+  // A drill has to name the artifact it exercised.
+  assert.equal(validHostDrill({ ...drill, artifact: {} }), false);
 });
 
 test('the digest predicate is strict about shape', () => {

@@ -31,7 +31,14 @@ test('the report lists every open prerequisite and never claims readiness today'
   }
   // The drill is recorded; the SBOM only counts when it binds the candidate archive in
   // final-candidate.json. Compute the expectation from the records instead of assuming.
-  assert.equal(report.failing.includes('upgrade-rollback-drill'), false, 'the recorded drill should satisfy its check');
+  // The drill now has to name the artifact it exercised. Compute the expectation from
+  // the record so the test follows the rule instead of hard-coding today's state.
+  const drill = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'synthetic-upgrade-rollback-run.json'), 'utf8'));
+  assert.equal(
+    report.failing.includes('upgrade-rollback-drill'),
+    !(typeof drill.artifact?.sha256 === 'string' && /^[0-9a-f]{64}$/.test(drill.artifact.sha256)),
+    'the drill check must follow the artifact binding',
+  );
   const candidate = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'final-candidate.json'), 'utf8'));
   const sbom = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'licenses', 'sbom-final-candidate.json'), 'utf8'));
   assert.equal(

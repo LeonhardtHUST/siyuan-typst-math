@@ -44,6 +44,19 @@ const readJson = (relative) => {
 /** Each item says what must be true and where the evidence is expected. */
 const checks = [
   {
+    id: 'policy-identity',
+    label: '策略的包名、仓库与 schema 与目标一致',
+    ok: (() => {
+      const policy = readJson('docs/engineering/PUBLICATION_POLICY.json');
+      const pkg = readJson('package.json');
+      return policy?.schemaVersion === 1
+        && policy.targetRepository === 'LeonhardtHUST/siyuan-typst-math'
+        && policy.packageName === pkg?.name
+        && policy.requiredTasks === 43;
+    })(),
+    evidence: 'PUBLICATION_POLICY.json: schemaVersion/targetRepository/packageName/requiredTasks',
+  },
+  {
     id: 'policy-release-approved',
     label: '发布已获批准',
     ok: policy.publicReleaseApproved === true,

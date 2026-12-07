@@ -34,7 +34,10 @@ export const validSourceOfferPair = (record) => record !== null
   && isSha256(record.candidate?.sha256)
   && isSha256(record.supplement?.sha256)
   && record.verifier.packageSha256 === record.candidate.sha256
-  && record.verifier.supplementSha256 === record.supplement.sha256;
+  && record.verifier.supplementSha256 === record.supplement.sha256
+  // The supplement has to be a different artifact: pointing "corresponding source"
+  // at the package itself would satisfy every digest check and prove nothing.
+  && record.supplement.sha256 !== record.candidate.sha256;
 
 /**
  * A candidate SBOM must be a real SPDX document whose packages are identifiable and
@@ -57,7 +60,9 @@ export const validHostDrill = (record) => record !== null
   && typeof record.environment?.host === 'string' && record.environment.host.length > 0
   && Array.isArray(record.steps) && record.steps.length >= 5
   && record.steps.every((step) => step?.ok === true)
-  && record.steps.some((step) => /rollback|回滚/i.test(String(step.id ?? '')));
+  && record.steps.some((step) => /rollback|回滚/i.test(String(step.id ?? '')))
+  // Name the artifact under test, otherwise the drill validates some other build.
+  && isSha256(record.artifact?.sha256);
 
 /**
  * Optional deep check: when a receipt references a local file that still exists,

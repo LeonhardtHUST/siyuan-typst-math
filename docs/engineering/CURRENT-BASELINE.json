@@ -89,7 +89,7 @@
   "workflows": [
     {
       "name": "release.yml",
-      "sha256": "bb791d0d55faa9d71597502b33374f6f7ce9f7f46ea6bdcfe2872d1bb7f429a4"
+      "sha256": "907eff73feb057379540432588db15b0fe00ccddc8c8fd4556019500e7be4f03"
     },
     {
       "name": "test.yml",
