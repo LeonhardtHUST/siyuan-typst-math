@@ -1,0 +1,41 @@
+{
+  "schema": "typst-publication-receipt/1",
+  "publishedAt": "2026-12-07",
+  "npm": {
+    "package": "siyuan-typst-math",
+    "version": "0.1.1",
+    "fileCount": 74,
+    "unpackedSize": 62294510,
+    "latestTag": "0.1.1",
+    "publishedBy": "publisher, manual npm publish (no provenance: OIDC path requires a version bump)",
+    "contentNote": "73 staged files plus the generated package.json"
+  },
+  "githubRelease": {
+    "tag": "v0.1.1",
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.1",
+    "assets": {
+      "package.zip": {
+        "bytes": 36069837,
+        "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
+      },
+      "source-supplement.tar.gz": {
+        "bytes": 123972998,
+        "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f"
+      }
+    }
+  },
+  "priorVersion": {
+    "version": "0.1.0",
+    "defect": "npm package contained the source tree (1324 files), not the plugin bundle",
+    "state": "deprecation requested; npm requires an interactive 2FA code for npm deprecate"
+  },
+  "readinessAtPublish": {
+    "checks": 15,
+    "passing": 15
+  },
+  "independentReview": "docs/engineering/evidence/E6-02/baseline-review-20261207.json (conclusion pass)",
+  "limits": [
+    "no provenance attestation on the npm tarball",
+    "mobile/Windows/PDF/IME not verified"
+  ]
+}
