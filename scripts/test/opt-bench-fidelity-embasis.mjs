@@ -62,7 +62,7 @@ function contentType(filePath) {
   return map[extname(filePath).toLowerCase()] ?? "application/octet-stream";
 }
 
-function startServer(roots) {
+export function startServer(roots) {
   const requests = [];
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -104,7 +104,7 @@ function startServer(roots) {
 // Minimal PNG decoder (8-bit RGB/RGBA, filters 0-4) for ink comparison.
 // ---------------------------------------------------------------------------
 
-function decodePng(buffer) {
+export function decodePng(buffer) {
   const signature = buffer.subarray(0, 8).toString("hex");
   if (signature !== "89504e470d0a1a0a") throw new Error("not a PNG");
   let offset = 8;
@@ -167,7 +167,7 @@ function decodePng(buffer) {
   return { width, height, pixels };
 }
 
-function cropMask(png, rect, threshold = 240) {
+export function cropMask(png, rect, threshold = 240) {
   const x0 = Math.max(0, Math.round(rect.x));
   const y0 = Math.max(0, Math.round(rect.y));
   const width = Math.max(1, Math.round(rect.width));
@@ -192,7 +192,7 @@ function cropMask(png, rect, threshold = 240) {
 }
 
 /** Fraction of A ink with no B ink within ±1 px (and the reverse). */
-function inkMismatch(a, b) {
+export function inkMismatch(a, b) {
   const compare = (source, target) => {
     let total = 0;
     let unmatched = 0;
@@ -335,7 +335,7 @@ function captureFullPage(cdp) {
   });
 }
 
-async function runPage({ port, chromePort, html, pageName }) {
+export async function runPage({ port, chromePort, html, pageName }) {
   const dir = join(TMP, "embasis-dom");
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, `${pageName}.html`), html);

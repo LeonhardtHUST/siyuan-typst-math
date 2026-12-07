@@ -190,6 +190,11 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Fetch pinned assets
+        # The unit suite reads the pinned fonts and the compiler binary; a clone does
+        # not carry them (they are gitignored), so the job hydrates them first.
+        run: node scripts/fetch-assets.mjs
+
       - name: Run unit tests
         run: node --test "tests/**/*.test.mjs"
 
