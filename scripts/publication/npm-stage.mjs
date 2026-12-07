@@ -10,6 +10,7 @@
 // truth for a releasable dist tree; tests/publication/npm-stage.test.mjs fails
 // if the two lists drift apart.
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   lstatSync,
@@ -405,6 +406,9 @@ export function stageNpmPackage({ distDir, outDir, packageManifest } = {}) {
     const target = join(destination, ...relativePath.split('/'));
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(absolutePath, target);
+    // Normalize to a fixed mode so the digest survives artifact upload/download, which
+    // drops modes. Nothing in this package is meant to be executable.
+    chmodSync(target, 0o644);
   }
   const npmManifest = buildNpmManifest(packageManifest, filesList);
   writeFileSync(join(destination, 'package.json'), `${JSON.stringify(npmManifest, null, 2)}\n`);
@@ -432,6 +436,10 @@ function walkStage(root) {
         throw new NpmStageError(`npm stage contains an unsupported filesystem entry: ${relativePath}`);
       }
       const stat = lstatSync(absolutePath);
+      // actions/upload-artifact does not preserve file modes, so a digest that included
+      // them would differ between validate and publish for identical content. The stage
+      // is normalized to 0644 at write time (nothing here is executable), which keeps the
+      // mode in the digest meaningful without making it fragile in transit.
       files.set(relativePath, { absolutePath, size: stat.size, mode: stat.mode & 0o777 });
     }
   };
