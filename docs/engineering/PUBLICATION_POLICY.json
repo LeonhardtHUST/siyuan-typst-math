@@ -5,7 +5,7 @@
   "publicReleaseApproved": true,
   "requiredTasks": 43,
   "acceptedTasks": 13,
-  "baselineReviewEvidence": null,
+  "baselineReviewEvidence": "docs/engineering/evidence/E6-02/baseline-review-20261207.json",
   "trustedPublisherConfigured": true,
   "openObligations": [],
   "publisherDecisions": [
