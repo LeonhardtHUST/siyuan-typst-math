@@ -32,12 +32,17 @@ export const lightMathLayoutState = "mathml";
 export const lightMathRenderKeySuffix = "|typlet@0.2.0|mathml";
 
 /**
- * 字号基准：必须与 `src/renderer/math-source-template.ts` 里 `#set text(size: 13pt)`
- * 保持一致——SVG 是按 13pt 排版的，MathML 若按浏览器默认 16px 呈现，两边的 em 基准就不同，
- * 实测会带来系统性 ~18% 的尺寸差（见 docs/engineering/OPT/bench/FIDELITY-AB.md）。
- * 这里用常量而不是读模板：呈现层不该反向解析 Typst 源文；两者不一致时以本常量为准并同步模板。
+ * 字号基准：**13px**，不是 13pt。
+ *
+ * 依据（OPT-FID-02 实测）：生产 SVG 由 13pt 模板排版，但 typst.ts 渲染出的 SVG 里
+ * **1 user unit = 1pt，且无单位 width/height 让浏览器按 1 unit = 1 CSS px 呈现**，
+ * 因此该 SVG 在页面上的实际 em 基准是 **13px**，而不是 13pt（17.333px）。
+ * 若这里写 `13pt`，轻量输出会比同位置的 SVG 整体大约 33%（FID-02 的"生产口径对照"列）。
+ *
+ * 常量而非读模板：呈现层不该反向解析 Typst 源文；模板的 `#set text(size: 13pt)`
+ * 与这里的 `13px` 是**两个不同单位的意思**，改动任何一边都必须同步本注释。
  */
-export const lightMathFontSize = "13pt";
+export const lightMathFontSize = "13px";
 
 export function lightMathRenderKey(baseKey: string): string {
   return `${baseKey}${lightMathRenderKeySuffix}`;
