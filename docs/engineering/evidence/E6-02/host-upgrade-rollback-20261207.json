@@ -4,71 +4,71 @@
   "passed": true,
   "environment": {
     "scope": "host",
-    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.12-p8 on the publisher-provided Debian 13 host; reached through an SSH tunnel to localhost so the page is a secure context",
+    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.12-p8 on the publisher-provided Debian 13 host, reached through an SSH tunnel to localhost",
     "isolation": "throwaway workspace under /tmp; the real /opt/siyuan/workspace was not touched"
   },
   "artifact": {
+    "path": "tmp/candidate-012-201434/package.zip",
+    "sha256": "7a16eb6ca7b11815603d92540b7c22d72ca9542946aa912bfaae8cfc10c1d4a4"
+  },
+  "previousArtifact": {
     "path": "/root/Projects/exports/candidate-4de14516/package.zip",
     "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
   },
-  "previousArtifact": {
-    "path": "/root/Projects/exports/candidate-91872730/package.zip",
-    "sha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c"
-  },
   "versions": {
-    "previous": "0.1.0",
-    "candidate": "0.1.1"
+    "previous": "0.1.1",
+    "candidate": "0.1.2"
   },
   "steps": [
     {
       "id": "install-previous",
       "ok": true,
-      "detail": "unpacked the previously released package into data/plugins/siyuan-typst-math on a fresh isolated SiYuan 3.8.12 (Docker, tailscale-only port)"
+      "detail": "unpacked 0.1.1 into data/plugins/siyuan-typst-math on an isolated SiYuan 3.8.12 container (tailscale-only port, SSH tunnel to localhost for a secure context)"
     },
     {
       "id": "load-previous",
       "ok": true,
-      "detail": "/api/petal/loadPetals reports siyuan-typst-math at 0.1.0; browser loads the workspace"
+      "detail": "/api/petal/loadPetals reports 0.1.1; workspace loads"
     },
     {
       "id": "render-previous",
       "ok": true,
-      "detail": "formula renders as SVG (viewBox 0 0 67 12), no KaTeX fallback"
+      "detail": "formula renders as SVG (viewBox 0 0 67.000 12.000), no KaTeX fallback"
     },
     {
       "id": "install-candidate",
       "ok": true,
-      "detail": "replaced the directory with the candidate package and bumped the petal record to its declared version"
+      "detail": "replaced the directory with the 0.1.2 candidate and bumped the petal record"
     },
     {
       "id": "load-candidate",
       "ok": true,
-      "detail": "/api/petal/loadPetals reports 0.1.1; browser loads the same workspace"
+      "detail": "/api/petal/loadPetals reports 0.1.2"
     },
     {
       "id": "render-candidate",
       "ok": true,
-      "detail": "after reload the same formula renders as SVG (viewBox 0 0 67 12), no KaTeX fallback, no diagnostic"
+      "detail": "after reload the formula renders as SVG (viewBox 0 0 67.000 12.000), no fallback, no diagnostic"
     },
     {
       "id": "data-survived-upgrade",
       "ok": true,
-      "detail": "the presets.json marker is byte-identical after the replacement (sha256 prefix ddb130d8f7f91404)"
+      "detail": "presets.json marker byte-identical (sha256 prefix ddb130d8f7f91404)"
     },
     {
       "id": "rollback",
       "ok": true,
-      "detail": "restored the previous package directory and set the petal record back to 0.1.0"
+      "detail": "restored the 0.1.1 directory and set the petal record back"
     },
     {
       "id": "load-after-rollback",
       "ok": true,
-      "detail": "/api/petal/loadPetals reports 0.1.0 and the workspace loads again"
+      "detail": "/api/petal/loadPetals reports 0.1.1"
     },
     {
       "id": "render-after-rollback",
       "ok": true,
-      "detail": "the formula still renders as SVG (viewBox 0 0 67 12) after the rollback"
+      "detail": "the formula still renders as SVG (viewBox 0 0 67.000 12.000)"
     },
     {
       "id": "data-survived-rollback",
@@ -78,6 +78,7 @@
   ],
   "limits": [
     "one host image, one formula",
-    "the package was installed by unpacking the release archive, not through the SiYuan marketplace"
+    "installed by unpacking the release archive, not through the marketplace",
+    "the data check covers one presets.json marker file"
   ]
 }

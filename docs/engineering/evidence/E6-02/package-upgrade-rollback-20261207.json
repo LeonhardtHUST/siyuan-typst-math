@@ -7,12 +7,12 @@
     "isolation": "temporary directory under the system temp root; the real application workspace was not touched"
   },
   "artifact": {
-    "path": "tmp/candidate-011d-143127/package.zip",
-    "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
+    "path": "tmp/candidate-012-201434/package.zip",
+    "sha256": "7a16eb6ca7b11815603d92540b7c22d72ca9542946aa912bfaae8cfc10c1d4a4"
   },
   "previousArtifact": {
-    "path": "/root/Projects/exports/candidate-91872730/package.zip",
-    "sha256": "918727301faf1418d1f8a1bb143460e13a7b4b175c30ff81f396b75c14ed701c"
+    "path": "/root/Projects/exports/candidate-4de14516/package.zip",
+    "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
   },
   "steps": [
     {
@@ -28,7 +28,7 @@
     {
       "id": "install-candidate",
       "ok": true,
-      "detail": "unpacked the candidate; plugin.json version 0.1.1"
+      "detail": "unpacked the candidate; plugin.json version 0.1.2"
     },
     {
       "id": "data-survived-upgrade",
@@ -38,7 +38,7 @@
     {
       "id": "rollback",
       "ok": true,
-      "detail": "restored the previous package; plugin.json version 0.1.0"
+      "detail": "restored the previous package; plugin.json version 0.1.1"
     }
   ],
   "limits": [

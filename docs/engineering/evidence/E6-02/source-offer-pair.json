@@ -1,15 +1,14 @@
 {
   "schema": "typst-source-offer-pair/1",
-  "preparedAt": "2026-12-07T06:32:42.382Z",
+  "preparedAt": "2026-12-07T12:15:22.584Z",
   "candidate": {
-    "archive": "/root/Projects/exports/candidate-4de14516/package.zip",
-    "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
+    "archive": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-012-201434/package.zip",
+    "sha256": "7a16eb6ca7b11815603d92540b7c22d72ca9542946aa912bfaae8cfc10c1d4a4"
   },
   "supplement": {
     "path": "/tmp/e105-rc3-warning-source.tar.gz",
     "name": "e105-rc3-warning-source.tar.gz",
-    "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
-    "publicUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.0/source-supplement.tar.gz"
+    "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f"
   },
   "verifier": {
     "archiveEntries": {
@@ -34,7 +33,7 @@
       "rpds-1.1.1": "a7f89f654d51fffdd6026289d07d1fd523244d46ae0a8bc22caa6dd7f9e8cb0b",
       "usvg-0.43.0": "6803057b5cbb426e9fb8ce2216f3a9b4ca1dd2c705ba3cbebc13006e437735fd"
     },
-    "packageSha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66",
+    "packageSha256": "7a16eb6ca7b11815603d92540b7c22d72ca9542946aa912bfaae8cfc10c1d4a4",
     "pass": true,
     "publicAvailabilityVerified": false,
     "rebuildPerformed": false,
