@@ -149,6 +149,51 @@ node scripts/test/second-host-kernel-probe.mjs --base http://localhost:17807 --n
 
 > 策略闸门逐项说明与「需要什么授权才动手」见 [发布待决事项](RELEASE-DECISIONS-PENDING.md)。
 
+## CI 自动发布（可信发布）
+
+发布者只需推一个**版本号变更提交**；打 tag、建 Release、`npm publish --provenance` 全部由 `.github/workflows/release.yml` 完成。前提与顺序如下。
+
+### 一次性前提（发布者执行，需要 2FA）
+
+```sh
+npm trust list siyuan-typst-math      # 应看到 type github / file release.yml / environment npm-publish / publish
+```
+
+缺少或需要重建时：
+
+```sh
+npm trust github siyuan-typst-math \
+  --repo LeonhardtHUST/siyuan-typst-math \
+  --file release.yml \
+  --env npm-publish \
+  --allow-publish
+```
+
+工作流侧已固定：publish 作业声明 `environment: npm-publish`、`id-token: write`，并用
+`node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact package.zip` 作为闸门。
+
+### 每次发版的顺序（不能省）
+
+```sh
+# 1. 升版本（package.json 与 plugin.json 同步）
+# 2. 在**该提交的树**上重新生成候选与记录（会重建、刷新 SBOM、重跑配对）
+node scripts/publication/prepare-candidate.mjs \
+  --supplement /root/Projects/exports/candidate-<旧摘要>/source-supplement.tar.gz \
+  --workspace tmp/candidate-<新版本> --apply
+# 3. 重跑包级演练并绑定新候选归档
+node scripts/test/package-upgrade-drill.mjs \
+  --candidate <新候选>/package.zip --previous <旧候选>/package.zip \
+  --out docs/engineering/evidence/E6-02/package-upgrade-rollback-<日期>.json
+# 4. 宿主演练必须绑定**新**归档（用隔离容器跑安装→加载→渲染→回滚）
+# 5. 本地确认：node scripts/publication/release-readiness.mjs  → READY (15/15)
+# 6. 提交并推送 main；CI 会校验、打 tag、建 Release、用 OIDC 发布 npm
+git add -A && git commit -m "release: x.y.z" && git push origin main
+```
+
+**为什么第 2–4 步不能省**：publish 作业的就绪闸门要求候选归档与 CI 本次构建**逐字节相同**，并要求宿主演练绑定同一归档。跳过任何一步都会让闸门在 CI 上失败（这正是它存在的意义）。
+
+**注意**：手动 `npm publish` 不产生 provenance；只有 CI 的 OIDC 路径会生成可验证来源。
+
 ## 候选材料包（交给审阅者）
 
 候选构建完成后，把判定记录与归档**放在仓库之外**（默认 `/root/Projects/exports/candidate-<摘要前缀>/`），内含 `package.zip`、`SHA256SUMS`、`final-candidate.json`、`source-offer-pair.json`、`source-supplement.tar.gz`、`sbom.json`、`local-verify.json`、`capture.json`、`MANIFEST.json` 与 `README.md`。
