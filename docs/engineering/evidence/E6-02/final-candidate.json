@@ -2,10 +2,11 @@
   "schema": "typst-final-candidate/1",
   "preparedAt": "2026-12-07T06:32:41.976Z",
   "archive": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-011d-143127/package.zip",
+    "path": "/root/Projects/exports/candidate-4de14516/package.zip",
     "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66",
     "bytes": 36069837,
-    "files": 73
+    "files": 73,
+    "storage": "repository-external working copy; the digest is the binding"
   },
   "gate": {
     "ok": true,

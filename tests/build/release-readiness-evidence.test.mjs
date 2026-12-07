@@ -25,7 +25,8 @@ test('each evidence-backed check calls a validator against a parsed record', () 
   assert.match(source, /validSourceOfferPair\(pair\)/);
   // The pairing now decides local vs remote before verifying bytes.
   assert.match(source, /sourceOfferMode\(pair, existsSync\)/);
-  assert.match(source, /sha256Of\(pair\.supplement\.path\) === pair\.supplement\.sha256/, 'a local bundle must be hashed');
+  assert.match(source, /verify-source-offer\.py/, 'the gate must be able to re-run the verifier');
+  assert.match(source, /sha256Of\(pair\.supplement\.path\) !== pair\.supplement\.sha256/, 'a local bundle must be hashed');
   assert.match(source, /remoteDigest\(pair\.supplement\.publicUrl\)/, 'a CI run must verify the downloaded bundle');
   // The SBOM check now receives the candidate archive so the binding is compared,
   // which is why it is asserted separately instead of through the simple call shape.

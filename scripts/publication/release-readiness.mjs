@@ -16,6 +16,7 @@
  * host test, or an approval.
  */
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { isSha256, sourceOfferMode, validBaselineReview, validCandidateSbom, validFinalCandidate, validHostDrill, validSourceOfferPair } from './readiness-checks.mjs';
@@ -28,6 +29,8 @@ const requireReady = process.argv.includes('--require-ready');
 // CI has no local copy of the 124 MB corresponding-source bundle; with this flag the
 // gate downloads it once and compares the digest instead of trusting the receipt.
 const allowDownload = process.argv.includes('--allow-download');
+// Re-running the verifier is slower but turns the pairing receipt into a re-checkable fact.
+const verifyPairing = process.argv.includes('--verify-pairing');
 
 const policyPath = join(repo, 'docs', 'engineering', 'PUBLICATION_POLICY.json');
 const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
@@ -58,14 +61,50 @@ const sourceOfferOk = await (async () => {
   const pair = readJson('docs/engineering/evidence/E6-02/source-offer-pair.json');
   if (!validSourceOfferPair(pair)) return false;
   const mode = sourceOfferMode(pair, existsSync);
-  if (mode === 'local') return sha256Of(pair.supplement.path) === pair.supplement.sha256;
-  if (mode === 'remote' && allowDownload) {
-    return (await remoteDigest(pair.supplement.publicUrl)) === pair.supplement.sha256;
+  if (mode === 'local') {
+    if (sha256Of(pair.supplement.path) !== pair.supplement.sha256) return false;
+  } else if (mode === 'remote' && allowDownload) {
+    if ((await remoteDigest(pair.supplement.publicUrl)) !== pair.supplement.sha256) return false;
+  } else {
+    return false;
   }
-  return false;
+  if (!verifyPairing) return true;
+  // Re-run the shipped verifier: a receipt that says pass is not the same as a pass.
+  const archivePath = pair.candidate.archive ?? readJson('docs/engineering/evidence/E6-02/final-candidate.json')?.archive?.path;
+  try {
+    const output = execFileSync('python3', ['scripts/publication/verify-source-offer.py', archivePath, pair.supplement.path], {
+      cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const result = JSON.parse(output);
+    return result.pass === true;
+  } catch {
+    return false;
+  }
 })();
 
 const checks = [
+  {
+    id: 'candidate-recomputable',
+    label: '候选归档可按记录复算，且提交在 HEAD 历史中',
+    // Two independent facts: the bytes on disk must hash to the recorded digest, and the
+    // recorded commit must be reachable from HEAD. Either one alone is a receipt claim.
+    ok: (() => {
+      const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
+      const path = candidate?.archive?.path;
+      const recorded = candidate?.archive?.sha256;
+      if (typeof path !== 'string' || !existsSync(path)) return false;
+      if (sha256Of(path) !== recorded) return false;
+      const commit = candidate?.commit;
+      if (typeof commit !== 'string' || !/^[0-9a-f]{7,40}$/.test(commit)) return false;
+      try {
+        execFileSync('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], { cwd: repo, stdio: 'ignore' });
+        return true;
+      } catch {
+        return false;
+      }
+    })(),
+    evidence: 'docs/engineering/evidence/E6-02/final-candidate.json: archive.path/sha256 与 commit',
+  },
   {
     id: 'policy-identity',
     label: '策略的包名、仓库与 schema 与目标一致',

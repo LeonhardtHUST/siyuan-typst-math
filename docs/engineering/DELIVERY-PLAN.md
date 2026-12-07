@@ -9,7 +9,7 @@
 - **已发布，并已记录一次发布事故**：npm `siyuan-typst-math@0.1.0` 的内容是源码树而非插件包（0.1.1 为纠正版，尚未发布）；GitHub Release v0.1.0 资产含对应源码要约，公网可下载。
 - 就绪：`node scripts/publication/release-readiness.mjs` → **11/12**，唯一 MISS 是 `policy-baseline-review`（独立复核上次结论 findings-open，六项发现已修，待复跑）。
 - 可信发布：已配置（`id: 209f7f55…`、`release.yml`、环境 `npm-publish`、publish + stage publish）。
-- 本地：全量 **2488/2488**、严格类型 0、基线一致；本地一键验证七步全 0（含真实能力矩阵）。
+- 本地：全量 **2488 项（2476 通过 / 12 环境性跳过 / 0 失败）**、严格类型 0、基线一致；`local-verify` 默认七步全 0，真实能力矩阵需 `--with-capability` 单独跑（本轮未跑）。
 - 真机：3.8.10 与 3.8.12 两镜像 11 类判定项（[清单](HOST-VERIFICATION-CHECKLIST.md)）；真机产物对应 0.1.0 构建，0.1.1 尚未在真机复验。
 - 未关闭：`policy-baseline-review`；移动端/Windows/PDF/输入法未覆盖。
 - 验证收据：最近一次 `local-verify.json`（构建/门禁/冒烟/对账）与 `final-candidate.json`。
