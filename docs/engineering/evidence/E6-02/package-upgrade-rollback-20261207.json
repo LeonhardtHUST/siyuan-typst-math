@@ -7,8 +7,8 @@
     "isolation": "temporary directory under the system temp root; the real application workspace was not touched"
   },
   "artifact": {
-    "path": "tmp/candidate-011c-135234/package.zip",
-    "sha256": "aca01ad094c8908e6732b9f6e50c98ceed8ce3df7db6ec8be936640db132b26f"
+    "path": "tmp/candidate-011d-143127/package.zip",
+    "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
   },
   "previousArtifact": {
     "path": "/root/Projects/exports/candidate-91872730/package.zip",
