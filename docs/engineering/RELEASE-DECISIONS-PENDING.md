@@ -1,6 +1,6 @@
 # 发布待决事项（5 项策略闸门）
 
-> 更新（2026-12-07）：策略已批准、两项义务已关闭、豁免与 SBOM 已记录、可信发布已配置。`release-readiness.mjs` 现为 **12/13**，唯一未满足项是 `policy-baseline-review`（需要一份 conclusion=pass 的**真实**独立复核；单元测试夹具不算）。本文保留为决策记录。本文逐项写清：现在是什么、需要变成什么、谁能改、我需要什么授权才动手。
+> 更新（2026-12-07）：策略已批准、两项义务已关闭、豁免与 SBOM 已记录、可信发布已配置。`release-readiness.mjs` 现为 **13/15**，未满足项是 `policy-baseline-review` 与 `host-upgrade-rollback-drill`（需要一份 conclusion=pass 的**真实**独立复核；单元测试夹具不算）。本文保留为决策记录。本文逐项写清：现在是什么、需要变成什么、谁能改、我需要什么授权才动手。
 
 审阅材料包：`/root/Projects/exports/candidate-<摘要前缀>/`（仓库之外）。
 复核命令：`node scripts/publication/release-readiness.mjs`。

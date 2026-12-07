@@ -61,7 +61,7 @@ function isBoundedRelativePath(value) {
 }
 
 // The policy gate is independent of the event: manual dispatch cannot bypass it.
-function evaluatePolicy(policy) {
+function evaluatePolicy(policy, reviewRoot = 'docs/engineering/evidence/') {
   if (!isObject(policy)) return ['policy-missing'];
   const codes = [];
   if (policy.schemaVersion !== 1) codes.push('policy-schema-version-mismatch');
@@ -90,7 +90,7 @@ function evaluatePolicy(policy) {
   else if (policy.openObligations.length > 0) codes.push('policy-open-obligations');
   if (policy.baselineReviewEvidence === null || policy.baselineReviewEvidence === undefined) {
     codes.push('policy-baseline-evidence-missing');
-  } else if (!isBoundedRelativePath(policy.baselineReviewEvidence)) {
+  } else if (!isBoundedRelativePath(policy.baselineReviewEvidence) || !policy.baselineReviewEvidence.startsWith(reviewRoot)) {
     codes.push('policy-baseline-evidence-invalid');
   } else {
     // A pointer is not evidence: the named record must exist and must conclude pass.
@@ -108,6 +108,7 @@ function evaluatePolicy(policy) {
 }
 
 export function planRelease(options = {}) {
+  const reviewRoot = options?.reviewRoot ?? 'docs/engineering/evidence/';
   const { packageManifest, pluginManifest, previousVersion, event, policy } =
     isObject(options) ? options : {};
   const reasonCodes = [];
@@ -195,7 +196,7 @@ export function planRelease(options = {}) {
   }
   if (eventName === 'pull_request') add('pull-request-never-publishes');
 
-  for (const code of evaluatePolicy(policy)) add(code);
+  for (const code of evaluatePolicy(policy, reviewRoot)) add(code);
 
   const manifestsOk = Boolean(
     pkg && plugin && pkgVersion && pluginVersion && pkg.name === TARGET_PACKAGE &&

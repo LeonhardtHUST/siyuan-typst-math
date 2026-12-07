@@ -83,6 +83,9 @@ const greenPolicy = (overrides = {}) => ({
 function plan(overrides = {}) {
   const version = overrides.version ?? '0.2.0';
   return planRelease({
+    // Mechanics tests live on a fixture review record, so they name its root explicitly;
+    // production callers keep the default evidence root.
+    reviewRoot: 'tests/fixtures/',
     packageManifest: 'packageManifest' in overrides ? overrides.packageManifest : makePackage(version),
     pluginManifest: 'pluginManifest' in overrides ? overrides.pluginManifest : makePlugin(version),
     previousVersion: 'previousVersion' in overrides ? overrides.previousVersion : '0.1.0',
@@ -378,7 +381,7 @@ test('the checked-in policy is consumed read-only and its accounting stays close
   // Planning against the approved policy still refuses while an override names an
   // unmet precondition: publishing stays blocked until the waiver is closed or the
   // precondition is met. This is the check that keeps a waiver from being invisible.
-  const result = plan({ policy: realPolicy });
+  const result = plan({ reviewRoot: 'tests/fixtures/', policy: realPolicy });
   assert.equal(result.shouldValidate, true);
   // The trusted publisher is a fact about the registry, not about the waiver list:
   // once it is configured the code disappears, and while it is missing publishing stays blocked.
@@ -419,14 +422,14 @@ test('the policy gate rejects every incomplete or loosely typed field', () => {
     ['wrong package', { packageName: 'other' }, 'policy-package-name-mismatch'],
   ];
   for (const [label, overrides, expected] of cases) {
-    const result = plan({ policy: greenPolicy(overrides) });
+    const result = plan({ reviewRoot: 'tests/fixtures/', policy: greenPolicy(overrides) });
     assert.equal(result.shouldValidate, true, label);
     assert.equal(result.canPublish, false, label);
     assert.ok(result.reasonCodes.includes(expected), `${label}: ${result.reasonCodes.join(',')}`);
   }
 
   for (const missing of [undefined, null, 'policy', []]) {
-    const result = plan({ policy: missing });
+    const result = plan({ reviewRoot: 'tests/fixtures/', policy: missing });
     assert.equal(result.canPublish, false, String(missing));
     assert.ok(result.reasonCodes.includes('policy-missing'), String(missing));
   }
@@ -435,7 +438,7 @@ test('the policy gate rejects every incomplete or loosely typed field', () => {
 test('a fully green fixture keeps only unit-fixture publication possible', () => {
   // This test proves the gate can open in a future fixture, not that the real
   // policy is approved or that npm/GitHub publication is configured.
-  const result = plan({ policy: greenPolicy() });
+  const result = plan({ reviewRoot: 'tests/fixtures/', policy: greenPolicy() });
   assert.equal(result.canPublish, true);
   assert.equal(result.reasonCodes.length, 0);
 });

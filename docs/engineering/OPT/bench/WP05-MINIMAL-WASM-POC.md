@@ -1,11 +1,28 @@
 # WP-05 — 原生 Typst + typst-svg 最小 WASM PoC（C1 路线）
 
-**结论先行**：C1 路线（不引 typst.ts、不用 wasm-bindgen，直接把 `typst 0.13.1` + `typst-svg 0.13.1`
-编成裸 C ABI 的 wasm）**跑得通**，4 条纯数学公式的 SVG 几何与生产 typst.ts 路径的差值全部
-**< 2.9 %**（判据 < 5 %）。代价是体积：**raw 15.86 MB / gzip-9 6.42 MB / brotli-11 5.01 MB**，
-其中 **1.21 MB(gzip) 是内嵌字体**。两个必须记住的硬约束：**CJK 必须外挂字体**（内嵌 24.5 MB 的
-Noto CJK 不可接受，且缺字时 Typst **不报诊断**，只输出 0×0），以及 **`typst` crate 没有任何
-feature 开关可以裁剪子系统**（`default-features = false` 是 no-op，实测证据见下）。
+**结论先行（含 2026-12-07 第二轮续测）**：C1 路线（不引 typst.ts、不用 wasm-bindgen，直接把
+`typst 0.13.1` + `typst-svg 0.13.1` 编成裸 C ABI 的 wasm）**跑得通**。第二轮把字体栈对齐到生产
+同一套 9 个字体后，几何残差**不再是一个百分比问题**：10/10 个尺寸分量满足
+**`生产尺寸 == ceil(PoC 尺寸)`**，即两边布局在整 pt 取整分辨率下完全相同，上一轮那个
+「系统性 −2.7 % 高」是**生产侧把 vector bbox 向上取整到整 pt** 造成的度量假象，不是排版差异。
+
+| 变体（字体集不同，代码同一份） | raw | gzip-9 | brotli-11 | 几何 |
+| --- | ---: | ---: | ---: | --- |
+| 2 字体（上轮基线：NewCMMath-Book + NewCM10-Regular） | 15,858,999 | 6,734,743 | 5,257,779 | 宽度差 −2.7 %…+1.7 %（真差异） |
+| **9 字体（生产同栈，本轮推荐用于判定）** | **20,172,583** | **9,606,526** | **6,951,745** | **ceil 一致 8/8**；残差解释清楚 → §10 |
+| 10 字体（上面 + 内嵌 Noto CJK，仅用于量化代价） | **44,715,622** | **29,729,816** | **23,657,701** | CJK 也能 ceil 一致，但**体积不可接受** |
+
+三条硬结论（都已实测，见 §10–§12）：
+
+1. **CJK 必须运行期注入，不能内嵌**：内嵌 `NotoSerifCJKsc-Regular.otf` 让 brotli-11 从
+   6.95 MB 涨到 **23.66 MB（+16.71 MB）**，仅换来 4 个汉字。→ 需要新增 `fonts_add()`
+   注入 ABI（§11.2 给了签名、数据流、FontBook 重建时机与 comemo 失效策略）。
+2. **缺字是静默失败**：Typst 对「整段没有字体覆盖」既不报 error 也不报 warning。本轮把
+   0 尺寸输出升级成 `status=3`，并新增 `missing_glyph_count()` 覆盖门禁；实测这两种信号
+   **缺一不可**（9 字体版本里 `$"酉空间"$` 的布局框是 19.5×8.554 非零——只剩引号有字——
+   尺寸门禁失效，只有覆盖门禁抓得到，见 §12）。
+3. **`typst` crate 没有任何 feature 开关**（`default-features = false` 是 no-op，证据见 §6），
+   所以体积旋钮只有字体集这一个，且它已经被用满了。
 
 - 工程：[`tmp/wasm-poc2/`](../../../../tmp/wasm-poc2/)（Cargo 工程 + `verify.mjs` + `results/*.json`）
 - 宿主验证脚本：`tmp/wasm-poc2/verify.mjs`（纯 Node `WebAssembly` API，零依赖、零 glue）
@@ -36,6 +53,10 @@ memory, alloc, dealloc, render, last_len, buf_ptr, last_status, diag_ptr, diag_l
 整个实例（编译错误不 panic，走 `last_status() = 1` + `diag_ptr()`）。
 
 ## 2. 体积（实测，非估算）
+
+> **口径提示**：本节与 §3 的数字是**第一轮 2 字体基线**（`--no-default-features`）。
+> 第二轮的 9 字体（生产同栈）与 10 字体（+CJK）变体体积见 §10.2 / §11.1；判定几何一致性
+> 请用 9 字体变体（§10）。
 
 | 形态 | 字节 | MiB | 说明 |
 | --- | ---: | ---: | --- |
@@ -207,3 +228,216 @@ node /tmp/wasm-tools/node_modules/.bin/wasm-opt \
 - C1 的**真实优势只在延迟**：单条公式 1.06 ms vs 5.14–11.82 ms；冷启动 60 ms vs 307 ms。
 - 因此 C1 适合作为「**体积可接受才用**」的加速路径，而不是「靠裁剪把体积打到 2 MB」的路线：
   `typst` 0.13.1 的依赖图没有 feature 出口，任何显著瘦身都要 fork typst。
+
+
+## 10. 同字体栈对齐（第二轮）
+
+### 10.1 做法
+
+把生产模板实际会用到的字体全部内嵌（都是仓库 `public/fonts/` 里现成的，只读复制，未联网），
+并用 Cargo feature 做成可切换的变体，**代码只有一份**：
+
+```toml
+[features]
+default = ["fonts-stack"]   # 生产同栈 9 个字体
+fonts-stack = []            # Libertinus Serif R/I/B + NewCM10 R/I/B + NewCMMath Book/Regular/Bold
+fonts-cjk = []              # 上面 + NotoSerifCJKsc-Regular（24.5 MB，仅用于量化代价）
+fonts-min = []              # 2 字体基线（--no-default-features）
+```
+
+复现命令（两次构建各约 2 分钟，依赖已缓存）：
+
+```bash
+cargo build --offline --target wasm32-unknown-unknown --release                          # 9 字体，exit 0
+cargo build --offline --target wasm32-unknown-unknown --release --features fonts-cjk     # 10 字体，exit 0
+WP05_WASM=…/buildA-stack.wasm node verify.mjs --prod                                     # exit 0, failures: 0
+```
+
+### 10.2 结果：`生产 == ceil(PoC)`，10/10 个尺寸分量成立
+
+同一份生产模板源代码（`prepareMathSource({raw:false, display:"block"})`）分别喂给 PoC 与生产
+`compileOne`；生产侧输出整数 pt，PoC 侧输出未取整值。
+
+| 夹具 | 2 字体 PoC | **9 字体 PoC** | 生产 typst.ts | `ceil(9 字体)` | 一致 |
+| --- | --- | --- | --- | --- | :---: |
+| `x^2 + y^2 = z^2` | 69.667 × 13.5993 | **68.7115 × 13.3718** | 69 × 14 | 69 × 14 | ✅ |
+| `frac(a+b, 2)` | 31.1278 × 26.741 | **31.1278 × 26.741** | 32 × 27 | 32 × 27 | ✅ |
+| `mat(1, 2; 3, 4)` | 38.636 × 31.096 | **37.726 × 31.096** | 38 × 32 | 38 × 32 | ✅ |
+| `integral_0^infinity …` | 105.0997 × 33.085 | **104.8722 × 33.085** | 105 × 34 | 105 × 34 | ✅ |
+| `"酉空间"`（9 字体、无 CJK 字体） | 0 × 0 | 19.5 × 8.554（只剩引号） | 39 × 10 | — | ❌ 缺字 |
+| `"酉空间"`（10 字体、内嵌 Noto） | — | 39 × 9.477（§11.1） | 39 × 10 | 39 × 10 | ✅ |
+
+**读法**：对齐后 8 个数学尺寸分量 + 内嵌 CJK 后的 2 个分量，共 **10/10 恰好等于生产的整数值**；
+而 2 字体版本里 `69.667` 无论怎么取整都到不了生产的 `69`——说明那才是**真实布局差异**，
+对齐字体栈之后差异消失。因此：
+
+- 上一轮报告的「Δ 宽 −2.73 %…+1.67 %、Δ 高 −0.96 %…−2.86 %」**全部来自生产侧向上取整**
+  （小数被系统性地算成误差），不是 C1 排版错误；换成 `ceil(PoC) == 生产` 判定后误差为 **0**。
+- 上述 8/8 已用脚本复核（`Math.ceil(poc) === prod` 全成立，误差 < 1e-9），原始数据
+  `tmp/wasm-poc2/results/buildA-stack-prod.json`（`failures: 0`，Δ 列仅供参考取整口径）。
+- 建议 WP-08 后续比较几何一律用「取整归一」口径（`ceil` 或 `floor` 需与生产实现一致），
+  否则小尺寸公式（31 pt 宽）会把 0.5 pt 取整放大成 1.6 %。
+- **加 CJK 字体不会扰动既有数学几何**：9 字体与 10 字体两次构建的 4 条数学夹具 viewBox
+  **逐位相同**（`68.7115 × 13.3718` 等），证明「运行期追加字体」不会让已渲染内容漂移。
+
+体积代价（同一份代码，只换字体集）：
+
+| 字体集 | raw | gzip-9 | brotli-9 | brotli-11 |
+| --- | ---: | ---: | ---: | ---: |
+| 2 字体（基线） | 15,858,999 | 6,734,743 | 5,775,756 | 5,257,779 |
+| **9 字体（生产同栈）** | **20,172,583** | **9,606,526** | **7,699,366** | **6,951,745** |
+| Δ（9 − 2） | +4,313,584 | +2,871,783 | — | **+1,693,966** |
+
+### 10.3 「每加一个字体涨多少」（gzip-9 边际，实测）
+
+方法：字体在 wasm 数据段里逐字节原样嵌入，用 `indexOf` 定位每段 → 单独 gzip-9 得单项成本；
+再把 9 段全部填 0 重压整体，验证加性（`results/font-marginals-fast.json`）。
+
+| 字体 | raw B | gzip-9 边际 | brotli-11 边际 |
+| --- | ---: | ---: | ---: |
+| `NewCMMath-Book.otf` | 1,277,868 | 865,989 | 694,265 |
+| `NewCMMath-Regular.otf` | 1,150,844 | 770,446 | 610,654 |
+| `NewCMMath-Bold.otf` | 1,073,052 | 678,491 | 520,685 |
+| `NewCM10-Italic.otf` | 607,160 | 364,381 | 288,009 |
+| `NewCM10-Regular.otf` | 586,328 | 351,047 | 274,005 |
+| `NewCM10-Bold.otf` | 517,332 | 312,283 | 244,175 |
+| `LibertinusSerif-Regular.otf` | 337,132 | 260,306 | 213,217 |
+| `LibertinusSerif-Italic.otf` | 332,312 | 258,539 | 211,619 |
+| `LibertinusSerif-Bold.otf` | 293,908 | 222,577 | 183,006 |
+| **9 字体合计** | **6,175,936** | **4,078,852**（整体归零法；单项求和 4,084,059，加性差 **5,207 B = 0.13 %**） | **2,675,147**（整体归零法） |
+| `NotoSerifCJKsc-Regular.otf` | 24,543,080 | 20,122,206 | **16,716,012** |
+
+延迟影响：9 字体冷启动 **67.3 ms**（2 字体 60.2 ms），首条未见公式 p50 **1.05 ms**，
+命中 0.41 ms —— **字体解析是一次性的，只加在冷启动上（+7 ms），不进入稳态**。
+
+## 11. CJK 供给方式（给 WP-08 的架构输入）
+
+### 11.1 实测：内嵌 Noto CJK 可行但不可接受
+
+`--features fonts-cjk` 构建（10 字体，含 `NotoSerifCJKsc-Regular.otf` 24,543,080 B）：
+
+| 指标 | 9 字体 | 10 字体（+Noto） | 增量 |
+| --- | ---: | ---: | ---: |
+| raw | 20,172,583 | **44,715,622** | **+24,543,039** |
+| gzip-9 | 9,606,526 | **29,729,816** | **+20,123,290** |
+| brotli-9 | 7,699,366 | 26,028,306 | +18,328,940 |
+| **brotli-11** | 6,951,745 | **23,657,701** | **+16,705,956（+240 %）** |
+| 冷启动 | 67.3 ms | 133.2 ms | +65.9 ms |
+| 首条未见公式 p50 | 1.05 ms | 1.80 ms | +0.75 ms |
+
+功能上是**完全成功**的：`$ "酉空间" $` → `status=0`、`viewBox 0 0 39 9.477`、SVG 4824 B、
+**诊断为空**、SVG 里有 7 个字形节点；与生产 `39 × 10` 满足 `ceil` 一致。
+
+但代价是 **brotli-11 从 6.95 MB 涨到 23.66 MB（+16.71 MB，+240 %）**，只为 4 个汉字——
+（交叉校验：Noto 单项 brotli-11 边际为 16,716,012 B，实测整体增量 16,705,956 B，差 0.06 %，加性成立）——
+**内嵌 CJK 一票否决**。注：gzip 侧 Noto 的 20.1 MB 几乎没被压动（24.5 MB → 20.1 MB，只有 18 %），
+这是因为 OTF 的 CFF 轮廓数据本身就是压缩过的二进制约。
+
+### 11.2 结论：C1 必须新增「运行期字体注入」ABI（最小接口设计）
+
+**设计原则**：内置字体只保留能覆盖 ASCII/数学的最小集（2 字体 ≈ 5.01 MB brotli-11），
+CJK/其他语种由宿主在检测到缺字时**按需注入**，字体字节永不进 wasm 文件。
+
+**C ABI（在现有 10 个导出上新增 3 个）**：
+
+```c
+/* 把 data[0..len) 里的 OTF/TTF/TTC 追加为可用字体。
+ * 返回 0 成功；1 = 字体解析失败（状态不变）；2 = 与已注册字体完全相同（去重，视作成功）；
+ * 3 = 注入配额超限（宿主可先 fonts_reset）。字节立即被复制进 wasm 堆，宿主可马上 dealloc。 */
+int32_t fonts_add(const uint8_t *data, uint32_t len);
+
+/* 丢弃所有运行期注入的字体，恢复到内置基线；返回剩余字体数。*/
+uint32_t fonts_reset(void);
+
+/* 字形覆盖查询（无需编译）：1 = 有已注册字体覆盖该码位，0 = 没有。*/
+uint32_t glyph_coverage(uint32_t codepoint);
+```
+
+**数据流（宿主侧 6 步，与现有 `alloc/dealloc` 契约一致）**：
+
+```text
+1. detect : missing_glyph_count(src) > 0（或 glyph_coverage(cp) == 0）
+2. fetch   : 宿主从自己的资源（不打进 wasm）取 NotoSerifCJKsc 子集/全量字节
+3. write   : p = alloc(len); mem[p..p+len] = bytes
+4. inject  : fonts_add(p, len)  → must be 0
+5. free    : dealloc(p, len)      （内部已复制）
+6. render  : 再调 render()；此时才可能真的用上新字体
+```
+
+**wasm 内部实现要点**：
+
+- `static INJECTED: SyncCell<Vec<Font>>` + `static BOOK: SyncCell<Option<LazyHash<FontBook>>>`
+  + `static BOOK_GEN: SyncCell<u32>`。
+- `fonts_add`：`Font::iter(Bytes::new(Vec<u8> from slice))`（**必须拷贝**，宿主缓冲区随后会被
+  `dealloc`）→ 追加 → `BOOK_GEN += 1`，**下一次 `book()` 调用时惰性重建** FontBook
+  （`FontBook::from_fonts(内置 + 注入)`；几十个字体时重建是微秒级，不必优化）。
+- `World::book(&self) -> &LazyHash<FontBook>` 返回的是全局缓存引用，所以重建必须在**没有
+  借用存活**的窗口里做（单线程，`render` 与 `fonts_add` 不会交错，天然满足）。
+
+**与 comemo 缓存的关系（关键，别踩）**：
+
+1. comemo 把「tracked `World` 方法的返回值」（`source`/`font`/`book`）作为 memo 键的一部分。
+   注入新字体后 `font(i)` 的返回值集合变了，**理论上**会自然失效；
+2. **但不能依赖它**：缺字场景下 Typst 走的是「没有覆盖 → 空/缺字布局」分支，这条路径的 memo
+   键里可能根本没有那个新字体的 `Font`（它是「没找到」而不是「用了某个 font」），于是
+   **注入后仍可能命中旧的空结果**；
+3. 所以 `fonts_add`/`fonts_reset` 必须**主动 `comemo::evict(0)`（全量清缓存）**，或把
+   `BOOK_GEN` 折进 World 的 tracked 约束（typst-cli 用文件 mtime 做这件事，我们这里用
+   generation 计数）。成本：清缓存后下一次 render 从"命中 0.4 ms"退回"完整编译 1.05 ms"，
+   可接受；
+4. 宿主侧的 **SVG 缓存也必须按 `BOOK_GEN` 打 tag**，否则会出现「字体已注入、页面仍显示空白」
+   这种最难排查的 bug（本轮 §12 的 0×0 就是同类现象）。
+
+**预算**：Noto CJK 24.5 MB 注入后 wasm **线性内存**增加约 25 MB + 解析后的索引开销（几 MB），
+注入解析几十 ms 量级，属于「可接受但要给用户可见的加载态」；wasm **文件体积不变**。
+建议宿主做 **CJK 子集化**（只打包常用字 → 几 MB），把注入代价压一个数量级。
+
+## 12. 静默失败防线（C1 接线的必备门禁）
+
+### 12.1 问题：Typst 对缺字是完全静默的
+
+上一轮记录：`$ "酉空间" $` 在 2 字体版本里 `status=0`、`viewBox 0 0 0 0`、SVG 201 B，
+**诊断里一条 error/warning 都没有**。调用方看到"渲染成功"就交付了一个空白公式。
+
+本轮进一步发现更糟的情形：**换成 9 字体后同一个输入 `status=0`、`viewBox 19.5 × 8.554`、
+SVG 1076 B** —— 因为引号 `"` 有字体覆盖能画出来，汉字没有，于是布局框是非零的。
+**只看尺寸非零的检查会漏掉它**。只有字形覆盖检查抓得到：`missing_glyph_count = 3`，
+`first = 0x9149`（酉）。
+
+### 12.2 本轮已落地的两个信号（wasm 侧）
+
+| 信号 | 接口 | 含义 |
+| --- | --- | --- |
+| 输出为空 | `last_status() == 3` | 编译成功但布局框宽或高 ≤ 0；payload 为空，诊断里写明 `empty output (layout box WxH)` |
+| 覆盖缺失 | `missing_glyph_count(src)` / `missing_glyph_first()` | 源码里非 ASCII 码位中**没有任何已注册字体覆盖**的个数（Typst 自己不会报这个） |
+
+状态码语义更新为：`0` 成功且非空 / `1` 编译失败 / `2` 参数非法 / **`3` 输出为空**。
+覆盖检查走 `FontBook::select_fallback(None, FontVariant::new(Normal, REGULAR, NORMAL), probe)`，
+不触发编译，**可以在用户敲字时逐键调用**。
+
+### 12.3 宿主侧门禁（照抄即可，两条都要）
+
+```js
+// 1) 渲染前：覆盖门禁（主门禁，能抓「非零尺寸但缺字」）
+const missing = wasm.missing_glyph_count(srcPtr, srcLen);   // 也提供 missing_glyph_first()
+const firstCp = wasm.missing_glyph_first();
+if (missing > 0) return { kind: "missing-font", detail: `U+${firstCp.toString(16)}`, fatal: true };
+
+// 2) 渲染后：尺寸/状态门禁（兜底，能抓整段空白）
+const status = wasm.last_status();
+if (status !== 0) return { kind: status === 3 ? "empty-output" : "compile-error", fatal: true };
+const box = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+if (box === null || Number(box[1]) <= 0 || Number(box[2]) <= 0) return { kind: "empty-output", fatal: true };
+```
+
+**回归断言（建议加进 WP-08 的引擎契约测试）**：
+
+| 输入 | 字体集 | 期望 |
+| --- | --- | --- |
+| `$ x^2 + y^2 = z^2 $` | 任意 | `status=0` 且 `viewBox` 两维 > 0 |
+| `$ "酉空间" $` | 内置 2 字体 | `missing_glyph_count ≥ 3`，且（若渲染）`status=3` |
+| `$ "酉空间" $` | 注入 Noto 后 | `missing_glyph_count = 0`、`status=0`、`viewBox ≈ 39 × 9.48` |
+| `$ \frac{1}{ $` | 任意 | `status=1`（语法错误必须与「空输出」区分开） |
+
+**一句话**：`status===0` 不等于"画出来了"，C1 接线时**必须**把「覆盖门禁 + 尺寸门禁」都装上，
+否则会出现"用户看到空白但系统报成功"的最高优先级缺陷。

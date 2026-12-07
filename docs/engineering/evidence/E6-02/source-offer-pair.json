@@ -8,7 +8,8 @@
   "supplement": {
     "path": "/tmp/e105-rc3-warning-source.tar.gz",
     "name": "e105-rc3-warning-source.tar.gz",
-    "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f"
+    "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+    "publicUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.0/source-supplement.tar.gz"
   },
   "verifier": {
     "archiveEntries": {

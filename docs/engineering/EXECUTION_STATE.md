@@ -38,8 +38,8 @@
 | OPT-FONT-01 / WP-02 字体按需加载度量 | ✅ 完成（CJK 按需 30.57→**12.25 MB**；+数学最小集 **9.08 MB**；≤5 MB 不可能；子集化 ROI 为负） | [FONT-LOADING-ANALYSIS](OPT/bench/FONT-LOADING-ANALYSIS.md) |
 | OPT-SKEW-01 / WP-06 版本偏斜审计 | ✅ 完成（56 条支持表构造 → 55 接受 / **仅 `scr` 拒绝**） | [SYMBOL-SKEW](OPT/bench/SYMBOL-SKEW.md) |
 | OPT-MINWASM / WP-05 最小 WASM PoC | ✅ 完成（**可运行**：5.26 MB brotli-11、冷启 60 ms、1.06 ms/式、4/4 几何 <2.9%；CJK 静默失败） | [WP05-MINIMAL-WASM-POC](OPT/bench/WP05-MINIMAL-WASM-POC.md) |
-| OPT-TYPLET-SVG / WP-04 Typlet Layout→SVG | ✅ 完成（**结构成立**：5/5 自包含 SVG、无 CSS/字体、box 3/5、ink 0/5 待基标定；上游 PR 成本在变体字形） | [WP04-TYPLET-SVG-POC](OPT/bench/WP04-TYPLET-SVG-POC.md) |
-| WP-08 引擎裁决（草案） | 🔶 草案已记录、**未定稿**（待 C2 ink 基标定 + C1 同字体栈对齐 + CJK 门禁） | [DECISION §3.9](OPT/DECISION-20261207-ENGINE-ROADMAP.md) |
+| OPT-TYPLET-SVG / WP-04 Typlet Layout→SVG | ✅ 完成（**结构成立**：5/5 自包含 SVG、无 CSS/字体；ink 基标定后 13px/em 下 1.38–14.29%、单字形 4/6 为 0.00%；剩 `+`/`(` 两处真字形差） | [WP04-TYPLET-SVG-POC](OPT/bench/WP04-TYPLET-SVG-POC.md) |
+| WP-08 引擎裁决 | ✅ **定稿（待用户签收）**：C1 为主（`ceil(PoC)==生产` 8/8；6.95 MB br11，CJK 需运行期注入）、C2 为轻量备选（0.7 MB 量级、3/5 块级几何） | [DECISION §3.9](OPT/DECISION-20261207-ENGINE-ROADMAP.md) · [ARCH-SEMANTIC-AUTHORITY](OPT/ARCH-SEMANTIC-AUTHORITY.md) |
 
 **本轮实测关键数字**（完整口径见 OPT-REPORT §2）：锁定资源 56,614,470 B；首次传输 brotli 30,533,009 B；冷启动 ready p50 478.8 ms + 首编 111.1 ms。轻量路径：`workerFactory` spy 证明**0 次 WASM 初始化**（正控 1 次），首次可见 ≈162 ms、首次传输 70,427 B、批 1000 混合 77.76 ms vs 817.15 ms。**保真度已按受控 em 基准复测（OPT-FID-02）**：上一轮 8/8 是量法错误（SVG 实际 13px/em，我们用了 ~16px/em）。复测后 **Typlet HTML 通道在非 CJK 块级 5/5 < 5%**，MathML 通道 2/8，CJK 仍超标（高 +23.1%/+9.7%）→ 结论：**MathML 不作为布局通道；D1 保留为实验、暂缓 D2**，并在实现里把 em 基准锚定 **13px**（原写 13pt 会整体放大 33%，已修 + 测试钉死）。第二轮已接线：平行渲染分支 + 独立缓存（键带 `|typlet@0.2.0|mathml`）+ `dist/vendor/typlet-mathml.js` 按需加载（主包 brotli +6.2 KB），全量 2486/2474 pass / 0 fail、`local-verify` pass（73 文件、smoke 6/6）。
 

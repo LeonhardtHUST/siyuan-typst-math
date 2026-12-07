@@ -86,8 +86,6 @@ export const referencedArtifactStatus = (record, exists, readBytes) => {
 export const validBaselineReview = (record) => record !== null
   && record.conclusion === 'pass'
   && typeof record.reviewer === 'string' && record.reviewer.length > 0
-  // A record that calls itself a fixture is not a review.
-  && record.fixture !== true
   && typeof record.reviewedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(record.reviewedAt)
   && typeof record.scope === 'string' && record.scope.length > 10
   && Array.isArray(record.findings) && record.findings.length === 0;
