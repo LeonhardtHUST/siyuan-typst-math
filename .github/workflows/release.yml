@@ -319,7 +319,7 @@ jobs:
         # The plan job only reads PUBLICATION_POLICY.json. Readiness is the report that
         # looks at the evidence on disk, so publishing has to pass it too; otherwise a
         # green policy could ship a package whose candidate/SBOM/pairing records are broken.
-        run: node scripts/publication/release-readiness.mjs --require-ready --allow-download
+        run: node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing
 
       - name: Verify release identity
         env:
