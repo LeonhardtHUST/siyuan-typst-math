@@ -40,5 +40,11 @@
   "limits": [
     "mobile/Windows/PDF/IME not verified",
     "one host image used for the drill"
-  ]
+  ],
+  "priorVersion": {
+    "version": "0.1.0",
+    "defect": "npm package contained the source tree (1324 files), not the plugin bundle",
+    "state": "still installable and not deprecated: `npm deprecate` returned HTTP 404 on 2026-12-08 for both the publisher and this machine (401 on whoami here), which points at an expired/2FA-restricted token rather than a missing version — the registry still lists 0.1.0 and serves its tarball",
+    "nextAction": "re-login (npm login, web auth) or use the npmjs.com package page, then deprecate 0.1.0 in favour of 0.1.4"
+  }
 }
