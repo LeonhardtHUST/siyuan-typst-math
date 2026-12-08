@@ -1,9 +1,9 @@
 {
   "schema": "typst-source-offer-pair/1",
-  "preparedAt": "2026-12-07T12:15:22.584Z",
+  "preparedAt": "2026-12-08T01:23:00.630Z",
   "candidate": {
-    "archive": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-012-201434/package.zip",
-    "sha256": "7a16eb6ca7b11815603d92540b7c22d72ca9542946aa912bfaae8cfc10c1d4a4"
+    "archive": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-013b-092136/package.zip",
+    "sha256": "e70ea1cb977d7fb90305cf4a9778468b5adc3ba476235dedb85f5cedd2213f2f"
   },
   "supplement": {
     "path": "/tmp/e105-rc3-warning-source.tar.gz",
@@ -33,7 +33,7 @@
       "rpds-1.1.1": "a7f89f654d51fffdd6026289d07d1fd523244d46ae0a8bc22caa6dd7f9e8cb0b",
       "usvg-0.43.0": "6803057b5cbb426e9fb8ce2216f3a9b4ca1dd2c705ba3cbebc13006e437735fd"
     },
-    "packageSha256": "7a16eb6ca7b11815603d92540b7c22d72ca9542946aa912bfaae8cfc10c1d4a4",
+    "packageSha256": "e70ea1cb977d7fb90305cf4a9778468b5adc3ba476235dedb85f5cedd2213f2f",
     "pass": true,
     "publicAvailabilityVerified": false,
     "rebuildPerformed": false,

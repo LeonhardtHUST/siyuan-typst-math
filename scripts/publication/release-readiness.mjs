@@ -267,6 +267,7 @@ const checks = [
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
       const records = [
+        'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261208.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261207.json',
         'docs/engineering/evidence/E6-02/synthetic-upgrade-rollback-run.json',
       ];
