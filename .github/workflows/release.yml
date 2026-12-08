@@ -170,6 +170,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       stageDigest: ${{ steps.stage-digest.outputs.digest }}
+      stageTarDigest: ${{ steps.stage-tar.outputs.digest }}
       artifactDigest: ${{ steps.artifact-digest.outputs.digest }}
     steps:
       - name: Checkout
@@ -226,6 +227,21 @@ jobs:
           fi
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
+      - name: Package the verified stage for transport
+        id: stage-tar
+        run: |
+          set -euo pipefail
+          # actions/upload-artifact does not preserve file modes (0666 arrives as 0644),
+          # and the stage digest includes them. A tar archive keeps them, and its own
+          # digest is passed to publish as a separate job output.
+          tar --create --file npm-stage.tar npm-stage
+          digest="$(sha256sum npm-stage.tar | cut -d' ' -f1)"
+          if [ -z "$digest" ]; then
+            echo "error: could not hash the stage archive" >&2
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
       - name: Generate SHA256SUMS
         id: artifact-digest
         run: |
@@ -244,6 +260,7 @@ jobs:
           name: release-artifacts
           path: |
             npm-stage
+            npm-stage.tar
             package.zip
             SHA256SUMS
           if-no-files-found: error
@@ -301,13 +318,27 @@ jobs:
       - name: Re-verify downloaded npm staging
         env:
           EXPECTED_STAGE_DIGEST: ${{ needs.validate.outputs.stageDigest }}
+          EXPECTED_STAGE_TAR_DIGEST: ${{ needs.validate.outputs.stageTarDigest }}
         run: |
           set -euo pipefail
-          if [ -z "${EXPECTED_STAGE_DIGEST:-}" ]; then
-            echo "error: validate produced no stageDigest; refusing to publish an unbound stage" >&2
+          if [ -z "${EXPECTED_STAGE_DIGEST:-}" ] || [ -z "${EXPECTED_STAGE_TAR_DIGEST:-}" ]; then
+            echo "error: validate produced no stage digest; refusing to publish an unbound stage" >&2
             exit 1
           fi
-          output="$(node scripts/publication/npm-stage.mjs --verify npm-stage)"
+          if [ ! -f npm-stage.tar ]; then
+            echo "error: the validated stage archive is missing" >&2
+            exit 1
+          fi
+          actual_tar="$(sha256sum npm-stage.tar | cut -d' ' -f1)"
+          if [ "$actual_tar" != "$EXPECTED_STAGE_TAR_DIGEST" ]; then
+            echo "error: stage archive digest $actual_tar does not match the validated $EXPECTED_STAGE_TAR_DIGEST" >&2
+            exit 1
+          fi
+          # Replace whatever the artifact download produced with the archived tree, keeping
+          # the modes the digest was computed over.
+          rm -rf npm-stage
+          tar --extract --same-permissions --file npm-stage.tar
+          output="$(node scripts/publication/npm-stage.mjs --verify npm-stage)""
           echo "$output"
           actual="$(printf '%s' "$output" | sed -n 's/.*stageDigest \([0-9a-f]\{64\}\).*/\1/p')"
           if [ "$actual" != "$EXPECTED_STAGE_DIGEST" ]; then
