@@ -83,8 +83,22 @@ jobs:
               return undefined;
             }
           };
+          // The comparison base is the last *published* version, not the previous commit:
+          // a workflow fix commit must not hide an unpublished version bump, and a manual
+          // dispatch should publish whatever is checked in if the registry is behind.
+          const readPublishedVersion = () => {
+            try {
+              const raw = execFileSync('npm', ['view', 'siyuan-typst-math', 'version', '--silent'], {
+                encoding: 'utf8',
+                stdio: ['ignore', 'pipe', 'ignore'],
+              }).trim();
+              return /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(raw) ? raw : undefined;
+            } catch {
+              return undefined;
+            }
+          };
           const readParentVersion = () => {
-            if (eventName !== 'push') return readVersionAt('HEAD^');
+            if (eventName !== 'push') return readPublishedVersion() ?? readVersionAt('HEAD^');
             const before = process.env.EVENT_BEFORE ?? '';
             if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(before)) return undefined;
             try {

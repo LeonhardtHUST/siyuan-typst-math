@@ -31,12 +31,16 @@ test('the report lists every open prerequisite and never claims readiness today'
   }
   const candidate = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', 'final-candidate.json'), 'utf8'));
   const sbom = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'licenses', 'sbom-final-candidate.json'), 'utf8'));
+  // Readiness now depends on records, not on a fixed expectation: derive each verdict.
   // The drill is recorded; the SBOM only counts when it binds the candidate archive in
   // final-candidate.json. Compute the expectation from the records instead of assuming.
   // The drill now has to name the artifact it exercised. Compute the expectation from
   // the record so the test follows the rule instead of hard-coding today's state.
   // A drill counts only when it names the candidate archive, whichever drill it is.
-  const drillBound = ['synthetic-upgrade-rollback-run.json', 'package-upgrade-rollback-20261207.json'].some((name) => {
+  // Follow whatever receipts the report itself reads: the names move with each version.
+  const drillFiles = [...readFileSync(join(repositoryRoot, 'scripts', 'publication', 'release-readiness.mjs'), 'utf8')
+    .matchAll(/evidence\/E6-02\/((?:host|package)-upgrade-rollback[^'"]*)/g)].map((m) => m[1]);
+  const drillBound = [...new Set(drillFiles)].some((name) => {
     const record = JSON.parse(readFileSync(join(repositoryRoot, 'docs', 'engineering', 'evidence', 'E6-02', name), 'utf8'));
     return record.artifact?.sha256 === candidate.archive?.sha256
       && Array.isArray(record.steps) && record.steps.length >= 5
