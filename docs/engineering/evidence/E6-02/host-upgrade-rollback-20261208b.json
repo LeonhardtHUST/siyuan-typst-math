@@ -1,0 +1,84 @@
+{
+  "schema": "typst-host-upgrade-rollback/1",
+  "recordedAt": "2026-12-08",
+  "passed": true,
+  "environment": {
+    "scope": "host",
+    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.12-p8 on the publisher-provided Debian 13 host, reached through an SSH tunnel to localhost",
+    "isolation": "throwaway workspace under /tmp; the real /opt/siyuan/workspace was not touched"
+  },
+  "artifact": {
+    "path": "tmp/candidate-014-093438/package.zip",
+    "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4"
+  },
+  "previousArtifact": {
+    "path": "/root/Projects/exports/candidate-4de14516/package.zip",
+    "sha256": "4de1451659eaaddf168dd24880274a1bc0777cf5067f6680e3630b98c6068f66"
+  },
+  "versions": {
+    "previous": "0.1.1",
+    "candidate": "0.1.4"
+  },
+  "steps": [
+    {
+      "id": "install-previous",
+      "ok": true,
+      "detail": "unpacked 0.1.1 into the plugin directory of an isolated SiYuan 3.8.12 container"
+    },
+    {
+      "id": "load-previous",
+      "ok": true,
+      "detail": "/api/petal/loadPetals reports 0.1.1; workspace loads"
+    },
+    {
+      "id": "render-previous",
+      "ok": true,
+      "detail": "formula renders as SVG (viewBox 0 0 67.000 12.000), no KaTeX fallback"
+    },
+    {
+      "id": "install-candidate",
+      "ok": true,
+      "detail": "replaced the directory with the 0.1.4 candidate and bumped the petal record"
+    },
+    {
+      "id": "load-candidate",
+      "ok": true,
+      "detail": "/api/petal/loadPetals reports 0.1.4"
+    },
+    {
+      "id": "render-candidate",
+      "ok": true,
+      "detail": "after reload the formula renders as SVG, no fallback, no diagnostic"
+    },
+    {
+      "id": "data-survived-upgrade",
+      "ok": true,
+      "detail": "presets.json marker byte-identical (sha256 prefix ddb130d8f7f91404)"
+    },
+    {
+      "id": "rollback",
+      "ok": true,
+      "detail": "restored the 0.1.1 directory and set the petal record back"
+    },
+    {
+      "id": "load-after-rollback",
+      "ok": true,
+      "detail": "/api/petal/loadPetals reports 0.1.1"
+    },
+    {
+      "id": "render-after-rollback",
+      "ok": true,
+      "detail": "the formula still renders as SVG"
+    },
+    {
+      "id": "data-survived-rollback",
+      "ok": true,
+      "detail": "presets.json marker still byte-identical"
+    }
+  ],
+  "limits": [
+    "one host image, one formula",
+    "installed by unpacking the release archive, not through the marketplace",
+    "the data check covers one presets.json marker file"
+  ]
+}
