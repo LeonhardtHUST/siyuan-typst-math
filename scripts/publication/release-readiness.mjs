@@ -61,50 +61,46 @@ const readJson = (relative) => {
 // The source-offer check may have to download the bundle, so it is resolved before the
 // synchronous check list is built. Leaving it as an un-awaited promise inside the list
 // would make every entry look satisfied.
-const sourceOfferOk = await (async () => {
+const sourceOffer = await (async () => {
+  const fail = (reason) => ({ ok: false, reason });
   const pair = readJson('docs/engineering/evidence/E6-02/source-offer-pair.json');
-  if (!validSourceOfferPair(pair)) return false;
+  if (!validSourceOfferPair(pair)) return fail('the pairing record is not valid');
   const mode = sourceOfferMode(pair, existsSync);
-  if (mode === 'local') {
-    if (sha256Of(pair.supplement.path) !== pair.supplement.sha256) return false;
-  } else if (mode === 'remote' && allowDownload) {
-    if ((await remoteDigest(pair.supplement.publicUrl)) !== pair.supplement.sha256) return false;
-  } else {
-    return false;
-  }
-  // Resolve the supplement path the verifier will read: the local copy, or the bytes
-  // we just downloaded because this machine has none.
+  if (mode === 'missing') return fail('no local bundle and no public URL');
   let verifierSupplement = pair.supplement.path;
-  if (!existsSync(verifierSupplement)) {
-    if (!(mode === 'remote' && allowDownload)) return false;
-    // The verifier checks the supplement's file name against the manifest, so the
-    // download must land under the declared name. A digest-shaped temp name is rejected
-    // as "unrecognized supplement" even when the bytes are correct.
-    const name = supplementFileName(
-      readJson('public/licenses/typst-sdk/COMPILER-REBUILD.json'),
-      pair.supplement.sha256,
-    );
+  if (mode === 'local') {
+    if (sha256Of(verifierSupplement) !== pair.supplement.sha256) return fail('the local bundle digest does not match');
+  } else {
+    if (!allowDownload) return fail('the bundle is not local and --allow-download was not given');
+    const name = supplementFileName(readJson('public/licenses/typst-sdk/COMPILER-REBUILD.json'), pair.supplement.sha256);
     verifierSupplement = join(tmpdir(), name);
     if (!existsSync(verifierSupplement)) {
-      const response = await fetch(pair.supplement.publicUrl, { redirect: 'follow' });
-      if (!response.ok) return false;
-      writeFileSync(verifierSupplement, Buffer.from(await response.arrayBuffer()));
+      try {
+        const response = await fetch(pair.supplement.publicUrl, { redirect: 'follow' });
+        if (!response.ok) return fail(`download failed: HTTP ${response.status}`);
+        writeFileSync(verifierSupplement, Buffer.from(await response.arrayBuffer()));
+      } catch (error) {
+        return fail(`download failed: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
-    if (sha256Of(verifierSupplement) !== pair.supplement.sha256) return false;
+    if (sha256Of(verifierSupplement) !== pair.supplement.sha256) return fail('the downloaded bundle digest does not match');
   }
-  if (!verifyPairing) return true;
-  // Re-run the shipped verifier: a receipt that says pass is not the same as a pass.
+  if (!verifyPairing) return { ok: true, reason: '' };
   const archivePath = artifactOverride ?? pair.candidate.archive ?? readJson('docs/engineering/evidence/E6-02/final-candidate.json')?.archive?.path;
   try {
     const output = execFileSync('python3', ['scripts/publication/verify-source-offer.py', archivePath, verifierSupplement], {
       cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
     });
     const result = JSON.parse(output);
-    return result.pass === true;
-  } catch {
-    return false;
+    return result.pass === true ? { ok: true, reason: '' } : fail('the verifier did not pass');
+  } catch (error) {
+    const stderr = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr ?? '').trim() : '';
+    return fail(`the verifier failed: ${stderr || (error instanceof Error ? error.message : String(error))}`);
   }
 })();
+const sourceOfferOk = sourceOffer.ok;
+if (!sourceOffer.ok) console.error(`[source-offer] ${sourceOffer.reason}`);
+
 
 const checks = [
   {
