@@ -25,3 +25,11 @@ test('the publish job quotes the stage verification command exactly once', () =>
   assert.equal(workflow.includes('--verify npm-stage)""'), false);
   assert.match(workflow, /output="\$\(node scripts\/publication\/npm-stage\.mjs --verify npm-stage\)"$/m);
 });
+
+test('the comparison base for a manual publish is the published version', () => {
+  const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
+  // Otherwise a failed publish followed by a workflow fix can never be retried, because
+  // the parent commit already carries the new version.
+  assert.match(workflow, /readPublishedVersion/);
+  assert.match(workflow, /npm', \['view', 'siyuan-typst-math', 'version', '--silent'\]/);
+});
