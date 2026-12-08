@@ -427,20 +427,35 @@ jobs:
           # No --force: a concurrently created tag must fail instead of move.
           git push origin "refs/tags/${RELEASE_TAG}"
 
+      - name: Fetch the corresponding source offer
+        # Every release must carry the source offer for the shipped compiler. The file is
+        # too large for the repository, so it is fetched from the recorded public URL and
+        # checked against the digest in the manifest before it is attached.
+        run: |
+          set -euo pipefail
+          url="$(node -e 'const m=require("./public/licenses/typst-sdk/COMPILER-REBUILD.json");process.stdout.write(m.sourceSupplement.retrievableAt)')"
+          expected="$(node -e 'const m=require("./public/licenses/typst-sdk/COMPILER-REBUILD.json");process.stdout.write(m.sourceSupplement.sha256)')"
+          curl --fail --location --retry 3 --output source-supplement.tar.gz "$url"
+          actual="$(sha256sum source-supplement.tar.gz | cut -d' ' -f1)"
+          if [ "$actual" != "$expected" ]; then
+            echo "error: source offer digest $actual does not match $expected" >&2
+            exit 1
+          fi
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
         run: |
           if [ -f RELEASE_NOTES.md ]; then
-            gh release create "${RELEASE_TAG}" package.zip SHA256SUMS \
+            gh release create "${RELEASE_TAG}" package.zip SHA256SUMS source-supplement.tar.gz \
               --repo "${GITHUB_REPOSITORY}" \
               --verify-tag \
               --latest \
               --title "Typst Next ${RELEASE_TAG}" \
               --notes-file RELEASE_NOTES.md
           else
-            gh release create "${RELEASE_TAG}" package.zip SHA256SUMS \
+            gh release create "${RELEASE_TAG}" package.zip SHA256SUMS source-supplement.tar.gz \
               --repo "${GITHUB_REPOSITORY}" \
               --verify-tag \
               --latest \
@@ -461,7 +476,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.plan.outputs.version }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5 6; do
+          for attempt in $(seq 1 30); do
             actual="$(npm view "siyuan-typst-math" dist-tags.latest 2>/dev/null)" || actual=""
             if [ "$actual" = "${RELEASE_VERSION}" ]; then
               echo "latest -> ${actual}"

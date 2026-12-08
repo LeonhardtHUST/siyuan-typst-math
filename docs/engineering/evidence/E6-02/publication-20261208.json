@@ -1,0 +1,44 @@
+{
+  "schema": "typst-publication-receipt/2",
+  "publishedAt": "2026-12-08",
+  "version": "0.1.4",
+  "method": "CI trusted publish (GitHub OIDC), first release with provenance",
+  "npm": {
+    "package": "siyuan-typst-math",
+    "version": "0.1.4",
+    "fileCount": 74,
+    "unpackedSize": 62295070,
+    "latestTag": "0.1.4",
+    "provenance": {
+      "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+      "transparencyLog": "https://search.sigstore.dev/?logIndex=4290995217",
+      "attestationsUrl": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.4"
+    }
+  },
+  "githubRelease": {
+    "tag": "v0.1.4",
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.4",
+    "assets": [
+      "package.zip",
+      "SHA256SUMS",
+      "source-supplement.tar.gz"
+    ]
+  },
+  "artifact": {
+    "path": "tmp/candidate-014b-095313/package.zip",
+    "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4"
+  },
+  "readiness": {
+    "checks": 15,
+    "passing": 15,
+    "verifiedInCI": true
+  },
+  "notes": [
+    "the publish job failed only at its final dist-tag check because the registry needed longer than 60 s; the publish itself succeeded",
+    "the source offer was uploaded to the release manually afterwards; the workflow now fetches and verifies it before creating the release"
+  ],
+  "limits": [
+    "mobile/Windows/PDF/IME not verified",
+    "one host image used for the drill"
+  ]
+}
