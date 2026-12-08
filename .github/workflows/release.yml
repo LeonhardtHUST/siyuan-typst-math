@@ -338,7 +338,7 @@ jobs:
           # the modes the digest was computed over.
           rm -rf npm-stage
           tar --extract --same-permissions --file npm-stage.tar
-          output="$(node scripts/publication/npm-stage.mjs --verify npm-stage)""
+          output="$(node scripts/publication/npm-stage.mjs --verify npm-stage)"
           echo "$output"
           actual="$(printf '%s' "$output" | sed -n 's/.*stageDigest \([0-9a-f]\{64\}\).*/\1/p')"
           if [ "$actual" != "$EXPECTED_STAGE_DIGEST" ]; then

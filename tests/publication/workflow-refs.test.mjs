@@ -17,3 +17,11 @@ test('publishing moves the latest dist-tag and proves it moved', () => {
   assert.ok(publishAt !== -1 && verifyAt > publishAt, 'the dist-tag check must follow the publish');
   assert.match(workflow, /latest dist-tag does not point at/);
 });
+
+test('the publish job quotes the stage verification command exactly once', () => {
+  const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
+  // A stray quote here breaks the shell step with "unexpected EOF" only at runtime,
+  // which is how the 0.1.3 publish failed after everything else passed.
+  assert.equal(workflow.includes('--verify npm-stage)""'), false);
+  assert.match(workflow, /output="\$\(node scripts\/publication\/npm-stage\.mjs --verify npm-stage\)"$/m);
+});
