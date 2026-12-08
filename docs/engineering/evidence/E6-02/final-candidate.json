@@ -1,8 +1,8 @@
 {
   "schema": "typst-final-candidate/1",
-  "preparedAt": "2026-12-08T01:35:39.791Z",
+  "preparedAt": "2026-12-08T01:54:17.128Z",
   "archive": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014-093438/package.zip",
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014b-095313/package.zip",
     "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4",
     "bytes": 36070249,
     "files": 73
@@ -38,15 +38,15 @@
     "archiveSha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4"
   },
   "sbom": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014-093438/sbom.json",
-    "sha256": "b187660023c2f999eee18d3688b395aa175c98a13abcf1f871c1202c7e849db3",
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014b-095313/sbom.json",
+    "sha256": "775a99441c59fe0ac9ab8ce84269f3317c5b87ebcd11b9adf41d7aa3dd702a8f",
     "packages": 4
   },
   "localVerify": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014-093438/local-verify.json",
-    "sha256": "4f7ecdf30d2a71ce5456d731283afa4e0ff3b40f0337d0030ebba3d45a3cfb1c"
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014b-095313/local-verify.json",
+    "sha256": "ab35f7ce101dd65f97dadd3b2a3f3cef2c7951c52288367e0b3f46c14ae09a53"
   },
   "preparedBy": "scripts/publication/prepare-candidate.mjs",
   "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
-  "commit": "896de8c7bd994fcf8b68987c1c8494c069fc8d5c"
+  "commit": "2aa48c55414ad8271fcd8590c189be94efb20c44"
 }

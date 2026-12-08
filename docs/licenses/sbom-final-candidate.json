@@ -75,12 +75,12 @@
   ],
   "buildBinding": {
     "archive": {
-      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014-093438/package.zip",
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-014b-095313/package.zip",
       "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4",
       "bytes": 36070249
     },
     "moduleLedgerSha256": "88b8254ede90b224ab71a825866bf3b00448242e509af55887f7ec00cde2bb46",
-    "localVerifyReceiptSha256": "4f7ecdf30d2a71ce5456d731283afa4e0ff3b40f0337d0030ebba3d45a3cfb1c",
+    "localVerifyReceiptSha256": "ab35f7ce101dd65f97dadd3b2a3f3cef2c7951c52288367e0b3f46c14ae09a53",
     "gate": {
       "ok": true,
       "errors": [],

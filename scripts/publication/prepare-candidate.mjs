@@ -35,8 +35,11 @@ const option = (name) => {
 };
 const apply = argv.includes('--apply');
 const supplement = option('--supplement');
+// Where a CI runner can fetch the same bytes. Recorded in the pairing so the publish
+// gate can verify the source offer on a machine that never had the bundle.
+const supplementUrl = option('--supplement-url');
 if (!supplement) {
-  console.error('usage: node scripts/publication/prepare-candidate.mjs --supplement <tar.gz> [--workspace <dir>] [--apply]');
+  console.error('usage: node scripts/publication/prepare-candidate.mjs --supplement <tar.gz> [--supplement-url <https url>] [--workspace <dir>] [--apply]');
   process.exit(2);
 }
 const supplementPath = resolve(supplement);
@@ -139,7 +142,8 @@ const pairRecord = {
   schema: 'typst-source-offer-pair/1',
   preparedAt: new Date().toISOString(),
   candidate: { archive: archivePath, sha256: archiveSha256 },
-  supplement: { path: supplementPath, name: basename(supplementPath), sha256: sha256(supplementPath) },
+  supplement: {
+    ...(supplementUrl ? { publicUrl: supplementUrl } : {}), path: supplementPath, name: basename(supplementPath), sha256: sha256(supplementPath) },
   verifier: pairingResult,
 };
 writeFileSync(join(workspace, 'final-candidate.json'), `${JSON.stringify(candidateRecord, null, 2)}\n`);
