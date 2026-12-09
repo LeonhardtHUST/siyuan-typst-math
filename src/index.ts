@@ -345,6 +345,7 @@ const math_display_of = (
 
 let restore_color_scheme_vars: (() => void) | null = null;
 let restore_inline_margins: (() => void) | null = null;
+let restore_color_theme_observer: (() => void) | null = null;
 
 const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineDecision>([
   "raw-prefix",
@@ -1646,14 +1647,83 @@ export default class TypstPlugin extends Plugin {
       return;
     }
     const previous_color_vars = new Map<string, string>();
+    const parseCssColor = (value: unknown): [number, number, number] | null => {
+      if (typeof value !== "string") return null;
+      const text = value.trim().toLowerCase();
+      const rgb = text.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);
+      if (rgb !== null) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+      const hex = text.match(/^#([0-9a-f]{3,8})$/);
+      if (hex === null) return null;
+      const h = hex[1];
+      const expand = h.length === 3 || h.length === 4 ? h.slice(0, 3).split("").map((c) => c + c).join("") : h.slice(0, 6);
+      return [parseInt(expand.slice(0, 2), 16), parseInt(expand.slice(2, 4), 16), parseInt(expand.slice(4, 6), 16)];
+    };
+    const contrastRatio = (a: string, b: string): number => {
+      const left = parseCssColor(a);
+      const right = parseCssColor(b);
+      if (left === null || right === null) return 1;
+      const lum = ([r, g, b]: [number, number, number]): number => {
+        const channel = (c: number): number => {
+          const v = c / 255;
+          return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+      };
+      const l1 = lum(left), l2 = lum(right);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    /**
+     * auto 不能盲信宿主主题变量：某些自定义 dark 主题的 --b3-theme-on-background
+     * 是深色，和正文实际颜色不一致，公式会黑成一片。这里按正文/背景的真实
+     * computed color 做对比度兜底，必要时换成正文色或黑/白。
+     */
+    const resolve_auto_color_scheme = (scheme: ColorScheme): ColorScheme => {
+      if (scheme.preset !== "auto" || typeof getComputedStyle !== "function") return scheme;
+      const rootStyle = getComputedStyle(document.documentElement);
+      const bodyStyle = getComputedStyle(document.body);
+      const background = bodyStyle.backgroundColor !== "rgba(0, 0, 0, 0)" && bodyStyle.backgroundColor !== "transparent"
+        ? bodyStyle.backgroundColor : (rootStyle.backgroundColor !== "rgba(0, 0, 0, 0)" ? rootStyle.backgroundColor : "#ffffff");
+      const hostInk = rootStyle.getPropertyValue("--b3-theme-on-background").trim() || String(bodyStyle.color ?? "");
+      const bodyInk = String(bodyStyle.color ?? "");
+      const rgb = parseCssColor(background) ?? [255, 255, 255];
+      const backgroundLum = (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) / 255;
+      const dark = backgroundLum < 0.5;
+      const ink = contrastRatio(hostInk, background) >= 3 ? hostInk
+        : contrastRatio(bodyInk, background) >= 3 ? bodyInk
+        : (dark ? "#ffffff" : "#111111");
+      const safe = (preferred: string): string => contrastRatio(preferred, background) >= 2.5 ? preferred : (dark ? "#ffffff" : "#111111");
+      return {
+        ...scheme,
+        fill: ink,
+        stroke: ink,
+        error: safe(dark ? "#ff7b72" : "#d32f2f"),
+        warning: safe(dark ? "#d29922" : "#9a6700"),
+        muted: safe(dark ? "#8b949e" : "#6b7280"),
+      };
+    };
     const apply_color_scheme = (scheme: ColorScheme): void => {
+      const resolved = resolve_auto_color_scheme(scheme);
       const root = document.documentElement;
-      for (const [name, value] of Object.entries(colorSchemeVariables(scheme))) {
+      for (const [name, value] of Object.entries(colorSchemeVariables(resolved))) {
         if (!previous_color_vars.has(name)) previous_color_vars.set(name, root.style.getPropertyValue(name));
         root.style.setProperty(name, value);
       }
     };
     apply_color_scheme(color_scheme);
+    if (typeof MutationObserver === "function" && typeof document.defaultView?.getComputedStyle === "function" && document.body !== null && document.body !== undefined) {
+      let queued = false;
+      const observer = new MutationObserver(() => {
+        if (queued || color_scheme.preset !== "auto") return;
+        queued = true;
+        queueMicrotask(() => {
+          queued = false;
+          if (!stopped) apply_color_scheme(color_scheme);
+        });
+      });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme-mode", "data-light-theme", "data-dark-theme"] });
+      observer.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
+      restore_color_theme_observer = () => observer.disconnect();
+    }
     restore_color_scheme_vars = () => {
       const root = document.documentElement;
       for (const [name, previous] of previous_color_vars) {
@@ -3279,6 +3349,21 @@ export default class TypstPlugin extends Plugin {
       };
       void panel.refresh();
     };
+    /** 公式编辑框输入时，如果目标公式已经滚出视口，把它拉回视口中心。 */
+    const ensure_formula_visible = (element: HTMLElement): void => {
+      try {
+        if (typeof element.getBoundingClientRect !== "function" || typeof element.scrollIntoView !== "function") return;
+        const viewportHeight = typeof window?.innerHeight === "number" ? window.innerHeight : document.documentElement?.clientHeight ?? 0;
+        if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return;
+        const rect = element.getBoundingClientRect();
+        const margin = 32;
+        if (rect.bottom < margin || rect.top > viewportHeight - margin) {
+          element.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+        }
+      } catch {
+        // Scrolling is a convenience; never break input.
+      }
+    };
     const native_editor = createNativeMathEditorEnhancer({
       resolveDialect: (context) => {
         if (
@@ -3307,6 +3392,7 @@ export default class TypstPlugin extends Plugin {
       },
       onEditingChange: on_formula_editing_change,
       onSourceChange: ({ source, composing, renderElement }) => {
+        if (!composing) ensure_formula_visible(renderElement);
         if (composing || source.trim().length === 0) return;
         try {
           const base = readFormulaCapture(renderElement, document);
@@ -7024,6 +7110,7 @@ export default class TypstPlugin extends Plugin {
         readSymbolSource:()=>libraryCompletionSource(readEditorSymbols()),
         onInput: (draft: string) => {
           if (closed || model.status === "saving") return;
+          ensure_formula_visible(mathElement);
           if (!model.composing && draft.trim().length > 0) {
             try {
               const base = readFormulaCapture(mathElement, document);
@@ -7973,6 +8060,8 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
     restore_color_scheme_vars = null;
     restore_inline_margins?.();
     restore_inline_margins = null;
+    restore_color_theme_observer?.();
+    restore_color_theme_observer = null;
     const stop_runtime = this.runtimeStop;
     this.runtimeStop = null;
     if (stop_runtime !== null) {
