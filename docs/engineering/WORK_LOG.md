@@ -17,7 +17,7 @@
 - [入口](../../src/index.ts#L22)：939 行单入口；现有全局/文档模式、按需 WASM/字体缓存、主备上下文/串行换池、registry 适配、事件扫描与卸载反注册；缓存键仅取 `DJB2(source)` 字符串前 16 个字符（[块级:416](../../src/index.ts#L416)、[行内:536](../../src/index.ts#L536)）；诊断通过 innerHTML；扫描用 Promise.allSettled，尚无 revision/Worker 协议。
 - [API 封装](../../src/api.ts#L213)：已有块读写、属性读写、资产上传封装；宿主事务/CAS、写回/撤销/行内身份仍待验证。
 - [历史计划](../DEVELOPMENT_PLAN.md)：历史记录包含 v0.0.9 热修与 patched registry/导出路线；前后状态和末尾“待启动”有时间线冲突，保留但不重跑。
-- [英文 README](../../README.md#L70)/[中文 README](../../README_zh_CN.md#L66)：0.1.0 已描述 patched 零 KaTeX、HTML SVG 烘焙与浏览器打印 PDF；后部旧限制仍写导出/预览未适配，需后续按 stock/patched/插件/发布拆分。
+- [中文 README](../../README.md)/[英文 README](../../README.en.md)：0.1.0 已描述 patched 零 KaTeX、HTML SVG 烘焙与浏览器打印 PDF；后部旧限制仍写导出/预览未适配，需后续按 stock/patched/插件/发布拆分。
 - [Release 流水线](../../.github/workflows/release.yml)：tag 触发 bun install/build/release；本轮未运行。
 - [转换管线](../../scripts/conversion/README.md)：用于 Obsidian→SiYuan 导入和离线公式校验，不是现成的双向编辑 UI；[资源脚本](../../scripts/fetch-assets.mjs)读网络写资源，不能当纯验证命令。
 - `.workbuddy/`：初始未跟踪目录；本轮未读、未改、未删除。
@@ -1677,3 +1677,24 @@ Worker/job 与成本记录：
 - **r189：E3-02 单公式双向转换预览。** [安全候选](evidence/E3-02/bidirectional-preview-r189.json)隔离原有跨视图整块非条件写入路径；当前公式显式选择方向，原文与转换候选对照，损失项不默认勾选，显式 Typst/raw 错误方向拒绝，原视图来源变化拒绝复制。模拟宿主只读/剪贴板，真实 Typst 转换编译 22 条，P0 1791/1791、严格 Worker；原生菜单/剪贴板和确认后原子替换未验。根包未动、未发布，13/43。
 - **r207–r208：E3-05 字体导入加固；E3-04 双宿主绑定同一工件。** [字体导入](evidence/E3-05/verified-font-import-r207.json)改为读取前预算预检、整批确认后一次落盘、家族名取自字体元数据、运行中字体集合与待重载列表分离；23 份真字体与锁定 WASM 混排 `A酉阈`+数学通过，P0 1836/1836。[设置写入](evidence/E3-05/verified-font-import-r207.json)同时改为权威读合并：读不可确认、内核不确认或回读不符都不覆盖原文件、不切换档位；字体栈保存后已显示公式按新栈重编译（P0 1838/1838）。**E3-04**：用户授权直接在 NTFS 宿主运行冻结补丁 Web，[Windows 3.8.10 实机](evidence/E3-04/windows-web-install-scoped-worker-r208.json)完成错误零写、单次确认安装、第二 profile 冷启、A 51×9 SVG / B 缺包、两真实 Worker、浏览器零外网、零残留；[原版 Linux 3.8.12](evidence/E3-04/stock-linux-r208-same-artifact.json)用同一 r208 包复跑通过。[双宿主同包门禁](evidence/E3-04/dual-host-same-artifact-r208.json)另附严格 CSP；卸载 UI、真实 Universe 宿主内运行与独立复核仍未完成，根包未动、未发布。
 - **r203–r206：E3-04 已打通原版 Linux，父任务未签。** [真实 Universe](evidence/E3-04/official-universe-and-host-asset-r203.json)实测 CeTZ 0.3.4 传输，修复官方归档 LICENSE 和多行清单；固定 WASM 离线 CeTZ+Oxifmt 出 1056 B，有缺依赖时明确诊断。[首装失败](evidence/E3-04/stock-first-install-negative-r204.json)暴露宿主 SDK 缓存回退误判，改为[启动权威读取](evidence/E3-04/first-install-authoritative-read-r205.json)并加入离线解决指引；P0 1832/1832，真实严格 CSP Chromium 三个作用域输出 14/28/缺包。[原版 Linux 全验](evidence/E3-04/stock-cold-restart-scoped-worker-r206.json)绑定同一 r205 ZIP，错误摘要/身份均零写、有效安装单写+新鲜回读，Safe Quit 后冷启仍读同一字节，A/B 同源码实际 51×9 SVG/缺包，各自真实 Worker，零外网请求且合成笔记无变化。当时 Windows 补丁宿主尚未运行；任务总数仍 13/43。根包不动，未发布。
+
+### 2026-12-09 公式编辑体验：行内诊断、（#）符号建式与回退、缩进/对齐线、有界历史记录
+
+- 行内公式的编译警告/错误改为 shadow root 内的行内标记（完整诊断保留在 title/aria-label），修复块级诊断把行内公式撑成整行：Chrome 158 无头探针从 3 行/740px 降到 1 行/92.2px；块级面板行为不变。
+- 新增 `features/editor-input`：正文里连续输入 `$$`/`￥￥` 借用宿主 `toolbar.setInlineMark` 建行内公式；空公式内 Backspace/Ctrl+Z（以及紧贴公式后的 Backspace）优先走宿主 undo 恢复原符号，只有空行内公式才有 DOM 兜底；无宿主 API 时零 DOM 改动。设置项 `editor.autoInlineMath` / `editor.restoreSymbols` 可关。
+- 新增 `features/editor-indent`：原生公式面板 Tab/Shift+Tab 支持制表符或 2–8 空格、多行选区缩进/反缩进；两处编辑界面的缩进对齐线用 DOM Range 量字符矩形定位，Chrome 探针 41/41（dx=0.000），关闭时不渲染。设置项 `editor.indentMode` / `indentWidth` / `indentGuides`。
+- 新增 `features/formula-history` 与 `features/settings/history-settings.ts`：按可配置间隔捕获检查点（源+冻结上下文），分片存储带 MAGIC/版本/长度/SHA-256 与 gzip，上限 64 KiB 索引、768 KiB/文档、1 MiB base64、16 MiB 总量、100 文档、4 MiB 解压/2048 条；按条数/天数/文档字节/总量/文档数五维裁剪，索引最后写、失败不半写；公式编辑器右上角可查看/复制/二次确认恢复，设置里按文档浏览/清空。恢复为读—改—写—读回校验，非原子 CAS。
+- 防御性修复：`render-preview` 只把 `clearRenderPreview` 自己的移除登记为自有 mutation，宿主重建移除容器不再被观察器吞掉；已认领但输出缺失的节点最多自愈 3 次并清掉孤立 `data-render`。真实根因与原生复现仍待宿主门禁。
+- 验证：`npm test` **2609 pass / 0 fail / 12 skip**；`npm run typecheck` exit 0；证据见 `docs/engineering/evidence/UX-20261208/`。未在真实 SiYuan 宿主验收；本会话子代理多次失败，输入建式与历史内核由队长收尾，未完成独立复核。
+
+### 2026-12-09 编辑器行为、i18n 与静态资产源（#3–#10）
+
+- **#3 Enter/Shift+Enter**：原生公式面板新增 `enter.resolve(shiftKey)` 与 `moveAfterFinish(target, context)`；finish 只派发一次合成 Escape，newline 用 `setRangeText` 插入并派发 input；索引侧用 `protyle.getInstance().focusBlock` 移到下一块首/尾，没有下一行时优先点击宿主面板自带 `[data-type="after"]` 新建空块，失败回退 `insert` 或当前块末尾，绝不猜 DOM。测试：native 67 项；真机未验。
+- **#4 失败三态**：新增 `renderer/failure-policy.ts`（immediate/ghost/fallback），block/inline 编译失败按设置分流；ghost 只在编辑中且确有 last-good 时保留旧 SVG 并置灰，关闭编辑器清余辉后按最终源重渲；fallback 允许显式 Typst 回退。测试覆盖三态 × 有/无 last-good。
+- **#6 自动刷新**：面板 `[data-type="refresh"]` 的 title/aria-label 改为 i18n“自动刷新”，不改变点击行为；dispose 只恢复仍等于我们写入值的字段。
+- **#7 导出菜单**：新增 `features/formula-export/export-menu.ts` 接管面板“导出”按钮：单格式直出并同步文案，多格式弹自建菜单；WebP 不支持时禁用并说明；`rasterizePng` 新增 mime，返回类型不匹配即 null，绝不把 PNG 当 WebP。
+- **#8 设置 UI**：新增 `features/settings/settings-layout.ts`，所有 `actionElement` 就地归一为 `typst-settings-control` + b3 控件/文件输入容器；CSS 在 ≤720px 纵向堆叠。Chrome 探针 900/600/360 通过（无横向溢出/按钮重叠/0 宽按钮）。
+- **#9 i18n 与错误**：`src/i18n/{index,zh_CN,en_US}.ts`；全部用户可见文案迁移为 `t()`，zh/en 606/606 key 对齐、507 个引用 0 缺失、无 `中文 · English` 拼接；诊断面板去掉“编译失败：N 个错误 / 基础设施错误”前缀，编译错误保留 `[error] <位置>: 消息`，基础设施错误显示 `error.name: error.message`；设置/菜单/对话框/历史/导出均单语。
+- **#10 静态资产源**：ADR-012 决策“CDN 只服务 25 个锁资产、Worker 保持同源”。新增 `typst/asset-source.ts`、worker-client 主线程 CDN fetch + size/SHA-256 校验 + 任一失败回退 direct（不重建 Worker）、service/index 接线、设置项与文案；新增 `scripts/verify-cdn-assets.mjs`，0.1.4 **25/25** 资产与锁逐字节一致。npm 0.1.4/0.1.1 含 wasm/fonts，0.1.0 不含（会回退 direct）。真实宿主 CSP/CORS 未验，默认 direct，不宣称 CDN 可用。
+- **验证**：`npm run typecheck` exit 0；`npm test` **2691 pass / 0 fail / 12 skip**；`npm run build:offline` exit 0（ABI 自检通过）；三个 Chrome 探针通过。未 git commit/push；工作区原有未提交修改未回滚。
+- **证据**：`docs/engineering/evidence/UX-20261209/{summary,asset-source-cdn,settings-layout}.json`、`docs/engineering/ADR-012-ASSET-SOURCE-CDN.md`、`docs/engineering/PLAN-20261209-EDITOR-BEHAVIOR-I18N-ASSETS.md` §9。真机门禁清单见计划 §9。

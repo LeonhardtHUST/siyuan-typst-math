@@ -1,0 +1,425 @@
+{
+  "tool": "settings-layout-probe",
+  "schema": "settings-layout/v1",
+  "generatedAt": "2026-12-09T04:16:11.433Z",
+  "source": "src/features/settings/settings-layout.ts",
+  "viewportWidths": [
+    900,
+    600,
+    360
+  ],
+  "cases": [
+    {
+      "width": 900,
+      "innerWidth": 900,
+      "ok": true,
+      "failures": [],
+      "measured": {
+        "innerWidth": 900,
+        "contentRight": 830,
+        "documentScrollWidth": 900,
+        "documentClientWidth": 885,
+        "labels": [
+          {
+            "index": 0,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 1,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              96,
+              96
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 2,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              69.3
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 3,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              82.6,
+              96
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 4,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              136,
+              109.3
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 5,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 6,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          },
+          {
+            "index": 7,
+            "actionRight": 814,
+            "actionWidth": 728,
+            "actionScrollWidth": 728,
+            "actionClientWidth": 728,
+            "textRight": 806,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "row",
+            "rightWithinContent": true
+          }
+        ]
+      }
+    },
+    {
+      "width": 600,
+      "innerWidth": 600,
+      "ok": true,
+      "failures": [],
+      "measured": {
+        "innerWidth": 600,
+        "contentRight": 584,
+        "documentScrollWidth": 600,
+        "documentClientWidth": 585,
+        "labels": [
+          {
+            "index": 0,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 568,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 1,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 560,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              536,
+              536
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 2,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 560,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              536
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 3,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 560,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              536,
+              536
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 4,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 560,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              536,
+              536
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 5,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 568,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 6,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 560,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 7,
+            "actionRight": 568,
+            "actionWidth": 536,
+            "actionScrollWidth": 536,
+            "actionClientWidth": 536,
+            "textRight": 560,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          }
+        ]
+      }
+    },
+    {
+      "width": 360,
+      "innerWidth": 360,
+      "ok": true,
+      "failures": [],
+      "measured": {
+        "innerWidth": 360,
+        "contentRight": 344,
+        "documentScrollWidth": 360,
+        "documentClientWidth": 345,
+        "labels": [
+          {
+            "index": 0,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 1,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              296,
+              296
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 2,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              296
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 3,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              296,
+              296
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 4,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [
+              296,
+              296
+            ],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 5,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 6,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          },
+          {
+            "index": 7,
+            "actionRight": 328,
+            "actionWidth": 296,
+            "actionScrollWidth": 296,
+            "actionClientWidth": 296,
+            "textRight": 328,
+            "textOverflow": false,
+            "controlOverflow": false,
+            "buttons": [],
+            "buttonOverlap": false,
+            "flexDirection": "column",
+            "rightWithinContent": true
+          }
+        ]
+      }
+    }
+  ],
+  "ok": true
+}

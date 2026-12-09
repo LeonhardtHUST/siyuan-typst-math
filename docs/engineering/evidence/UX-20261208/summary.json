@@ -1,0 +1,89 @@
+{
+  "schema": "formula-editor-ux/v1",
+  "capturedAt": "2026-12-09T03:20:00Z",
+  "status": "implemented; unit + headless Chrome verified; NOT verified on a real SiYuan host",
+  "scope": [
+    "R1 inline diagnostics must not force block layout",
+    "R2 $$/￥￥ inline-math shortcut via host inline-mark transaction",
+    "R3 Backspace/Ctrl+Z restores the typed symbols while the created formula is still empty",
+    "R4 editor settings toggles (autoInlineMath, restoreSymbols)",
+    "R5 configurable Tab indentation for the host formula editor",
+    "R6 indent alignment lines in the host editor overlay and the draft dialog mirror",
+    "R7 defensive self-heal for a claimed math node whose preview container was removed by a host rebuild",
+    "R8 bounded formula history checkpoints with explicit restore and a document browser",
+    "R9 real-host root cause of the disappearing math block (invalid-page-info -> empty KaTeX) and its fix",
+    "R10 formula editor focus/selection and Ctrl/Cmd+S interception"
+  ],
+  "settings": {
+    "editor": {
+      "autoInlineMath": true,
+      "restoreSymbols": true,
+      "indentMode": "tab",
+      "indentWidth": 4,
+      "indentGuides": true
+    },
+    "history": {
+      "enabled": true,
+      "intervalSec": 30,
+      "maxPerFormula": 50,
+      "maxAgeDays": 14,
+      "maxDocumentBytes": 737280,
+      "maxTotalBytes": 16777216
+    }
+  },
+  "historyStorage": {
+    "indexMaxBytes": 65536,
+    "shardPayloadMaxBytes": 786432,
+    "defaultDocumentBudgetBytes": 737280,
+    "shardBase64MaxBytes": 1048576,
+    "totalMaxBytes": 16777216,
+    "maxDocuments": 100,
+    "maxDecodedBytes": 4194304,
+    "maxCheckpointsPerDocument": 2048,
+    "encoding": "MAGIC TYH1 + version + payloadLen + sha256(payload) + gzip(JSON), base64 inside host JSON",
+    "retentionDimensions": [
+      "perFormula",
+      "ageDays",
+      "documentBytes",
+      "totalBytes",
+      "documents"
+    ],
+    "restoreSemantics": "explicit two-step confirm; read-current -> write -> readback verify; structural mismatch refuses; not an atomic CAS"
+  },
+  "verification": {
+    "typecheck": "npm run typecheck -> exit 0",
+    "offlineBuild": "npm run build:offline -> exit 0 (vite 148 modules, dist/index.js 614.94 kB, ABI check passed)",
+    "fullSuite": "npm test -> 2616 pass / 0 fail / 12 skip (2026-12-09, after disappearance-fix and focus/Ctrl+S changes)",
+    "newTests": [
+      "tests/renderer/diagnostic-inline.test.mjs",
+      "tests/features/editor-indent.test.mjs",
+      "tests/features/editor-indent-guides.test.mjs",
+      "tests/features/editor-input-shortcut.test.mjs",
+      "tests/features/editor-input-session.test.mjs",
+      "tests/features/editor-settings.test.mjs",
+      "tests/features/history-settings.test.mjs",
+      "tests/features/formula-history-store.test.mjs",
+      "tests/features/formula-history-capture.test.mjs",
+      "tests/features/formula-history-capture-context.test.mjs",
+      "tests/features/formula-history-restore.test.mjs",
+      "tests/features/formula-history-ui.test.mjs"
+    ],
+    "headlessChrome": {
+      "inlineDiagnosticLayout": {
+        "evidence": "docs/engineering/evidence/UX-20261208/inline-diagnostic-layout.json",
+        "before": "inline diagnostic: 3 paragraph lines, host width 740px",
+        "after": "inline marker: 1 paragraph line, host width 92.2px; block panel unchanged (3 lines / 740px)"
+      },
+      "indentGuides": {
+        "evidence": "docs/engineering/evidence/UX-20261208/indent-guides.json",
+        "result": "41/41 assertions; guide x equals the measured indent-column character left edge (dx=0.000) for both pre and pre-wrap; layout unchanged; disabled state draws nothing"
+      }
+    }
+  },
+  "knownLimits": [
+    "No real SiYuan host run in this session; all host-behavior claims need a native gate.",
+    "The subagent model requested by the user (deepseek-account/deepseek-v4.1-flash) is still rejected by the current Session allowlist; work was completed by the lead only.",
+    "History restore remains read-modify-write, not an atomic CAS.",
+    "The remaining user requirements (Enter semantics, failure modes, export menu, settings UI, i18n, asset source) are planned in docs/engineering/PLAN-20261209-EDITOR-BEHAVIOR-I18N-ASSETS.md and handed off."
+  ]
+}

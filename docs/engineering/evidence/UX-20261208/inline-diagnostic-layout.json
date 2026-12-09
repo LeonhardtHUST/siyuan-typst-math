@@ -1,0 +1,249 @@
+{
+  "tool": "inline-diagnostic-layout-probe",
+  "schema": "inline-diagnostic-layout/v1",
+  "startedAt": "2026-12-09T04:11:05.548Z",
+  "finishedAt": "2026-12-09T04:11:07.299Z",
+  "chrome": {
+    "binary": "/usr/bin/google-chrome",
+    "version": "Google Chrome 158.0.8127.107"
+  },
+  "viewport": {
+    "note": "headless Chrome default window; body margin 20px"
+  },
+  "preFixReference": {
+    "source": "tmp/r1-inline-line-probe/probe2.html",
+    "browser": "Google Chrome 158 headless",
+    "controlCase": {
+      "lines": 1,
+      "hostWidthPx": 80
+    },
+    "blockCase": {
+      "lines": 3,
+      "hostWidthPx": 740
+    }
+  },
+  "config": {
+    "markerText": "⚠",
+    "inlineErrorValue": "inline-error",
+    "inlineErrorStyle": "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-error,#d32f2f);",
+    "inlineWarningValue": "inline-warning",
+    "inlineWarningStyle": "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-warning,#9a6700);",
+    "maxInlineDiagnosticTextLength": 500,
+    "blockPanelStyle": "color: var(--b3-theme-error, #d32f2f); white-space: pre-wrap;",
+    "inlineTitle": "Typst 编译失败：2 个错误\n[error] <pkg, main.typ, 1:1-1:2>: unknown variable: x\n[error] <pkg, main.typ, 2:3-2:4>: unexpected token"
+  },
+  "cases": [
+    {
+      "case": "control-formula",
+      "paragraph": {
+        "lines": 1,
+        "lineTops": [
+          30
+        ],
+        "width": 740,
+        "height": 32.2
+      },
+      "host": {
+        "width": 80,
+        "height": 17,
+        "left": 82.2,
+        "top": 30
+      },
+      "svg": {
+        "width": 80,
+        "height": 32
+      },
+      "shadowChildren": [
+        {
+          "tag": "svg",
+          "display": "inline",
+          "width": 80,
+          "height": 32
+        }
+      ],
+      "diagnostic": null
+    },
+    {
+      "case": "block-formula",
+      "paragraph": {
+        "lines": 3,
+        "lineTops": [
+          86.2,
+          108.4,
+          140.6
+        ],
+        "width": 740,
+        "height": 86.6
+      },
+      "host": {
+        "width": 740,
+        "height": 49.4,
+        "left": 20,
+        "top": 86.2
+      },
+      "svg": {
+        "width": 80,
+        "height": 32
+      },
+      "shadowChildren": [
+        {
+          "tag": "svg",
+          "display": "inline",
+          "width": 80,
+          "height": 32
+        },
+        {
+          "tag": "div",
+          "display": "block",
+          "width": 740,
+          "height": 27.2
+        }
+      ],
+      "diagnostic": {
+        "tag": "div",
+        "display": "block",
+        "attribute": "compile-error",
+        "role": null,
+        "style": "color: var(--b3-theme-error, #d32f2f); white-space: pre-wrap;",
+        "titleLength": null,
+        "title": null,
+        "textContent": "Typst 编译错误"
+      }
+    },
+    {
+      "case": "inline-formula",
+      "paragraph": {
+        "lines": 1,
+        "lineTops": [
+          196.8
+        ],
+        "width": 740,
+        "height": 32.2
+      },
+      "host": {
+        "width": 92.2,
+        "height": 17,
+        "left": 82.2,
+        "top": 196.8
+      },
+      "svg": {
+        "width": 80,
+        "height": 32
+      },
+      "shadowChildren": [
+        {
+          "tag": "svg",
+          "display": "inline",
+          "width": 80,
+          "height": 32
+        },
+        {
+          "tag": "span",
+          "display": "inline",
+          "width": 12.2,
+          "height": 15
+        }
+      ],
+      "diagnostic": {
+        "tag": "span",
+        "display": "inline",
+        "attribute": "inline-error",
+        "role": "img",
+        "style": "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-error,#d32f2f);",
+        "titleLength": 121,
+        "title": "Typst 编译失败：2 个错误\n[error] <pkg, main.typ, 1:1-1:2>: unknown variable: x\n[error] <pkg, main.typ, 2:3-2:4>: unexpected token",
+        "textContent": "⚠"
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "inline-paragraph-one-line",
+      "ok": true,
+      "actual": 1,
+      "expected": 1
+    },
+    {
+      "name": "inline-host-width-under-200px",
+      "ok": true,
+      "actual": 92.2,
+      "expected": "< 200"
+    },
+    {
+      "name": "inline-diagnostic-tag-is-span",
+      "ok": true,
+      "actual": "span",
+      "expected": "span"
+    },
+    {
+      "name": "inline-diagnostic-display-is-inline",
+      "ok": true,
+      "actual": "inline",
+      "expected": "inline"
+    },
+    {
+      "name": "inline-shadow-root-has-no-block-level-child",
+      "ok": true,
+      "actual": [
+        "svg:inline",
+        "span:inline"
+      ],
+      "expected": "only svg (inline) + inline marker"
+    },
+    {
+      "name": "block-diagnostic-tag-is-div",
+      "ok": true,
+      "actual": "div",
+      "expected": "div"
+    },
+    {
+      "name": "block-diagnostic-display-is-block",
+      "ok": true,
+      "actual": "block",
+      "expected": "block"
+    },
+    {
+      "name": "block-paragraph-stays-multi-line",
+      "ok": true,
+      "actual": 3,
+      "expected": ">= 2"
+    },
+    {
+      "name": "block-host-stays-wider-than-inline-host",
+      "ok": true,
+      "actual": {
+        "block": 740,
+        "inline": 92.2
+      },
+      "expected": "block > 2 * inline"
+    }
+  ],
+  "checks": [
+    {
+      "name": "control-paragraph-one-line",
+      "ok": true,
+      "actual": 1
+    },
+    {
+      "name": "control-host-width-under-200px",
+      "ok": true,
+      "actual": 80
+    },
+    {
+      "name": "inline-marker-title-bounded",
+      "ok": true,
+      "actual": 121
+    },
+    {
+      "name": "block-layout-matches-recorded-pre-fix-baseline",
+      "ok": true,
+      "actual": 3,
+      "expected": 3
+    }
+  ],
+  "summary": {
+    "ok": true,
+    "failed": []
+  },
+  "error": null
+}

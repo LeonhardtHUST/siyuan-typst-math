@@ -1,0 +1,51 @@
+{
+  "schema": "formula-editor-disappear/v1",
+  "capturedAt": "2026-12-09T04:00:00Z",
+  "status": "root cause identified from a real Chrome DevTools snapshot; fix implemented and covered by unit/VM tests; not yet re-tested on the user's host",
+  "observed": {
+    "element": "div.render-node[data-type=NodeMathBlock]",
+    "attributes": {
+      "data-render": "true",
+      "data-render-typst": "present (stale claim key)",
+      "data-typst-layout": "measured",
+      "data-editing": "true",
+      "data-content": "present (formula source still exists)"
+    },
+    "children": "div.katex-display > span (empty) + span.protyle-cursor",
+    "console": [
+      "[typst] 注册表渲染失败，回退 KaTeX: TypstCompileServiceError: renderer page info must expose finite positive point sizes",
+      "[typst] mutation render rejected: TypstCompileServiceError: renderer page info must expose finite positive point sizes",
+      "[typst] scan render rejected: TypstCompileServiceError: renderer page info must expose finite positive point sizes",
+      "Math renderer failed, fallback to KaTeX: Error: renderer declined (repeated)",
+      "块公式视口测量未完成，保留原始尺寸: unmeasured getBBox returned no positive-area ink"
+    ]
+  },
+  "rootCause": [
+    "The host formula editor refreshes data-content while typing (default refresh on), so the plugin's observer re-rendered a half-finished source.",
+    "A render attempt produced zero/invalid page info (invalid-page-info). The old code classified it as an infrastructure error, removed the plugin preview and triggered a KaTeX fallback; the host then wrote an empty .katex-display while the stale data-render-typst/data-render markers stayed. Visually the formula disappeared even though data-content still existed.",
+    "The same source was retried from mutation and scan paths, producing the repeated renderer-declined console lines.",
+    "For an unclosed wrapper such as `\\t{`, resolve_typst returns null; the old code cleaned the claim and exposed KaTeX during editing as well."
+  ],
+  "fix": {
+    "classifier": "src/renderer/render-failure.ts: invalid-page-info / missing-result / zero-size messages are empty-output, not infrastructure",
+    "placeholder": "src/renderer/empty-formula-view.ts: f_x + hint placeholder for empty source/output, counts as rendered output",
+    "freeze": "index.ts: while data-editing=true, enqueue/render/heal skip the node; removing data-editing triggers one final scan",
+    "emptyOutput": "index.ts: empty-output keeps last-good or placeholder, keeps the claim, does not fall back to empty KaTeX; same key is not retried",
+    "partialSource": "index.ts: resolve_typst=null during editing does not clear the claim or expose KaTeX",
+    "observer": "attributeFilter includes data-editing; removal triggers a root scan"
+  },
+  "additionalState": {
+    "focus": "native-math-editor: restore focus after wrapping; collapse the host's select-all to the end",
+    "saveShortcut": "native-math-editor: Ctrl/Cmd+S is consumed and routed to onSaveShortcut (host flushPendingInput + message); no browser save dialog"
+  },
+  "verification": {
+    "tests": [
+      "tests/renderer/render-preview.test.mjs: empty source placeholder (no compile), invalid-page-info no fallback/no retry, editing freeze/close render",
+      "tests/editor/native-math-editor.test.mjs: focus/select-all, Ctrl+S consumption"
+    ],
+    "fullSuite": "npm test: see final run; expected 0 fail",
+    "typecheck": "npm run typecheck exit 0",
+    "build": "npm run build:offline exit 0",
+    "notVerified": "Re-test on the user's host (stock Linux / patched Web) with the same formula; confirm the block no longer blanks while editing and after close."
+  }
+}

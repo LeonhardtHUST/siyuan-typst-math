@@ -1,0 +1,658 @@
+{
+  "tool": "indent-guides-probe",
+  "generatedAt": "2026-12-09T04:11:08.140Z",
+  "status": "pass",
+  "chrome": {
+    "path": "/usr/bin/google-chrome",
+    "version": "Google Chrome 158.0.8127.107",
+    "exitCode": 0,
+    "signal": null,
+    "flags": [
+      "--headless=new",
+      "--disable-gpu",
+      "--no-sandbox",
+      "--dump-dom"
+    ]
+  },
+  "scope": "HeadlessChrome layout probe of the plugin's indent policy and guide renderer on synthetic pre-wrap / pre layers; NOT SiYuan Protyle/Electron and not a host baseline.",
+  "assertions": [
+    {
+      "name": "logic: Tab caret tab",
+      "ok": true,
+      "detail": {
+        "text": "alpha\t",
+        "selection": [
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "name": "logic: Tab caret spaces",
+      "ok": true,
+      "detail": {
+        "text": "alpha  ",
+        "selection": [
+          7,
+          7
+        ]
+      }
+    },
+    {
+      "name": "logic: Tab multi-line",
+      "ok": true,
+      "detail": {
+        "text": "  a\n    b\n\n  c",
+        "selection": [
+          0,
+          14
+        ]
+      }
+    },
+    {
+      "name": "logic: Shift+Tab to previous stop",
+      "ok": true,
+      "detail": {
+        "text": "    x",
+        "selection": [
+          5,
+          5
+        ]
+      }
+    },
+    {
+      "name": "logic: Shift+Tab mixed",
+      "ok": true,
+      "detail": {
+        "text": "\tx",
+        "selection": [
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "name": "logic: Shift+Tab multi-line",
+      "ok": true,
+      "detail": {
+        "text": "a\n\tb\nc",
+        "selection": [
+          0,
+          6
+        ]
+      }
+    },
+    {
+      "name": "logic: indentColumnsOf tab stop",
+      "ok": true
+    },
+    {
+      "name": "guides: pure count skips blank lines and partial indents",
+      "ok": true,
+      "detail": {
+        "guides": [
+          {
+            "line": 0,
+            "column": 4,
+            "offset": 1
+          },
+          {
+            "line": 1,
+            "column": 4,
+            "offset": 8
+          },
+          {
+            "line": 1,
+            "column": 8,
+            "offset": 9
+          },
+          {
+            "line": 3,
+            "column": 4,
+            "offset": 19
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout(pre): installer available",
+      "ok": true
+    },
+    {
+      "name": "layout(pre): bar count equals pure guides",
+      "ok": true,
+      "detail": {
+        "bars": 4,
+        "guides": 4
+      }
+    },
+    {
+      "name": "layout(pre): layer is aria-hidden and non-interactive",
+      "ok": true
+    },
+    {
+      "name": "layout(pre): guide 0 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 0,
+        "column": 4,
+        "offset": 1,
+        "barLeft": 57.71875,
+        "charLeft": 57.71875,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 106.875,
+        "charTop": 106.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre): guide 0 4 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 41.71875,
+        "expected": 41.6
+      }
+    },
+    {
+      "name": "layout(pre): guide 1 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 1,
+        "column": 4,
+        "offset": 8,
+        "barLeft": 57.703125,
+        "charLeft": 57.703125,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 128.875,
+        "charTop": 128.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre): guide 1 4 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 41.703125,
+        "expected": 41.6
+      }
+    },
+    {
+      "name": "layout(pre): guide 2 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 1,
+        "column": 8,
+        "offset": 9,
+        "barLeft": 91.4375,
+        "charLeft": 91.4375,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 128.875,
+        "charTop": 128.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre): guide 2 8 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 75.4375,
+        "expected": 75.2
+      }
+    },
+    {
+      "name": "layout(pre): guide 3 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 3,
+        "column": 4,
+        "offset": 19,
+        "barLeft": 57.71875,
+        "charLeft": 57.71875,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 172.875,
+        "charTop": 172.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre): guide 3 4 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 41.71875,
+        "expected": 41.6
+      }
+    },
+    {
+      "name": "layout(pre): layer does not change text layout or content",
+      "ok": true,
+      "detail": {
+        "before": {
+          "height": 148,
+          "last": 57.703125
+        },
+        "after": {
+          "height": 148,
+          "last": 57.703125
+        }
+      }
+    },
+    {
+      "name": "layout(pre): bars follow the scroll container",
+      "ok": true,
+      "detail": {
+        "styleTops": [
+          "11px",
+          "33px",
+          "33px",
+          "77px"
+        ],
+        "scrolled": [
+          0,
+          22,
+          22,
+          66
+        ],
+        "count": 4
+      }
+    },
+    {
+      "name": "disabled(pre): no bars and hidden layer",
+      "ok": true,
+      "detail": {
+        "bars": 0,
+        "display": "none"
+      }
+    },
+    {
+      "name": "layout(pre): re-enabled restores the bars",
+      "ok": true
+    },
+    {
+      "name": "layout(pre): spaces width 2 uses its own stops",
+      "ok": true,
+      "detail": {
+        "bars": 6,
+        "guides": 6
+      }
+    },
+    {
+      "name": "dispose(pre): layer removed and container restored",
+      "ok": true
+    },
+    {
+      "name": "layout(pre-wrap): installer available",
+      "ok": true
+    },
+    {
+      "name": "layout(pre-wrap): bar count equals pure guides",
+      "ok": true,
+      "detail": {
+        "bars": 4,
+        "guides": 4
+      }
+    },
+    {
+      "name": "layout(pre-wrap): layer is aria-hidden and non-interactive",
+      "ok": true
+    },
+    {
+      "name": "layout(pre-wrap): guide 0 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 0,
+        "column": 4,
+        "offset": 1,
+        "barLeft": 57.71875,
+        "charLeft": 57.71875,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 150.875,
+        "charTop": 150.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 0 4 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 41.71875,
+        "expected": 41.6
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 1 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 1,
+        "column": 4,
+        "offset": 8,
+        "barLeft": 57.703125,
+        "charLeft": 57.703125,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 172.875,
+        "charTop": 172.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 1 4 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 41.703125,
+        "expected": 41.6
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 2 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 1,
+        "column": 8,
+        "offset": 9,
+        "barLeft": 91.4375,
+        "charLeft": 91.4375,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 172.875,
+        "charTop": 172.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 2 8 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 75.4375,
+        "expected": 75.2
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 3 x within 1px of the indent-column character",
+      "ok": true,
+      "detail": {
+        "line": 3,
+        "column": 4,
+        "offset": 19,
+        "barLeft": 57.71875,
+        "charLeft": 57.71875,
+        "dx": 0,
+        "dy": 0,
+        "barTop": 216.875,
+        "charTop": 216.875,
+        "barHeight": 16,
+        "charHeight": 16
+      }
+    },
+    {
+      "name": "layout(pre-wrap): guide 3 4 columns from the text origin",
+      "ok": true,
+      "detail": {
+        "offsetFromContainer": 41.71875,
+        "expected": 41.6
+      }
+    },
+    {
+      "name": "layout(pre-wrap): layer does not change text layout or content",
+      "ok": true,
+      "detail": {
+        "before": {
+          "height": 148,
+          "last": 57.703125
+        },
+        "after": {
+          "height": 148,
+          "last": 57.703125
+        }
+      }
+    },
+    {
+      "name": "disabled(pre-wrap): no bars and hidden layer",
+      "ok": true,
+      "detail": {
+        "bars": 0,
+        "display": "none"
+      }
+    },
+    {
+      "name": "layout(pre-wrap): re-enabled restores the bars",
+      "ok": true
+    },
+    {
+      "name": "layout(pre-wrap): spaces width 2 uses its own stops",
+      "ok": true,
+      "detail": {
+        "bars": 6,
+        "guides": 6
+      }
+    },
+    {
+      "name": "dispose(pre-wrap): layer removed and container restored",
+      "ok": true
+    }
+  ],
+  "pureLogic": [
+    {
+      "name": "Tab caret tab",
+      "text": "alpha\t",
+      "selection": [
+        6,
+        6
+      ],
+      "columnOfCaret": 0
+    },
+    {
+      "name": "Tab caret spaces",
+      "text": "alpha  ",
+      "selection": [
+        7,
+        7
+      ],
+      "columnOfCaret": 0
+    },
+    {
+      "name": "Tab multi-line",
+      "text": "  a\n    b\n\n  c",
+      "selection": [
+        0,
+        14
+      ],
+      "columnOfCaret": 0
+    },
+    {
+      "name": "Shift+Tab to previous stop",
+      "text": "    x",
+      "selection": [
+        5,
+        5
+      ],
+      "columnOfCaret": 4
+    },
+    {
+      "name": "Shift+Tab mixed",
+      "text": "\tx",
+      "selection": [
+        2,
+        2
+      ],
+      "columnOfCaret": 4
+    },
+    {
+      "name": "Shift+Tab multi-line",
+      "text": "a\n\tb\nc",
+      "selection": [
+        0,
+        6
+      ],
+      "columnOfCaret": 0
+    }
+  ],
+  "layout": [
+    {
+      "whiteSpace": "pre",
+      "containerRect": {
+        "left": 16,
+        "top": 95.875,
+        "width": 320,
+        "height": 44
+      },
+      "rows": [
+        {
+          "line": 0,
+          "column": 4,
+          "offset": 1,
+          "barLeft": 57.71875,
+          "charLeft": 57.71875,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 106.875,
+          "charTop": 106.875,
+          "barHeight": 16,
+          "charHeight": 16
+        },
+        {
+          "line": 1,
+          "column": 4,
+          "offset": 8,
+          "barLeft": 57.703125,
+          "charLeft": 57.703125,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 128.875,
+          "charTop": 128.875,
+          "barHeight": 16,
+          "charHeight": 16
+        },
+        {
+          "line": 1,
+          "column": 8,
+          "offset": 9,
+          "barLeft": 91.4375,
+          "charLeft": 91.4375,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 128.875,
+          "charTop": 128.875,
+          "barHeight": 16,
+          "charHeight": 16
+        },
+        {
+          "line": 3,
+          "column": 4,
+          "offset": 19,
+          "barLeft": 57.71875,
+          "charLeft": 57.71875,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 172.875,
+          "charTop": 172.875,
+          "barHeight": 16,
+          "charHeight": 16
+        }
+      ]
+    },
+    {
+      "whiteSpace": "pre-wrap",
+      "containerRect": {
+        "left": 16,
+        "top": 139.875,
+        "width": 320,
+        "height": 148
+      },
+      "rows": [
+        {
+          "line": 0,
+          "column": 4,
+          "offset": 1,
+          "barLeft": 57.71875,
+          "charLeft": 57.71875,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 150.875,
+          "charTop": 150.875,
+          "barHeight": 16,
+          "charHeight": 16
+        },
+        {
+          "line": 1,
+          "column": 4,
+          "offset": 8,
+          "barLeft": 57.703125,
+          "charLeft": 57.703125,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 172.875,
+          "charTop": 172.875,
+          "barHeight": 16,
+          "charHeight": 16
+        },
+        {
+          "line": 1,
+          "column": 8,
+          "offset": 9,
+          "barLeft": 91.4375,
+          "charLeft": 91.4375,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 172.875,
+          "charTop": 172.875,
+          "barHeight": 16,
+          "charHeight": 16
+        },
+        {
+          "line": 3,
+          "column": 4,
+          "offset": 19,
+          "barLeft": 57.71875,
+          "charLeft": 57.71875,
+          "dx": 0,
+          "dy": 0,
+          "barTop": 216.875,
+          "charTop": 216.875,
+          "barHeight": 16,
+          "charHeight": 16
+        }
+      ]
+    }
+  ],
+  "scrolled": {
+    "styleTops": [
+      "11px",
+      "33px",
+      "33px",
+      "77px"
+    ],
+    "viewportTops": [
+      0,
+      22,
+      22,
+      66
+    ]
+  },
+  "disabled": {
+    "pre": {
+      "bars": 0,
+      "display": "none"
+    },
+    "pre-wrap": {
+      "bars": 0,
+      "display": "none"
+    }
+  },
+  "error": null,
+  "sources": [
+    "src/features/editor-indent/indent-policy.ts",
+    "src/features/editor-indent/indent-guides.ts"
+  ]
+}

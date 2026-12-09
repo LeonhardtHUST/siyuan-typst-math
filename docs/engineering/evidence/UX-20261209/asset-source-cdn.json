@@ -1,0 +1,60 @@
+{
+  "schema": "asset-source-cdn/v1",
+  "generatedAt": "2026-12-09T12:12:54.467949+08:00",
+  "decision": "ADR-012: only the 25 pinned assets may come from https://cdn.jsdelivr.net/npm/siyuan-typst-math@<exact version>/; worker script, protocol assetBaseUrl and same-origin checks stay unchanged.",
+  "runtimePlan": {
+    "sourceDefault": "direct",
+    "cdnUrlShape": "https://cdn.jsdelivr.net/npm/siyuan-typst-math@X.Y.Z/<path>",
+    "versionRule": "exact X.Y.Z from plugin.json; latest/ranges/prereleases rejected",
+    "fallback": "any CDN failure (network/CORS/CSP/HTTP/digest/invalid URL) switches the session to direct; verified bytes are reused; no Worker rebuild",
+    "trustAnchor": "scripts/assets-lock.json size+SHA-256, re-verified by the worker",
+    "releaseLockstep": "scripts/verify-cdn-assets.mjs refuses if package.json and plugin.json versions differ"
+  },
+  "jsdelivrVersions": {
+    "0.1.4": {
+      "files": 74,
+      "wasm": 2,
+      "fonts": 23,
+      "worker": true,
+      "notes": "current release"
+    },
+    "0.1.1": {
+      "files": 74,
+      "wasm": 2,
+      "fonts": 23,
+      "worker": true
+    },
+    "0.1.0": {
+      "files": 1324,
+      "wasm": 0,
+      "fonts": 0,
+      "worker": false,
+      "notes": "old packaging, no runtime assets; must fall back to direct"
+    }
+  },
+  "corsProbe": {
+    "url": "https://cdn.jsdelivr.net/npm/siyuan-typst-math@0.1.4/wasm/typst_ts_renderer_bg.wasm",
+    "status": 200,
+    "headers": {
+      "content-type": "application/wasm",
+      "access-control-allow-origin": "*",
+      "cross-origin-resource-policy": "cross-origin",
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-jsd-version": "0.1.4"
+    },
+    "redirect": false
+  },
+  "digestVerification": {
+    "command": "node scripts/verify-cdn-assets.mjs",
+    "version": "0.1.4",
+    "matched": 25,
+    "total": 25,
+    "notes": "all locked fonts + both WASM files downloaded and compared byte-for-byte with scripts/assets-lock.json"
+  },
+  "notVerified": [
+    "real SiYuan/Electron host CSP connect-src",
+    "jsDelivr reachability in user networks (incl. mainland China)",
+    "Electron/mobile version differences",
+    "no claim that CDN mode is usable on a real host before the §7 gates pass"
+  ]
+}
