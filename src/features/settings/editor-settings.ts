@@ -4,6 +4,12 @@ import {
   minInlineMarginPx,
   type InlineMarginMode,
 } from "../inline-margin.ts";
+import {
+  defaultShortcuts,
+  eventToShortcut,
+  isRecordingModifier,
+  normalizeShortcut,
+} from "./shortcut-settings.ts";
 
 /**
  * WP-D：公式编辑体验设置（settings.json 的 `editor` 对象）。
@@ -51,6 +57,14 @@ export type EditorSettings = Readonly<{
   readonly inlineMarginRight: number;
   /** adjacent：仅紧贴文本的一侧应用；always：该侧有值就应用（两侧独立）。 */
   readonly inlineMarginMode: InlineMarginMode;
+  /** 导出图片快捷键；空字符串表示禁用该快捷键。 */
+  readonly shortcutExportImage: string;
+  /** 钉住快捷键；空字符串表示禁用。 */
+  readonly shortcutPin: string;
+  /** 关闭快捷键；空字符串表示禁用。 */
+  readonly shortcutClose: string;
+  /** 点击公式编辑器外部时自动关闭；默认关闭。 */
+  readonly blurCloseEnabled: boolean;
 }>;
 
 export const defaultEditorSettings: EditorSettings = Object.freeze({
@@ -67,6 +81,10 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   inlineMarginLeft: 0,
   inlineMarginRight: 0,
   inlineMarginMode: "adjacent",
+  shortcutExportImage: defaultShortcuts.exportImage,
+  shortcutPin: defaultShortcuts.pin,
+  shortcutClose: defaultShortcuts.close,
+  blurCloseEnabled: false,
 });
 
 export const minEditorIndentWidth = 1;
@@ -158,6 +176,17 @@ export function parseEditorSettings(
   const inlineMarginLeft = readInlineMarginPx(raw.inlineMarginLeft, defaultEditorSettings.inlineMarginLeft);
   const inlineMarginRight = readInlineMarginPx(raw.inlineMarginRight, defaultEditorSettings.inlineMarginRight);
   const inlineMarginMode = readChoice(raw.inlineMarginMode, defaultEditorSettings.inlineMarginMode, inlineMarginModes);
+  const readShortcut = (key: "shortcutExportImage" | "shortcutPin" | "shortcutClose") => {
+    const value = raw[key];
+    if (value === undefined) return { value: defaultEditorSettings[key], invalid: false };
+    if (typeof value !== "string") return { value: defaultEditorSettings[key], invalid: true };
+    const normalized = normalizeShortcut(value);
+    return { value: normalized, invalid: normalized !== value };
+  };
+  const shortcutExportImage = readShortcut("shortcutExportImage");
+  const shortcutPin = readShortcut("shortcutPin");
+  const shortcutClose = readShortcut("shortcutClose");
+  const blurClose = readBoolean(raw.blurCloseEnabled, defaultEditorSettings.blurCloseEnabled);
   if (auto.invalid) invalid.push("autoInlineMath");
   if (restore.invalid) invalid.push("restoreSymbols");
   if (mode.invalid) invalid.push("indentMode");
@@ -171,6 +200,10 @@ export function parseEditorSettings(
   if (inlineMarginLeft.invalid) invalid.push("inlineMarginLeft");
   if (inlineMarginRight.invalid) invalid.push("inlineMarginRight");
   if (inlineMarginMode.invalid) invalid.push("inlineMarginMode");
+  if (shortcutExportImage.invalid) invalid.push("shortcutExportImage");
+  if (shortcutPin.invalid) invalid.push("shortcutPin");
+  if (shortcutClose.invalid) invalid.push("shortcutClose");
+  if (blurClose.invalid) invalid.push("blurCloseEnabled");
   if (invalid.length > 0) {
     try {
       warn(`[typst] 设置里的公式编辑项无法识别，已按默认处理：${invalid.join("、")}`);
@@ -192,6 +225,10 @@ export function parseEditorSettings(
     inlineMarginLeft: inlineMarginLeft.value,
     inlineMarginRight: inlineMarginRight.value,
     inlineMarginMode: inlineMarginMode.value,
+    shortcutExportImage: shortcutExportImage.value,
+    shortcutPin: shortcutPin.value,
+    shortcutClose: shortcutClose.value,
+    blurCloseEnabled: blurClose.value,
   };
 }
 
@@ -232,6 +269,10 @@ export function createEditorSettingsStore(
         inlineMarginLeft: patch.inlineMarginLeft ?? current.inlineMarginLeft,
         inlineMarginRight: patch.inlineMarginRight ?? current.inlineMarginRight,
         inlineMarginMode: patch.inlineMarginMode ?? current.inlineMarginMode,
+        shortcutExportImage: patch.shortcutExportImage ?? current.shortcutExportImage,
+        shortcutPin: patch.shortcutPin ?? current.shortcutPin,
+        shortcutClose: patch.shortcutClose ?? current.shortcutClose,
+        blurCloseEnabled: patch.blurCloseEnabled ?? current.blurCloseEnabled,
       };
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
@@ -619,6 +660,82 @@ export function buildEditorSettingsItems(
       title: t("settings.editor.inlineMargin.title"),
       description: t("settings.editor.inlineMargin.description"),
       element: inlineMarginBox,
+    });
+  }
+
+  const shortcutBox = documentRef.createElement("div");
+  {
+    const row = documentRef.createElement("div");
+    row.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;");
+    const shortcutRow = (
+      key: "shortcutExportImage" | "shortcutPin" | "shortcutClose",
+      labelKey: string,
+    ): { input: HTMLInputElement; clear: HTMLButtonElement } => {
+      const line = documentRef.createElement("div");
+      line.setAttribute("style", "display:flex;align-items:center;gap:8px;text-align:left;flex-wrap:wrap;");
+      const label = documentRef.createElement("span");
+      label.textContent = t(labelKey);
+      label.setAttribute("style", "min-width:150px;text-align:left;");
+      const holder = documentRef.createElement("span");
+      holder.setAttribute("style", "display:inline-flex;align-items:center;gap:4px;");
+      const input = documentRef.createElement("input");
+      input.setAttribute("type", "text");
+      input.setAttribute("readonly", "");
+      input.setAttribute("data-editor-setting", key);
+      input.setAttribute("style", "width:12em;text-align:center;");
+      input.value = store.get()[key];
+      input.setAttribute("placeholder", t("settings.editor.shortcut.placeholder"));
+      const clear = documentRef.createElement("button");
+      clear.setAttribute("type", "button");
+      clear.setAttribute("class", "b3-button b3-button--text");
+      clear.setAttribute("data-editor-setting", `${key}Clear`);
+      clear.setAttribute("aria-label", t("settings.editor.shortcut.clear"));
+      clear.setAttribute("title", t("settings.editor.shortcut.clear"));
+      clear.textContent = "×";
+      holder.append(input, clear);
+      line.append(label, holder);
+      row.append(line);
+      input.addEventListener("keydown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const keyboard = event as unknown as Parameters<typeof eventToShortcut>[0];
+        if (isRecordingModifier(keyboard)) return;
+        const value = eventToShortcut(keyboard);
+        if (value.length === 0) return;
+        input.value = value;
+        update(() => store.update({ [key]: value }));
+      });
+      clear.addEventListener("click", () => {
+        input.value = "";
+        update(() => store.update({ [key]: "" }));
+      });
+      return { input, clear };
+    };
+    shortcutRow("shortcutExportImage", "settings.editor.shortcut.exportImage");
+    shortcutRow("shortcutPin", "settings.editor.shortcut.pin");
+    shortcutRow("shortcutClose", "settings.editor.shortcut.close");
+    const blurLabel = settingLabel(documentRef, t("settings.editor.shortcut.blurClose"));
+    const blurInput = documentRef.createElement("input");
+    blurInput.setAttribute("type", "checkbox");
+    blurInput.setAttribute("data-editor-setting", "blurCloseEnabled");
+    blurInput.checked = store.get().blurCloseEnabled;
+    blurLabel.append(blurInput);
+    row.append(blurLabel);
+    shortcutBox.append(row);
+    const status = attachStatus(documentRef, shortcutBox);
+    const sync = () => {
+      blurInput.checked = store.get().blurCloseEnabled;
+      for (const key of ["shortcutExportImage", "shortcutPin", "shortcutClose"] as const) {
+        const input = shortcutBox.querySelector?.(`[data-editor-setting="${key}"]`) as HTMLInputElement | null;
+        if (input) input.value = store.get()[key];
+      }
+    };
+    const update = createUpdateBinding(status, sync);
+    blurInput.addEventListener("change", () => update(() => store.update({ blurCloseEnabled: blurInput.checked })));
+    items.push({
+      title: t("settings.editor.shortcut.title"),
+      description: t("settings.editor.shortcut.description"),
+      element: shortcutBox,
     });
   }
 

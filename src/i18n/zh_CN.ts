@@ -690,4 +690,12 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "index.presetBanner.forceMigrated": "已强制迁移到新配置。旧预设备份：插件私有存储 / {backup}",
   "index.presetBanner.noIssue": "没有待迁移的预设",
   "index.presetBanner.backupFailed": "旧预设备份失败，原文件未改写",
+  "settings.editor.shortcut.title": "快捷键与失焦",
+  "settings.editor.shortcut.description": "点击输入框后按下组合键即可录制；右侧叉叉清空该快捷键。默认导出图片 Ctrl+Alt+D，钉住 Ctrl+Alt+P，关闭 Escape。",
+  "settings.editor.shortcut.exportImage": "导出为图片",
+  "settings.editor.shortcut.pin": "钉住公式编辑器",
+  "settings.editor.shortcut.close": "关闭公式编辑器",
+  "settings.editor.shortcut.blurClose": "点击编辑器外部时自动关闭",
+  "settings.editor.shortcut.placeholder": "点击后按组合键",
+  "settings.editor.shortcut.clear": "清空快捷键",
 });

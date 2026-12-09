@@ -81,6 +81,10 @@ test("defaults preserve the pre-change behaviour: tab indentation, everything el
     inlineMarginLeft: 0,
     inlineMarginRight: 0,
     inlineMarginMode: "adjacent",
+    shortcutExportImage: "Ctrl+Alt+D",
+    shortcutPin: "Ctrl+Alt+P",
+    shortcutClose: "Escape",
+    blurCloseEnabled: false,
   });
   assert.equal(parseEditorSettings(undefined), defaultEditorSettings);
   assert.equal(parseEditorSettings(null), defaultEditorSettings);
@@ -189,6 +193,10 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     inlineMarginLeft: 12,
     inlineMarginRight: 0,
     inlineMarginMode: "always",
+    shortcutExportImage: "Ctrl+Alt+D",
+    shortcutPin: "Ctrl+Alt+P",
+    shortcutClose: "Escape",
+    blurCloseEnabled: false,
   });
   assert.deepEqual(editorSettingsPatch(parsed), { editor: parsed });
 });
@@ -269,7 +277,7 @@ test("panel renders eight items and the Enter combo plus inline-margin group per
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 8);
+  assert.equal(items.length, 9);
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");
