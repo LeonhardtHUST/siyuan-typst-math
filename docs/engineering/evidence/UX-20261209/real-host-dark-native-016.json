@@ -1,0 +1,35 @@
+{
+  "schema": "real-host-verification/v4",
+  "generatedAt": "2026-12-09",
+  "environment": {
+    "host": "temporary ghcr.io/leonhardthust/siyuan:v3.8.12-p8 configured appearance.mode=1 (dark), modeOS=false",
+    "pluginVersion": "0.1.6",
+    "isolation": "throwaway /tmp workspace; existing siyuan untouched"
+  },
+  "darkMode": {
+    "hostMode": "dark",
+    "bodyColor": "rgb(218, 218, 218)",
+    "hostInk": "#dadada",
+    "formulaFill": "rgb(218, 218, 218)",
+    "typstFillVar": "#dadada",
+    "svgPresent": true,
+    "screenshot": "real-host-dark-auto-016.png"
+  },
+  "doubleClick": {
+    "customBottomDialogCount": 0,
+    "nativeFloatingPanelVisible": true,
+    "nativePanelHasTextarea": true,
+    "historyButtonInjected": true,
+    "historyPanelOpened": true,
+    "screenshot": "real-host-native-history-dark-016.png",
+    "note": "double click no longer opens the full-width typst-formula-editor overlay; native SiYuan floating editor is the only editor"
+  },
+  "oldThemeRemap": {
+    "change": "applyBlockPresentationTheme no longer early-returns on data-typst-theme=applied; old --b3-graph-doc-point styles are remapped to --typst-math-fill/stroke",
+    "purpose": "dark cached/old preview cannot remain black after plugin hot update"
+  },
+  "screenshots": [
+    "real-host-dark-auto-016.png",
+    "real-host-native-history-dark-016.png"
+  ]
+}

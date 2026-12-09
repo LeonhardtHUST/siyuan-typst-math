@@ -113,13 +113,22 @@ export function applyBlockPresentationTheme(svg: BlockPresentationSvg): void {
   if (style === null) {
     return;
   }
-  if (style.getAttribute(blockPresentationThemeAttribute) === "applied") {
+  const currentText = typeof style.textContent === "string" ? style.textContent : "";
+  // 旧版本/旧缓存可能已标记 applied，但映射目标还是 --b3-graph-doc-point；
+  // 仅看标记会跳过，导致 dark mode 仍是黑字。必须按“是否已映射到新变量”判断，
+  // 并把旧的 doc-point 也重映射，插件热更新后无需等整页刷新。
+  if (
+    style.getAttribute(blockPresentationThemeAttribute) === "applied" &&
+    currentText.includes("--typst-math-fill") &&
+    currentText.includes("--typst-math-stroke")
+  ) {
     return;
   }
-  const currentText = typeof style.textContent === "string" ? style.textContent : "";
-  style.textContent = currentText
-    .replace("var(--glyph_fill)", "var(--typst-math-fill)")
-    .replace("var(--glyph_stroke)", "var(--typst-math-stroke)");
+  const nextText = currentText
+    .split("var(--glyph_fill)").join("var(--typst-math-fill)")
+    .split("var(--glyph_stroke)").join("var(--typst-math-stroke)")
+    .split("var(--b3-graph-doc-point)").join("var(--typst-math-fill)");
+  if (nextText !== currentText) style.textContent = nextText;
   style.setAttribute(blockPresentationThemeAttribute, "applied");
 }
 

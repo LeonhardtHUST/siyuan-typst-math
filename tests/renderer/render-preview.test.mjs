@@ -1799,16 +1799,16 @@ test("entry 的双击入口：只接管已渲染的公式，未接管的不动",
   assert.equal(prevented, false, "未接管的公式必须让宿主原生行为继续");
   assert.equal(findInTree(host.document.body, (node) => node.getAttribute?.("data-typst-formula-editor") === "1").length, 0);
 
-  // 已接管：打开编辑器并阻止默认行为
+  // 已接管：优先让宿主原生浮窗处理；只有宿主没有浮窗时才回退自绘编辑器。
   host.element.setAttribute("data-render-typst", "1");
   host.emitDocument("dblclick", {
     target: host.element,
     preventDefault: () => { prevented = true; },
     stopPropagation: () => {},
   });
-  assert.equal(prevented, true, "接管后应阻止宿主默认行为");
+  assert.equal(prevented, false, "原生浮窗路径不阻止宿主默认行为");
   const dialog = findInTree(host.document.body, (node) => node.getAttribute?.("data-typst-formula-editor") === "1")[0];
-  assert.ok(dialog, "双击已渲染公式应打开编辑器");
+  assert.ok(dialog, "宿主无原生浮窗时回退自绘编辑器");
   const textarea = findInTree(dialog, (node) => node.tagName === "TEXTAREA")[0];
   assert.equal(textarea.value, "\\t{ a + b }");
 

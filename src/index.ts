@@ -3162,6 +3162,48 @@ export default class TypstPlugin extends Plugin {
       return focus_block(block, false);
     };
 
+    let native_history_close: (() => void) | null = null;
+    /**
+     * 原生浮窗的“历史记录”入口：功能与旧的自绘底部编辑器一致，但挂在宿主浮窗内，
+     * 不再另开一个全宽面板破坏观感。
+     */
+    const open_native_history = (renderElement: HTMLElement, mount: Element): void => {
+      const display = math_display_of(renderElement);
+      const parent = renderElement.closest<HTMLElement>("[data-node-id]");
+      const id = display === "inline" ? (parent?.getAttribute("data-node-id") ?? "") : (renderElement.getAttribute("data-node-id") ?? "");
+      if (id.length === 0) {
+        showMessage(t("index.formulaBlockMissing"), 6000);
+        return;
+      }
+      const siblings = display === "inline"
+        ? Array.from(parent?.querySelectorAll<HTMLElement>(inline_selector) ?? []).filter((node) => node.closest("[data-node-id]") === parent)
+        : [];
+      const slot = display === "inline" ? siblings.indexOf(renderElement) : null;
+      if (display === "inline" && slot !== null && slot < 0) return;
+      const docId = mode_document_id(renderElement) ?? parent?.closest<HTMLElement>(".protyle")?.getAttribute("data-doc-id") ??
+        parent?.closest<HTMLElement>(".protyle")?.getAttribute("data-node-id") ?? "";
+      if (docId.length === 0) {
+        showMessage(t("index.historyDocumentNotReady"), 5000);
+        return;
+      }
+      native_history_close?.();
+      const panel = createFormulaHistoryPanel(document as unknown as Parameters<typeof createFormulaHistoryPanel>[0], {
+        port: history_ui_port,
+        filter: { docId, blockId: id, display, slot } as const,
+        onClose: () => native_history_close?.(),
+      });
+      const host = document.createElement("div");
+      host.setAttribute("data-typst-native-history", "1");
+      host.setAttribute("style", "margin-top:6px;max-width:min(560px,90vw);");
+      host.append(panel.element as unknown as HTMLElement);
+      mount.append(host);
+      native_history_close = () => {
+        panel.dispose();
+        host.remove();
+        native_history_close = null;
+      };
+      void panel.refresh();
+    };
     const native_editor = createNativeMathEditorEnhancer({
       resolveDialect: (context) => {
         if (
@@ -3240,7 +3282,19 @@ export default class TypstPlugin extends Plugin {
             try { showMessage(message, kind === "error" ? 6000 : 4000); } catch { /* 提示失败可忽略 */ }
           },
         });
-        return () => handle.dispose();
+        const historyButton = document.createElement("button");
+        historyButton.setAttribute("type", "button");
+        historyButton.setAttribute("class", "b3-button b3-button--text");
+        historyButton.setAttribute("data-typst-native-history-toggle", "1");
+        historyButton.setAttribute("style", "margin-left:6px;");
+        historyButton.textContent = t("historyUi.panelTitle");
+        historyButton.addEventListener("click", () => open_native_history(renderElement, panel));
+        panel.append(historyButton);
+        return () => {
+          handle.dispose();
+          historyButton.remove();
+          native_history_close?.();
+        };
       },
       onNotice: (reason) => {
         if (stopped) {
@@ -7625,9 +7679,17 @@ export default class TypstPlugin extends Plugin {
       if (host === null || !host.hasAttribute("data-render-typst") || native_preview_claims.has(host)) {
         return;
       }
-      event.preventDefault();
-      event.stopPropagation();
-      open_formula_editor(host);
+      // 宿主原生浮窗才是主编辑入口：不再阻止默认行为，也不额外打开全宽自绘面板。
+      // 若宿主没有浮窗（少数嵌入/导出场景），短延迟后回退到自绘编辑器。
+      if (typeof document.defaultView?.getComputedStyle !== "function") {
+        // 无真实布局的极小 DOM 夹具：没有原生浮窗可等，直接走自绘回退。
+        open_formula_editor(host);
+        return;
+      }
+      setTimeout(() => {
+        if (stopped || !host.isConnected || host_formula_editor_visible()) return;
+        open_formula_editor(host);
+      }, 80);
     };
     document.addEventListener("dblclick", on_math_dblclick, true);
     dblclick_listener = on_math_dblclick;
