@@ -1,0 +1,471 @@
+/**
+ * 公式历史的两个 UI（§9.4）：
+ * 1. 公式编辑器右上角的检查点面板（只针对当前公式）；
+ * 2. 插件设置里的文档浏览器（文档 → 公式 → 检查点）。
+ *
+ * 两者都不直接读写存储或内核：通过 `HistoryUiPort` 注入 index.ts 的实现，
+ * 这样可以在 Node 里用极简 DOM 替身测试交互，也不会让 UI 持有第二个写路径。
+ * 恢复必须显式二次确认；失败原因原样显示，不吞错。
+ */
+
+import {
+  formulaKeyOf,
+  type DocumentSummary,
+  type FormulaCheckpoint,
+  type HistoryDocument,
+  type HistoryIndex,
+} from "./types.ts";
+import { t } from "../../i18n/index.ts";
+
+export type HistoryUiResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly reason: string };
+
+export type HistoryUsage = Readonly<{
+  documents: number;
+  checkpoints: number;
+  compressedBytes: number;
+}>;
+
+export type HistoryRestoreOutcome = Readonly<{
+  ok: boolean;
+  reason?: string;
+  detail?: string;
+  previousSource?: string;
+}>;
+
+export type HistoryUiPort = Readonly<{
+  index: () => Promise<HistoryUiResult<HistoryIndex>>;
+  document: (docId: string) => Promise<HistoryUiResult<HistoryDocument>>;
+  restore: (checkpoint: FormulaCheckpoint) => Promise<HistoryRestoreOutcome>;
+  clearAll: () => Promise<{ ok: boolean; reason?: string }>;
+  stats: () => Promise<HistoryUiResult<HistoryUsage>>;
+  copy?: (text: string) => Promise<boolean>;
+}>;
+
+type DocumentLike = { createElement(tag: string): any };
+type ElementLike = {
+  setAttribute(name: string, value: string): void;
+  append(...nodes: any[]): void;
+  addEventListener(type: string, listener: (event: unknown) => void): void;
+  textContent?: string | null;
+  hidden?: boolean;
+  disabled?: boolean;
+  children?: unknown;
+  value?: string;
+};
+
+export type FormulaFilter = Readonly<{
+  docId: string;
+  blockId: string;
+  display: "block" | "inline";
+  slot: number | null;
+}>;
+
+export type HistoryPanel = Readonly<{
+  element: ElementLike;
+  refresh: () => Promise<void>;
+  dispose: () => void;
+}>;
+
+const zeroWidth = /[\u200b-\u200d\ufeff]/g;
+
+const clean = (text: string, limit: number): string => {
+  const value = String(text ?? "").replace(zeroWidth, "").replace(/\s+/g, " ").trim();
+  return value.length <= limit ? value : `${value.slice(0, Math.max(0, limit - 1))}…`;
+};
+
+const formatTime = (epochMillis: number): string => {
+  try {
+    const date = new Date(epochMillis);
+    const pad = (value: number) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  } catch {
+    return String(epochMillis);
+  }
+};
+
+const formatBytes = (bytes: number): string => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KiB`;
+  return `${bytes} B`;
+};
+
+const clearChildren = (container: ElementLike): void => {
+  const target = container as unknown as {
+    replaceChildren?: (...nodes: unknown[]) => void;
+    children?: unknown;
+    removeChild?: (node: unknown) => void;
+  };
+  if (typeof target.replaceChildren === "function") { target.replaceChildren(); return; }
+  while ((target.children as unknown[] | undefined)?.length) {
+    const first = (target.children as unknown[])[0];
+    if (first === undefined || target.removeChild === undefined) break;
+    target.removeChild(first);
+  }
+};
+
+const button = (documentRef: DocumentLike, label: string, attributes: Record<string, string> = {}): ElementLike => {
+  const element = documentRef.createElement("button") as ElementLike;
+  element.setAttribute("type", "button");
+  element.setAttribute("class", "b3-button b3-button--outline");
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  element.textContent = label;
+  return element;
+};
+
+const statusLine = (documentRef: DocumentLike, marker: string): ElementLike => {
+  const status = documentRef.createElement("div") as ElementLike;
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  status.setAttribute("data-history-status", marker);
+  status.setAttribute("style", "margin-top:6px;font-size:12px;min-height:1em;");
+  return status;
+};
+
+const defaultCopy = async (text: string): Promise<boolean> => {
+  try {
+    const clipboard = (globalThis as { navigator?: { clipboard?: { writeText?: (value: string) => Promise<void> } } }).navigator?.clipboard;
+    if (typeof clipboard?.writeText !== "function") return false;
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+type CheckpointListOptions = Readonly<{
+  documentRef: DocumentLike;
+  port: HistoryUiPort;
+  container: ElementLike;
+  checkpoints: readonly FormulaCheckpoint[];
+  emptyText: string;
+  onChanged?: () => void;
+}>;
+
+/** 检查点列表：最新在前；恢复是两段式（先确认，再写）。 */
+const renderCheckpoints = (options: CheckpointListOptions): void => {
+  const { documentRef, port, container, checkpoints } = options;
+  clearChildren(container);
+  const status = statusLine(documentRef, "panel");
+  if (checkpoints.length === 0) {
+    const empty = documentRef.createElement("div") as ElementLike;
+    empty.setAttribute("data-history-empty", "1");
+    empty.textContent = options.emptyText;
+    container.append(empty);
+    return;
+  }
+  const ordered = [...checkpoints].sort((left, right) => right.capturedAt - left.capturedAt);
+  let confirmingId: string | null = null;
+  let busy = false;
+  const rows = ordered.map((checkpoint) => {
+    const row = documentRef.createElement("div") as ElementLike;
+    row.setAttribute("data-history-checkpoint", checkpoint.id);
+    row.setAttribute("style", "border-top:1px solid var(--b3-border-color,#ddd);padding:6px 0;");
+    const time = documentRef.createElement("div") as ElementLike;
+    time.setAttribute("style", "font-size:12px;opacity:.8;");
+    time.textContent = [
+      formatTime(checkpoint.capturedAt),
+      checkpoint.display === "block" ? t("historyUi.kind.block") : t("historyUi.kind.inline", { index: (checkpoint.slot ?? 0) + 1 }),
+    ].join(" · ");
+    const source = documentRef.createElement("pre") as ElementLike;
+    source.setAttribute("data-history-source", "1");
+    source.setAttribute("style", "margin:4px 0;white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:6em;overflow:auto;");
+    source.textContent = clean(checkpoint.source, 400);
+    const context = documentRef.createElement("div") as ElementLike;
+    context.setAttribute("style", "font-size:12px;opacity:.8;");
+    const contextParts = [clean(checkpoint.context.headingPath, 80), clean(checkpoint.context.before, 60), clean(checkpoint.context.after, 60)]
+      .filter((part) => part.length > 0);
+    context.textContent = contextParts.length > 0 ? contextParts.join(" · ") : t("historyUi.contextNone");
+    const actions = documentRef.createElement("div") as ElementLike;
+    actions.setAttribute("style", "display:flex;gap:6px;margin-top:4px;");
+    const copy = button(documentRef, t("historyUi.copy"), { "data-history-copy": checkpoint.id });
+    copy.addEventListener("click", () => {
+      void (async () => {
+        const ok = await (port.copy ?? defaultCopy)(checkpoint.source);
+        status.textContent = ok ? t("historyUi.copied") : t("historyUi.copyFailed");
+      })();
+    });
+    const restore = button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
+    actions.append(copy, restore);
+    row.append(time, source, context, actions);
+
+    const confirmBox = documentRef.createElement("div") as ElementLike;
+    confirmBox.setAttribute("data-history-confirm", checkpoint.id);
+    confirmBox.setAttribute("style", "margin-top:4px;font-size:12px;display:none;");
+    const warning = documentRef.createElement("div") as ElementLike;
+    warning.textContent = t("historyUi.restoreWarning");
+    const yes = button(documentRef, t("historyUi.restoreConfirm"), { "data-history-confirm-yes": checkpoint.id });
+    const no = button(documentRef, t("common.cancel"), { "data-history-confirm-no": checkpoint.id });
+    confirmBox.append(warning, yes, no);
+    row.append(confirmBox);
+
+    const setConfirm = (visible: boolean) => {
+      confirmingId = visible ? checkpoint.id : null;
+      confirmBox.setAttribute("style", `margin-top:4px;font-size:12px;display:${visible ? "block" : "none"};`);
+      (confirmBox as { hidden?: boolean }).hidden = !visible;
+      (restore as { disabled?: boolean }).disabled = visible;
+    };
+    setConfirm(false);
+    restore.addEventListener("click", () => {
+      if (busy) return;
+      setConfirm(confirmingId !== checkpoint.id);
+      status.textContent = t("historyUi.restoreRecheck");
+    });
+    yes.addEventListener("click", () => {
+      if (busy) return;
+      busy = true;
+      status.textContent = t("historyUi.restoring");
+      void (async () => {
+        const result = await port.restore(checkpoint);
+        busy = false;
+        if (result.ok) {
+          status.textContent = result.previousSource !== undefined ? t("historyUi.restoredReplaced") : t("historyUi.restored");
+          options.onChanged?.();
+          return;
+        }
+        status.textContent = result.detail === undefined
+          ? t("historyUi.restoreFailed", { reason: result.reason ?? "unknown" })
+          : t("historyUi.restoreFailedDetail", { reason: result.reason ?? "unknown", detail: result.detail });
+      })();
+    });
+    no.addEventListener("click", () => setConfirm(false));
+    container.append(row);
+    return row;
+  });
+  void rows;
+  container.append(status);
+};
+
+export type FormulaHistoryPanelOptions = Readonly<{
+  port: HistoryUiPort;
+  filter: FormulaFilter;
+  onClose?: () => void;
+}>;
+
+/** 公式编辑器右上角的历史面板：只显示当前公式的检查点。 */
+export function createFormulaHistoryPanel(
+  documentRef: DocumentLike,
+  options: FormulaHistoryPanelOptions,
+): HistoryPanel {
+  const element = documentRef.createElement("div") as ElementLike;
+  element.setAttribute("data-formula-history", "1");
+  element.setAttribute("role", "dialog");
+  element.setAttribute("aria-label", t("historyUi.title"));
+  element.setAttribute("style", "border:1px solid var(--b3-border-color,#ddd);border-radius:4px;padding:8px;background:var(--b3-theme-background,#fff);max-height:50vh;overflow:auto;");
+  const header = documentRef.createElement("div") as ElementLike;
+  header.setAttribute("style", "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;");
+  const title = documentRef.createElement("strong") as ElementLike;
+  title.textContent = t("historyUi.panelTitle");
+  const close = button(documentRef, t("common.close"), { "data-history-close": "1" });
+  close.addEventListener("click", () => options.onClose?.());
+  header.append(title, close);
+  const body = documentRef.createElement("div") as ElementLike;
+  body.setAttribute("data-history-list", "1");
+  element.append(header, body);
+  let disposed = false;
+  const refresh = async (): Promise<void> => {
+    if (disposed) return;
+    clearChildren(body);
+    const loading = documentRef.createElement("div") as ElementLike;
+    loading.textContent = t("historyUi.loading");
+    body.append(loading);
+    const result = await options.port.document(options.filter.docId);
+    if (disposed) return;
+    if (result.ok === false) {
+      clearChildren(body);
+      const error = documentRef.createElement("div") as ElementLike;
+      error.setAttribute("data-history-error", "1");
+      error.textContent = t("historyUi.readFailed", { reason: result.reason });
+      body.append(error);
+      return;
+    }
+    const key = `${options.filter.docId}\u0000${options.filter.blockId}\u0000${options.filter.display}\u0000${options.filter.slot === null ? "" : String(options.filter.slot)}`;
+    const mine = result.value.checkpoints.filter((checkpoint) => formulaKeyOf(checkpoint) === key);
+    renderCheckpoints({
+      documentRef, port: options.port, container: body, checkpoints: mine,
+      emptyText: t("historyUi.emptyFormula"),
+      onChanged: () => { void refresh(); },
+    });
+  };
+  return {
+    element,
+    refresh,
+    dispose() { disposed = true; clearChildren(element); },
+  };
+}
+
+export type HistoryBrowserOptions = Readonly<{
+  port: HistoryUiPort;
+  onClose?: () => void;
+  initialDocId?: string;
+}>;
+
+/** 设置面板里的文档历史浏览器。 */
+export function createHistoryBrowser(
+  documentRef: DocumentLike,
+  options: HistoryBrowserOptions,
+): HistoryPanel {
+  const element = documentRef.createElement("div") as ElementLike;
+  element.setAttribute("data-history-browser-panel", "1");
+  element.setAttribute("style", "border:1px solid var(--b3-border-color,#ddd);border-radius:4px;padding:8px;max-height:60vh;overflow:auto;background:var(--b3-theme-background,#fff);");
+  const header = documentRef.createElement("div") as ElementLike;
+  header.setAttribute("style", "display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px;");
+  const title = documentRef.createElement("strong") as ElementLike;
+  title.textContent = t("historyUi.title");
+  const close = button(documentRef, t("common.close"), { "data-history-close": "1" });
+  close.addEventListener("click", () => options.onClose?.());
+  header.append(title, close);
+  const summary = documentRef.createElement("div") as ElementLike;
+  summary.setAttribute("data-history-usage", "1");
+  summary.setAttribute("style", "font-size:12px;opacity:.85;margin-bottom:6px;");
+  const body = documentRef.createElement("div") as ElementLike;
+  body.setAttribute("data-history-browser-list", "1");
+  const status = statusLine(documentRef, "browser");
+  element.append(header, summary, body, status);
+
+  let disposed = false;
+  let selectedDocId: string | null = null;
+  let confirmClear = false;
+
+  const showDocuments = async (): Promise<void> => {
+    selectedDocId = null;
+    clearChildren(body);
+    const indexResult = await options.port.index();
+    if (disposed) return;
+    if (indexResult.ok === false) {
+      summary.textContent = t("historyUi.usageUnavailable");
+      const error = documentRef.createElement("div") as ElementLike;
+      error.setAttribute("data-history-error", "1");
+      error.textContent = t("historyUi.indexReadFailed", { reason: indexResult.reason });
+      body.append(error);
+      return;
+    }
+    const index: HistoryIndex = indexResult.value;
+    const stats = await options.port.stats();
+    if (disposed) return;
+    summary.textContent = stats.ok
+      ? t("historyUi.usage", {
+          documents: stats.value.documents,
+          checkpoints: stats.value.checkpoints,
+          bytes: formatBytes(stats.value.compressedBytes),
+        })
+      : t("historyUi.usageUnavailable");
+    const documents = [...index.documents].sort((left, right) => right.updatedAt - left.updatedAt);
+    if (documents.length === 0) {
+      const empty = documentRef.createElement("div") as ElementLike;
+      empty.setAttribute("data-history-empty", "1");
+      empty.textContent = t("historyUi.emptyBrowser");
+      body.append(empty);
+      return;
+    }
+    const list = documentRef.createElement("div") as ElementLike;
+    for (const document of documents) {
+      const row = documentRef.createElement("button") as ElementLike;
+      row.setAttribute("type", "button");
+      row.setAttribute("class", "b3-button b3-button--outline");
+      row.setAttribute("data-history-document", document.docId);
+      row.setAttribute("style", "display:block;text-align:left;width:100%;margin:2px 0;");
+      row.textContent = [
+        clean(document.title || document.docId, 60),
+        t("historyUi.checkpointCount", { count: document.checkpointCount }),
+        formatBytes(document.compressedBytes),
+      ].join(" · ");
+      row.addEventListener("click", () => { void showDocument(document); });
+      list.append(row);
+    }
+    body.append(list);
+
+    const clear = button(documentRef, confirmClear ? t("historyUi.clearConfirm") : t("historyUi.clearAll"), { "data-history-clear": confirmClear ? "confirm" : "ask" });
+    clear.addEventListener("click", () => {
+      if (!confirmClear) {
+        confirmClear = true;
+        status.textContent = t("historyUi.clearWarning");
+        void showDocuments();
+        return;
+      }
+      confirmClear = false;
+      status.textContent = t("historyUi.clearing");
+      void (async () => {
+        const result = await options.port.clearAll();
+        if (disposed) return;
+        status.textContent = result.ok ? t("historyUi.cleared") : t("historyUi.clearFailed", { reason: result.reason ?? "unknown" });
+        await showDocuments();
+      })();
+    });
+    body.append(clear);
+  };
+
+  const showDocument = async (document: DocumentSummary): Promise<void> => {
+    selectedDocId = document.docId;
+    clearChildren(body);
+    const back = button(documentRef, t("historyUi.backToDocuments"), { "data-history-back": "1" });
+    back.addEventListener("click", () => { void showDocuments(); });
+    const heading = documentRef.createElement("div") as ElementLike;
+    heading.setAttribute("style", "font-weight:600;margin:6px 0;");
+    heading.textContent = clean(document.title || document.docId, 80);
+    body.append(back, heading);
+    const result = await options.port.document(document.docId);
+    if (disposed) return;
+    if (result.ok === false) {
+      const error = documentRef.createElement("div") as ElementLike;
+      error.setAttribute("data-history-error", "1");
+      error.textContent = t("historyUi.documentReadFailed", { reason: result.reason });
+      body.append(error);
+      return;
+    }
+    const groups = new Map<string, FormulaCheckpoint[]>();
+    for (const checkpoint of result.value.checkpoints) {
+      const key = formulaKeyOf(checkpoint);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(checkpoint);
+    }
+    const list = documentRef.createElement("div") as ElementLike;
+    list.setAttribute("data-history-formulas", "1");
+    for (const [key, checkpoints] of groups) {
+      const latest = [...checkpoints].sort((left, right) => right.capturedAt - left.capturedAt)[0];
+      const row = documentRef.createElement("button") as ElementLike;
+      row.setAttribute("type", "button");
+      row.setAttribute("class", "b3-button b3-button--outline");
+      row.setAttribute("data-history-formula", key);
+      row.setAttribute("style", "display:block;text-align:left;width:100%;margin:2px 0;");
+      row.textContent = [
+        latest.display === "block" ? t("historyUi.kind.block") : t("historyUi.kind.inlineShort", { index: (latest.slot ?? 0) + 1 }),
+        t("historyUi.checkpointCount", { count: checkpoints.length }),
+        clean(latest.source, 40),
+      ].join(" · ");
+      row.addEventListener("click", () => {
+          clearChildren(body);
+        const backButton = button(documentRef, t("historyUi.backToDocuments"), { "data-history-back": "1" });
+        backButton.addEventListener("click", () => { void showDocuments(); });
+        const backFormula = button(documentRef, t("historyUi.backToFormulas"), { "data-history-back-formula": "1" });
+        backFormula.addEventListener("click", () => { void showDocument(document); });
+        const label = documentRef.createElement("div") as ElementLike;
+        label.setAttribute("style", "font-weight:600;margin:6px 0;");
+        label.textContent = clean(latest.source, 80);
+        const checkpointsBox = documentRef.createElement("div") as ElementLike;
+        checkpointsBox.setAttribute("data-history-checkpoints", "1");
+        body.append(backButton, backFormula, label, checkpointsBox);
+        renderCheckpoints({
+          documentRef, port: options.port, container: checkpointsBox, checkpoints,
+          emptyText: t("historyUi.emptyFormulaInDocument"),
+          onChanged: () => { void showDocument(document); },
+        });
+      });
+      list.append(row);
+    }
+    body.append(list);
+  };
+
+  return {
+    element,
+    refresh: async () => {
+      if (disposed) return;
+      if (selectedDocId !== null) return;
+      await showDocuments();
+    },
+    dispose() { disposed = true; clearChildren(element); },
+    // 初始化时按需加载：index.ts 打开面板后调用 refresh()，避免设置页一打开就读存储。
+  };
+}

@@ -6,7 +6,7 @@
  */
 import { buttonState, describeEditorStatus, type FormulaEditorModel } from "./editor.ts";
 import { findMatchingBracket, wrapSelection } from "./brackets.ts";
-import { installDraftHighlight } from "./highlight.ts";
+import { installDraftHighlight, type DraftHighlightIndent } from "./highlight.ts";
 import {
   createHistory,
   currentSnapshot,
@@ -35,6 +35,7 @@ import {
   type SymbolMatch,
   type SymbolSource,
 } from "../completion/symbol-search.ts";
+import { t } from "../../i18n/index.ts";
 
 let nextSuggestionId = 0;
 
@@ -79,6 +80,10 @@ export type FormulaEditorCallbacks = {
   readonly onCopy: () => void;
   /** 输入法组合开始/结束：组合期间不应触发校验或保存。 */
   readonly onComposition: (composing: boolean) => void;
+  /** 缩进设定（以闭包注入）：对话框只借它画缩进对齐线，Tab 的候选/占位符/移焦语义不变。 */
+  readonly indentOptions?: DraftHighlightIndent;
+  /** 打开公式历史面板（由调用方注入存储/恢复；对话框只提供右上角入口与挂载点）。 */
+  readonly onHistory?: (host: EditorElementLike) => void;
 };
 
 export type FormulaEditorDialog = {
@@ -131,10 +136,23 @@ export const createFormulaEditorDialog = (
   const panel = doc.createElement("div");
   panel.setAttribute("class", "typst-formula-editor__panel");
 
+  const titleRow = doc.createElement("div");
+  titleRow.setAttribute("class", "typst-formula-editor__title-row");
+  titleRow.setAttribute("style", "display:flex;align-items:center;gap:8px;");
   const title = doc.createElement("div");
   title.setAttribute("class", "typst-formula-editor__title");
-  title.textContent = initial.target.display === "block" ? "编辑块级公式 · Edit block formula" : "编辑行内公式 · Edit inline formula";
-  panel.append(title);
+  title.textContent = initial.target.display === "block" ? t("dialog.formula.title.block") : t("dialog.formula.title.inline");
+  const historyButton = doc.createElement("button");
+  historyButton.setAttribute("type", "button");
+  historyButton.setAttribute("class", "b3-button b3-button--outline typst-formula-editor__history-toggle");
+  historyButton.setAttribute("data-typst-history-toggle", "1");
+  historyButton.textContent = t("dialog.formula.history.open");
+  const historyMount = doc.createElement("div");
+  historyMount.setAttribute("class", "typst-formula-editor__history");
+  historyMount.setAttribute("data-typst-history-host", "1");
+  historyMount.hidden = true;
+  titleRow.append(title, historyButton);
+  panel.append(titleRow, historyMount);
 
   const sourceWrapper = doc.createElement("div");
   sourceWrapper.setAttribute("class", "typst-formula-source");
@@ -142,7 +160,7 @@ export const createFormulaEditorDialog = (
   textarea.setAttribute("class", "typst-formula-editor__input");
   textarea.setAttribute("spellcheck", "false");
   textarea.setAttribute("wrap", "off");
-  textarea.setAttribute("aria-label", "公式源码 · Formula source");
+  textarea.setAttribute("aria-label", t("dialog.formula.sourceLabel"));
   textarea.value = initial.draft;
   sourceWrapper.append(textarea);
   panel.append(sourceWrapper);
@@ -156,7 +174,7 @@ export const createFormulaEditorDialog = (
   const suggestionId = `typst-formula-suggestions-${++nextSuggestionId}`;
   suggestionList.setAttribute("id", suggestionId);
   suggestionList.setAttribute("role", "listbox");
-  suggestionList.setAttribute("aria-label", "符号建议 · Symbol suggestions");
+  suggestionList.setAttribute("aria-label", t("dialog.formula.suggestionsLabel"));
   suggestionList.setAttribute("data-suggestions", "0");
   suggestionList.hidden = true;
   textarea.setAttribute("aria-controls", suggestionId);
@@ -180,15 +198,32 @@ export const createFormulaEditorDialog = (
   footer.setAttribute("class", "typst-formula-editor__footer");
   const copyButton = doc.createElement("button");
   copyButton.setAttribute("class", "b3-button b3-button--outline");
-  copyButton.textContent = "复制源 · Copy source";
+  copyButton.textContent = t("dialog.formula.copy");
   const cancelButton = doc.createElement("button");
   cancelButton.setAttribute("class", "b3-button b3-button--outline");
-  cancelButton.textContent = "取消 · Cancel";
+  cancelButton.textContent = t("common.cancel");
   const saveButton = doc.createElement("button");
   saveButton.setAttribute("class", "b3-button b3-button--text");
-  saveButton.textContent = "保存 · Save";
+  saveButton.textContent = t("common.save");
   footer.append(copyButton, cancelButton, saveButton);
   panel.append(footer);
+  let historyOpen = false;
+  const closeHistory = () => {
+    historyOpen = false;
+    historyMount.hidden = true;
+    clearChildren(historyMount);
+    historyButton.textContent = t("dialog.formula.history.open");
+  };
+  (historyMount as unknown as { closeHistoryPanel?: () => void }).closeHistoryPanel = closeHistory;
+  historyButton.addEventListener("click", () => {
+    if (callbacks.onHistory === undefined) return;
+    if (historyOpen) { closeHistory(); return; }
+    historyOpen = true;
+    clearChildren(historyMount);
+    callbacks.onHistory(historyMount as unknown as EditorElementLike);
+    historyMount.hidden = false;
+    historyButton.textContent = t("dialog.formula.history.close");
+  });
   overlay.append(panel);
 
   let current = initial;
@@ -214,7 +249,7 @@ export const createFormulaEditorDialog = (
 
   const isComposing = () => imeActive || current.composing;
   const dialect = (): MathDialectName => (initial.target.dialect === "katex" ? "katex" : "typst");
-  const highlight = installDraftHighlight(sourceWrapper, textarea);
+  const highlight = installDraftHighlight(sourceWrapper, textarea, callbacks.indentOptions === undefined ? undefined : { indent: callbacks.indentOptions });
   const refreshHighlight = () => highlight?.update(dialect(), isComposing());
 
   const renderSuggestions = () => {
@@ -295,7 +330,7 @@ export const createFormulaEditorDialog = (
     const frame = snippet?.frames.at(-1);
     snippetStatus.hidden = frame === undefined;
     snippetStatus.textContent = frame === undefined ? "" :
-      `占位符 ${frame.index + 1}/${frame.slots.length} · Field ${frame.index + 1}/${frame.slots.length} · Tab / Shift+Tab`;
+      t("dialog.formula.snippet.field", { index: frame.index + 1, total: frame.slots.length });
   };
   const snapshot = (): Snapshot => {
     const {text,start,end} = selection();
@@ -350,9 +385,9 @@ export const createFormulaEditorDialog = (
     snippetBar.append(container);
     return select;
   };
-  const rows = createCount("rows", "矩阵行 · Matrix rows");
-  const columns = createCount("columns", "矩阵列 · Matrix columns");
-  const cases = createCount("cases", "分段数 · Cases count");
+  const rows = createCount("rows", t("dialog.formula.count.rows"));
+  const columns = createCount("columns", t("dialog.formula.count.columns"));
+  const cases = createCount("cases", t("dialog.formula.count.cases"));
   const countOf = (control: EditorElementLike) => /^(?:[1-9]|1[0-9]|20)$/.test(control.value ?? "") ? Number(control.value) : 2;
   const insertSnippet = (id: SnippetId) => {
     if (isComposing() || current.status === "saving") return;
@@ -377,10 +412,10 @@ export const createFormulaEditorDialog = (
   };
 
   const snippetLabels: Record<SnippetId, string> = {
-    mat: "矩阵 mat(r,c) · Matrix",
-    casesn: "分段 casesn(n) · Cases",
-    aligned: "对齐式 · Aligned",
-    vector: "向量 · Vector",
+    mat: t("dialog.formula.snippet.mat"),
+    casesn: t("dialog.formula.snippet.casesn"),
+    aligned: t("dialog.formula.snippet.aligned"),
+    vector: t("dialog.formula.snippet.vector"),
   };
   const groupedSnippets = doc.createElement("div");
   groupedSnippets.setAttribute("class", "typst-formula-editor__snippet-groups");
@@ -391,7 +426,7 @@ export const createFormulaEditorDialog = (
     for (const {id,category,shortcut} of preferences.items) {
       let group = groups.get(category);
       if (group === undefined) {
-        const label = category || "内置 · Built-in";
+        const label = category || t("dialog.formula.snippet.builtIn");
         group = doc.createElement("div");
         group.setAttribute("role", "group");
         group.setAttribute("aria-label", label);
@@ -426,7 +461,7 @@ export const createFormulaEditorDialog = (
     preferenceToggle.setAttribute("type", "button");
     preferenceToggle.setAttribute("class", "b3-button b3-button--outline");
     preferenceToggle.setAttribute("data-snippet-preferences-toggle", "1");
-    preferenceToggle.textContent = "片段设置 · Snippet preferences";
+    preferenceToggle.textContent = t("dialog.formula.snippets.preferences");
     snippetBar.append(preferenceToggle);
     const form = doc.createElement("div");
     form.setAttribute("class", "typst-formula-editor__snippet-preferences");
@@ -452,11 +487,11 @@ export const createFormulaEditorDialog = (
       for (const key of ["", ...Array.from({length:9}, (_,i) => String(i+1))]) {
         const option = doc.createElement("option");
         option.setAttribute("value", key);
-        option.textContent = key === "" ? "关闭 · Off" : `Alt+${key}`;
+        option.textContent = key === "" ? t("common.off") : `Alt+${key}`;
         shortcut.append(option);
       }
-      appendField(row,`${snippetLabels[id]} — 分类 · Category`,category);
-      appendField(row,"快捷键 · Shortcut",shortcut);
+      appendField(row,t("dialog.formula.snippet.fieldCategory", { snippet: snippetLabels[id] }),category);
+      appendField(row,t("dialog.formula.snippet.fieldShortcut"),shortcut);
       fields.set(id,{category,shortcut});
       form.append(row);
     }
@@ -466,21 +501,21 @@ export const createFormulaEditorDialog = (
     const save = doc.createElement("button");
     save.setAttribute("type","button");
     save.setAttribute("data-snippet-preferences-save","1");
-    save.textContent = "保存片段设置 · Save snippet preferences";
+    save.textContent = t("dialog.formula.snippets.save");
     const close = doc.createElement("button");
     close.setAttribute("type","button");
-    close.textContent = "关闭设置 · Close preferences";
+    close.textContent = t("dialog.formula.snippets.close");
     form.append(info,save,close);
     panel.append(form);
     let baseline: SnippetPreferences | null = null;
     let attempt = 0;
     const messages: Record<SnippetPreferenceError,string> = {
-      invalid: "设置格式无效；未覆盖文件。 · Invalid settings; existing file preserved.",
-      "duplicate-shortcut": "快捷键冲突；请选择不同的键或关闭。 · Duplicate shortcut; choose distinct keys or Off.",
-      unavailable: "无法读取设置。 · Preference read unavailable.",
-      conflict: "设置已在别处修改；关闭后重开读取。 · Preferences changed; close and reopen to refresh.",
-      busy: "上一项保存仍待回读。 · A prior save is awaiting confirmation.",
-      unconfirmed: "无法确认保存；请重开读取。 · Save not confirmed; reopen to check.",
+      invalid: t("dialog.formula.snippets.status.invalid"),
+      "duplicate-shortcut": t("dialog.formula.snippets.status.duplicateShortcut"),
+      unavailable: t("dialog.formula.snippets.status.unavailable"),
+      conflict: t("dialog.formula.snippets.status.conflict"),
+      busy: t("dialog.formula.snippets.status.busy"),
+      unconfirmed: t("dialog.formula.snippets.status.unconfirmed"),
     };
     const fill = (value: SnippetPreferences) => {
       for (const item of value.items) {
@@ -514,7 +549,7 @@ export const createFormulaEditorDialog = (
       preferencesOpen = true;
       form.hidden = false;
       baseline = null;
-      info.textContent = "读取中… · Loading…";
+      info.textContent = t("dialog.formula.snippets.loading");
       lockFields(true);
       void preferenceStore.read().then(result => {
         if (destroyed || mine !== attempt) return;
@@ -523,7 +558,7 @@ export const createFormulaEditorDialog = (
         updateGroups(result.value);
         fill(result.value);
         lockFields(false);
-        info.textContent = "快捷键仅在草稿输入框中有效。 · Shortcuts apply only in the draft field.";
+        info.textContent = t("dialog.formula.snippets.loadedHint");
       });
     });
     save.addEventListener("click", () => {
@@ -535,7 +570,7 @@ export const createFormulaEditorDialog = (
         const field = fields.get(id)!;
         return {id,category:field.category.value ?? "",shortcut:field.shortcut.value || null};
       })};
-      info.textContent = "保存并回读… · Saving and checking…";
+      info.textContent = t("common.savingAndChecking");
       // Only the UI deadline is disposable; the in-flight save is left alone.
       const clearConfirmation = () => {
         if (clearPreferenceConfirmation !== clearConfirmation) return;
@@ -545,7 +580,7 @@ export const createFormulaEditorDialog = (
       const deadline = setTimeout(() => {
         if (clearPreferenceConfirmation !== clearConfirmation) return;
         clearPreferenceConfirmation = undefined;
-        if (!destroyed && mine === attempt) info.textContent = "尚未收到确认，可关闭并重开读取。 · No confirmation yet. Close and reopen to check.";
+        if (!destroyed && mine === attempt) info.textContent = t("dialog.formula.snippets.unconfirmed");
       }, 8000);
       clearPreferenceConfirmation = clearConfirmation;
       void preferenceStore.save(baseline,value).then(result => {
@@ -561,7 +596,7 @@ export const createFormulaEditorDialog = (
         updateGroups(result.value);
         fill(result.value);
         lockFields(false);
-        info.textContent = "已保存并回读。 · Saved and verified.";
+        info.textContent = t("common.savedAndVerified");
       });
     });
     // Read asynchronously, without adding startup I/O or blocking draft editing.
@@ -871,8 +906,7 @@ export const createFormulaEditorDialog = (
       saveButton.disabled = !buttons.save;
       cancelButton.disabled = !buttons.cancel;
       copyButton.disabled = !buttons.copy;
-      const statusText = describeEditorStatus(model);
-      status.textContent = `${statusText.zh} · ${statusText.en}`;
+      status.textContent = describeEditorStatus(model);
       status.setAttribute("data-status", model.status);
       refreshHighlight();
     },
@@ -884,6 +918,7 @@ export const createFormulaEditorDialog = (
     },
     destroy: () => {
       destroyed = true;
+      closeHistory();
       clearPreferenceConfirmation?.();
       previewGeneration += 1;
       highlight?.dispose();

@@ -30,7 +30,8 @@
     "update-version": "bunx update-version",
     "make-install": "bun run build && bunx make-install",
     "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json",
-    "prepublishOnly": "node scripts/publication/refuse-root-publish.mjs"
+    "prepublishOnly": "node scripts/publication/refuse-root-publish.mjs",
+    "verify:cdn-assets": "node scripts/verify-cdn-assets.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.3.0",

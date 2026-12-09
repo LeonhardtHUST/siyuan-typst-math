@@ -8,6 +8,8 @@
  * 本层不碰宿主 API、不直接读 DOM 事件以外的任何全局。
  */
 
+import { t } from "../../i18n/index.ts";
+
 export type FormulaDialect = "katex" | "typst";
 export type FormulaDisplay = "inline" | "block";
 
@@ -144,14 +146,14 @@ export const saveDraft = async (
       return {
         ...saving,
         status: "stale",
-        message: `源已被外部修改（当前为 ${JSON.stringify(outcome.actual)}），为避免覆盖已中止保存`,
+        message: t("dialog.formula.status.staleMessage", { actual: JSON.stringify(outcome.actual) }),
       };
     case "rejected":
       return { ...saving, status: "failed", message: outcome.message };
     case "failed":
       return { ...saving, status: "failed", message: outcome.message };
     default:
-      return { ...saving, status: "failed", message: "未知的保存结果" };
+      return { ...saving, status: "failed", message: t("dialog.formula.status.unknownResult") };
   }
 };
 
@@ -166,35 +168,27 @@ export const buttonState = (
 });
 
 /**
- * 状态的双语描述（E2-07『入口/状态双语清楚』）。
+ * 状态的单语描述（E2-07『入口/状态清楚』）。
  *
- * 中英都给出，UI 直接 `zh · en` 呈现：中文用户看前半句，英文/混排环境下也能读懂。
+ * 文案由 i18n 字典给出，语言随宿主；不再在 UI 里拼 `zh · en`。
  */
-export const describeEditorStatus = (
-  model: FormulaEditorModel,
-): { readonly zh: string; readonly en: string } => {
-  if (model.status === "saving") return { zh: "保存中…", en: "Saving…" };
-  if (model.status === "saved") return { zh: "已保存", en: "Saved" };
-  if (model.status === "stale") {
-    return { zh: model.message ?? "源已被外部修改", en: "Changed elsewhere; save aborted" };
-  }
-  if (model.status === "failed") {
-    return { zh: model.message ?? "保存失败", en: "Save failed" };
-  }
-  if (model.composing) return { zh: "输入中…", en: "Composing…" };
+export const describeEditorStatus = (model: FormulaEditorModel): string => {
+  if (model.status === "saving") return t("common.saving");
+  if (model.status === "saved") return t("common.saved");
+  if (model.status === "stale") return model.message ?? t("dialog.formula.status.stale");
+  if (model.status === "failed") return model.message ?? t("dialog.formula.status.failed");
+  if (model.composing) return t("dialog.formula.status.composing");
   const issues = model.validation?.issues ?? [];
   const errors = issues.filter((issue) => issue.severity === "error");
   if (errors.length > 0) {
-    return { zh: `不可保存：${errors[0].message}`, en: `Cannot save: ${errors[0].message}` };
+    return t("dialog.formula.status.cannotSave", { message: errors[0].message });
   }
   const warnings = issues.filter((issue) => issue.severity === "warning");
   if (warnings.length > 0) {
-    return { zh: `可保存（有提示：${warnings[0].message}）`, en: `Savable (warning: ${warnings[0].message})` };
+    return t("dialog.formula.status.savableWarning", { message: warnings[0].message });
   }
-  if (model.target.reviewOnly === true) {
-    return { zh: "仅草稿：宿主未提供安全保存。可复制后手动合并。", en: "Draft only: safe host save unavailable. Copy to merge manually." };
-  }
+  if (model.target.reviewOnly === true) return t("dialog.formula.status.draftOnly");
   return isDirty(model)
-    ? { zh: "已修改", en: "Modified" }
-    : { zh: "未修改", en: "Unchanged" };
+    ? t("dialog.formula.status.modified")
+    : t("dialog.formula.status.unchanged");
 };

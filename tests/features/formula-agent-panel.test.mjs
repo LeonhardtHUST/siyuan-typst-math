@@ -24,7 +24,7 @@ class Element extends EventTarget {
 const id = n => `20261204000000-${String(n).padStart(7, '0')}`;
 const documentId = id(99);
 const sources = Array.from({length: 21}, (_, i) => `synthetic match ${i}`);
-const available = 'v1 · 仅当前文档 / 只读 / 已保存快照';
+const available = 'v1（仅当前文档 / 只读 / 已保存快照）';
 const unavailable = '无法准备只读查询。';
 
 for (const failure of ['synchronous diagnostics throw', 'asynchronous session rejection']) {

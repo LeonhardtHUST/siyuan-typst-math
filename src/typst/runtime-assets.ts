@@ -6,6 +6,8 @@ export type RuntimeAsset = Readonly<{ path: string; size: number; sha256: string
 
 export const runtimeSdkVersion = "0.6.1-rc3" as const;
 export const runtimePluginName = pluginManifest.name;
+/** 唯一版本来源：CDN 精确版本钉住与发布门禁都读这里。 */
+export const runtimePluginVersion = pluginManifest.version;
 export const runtimeAssetVirtualRoot = "/project/.typst-assets/";
 export const runtimeAssets: readonly RuntimeAsset[] = Object.freeze(
   assetLock.assets.map((asset) => Object.freeze({ ...asset })),
@@ -22,10 +24,6 @@ export function runtimeAssetVirtualPath(asset: RuntimeAsset): string {
  */
 export const webCryptoUnavailable = (): boolean =>
   typeof globalThis.crypto?.subtle?.digest !== "function";
-
-/** Message a user can act on; the raw error only names a browser API. */
-export const webCryptoHint =
-  "当前页面无法使用 WebCrypto（安全上下文），Typst 无法校验 Worker 资源，已退回 KaTeX。请改用 https:// 或 http://localhost 打开，或使用桌面客户端。 · WebCrypto is unavailable on this page (insecure context), so Typst cannot verify its worker assets and falls back to KaTeX. Open the app over https:// or http://localhost, or use the desktop client.";
 
 export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   if (webCryptoUnavailable()) {

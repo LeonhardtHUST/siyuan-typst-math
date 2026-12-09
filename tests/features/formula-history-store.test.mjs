@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createHash } from "node:crypto";
+import { gzipSync, gunzipSync } from "node:zlib";
+import {
+  decodeDocument,
+  encodeDocument,
+  historyEnvelopeMagic,
+  parseCheckpoint,
+} from "../../src/features/formula-history/codec.ts";
+import {
+  createFormulaHistoryStore,
+  historyIndexFileName,
+  shardBasename,
+} from "../../src/features/formula-history/store.ts";
+import { defaultHistoryLimits } from "../../src/features/formula-history/types.ts";
+
+const sha256 = async (bytes) => createHash("sha256").update(Buffer.from(bytes)).digest("hex");
+const gzipCodec = {
+  compress: async (bytes) => new Uint8Array(gzipSync(Buffer.from(bytes))),
+  decompress: async (bytes, budget) => {
+    const output = gunzipSync(Buffer.from(bytes));
+    if (output.byteLength > budget.maxBytes) throw new Error("budget");
+    return new Uint8Array(output);
+  },
+};
+
+const checkpoint = (overrides = {}) => ({
+  id: "cp-1",
+  capturedAt: 1_000,
+  docId: "doc-1",
+  blockId: "block-1",
+  display: "block",
+  slot: null,
+  source: "\\t{x + 1}",
+  mode: "typst",
+  context: { title: "Doc", headingPath: "H", before: "a", after: "b", blockText: "x + 1" },
+  ...overrides,
+});
+
+const documentOf = (checkpoints, policyOverrides = {}) => ({
+  version: 1,
+  docId: "doc-1",
+  policy: { maxPerFormula: 50, maxAgeDays: 14, maxDocumentBytes: 768 * 1024, maxTotalBytes: 16 * 1024 * 1024, maxDocuments: 100, ...policyOverrides },
+  checkpoints,
+});
+
+const memoryIo = () => {
+  const files = new Map();
+  const writes = [];
+  return {
+    files, writes,
+    async read(name) {
+      return files.has(name) ? { missing: false, data: files.get(name) } : { missing: true, data: null };
+    },
+    async write(name, text) {
+      writes.push(name);
+      files.set(name, text);
+      return true;
+    },
+    async remove(name) {
+      return files.delete(name);
+    },
+  };
+};
+
+test("codec round-trips documents and rejects tampering with structured reasons", async () => {
+  const document = documentOf([checkpoint()]);
+  const encoded = await encodeDocument(document, { codec: gzipCodec, sha256 });
+  assert.equal(encoded.ok, true);
+  const decoded = await decodeDocument(encoded.base64, { codec: gzipCodec, sha256 });
+  assert.equal(decoded.ok, true);
+  assert.deepEqual(decoded.document.checkpoints, document.checkpoints);
+
+  const bytes = Buffer.from(encoded.base64, "base64");
+  const notMagic = Buffer.from(bytes);
+  notMagic.write("XXXX", 0, "utf8");
+  const badMagic = await decodeDocument(notMagic.toString("base64"), { codec: gzipCodec, sha256 });
+  assert.equal(badMagic.ok, false);
+  assert.equal(badMagic.reason, "bad-magic");
+
+  const notJson = Buffer.from(bytes);
+  notJson[bytes.length - 1] ^= 0xff;
+  const digestMismatch = await decodeDocument(notJson.toString("base64"), { codec: gzipCodec, sha256 });
+  assert.equal(digestMismatch.ok, false);
+  assert.ok(["digest-mismatch", "decompress-failed", "invalid-utf8", "invalid-json"].includes(digestMismatch.reason));
+
+  const tooLarge = await decodeDocument(encoded.base64, {
+    codec: gzipCodec, sha256, limits: { maxShardBase64Bytes: 16 },
+  });
+  assert.equal(tooLarge.ok, false);
+  assert.equal(tooLarge.reason, "shard-too-large");
+
+  const bomb = await decodeDocument(encoded.base64, {
+    codec: gzipCodec, sha256, limits: { maxDecodedBytes: 4 },
+  });
+  assert.equal(bomb.ok, false);
+  assert.ok(["decoded-too-large", "decompress-failed"].includes(bomb.reason));
+});
+
+test("parseCheckpoint enforces source/context/id bounds", () => {
+  assert.equal(parseCheckpoint(checkpoint(), defaultHistoryLimits).ok, true);
+  assert.equal(parseCheckpoint(checkpoint({ id: "x".repeat(40) }), defaultHistoryLimits).ok, false);
+  assert.equal(parseCheckpoint(checkpoint({ source: "x".repeat(9000) }), defaultHistoryLimits).ok, false);
+  assert.equal(parseCheckpoint(checkpoint({ display: "inline", slot: null }), defaultHistoryLimits).ok, false);
+  assert.equal(parseCheckpoint(checkpoint({ context: { title: "t", headingPath: "", before: "", after: "", blockText: "" } }), defaultHistoryLimits).ok, true);
+});
+
+test("store appends, dedupes identical source+context and persists the index last", async () => {
+  const io = memoryIo();
+  const store = createFormulaHistoryStore({ io, codec: gzipCodec, sha256, clock: () => 5_000 });
+  const first = await store.appendCheckpoint(checkpoint());
+  assert.equal(first.ok, true);
+  assert.equal(first.appended, true);
+  assert.ok(io.files.has(`formula-history/${historyIndexFileName}`));
+  assert.equal(io.writes[io.writes.length - 1], `formula-history/${historyIndexFileName}`, "index is written last");
+
+  const duplicate = await store.appendCheckpoint(checkpoint({ capturedAt: 2_000 }));
+  assert.equal(duplicate.ok, true);
+  assert.equal(duplicate.appended, false, "identical source+context is deduped");
+  const loaded = await store.loadDocument("doc-1");
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.document.checkpoints.length, 1);
+  assert.equal(loaded.document.checkpoints[0].capturedAt, 2_000, "dedupe updates the timestamp");
+
+  const stats = await store.stats();
+  assert.equal(stats.ok, true);
+  assert.equal(stats.documents, 1);
+  assert.equal(stats.checkpoints, 1);
+  assert.ok(stats.compressedBytes > 0);
+});
+
+test("store enforces per-formula retention and keeps the newest checkpoint", async () => {
+  const io = memoryIo();
+  const store = createFormulaHistoryStore({
+    io, codec: gzipCodec, sha256, clock: () => 10_000,
+    policy: { maxPerFormula: 2, maxAgeDays: 0, maxDocumentBytes: 768 * 1024, maxTotalBytes: 16 * 1024 * 1024, maxDocuments: 100 },
+  });
+  for (let index = 0; index < 5; index += 1) {
+    const result = await store.appendCheckpoint(checkpoint({ id: `cp-${index}`, source: `\\t{${index}}`, capturedAt: index + 1 }));
+    assert.equal(result.ok, true);
+  }
+  const loaded = await store.loadDocument("doc-1");
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.document.checkpoints.length, 2);
+  assert.deepEqual(loaded.document.checkpoints.map((item) => item.source), ["\\t{3}", "\\t{4}"]);
+});
+
+test("store keeps LRU document eviction under the document cap", async () => {
+  const io = memoryIo();
+  const store = createFormulaHistoryStore({
+    io, codec: gzipCodec, sha256, clock: (() => { let now = 1_000; return () => (now += 1_000); })(),
+    policy: { maxPerFormula: 50, maxAgeDays: 0, maxDocumentBytes: 768 * 1024, maxTotalBytes: 16 * 1024 * 1024, maxDocuments: 2 },
+  });
+  for (const docId of ["doc-a", "doc-b", "doc-c"]) {
+    const result = await store.appendCheckpoint(checkpoint({ id: `cp-${docId}`, docId, blockId: `b-${docId}` }));
+    assert.equal(result.ok, true);
+  }
+  const stats = await store.stats();
+  assert.equal(stats.ok, true);
+  assert.equal(stats.documents, 2);
+  const index = await store.loadIndex();
+  assert.equal(index.ok, true);
+  assert.deepEqual(index.index.documents.map((item) => item.docId), ["doc-b", "doc-c"]);
+});
+
+test("store repairs a missing shard summary and reports corrupt shards without overwriting", async () => {
+  const io = memoryIo();
+  const store = createFormulaHistoryStore({ io, codec: gzipCodec, sha256, clock: () => 2_000 });
+  await store.appendCheckpoint(checkpoint());
+  const shardName = `formula-history/${shardBasename((await sha256(new TextEncoder().encode("doc-1"))).slice(0, 16))}`;
+  io.files.set(shardName, JSON.stringify({ data: "not-base64!!!" }));
+  // A fresh instance has no in-memory cache, so loadDocument must read and reject the shard.
+  const reader = createFormulaHistoryStore({ io, codec: gzipCodec, sha256, clock: () => 2_000 });
+  const corrupt = await reader.loadDocument("doc-1");
+  assert.equal(corrupt.ok, false);
+  assert.equal(corrupt.reason, "shard-corrupt");
+  io.files.delete(shardName);
+  const repaired = await reader.loadDocument("doc-1");
+  assert.equal(repaired.ok, true);
+  assert.equal(repaired.missing, true);
+  const index = await store.loadIndex();
+  assert.equal(index.ok, true);
+  assert.equal(index.index.documents.length, 0, "missing shard removes its summary");
+});
+
+test("clearAll removes shards and index contents; stats then report zero", async () => {
+  const io = memoryIo();
+  const store = createFormulaHistoryStore({ io, codec: gzipCodec, sha256, clock: () => 3_000 });
+  await store.appendCheckpoint(checkpoint());
+  assert.equal(io.files.size, 2);
+  const cleared = await store.clearAll();
+  assert.equal(cleared.ok, true);
+  assert.equal(cleared.removed, 1);
+  const stats = await store.stats();
+  assert.equal(stats.ok, true);
+  assert.equal(stats.documents, 0);
+  assert.equal(stats.checkpoints, 0);
+});

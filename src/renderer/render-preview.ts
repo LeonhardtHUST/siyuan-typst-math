@@ -16,6 +16,12 @@ const displacedPreviewChildren = new WeakMap<Node, readonly Node[]>();
  * 必须仍被观察器看到（否则会把宿主的重渲染一并吞掉）。
  */
 const pendingOwnedAdditions = new WeakSet<Node>();
+/**
+ * 插件自己移除容器的**一次性**登记。不能把"移除任何本插件容器"都当作自有变更：
+ * 宿主 `genRenderFrame`/innerHTML 重建同样会移除我们的容器，但它是**外部**改动，
+ * 必须让观察器看到并重渲染，否则节点会停在"已认领但无输出"的空白态。
+ */
+const pendingOwnedRemovals = new WeakSet<Node>();
 
 export type RenderPreviewOptions = {
   /**
@@ -43,9 +49,8 @@ export function isOwnedPreviewMutation(mutation: MutationRecord): boolean {
       ownedPreviewParents.get(node) === mutation.target
       || pendingOwnedAdditions.delete(node),
   );
-  return addedByPlugin || removedNodes.some(
-    (node) => ownedPreviewParents.get(node) === mutation.target,
-  );
+  const removedByPlugin = removedNodes.some((node) => pendingOwnedRemovals.delete(node));
+  return addedByPlugin || removedByPlugin;
 }
 
 /**
@@ -102,6 +107,7 @@ export function clearRenderPreview(
     return false;
   }
   const displaced = displacedPreviewChildren.get(container);
+  pendingOwnedRemovals.add(container);
   container.remove();
   displacedPreviewChildren.delete(container);
   // 原位恢复被接管时挤掉的宿主内容；顺序保持接管前状态。

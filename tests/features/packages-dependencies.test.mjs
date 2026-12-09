@@ -21,12 +21,12 @@ test('only exact, unique and pinned transitively reachable dependencies satisfy 
  assert.equal(verifyInstallDependencies(root,[child,leaf,lock('unused',[spec('absent')])]),null);
  assert.match(verifyInstallDependencies(root,[child]),/preview\/leaf@1\.0\.0/);
  assert.match(verifyInstallDependencies(root,[lock('child')]),/preview\/child@2\.0\.0/);
- assert.match(verifyInstallDependencies(root,[child,leaf,leaf]),/Duplicate/);
- assert.match(verifyInstallDependencies(root,[child,{...leaf,archiveSha256:''}]),/Missing locked/);
+ assert.match(verifyInstallDependencies(root,[child,leaf,leaf]),/依赖锁重复/);
+ assert.match(verifyInstallDependencies(root,[child,{...leaf,archiveSha256:''}]),/缺少已锁定依赖/);
 });
 
 test('detect cycles and excessive depth without unbounded recursion',()=>{
- assert.match(verifyInstallDependencies(lock('root',[spec('child')]),[lock('child',[spec('root')])]),/Dependency cycle/);
+ assert.match(verifyInstallDependencies(lock('root',[spec('child')]),[lock('child',[spec('root')])]),/依赖循环/);
  const chain=Array.from({length:33},(_,i)=>lock(`p${i}`,i===32?[]:[spec(`p${i+1}`)]));
- assert.match(verifyInstallDependencies(chain[0],chain.slice(1)),/depth exceeded/);
+ assert.match(verifyInstallDependencies(chain[0],chain.slice(1)),/依赖链超过 \d+ 层/);
 });

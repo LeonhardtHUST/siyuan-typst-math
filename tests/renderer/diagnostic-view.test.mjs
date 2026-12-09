@@ -123,7 +123,7 @@ test("E1-05: non-fatal diagnostic text coexists with the same current SVG", () =
   assert.equal(svg.getAttribute(diagnosticAttribute), null, "a successful warning must not mark the SVG stale");
   const [, panel] = target.children;
   assert.equal(panel.getAttribute(diagnosticAttribute), warningDiagnosticValue);
-  assert.match(panel.textContent, /\[warning\] <用户公式 1:17-1:42>/);
+  assert.match(panel.textContent, /\[warning\] <1:17-1:42>/);
   assert.ok(panel.textContent.includes(literal));
   assert.ok(!panel.textContent.includes("[error]"));
   assert.equal(documentRef.innerHTMLWrites, 0);
@@ -158,13 +158,13 @@ test('missing exact Universe package offers an offline recovery action without h
   const message='package not found (searched for @preview/oxifmt:0.2.1)';
   const view=presentCompileDiagnostic(target,errorOutcome([message]));
   assert.equal(view.entryCount,1);
-  assert.match(target.textContent,/install its locked local archive in the matching scope/);
+  assert.match(target.textContent,/安装本地归档后重新加载/);
   assert.ok(target.textContent.includes(message));
   assert.equal(documentRef.innerHTMLWrites,0);
   for(const noise of [message+' extra content','package not found (searched for @local/oxifmt:0.2.1)',
     'package not found (searched for @preview/oxifmt:0.*)','file not found (searched for @preview/oxifmt:0.2.1)']){
     presentCompileDiagnostic(target,errorOutcome([noise]));
-    assert.doesNotMatch(target.textContent,/locked local archive/);
+    assert.doesNotMatch(target.textContent,/安装本地归档/);
   }
 });
 
@@ -175,7 +175,8 @@ test("diagnostic panel exposes the outcome status and diagnostic entry count", (
   const panel = target.firstElementChild;
   assert.equal(panel.getAttribute(diagnosticAttribute), "compile-error");
   assert.equal(view.entryCount, 2);
-  assert.match(panel.textContent, /2 个错误/);
+  assert.equal((panel.textContent.match(/\[error\]/g) ?? []).length, 2, "no count prefix, each error keeps [error]");
+  assert.doesNotMatch(panel.textContent, /编译失败/);
   assert.match(panel.textContent, /first error/);
   assert.match(panel.textContent, /second error/);
 });
@@ -240,7 +241,7 @@ test("diagnostic panel renders at most the bounded number of diagnostic entries"
   );
   const view = presentCompileDiagnostic(target, outcome);
   assert.equal(view.entryCount, maxDiagnosticEntries);
-  assert.equal(target.firstElementChild.children.length, maxDiagnosticEntries + 1);
+  assert.equal(target.firstElementChild.children.length, maxDiagnosticEntries, "compile errors need no header line");
 });
 
 test("infrastructure outcomes display their message as plain text", () => {
@@ -326,7 +327,7 @@ test("user origin diagnostics show the formula-relative position instead of the 
   const { target } = createTarget();
   const view = presentCompileDiagnostic(target, locatedOutcome("user", "2:3-2:4"));
   assert.equal(view.entryCount, 1);
-  assert.match(target.textContent, /\[error\] <用户公式 2:3-2:4>: user formula error/);
+  assert.match(target.textContent, /\[error\] <2:3-2:4>: user formula error/);
   assert.doesNotMatch(target.textContent, /main\.typ/);
   assert.doesNotMatch(target.textContent, /1:1-1:2/);
 });

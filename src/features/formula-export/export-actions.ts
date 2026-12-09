@@ -1,9 +1,9 @@
 /**
- * E2-06 的宿主侧动作：下载、PNG 栅格化、剪贴板复制（含**明确降级**）。
+ * E2-06 的宿主侧动作：下载、位图栅格化（PNG/WebP）、剪贴板复制（含**明确降级**）。
  *
  * 这一层把 DOM 依赖全部注入，纯逻辑部分可测：
  *   - `triggerDownload`：用 `<a download>` + blob URL，完成后释放 URL（不泄漏）。
- *   - `rasterizePng`：Image + canvas 把独立 SVG 画成 PNG；不可用时返回 null，由调用方处理。
+ *   - `rasterizePng`：Image + canvas 把独立 SVG 画成 PNG（或 WebP）；不可用时返回 null，由调用方处理。
  *   - `copyToClipboard`：优先 `navigator.clipboard.write`，不可用返回 `unsupported`，
  *     调用方据此提示"已改为下载文件"——这就是验收要的「剪贴板受限有明确降级」。
  */
@@ -91,11 +91,18 @@ export type RasterizeOptions = {
   readonly height: number;
   /** 背景色；null 表示透明（PNG 支持 alpha）。 */
   readonly background?: string | null;
+  /**
+   * 编码 MIME，默认 `image/png`。
+   *
+   * `image/webp` 需要浏览器支持：若编码器忽略请求退回 PNG，本函数返回 `null`，
+   * 由调用方明确提示“不支持”，**绝不把 PNG 当 WebP 交付**。
+   */
+  readonly mime?: "image/png" | "image/webp";
 };
 
 /**
- * 把独立 SVG 栅格化为 PNG。
- * 尺寸非法、解码失败、无 2D 上下文、编码返回空或适配器同步抛错时返回 `null`，由调用方处理。
+ * 把独立 SVG 栅格化为位图（默认 PNG，可请求 WebP）。
+ * 尺寸非法、解码失败、无 2D 上下文、编码返回空/类型与请求不符或适配器同步抛错时返回 `null`，由调用方处理。
  * 若适配器未抛错，但解码或编码回调始终未触发，则继续等待。
  */
 export const rasterizePng = async (
@@ -106,6 +113,7 @@ export const rasterizePng = async (
   if (!Number.isFinite(options.width) || !Number.isFinite(options.height) || options.width <= 0 || options.height <= 0) {
     return null;
   }
+  const mime = options.mime ?? "image/png";
   const width = Math.max(1, Math.round(options.width));
   const height = Math.max(1, Math.round(options.height));
   // Bound decoded surface memory before allocating the DOM canvas.
@@ -144,7 +152,11 @@ export const rasterizePng = async (
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
     return await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob((blob) => resolve(blob), "image/png");
+      canvas.toBlob((blob) => resolve(blob), mime);
+    }).then((blob) => {
+      // 浏览器可能忽略 image/webp 退回 PNG：只有实际类型与请求一致才算成功。
+      if (blob === null || blob.type !== mime) return null;
+      return blob;
     });
   } catch {
     return null;

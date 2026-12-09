@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as afterMicrotasks } from "node:timers/promises";
 import { showScopedPresetDialog } from "../../src/features/presets/scoped-dialog.ts";
+import { t as message } from "../../src/i18n/index.ts";
 
 class Element extends EventTarget {
   attributes = new Map();
@@ -93,7 +94,7 @@ function setup(t) {
     fire(action("save"), "click");
     assert.equal(save.mock.callCount(), 1);
     assert.deepEqual(save.mock.calls[0].arguments, [initial, { ...initial.draft, preamble: "edited" }]);
-    assert.equal(status.textContent, "保存并回读… · Saving and checking…");
+    assert.equal(status.textContent, message("common.savingAndChecking"));
     assert.equal(clock.pending(), 1);
   };
   return { clock, doc, prior, confirmation, save, closed, close, field, action, status, snapshot, startSave };
@@ -144,10 +145,10 @@ test("acknowledgement on an open panel redraws the view and cancels the notice",
   assert.equal(panel.field("dialog").isConnected, true);
   assert.equal(panel.field("preamble").value, "read back");
   assert.equal(panel.action("save").disabled, false);
-  assert.equal(panel.status.textContent, "已保存并回读。 · Saved and verified.");
+  assert.equal(panel.status.textContent, message("common.savedAndVerified"));
   assert.equal(panel.clock.pending(), 0);
   panel.clock.tick(8000);
-  assert.equal(panel.status.textContent, "已保存并回读。 · Saved and verified.");
+  assert.equal(panel.status.textContent, message("common.savedAndVerified"));
   assert.equal(panel.save.mock.callCount(), 1);
   assert.equal(panel.closed.mock.callCount(), 0);
 });
@@ -156,14 +157,14 @@ test("open panel shows the unconfirmed notice at eight seconds without retrying"
   const panel = setup(t);
   panel.startSave();
   panel.clock.tick(7999);
-  assert.equal(panel.status.textContent, "保存并回读… · Saving and checking…");
+  assert.equal(panel.status.textContent, message("common.savingAndChecking"));
   panel.clock.tick(1);
-  assert.equal(panel.status.textContent, "尚未收到确认。关闭后可重新读取。 · Still unconfirmed; reopen to check.");
+  assert.equal(panel.status.textContent, message("presets.scoped.unconfirmed"));
   assert.equal(panel.action("save").disabled, true);
   assert.equal(panel.save.mock.callCount(), 1);
 
   panel.confirmation.resolve(acknowledged);
   await afterMicrotasks();
-  assert.equal(panel.status.textContent, "已保存并回读。 · Saved and verified.");
+  assert.equal(panel.status.textContent, message("common.savedAndVerified"));
   assert.equal(panel.save.mock.callCount(), 1);
 });

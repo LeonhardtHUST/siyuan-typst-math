@@ -7,6 +7,8 @@ const maxPackages=128;
 const maxDepth=32;
 
 /** Inspect supported static import/include forms only; no evaluation or fetch. */
+import { t } from "../../i18n/index.ts";
+
 export function findPackageDependencies(files:ReadonlyMap<string,Uint8Array>): readonly PackageSpec[] {
   const deps=new Map<string,PackageSpec>();
   const decode=new TextDecoder("utf-8",{fatal:true});
@@ -61,7 +63,7 @@ export function planPackageLockChange(deck:PackageLockDeck,owner:string|null,key
 
 /** Check only the graph reached from root, with exact locks and bounded traversal. */
 export function verifyInstallDependencies(root:LockedDependencyRecord,available:readonly LockedDependencyRecord[]):string|null {
-  if(available.length>=maxPackages)return "包依赖注册表超过 128 项 · Too many locked packages";
+  if(available.length>=maxPackages)return t("packages.tooMany");
   const graph=new Map<string,LockedDependencyRecord>();
   const duplicates=new Set<string>();
   for(const record of [...available,root]){
@@ -72,11 +74,11 @@ export function verifyInstallDependencies(root:LockedDependencyRecord,available:
   const seen=new Map<string,number>();
   const onPath=new Set<string>();
   const visit=(key:string,depth:number):string|null=>{
-    if(depth>maxDepth)return `依赖链超过 ${maxDepth} 层 · Dependency depth exceeded`;
-    if(onPath.has(key))return `依赖循环 · Dependency cycle: ${key}`;
-    if(duplicates.has(key))return `依赖锁重复 · Duplicate dependency lock: ${key}`;
+    if(depth>maxDepth)return t("packages.depthExceeded", { depth: maxDepth });
+    if(onPath.has(key))return t("packages.cycle", { key });
+    if(duplicates.has(key))return t("packages.duplicate", { key });
     const record=graph.get(key);
-    if(!record || !pin.test(record.archiveSha256))return `缺少已锁定依赖 · Missing locked dependency: ${key}`;
+    if(!record || !pin.test(record.archiveSha256))return t("packages.missingLock", { key });
     if(record.dependencies.length>maxPackages)return "Too many direct dependencies";
     if((seen.get(key)??0)>=depth)return null;
     seen.set(key,depth);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildConversionPlan } from "../../src/features/conversion/plan.ts";
 import { buildDiffRows, renderDiff } from "../../src/features/conversion/diff-view.ts";
+import { t } from "../../src/i18n/index.ts";
 
 /** 极小的 DOM 替身：够用即可，重点验证结构、勾选状态与文案。 */
 const createFakeDocument = () => {
@@ -52,20 +53,20 @@ test("diff 行：状态、可勾选性与默认勾选符合计划语义", () => 
 
   assert.equal(byId.get("ok").selectable, true);
   assert.equal(byId.get("ok").defaultSelected, true);
-  assert.deepEqual(byId.get("ok").badges, ["可替换 · convertible"]);
+  assert.deepEqual(byId.get("ok").badges, [t("conversion.badge.convertible")]);
   assert.equal(byId.get("ok").target, "frac(1, 2)");
 
   assert.equal(byId.get("lossy").selectable, true);
   assert.equal(byId.get("lossy").defaultSelected, false, "不可逆项默认不勾");
-  assert.deepEqual(byId.get("lossy").badges, ["可替换 · convertible", "不可逆 · lossy"]);
+  assert.deepEqual(byId.get("lossy").badges, [t("conversion.badge.convertible"), t("conversion.badge.lossy")]);
   assert.ok(byId.get("lossy").notes[0].includes("尺寸"));
 
   assert.equal(byId.get("bad").selectable, false, "拒绝项不可勾选");
-  assert.deepEqual(byId.get("bad").badges, ["不支持，保留原文 · unsupported, kept as-is"]);
-  assert.ok(byId.get("bad").notes[0].startsWith("不支持："));
+  assert.deepEqual(byId.get("bad").badges, [t("conversion.badge.unsupported")]);
+  assert.ok(byId.get("bad").notes[0].startsWith(t("conversion.refusedNote", { reason: "" }).trimEnd()));
 
   assert.equal(byId.get("same").selectable, false, "无变化项不可勾选");
-  assert.deepEqual(byId.get("same").badges, ["无变化 · unchanged"]);
+  assert.deepEqual(byId.get("same").badges, [t("conversion.badge.unchanged")]);
 });
 
 test("渲染：结构、右栏文案与拒绝行的『不替换』提示", () => {
@@ -88,7 +89,7 @@ test("渲染：结构、右栏文案与拒绝行的『不替换』提示", () =>
   assert.equal(badLine.getAttribute("class").includes("row--refused"), true);
   assert.equal(badLine.children.some((child) => child.getAttribute("type") === "checkbox"), false, "拒绝行不能有复选框");
   const rightColumn = badLine.find((node) => node.getAttribute("class") === "typst-conversion-diff__target")[0];
-  assert.equal(rightColumn.textContent, "（保留原文，不替换）· kept as-is");
+  assert.equal(rightColumn.textContent, t("conversion.keptAsIs"));
 });
 
 test("勾选交互：defaultSelected 与用户切换都反映到 selectedIds", () => {
