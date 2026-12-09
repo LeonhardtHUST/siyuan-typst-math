@@ -23,7 +23,8 @@
 ### 2.1 继承的原项目视觉素材
 
 - [asset/typst_showcase.png](asset/typst_showcase.png) 与 [asset/display-style.png](asset/display-style.png) 是原项目的 README 示例图，随派生仓保留；其版权归属不因 fork 改变。README 现引用本仓本地副本，并在图旁标注原项目归属及“非 Next 验收截图”，不得把它们描述成本 fork 的实测结果。当前 `asset/` 是源码素材，是否进入发布包由构建配置决定，本文件未实测。
-- [icon.png](icon.png) 与 [preview.png](preview.png) 是继承的原插件图标/预览素材，本 fork 未据此创作新 branding；版权与来源仍归原项目。若后续替换为自制素材，应在本文件补充新素材的作者与许可。
+- [icon.png](icon.png) 是继承的原插件图标素材，本 fork 未据此创作新 branding；版权与来源仍归原项目。
+- [preview.png](preview.png) 由继承的原预览素材按 1024×768 重采样（内容未改，仅裁掉约 9px 上下边缘以匹配 4:3），用于满足集市推荐尺寸；原始预览仍在 Git 历史与 [asset/typst_showcase.png](asset/typst_showcase.png)。
 - 上述图片未发现单独的许可声明，按原项目仓库许可与历史保留；本文件不为它们另立新许可，也不宣称已对图片逐张做法务审查。
 
 ## 3. 许可证继承
