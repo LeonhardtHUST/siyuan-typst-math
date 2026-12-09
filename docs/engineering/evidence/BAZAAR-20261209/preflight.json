@@ -1,0 +1,60 @@
+{
+  "schema": "bazaar-submission-preflight/1",
+  "preparedAt": "2026-12-09",
+  "package": {
+    "name": "siyuan-typst-math",
+    "version": "0.1.5",
+    "repo": "https://github.com/LeonhardtHUST/siyuan-typst-math",
+    "minAppVersion": "3.8.10",
+    "backends": [
+      "linux",
+      "docker"
+    ],
+    "frontends": [
+      "desktop",
+      "browser-desktop"
+    ]
+  },
+  "release": {
+    "tag": "v0.1.5",
+    "status": "pending publish workflow",
+    "npmLatestExpected": "0.1.5"
+  },
+  "packageZip": {
+    "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c",
+    "bytes": 36027798,
+    "entries": 73,
+    "missingRequired": [],
+    "rootHasPluginJson": true
+  },
+  "assets": {
+    "icon": {
+      "size": [
+        160,
+        160
+      ],
+      "bytes": 10908
+    },
+    "preview": {
+      "size": [
+        1024,
+        768
+      ],
+      "bytes": 54665
+    }
+  },
+  "bazaar": {
+    "listFile": "plugins.txt",
+    "line": "LeonhardtHUST/siyuan-typst-math",
+    "insertBefore": "LeonZ1998/siyuan-plugin-taskmap",
+    "patch": "docs/engineering/evidence/BAZAAR-20261209/plugins.txt.patch",
+    "prSubmitted": false
+  },
+  "gates": {
+    "ci": "Validate plugin success (run 48237538359, f705b4a)",
+    "releaseReadiness": "15/15 ready",
+    "realHost": "stock SiYuan 3.8.10 browser-desktop, UX-20261209 evidence",
+    "license": "GPL-3.0-only",
+    "openObligations": []
+  }
+}

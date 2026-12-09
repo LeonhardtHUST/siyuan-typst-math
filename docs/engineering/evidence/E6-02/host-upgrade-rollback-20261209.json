@@ -1,0 +1,69 @@
+{
+  "schema": "typst-host-upgrade-rollback/1",
+  "recordedAt": "2026-12-09",
+  "passed": true,
+  "environment": {
+    "scope": "host",
+    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.10 on the publisher-provided Debian host, browser-desktop via a local same-origin asset proxy and SSH tunnel",
+    "isolation": "throwaway workspace under /tmp/siyuan-typst-release-20261209; the existing /opt/siyuan workspace and the user existing siyuan container were not touched"
+  },
+  "artifact": {
+    "path": "tmp/candidate-1796803274461/package.zip",
+    "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
+  },
+  "previousArtifact": {
+    "path": "tmp/drill-015/previous-package.zip",
+    "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4"
+  },
+  "versions": {
+    "previous": "0.1.4",
+    "candidate": "0.1.5"
+  },
+  "steps": [
+    {
+      "id": "install-previous",
+      "ok": true,
+      "detail": "unpacked 0.1.4 into data/plugins/siyuan-typst-math of the isolated stock 3.8.10 container"
+    },
+    {
+      "id": "load-previous",
+      "ok": true,
+      "detail": "/api/petal/loadPetals with frontend=browser-desktop returns siyuan-typst-math 0.1.4; plugin.json served 0.1.4"
+    },
+    {
+      "id": "render-previous",
+      "ok": true,
+      "detail": "inline and block formulas render as plugin SVG; no KaTeX fallback after startup"
+    },
+    {
+      "id": "install-candidate",
+      "ok": true,
+      "detail": "replaced package with 0.1.5; container restarted; plugin.json served 0.1.5"
+    },
+    {
+      "id": "load-candidate",
+      "ok": true,
+      "detail": "petal list contains siyuan-typst-math 0.1.5; workspace startup=ready"
+    },
+    {
+      "id": "render-candidate",
+      "ok": true,
+      "detail": "inline a+b and block x^2+y^2=z^2 render as SVG with data-render-typst containers"
+    },
+    {
+      "id": "rollback",
+      "ok": true,
+      "detail": "restored 0.1.4 package and restarted; plugin.json served 0.1.4"
+    },
+    {
+      "id": "load-render-rollback",
+      "ok": true,
+      "detail": "startup=ready; both formulas render as SVG after reload; no KaTeX error"
+    }
+  ],
+  "limits": [
+    "browser-desktop only; not Electron/mobile",
+    "static plugin assets served by a local proxy to avoid SSH large-file latency; kernel/API/WebSocket are the real stock 3.8.10 host",
+    "one host, two archives"
+  ]
+}
