@@ -10,15 +10,15 @@
 | 显示名称 | Typst Math |
 | 维护者 | LeonhardtHUST |
 | 目标仓库 | https://github.com/LeonhardtHUST/siyuan-typst-math |
-| 候选版本 | `0.1.5`，与 `package.json`、`plugin.json` 保持一致 |
-| 发布 tag | `v0.1.5`（由 `release.yml` 的 publish job 创建） |
+| 候选版本 | `0.1.7`，与 `package.json`、`plugin.json` 保持一致 |
+| 发布 tag | `v0.1.7`（由 `release.yml` 的 publish job 创建） |
 | 许可证 | GPL-3.0-only；保留原作者与所有第三方独立条款 |
 | 集市登记行 | `LeonhardtHUST/siyuan-typst-math`（尚未写入 bazaar `plugins.txt`） |
 | 原项目 | https://github.com/Clouder0/siyuan-typst-plugin |
 
-2026-12-09 复核：仓库公开、默认分支 `main`、`v0.1.4` 普通 Latest Release 已存在；`v0.1.5`
+2026-12-09 复核：仓库公开、默认分支 `main`、`v0.1.4` 普通 Latest Release 已存在；`v0.1.7`
 通过 `release.yml` 的可信发布链（GitHub OIDC + npm provenance）发布，**不使用本地 npm token**。
-集市登记 PR 尚未提交；必须先确认 `v0.1.5` 的 GitHub Release 与 npm 版本公开可取。
+集市登记 PR 尚未提交；必须先确认 `v0.1.7` 的 GitHub Release 与 npm 版本公开可取。
 
 ## 这是新增插件，不是接管原插件
 
@@ -80,7 +80,7 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 
 ## 上架前检查与当前结论
 
-以下为 0.1.5 发布前的人工复核入口；事实以仓库记录与工作流输出为准，不能只看勾选。
+以下为 0.1.7 发布前的人工复核入口；事实以仓库记录与工作流输出为准，不能只看勾选。
 
 - [x] 仓库公开、默认分支 `main`、维护者可发布 Release；`v0.1.4` 已有普通 Latest Release。
 - [x] 源码、锁、素材、测试与归属材料已纳入版本控制；`.workbuddy/`、私有笔记、凭据和本地依赖未提交。
@@ -90,8 +90,8 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 - [x] 成功 SVG 的脚本/事件属性/外链拒绝与静态预览净化已有实现与单测；不是通用 SVG 支持，仍不处理自定义样式表、链接、图片等。
 - [x] CSP 兼容性按已有记录核查；发布包不要求用户关闭浏览器安全机制。
 - [x] 许可与分发义务按 `PUBLICATION_POLICY.json` 记录：`openObligations` 为空；OBL-14 署名清单随包、OBL-15 源码补充包随 `v0.1.0` 公网可取；MPL 源码说明与 seahash 声明已随包。发布前仍由 `release-readiness --require-ready` 复核候选、SBOM、配对与宿主演练记录。
-- [x] 维护者已明确要求 0.1.5 发版与集市上架准备（2026-12-09）。
-- [ ] **集市 PR 未提交**；待 `v0.1.5` Release 与 npm 版本公开可取后，再按下方草稿提交。
+- [x] 维护者已明确要求 0.1.7 发版与集市上架准备（2026-12-09）。
+- [ ] **集市 PR 未提交**；待 `v0.1.7` Release 与 npm 版本公开可取后，再按下方草稿提交。
 
 ### E6-02 许可发布清单（历史入口）
 
@@ -101,7 +101,7 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 [E6-02 证据](docs/engineering/evidence/E6-02/)。本节不再重复“当前均未关闭”的旧结论；
 若策略记录或证据文件变化，以 `node scripts/publication/release-readiness.mjs` 的输出为准。
 
-## GitHub Release 与 npm 发布（0.1.5）
+## GitHub Release 与 npm 发布（0.1.7）
 
 发布走 `.github/workflows/release.yml` 的可信发布链，不在本机执行 `npm publish`（根目录还有
 `prepublishOnly` 守卫）。版本号推送到 `main` 时先跑 Validate；维护者再手动 dispatch 才真正发布：
@@ -109,17 +109,17 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 ```sh
 # 1. 版本提交已推送，Release.plan/validate 成功
 gh workflow run release.yml --repo LeonhardtHUST/siyuan-typst-math \
-  -f publish=true -f tag=v0.1.5
-# 2. 工作流会：校验候选 → 创建并推送 v0.1.5 tag → 创建 GitHub Release
+  -f publish=true -f tag=v0.1.7
+# 2. 工作流会：校验候选 → 创建并推送 v0.1.7 tag → 创建 GitHub Release
 #    （package.zip / SHA256SUMS / source-supplement.tar.gz）→ npm publish --provenance
 ```
 
 发布后核对：
 
 ```sh
-npm view siyuan-typst-math@0.1.5 version dist.tarball
-npm view siyuan-typst-math dist-tags.latest     # 应为 0.1.5
-gh release view v0.1.5 --repo LeonhardtHUST/siyuan-typst-math \
+npm view siyuan-typst-math@0.1.7 version dist.tarball
+npm view siyuan-typst-math dist-tags.latest     # 应为 0.1.7
+gh release view v0.1.7 --repo LeonhardtHUST/siyuan-typst-math \
   --json tagName,isLatest,assets
 ```
 
@@ -129,7 +129,7 @@ gh release view v0.1.5 --repo LeonhardtHUST/siyuan-typst-math \
 
 ## 首次集市 PR（准备，不自动提交）
 
-前置条件：`v0.1.5` 普通 Latest Release 已公开、`package.zip` 可下载且已校验、npm `latest` 指向 0.1.5。
+前置条件：`v0.1.7` 普通 Latest Release 已公开、`package.zip` 可下载且已校验、npm `latest` 指向 0.1.7。
 
 1. Fork [siyuan-note/bazaar](https://github.com/siyuan-note/bazaar)，同步 `main`。
 2. 只修改 `plugins.txt` 一行，按字典序插到 `LeonZ1998/siyuan-plugin-taskmap` 之前：
@@ -157,7 +157,7 @@ gh release view v0.1.5 --repo LeonhardtHUST/siyuan-typst-math \
 
 ### 提交前最后一分钟预检
 
-- `plugin.json`：`name` 与仓库名一致、`version=0.1.5`、`url` 指向本仓库、`minAppVersion=3.8.10`、
+- `plugin.json`：`name` 与仓库名一致、`version=0.1.7`、`url` 指向本仓库、`minAppVersion=3.8.10`、
   `backends=[linux,docker]`、`frontends=[desktop,browser-desktop]`、`icon/preview` 存在。
 - `package.zip` 根目录直接有 `plugin.json`/`index.js`/`typst-worker.mjs`/`README.md`/`README.en.md`/`LICENSE`/`i18n/`/`fonts/`/`wasm/`，不再套一层目录。
 - `icon.png` 160×160 且 <64 KiB；`preview.png` 1024×768 且 <512 KiB；README 中英双语路径存在。

@@ -1,0 +1,87 @@
+name: Sync bazaar version declaration
+
+# Bazaar has no editable version list entry: its Stage job reads plugin.json
+# from the GitHub Latest Release. MARKETPLACE.md is our checked-in declaration
+# of the release being prepared for the bazaar, so keep it in sync after a
+# successful Release workflow run. The PR is created and merged by the Actions
+# bot; this workflow does not touch the bazaar repository itself.
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-bazaar-version
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync MARKETPLACE.md version
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Verify the corresponding release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if ! gh release view "v${version}" --repo "${GITHUB_REPOSITORY}" --json tagName,isDraft,isPrerelease >/dev/null; then
+            echo "No published release v${version}; skipping marketplace declaration sync."
+            exit 0
+          fi
+
+      - name: Update the bazaar version declaration
+        run: node scripts/publication/sync-marketplace-version.mjs
+
+      - name: Detect a no-op
+        id: diff
+        run: |
+          if git diff --quiet -- MARKETPLACE.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit, open PR, and merge it
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          branch="chore/bazaar-version-v${version}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add MARKETPLACE.md
+          git commit -m "chore: sync bazaar declaration to v${version}"
+          git push origin "HEAD:${branch}"
+          pr_url="$(gh pr create \
+            --repo "${GITHUB_REPOSITORY}" \
+            --base main \
+            --head "$branch" \
+            --title "chore: sync bazaar declaration to v${version}" \
+            --body "Automated post-release sync of MARKETPLACE.md's current bazaar version declaration to v${version}. The bazaar itself indexes plugin.json from the published Latest Release; this PR only keeps the in-repo declaration and checklist current.")"
+          # Direct squash merge: a GITHUB_TOKEN-created PR does not trigger
+          # pull_request workflows, so waiting for checks would deadlock. If the
+          # repository protects main, leave the PR for a maintainer instead.
+          gh pr merge "$pr_url" --repo "${GITHUB_REPOSITORY}" --squash --delete-branch

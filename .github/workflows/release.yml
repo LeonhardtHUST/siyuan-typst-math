@@ -210,6 +210,9 @@ jobs:
         # not carry them (they are gitignored), so the job hydrates them first.
         run: node scripts/fetch-assets.mjs
 
+      - name: Check bazaar version declaration
+        run: node scripts/publication/sync-marketplace-version.mjs --check
+
       - name: Run unit tests
         run: node --test "tests/**/*.test.mjs"
 
