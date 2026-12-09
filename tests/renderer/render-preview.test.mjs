@@ -627,6 +627,20 @@ async function createHost(display = "block", raw = false, registry = false, opti
         return { applyLeft: ok(left, context?.leftText), applyRight: ok(right, context?.rightText) };
       },
     },
+    "./features/settings/shortcut-settings.ts": {
+      defaultShortcuts: { exportImage: "Ctrl+Alt+D", pin: "Ctrl+Alt+P", close: "Escape" },
+      normalizeShortcut: (value) => typeof value === "string" ? value : "",
+      eventToShortcut: (event) => [event.ctrlKey ? "Ctrl" : "", event.altKey ? "Alt" : "", event.shiftKey ? "Shift" : "", event.metaKey ? "Meta" : "", event.key].filter(Boolean).join("+"),
+      matchesShortcut: (event, shortcut) => {
+        if (typeof shortcut !== "string" || shortcut.length === 0) return false;
+        const parts = shortcut.split("+");
+        const key = parts.pop();
+        const expected = { Ctrl: parts.includes("Ctrl"), Alt: parts.includes("Alt"), Shift: parts.includes("Shift"), Meta: parts.includes("Meta") };
+        return (event.key === key || event.key?.toLowerCase() === key?.toLowerCase()) && !!event.ctrlKey === expected.Ctrl && !!event.altKey === expected.Alt && !!event.shiftKey === expected.Shift && !!event.metaKey === expected.Meta;
+      },
+      shortcutHint: (label, shortcut) => shortcut ? `${label} (${shortcut})` : label,
+      isRecordingModifier: () => false,
+    },
     "./features/settings/color-scheme-settings.ts": {
       defaultColorScheme: { preset: "auto", fill: "var(--b3-theme-on-background)", stroke: "var(--b3-theme-on-background)", background: "transparent", error: "var(--b3-theme-error)", warning: "var(--b3-theme-warning)", muted: "var(--b3-theme-on-surface-light)", ghostOpacity: 0.55 },
       parseColorScheme: (raw) => (raw && typeof raw === "object" ? raw : { preset: "auto", fill: "var(--b3-theme-on-background)", stroke: "var(--b3-theme-on-background)", background: "transparent", error: "var(--b3-theme-error)", warning: "var(--b3-theme-warning)", muted: "var(--b3-theme-on-surface-light)", ghostOpacity: 0.55 }),

@@ -46,6 +46,7 @@ import {
 } from "./features/settings/asset-settings.ts";
 import { prepareSettingsActionElement, typstSettingsStyles } from "./features/settings/settings-layout.ts";
 import { fullwidthPunctuationBlankSide, normalizeInlineMarginSettings, punctuationAdjacentToFormulaBlank, resolveInlineMarginPlan } from "./features/inline-margin.ts";
+import { matchesShortcut, shortcutHint } from "./features/settings/shortcut-settings.ts";
 import {
   buildColorSchemeItems,
   colorSchemeVariables,
@@ -1138,6 +1139,7 @@ export default class TypstPlugin extends Plugin {
     let typst_block_click_handler: ((event: Event) => void) | null = null;
     /** 键盘入口监听器（document 级）。 */
     let keydown_listener: ((event: KeyboardEvent) => void) | null = null;
+    let copy_listener: ((event: ClipboardEvent) => void) | null = null;
     /** 文档 id → 视图根；跨标签同步时用它定位要重扫的视图（DOM 里拿不到可靠的 doc id 选择器）。 */
     const doc_root_map = new Map<string, Set<HTMLElement>>();
     const root_doc_ids = new WeakMap<HTMLElement, string>();
@@ -1489,6 +1491,10 @@ export default class TypstPlugin extends Plugin {
         if (keydown_listener !== null) {
           document.removeEventListener("keydown", keydown_listener, true);
           keydown_listener = null;
+        }
+        if (copy_listener !== null) {
+          document.removeEventListener("copy", copy_listener, true);
+          copy_listener = null;
         }
       } catch (error) {
         console.warn("[typst] 移除键盘入口监听失败:", error);
@@ -3443,17 +3449,92 @@ export default class TypstPlugin extends Plugin {
             try { showMessage(message, kind === "error" ? 6000 : 4000); } catch { /* 提示失败可忽略 */ }
           },
         });
+        const exportButton = panel.querySelector('[data-type="export"]');
+        const toolbar = exportButton?.parentElement ?? null;
         const historyButton = document.createElement("button");
         historyButton.setAttribute("type", "button");
-        historyButton.setAttribute("class", "b3-button b3-button--text");
+        historyButton.setAttribute("class", exportButton?.getAttribute("class") ?? "b3-button b3-button--text");
         historyButton.setAttribute("data-typst-native-history-toggle", "1");
-        historyButton.setAttribute("style", "margin-left:6px;");
+        historyButton.setAttribute("title", t("historyUi.panelTitle"));
+        historyButton.setAttribute("aria-label", t("historyUi.panelTitle"));
+        historyButton.setAttribute("style", "margin-left:4px;font-size:12px;white-space:nowrap;");
         historyButton.textContent = t("historyUi.panelTitle");
         historyButton.addEventListener("click", () => open_native_history(renderElement, panel));
-        panel.append(historyButton);
+        if (toolbar !== null) toolbar.insertBefore(historyButton, exportButton);
+        else panel.append(historyButton);
+
+        const findControl = (selector: string, textPattern: RegExp): HTMLElement | null => {
+          const direct = panel.querySelector(selector);
+          if (direct instanceof HTMLElement) return direct;
+          for (const button of Array.from(panel.querySelectorAll("button"))) {
+            const label = `${button.getAttribute("title") ?? ""} ${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`;
+            if (textPattern.test(label)) return button;
+          }
+          return null;
+        };
+        const pinButton = findControl('[data-type="pin"]', /钉住|固定|pin/i);
+        const closeButton = findControl('[data-type="close"]', /关闭|close/i);
+        const exportControl = exportButton instanceof HTMLElement ? exportButton : findControl('[data-type="export"]', /导出|export/i);
+        const labelRestores: Array<() => void> = [];
+        const applyHoverHint = (button: HTMLElement | null, label: string, shortcut: string): void => {
+          if (button === null) return;
+          const title = button.getAttribute("title");
+          const aria = button.getAttribute("aria-label");
+          const nextTitle = shortcutHint(title ?? label, shortcut);
+          const nextAria = shortcutHint(aria ?? label, shortcut);
+          button.setAttribute("title", nextTitle);
+          button.setAttribute("aria-label", nextAria);
+          labelRestores.push(() => {
+            if (title === null) button.removeAttribute("title"); else button.setAttribute("title", title);
+            if (aria === null) button.removeAttribute("aria-label"); else button.setAttribute("aria-label", aria);
+          });
+        };
+        const settingsNow = () => editor_settings_store.get();
+        const applyShortcutHints = (): void => {
+          const current = settingsNow();
+          applyHoverHint(exportControl, t("settings.editor.shortcut.exportImage"), current.shortcutExportImage);
+          applyHoverHint(pinButton, t("settings.editor.shortcut.pin"), current.shortcutPin);
+          applyHoverHint(closeButton, "关闭", current.shortcutClose);
+        };
+        applyShortcutHints();
+        const closeNativePanel = (): void => {
+          if (closeButton !== null) {
+            closeButton.click();
+            return;
+          }
+          const textarea = panel.querySelector("textarea");
+          if (textarea !== null) {
+            try {
+              textarea.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+            } catch { /* host may reject synthetic events */ }
+          }
+        };
+        const onShortcutKeyDown = (event: KeyboardEvent): void => {
+          const current = settingsNow();
+          const action = matchesShortcut(event, current.shortcutExportImage) ? "export"
+            : matchesShortcut(event, current.shortcutPin) ? "pin"
+            : matchesShortcut(event, current.shortcutClose) ? "close" : null;
+          if (action === null) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (action === "export") exportControl?.click();
+          else if (action === "pin") pinButton?.click();
+          else closeNativePanel();
+        };
+        panel.addEventListener("keydown", onShortcutKeyDown as EventListener, true);
+        const onOutsidePointer = (event: Event): void => {
+          if (!settingsNow().blurCloseEnabled) return;
+          const target = event.target;
+          if (target instanceof Node && (panel.contains(target) || renderElement.contains(target))) return;
+          closeNativePanel();
+        };
+        document.addEventListener("pointerdown", onOutsidePointer, true);
         return () => {
           handle.dispose();
           historyButton.remove();
+          panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
+          document.removeEventListener("pointerdown", onOutsidePointer, true);
+          for (const restore of labelRestores) restore();
           native_history_close?.();
         };
       },
@@ -7863,10 +7944,11 @@ export default class TypstPlugin extends Plugin {
       }
       const target = event.target as HTMLElement | null;
       const host = target?.closest?.('[data-type="NodeMathBlock"], span[data-type~="inline-math"]') as HTMLElement | null;
-      if (host === null || !host.hasAttribute("data-render-typst") || native_preview_claims.has(host)) {
+      if (host === null || !host.hasAttribute("data-render-typst")) {
         return;
       }
-      // 宿主原生浮窗才是主编辑入口：不再阻止默认行为，也不额外打开全宽自绘面板。
+      // 宿主原生浮窗才是主编辑入口：不阻止默认行为；若宿主没有弹出浮窗，
+      // 定时回退到自绘编辑器（patched/嵌入宿主上尤其需要这条兜底）。
       // 若宿主没有浮窗（少数嵌入/导出场景），短延迟后回退到自绘编辑器。
       if (typeof document.defaultView?.getComputedStyle !== "function") {
         // 无真实布局的极小 DOM 夹具：没有原生浮窗可等，直接走自绘回退。
@@ -7876,7 +7958,7 @@ export default class TypstPlugin extends Plugin {
       setTimeout(() => {
         if (stopped || !host.isConnected || host_formula_editor_visible()) return;
         open_formula_editor(host);
-      }, 80);
+      }, 180);
     };
     document.addEventListener("dblclick", on_math_dblclick, true);
     dblclick_listener = on_math_dblclick;
@@ -7904,6 +7986,37 @@ export default class TypstPlugin extends Plugin {
     };
     document.addEventListener("keydown", on_math_keydown, true);
     keydown_listener = on_math_keydown;
+
+    // 行内公式是 contenteditable=false 的渲染节点，宿主默认复制会把它从纯文本里丢掉。
+    // 选区里含行内公式时，把公式源以 $...$ 形式补回纯文本剪贴板。
+    const on_copy_inline_formula = (event: ClipboardEvent): void => {
+      try {
+        const active = document.activeElement as HTMLElement | null;
+        if (active !== null && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
+        const selection = document.getSelection?.();
+        if (selection === null || selection === undefined || selection.rangeCount === 0) return;
+        const range = selection.getRangeAt(0);
+        const formulas = Array.from(document.querySelectorAll<HTMLElement>(inline_selector))
+          .filter((element) => range.intersectsNode(element));
+        if (formulas.length === 0) return;
+        const cloned = range.cloneContents();
+        const holder = document.createElement("div");
+        holder.append(cloned);
+        for (const formula of Array.from(holder.querySelectorAll<HTMLElement>(inline_selector))) {
+          const source = formula.getAttribute("data-content") ?? "";
+          formula.replaceWith(document.createTextNode(`$${source}$`));
+        }
+        const clipboard = event.clipboardData;
+        if (clipboard === null) return;
+        clipboard.setData("text/plain", holder.textContent ?? "");
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      } catch {
+        // Clipboard is best-effort; never break host copy.
+      }
+    };
+    document.addEventListener("copy", on_copy_inline_formula, true);
+    copy_listener = on_copy_inline_formula;
 
     // 跨标签同步：收到同 origin 的档位信号后，**重新向内核读取属性**再重扫（信号不承载真相）。
     const on_document_mode_storage = (event: StorageEvent) => {

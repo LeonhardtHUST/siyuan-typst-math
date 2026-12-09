@@ -683,4 +683,12 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "index.presetBanner.forceMigrated": "Force-migrated to the new config. Old presets backup: plugin private storage / {backup}",
   "index.presetBanner.noIssue": "No preset issue to migrate",
   "index.presetBanner.backupFailed": "Backup of old presets failed; original file was not changed",
+  "settings.editor.shortcut.title": "Shortcuts and focus",
+  "settings.editor.shortcut.description": "Focus a box and press a combo to record it; the × clears that shortcut. Defaults: export image Ctrl+Alt+D, pin Ctrl+Alt+P, close Escape.",
+  "settings.editor.shortcut.exportImage": "Export image",
+  "settings.editor.shortcut.pin": "Pin formula editor",
+  "settings.editor.shortcut.close": "Close formula editor",
+  "settings.editor.shortcut.blurClose": "Close when clicking outside",
+  "settings.editor.shortcut.placeholder": "Click, then press a shortcut",
+  "settings.editor.shortcut.clear": "Clear shortcut",
 });
