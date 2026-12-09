@@ -48,6 +48,24 @@ const controls = (items) => {
 
 const bySetting = (items, name) => controls(items).find((node) => node.getAttribute("data-editor-setting") === name);
 
+/** 一个条目里的所有状态行（正常应当恰有一个，且在控件之后）。 */
+const statusesOf = (item) => {
+  const found = [];
+  const visit = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (node.getAttribute?.("data-editor-settings-status") === "1") found.push(node);
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(item.element);
+  return found;
+};
+
+const inlineMarginGroup = (items) => {
+  const group = items.find((item) => bySetting([item], "inlineMarginEnabled"));
+  assert.ok(group, "the inline-margin settings group must exist");
+  return group;
+};
+
 test("defaults preserve the pre-change behaviour: tab indentation, everything else on", () => {
   assert.deepEqual(defaultEditorSettings, {
     autoInlineMath: true,
@@ -59,6 +77,10 @@ test("defaults preserve the pre-change behaviour: tab indentation, everything el
     swapEnterShiftEnter: false,
     enterTarget: "nextLineEnd",
     renderFailure: "ghost",
+    inlineMarginEnabled: false,
+    inlineMarginLeft: 0,
+    inlineMarginRight: 0,
+    inlineMarginMode: "adjacent",
   });
   assert.equal(parseEditorSettings(undefined), defaultEditorSettings);
   assert.equal(parseEditorSettings(null), defaultEditorSettings);
@@ -74,16 +96,28 @@ test("invalid fields fall back per field and warn once; unknown fields are ignor
     indentMode: "tabs",
     indentWidth: 3.9,
     indentGuides: 0,
+    inlineMarginEnabled: "on",
+    inlineMarginLeft: "8px",
+    inlineMarginRight: 65,
+    inlineMarginMode: "sometimes",
     futureField: { nested: true },
   }, (message) => warnings.push(message));
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /autoInlineMath/);
   assert.match(warnings[0], /indentMode/);
+  assert.match(warnings[0], /inlineMarginEnabled/);
+  assert.match(warnings[0], /inlineMarginLeft/);
+  assert.match(warnings[0], /inlineMarginRight/);
+  assert.match(warnings[0], /inlineMarginMode/);
   assert.equal(parsed.autoInlineMath, true);
   assert.equal(parsed.restoreSymbols, false);
   assert.equal(parsed.indentMode, "tab");
   assert.equal(parsed.indentWidth, 3, "truncated width inside 1..8 is usable, not reverted");
   assert.equal(parsed.indentGuides, true);
+  assert.equal(parsed.inlineMarginEnabled, false, "non-boolean enable flag falls back to disabled");
+  assert.equal(parsed.inlineMarginLeft, 0, "non-numeric px falls back to the 0 default");
+  assert.equal(parsed.inlineMarginRight, 64, "out-of-range px is clamped into 0..64");
+  assert.equal(parsed.inlineMarginMode, "adjacent");
   assert.equal(Object.hasOwn(parsed, "futureField"), false);
 });
 
@@ -97,6 +131,34 @@ test("width is clamped to the documented 1..8 range and warns for out-of-range v
   assert.equal(warnings.length, 1);
 });
 
+test("inline margin px is clamped to 0..64, truncated and never becomes NaN", () => {
+  const margins = (raw) => {
+    const parsed = parseEditorSettings(raw, () => {});
+    return [parsed.inlineMarginLeft, parsed.inlineMarginRight];
+  };
+  assert.deepEqual(margins({ inlineMarginLeft: 0, inlineMarginRight: 0 }), [0, 0]);
+  assert.deepEqual(margins({ inlineMarginLeft: 64, inlineMarginRight: 64 }), [64, 64]);
+  assert.deepEqual(margins({ inlineMarginLeft: 65, inlineMarginRight: 1000 }), [64, 64]);
+  assert.deepEqual(margins({ inlineMarginLeft: -3, inlineMarginRight: -0.5 }), [0, 0]);
+  assert.deepEqual(margins({ inlineMarginLeft: 12.9, inlineMarginRight: 0.9 }), [12, 0]);
+  for (const junk of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, "12", true, {}, null]) {
+    assert.deepEqual(margins({ inlineMarginLeft: junk, inlineMarginRight: junk }), [0, 0], `${String(junk)} must fall back`);
+  }
+  const warnings = [];
+  parseEditorSettings({ inlineMarginLeft: 65, inlineMarginRight: -1 }, (message) => warnings.push(message));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /inlineMarginLeft/);
+  assert.match(warnings[0], /inlineMarginRight/);
+  const clean = [];
+  parseEditorSettings({
+    inlineMarginEnabled: true,
+    inlineMarginLeft: 0,
+    inlineMarginRight: 64,
+    inlineMarginMode: "always",
+  }, (message) => clean.push(message));
+  assert.deepEqual(clean, [], "valid margin values (including 0) must not warn");
+});
+
 test("valid values are kept exactly and only `editor` is patched", () => {
   const parsed = parseEditorSettings({
     autoInlineMath: false,
@@ -108,6 +170,10 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     swapEnterShiftEnter: true,
     enterTarget: "newLine",
     renderFailure: "ghost",
+    inlineMarginEnabled: true,
+    inlineMarginLeft: 12,
+    inlineMarginRight: 0,
+    inlineMarginMode: "always",
   });
   assert.deepEqual(parsed, {
     autoInlineMath: false,
@@ -119,26 +185,32 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     swapEnterShiftEnter: true,
     enterTarget: "newLine",
     renderFailure: "ghost",
+    inlineMarginEnabled: true,
+    inlineMarginLeft: 12,
+    inlineMarginRight: 0,
+    inlineMarginMode: "always",
   });
   assert.deepEqual(editorSettingsPatch(parsed), { editor: parsed });
 });
 
-test("enter and failure-policy enums fall back per field on invalid values", () => {
+test("enter, failure-policy and inline-margin enums fall back per field on invalid values", () => {
   const warnings = [];
   const parsed = parseEditorSettings({
     enterAction: "submit",
     swapEnterShiftEnter: "yes",
     enterTarget: "previousLine",
     renderFailure: "katex",
+    inlineMarginMode: "auto",
   }, (message) => warnings.push(message));
   assert.equal(warnings.length, 1);
-  for (const key of ["enterAction", "swapEnterShiftEnter", "enterTarget", "renderFailure"]) {
+  for (const key of ["enterAction", "swapEnterShiftEnter", "enterTarget", "renderFailure", "inlineMarginMode"]) {
     assert.match(warnings[0], new RegExp(key));
   }
   assert.equal(parsed.enterAction, "newline");
   assert.equal(parsed.swapEnterShiftEnter, false);
   assert.equal(parsed.enterTarget, "nextLineEnd");
   assert.equal(parsed.renderFailure, "ghost");
+  assert.equal(parsed.inlineMarginMode, "adjacent");
 });
 
 test("store only commits after a successful merged write and queues concurrent updates", async () => {
@@ -175,7 +247,7 @@ test("store keeps the confirmed value when the write throws or rejects", async (
   assert.deepEqual(store.get(), defaultEditorSettings);
 });
 
-test("panel renders seven labelled controls and one Enter combo persists changes", async () => {
+test("panel renders eight items and the Enter combo plus inline-margin group persist changes", async () => {
   const { createElement } = createFakeDocument();
   const writes = [];
   const store = createEditorSettingsStore(
@@ -189,11 +261,15 @@ test("panel renders seven labelled controls and one Enter combo persists changes
       swapEnterShiftEnter: true,
       enterTarget: "nextLineStart",
       renderFailure: "ghost",
+      inlineMarginEnabled: true,
+      inlineMarginLeft: 12,
+      inlineMarginRight: 0,
+      inlineMarginMode: "adjacent",
     },
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 7);
+  assert.equal(items.length, 8);
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");
@@ -207,6 +283,10 @@ test("panel renders seven labelled controls and one Enter combo persists changes
   const guides = bySetting(items, "indentGuides");
   const enterAction = bySetting(items, "enterAction");
   const failure = bySetting(items, "renderFailure");
+  const inlineEnabled = bySetting(items, "inlineMarginEnabled");
+  const inlineLeft = bySetting(items, "inlineMarginLeft");
+  const inlineRight = bySetting(items, "inlineMarginRight");
+  const inlineMode = bySetting(items, "inlineMarginMode");
   assert.equal(auto.checked, false);
   assert.equal(restore.checked, true);
   assert.equal(mode.value, "spaces");
@@ -215,6 +295,10 @@ test("panel renders seven labelled controls and one Enter combo persists changes
   // 旧配置 swap=true + finish 等价于“Enter 换行，Shift+Enter 完成”。
   assert.equal(enterAction.value, "newline");
   assert.equal(failure.value, "ghost");
+  assert.equal(inlineEnabled.checked, true);
+  assert.equal(inlineLeft.value, "12");
+  assert.equal(inlineRight.value, "0");
+  assert.equal(inlineMode.value, "adjacent");
 
   auto.checked = true;
   auto.fire("change");
@@ -224,17 +308,33 @@ test("panel renders seven labelled controls and one Enter combo persists changes
   enterAction.fire("change");
   failure.value = "fallback";
   failure.fire("change");
+  inlineEnabled.checked = false;
+  inlineEnabled.fire("change");
+  inlineLeft.value = "20";
+  inlineLeft.fire("change");
+  inlineRight.value = "8";
+  inlineRight.fire("change");
+  inlineMode.value = "always";
+  inlineMode.fire("change");
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(writes.length, 4);
+  assert.equal(writes.length, 8);
   assert.equal(writes[0].editor.autoInlineMath, true);
   assert.equal(writes[1].editor.indentGuides, true);
   assert.equal(writes[2].editor.enterAction, "finish");
   assert.equal(writes[2].editor.swapEnterShiftEnter, false);
   assert.equal(writes[3].editor.renderFailure, "fallback");
+  assert.equal(writes[4].editor.inlineMarginEnabled, false);
+  assert.equal(writes[5].editor.inlineMarginLeft, 20);
+  assert.equal(writes[6].editor.inlineMarginRight, 8);
+  assert.equal(writes[7].editor.inlineMarginMode, "always");
   assert.equal(store.get().autoInlineMath, true);
   assert.equal(store.get().indentGuides, true);
   assert.equal(store.get().renderFailure, "fallback");
   assert.equal(store.get().enterAction, "finish");
+  assert.equal(store.get().inlineMarginEnabled, false);
+  assert.equal(store.get().inlineMarginLeft, 20);
+  assert.equal(store.get().inlineMarginRight, 8);
+  assert.equal(store.get().inlineMarginMode, "always");
 });
 
 test("panel rolls the control back and shows the reason when saving fails", async () => {
@@ -259,6 +359,80 @@ test("panel rolls the control back and shows the reason when saving fails", asyn
   };
   visit(items[0].element);
   assert.ok(statuses.some((text) => /readback mismatch/.test(text)), statuses.join(" | "));
+});
+
+test("inline-margin group keeps one status row after its controls and clamps both px inputs", async () => {
+  const { createElement } = createFakeDocument();
+  const writes = [];
+  const store = createEditorSettingsStore(defaultEditorSettings, async (patch) => { writes.push(patch); });
+  const items = buildEditorSettingsItems({ createElement }, store);
+  const group = inlineMarginGroup(items);
+  const enabled = bySetting([group], "inlineMarginEnabled");
+  const left = bySetting([group], "inlineMarginLeft");
+  const right = bySetting([group], "inlineMarginRight");
+  const mode = bySetting([group], "inlineMarginMode");
+
+  assert.equal(enabled.checked, false, "the group is off by default");
+  for (const [input, stored] of [[left, "0"], [right, "0"]]) {
+    assert.equal(input.getAttribute("type"), "number");
+    assert.equal(input.getAttribute("min"), "0");
+    assert.equal(input.getAttribute("max"), "64");
+    assert.equal(input.getAttribute("step"), "1");
+    assert.equal(input.value, stored);
+  }
+  assert.equal(mode.value, "adjacent");
+  assert.deepEqual(mode.children.map((option) => option.getAttribute("value")), ["adjacent", "always"]);
+  // 状态行在控件之后：行是第一个子节点，状态是最后一个子节点且只有一个。
+  const children = group.element.children;
+  assert.equal(children[0].getAttribute("data-editor-settings-status"), null, "the controls row comes first");
+  assert.equal(children[children.length - 1].getAttribute("data-editor-settings-status"), "1");
+  assert.equal(statusesOf(group).length, 1);
+
+  left.value = "999";
+  left.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(store.get().inlineMarginLeft, 64);
+  assert.equal(left.value, "64", "confirmed value is written back, so the control shows the clamp");
+
+  right.value = "-3";
+  right.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(store.get().inlineMarginRight, 0);
+  assert.equal(right.value, "0");
+
+  left.value = "abc";
+  left.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(store.get().inlineMarginLeft, 64, "non-numeric input keeps the confirmed value");
+  assert.equal(writes.length, 3);
+});
+
+test("a failed inline-margin write rolls every control in the group back to the confirmed values", async () => {
+  const { createElement } = createFakeDocument();
+  const store = createEditorSettingsStore(
+    { ...defaultEditorSettings, inlineMarginEnabled: true, inlineMarginLeft: 12, inlineMarginRight: 4 },
+    async () => { throw new Error("host refused"); },
+  );
+  const items = buildEditorSettingsItems({ createElement }, store);
+  const group = inlineMarginGroup(items);
+  const left = bySetting([group], "inlineMarginLeft");
+  const right = bySetting([group], "inlineMarginRight");
+  const mode = bySetting([group], "inlineMarginMode");
+
+  left.value = "30";
+  left.fire("change");
+  mode.value = "always";
+  mode.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  assert.equal(left.value, "12", "failed write restores the confirmed left margin");
+  assert.equal(right.value, "4", "untouched controls also resync to the confirmed value");
+  assert.equal(mode.value, "adjacent");
+  assert.equal(store.get().inlineMarginLeft, 12);
+  assert.equal(store.get().inlineMarginMode, "adjacent");
+  const statuses = statusesOf(group);
+  assert.equal(statuses.length, 1);
+  assert.match(statuses[0].textContent, /host refused/, "the shared status row shows the write failure");
 });
 
 test("the width select offers every value the parser accepts (1..8)", () => {

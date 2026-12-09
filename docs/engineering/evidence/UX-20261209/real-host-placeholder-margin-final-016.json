@@ -1,0 +1,45 @@
+{
+  "schema": "real-host-verification/v5",
+  "generatedAt": "2026-12-09",
+  "environment": {
+    "host": "temporary ghcr.io/leonhardthust/siyuan:v3.8.12-p8",
+    "pluginVersion": "0.1.6",
+    "settings": "typst-first; inline margins enabled left=12 right=16 adjacent; renderFailure=ghost"
+  },
+  "placeholder": {
+    "svg": true,
+    "texts": [
+      "f",
+      "x"
+    ],
+    "border": "1px solid theme muted",
+    "background": "transparent",
+    "borderRadius": "5px",
+    "gapPx": 4.56,
+    "screenshot": "real-host-placeholder-margin-final-016.png"
+  },
+  "inlineMargins": {
+    "leftAttribute": "1",
+    "rightAttribute": "1",
+    "computedLeft": "12px",
+    "computedRight": "16px",
+    "defaultDisabled": true
+  },
+  "ghost": {
+    "validSource": "\\t{s(x)}",
+    "invalidSource": "\\t{s(x) := phi(a,}",
+    "ghost": "1",
+    "fallback": false,
+    "svg": true,
+    "katex": false,
+    "snackbar": []
+  },
+  "newFormulaNotice": {
+    "fixed": "notify_global_fallback_once suppresses while editing or empty source"
+  },
+  "forceMigration": {
+    "unitTest": "force migration backs up unrecognized presets and dismisses the settings banner",
+    "backupPrefix": "presets.force-backup-",
+    "writesCurrentSchema": 4
+  }
+}

@@ -45,6 +45,7 @@ import {
   type AssetSource,
 } from "./features/settings/asset-settings.ts";
 import { prepareSettingsActionElement, typstSettingsStyles } from "./features/settings/settings-layout.ts";
+import { fullwidthPunctuationBlankSide, normalizeInlineMarginSettings, punctuationAdjacentToFormulaBlank, resolveInlineMarginPlan } from "./features/inline-margin.ts";
 import {
   buildColorSchemeItems,
   colorSchemeVariables,
@@ -343,6 +344,7 @@ const math_display_of = (
 };
 
 let restore_color_scheme_vars: (() => void) | null = null;
+let restore_inline_margins: (() => void) | null = null;
 
 const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineDecision>([
   "raw-prefix",
@@ -1670,8 +1672,59 @@ export default class TypstPlugin extends Plugin {
         return { ok: false, reason: error instanceof Error ? error.message : String(error) };
       }
     });
+    const inline_margin_adjacent_text = (element: HTMLElement, key: "previousSibling" | "nextSibling"): boolean => {
+      // 只检查紧邻节点；空格/制表符/零宽字符本身就是“没有文字相邻”，
+      // 不能越过它去寻找更远的文字，否则用户手动留白也会被加 margin。
+      const node = (element as unknown as Record<string, Node | null>)[key] ?? null;
+      if (node === null) return false;
+      const raw = node.nodeType === 3 ? (node.nodeValue ?? "")
+        : node.nodeType === 1 ? (node.textContent ?? "") : "";
+      // 只取紧邻的边缘字符：左侧取末尾，右侧取开头；整段空白不算邻接。
+      const edge = key === "previousSibling" ? raw.replace(/\u200b/g, "").trimEnd().slice(-1)
+        : raw.replace(/\u200b/g, "").trimStart().slice(0, 1);
+      if (edge.length === 0 || /\s/.test(edge)) return false;
+      if (punctuationAdjacentToFormulaBlank(edge, key === "previousSibling" ? "left" : "right")) return true;
+      // 已知全角标点但没有朝公式的留白，不按普通文字处理（如公式右侧的 》）。
+      if (fullwidthPunctuationBlankSide(edge) !== null) return false;
+      return true;
+    };
+    const apply_inline_margin = (element: HTMLElement): void => {
+      if (!element.getAttribute?.("data-type")?.split(/\s+/).includes("inline-math")) return;
+      const margin = normalizeInlineMarginSettings(editor_settings);
+      const plan = resolveInlineMarginPlan(margin, {
+        leftText: inline_margin_adjacent_text(element, "previousSibling"),
+        rightText: inline_margin_adjacent_text(element, "nextSibling"),
+      });
+      for (const [side, apply] of [["left", plan.applyLeft], ["right", plan.applyRight]] as const) {
+        if (apply) element.setAttribute(`data-typst-inline-margin-${side}`, "1");
+        else element.removeAttribute(`data-typst-inline-margin-${side}`);
+      }
+    };
+    const apply_inline_margin_settings = (settings: typeof editor_settings): void => {
+      const margin = normalizeInlineMarginSettings(settings);
+      const root = document.documentElement;
+      root?.style?.setProperty("--typst-inline-margin-left", `${margin.left}px`);
+      root?.style?.setProperty("--typst-inline-margin-right", `${margin.right}px`);
+      for (const element of Array.from(document.querySelectorAll?.<HTMLElement>('span[data-type~="inline-math"]') ?? [])) {
+        apply_inline_margin(element);
+      }
+    };
+    restore_inline_margins = () => {
+      for (const element of Array.from(document.querySelectorAll<HTMLElement>('span[data-type~="inline-math"]'))) {
+        element.removeAttribute("data-typst-inline-margin-left");
+        element.removeAttribute("data-typst-inline-margin-right");
+      }
+      document.documentElement?.style?.removeProperty("--typst-inline-margin-left");
+      document.documentElement?.style?.removeProperty("--typst-inline-margin-right");
+    };
+    apply_inline_margin_settings(editor_settings);
     const editor_settings_store = createEditorSettingsStore(editor_settings, async (patch) => {
       await write_settings_patch(patch);
+      const next = (patch as { editor?: typeof editor_settings }).editor;
+      if (next !== undefined) {
+        editor_settings = next;
+        apply_inline_margin_settings(next);
+      }
     });
     const export_settings_store = createExportSettingsStore(export_settings, async (patch) => {
       await write_settings_patch(patch);
@@ -1869,34 +1922,38 @@ export default class TypstPlugin extends Plugin {
       return resolved;
     };
     /**
-     * 设置面板 banner 的“迁移”动作：只把启动时识别失败的 presets.json 迁到当前 schema，
-     * 读回确认成功后清掉 banner；失败不改原文件，把原因留在 banner。
+     * 强制迁移：先备份原始 presets.json，再用当前 schema 的空配置替换。
+     * 这是用户明确点击“强制迁移”后的破坏性恢复路径；备份失败则不改原文件。
      */
-    const migrate_preset_load_issue = async (): Promise<{ ok: true } | { ok: false; reason: string }> => {
-      if (preset_load_issue === null) return { ok: true };
+    const force_migrate_preset_load_issue = async (): Promise<{ ok: true; backup: string } | { ok: false; reason: string }> => {
+      if (preset_load_issue === null) return { ok: false, reason: t("index.presetBanner.noIssue") };
       if (stopped || preset_save_pending) return { ok: false, reason: t("index.save-pending-or-plugin-stopped") };
+      const stamp = new Date().toISOString().replace(/[-:.]/g, "").replace("T", "-").slice(0, 15);
+      const backup = `presets.force-backup-${stamp}.json`;
       let raw: unknown = preset_load_issue.raw;
       if (typeof raw === "string") {
-        try { raw = JSON.parse(raw); } catch { return { ok: false, reason: t("index.presets-unrecognised-possibly-written-by-a-newer-version") }; }
+        try { raw = JSON.parse(raw); } catch { /* keep raw text for backup */ }
       }
-      const migrated = migratePresetPayload(raw);
-      if (migrated.ok !== true) return { ok: false, reason: migrated.reason };
-      const expected = serializePresetState(migrated.state);
       preset_save_pending = true;
       try {
+        const backupReceipt: unknown = await this.saveData(backup, raw);
+        if (typeof backupReceipt !== "object" || backupReceipt === null || (backupReceipt as { code?: unknown }).code !== 0) {
+          return { ok: false, reason: t("index.presetBanner.backupFailed") };
+        }
+        const empty = migratePresetPayload({ version: 3, layers: {} });
+        if (empty.ok !== true) return { ok: false, reason: empty.reason };
+        const expected = serializePresetState(empty.state);
         const receipt: unknown = await this.saveData("presets.json", expected);
-        if (stopped || typeof receipt !== "object" || receipt === null || (receipt as { code?: unknown }).code !== 0) {
+        if (typeof receipt !== "object" || receipt === null || (receipt as { code?: unknown }).code !== 0) {
           return { ok: false, reason: t("index.host-did-not-acknowledge-save-reload-to-check") };
         }
         const saved = await read_fresh_presets();
-        if (stopped || saved.missing || saved.ok === false || serializePresetState(saved.state) !== expected) {
+        if (saved.missing || saved.ok === false || serializePresetState(saved.state) !== expected) {
           return { ok: false, reason: t("index.save-readback-differs-rendering-unchanged") };
         }
-        const layers = readPresetLayers(expected);
-        if (layers === null) return { ok: false, reason: t("index.could-not-reload-stored-presets") };
-        accept_confirmed_presets(layers);
+        accept_confirmed_presets([]);
         preset_load_issue = null;
-        return { ok: true };
+        return { ok: true, backup };
       } catch {
         return { ok: false, reason: t("index.preset-save-could-not-be-confirmed") };
       } finally {
@@ -2284,8 +2341,11 @@ export default class TypstPlugin extends Plugin {
       const preset_banner_action = document.createElement("button");
       preset_banner_action.setAttribute("class", "b3-button b3-button--outline");
       preset_banner_action.setAttribute("style", "padding:1px 8px;white-space:nowrap;");
-      preset_banner_action.textContent = t("index.presetBanner.migrate");
-      preset_banner.append(preset_banner_text, preset_banner_action);
+      preset_banner_action.textContent = t("index.presetBanner.forceMigrate");
+      const preset_banner_warning = document.createElement("span");
+      preset_banner_warning.setAttribute("style", "color:var(--b3-theme-error);white-space:nowrap;font-size:11px;");
+      preset_banner_warning.textContent = t("index.presetBanner.forceWarning");
+      preset_banner.append(preset_banner_text, preset_banner_warning, preset_banner_action);
       const render_preset_banner = () => {
         if (preset_load_issue === null) {
           set_preset_banner_visible(false);
@@ -2301,12 +2361,12 @@ export default class TypstPlugin extends Plugin {
           preset_banner_action.disabled = true;
           const previous = preset_banner_action.textContent;
           preset_banner_action.textContent = t("index.presetBanner.migrating");
-          const result = await migrate_preset_load_issue();
+          const result = await force_migrate_preset_load_issue();
           preset_banner_action.disabled = false;
           preset_banner_action.textContent = previous;
           if (result.ok) {
             render_preset_banner();
-            showMessage(t("index.presetBanner.migrated"), 6000);
+            showMessage(t("index.presetBanner.forceMigrated", { backup: result.backup }), 9000);
           } else {
             set_preset_banner_visible(true);
             preset_banner_text.textContent = t("index.presetBanner.failed", { reason: "reason" in result ? result.reason : "unknown" });
@@ -3434,6 +3494,10 @@ export default class TypstPlugin extends Plugin {
       return first !== null && first !== undefined && first.tagName.toLowerCase() === "svg";
     };
 
+    const has_cached_last_good = (element: HTMLElement): boolean => {
+      const key = last_good_keys.get(element);
+      return key !== undefined && lru_cache.get(key) !== undefined;
+    };
     type PreserveEmptyResult = "ghost" | "placeholder" | "unavailable";
     /**
      * 空输出时优先保留**可见的** last-good；宿主重绘已把它移除时，从缓存用
@@ -3639,6 +3703,11 @@ export default class TypstPlugin extends Plugin {
     };
 
     const notify_global_fallback_once = (element: HTMLElement): void => {
+      // 新建公式第一下输入/空源会先被判定为 KaTeX；这不是用户要的“文档回退”，
+      // 在编辑器内或空源时不弹全局提示，避免刚打一个字就出现“按 KaTeX 渲染”。
+      if (is_formula_editing(element) || (element.getAttribute("data-content") ?? "").trim().length === 0) {
+        return;
+      }
       const document_root =
         (element.closest(".protyle-wysiwyg") as HTMLElement | null) ?? element;
       if (fallback_notice_roots.has(document_root)) {
@@ -4478,24 +4547,31 @@ export default class TypstPlugin extends Plugin {
           // last-good 时保留旧图；其余一律立即呈现诊断。
           const failure_decision = decideCompileFailure({
             policy: editor_settings_store.get().renderFailure,
-            hasLastGood: has_last_good_svg(element, "block"),
+            hasLastGood: has_last_good_svg(element, "block") || has_cached_last_good(element),
             editing: is_formula_editing(element),
           });
           // 只有全局默认档可以静默回退；显式 Typst 必须按设置决定。
           // 显式 Typst 源码回退到 KaTeX 只会得到 KaTeX 解析错误；保留 Typst 诊断，
           // 让 fallback 真正服务“非显式、可能是 LaTeX”的公式。
+          // 只有用户显式选择 fallback 才允许 KaTeX 接管错误公式；
+          // registry 的“全局默认档”在编辑中也不再静默吞掉 ghost/immediate 诊断。
+          // 非编辑的旧节点仍允许宿主同次回退，保持既有全局档行为与回归测试。
           if ((failure_decision.action === "fallback" && !resolved.explicit) ||
-              (!resolved.explicit && fallback_global_errors)) {
+              (!resolved.explicit && fallback_global_errors && !is_formula_editing(element))) {
             cleanup_claim_output(element, "block", render_key, request);
             request_katex_fallback(element, render_key);
             return abandonedAttempt("global-default-fallback");
           }
           if (failure_decision.action === "ghost") {
-            // 保留上一次成功 SVG 并置灰；不改写认领键，退出编辑后再按最终源重扫。
-            markGhost(element);
-            claimed_elements.add(element);
-            remember_claim_scope(element);
-            return { status: "diagnostic", reason: "ghost-compile-error" };
+            // 宿主 repaint 可能先把可见 SVG 移除；先尝试从 last-good cache 挂回，
+            // 挂回成功才置灰。否则继续走诊断，避免留下空白 ghost。
+            const preserved = preserve_last_good_or_empty(element, "block");
+            if (preserved === "ghost") {
+              markGhost(element);
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              return { status: "diagnostic", reason: "ghost-compile-error" };
+            }
           }
           clearGhost(element);
           const current_shadow_root = ensureRenderPreview(element, "block", request, options);
@@ -4739,20 +4815,26 @@ export default class TypstPlugin extends Plugin {
         if (compiled.kind === "compile-error") {
           const failure_decision = decideCompileFailure({
             policy: editor_settings_store.get().renderFailure,
-            hasLastGood: has_last_good_svg(element, "inline"),
+            hasLastGood: has_last_good_svg(element, "inline") || has_cached_last_good(element),
             editing: is_formula_editing(element),
           });
+          // 只有用户显式选择 fallback 才允许 KaTeX 接管错误公式；
+          // registry 的“全局默认档”在编辑中也不再静默吞掉 ghost/immediate 诊断。
+          // 非编辑的旧节点仍允许宿主同次回退，保持既有全局档行为与回归测试。
           if ((failure_decision.action === "fallback" && !resolved.explicit) ||
-              (!resolved.explicit && fallback_global_errors)) {
+              (!resolved.explicit && fallback_global_errors && !is_formula_editing(element))) {
             cleanup_claim_output(element, "inline", render_key, request);
             request_katex_fallback(element, render_key);
             return abandonedAttempt("global-default-fallback");
           }
           if (failure_decision.action === "ghost") {
-            markGhost(element);
-            claimed_elements.add(element);
-            remember_claim_scope(element);
-            return { status: "diagnostic", reason: "ghost-compile-error" };
+            const preserved = preserve_last_good_or_empty(element, "inline");
+            if (preserved === "ghost") {
+              markGhost(element);
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              return { status: "diagnostic", reason: "ghost-compile-error" };
+            }
           }
           clearGhost(element);
           const current_shadow_root = ensureRenderPreview(element, "inline", request, options);
@@ -4861,7 +4943,10 @@ export default class TypstPlugin extends Plugin {
         cleanup_claim_output(element, "inline", null);
         return Promise.resolve(abandonedAttempt("not-typst"));
       }
-      return start_formula_render(element, "inline", resolved, options, render_inline_request);
+      return start_formula_render(element, "inline", resolved, options, render_inline_request).then((attempt) => {
+        apply_inline_margin(element);
+        return attempt;
+      });
     };
 
     // registry 的 isRendered：插件标记 + 预览 shadow 里仍有可视输出。
@@ -7802,6 +7887,9 @@ export default class TypstPlugin extends Plugin {
 .protyle-wysiwyg[data-typst-math="1"] [data-typst-math-marker="1"] {
   display: none;
 }
+/* 行内公式左右外边距：默认关闭时两个属性都不存在；只由设置显式打标。 */
+span[data-type~="inline-math"][data-typst-inline-margin-left="1"] { margin-left: var(--typst-inline-margin-left, 0px) !important; }
+span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-right: var(--typst-inline-margin-right, 0px) !important; }
 /* 编译失败余辉（#4 ghost）：保留上一次成功渲染但置灰，退出编辑后再显示错误。 */
 [data-typst-ghost="1"] { opacity: var(--typst-math-ghost-opacity, .55); filter: grayscale(1); }
 [data-typst-ghost="1"] svg { pointer-events: none; }
@@ -7868,6 +7956,8 @@ export default class TypstPlugin extends Plugin {
     this.disposed = true;
     restore_color_scheme_vars?.();
     restore_color_scheme_vars = null;
+    restore_inline_margins?.();
+    restore_inline_margins = null;
     const stop_runtime = this.runtimeStop;
     this.runtimeStop = null;
     if (stop_runtime !== null) {

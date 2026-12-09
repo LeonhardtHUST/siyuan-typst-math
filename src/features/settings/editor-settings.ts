@@ -1,4 +1,9 @@
 import { t } from "../../i18n/index.ts";
+import {
+  maxInlineMarginPx,
+  minInlineMarginPx,
+  type InlineMarginMode,
+} from "../inline-margin.ts";
 
 /**
  * WP-D：公式编辑体验设置（settings.json 的 `editor` 对象）。
@@ -38,6 +43,14 @@ export type EditorSettings = Readonly<{
   readonly enterTarget: EnterTarget;
   /** 编译失败行为（#4）。 */
   readonly renderFailure: RenderFailurePolicy;
+  /** 行内公式左右 margin 总开关；默认关闭，关闭时完全不应用（值为 0 也等同不加）。 */
+  readonly inlineMarginEnabled: boolean;
+  /** 行内公式左侧 margin（px，0–64）。 */
+  readonly inlineMarginLeft: number;
+  /** 行内公式右侧 margin（px，0–64）。 */
+  readonly inlineMarginRight: number;
+  /** adjacent：仅紧贴文本的一侧应用；always：该侧有值就应用（两侧独立）。 */
+  readonly inlineMarginMode: InlineMarginMode;
 }>;
 
 export const defaultEditorSettings: EditorSettings = Object.freeze({
@@ -50,6 +63,10 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   swapEnterShiftEnter: false,
   enterTarget: "nextLineEnd",
   renderFailure: "ghost",
+  inlineMarginEnabled: false,
+  inlineMarginLeft: 0,
+  inlineMarginRight: 0,
+  inlineMarginMode: "adjacent",
 });
 
 export const minEditorIndentWidth = 1;
@@ -59,6 +76,7 @@ const indentModes: readonly IndentMode[] = ["tab", "spaces"];
 const enterActions: readonly EnterAction[] = ["newline", "finish"];
 const enterTargets: readonly EnterTarget[] = ["nextLineStart", "nextLineEnd", "newLine"];
 const renderFailurePolicies: readonly RenderFailurePolicy[] = ["immediate", "ghost", "fallback"];
+const inlineMarginModes: readonly InlineMarginMode[] = ["adjacent", "always"];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -102,6 +120,20 @@ const readIndentWidth = (value: unknown, fallback: number): { value: number; inv
 };
 
 /**
+ * 行内公式 margin（px）：与缩进宽度同一策略——非法类型回默认，越界/小数夹取或截断
+ * 到 0–64 的整数并计入警告。默认值 0 本身合法，不会触发警告。
+ */
+const readInlineMarginPx = (value: unknown, fallback: number): { value: number; invalid: boolean } => {
+  if (value === undefined) return { value: fallback, invalid: false };
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return { value: fallback, invalid: true };
+  }
+  const rounded = Math.trunc(value);
+  const clamped = Math.min(maxInlineMarginPx, Math.max(minInlineMarginPx, rounded));
+  return { value: clamped, invalid: rounded !== value || clamped !== rounded };
+};
+
+/**
  * 解析 `settings.json` 里的 `editor` 字段。`null/undefined/非对象` 全部回默认。
  * `warn` 默认只打印一次汇总，避免设置页面每次打开刷屏。
  */
@@ -122,6 +154,10 @@ export function parseEditorSettings(
   const swapEnter = readBoolean(raw.swapEnterShiftEnter, defaultEditorSettings.swapEnterShiftEnter);
   const enterTarget = readChoice(raw.enterTarget, defaultEditorSettings.enterTarget, enterTargets);
   const failurePolicy = readChoice(raw.renderFailure, defaultEditorSettings.renderFailure, renderFailurePolicies);
+  const inlineMarginEnabled = readBoolean(raw.inlineMarginEnabled, defaultEditorSettings.inlineMarginEnabled);
+  const inlineMarginLeft = readInlineMarginPx(raw.inlineMarginLeft, defaultEditorSettings.inlineMarginLeft);
+  const inlineMarginRight = readInlineMarginPx(raw.inlineMarginRight, defaultEditorSettings.inlineMarginRight);
+  const inlineMarginMode = readChoice(raw.inlineMarginMode, defaultEditorSettings.inlineMarginMode, inlineMarginModes);
   if (auto.invalid) invalid.push("autoInlineMath");
   if (restore.invalid) invalid.push("restoreSymbols");
   if (mode.invalid) invalid.push("indentMode");
@@ -131,6 +167,10 @@ export function parseEditorSettings(
   if (swapEnter.invalid) invalid.push("swapEnterShiftEnter");
   if (enterTarget.invalid) invalid.push("enterTarget");
   if (failurePolicy.invalid) invalid.push("renderFailure");
+  if (inlineMarginEnabled.invalid) invalid.push("inlineMarginEnabled");
+  if (inlineMarginLeft.invalid) invalid.push("inlineMarginLeft");
+  if (inlineMarginRight.invalid) invalid.push("inlineMarginRight");
+  if (inlineMarginMode.invalid) invalid.push("inlineMarginMode");
   if (invalid.length > 0) {
     try {
       warn(`[typst] 设置里的公式编辑项无法识别，已按默认处理：${invalid.join("、")}`);
@@ -148,6 +188,10 @@ export function parseEditorSettings(
     swapEnterShiftEnter: swapEnter.value,
     enterTarget: enterTarget.value,
     renderFailure: failurePolicy.value,
+    inlineMarginEnabled: inlineMarginEnabled.value,
+    inlineMarginLeft: inlineMarginLeft.value,
+    inlineMarginRight: inlineMarginRight.value,
+    inlineMarginMode: inlineMarginMode.value,
   };
 }
 
@@ -184,6 +228,10 @@ export function createEditorSettingsStore(
         swapEnterShiftEnter: patch.swapEnterShiftEnter ?? current.swapEnterShiftEnter,
         enterTarget: patch.enterTarget ?? current.enterTarget,
         renderFailure: patch.renderFailure ?? current.renderFailure,
+        inlineMarginEnabled: patch.inlineMarginEnabled ?? current.inlineMarginEnabled,
+        inlineMarginLeft: patch.inlineMarginLeft ?? current.inlineMarginLeft,
+        inlineMarginRight: patch.inlineMarginRight ?? current.inlineMarginRight,
+        inlineMarginMode: patch.inlineMarginMode ?? current.inlineMarginMode,
       };
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
@@ -281,8 +329,9 @@ const createUpdateBinding = (status: HTMLElement, sync: () => void) => {
 };
 
 /**
- * 九个设置条目（顺序即面板顺序）：自动建式、符号回退、缩进方式、缩进宽度、对齐线、
- * Enter 动作/交换修饰键/完成后焦点、编译失败策略。
+ * 八个设置条目（顺序即面板顺序）：自动建式、符号回退、缩进方式、缩进宽度、对齐线、
+ * Enter 动作/交换修饰键/完成后焦点、编译失败策略、行内公式左右 margin 组。
+ * 最后一个条目把启用开关、左右 px 输入与模式下拉放在同一行，共用其后的状态行。
  */
 export function buildEditorSettingsItems(
   documentRef: Pick<Document, "createElement">,
@@ -477,6 +526,99 @@ export function buildEditorSettingsItems(
       title: t("settings.editor.renderFailure.title"),
       description: t("settings.editor.renderFailure.description"),
       element: failureBox,
+    });
+  }
+
+  const inlineMarginBox = documentRef.createElement("div");
+  {
+    const row = documentRef.createElement("div");
+    // flex-basis 100% 让控件行独占一行，状态行才真正落在控件之后而不是挤在同一行右侧。
+    row.setAttribute("style", "display:flex;flex-wrap:wrap;align-items:center;gap:12px;flex:1 1 100%;");
+
+    const enabledLabel = settingLabel(documentRef, t("settings.editor.inlineMargin.enabled"));
+    const enabledInput = documentRef.createElement("input");
+    enabledInput.setAttribute("type", "checkbox");
+    enabledInput.setAttribute("data-editor-setting", "inlineMarginEnabled");
+    enabledInput.checked = store.get().inlineMarginEnabled;
+    enabledLabel.append(enabledInput);
+    row.append(enabledLabel);
+
+    const pxInput = (
+      key: "inlineMarginLeft" | "inlineMarginRight",
+      labelKey: string,
+    ): HTMLInputElement => {
+      const label = settingLabel(documentRef, t(labelKey));
+      const input = documentRef.createElement("input");
+      input.setAttribute("type", "number");
+      // min/max/step 与服务端解析同一区间；浏览器只约束步进，越界仍由 change 处理器夹取。
+      input.setAttribute("min", String(minInlineMarginPx));
+      input.setAttribute("max", String(maxInlineMarginPx));
+      input.setAttribute("step", "1");
+      input.setAttribute("style", "width:5em;");
+      input.setAttribute("data-editor-setting", key);
+      input.value = String(store.get()[key]);
+      label.append(input);
+      row.append(label);
+      return input;
+    };
+    const leftInput = pxInput("inlineMarginLeft", "settings.editor.inlineMargin.left");
+    const rightInput = pxInput("inlineMarginRight", "settings.editor.inlineMargin.right");
+
+    const modeLabel = settingLabel(documentRef, t("settings.editor.inlineMargin.mode"));
+    const modeSelect = documentRef.createElement("select");
+    modeSelect.setAttribute("class", "b3-select");
+    modeSelect.setAttribute("data-editor-setting", "inlineMarginMode");
+    for (const [value, text] of [
+      ["adjacent", t("settings.editor.inlineMargin.mode.adjacent")],
+      ["always", t("settings.editor.inlineMargin.mode.always")],
+    ] as const) {
+      const option = documentRef.createElement("option");
+      option.setAttribute("value", value);
+      option.textContent = text;
+      modeSelect.append(option);
+    }
+    modeSelect.value = store.get().inlineMarginMode;
+    modeLabel.append(modeSelect);
+    row.append(modeLabel);
+
+    inlineMarginBox.append(row);
+    // 状态行在控件之后（与其它条目一致）：写入结果与失败原因不挤进控件行。
+    const status = attachStatus(documentRef, inlineMarginBox);
+    // 四个控件同属一组，共用一个写入绑定与状态行：任何一个控件成功后都会整体回写确认值，
+    // 失败时也只回滚到磁盘上已确认的那一组值。
+    const sync = () => {
+      const current = store.get();
+      enabledInput.checked = current.inlineMarginEnabled;
+      leftInput.value = String(current.inlineMarginLeft);
+      rightInput.value = String(current.inlineMarginRight);
+      modeSelect.value = current.inlineMarginMode;
+    };
+    const update = createUpdateBinding(status, sync);
+    const readPx = (input: HTMLInputElement, fallback: number): number => {
+      const value = Number(input.value);
+      if (!Number.isFinite(value)) return fallback;
+      return Math.min(maxInlineMarginPx, Math.max(minInlineMarginPx, Math.trunc(value)));
+    };
+    enabledInput.addEventListener("change", () => {
+      const value = enabledInput.checked;
+      update(() => store.update({ inlineMarginEnabled: value }));
+    });
+    leftInput.addEventListener("change", () => {
+      const value = readPx(leftInput, store.get().inlineMarginLeft);
+      update(() => store.update({ inlineMarginLeft: value }));
+    });
+    rightInput.addEventListener("change", () => {
+      const value = readPx(rightInput, store.get().inlineMarginRight);
+      update(() => store.update({ inlineMarginRight: value }));
+    });
+    modeSelect.addEventListener("change", () => {
+      const value: InlineMarginMode = modeSelect.value === "always" ? "always" : "adjacent";
+      update(() => store.update({ inlineMarginMode: value }));
+    });
+    items.push({
+      title: t("settings.editor.inlineMargin.title"),
+      description: t("settings.editor.inlineMargin.description"),
+      element: inlineMarginBox,
     });
   }
 
