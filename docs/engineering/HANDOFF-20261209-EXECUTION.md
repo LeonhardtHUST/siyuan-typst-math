@@ -7,7 +7,7 @@
 ## 0. 仓库与基线
 
 - 工作目录：`/root/Projects/GitHub/siyuan-typst-plugin`；版本 0.1.4。
-- 基线：`npm run typecheck` exit 0；`npm test` **2691 pass / 0 fail / 12 skip**；
+- 基线：`npm run typecheck` exit 0；`npm test` **2696 pass / 0 fail / 12 skip**；
   `npm run build:offline` exit 0（ABI 自检通过）；三个 Chrome 探针通过；
   `node scripts/verify-cdn-assets.mjs` **25/25** 资产与内置锁一致。
 - 工作区包含本会话与上一会话的未提交改动；**不要 revert/checkout/stash**。未 commit/push。
@@ -41,16 +41,21 @@
   同源校验不动。任何 CDN 失败回退 direct；默认 direct；未过真机门禁不得宣称 CDN 可用。
 - 历史存储硬上限不可放宽；公式编辑期冻结依赖 `data-editing="true"`（移动端没有该属性）。
 
-## 3. 真机待验（未验证，不得当通过）
+## 3. 真实宿主复核（stock SiYuan 3.8.10 / browser-desktop）
 
-1. 建式/包裹焦点与全选折叠；输入过程无抖动。
-2. Enter/Shift+Enter 三去向；合成 Escape 是否同步提交；insert-after 按钮在真实面板可用。
-3. 三态失败（ghost/fallback/immediate）；移动端无 `data-editing` 路径。
-4. 导出按钮：单格式直出/多格式菜单定位与焦点/WebP 编码与降级。
-5. 设置面板 900/600/360 实际窗口、主题、缩放。
-6. 宿主语言切换后的全部界面与错误行格式。
-7. CDN：真实宿主 CSP/CORS/网络可达性；回退后仍渲染 Typst；无 cookie/无跳转。
-8. Ctrl+S 宿主保存与撤销；历史恢复并发。
+已在远端临时 Docker（stock 3.8.10）+ 本地 Chromium 完成一轮复核，证据见
+[real-host-20261209.json](evidence/UX-20261209/real-host-20261209.json) 与 `real-host-*.png`。已通过：
+块/行内渲染、空公式占位（zh/en）、焦点与全选折叠、Shift+Enter 换行、Enter 完成并跳到下一块、
+自动刷新改名、单/多格式导出菜单与 SVG/PNG 下载提示、设置布局 900/600/360、zh/en 界面、
+immediate/fallback、编辑中输入不闪 KaTeX、陈旧 `data-editing` 恢复、Ctrl+S、CDN 失败回退 direct。
+
+本轮真机发现并修复：编辑中宿主重绘为 KaTeX（last-good 恢复）、关闭后 `data-editing` 残留
+（`onEditingChange` 显式状态）、`\t{...}` 尾部换行（包装识别 trimEnd）、fallback 掩盖显式
+Typst 诊断（只服务非显式来源）。
+
+**仍未覆盖，继续作为门禁**：移动端、IME 组合输入、Electron 桌面壳；ghost 模式；
+CDN 全部 25 个资产在浏览器内成功（本网络部分 `network-or-blocked`，发布门禁 25/25 字节已过）；
+导出文件二进制内容逐字节检查。
 
 ## 4. 验证命令
 

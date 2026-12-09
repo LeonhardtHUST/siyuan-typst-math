@@ -1,0 +1,162 @@
+{
+  "schema": "real-host-verification/v1",
+  "generatedAt": "2026-12-09T13:33:14.548613+08:00",
+  "environment": {
+    "host": "remote Debian VM (ts.leonhardt.tech), temporary SiYuan Docker container `typst-verify-20261209`",
+    "containerImage": "ghcr.io/leonhardthust/siyuan:v3.8.10",
+    "kernelVersion": "3.8.10 (POST /api/system/version)",
+    "frontend": "browser-desktop (Chromium 158 via ego-browser, page origin http://127.0.0.1:16808)",
+    "secureContext": true,
+    "pluginVersion": "0.1.4",
+    "workspace": "/tmp/siyuan-typst-verify-20261209/ws (temporary, removed after verification)",
+    "assetServing": "plugin static assets served from the same build output by a local same-origin proxy; kernel/API/WebSocket from the real SiYuan container over SSH tunnel",
+    "limitation": "This proxy only compensates for slow large-file transfer over the SSH tunnel; it is not a SiYuan host behavior claim. No host CSP was injected."
+  },
+  "results": {
+    "render": {
+      "inlineSvgViewBox": "0 0 29.000 22.000",
+      "blockSvgViewBox": "0 0 69.000 14.000",
+      "invalidFormulaDiagnostic": "[error] <1:1-1:8>: unknown variable: unknown, hints: ...",
+      "fallbackAttrOnExplicitError": false
+    },
+    "emptyFormula": {
+      "zhAriaLabel": "f_x 输入公式",
+      "enAriaLabel": "f_x Type Formula",
+      "placeholderAttribute": "data-typst-empty-formula=1",
+      "katexFallback": false
+    },
+    "focus": {
+      "hostTextareaFocused": true,
+      "selectionStartEqualsEnd": true,
+      "selectionAt": "value end",
+      "value": "\\t{x^2 + y^2 = z^2}",
+      "selectionIndex": 19
+    },
+    "enter": {
+      "settings": "enterAction=finish, enterTarget=nextLineEnd, swap=false",
+      "shiftEnter": "inserted \\n at end; panel stayed open",
+      "enterFinish": "panel closed; selection on next NodeMathBlock (\\t{\\frac{1}{2}}); saved data-content retained trailing \\n",
+      "postCloseRender": "SVG present, layout=measured, no KaTeX error after trailing newline wrapper tolerance"
+    },
+    "autoRefreshLabel": {
+      "title": "自动刷新",
+      "ariaLabel": "自动刷新",
+      "marker": "data-typst-auto-refresh-label=1"
+    },
+    "export": {
+      "singleFormatLabel": "导出为 PNG",
+      "singleClick": {
+        "menuOpened": false,
+        "notice": "已导出 PNG 文件"
+      },
+      "multiFormatLabel": "导出",
+      "multiMenu": {
+        "items": [
+          "导出为 SVG",
+          "导出为 PNG",
+          "导出为 WebP"
+        ],
+        "position": {
+          "x": 922,
+          "y": 412,
+          "w": 140,
+          "h": 92.6
+        }
+      },
+      "svgChoiceNotice": "已导出 SVG 文件",
+      "webpEnabled": true
+    },
+    "settingsLayout": {
+      "rows": 21,
+      "widths": {
+        "900": {
+          "innerWidth": 900,
+          "contentWidth": 766,
+          "badRows": 0,
+          "docOverflow": false
+        },
+        "600": {
+          "innerWidth": 600,
+          "contentWidth": 526,
+          "badRows": 0,
+          "stackedControls": 21,
+          "docOverflow": false
+        },
+        "360": {
+          "innerWidth": 360,
+          "contentWidth": 314.8,
+          "badRows": 0,
+          "docOverflow": false
+        }
+      },
+      "screenshots": [
+        "real-host-settings-900.png",
+        "real-host-settings-360.png"
+      ]
+    },
+    "editingStability": {
+      "typed": " + 0",
+      "hostContentUpdated": true,
+      "previewRestoredFromLastGood": true,
+      "katexErrorDuringEditing": false,
+      "containerHeightBefore": 20.359375,
+      "containerHeightAfter": 20.359375
+    },
+    "staleEditingAttribute": {
+      "hostLeftDataEditingAfterClose": true,
+      "explicitLifecycleOverride": true,
+      "previewRestored": true,
+      "katexError": false
+    },
+    "failureModes": {
+      "immediate": "explicit invalid Typst shows shadow diagnostic compile-error, no fallback attr",
+      "fallbackExplicit": "explicit invalid Typst still shows diagnostic; no KaTeX parse-error replacement",
+      "fallbackNonExplicit": {
+        "mode": "typst-first",
+        "content": "\\frac{1}{2}",
+        "fallbackAttr": true,
+        "hostKatexRendered": true
+      }
+    },
+    "i18n": {
+      "zh": {
+        "emptyHint": "输入公式",
+        "settingsTitle": "数学渲染档位",
+        "exportMenuTitle": "导出格式"
+      },
+      "en": {
+        "emptyHint": "Type Formula",
+        "settingsTitle": "Math render mode",
+        "exportMenuTitle": "Export formats"
+      },
+      "hostLangSwitch": "POST /api/setting/setAppearance {lang} then page reload"
+    },
+    "ctrlS": {
+      "notice": "思源会自动保存笔记；公式内容在关闭编辑面板时写入。",
+      "panelStayedOpen": true
+    },
+    "assetSource": {
+      "direct": {
+        "cdnRequests": 0,
+        "directPluginRequests": 28,
+        "directWasm": 2
+      },
+      "jsdelivr": {
+        "partialCdnRequests": 11,
+        "partialCdnWasm": 0,
+        "fallbackNotice": "静态资产 CDN 不可用（network-or-blocked），已自动回退服务器；本次会话不再尝试 CDN。",
+        "directRetryWasm": 2,
+        "rendered": true
+      },
+      "note": "jsDelivr full 25/25 success was not achieved in this environment because some browser fetches to the CDN failed (network-or-blocked); fallback behavior is the verified path. The release gate `node scripts/verify-cdn-assets.mjs` separately verified 25/25 bytes from the same CDN version."
+    }
+  },
+  "notVerified": [
+    "mobile frontend",
+    "IME composition",
+    "Electron desktop shell",
+    "ghost mode (requires mobile/no data-editing path)",
+    "CDN all-25 success on a stable user network",
+    "export file binary contents (download was triggered; notice confirms)"
+  ]
+}
