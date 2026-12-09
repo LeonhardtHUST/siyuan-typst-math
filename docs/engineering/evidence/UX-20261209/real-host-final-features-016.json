@@ -47,5 +47,13 @@
     "pass": 2754,
     "fail": 0,
     "skipped": 12
+  },
+  "copyInlineFormula": {
+    "copied": "Before $\\t{x}$ after.",
+    "includesFormulaSource": true
+  },
+  "blurClose": {
+    "codePath": "document pointerdown outside panel/renderElement when blurCloseEnabled",
+    "setting": "blurCloseEnabled"
   }
 }
