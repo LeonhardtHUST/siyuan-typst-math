@@ -66,7 +66,7 @@ test("export store commits after the merged write and rolls back on failure", as
   const store = createExportSettingsStore(defaultExportSettings, async (patch) => { writes.push(patch); });
   const result = await store.update({ formats: ["svg", "webp"] });
   assert.equal(result.ok, true);
-  assert.deepEqual(writes[0], { export: { formats: ["svg", "webp"] } });
+  assert.deepEqual(writes[0], { export: { formats: ["svg", "webp"], copyToClipboard: false } });
   assert.deepEqual(store.get().formats, ["svg", "webp"]);
 
   const failing = createExportSettingsStore(defaultExportSettings, async () => {

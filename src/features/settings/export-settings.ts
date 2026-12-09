@@ -24,10 +24,13 @@ export const exportFormatLabels: Readonly<Record<ExportFormat, string>> = Object
 export type ExportSettings = Readonly<{
   /** 面板导出菜单可用格式；至少一项。 */
   readonly formats: readonly ExportFormat[];
+  /** 导出成功后再把产物写入系统剪贴板。 */
+  readonly copyToClipboard: boolean;
 }>;
 
 export const defaultExportSettings: ExportSettings = Object.freeze({
   formats: Object.freeze(["png"]) as readonly ExportFormat[],
+  copyToClipboard: false,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -67,7 +70,11 @@ export function parseExportSettings(
   warn?: (message: string) => void,
 ): ExportSettings {
   if (!isRecord(raw)) return defaultExportSettings;
-  return { formats: parseExportFormats(raw.formats, warn) };
+  const copy = raw.copyToClipboard;
+  return {
+    formats: parseExportFormats(raw.formats, warn),
+    copyToClipboard: copy === true ? true : copy === false || copy === undefined ? false : defaultExportSettings.copyToClipboard,
+  };
 }
 
 /** 只产出 `export` 补丁；合并写由宿主的 write_settings_patch 负责。 */
@@ -94,7 +101,10 @@ export function createExportSettingsStore(
   const update = (patch: Partial<ExportSettings>): Promise<ExportSettingsWriteResult> => {
     const run = async (): Promise<ExportSettingsWriteResult> => {
       const formats = parseExportFormats(patch.formats ?? current.formats);
-      const next: ExportSettings = { formats };
+      const next: ExportSettings = {
+        formats,
+        copyToClipboard: patch.copyToClipboard ?? current.copyToClipboard,
+      };
       try {
         await write(exportSettingsPatch(next) as unknown as Record<string, unknown>);
       } catch (error) {
@@ -151,9 +161,30 @@ export function buildExportSettingsItems(
     labelRow.append(label);
     boxes.set(format, input);
   }
+  const copyRow = documentRef.createElement("label");
+  copyRow.setAttribute("data-export-copy-row", "1");
+  copyRow.setAttribute("style", "display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:4px;");
+  const copyInput = documentRef.createElement("input") as HTMLInputElement;
+  copyInput.setAttribute("type", "checkbox");
+  copyInput.setAttribute("data-export-copy", "1");
+  copyInput.checked = store.get().copyToClipboard;
+  const copyText = documentRef.createElement("span");
+  copyText.textContent = t("settings.export.copyToClipboard");
+  copyRow.append(copyInput, copyText);
   const status = attachStatus(documentRef, box);
-  box.append(labelRow);
+  box.append(labelRow, copyRow);
 
+  copyInput.addEventListener("change", () => {
+    status.textContent = t("common.saving");
+    void store.update({ copyToClipboard: copyInput.checked }).then((result) => {
+      if (!result.ok) {
+        copyInput.checked = store.get().copyToClipboard;
+        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
+        return;
+      }
+      status.textContent = t("common.saved");
+    });
+  });
   for (const [format, input] of boxes) {
     input.addEventListener("change", () => {
       // 以复选框的当前状态为准：连续快速勾选时 store.get() 可能还没提交上一笔，

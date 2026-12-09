@@ -699,4 +699,7 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.shortcut.placeholder": "点击后按组合键",
   "settings.editor.shortcut.clear": "清空快捷键",
   "editor.autoSave": "自动保存",
+  "settings.export.copyToClipboard": "导出成功时同时复制到剪贴板",
+  "index.exportCopied": "已复制导出结果到剪贴板",
+  "index.exportCopyFailed": "导出成功，但复制到剪贴板失败",
 });

@@ -6777,7 +6777,7 @@ test("PNG download fences a held encode after a same-route render commits on the
 
   const unchanged = await startDownloadA();
   releaseA();
-  assert.deepEqual(await unchanged.pending, { ok: true, fileName: fileNameA });
+  assert.deepEqual(await unchanged.pending, { ok: true, fileName: fileNameA, blob: pngA });
   assert.equal(anchors.length, 1);
   assert.equal(downloads.length, 1);
   assert.equal(downloads[0].blob, pngA, "fake sink receives the exact encoder Blob");

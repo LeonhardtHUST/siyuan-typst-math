@@ -692,4 +692,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.shortcut.placeholder": "Click, then press a shortcut",
   "settings.editor.shortcut.clear": "Clear shortcut",
   "editor.autoSave": "Auto save",
+  "settings.export.copyToClipboard": "Copy exported result to clipboard",
+  "index.exportCopied": "Exported result copied to clipboard",
+  "index.exportCopyFailed": "Export succeeded, but copying to clipboard failed",
 });
