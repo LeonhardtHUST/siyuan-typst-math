@@ -337,7 +337,11 @@ function readStyleText(svgText) {
 
 function themeFor(scope) {
   const rootSelector = `.typst-safe-${scope}`;
-  return `${rootSelector}{fill:none}${rootSelector} .outline_glyph path,${rootSelector} path.outline_glyph{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}`;
+  return `${rootSelector}{fill:none}` +
+    `${rootSelector} .outline_glyph path,${rootSelector} path.outline_glyph{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}` +
+    `${rootSelector} .typst-text,${rootSelector} .typst-text use{fill:var(--glyph_fill)!important;stroke:none!important}` +
+    `${rootSelector} .typst-shape{stroke:var(--glyph_stroke)!important}` +
+    `${rootSelector} .typst-shape[fill]:not([fill="none"]){fill:var(--glyph_fill)!important}`;
 }
 
 function assertScopedTheme(svgText) {

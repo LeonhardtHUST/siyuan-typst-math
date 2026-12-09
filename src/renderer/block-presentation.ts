@@ -120,14 +120,28 @@ export function applyBlockPresentationTheme(svg: BlockPresentationSvg): void {
   if (
     style.getAttribute(blockPresentationThemeAttribute) === "applied" &&
     currentText.includes("--typst-math-fill") &&
-    currentText.includes("--typst-math-stroke")
+    currentText.includes("--typst-math-stroke") &&
+    currentText.includes(".typst-text")
   ) {
     return;
   }
-  const nextText = currentText
+  let nextText = currentText
     .split("var(--glyph_fill)").join("var(--typst-math-fill)")
     .split("var(--glyph_stroke)").join("var(--typst-math-stroke)")
     .split("var(--b3-graph-doc-point)").join("var(--typst-math-fill)");
+  // 0.1.6 及更早缓存只给 outline_glyph 上了色，正文的 .typst-text 仍带 fill="#000"。
+  // 旧 SVG 没有 text 规则时补一条局部规则；新 sanitizer 已自带完整规则。
+  if (
+    nextText.includes("--typst-math-fill") &&
+    nextText.includes("--typst-math-stroke") &&
+    !nextText.includes(".typst-text")
+  ) {
+    nextText +=
+      "svg .typst-text,svg .typst-text use" +
+      "{fill:var(--typst-math-fill)!important;stroke:none!important}" +
+      "svg .typst-shape{stroke:var(--typst-math-stroke)!important}" +
+      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}";
+  }
   if (nextText !== currentText) style.textContent = nextText;
   style.setAttribute(blockPresentationThemeAttribute, "applied");
 }

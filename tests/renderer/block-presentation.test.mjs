@@ -217,7 +217,10 @@ test("replaces the glyph paint variables once and stays byte-identical on a seco
   const firstStyle = standIn.styleSnapshot();
   assert.equal(
     firstStyle.text,
-    "path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }",
+    "path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }" +
+      "svg .typst-text,svg .typst-text use{fill:var(--typst-math-fill)!important;stroke:none!important}" +
+      "svg .typst-shape{stroke:var(--typst-math-stroke)!important}" +
+      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}",
   );
   assert.equal(countOccurrences(firstStyle.text, "path {"), 1);
   assert.ok(!firstStyle.text.includes("var(--glyph_fill)"));
@@ -534,7 +537,10 @@ test("accepts an uppercase STYLE first child", () => {
   presentBlockMath(element, standIn.shadowRoot, { raw: false });
   assert.equal(
     standIn.styleSnapshot().text,
-    "path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }",
+    "path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }" +
+      "svg .typst-text,svg .typst-text use{fill:var(--typst-math-fill)!important;stroke:none!important}" +
+      "svg .typst-shape{stroke:var(--typst-math-stroke)!important}" +
+      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}",
   );
   assert.equal(standIn.styleSnapshot().attributes[blockPresentationThemeAttribute], "applied");
 });
@@ -543,7 +549,11 @@ test("keeps the sanitizer scope when re-theming a trusted scoped stylesheet", ()
   const scopedStyle =
     ".typst-safe-abc123{fill:none}" +
     ".typst-safe-abc123 .outline_glyph path,.typst-safe-abc123 path.outline_glyph" +
-    "{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}";
+    "{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}" +
+    ".typst-safe-abc123 .typst-text,.typst-safe-abc123 .typst-text use" +
+    "{fill:var(--glyph_fill)!important;stroke:none!important}" +
+    ".typst-safe-abc123 .typst-shape{stroke:var(--glyph_stroke)!important}" +
+    ".typst-safe-abc123 .typst-shape[fill]:not([fill=\"none\"]){fill:var(--glyph_fill)!important}";
   const standIn = createSvgStandIn({ styleText: scopedStyle });
   const element = createMathElement();
   presentBlockMath(element, standIn.shadowRoot, { raw: false });
@@ -551,7 +561,11 @@ test("keeps the sanitizer scope when re-theming a trusted scoped stylesheet", ()
     standIn.styleSnapshot().text,
     ".typst-safe-abc123{fill:none}" +
       ".typst-safe-abc123 .outline_glyph path,.typst-safe-abc123 path.outline_glyph" +
-      "{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}",
+      "{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}" +
+      ".typst-safe-abc123 .typst-text,.typst-safe-abc123 .typst-text use" +
+      "{fill:var(--typst-math-fill)!important;stroke:none!important}" +
+      ".typst-safe-abc123 .typst-shape{stroke:var(--typst-math-stroke)!important}" +
+      ".typst-safe-abc123 .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}",
   );
   assert.equal(standIn.styleSnapshot().text.startsWith("path "), false);
   assert.equal(standIn.styleSnapshot().text.includes("var(--glyph_fill)"), false);
