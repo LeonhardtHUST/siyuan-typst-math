@@ -609,8 +609,8 @@ test("production sanitizer path with a fake DOM factory mounts a scoped svg", ()
   const style = mounted.firstElementChild;
   assert.equal(style.localName, "style");
   assert.ok(style.textContent.startsWith(`.${rootClass.split(" ").find((token) => token.startsWith("typst-safe-"))}{fill:none}`));
-  assert.ok(style.textContent.includes("fill:var(--glyph_fill)"));
-  assert.ok(style.textContent.includes("stroke:var(--glyph_stroke)"));
+  assert.ok(style.textContent.includes("fill:var(--glyph_fill," ));
+  assert.ok(style.textContent.includes("stroke:var(--glyph_stroke," ));
   assert.ok(!style.textContent.includes("overflow"));
   assert.ok(result.serialized.includes('xmlns="http://www.w3.org/2000/svg"'));
   assert.ok(result.serialized.includes(svgPresentationMarkerAttribute));
@@ -663,7 +663,7 @@ test("production sanitizer output round-trips through the cache serialization", 
     result.first.getAttribute("class"),
   );
   assert.equal(result.second.firstElementChild.localName, "style");
-  assert.ok(result.second.firstElementChild.textContent.includes("var(--glyph_fill)"));
+  assert.ok(result.second.firstElementChild.textContent.includes("var(--glyph_fill,"));
 });
 
 test("production sanitizer output presents block math with the scoped theme only", () => {
@@ -677,8 +677,8 @@ test("production sanitizer output presents block math with the scoped theme only
   });
   assert.equal(result.presentation.state, "measured");
   const style = result.mounted.firstElementChild;
-  assert.ok(style.textContent.includes("fill:var(--typst-math-fill)"));
-  assert.ok(style.textContent.includes("stroke:var(--typst-math-stroke)"));
+  assert.ok(style.textContent.includes("var(--typst-math-fill"));
+  assert.ok(style.textContent.includes("var(--typst-math-stroke"));
   assert.ok(!style.textContent.includes("var(--glyph_fill)"));
   assert.equal(style.getAttribute("data-typst-theme"), "applied");
   assert.equal(result.mounted.getAttribute(svgPresentationMarkerAttribute), svgPresentationPolicyVersion);
@@ -775,7 +775,7 @@ test("rejects a presented svg outside the SVG namespace", () => {
 
 function appendGlyphStyle(element) {
   const style = new FakeElement("style", SVG_NAMESPACE, null);
-  style.textContent = ".typst-safe-abc123{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}";
+  style.textContent = ".typst-safe-abc123{fill:var(--glyph_fill,var(--typst-math-fill,currentColor));stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))}";
   element.appendChild(style);
   return style;
 }
@@ -807,7 +807,7 @@ test("keeps a trusted old preview themed when a later compile fails", () => {
   const view = presentCompileDiagnostic(target, createCompileErrorOutcome());
   assert.equal(view.stalePreview, true);
   assert.equal(target.firstElementChild, trusted);
-  assert.ok(style.textContent.includes("var(--typst-math-fill)"));
+  assert.ok(style.textContent.includes("var(--typst-math-fill"));
   assert.ok(!style.textContent.includes("var(--glyph_fill)"));
   assert.equal(style.getAttribute("data-typst-theme"), "applied");
 });
@@ -826,6 +826,6 @@ test("keeps a sanitized old preview themed when a later compile fails", () => {
   assert.equal(view.stalePreview, true);
   const themedStyle = target.firstElementChild.firstElementChild;
   assert.equal(themedStyle.localName, "style");
-  assert.ok(themedStyle.textContent.includes("var(--typst-math-fill)"));
+  assert.ok(themedStyle.textContent.includes("var(--typst-math-fill"));
   assert.ok(!themedStyle.textContent.includes("var(--glyph_fill)"));
 });

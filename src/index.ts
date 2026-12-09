@@ -3821,6 +3821,20 @@ export default class TypstPlugin extends Plugin {
      * 编辑中宿主把公式重绘成 KaTeX 时，只临时把上次成功的 SVG 挂回，避免一帧空白；
      * 真正的新编译由后续 scan 继续执行，成功立即覆盖、失败交给 ghost/诊断。
      */
+    /**
+     * 编辑中/宿主重绘后从 LRU 挂回 SVG 时，缓存里可能还是只给 outline_glyph
+     * 上色的旧样式（--glyph_fill 未映射）；这里和正常呈现路径一样先做主题映射，
+     * 否则宿主没有 --glyph_fill 时整条公式会透明消失。
+     */
+    const mount_cached_svg_with_theme = (shadow: ShadowRoot, cached: string): SVGSVGElement => {
+      const svg = mountSanitizedSvg(shadow, cached);
+      try {
+        applyBlockPresentationTheme(svg as unknown as Parameters<typeof applyBlockPresentationTheme>[0]);
+      } catch {
+        // 主题映射失败时保留缓存内容，不能因增强路径吞掉公式。
+      }
+      return svg;
+    };
     const restore_editing_preview = (element: HTMLElement, display: "block" | "inline"): void => {
       if (!claimed_elements.has(element) || !is_formula_editing(element)) return;
       if (renderPreviewOutputOf(element, display) !== null) return;
@@ -3831,7 +3845,7 @@ export default class TypstPlugin extends Plugin {
       if (shadow === null) return;
       if (cached !== undefined) {
         try {
-          mountSanitizedSvg(shadow, cached);
+          mount_cached_svg_with_theme(shadow, cached);
           return;
         } catch {
           // 缓存损坏时交给宿主内容，下一次关闭编辑器再完整重渲。
@@ -3874,7 +3888,7 @@ export default class TypstPlugin extends Plugin {
       const cached = key === undefined ? undefined : lru_cache.get(key);
       if (cached !== undefined) {
         try {
-          mountSanitizedSvg(shadow, cached);
+          mount_cached_svg_with_theme(shadow, cached);
           markGhost(element);
           return "ghost";
         } catch {

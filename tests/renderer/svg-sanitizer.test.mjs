@@ -338,10 +338,10 @@ function readStyleText(svgText) {
 function themeFor(scope) {
   const rootSelector = `.typst-safe-${scope}`;
   return `${rootSelector}{fill:none}` +
-    `${rootSelector} .outline_glyph path,${rootSelector} path.outline_glyph{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}` +
-    `${rootSelector} .typst-text,${rootSelector} .typst-text use{fill:var(--glyph_fill)!important;stroke:none!important}` +
-    `${rootSelector} .typst-shape{stroke:var(--glyph_stroke)!important}` +
-    `${rootSelector} .typst-shape[fill]:not([fill="none"]){fill:var(--glyph_fill)!important}`;
+    `${rootSelector} .outline_glyph path,${rootSelector} path.outline_glyph{fill:var(--glyph_fill,var(--typst-math-fill,currentColor));stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))}` +
+    `${rootSelector} .typst-text,${rootSelector} .typst-text use{fill:var(--glyph_fill,var(--typst-math-fill,currentColor))!important;stroke:none!important}` +
+    `${rootSelector} .typst-shape{stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))!important}` +
+    `${rootSelector} .typst-shape[fill]:not([fill="none"]){fill:var(--glyph_fill,var(--typst-math-fill,currentColor))!important}`;
 }
 
 function assertScopedTheme(svgText) {
@@ -970,7 +970,7 @@ test("uses the ambient crypto source for fresh default scopes", () => {
 });
 
 test("keeps the real SDK root shape while dropping foreign markup and rebuilding the stylesheet", () => {
-  const source = `<svg xmlns="${SVG_NS}" xmlns:xlink="${XLINK_NS}" xmlns:h5="http://www.w3.org/1999/xhtml" class="typst-doc" data-width="138" data-height="13" data-page-width="793.7007874015749" data-page-height="1122.5196850393702" data-tid="1" viewBox="0 0 138 13" fill="none" style="overflow:visible"><style>.typst-text{pointer-events:bounding-box}.tsel span,.tsel a{position:fixed;color:transparent;transition:color .2s}@keyframes blink{from{opacity:1}to{opacity:0}}.outline_glyph path,path.outline_glyph{fill:var(--glyph_fill);stroke:var(--glyph_stroke);}</style><defs><path id="g1" d="M0 0L1 1"/></defs><g class="typst-text" data-hint="glyph"><use xlink:href="#g1"/></g><foreignObject><h5:div>html</h5:div></foreignObject><script>alert(1)</script></svg>`;
+  const source = `<svg xmlns="${SVG_NS}" xmlns:xlink="${XLINK_NS}" xmlns:h5="http://www.w3.org/1999/xhtml" class="typst-doc" data-width="138" data-height="13" data-page-width="793.7007874015749" data-page-height="1122.5196850393702" data-tid="1" viewBox="0 0 138 13" fill="none" style="overflow:visible"><style>.typst-text{pointer-events:bounding-box}.tsel span,.tsel a{position:fixed;color:transparent;transition:color .2s}@keyframes blink{from{opacity:1}to{opacity:0}}.outline_glyph path,path.outline_glyph{fill:var(--glyph_fill,var(--typst-math-fill,currentColor));stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor));}</style><defs><path id="g1" d="M0 0L1 1"/></defs><g class="typst-text" data-hint="glyph"><use xlink:href="#g1"/></g><foreignObject><h5:div>html</h5:div></foreignObject><script>alert(1)</script></svg>`;
   const { result } = runSanitizer(source);
   assert.equal(result.ok, true);
   assert.equal(result.removedElements, 4);
