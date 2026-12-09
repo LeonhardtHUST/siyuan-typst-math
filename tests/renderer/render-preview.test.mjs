@@ -2301,6 +2301,34 @@ for (const display of ["block", "inline"]) {
     await host.flush();
   });
 
+  test(`${display} editing freeze restores the last good SVG when the host rewrites the subtree`, async (t) => {
+    const host = await createHost(display);
+    t.after(() => host.plugin.onunload());
+    await host.flush();
+    host.jobs[0].resolve(success);
+    await host.jobs[0].promise;
+    await host.flush();
+    const lastGood = host.shadow().firstElementChild;
+    assert.equal(lastGood.tagName, "SVG");
+
+    host.element.setAttribute("data-editing", "true");
+    const parent = display === "block" ? host.element.firstElementChild : host.element;
+    const removed = parent.firstElementChild;
+    const katex = host.document.createElement("span");
+    katex.setAttribute("class", "katex");
+    katex.text = "host KaTeX";
+    parent.replaceChildren(katex);
+    host.element.setAttribute("data-content", "\\t{y}");
+    host.document.mutations.push({ type: "childList", target: parent, addedNodes: [katex], removedNodes: [removed] });
+    host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
+    await host.flush();
+    await host.tick();
+
+    assert.equal(host.jobs.length, 1, "editing must not start a compile");
+    assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "the last good SVG is restored without compiling");
+    assert.equal(host.shadow()?.querySelector?.("svg")?.outerHTML ?? host.shadow()?.firstElementChild?.outerHTML ?? "", lastGood.outerHTML ?? "");
+  });
+
   test(`${display} host rebuild of the owned preview subtree restores the formula`, async (t) => {
     const host = await createHost(display);
     t.after(() => host.plugin.onunload());
@@ -7211,6 +7239,18 @@ test("empty Typst math renders the placeholder without scheduling a worker compi
   }
 });
 
+test("a trailing newline after the t-wrapper still renders (Shift+Enter then finish)", async (t) => {
+  const host = await createHost("block", false, false, { content: "\\t{x}\n\n" });
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  assert.equal(host.jobs.length, 1, "the wrapper must still be recognised after trailing whitespace");
+  host.jobs[0].resolve(success);
+  await host.jobs[0].promise;
+  await host.flush();
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  host.plugin.onunload();
+});
+
 test("invalid page info keeps a placeholder instead of falling back to an empty KaTeX holder", async (t) => {
   const host = await createHost("block");
   t.after(() => host.plugin.onunload());
@@ -7328,19 +7368,34 @@ test("ghost policy without a last good rendering presents the error immediately"
   host.plugin.onunload();
 });
 
-test("fallback policy lets explicit Typst fall back to KaTeX instead of showing a diagnostic", async (t) => {
+test("fallback policy does not mask explicit Typst errors behind KaTeX parse errors", async (t) => {
   const host = await createHost("block", false, false, {
     dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } },
   });
   t.after(() => host.plugin.onunload());
   await host.flush();
   assert.equal(host.jobs.length, 1);
-  // 默认内容是 `\t{x}`，属于显式 Typst；旧行为只在全局默认档静默回退。
+  // 默认内容是 `\t{x}`，属于显式 Typst：KaTeX 无法解析，回退只会掩盖真实诊断。
   host.jobs[0].resolve(compileError);
   await host.jobs[0].promise;
   await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "explicit Typst now falls back");
-  assert.equal(host.rerenders.length, 1, "the host is asked to render KaTeX once");
-  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-diagnostic") ?? null, null);
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "explicit Typst keeps its diagnostic");
+  assert.equal(host.shadow().children.at(-1).getAttribute("data-typst-diagnostic"), "compile-error");
+  host.plugin.onunload();
+});
+
+test("fallback policy still falls back for non-explicit sources that may be LaTeX", async (t) => {
+  const host = await createHost("block", false, false, {
+    content: "\\frac{1}{2}", mode: "typst-first",
+    dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } },
+  });
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  assert.equal(host.jobs.length, 1);
+  host.jobs[0].resolve(compileError);
+  await host.jobs[0].promise;
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
+  assert.equal(host.rerenders.length, 1);
   host.plugin.onunload();
 });

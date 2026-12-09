@@ -11,6 +11,8 @@ test('preview strips Typst wrappers exactly once, preserving draft offsets and r
   assert.deepEqual(resolveEditorTypstDraft('x+17','typst'),{content:'x+17',raw:false,offset:0});
   assert.equal(resolveEditorTypstDraft('\\frac{1}{2}','katex'),null);
   assert.equal(resolveEditorTypstDraft('\\traw{#rect()','typst'),null);
+  // Shift+Enter 留在包装后的尾部换行不应让包装识别失效。
+  assert.deepEqual(resolveEditorTypstDraft('\\t{x+17}\n\n','typst'),{content:'x+17',raw:false,offset:3});
 });
 
 test('block replacement plan is pure and preserves exact delimiter and IAL including braces in values', () => {

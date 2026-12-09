@@ -90,6 +90,11 @@ export type NativeMathEditorEnhancerOptions = Readonly<{
   onSourceChange?: (input: NativeMathEditorSourceInput) => void;
   /** Ctrl/Cmd+S：阻止浏览器“保存网页”，交给宿主保存（SiYuan 自动保存；回调负责刷新/提示）。 */
   onSaveShortcut?: (input: NativeMathEditorSourceInput) => void;
+  /**
+   * 公式编辑器开关通知。宿主在关闭后可能仍残留 `data-editing="true"`，因此索引不能
+   * 只依赖 DOM 属性判断冻结；这里给出显式生命周期（打开一次、关闭一次）。
+   */
+  onEditingChange?: (open: boolean, renderElement: HTMLElement) => void;
   /** Enter/Shift+Enter 语义；缺省时 Enter 保持宿主默认换行、不派发任何合成事件。 */
   enter?: NativeMathEditorEnterOptions;
   /** 面板文案注入（#6 刷新按钮改名）；缺省或不返回非空文案时不改宿主 DOM。 */
@@ -179,6 +184,8 @@ type NativeMathEditor = {
   guides: IndentGuides | null;
   refreshLabel: RefreshLabelField | null;
   panelDispose: (() => void) | null;
+  /** 已向索引报告的编辑状态，避免重复回调。 */
+  editingActive: boolean;
   /** finish 提交窗口内的防重入标记；微任务收尾或 dispose 时清除。 */
   enterPending: boolean;
   composing: boolean;
@@ -1261,6 +1268,7 @@ export function createNativeMathEditorEnhancer(
     dispatchSyntheticEscape(editor);
     queueMicrotask(() => {
       editor.enterPending = false;
+      if (!editor.disposed) notifyEditingChange(editor, false);
       if (editor.disposed) {
         // 宿主可能已同步关闭面板并 dispose；此时不再访问任何宿主元素。
         return;
@@ -1429,6 +1437,7 @@ export function createNativeMathEditorEnhancer(
       guides: null,
       refreshLabel: null,
       panelDispose: null,
+      editingActive: false,
       enterPending: false,
       composing: false,
       suppressSuggestions: false,
@@ -1544,9 +1553,24 @@ export function createNativeMathEditorEnhancer(
         const observer = new mutationConstructor(() => {
           if (!isEditorAlive(editor)) {
             disposeEditor(editor);
+            return;
+          }
+          // 宿主通过隐藏面板结束编辑时，不一定移除 data-editing；显式通知一次关闭。
+          try {
+            const view = ownerDocument.defaultView;
+            if (view && view.getComputedStyle(panel).display === "none") {
+              notifyEditingChange(editor, false);
+            }
+          } catch {
+            // 面板在宿主销毁中不可测量时忽略。
           }
         });
-        observer.observe(panel, { childList: true, subtree: true });
+        observer.observe(panel, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["class", "style"],
+        });
         editor.mutationObserver = observer;
       }
       const resizeConstructor = view
@@ -1578,11 +1602,23 @@ export function createNativeMathEditorEnhancer(
           // 面板增强失败不能阻止公式编辑。
         }
       }
+      notifyEditingChange(editor, true);
     } catch {
       disposeEditor(editor);
       return null;
     }
     return editor;
+  };
+
+  /** 只在前端状态变化时回调；打开后的派生失败不能反向报告“已关闭”。 */
+  const notifyEditingChange = (editor: NativeMathEditor, open: boolean): void => {
+    if (editor.editingActive === open) return;
+    editor.editingActive = open;
+    try {
+      options.onEditingChange?.(open, editor.renderElement);
+    } catch {
+      // 生命周期观察者失败不能影响编辑。
+    }
   };
 
   const disposeEditor = (editor: NativeMathEditor): void => {
@@ -1591,6 +1627,7 @@ export function createNativeMathEditorEnhancer(
     }
     editor.disposed = true;
     editor.enterPending = false;
+    notifyEditingChange(editor, false);
     const panelDispose = editor.panelDispose;
     editor.panelDispose = null;
     if (panelDispose !== null) {

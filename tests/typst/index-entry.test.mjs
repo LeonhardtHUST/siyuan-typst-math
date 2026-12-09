@@ -349,7 +349,7 @@ test("entry converts the worker em baseline back to presentation units", () => {
 });
 
 test("entry reacquires owned previews for start, success, source errors and infrastructure errors", () => {
-  assert.match(source, /import \{\s*clearRenderPreview,\s*ensureRenderPreview,\s*isOwnedPreviewMutation,\s*renderPreviewOutputOf,\s*renderPreviewRootOf,\s*\} from "\.\/renderer\/render-preview\.ts"/);
+  assert.match(source, /import \{\s*clearRenderPreview,\s*ensureEditingPreview,\s*ensureRenderPreview,\s*isOwnedPreviewMutation,\s*renderPreviewOutputOf,\s*renderPreviewRootOf,\s*\} from "\.\/renderer\/render-preview\.ts"/);
   for (const display of ["block", "inline"]) {
     // 4 个常规路径 + 编辑冻结 / 空源占位 / 空输出兜底（2026-12 新增）。
     assert.equal(
