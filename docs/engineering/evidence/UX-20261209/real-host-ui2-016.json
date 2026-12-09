@@ -1,0 +1,101 @@
+{
+  "schema": "real-host-verification/v3",
+  "generatedAt": "2026-12-09",
+  "environment": {
+    "host": "temporary ghcr.io/leonhardthust/siyuan:v3.8.12-p8",
+    "pluginVersion": "0.1.6",
+    "isolation": "throwaway /tmp workspace; existing siyuan untouched"
+  },
+  "presetBanner": {
+    "startupToast": false,
+    "bannerVisibleInSettings": true,
+    "bannerStyle": "colored warning banner with Migrate button",
+    "futureVersionMigrationFailsClosed": true,
+    "screenshots": [
+      "real-host-color-scheme-016.png"
+    ]
+  },
+  "colorScheme": {
+    "autoFill": "#222 on light host",
+    "darkPreset": {
+      "fill": "rgb(230, 237, 243)",
+      "background": "rgb(13, 17, 23)",
+      "status": "Saved"
+    },
+    "swatches": "six token swatches visible, not black disabled color inputs",
+    "customVariables": [
+      "--typst-math-fill",
+      "--typst-math-stroke",
+      "--typst-math-background",
+      "--typst-math-error",
+      "--typst-math-warning",
+      "--typst-math-muted",
+      "--typst-math-ghost-opacity"
+    ]
+  },
+  "ghostAndFallback": {
+    "rapidInputs": [
+      "\\t{a}",
+      "\\t{a +}",
+      "\\t{a + b}",
+      "\\t{a + b =}",
+      "\\t{a + b = c}",
+      "\\t{a + b = c +}",
+      "\\t{a + b = c + 1}",
+      "\\t{unknown_variable}",
+      "\\t{a + b = c}"
+    ],
+    "invalidWhileEditing": {
+      "ghost": "1",
+      "fallback": false,
+      "svg": true
+    },
+    "validAfterInvalid": {
+      "ghost": null,
+      "fallback": false,
+      "svg": true
+    },
+    "snackbars": [],
+    "finalContent": "\\t{a + b = c}"
+  },
+  "jump": {
+    "invalidCompile": {
+      "y": 198,
+      "height": 30.53125,
+      "stableSamplesMs": 0
+    },
+    "validCommit": {
+      "y": 198,
+      "heightChangedOnceFrom": 30.53125,
+      "to": 33.453125,
+      "inFlightMarkerCleared": true
+    },
+    "note": "data-typst-layout and data-typst-rendering kept during compile; no 62px fallback flash observed"
+  },
+  "enterSettings": {
+    "options": [
+      {
+        "value": "newline",
+        "label": "Enter inserts newline, Shift+Enter finishes"
+      },
+      {
+        "value": "finish",
+        "label": "Enter finishes, Shift+Enter inserts newline"
+      }
+    ],
+    "swapControl": false,
+    "targetControl": false
+  },
+  "inline": {
+    "normal": "SPAN 42.17px",
+    "divWrapped": "SPAN 42.17px, line 530px"
+  },
+  "screenshots": [
+    "real-host-settings-016.png",
+    "real-host-formula-settings-016.png",
+    "real-host-ghost2-016.png",
+    "real-host-color-scheme-016.png",
+    "real-host-enter-combo-016.png",
+    "real-host-inline-div-016.png"
+  ]
+}

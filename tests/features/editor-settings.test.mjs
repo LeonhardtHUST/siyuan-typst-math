@@ -175,7 +175,7 @@ test("store keeps the confirmed value when the write throws or rejects", async (
   assert.deepEqual(store.get(), defaultEditorSettings);
 });
 
-test("panel renders nine labelled controls with the stored values and persists changes", async () => {
+test("panel renders seven labelled controls and one Enter combo persists changes", async () => {
   const { createElement } = createFakeDocument();
   const writes = [];
   const store = createEditorSettingsStore(
@@ -193,7 +193,7 @@ test("panel renders nine labelled controls with the stored values and persists c
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 9);
+  assert.equal(items.length, 7);
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");
@@ -206,38 +206,35 @@ test("panel renders nine labelled controls with the stored values and persists c
   const width = bySetting(items, "indentWidth");
   const guides = bySetting(items, "indentGuides");
   const enterAction = bySetting(items, "enterAction");
-  const swapEnter = bySetting(items, "swapEnterShiftEnter");
-  const enterTarget = bySetting(items, "enterTarget");
   const failure = bySetting(items, "renderFailure");
   assert.equal(auto.checked, false);
   assert.equal(restore.checked, true);
   assert.equal(mode.value, "spaces");
   assert.equal(width.value, "6");
   assert.equal(guides.checked, false);
-  assert.equal(enterAction.value, "finish");
-  assert.equal(swapEnter.checked, true);
-  assert.equal(enterTarget.value, "nextLineStart");
+  // 旧配置 swap=true + finish 等价于“Enter 换行，Shift+Enter 完成”。
+  assert.equal(enterAction.value, "newline");
   assert.equal(failure.value, "ghost");
 
   auto.checked = true;
   auto.fire("change");
   guides.checked = true;
   guides.fire("change");
-  enterTarget.value = "newLine";
-  enterTarget.fire("change");
+  enterAction.value = "finish";
+  enterAction.fire("change");
   failure.value = "fallback";
   failure.fire("change");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(writes.length, 4);
   assert.equal(writes[0].editor.autoInlineMath, true);
   assert.equal(writes[1].editor.indentGuides, true);
-  assert.equal(writes[2].editor.enterTarget, "newLine");
+  assert.equal(writes[2].editor.enterAction, "finish");
+  assert.equal(writes[2].editor.swapEnterShiftEnter, false);
   assert.equal(writes[3].editor.renderFailure, "fallback");
   assert.equal(store.get().autoInlineMath, true);
   assert.equal(store.get().indentGuides, true);
-  assert.equal(store.get().enterTarget, "newLine");
   assert.equal(store.get().renderFailure, "fallback");
-  assert.equal(store.get().enterAction, "finish", "untouched fields survive later writes");
+  assert.equal(store.get().enterAction, "finish");
 });
 
 test("panel rolls the control back and shows the reason when saving fails", async () => {

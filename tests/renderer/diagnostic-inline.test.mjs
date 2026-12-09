@@ -188,7 +188,7 @@ test("block stays the default and an explicit block option is byte-identical", (
   assert.equal(panel.getAttribute(diagnosticAttribute), "compile-error");
   assert.equal(
     panel.getAttribute("style"),
-    "color: var(--b3-theme-error, #d32f2f); white-space: pre-wrap;",
+    "color: var(--typst-math-error, var(--b3-theme-error, #d32f2f)); white-space: pre-wrap;",
   );
   assert.equal(defaultSvg.getAttribute(diagnosticAttribute), stalePreviewDiagnosticValue);
   assert.deepEqual(defaultRun.documentRef.createdTags, ["div", "div", "div", "div"]);
@@ -347,7 +347,7 @@ test("block warnings keep the div panel and still require a mounted svg", () => 
   assert.equal(panel.getAttribute(diagnosticAttribute), warningDiagnosticValue);
   assert.equal(
     panel.getAttribute("style"),
-    "color: var(--b3-theme-warning, #9a6700); white-space: pre-wrap;",
+    "color: var(--typst-math-warning, var(--b3-theme-warning, #9a6700)); white-space: pre-wrap;",
   );
   assert.deepEqual(documentRef.createdTags, ["div", "div", "div"]);
   assert.match(panel.textContent, /\[warning\] <pkg, main\.typ>: unused variable/);

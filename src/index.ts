@@ -46,6 +46,14 @@ import {
 } from "./features/settings/asset-settings.ts";
 import { prepareSettingsActionElement, typstSettingsStyles } from "./features/settings/settings-layout.ts";
 import {
+  buildColorSchemeItems,
+  colorSchemeVariables,
+  createColorSchemeStore,
+  defaultColorScheme,
+  parseColorScheme,
+  type ColorScheme,
+} from "./features/settings/color-scheme-settings.ts";
+import {
   buildHistorySettingsItems,
   createHistorySettingsStore,
   defaultHistorySettings,
@@ -158,6 +166,7 @@ import {
   applyBlockPresentationTheme,
   beginBlockPresentation,
   blockPresentationStateAttribute,
+  blockPresentationRenderingAttribute,
   clearBlockPresentation,
   blockPresentationThemeAttribute,
   blockPresentationUnitsPerEm,
@@ -167,6 +176,7 @@ import {
 } from "./renderer/block-presentation.ts";
 import type { CompileOutcome } from "./renderer/compile-outcome.ts";
 import { locateCompileDiagnostic, locateCompileOutcome, type UserSourceContext } from "./renderer/diagnostic-source-map.ts";
+import type { CompileDiagnostic } from "./renderer/compile-outcome.ts";
 import { presentCompileDiagnostic, presentCompileWarnings } from "./renderer/diagnostic-view.ts";
 import { hasRenderPreviewOutput, isEmptyFormulaView, presentEmptyFormula } from "./renderer/empty-formula-view.ts";
 import { isEmptyRenderFailure, isEditingFormula } from "./renderer/render-failure.ts";
@@ -332,6 +342,8 @@ const math_display_of = (
   return tagName === "DIV" ? "block" : "inline";
 };
 
+let restore_color_scheme_vars: (() => void) | null = null;
+
 const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineDecision>([
   "raw-prefix",
   "t-prefix",
@@ -368,6 +380,20 @@ export default class TypstPlugin extends Plugin {
       maxEntries: 1024,
       maxBytes: 16 * 1024 * 1024,
     });
+    /** 缓存 SVG 时同步记住警告；命中缓存时重新挂警告面板，避免警告随缓存丢失。 */
+    const warning_cache = new Map<string, readonly CompileDiagnostic[]>();
+    const cache_warnings = (key: string, warnings: readonly CompileDiagnostic[]): void => {
+      if (warnings.length === 0) warning_cache.delete(key);
+      else {
+        warning_cache.delete(key);
+        warning_cache.set(key, warnings.slice(0, 32));
+        while (warning_cache.size > 1024) {
+          const oldest = warning_cache.keys().next().value;
+          if (oldest === undefined) break;
+          warning_cache.delete(oldest);
+        }
+      }
+    };
 
     // E1-02：缓存键还要绑定实际 runtime 资产身份。compiler/renderer 取锁定清单里的
     // SHA-256；字体/资源清单摘要由 shared runtime-assets 的 WebCrypto 摘要提供。
@@ -418,7 +444,7 @@ export default class TypstPlugin extends Plugin {
     const RENDER_ENGINE_VERSION = runtimeSdkVersion;
     const RENDER_OUTPUT_FORMAT = "svg";
     const RENDER_PRESET_VERSION = "preset-v1";
-    const RENDER_THEME_VERSION = "siyuan-theme-v1";
+    const RENDER_THEME_VERSION = "typst-color-v2";
     // 预设是编译/呈现的稳定假设，不是运行时动态值；改这里必须同时改版本号。
     const RENDER_PRESET = Object.freeze({
       version: RENDER_PRESET_VERSION,
@@ -434,8 +460,8 @@ export default class TypstPlugin extends Plugin {
     const RENDER_THEME = Object.freeze({
       version: RENDER_THEME_VERSION,
       attribute: blockPresentationThemeAttribute,
-      glyphFillVariable: "--b3-graph-doc-point",
-      glyphStrokeVariable: "--b3-graph-doc-point",
+      glyphFillVariable: "--typst-math-fill",
+      glyphStrokeVariable: "--typst-math-stroke",
       application: "before-cache-serialization",
     });
     const RENDER_STYLE = {
@@ -1580,6 +1606,8 @@ export default class TypstPlugin extends Plugin {
     let export_settings = defaultExportSettings;
     /** 静态资产源（assets.*）；默认同源服务器，CDN 需真机验证。 */
     let asset_settings = defaultAssetSettings;
+    /** 公式颜色方案：auto 跟随宿主，light/dark/sepia/high-contrast 固定值，custom 可覆盖。 */
+    let color_scheme = defaultColorScheme;
     try {
       const saved = await this.loadData("settings.json");
       if (saved !== null && saved !== undefined && typeof saved === "object") {
@@ -1587,6 +1615,7 @@ export default class TypstPlugin extends Plugin {
         history_settings = parseHistorySettings((saved as Record<string, unknown>).history);
         export_settings = parseExportSettings((saved as Record<string, unknown>).export);
         asset_settings = parseAssetSettings((saved as Record<string, unknown>).assets);
+        color_scheme = parseColorScheme((saved as Record<string, unknown>).colorScheme);
       }
       if (saved !== null && saved !== undefined && Array.isArray((saved as { fonts?: unknown }).fonts)) {
         font_families = resolve_font_stack((saved as { fonts: string[] }).fonts);
@@ -1614,6 +1643,33 @@ export default class TypstPlugin extends Plugin {
     if (stopped) {
       return;
     }
+    const previous_color_vars = new Map<string, string>();
+    const apply_color_scheme = (scheme: ColorScheme): void => {
+      const root = document.documentElement;
+      for (const [name, value] of Object.entries(colorSchemeVariables(scheme))) {
+        if (!previous_color_vars.has(name)) previous_color_vars.set(name, root.style.getPropertyValue(name));
+        root.style.setProperty(name, value);
+      }
+    };
+    apply_color_scheme(color_scheme);
+    restore_color_scheme_vars = () => {
+      const root = document.documentElement;
+      for (const [name, previous] of previous_color_vars) {
+        if (previous === "") root.style.removeProperty(name);
+        else root.style.setProperty(name, previous);
+      }
+      previous_color_vars.clear();
+    };
+    const color_scheme_store = createColorSchemeStore(color_scheme, async (patch) => {
+      try {
+        await write_settings_patch(patch);
+        color_scheme = patch.colorScheme;
+        apply_color_scheme(color_scheme);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+      }
+    });
     const editor_settings_store = createEditorSettingsStore(editor_settings, async (patch) => {
       await write_settings_patch(patch);
     });
@@ -1748,6 +1804,8 @@ export default class TypstPlugin extends Plugin {
     let preset_global_preamble = "";
     let preset_global_processor: string | null | undefined;
     let preset_global_macros: Readonly<Record<string, string>> = {};
+    /** 启动时无法识别的预设数据；只在设置面板显示可迁移 banner，不再弹全局通知。 */
+    let preset_load_issue: { raw: unknown; reason: string } | null = null;
 
     // E3-01 分层预设：读设置 → 迁移 → 合并，得到注入模板的 preamble 与指纹。
     // 载入失败一律当作"没有预设"，不阻塞渲染，也不静默清空用户数据。
@@ -1776,10 +1834,13 @@ export default class TypstPlugin extends Plugin {
             showMessage(`预设里有 ${resolved.droppedMacros.length} 个宏无效，已忽略：${detail}`, 8000);
           }
         } else {
-          // Silent fallback would look like "my presets vanished". Say what happened
-          // and that the file is untouched, so a downgrade is diagnosable.
-          console.warn("[typst] 预设数据无法识别，已忽略（不改写原数据）");
-          showMessage(t("index.presets-unrecognised-possibly-written-by-a-newer-version"), 9000);
+          // 设置面板用可迁移 banner 提示；启动时不再弹全局 toast，避免每次打开都骚扰。
+          const migration = migratePresetPayload(typeof saved_presets === "string" ? (() => { try { return JSON.parse(saved_presets); } catch { return null; } })() : saved_presets);
+          preset_load_issue = {
+            raw: saved_presets,
+            reason: migration.ok === false ? migration.reason : "",
+          };
+          console.warn("[typst] 预设数据无法识别，已忽略（不改写原数据）:", preset_load_issue.reason);
         }
       }
     } catch (error) {
@@ -1806,6 +1867,41 @@ export default class TypstPlugin extends Plugin {
       preset_global_macros = { ...global?.macros };
       refresh_preset_presentations();
       return resolved;
+    };
+    /**
+     * 设置面板 banner 的“迁移”动作：只把启动时识别失败的 presets.json 迁到当前 schema，
+     * 读回确认成功后清掉 banner；失败不改原文件，把原因留在 banner。
+     */
+    const migrate_preset_load_issue = async (): Promise<{ ok: true } | { ok: false; reason: string }> => {
+      if (preset_load_issue === null) return { ok: true };
+      if (stopped || preset_save_pending) return { ok: false, reason: t("index.save-pending-or-plugin-stopped") };
+      let raw: unknown = preset_load_issue.raw;
+      if (typeof raw === "string") {
+        try { raw = JSON.parse(raw); } catch { return { ok: false, reason: t("index.presets-unrecognised-possibly-written-by-a-newer-version") }; }
+      }
+      const migrated = migratePresetPayload(raw);
+      if (migrated.ok !== true) return { ok: false, reason: migrated.reason };
+      const expected = serializePresetState(migrated.state);
+      preset_save_pending = true;
+      try {
+        const receipt: unknown = await this.saveData("presets.json", expected);
+        if (stopped || typeof receipt !== "object" || receipt === null || (receipt as { code?: unknown }).code !== 0) {
+          return { ok: false, reason: t("index.host-did-not-acknowledge-save-reload-to-check") };
+        }
+        const saved = await read_fresh_presets();
+        if (stopped || saved.missing || saved.ok === false || serializePresetState(saved.state) !== expected) {
+          return { ok: false, reason: t("index.save-readback-differs-rendering-unchanged") };
+        }
+        const layers = readPresetLayers(expected);
+        if (layers === null) return { ok: false, reason: t("index.could-not-reload-stored-presets") };
+        accept_confirmed_presets(layers);
+        preset_load_issue = null;
+        return { ok: true };
+      } catch {
+        return { ok: false, reason: t("index.preset-save-could-not-be-confirmed") };
+      } finally {
+        preset_save_pending = false;
+      }
     };
     const get_global_preset_base = () => ({preamble:preset_global_preamble,macros:preset_global_macros,processor:preset_global_processor});
     const save_presets = async (preamble: string, macrosText: string, base = get_global_preset_base(), processorField?: string): Promise<{ ok: boolean; dropped: readonly { name: string; reason: string }[]; reason?: string }> => {
@@ -2174,11 +2270,69 @@ export default class TypstPlugin extends Plugin {
         prepareSettingsActionElement(item.actionElement);
         setting.addItem(item);
       };
+      // 预设迁移 banner：只在设置面板出现，不再用启动 toast；迁移成功即 dismiss。
+      const preset_banner = document.createElement("div");
+      preset_banner.setAttribute("data-typst-preset-banner", "1");
+      preset_banner.setAttribute("role", "status");
+      const preset_banner_style = "align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:6px 8px;border-left:3px solid var(--b3-theme-warning,#9a6700);background:color-mix(in srgb,var(--b3-theme-warning,#9a6700) 12%,transparent);border-radius:4px;color:var(--b3-theme-on-background);font-size:12px;";
+      const set_preset_banner_visible = (visible: boolean): void => {
+        preset_banner.setAttribute("style", `${preset_banner_style}display:${visible ? "flex" : "none"};`);
+      };
+      set_preset_banner_visible(false);
+      const preset_banner_text = document.createElement("span");
+      preset_banner_text.setAttribute("style", "flex:1;min-width:0;");
+      const preset_banner_action = document.createElement("button");
+      preset_banner_action.setAttribute("class", "b3-button b3-button--outline");
+      preset_banner_action.setAttribute("style", "padding:1px 8px;white-space:nowrap;");
+      preset_banner_action.textContent = t("index.presetBanner.migrate");
+      preset_banner.append(preset_banner_text, preset_banner_action);
+      const render_preset_banner = () => {
+        if (preset_load_issue === null) {
+          set_preset_banner_visible(false);
+          return;
+        }
+        set_preset_banner_visible(true);
+        preset_banner_text.textContent = preset_load_issue.reason.length > 0
+          ? t("index.presetBanner.invalid", { reason: preset_load_issue.reason })
+          : t("index.presets-unrecognised-possibly-written-by-a-newer-version");
+      };
+      preset_banner_action.addEventListener("click", () => {
+        void (async () => {
+          preset_banner_action.disabled = true;
+          const previous = preset_banner_action.textContent;
+          preset_banner_action.textContent = t("index.presetBanner.migrating");
+          const result = await migrate_preset_load_issue();
+          preset_banner_action.disabled = false;
+          preset_banner_action.textContent = previous;
+          if (result.ok) {
+            render_preset_banner();
+            showMessage(t("index.presetBanner.migrated"), 6000);
+          } else {
+            set_preset_banner_visible(true);
+            preset_banner_text.textContent = t("index.presetBanner.failed", { reason: "reason" in result ? result.reason : "unknown" });
+          }
+        })();
+      });
+      render_preset_banner();
+      if (preset_load_issue !== null) {
+        add_setting_item({
+          title: t("index.presetBanner.title"),
+          description: "",
+          actionElement: preset_banner,
+        });
+      }
       add_setting_item({
         title: t("index.setting.renderMode.title"),
         description: t("index.setting.renderMode.description"),
         actionElement: mode_select,
       });
+      for (const item of buildColorSchemeItems(document, color_scheme_store)) {
+        add_setting_item({
+          title: item.title,
+          description: item.description,
+          actionElement: item.element,
+        });
+      }
       // OPT-WIRE-01：轻量数学路径开关。默认 off，显式声明外观变化后才允许开启。
       const light_math_select = document.createElement("select");
       light_math_select.id = "typst-light-math-select";
@@ -3356,9 +3510,10 @@ export default class TypstPlugin extends Plugin {
     // 主题替换（applyBlockPresentationTheme）已在序列化前完成：缓存保存的是仍引用
     // 宿主主题 CSS 变量的已呈现 SVG。命中时再次 apply 是幂等的，浅色/深色切换不需要
     // 逐条失效；只有映射策略（RENDER_THEME）变化才会换键，避免缓存前后语义分叉。
-    const cache_presented_svg = (render_key: string, svgElem: SVGSVGElement): void => {
+    const cache_presented_svg = (render_key: string, svgElem: SVGSVGElement, warnings: readonly CompileDiagnostic[] = []): void => {
       try {
         lru_cache.set(render_key, serializePresentedSvg(svgElem));
+        cache_warnings(render_key, warnings);
       } catch (error) {
         console.warn("[typst] SVG 缓存序列化失败，跳过缓存:", error);
       }
@@ -3403,8 +3558,6 @@ export default class TypstPlugin extends Plugin {
         return;
       }
       clearRenderPreview(element, display);
-      last_good_keys.delete(element);
-      previous_render_keys.delete(element);
       if (display === "block") {
         clearBlockPresentation(element);
       }
@@ -4187,6 +4340,7 @@ export default class TypstPlugin extends Plugin {
               renderedKey: element.getAttribute("data-render-typst"),
               layoutState: element.getAttribute(blockPresentationStateAttribute),
               hasShadowRoot: hasRenderPreviewOutput(block_shadow_root?.firstElementChild),
+              inFlight: element.hasAttribute(blockPresentationRenderingAttribute),
             },
             render_key,
           )
@@ -4200,6 +4354,13 @@ export default class TypstPlugin extends Plugin {
         }
         beginBlockPresentation(element, render_key);
         prepareExistingPreview(shadowRoot);
+        // 诊断只带 Worker 虚拟路径与模板内行列；呈现前用模板拼接位置把它映射回
+        // 用户公式源码（内容长度为 0、位置落在模板里时保持原样）。
+        const display_math_context: UserSourceContext = {
+          composedSource: displayMathTemplate,
+          userOffset: prepared.userOffset,
+          userLength: typst_content.length,
+        };
 
         if (lru_cache.has(render_key)) {
           if (stopped || !request.isCurrent() || !packageScopeCurrent()) {
@@ -4214,6 +4375,10 @@ export default class TypstPlugin extends Plugin {
           const previousSvg = shadowRoot.firstElementChild;
           try {
             mountSanitizedSvg(shadowRoot, cached_svg);
+            const cachedWarnings = warning_cache.get(render_key);
+            if (cachedWarnings !== undefined) {
+              presentCompileWarnings(shadowRoot, cachedWarnings.map((item) => locateCompileDiagnostic(item, display_math_context)));
+            }
             clearGhost(element);
             const presentation = finalizeBlockPresentation(
               element,
@@ -4233,13 +4398,6 @@ export default class TypstPlugin extends Plugin {
           return committedAttempt;
         }
 
-        // 诊断只带 Worker 虚拟路径与模板内行列；呈现前用模板拼接位置把它映射回
-        // 用户公式源码（内容长度为 0、位置落在模板里时保持原样）。
-        const display_math_context: UserSourceContext = {
-          composedSource: displayMathTemplate,
-          userOffset: prepared.userOffset,
-          userLength: typst_content.length,
-        };
         // 源模板仍是主线程合成的完整 Typst 程序；Worker 只执行，不重套模板。
         // 真实编译入口交给调度适配层：同 key/source 在途只执行一次，request.signal
         // 只取消自己的订阅；被取代/失效的请求在下游 isCurrent 分支清理。
@@ -4326,9 +4484,9 @@ export default class TypstPlugin extends Plugin {
             // This cache stores SVG only. Keep warnings in the raw artifact
             // cache and re-map them for each consumer rather than discarding them.
             presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, display_math_context)));
-          } else {
-            cache_presented_svg(render_key, svgElem);
           }
+          // 警告结果同样是可见的 last-good；必须缓存，否则宿主 repaint 后无法恢复余辉。
+          cache_presented_svg(render_key, svgElem, compiled.diagnostics ?? []);
           last_good_keys.set(element, render_key);
         }
         return committedAttempt;
@@ -4471,6 +4629,11 @@ export default class TypstPlugin extends Plugin {
         element.setAttribute("data-render-typst", render_key);
         element.classList.remove("ft__error");
         prepareExistingPreview(shadowRoot);
+        const inline_math_context: UserSourceContext = {
+          composedSource: template,
+          userOffset: prepared.userOffset,
+          userLength: typst_content.length,
+        };
 
         if (lru_cache.has(render_key)) {
           if (stopped || !request.isCurrent() || !packageScopeCurrent()) {
@@ -4484,6 +4647,10 @@ export default class TypstPlugin extends Plugin {
           }
           try {
             const svg = mountSanitizedSvg(shadowRoot, cached_svg);
+            const cachedWarnings = warning_cache.get(render_key);
+            if (cachedWarnings !== undefined) {
+              presentCompileWarnings(shadowRoot, cachedWarnings.map((item) => locateCompileDiagnostic(item, inline_math_context)), { display: "inline" });
+            }
             clearGhost(element);
             present_inline_svg_theme(shadowRoot);
             inline_svg_keys.set(svg, render_key);
@@ -4494,11 +4661,6 @@ export default class TypstPlugin extends Plugin {
           last_good_keys.set(element, render_key);
           return committedAttempt;
         }
-        const inline_math_context: UserSourceContext = {
-          composedSource: template,
-          userOffset: prepared.userOffset,
-          userLength: typst_content.length,
-        };
         // 行内 math 需要 Worker 的 <label> 基线查询；raw 模板里没有该 label。
         // 与块渲染同一条调度路径：取消/失效后 compile_through_scheduler 返回
         // {kind:"cancelled"}，这里静默返回。
@@ -4576,9 +4738,8 @@ export default class TypstPlugin extends Plugin {
           inline_svg_keys.set(svgElem, render_key);
           if (compiled.diagnostics?.length) {
             presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, inline_math_context)), { display: "inline" });
-          } else {
-            cache_presented_svg(render_key, svgElem);
           }
+          cache_presented_svg(render_key, svgElem, compiled.diagnostics ?? []);
           last_good_keys.set(element, render_key);
         }
         return committedAttempt;
@@ -4899,6 +5060,11 @@ export default class TypstPlugin extends Plugin {
       const is_aborted = () =>
         external !== null && external !== undefined && external.aborted === true;
       if (is_aborted()) {
+        // 编辑中宿主会取消上一渲染再发新请求：不要把旧请求的取消当失败回退 KaTeX，
+        // 否则用户每次快速输入都可能看到“回退 KaTeX”通知并闪一下错误视图。
+        if (is_formula_editing(element) && (claimed_elements.has(element) || registry_claims.has(element))) {
+          return true;
+        }
         cleanup_claim_output(element, display, null);
         mark_katex_fallback(element);
         return false;
@@ -4950,8 +5116,11 @@ export default class TypstPlugin extends Plugin {
             (call.resolvesDependencies || newer.resolvesDependencies)) return await newer.result;
         if (isProjectionCurrent?.() === false) return false;
         if (aborted || is_aborted() || attempt.status === "abandoned") {
-          // 具体清理与回退提示已由请求自己的 fallback 路径完成；宿主仍会
-          // 在同一次 mathRender 里回退 KaTeX，因此保留可见性豁免。
+          // 编辑中的取消通常意味着新的输入已经接管；返回 true 抑制宿主回退 KaTeX。
+          // 只有退出编辑/无认领时才允许宿主走 fallback。
+          if (is_formula_editing(element) && (claimed_elements.has(element) || registry_claims.has(element))) {
+            return true;
+          }
           mark_katex_fallback(element);
           return false;
         }
@@ -7572,8 +7741,12 @@ export default class TypstPlugin extends Plugin {
   display: none;
 }
 /* 编译失败余辉（#4 ghost）：保留上一次成功渲染但置灰，退出编辑后再显示错误。 */
-[data-typst-ghost="1"] { opacity: .55; filter: grayscale(1); }
+[data-typst-ghost="1"] { opacity: var(--typst-math-ghost-opacity, .55); filter: grayscale(1); }
 [data-typst-ghost="1"] svg { pointer-events: none; }
+/* 公式容器：背景/焦点均由插件变量控制；去掉浏览器默认的黑色 focus ring。 */
+[data-typst-preview] { background: var(--typst-math-background, transparent); border-radius: 3px; }
+[data-typst-preview]:focus { outline: none; }
+[data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
 /* 转换结果的双栏 diff 模态（E3-02）：自建、不依赖宿主 Dialog。 */
 .typst-conversion-modal {
   position: fixed; inset: 0; z-index: 9999;
@@ -7631,6 +7804,8 @@ export default class TypstPlugin extends Plugin {
       return;
     }
     this.disposed = true;
+    restore_color_scheme_vars?.();
+    restore_color_scheme_vars = null;
     const stop_runtime = this.runtimeStop;
     this.runtimeStop = null;
     if (stop_runtime !== null) {

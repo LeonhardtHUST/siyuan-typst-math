@@ -5,6 +5,7 @@ import {
   beginBlockPresentation,
   blockPresentationClassToken,
   blockPresentationRenderKeyAttribute,
+  blockPresentationRenderingAttribute,
   blockPresentationStateAttribute,
   blockPresentationThemeAttribute,
   guardBlockPresentationPreview,
@@ -216,7 +217,7 @@ test("replaces the glyph paint variables once and stays byte-identical on a seco
   const firstStyle = standIn.styleSnapshot();
   assert.equal(
     firstStyle.text,
-    "path { fill: var(--b3-graph-doc-point); stroke: var(--b3-graph-doc-point); }",
+    "path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }",
   );
   assert.equal(countOccurrences(firstStyle.text, "path {"), 1);
   assert.ok(!firstStyle.text.includes("var(--glyph_fill)"));
@@ -521,7 +522,7 @@ test("leaves defs, path and g first children untouched instead of treating them 
     const element = createMathElement();
     const result = presentBlockMath(element, standIn.shadowRoot, { raw: false });
     assert.equal(result.state, "measured", styleTagName);
-    assert.equal(standIn.styleSnapshot().text.includes("var(--b3-graph-doc-point)"), false, styleTagName);
+    assert.equal(standIn.styleSnapshot().text.includes("var(--typst-math-fill)"), false, styleTagName);
     assert.deepEqual(standIn.styleSnapshot().attributes, {}, styleTagName);
     assert.equal(standIn.snapshot().viewBox, "0 -0.7290410995 138 13.7290410995", styleTagName);
   }
@@ -533,7 +534,7 @@ test("accepts an uppercase STYLE first child", () => {
   presentBlockMath(element, standIn.shadowRoot, { raw: false });
   assert.equal(
     standIn.styleSnapshot().text,
-    "path { fill: var(--b3-graph-doc-point); stroke: var(--b3-graph-doc-point); }",
+    "path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }",
   );
   assert.equal(standIn.styleSnapshot().attributes[blockPresentationThemeAttribute], "applied");
 });
@@ -550,7 +551,7 @@ test("keeps the sanitizer scope when re-theming a trusted scoped stylesheet", ()
     standIn.styleSnapshot().text,
     ".typst-safe-abc123{fill:none}" +
       ".typst-safe-abc123 .outline_glyph path,.typst-safe-abc123 path.outline_glyph" +
-      "{fill:var(--b3-graph-doc-point);stroke:var(--b3-graph-doc-point)}",
+      "{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}",
   );
   assert.equal(standIn.styleSnapshot().text.startsWith("path "), false);
   assert.equal(standIn.styleSnapshot().text.includes("var(--glyph_fill)"), false);
@@ -563,7 +564,9 @@ test("clears the stale layout state when a new source key starts rendering", () 
   assert.equal(element.snapshot()[blockPresentationStateAttribute], "measured");
   beginBlockPresentation(element, "block:new-source");
   assert.equal(element.snapshot()[blockPresentationRenderKeyAttribute], "block:new-source");
-  assert.equal(element.snapshot()[blockPresentationStateAttribute], undefined);
+  // 编译期间保留上一帧布局，避免每次输入先退回 62px 再缩回；in-flight 标记阻止 skip。
+  assert.equal(element.snapshot()[blockPresentationStateAttribute], "measured");
+  assert.equal(element.snapshot()[blockPresentationRenderingAttribute], "1");
   assert.equal(element.childClassList.values().includes(blockPresentationClassToken), true);
   assert.equal(
     shouldSkipBlockPresentation(
@@ -571,6 +574,7 @@ test("clears the stale layout state when a new source key starts rendering", () 
         renderedKey: element.snapshot()[blockPresentationRenderKeyAttribute],
         layoutState: element.snapshot()[blockPresentationStateAttribute] ?? null,
         hasShadowRoot: true,
+        inFlight: element.snapshot()[blockPresentationRenderingAttribute] === "1",
       },
       "block:new-source",
     ),
