@@ -3420,6 +3420,15 @@ export default class TypstPlugin extends Plugin {
         filter: { docId, blockId: id, display, slot } as const,
         onClose: () => native_history_close?.(),
       });
+      // 原生浮窗的高度由公式文本区的 autoHeight 决定，追加历史区后必须
+      // 让浮窗自身重新按内容取高，否则底部历史会被圆角边框裁掉。
+      const panelElement = panel.element as unknown as HTMLElement;
+      const originalPanelStyle = panelElement.getAttribute("style");
+      try {
+        panelElement.style.height = "auto";
+        panelElement.style.maxHeight = `min(${Math.max(320, (typeof window.innerHeight === "number" ? window.innerHeight : 800) - 24)}px, 900px)`;
+        panelElement.style.overflow = "visible";
+      } catch { /* style 写入失败不阻断历史 */ }
       const host = document.createElement("div");
       host.setAttribute("data-typst-native-history", "1");
       host.setAttribute("style", "width:100%;box-sizing:border-box;padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:transparent;max-height:min(56vh,460px);");
@@ -3501,6 +3510,10 @@ export default class TypstPlugin extends Plugin {
         const finish = () => {
           contentObserver?.disconnect();
           contentObserver = null;
+          try {
+            if (originalPanelStyle === null) panelElement.removeAttribute("style");
+            else panelElement.setAttribute("style", originalPanelStyle);
+          } catch { /* ignore */ }
           panel.dispose();
           divider.remove();
           host.remove();
