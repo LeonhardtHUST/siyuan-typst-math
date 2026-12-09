@@ -418,8 +418,9 @@ export function createHistoryBrowser(
     const groups = new Map<string, FormulaCheckpoint[]>();
     for (const checkpoint of result.value.checkpoints) {
       const key = formulaKeyOf(checkpoint);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(checkpoint);
+      const group = groups.get(key);
+      if (group === undefined) groups.set(key, [checkpoint]);
+      else group.push(checkpoint);
     }
     const list = documentRef.createElement("div") as ElementLike;
     list.setAttribute("data-history-formulas", "1");

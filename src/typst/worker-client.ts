@@ -472,11 +472,13 @@ export class TypstWorkerClient {
     for (const asset of this.assets) {
       if (this.session !== session || this.disposed) return;
       let bytes = this.byteCache.get(asset.path);
-      if (!bytes) {
-        bytes = await this.fetchAssetBytes(session, asset);
-        if (bytes === null || this.session !== session || this.disposed) return;
+      if (bytes === undefined) {
+        const fetched = await this.fetchAssetBytes(session, asset);
+        if (fetched === null || this.session !== session || this.disposed) return;
+        bytes = fetched;
         this.byteCache.set(asset.path, bytes);
       }
+      if (bytes === undefined) return;
       assets.push({
         virtualPath: runtimeAssetVirtualPath(asset), role: asset.path.startsWith("fonts/") ? "font" : "asset",
         sizeBytes: asset.size, sha256: asset.sha256, payload: { type: "bytes", bytes },

@@ -2619,7 +2619,7 @@ export default class TypstPlugin extends Plugin {
             pkg_status.textContent=file!==undefined
               ? t("index.localPackageRegistered", { label })
               : t("index.installedReload", { label });
-          }else pkg_status.textContent=t("index.installationFailed", { reason: result.detail ?? result.reason });
+          }else pkg_status.textContent=t("index.installationFailed", { reason: result.detail ?? result.reason ?? t("common.writeUnconfirmed") });
         },()=>{if(!stopped)pkg_status.textContent=t("index.installation-not-confirmed");}).finally(()=>{
           installing=false;
           for(const field of fields)field.disabled=false;
@@ -3174,7 +3174,7 @@ export default class TypstPlugin extends Plugin {
       const panelValue=panel?.getAttribute('data-typst-diagnostic');
       // 行内公式的失败只在 shadow 里留行内标记（inline-error），不能要求块级
       // compile-error 面板，否则公式索引/草稿入口会漏掉行内错误。
-      if ((panelValue==='compile-error'||panelValue==='inline-error') && source!==null &&
+      if ((panelValue==='compile-error'||panelValue==='inline-error') && panel!==null && source!==null &&
           element.getAttribute('data-content')===source && documentId!==null && diagnostic) {
         observed_formula_errors.set(element,{panel,source,documentId,diagnostic});
       } else observed_formula_errors.delete(element);
@@ -7089,7 +7089,7 @@ export default class TypstPlugin extends Plugin {
       }));
       button("download", t("index.download-png-2"), () => run(async value => {
         const result = await download_export_png(target,value);
-        return result.ok ? t("index.downloadStarted", { file: result.fileName }) : t("index.png-unavailable-use-download-svg");
+        return result.ok ? t("index.downloadStarted", { file: result.fileName ?? "" }) : t("index.png-unavailable-use-download-svg");
       }));
       if (editable_mode_node(target) && is_block_math_element(target)) {
         const root = scan_root_of(target);
