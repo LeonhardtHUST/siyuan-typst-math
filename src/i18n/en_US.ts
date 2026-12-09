@@ -691,4 +691,5 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.shortcut.blurClose": "Close when clicking outside",
   "settings.editor.shortcut.placeholder": "Click, then press a shortcut",
   "settings.editor.shortcut.clear": "Clear shortcut",
+  "editor.autoSave": "Auto save",
 });

@@ -2419,19 +2419,22 @@ export default class TypstPlugin extends Plugin {
       });
       // #8：所有条目共用同一套布局/控件归一；就地处理，不改变 actionElement 引用。
       const add_setting_item = (item: { title: string; description: string; actionElement: HTMLElement }) => {
-        // 长说明不再挤在控件左侧：控件行在上，说明整行放在下面。
-        if (item.description.length > 80) {
+        // 长说明/显式标记的条目不再挤在标签列：标题、控件、说明各占整行。
+        if (item.description.length > 80 || item.actionElement.hasAttribute("data-typst-settings-stack")) {
           const stack = document.createElement("div");
-          stack.setAttribute("style", "display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;");
+          stack.setAttribute("style", "display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;text-align:left;");
+          const title = document.createElement("div");
+          title.setAttribute("style", "font-weight:600;font-size:14px;line-height:1.35;text-align:left;");
+          title.textContent = item.title;
           const control = document.createElement("div");
-          control.setAttribute("style", "display:flex;align-items:center;justify-content:flex-start;width:100%;");
+          control.setAttribute("style", "display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;");
           control.append(item.actionElement);
           const description = document.createElement("div");
-          description.setAttribute("style", "font-size:12px;line-height:1.5;color:var(--b3-theme-on-surface);text-align:left;");
+          description.setAttribute("style", "font-size:12px;line-height:1.5;color:var(--b3-theme-on-surface);text-align:left;white-space:normal;overflow-wrap:anywhere;");
           description.textContent = item.description;
-          stack.append(control, description);
+          stack.append(title, control, description);
           prepareSettingsActionElement(item.actionElement);
-          setting.addItem({ ...item, description: "", direction: "column", actionElement: stack });
+          setting.addItem({ ...item, title: "", description: "", direction: "column", actionElement: stack });
           return;
         }
         prepareSettingsActionElement(item.actionElement);
@@ -3448,6 +3451,43 @@ export default class TypstPlugin extends Plugin {
         // Scrolling is a convenience; never break input.
       }
     };
+    let auto_save_timer: ReturnType<typeof setTimeout> | null = null;
+    /** 自动保存：输入停顿后调用宿主自己的提交回调，保持面板打开并恢复光标。 */
+    const schedule_auto_save = (input: {
+      source: string;
+      composing: boolean;
+      textarea: HTMLTextAreaElement;
+      protyle: unknown;
+    }): void => {
+      if (input.composing || input.source.trim().length === 0 || !editor_settings_store.get().autoSaveEnabled) return;
+      if (auto_save_timer !== null) {
+        try { clearTimeout(auto_save_timer); } catch { /* ignore */ }
+      }
+      auto_save_timer = setTimeout(() => {
+        auto_save_timer = null;
+        try {
+          const host = input.protyle as {
+            toolbar?: { subElementCloseCB?: () => void };
+            wysiwyg?: { flushPendingInput?: () => void | Promise<void> };
+          } | null;
+          const save = host?.toolbar?.subElementCloseCB;
+          if (typeof save === "function") {
+            const start = input.textarea.selectionStart;
+            const end = input.textarea.selectionEnd;
+            save();
+            // 宿主提交可能把焦点移到块上；恢复输入框和原选区，避免打断继续输入。
+            try {
+              input.textarea.focus({ preventScroll: true });
+              if (typeof start === "number" && typeof end === "number") input.textarea.setSelectionRange(start, end);
+            } catch { /* focus 恢复失败不影响保存 */ }
+            return;
+          }
+          void host?.wysiwyg?.flushPendingInput?.();
+        } catch {
+          // 自动保存是增强路径，失败不能打断编辑器。
+        }
+      }, 450);
+    };
     const native_editor = createNativeMathEditorEnhancer({
       resolveDialect: (context) => {
         if (
@@ -3475,8 +3515,9 @@ export default class TypstPlugin extends Plugin {
         } catch { /* 提示失败可忽略 */ }
       },
       onEditingChange: on_formula_editing_change,
-      onSourceChange: ({ source, composing, renderElement }) => {
+      onSourceChange: ({ source, composing, renderElement, textarea, protyle }) => {
         if (!composing) ensure_formula_visible(renderElement);
+        schedule_auto_save({ source, composing, textarea, protyle });
         if (composing || source.trim().length === 0) return;
         try {
           const base = readFormulaCapture(renderElement, document);
@@ -3527,6 +3568,40 @@ export default class TypstPlugin extends Plugin {
             try { showMessage(message, kind === "error" ? 6000 : 4000); } catch { /* 提示失败可忽略 */ }
           },
         });
+        const refreshButton = panel.querySelector('[data-type="refresh"]');
+        let autoSaveButton: HTMLElement | null = null;
+        let autoSaveSpace: HTMLElement | null = null;
+        if (refreshButton instanceof HTMLElement && typeof refreshButton.cloneNode === "function") {
+          autoSaveButton = refreshButton.cloneNode(false) as HTMLElement;
+          autoSaveButton.removeAttribute("data-type");
+          autoSaveButton.removeAttribute("data-tooltip");
+          autoSaveButton.setAttribute("type", "button");
+          autoSaveButton.setAttribute("data-typst-native-autosave", "1");
+          autoSaveButton.setAttribute("aria-label", t("editor.autoSave"));
+          autoSaveButton.setAttribute("title", t("editor.autoSave"));
+          autoSaveButton.classList.remove("block__icon--active");
+          autoSaveButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0;padding:0;fill:none!important;stroke:currentColor!important;"><path d="M5 3h11l3 3v15H5z" style="fill:none!important;stroke:currentColor!important;"/><path d="M8 3v6h8V3" style="fill:none!important;stroke:currentColor!important;"/><path d="M8 15h8v6H8z" style="fill:none!important;stroke:currentColor!important;"/></svg>';
+          const refreshToolbar = refreshButton.parentElement;
+          if (refreshToolbar !== null) {
+            refreshToolbar.insertBefore(autoSaveButton, refreshButton);
+            autoSaveSpace = document.createElement("span");
+            autoSaveSpace.setAttribute("class", "fn__space");
+            refreshToolbar.insertBefore(autoSaveSpace, refreshButton);
+          }
+          const paintAutoSave = (): void => {
+            if (autoSaveButton === null) return;
+            autoSaveButton.classList.toggle("block__icon--active", editor_settings_store.get().autoSaveEnabled);
+          };
+          paintAutoSave();
+          autoSaveButton.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const next = !editor_settings_store.get().autoSaveEnabled;
+            void editor_settings_store.update({ autoSaveEnabled: next }).then((result) => {
+              if (result.ok) paintAutoSave();
+            });
+          });
+        }
         const exportButton = panel.querySelector('[data-type="export"]');
         const toolbar = exportButton?.parentElement ?? null;
         // 克隆宿主工具栏按钮的尺寸/样式，但去掉 --show、b3-tooltips 等会改变宽度
@@ -3545,7 +3620,7 @@ export default class TypstPlugin extends Plugin {
         historyButton.setAttribute("data-typst-native-history-toggle", "1");
         historyButton.setAttribute("title", t("historyUi.panelTitle"));
         historyButton.setAttribute("aria-label", t("historyUi.panelTitle"));
-        historyButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="b3-menu__icon" style="display:block;fill:none!important;stroke:currentColor!important;"><path d="M3 12a9 9 0 1 0 3-6.7" style="fill:none!important;stroke:currentColor!important;"/><path d="M3 4v5h5" style="fill:none!important;stroke:currentColor!important;"/><path d="M12 7v5l3 2" style="fill:none!important;stroke:currentColor!important;"/></svg>';
+        historyButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0;padding:0;fill:none!important;stroke:currentColor!important;"><path d="M3 12a9 9 0 1 0 3-6.7" style="fill:none!important;stroke:currentColor!important;"/><path d="M3 4v5h5" style="fill:none!important;stroke:currentColor!important;"/><path d="M12 7v5l3 2" style="fill:none!important;stroke:currentColor!important;"/></svg>';
         historyButton.addEventListener("click", () => open_native_history(renderElement, panel));
         let historySpace: HTMLElement | null = null;
         if (toolbar !== null) {
@@ -3626,6 +3701,12 @@ export default class TypstPlugin extends Plugin {
           handle.dispose();
           historyButton.remove();
           historySpace?.remove();
+          autoSaveButton?.remove();
+          autoSaveSpace?.remove();
+          if (auto_save_timer !== null) {
+            try { clearTimeout(auto_save_timer); } catch { /* ignore */ }
+            auto_save_timer = null;
+          }
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           document.removeEventListener("pointerdown", onOutsidePointer, true);
           for (const restore of labelRestores) restore();
