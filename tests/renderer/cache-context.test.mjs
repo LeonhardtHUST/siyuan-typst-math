@@ -232,15 +232,15 @@ test("keeps the 1024-entry / 16 MiB LRU budget and rejects one oversized entry",
 
 test("applies the theme substitution exactly once before cache serialization", () => {
   const fixture = themeFixture(
-    ".glyph{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}",
+    ".glyph{fill:var(--glyph_fill,var(--typst-math-fill,currentColor));stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))}",
   );
   applyBlockPresentationTheme(fixture);
   assert.equal(
     fixture.styleNode.textContent,
-    ".glyph{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}" +
-      "svg .typst-text,svg .typst-text use{fill:var(--typst-math-fill)!important;stroke:none!important}" +
-      "svg .typst-shape{stroke:var(--typst-math-stroke)!important}" +
-      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}",
+    ".glyph{fill:var(--glyph_fill,var(--typst-math-fill,currentColor));stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))}" +
+      "svg .typst-text,svg .typst-text use{fill:var(--glyph_fill,var(--typst-math-fill,currentColor))!important;stroke:none!important}" +
+      "svg .typst-shape{stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))!important}" +
+      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--glyph_fill,var(--typst-math-fill,currentColor))!important}",
   );
   assert.equal(
     fixture.styleNode.getAttribute(blockPresentationThemeAttribute),
@@ -249,7 +249,7 @@ test("applies the theme substitution exactly once before cache serialization", (
   const applied = fixture.styleNode.textContent;
   applyBlockPresentationTheme(fixture);
   assert.equal(fixture.styleNode.textContent, applied, "cache-hit presentation must be idempotent");
-  assert.equal(fixture.styleNode.textContent.includes("--glyph_fill"), false);
+  assert.equal(fixture.styleNode.textContent.includes("var(--glyph_fill)"), false);
 
   // 键里记录的映射策略必须和实际替换目标一致，否则缓存前后主题语义会分叉。
   assert.equal(payloadOf(keyFor()).theme.glyphFillVariable, "--typst-math-fill");

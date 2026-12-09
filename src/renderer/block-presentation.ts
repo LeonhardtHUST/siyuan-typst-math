@@ -138,9 +138,9 @@ export function applyBlockPresentationTheme(svg: BlockPresentationSvg): void {
   ) {
     nextText +=
       "svg .typst-text,svg .typst-text use" +
-      "{fill:var(--typst-math-fill)!important;stroke:none!important}" +
-      "svg .typst-shape{stroke:var(--typst-math-stroke)!important}" +
-      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}";
+      "{fill:var(--glyph_fill,var(--typst-math-fill,currentColor))!important;stroke:none!important}" +
+      "svg .typst-shape{stroke:var(--glyph_stroke,var(--typst-math-stroke,currentColor))!important}" +
+      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--glyph_fill,var(--typst-math-fill,currentColor))!important}";
   }
   if (nextText !== currentText) style.textContent = nextText;
   style.setAttribute(blockPresentationThemeAttribute, "applied");
