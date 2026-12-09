@@ -71,16 +71,25 @@
       ],
       "renderFailureDefault": "ghost",
       "statusAfterControl": true
+    },
+    "inlineDivWrapped": {
+      "parent": "DIV",
+      "container": "SPAN",
+      "widthPx": 42.171875,
+      "lineWidthPx": 530,
+      "svg": true,
+      "fallback": false,
+      "method": "wrapped the inline span in a DIV, then toggled typst-first/katex-first to force a real registry re-render"
     }
   },
   "screenshots": [
     "real-host-settings-016.png",
     "real-host-formula-settings-016.png",
     "real-host-editor-settings-016.png",
-    "real-host-ghost-016.png"
+    "real-host-ghost-016.png",
+    "real-host-inline-div-016.png"
   ],
   "notCovered": [
-    "natural div-wrapped inline host structure",
     "history storage on real host",
     "mobile/IME/Electron"
   ]
