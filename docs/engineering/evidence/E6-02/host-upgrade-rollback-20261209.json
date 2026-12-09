@@ -8,7 +8,7 @@
     "isolation": "throwaway workspace under /tmp/siyuan-typst-release-20261209; the existing /opt/siyuan workspace and the user existing siyuan container were not touched"
   },
   "artifact": {
-    "path": "tmp/candidate-1796803274461/package.zip",
+    "path": "tmp/candidate-1796803850898/package.zip",
     "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
   },
   "previousArtifact": {
@@ -38,7 +38,7 @@
     {
       "id": "install-candidate",
       "ok": true,
-      "detail": "replaced package with 0.1.5; container restarted; plugin.json served 0.1.5"
+      "detail": "replaced package with 0.1.5 (final candidate archive); container restarted; plugin.json served 0.1.5"
     },
     {
       "id": "load-candidate",

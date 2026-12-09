@@ -1,8 +1,8 @@
 {
   "schema": "typst-source-offer-pair/1",
-  "preparedAt": "2026-12-09T08:01:44.841Z",
+  "preparedAt": "2026-12-09T08:11:25.941Z",
   "candidate": {
-    "archive": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-1796803274461/package.zip",
+    "archive": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/candidate-1796803850898/package.zip",
     "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
   },
   "supplement": {

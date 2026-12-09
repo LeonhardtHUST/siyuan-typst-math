@@ -7,7 +7,7 @@
     "isolation": "temporary directory under tmp/drill-015; the real workspace was not touched"
   },
   "artifact": {
-    "path": "tmp/candidate-1796803274461/package.zip",
+    "path": "tmp/candidate-1796803850898/package.zip",
     "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
   },
   "previousArtifact": {
