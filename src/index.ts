@@ -1727,6 +1727,33 @@ export default class TypstPlugin extends Plugin {
       }
     };
     apply_color_scheme(color_scheme);
+    /** 主题可能通过换 stylesheet / 改 computed 变量发生，不保证有 class 变更。 */
+    let color_theme_timer: number | null = null;
+    let color_theme_listeners: Array<{ target: EventTarget; type: string; listener: EventListener }> = [];
+    const theme_signature = (): string => {
+      try {
+        const root = document.documentElement;
+        const body = document.body;
+        const rootStyle = getComputedStyle(root);
+        const bodyStyle = getComputedStyle(body);
+        return [
+          root.getAttribute("data-theme-mode") ?? "",
+          rootStyle.getPropertyValue("--b3-theme-on-background").trim(),
+          bodyStyle.color,
+          bodyStyle.backgroundColor,
+        ].join("|");
+      } catch {
+        return "";
+      }
+    };
+    let last_theme_signature = theme_signature();
+    const refresh_auto_theme = (): void => {
+      if (stopped || color_scheme.preset !== "auto") return;
+      const signature = theme_signature();
+      if (signature.length === 0 || signature === last_theme_signature) return;
+      last_theme_signature = signature;
+      apply_color_scheme(color_scheme);
+    };
     // 宿主主题可能在插件 onload 之后才写入 body；补一次 load/延迟重算，
     // 避免启动瞬间用白底算出深色公式后一直不刷新。
     const reapply_auto_colors = (): void => {
@@ -1742,12 +1769,36 @@ export default class TypstPlugin extends Plugin {
         queued = true;
         queueMicrotask(() => {
           queued = false;
-          if (!stopped) apply_color_scheme(color_scheme);
+          if (stopped) return;
+          // 等宿主主题 stylesheet/class 生效一帧后再读 computed 值。
+          if (typeof requestAnimationFrame === "function") requestAnimationFrame(refresh_auto_theme);
+          else refresh_auto_theme();
         });
       });
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme-mode", "data-light-theme", "data-dark-theme"] });
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme-mode", "data-light-theme", "data-dark-theme"] });
       observer.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
-      restore_color_theme_observer = () => observer.disconnect();
+      const add_theme_listener = (target: EventTarget | null, type: string): void => {
+        if (target === null || typeof target.addEventListener !== "function") return;
+        const listener: EventListener = () => refresh_auto_theme();
+        target.addEventListener(type, listener);
+        color_theme_listeners.push({ target, type, listener });
+      };
+      add_theme_listener(window, "focus");
+      add_theme_listener(document, "visibilitychange");
+      if (typeof window.setInterval === "function") {
+        color_theme_timer = window.setInterval(refresh_auto_theme, 300);
+      }
+      restore_color_theme_observer = () => {
+        observer.disconnect();
+        if (color_theme_timer !== null) {
+          try { clearInterval(color_theme_timer); } catch { /* ignore */ }
+          color_theme_timer = null;
+        }
+        for (const { target, type, listener } of color_theme_listeners) {
+          try { target.removeEventListener(type, listener); } catch { /* ignore */ }
+        }
+        color_theme_listeners = [];
+      };
     }
     restore_color_scheme_vars = () => {
       const root = document.documentElement;
@@ -3580,7 +3631,8 @@ export default class TypstPlugin extends Plugin {
           autoSaveButton.setAttribute("aria-label", t("editor.autoSave"));
           autoSaveButton.setAttribute("title", t("editor.autoSave"));
           autoSaveButton.classList.remove("block__icon--active");
-          autoSaveButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0;padding:0;fill:none!important;stroke:currentColor!important;"><path d="M5 3h11l3 3v15H5z" style="fill:none!important;stroke:currentColor!important;"/><path d="M8 3v6h8V3" style="fill:none!important;stroke:currentColor!important;"/><path d="M8 15h8v6H8z" style="fill:none!important;stroke:currentColor!important;"/></svg>';
+          // 直接用思源自己的 iconSave 符号，尺寸/描边/配色由宿主工具栏 CSS 统一。
+          autoSaveButton.innerHTML = '<svg aria-hidden="true"><use href="#iconSave" xlink:href="#iconSave"></use></svg>';
           const refreshToolbar = refreshButton.parentElement;
           if (refreshToolbar !== null) {
             refreshToolbar.insertBefore(autoSaveButton, refreshButton);

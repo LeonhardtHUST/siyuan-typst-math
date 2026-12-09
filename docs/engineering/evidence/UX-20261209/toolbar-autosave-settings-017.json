@@ -61,5 +61,18 @@
       "computedTextFill": "rgb(255,255,255)",
       "svgPresent": true
     }
+  },
+  "themeRefresh": {
+    "mechanism": "MutationObserver + 300ms computed-theme signature poll + focus/visibility refresh",
+    "simulatedSwitch": {
+      "from": "dark #dadada",
+      "to": "light #111111",
+      "resolvedFillVar": "#111111",
+      "svgComputedFill": "rgb(17,17,17)"
+    }
+  },
+  "autoSaveIcon": {
+    "source": "SiYuan host icon sprite #iconSave",
+    "markup": "<svg><use href=\"#iconSave\"></use></svg>"
   }
 }
