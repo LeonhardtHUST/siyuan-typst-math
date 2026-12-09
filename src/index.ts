@@ -2324,6 +2324,21 @@ export default class TypstPlugin extends Plugin {
       });
       // #8：所有条目共用同一套布局/控件归一；就地处理，不改变 actionElement 引用。
       const add_setting_item = (item: { title: string; description: string; actionElement: HTMLElement }) => {
+        // 长说明不再挤在控件左侧：控件行在上，说明整行放在下面。
+        if (item.description.length > 80) {
+          const stack = document.createElement("div");
+          stack.setAttribute("style", "display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;");
+          const control = document.createElement("div");
+          control.setAttribute("style", "display:flex;align-items:center;justify-content:flex-start;width:100%;");
+          control.append(item.actionElement);
+          const description = document.createElement("div");
+          description.setAttribute("style", "font-size:12px;line-height:1.5;color:var(--b3-theme-on-surface);text-align:left;");
+          description.textContent = item.description;
+          stack.append(control, description);
+          prepareSettingsActionElement(item.actionElement);
+          setting.addItem({ ...item, description: "", direction: "column", actionElement: stack });
+          return;
+        }
         prepareSettingsActionElement(item.actionElement);
         setting.addItem(item);
       };

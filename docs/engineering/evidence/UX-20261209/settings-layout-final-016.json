@@ -1,0 +1,15 @@
+{
+  "schema": "real-host-settings-layout/1",
+  "settings": {
+    "colorScheme": {
+      "layout": "preset row above; full-width bordered table; labels left; controls right",
+      "tableWidthPx": 497.6,
+      "screenshot": "real-host-settings-layout-final-016.png"
+    },
+    "longDescriptions": {
+      "layout": "control row above; description below",
+      "screenshot": "real-host-long-desc-layout-016.png",
+      "rule": "description.length > 80"
+    }
+  }
+}
