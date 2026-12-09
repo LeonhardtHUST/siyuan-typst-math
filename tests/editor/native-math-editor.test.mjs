@@ -1822,6 +1822,19 @@ test("Ctrl/Cmd+S is consumed by the formula editor and reaches the save hook", (
   enhancer.dispose();
 });
 
+test("editing lifecycle reports open once and close once, even if dispose runs twice", () => {
+  const events = [];
+  const host = createHost({ source: "alpha" });
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onEditingChange: (open, renderElement) => events.push([open, renderElement === host.renderElement]),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  enhancer.dispose();
+  enhancer.dispose();
+  assert.deepEqual(events, [[true, true], [false, true]]);
+});
+
 test("panel-ready hook installs once and its cleanup runs exactly once on dispose", () => {
   const calls = [];
   const host = createHost({ source: "alpha" });

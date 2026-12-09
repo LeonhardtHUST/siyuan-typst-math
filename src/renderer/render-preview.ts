@@ -122,24 +122,11 @@ export function clearRenderPreview(
   return true;
 }
 
-export function ensureRenderPreview(
+function createPreviewContainer(
   element: HTMLElement,
   display: RenderPreviewDisplay,
-  request: RenderRequest,
-  options?: RenderPreviewOptions,
+  keyboardFocusable: boolean,
 ): ShadowRoot | null {
-  if (!request.isCurrent() || request.signal.aborted) {
-    return null;
-  }
-  const projection = options?.isProjectionCurrent;
-  if (projection !== undefined) {
-    if (!element.isConnected || !projection()) return null;
-  } else if (options?.allowDetached !== true) {
-    const root = element.closest(".protyle-wysiwyg");
-    if (!element.isConnected || root === null || !root.isConnected) {
-      return null;
-    }
-  }
   const existing = renderPreviewRootOf(element, display);
   if (existing !== null) {
     return existing;
@@ -153,7 +140,7 @@ export function ensureRenderPreview(
   // 让公式可聚焦：宿主把块内容渲染成 contenteditable="false" 的 KaTeX 回退，
   // 用户点公式时 caret 落不到块里，Ctrl+Enter（依赖事件目标在块内）就永远不成立。
   // 加 tabindex 后点击即可聚焦宿主，键盘入口随之可用（E2-07「无鼠标」）。
-  if (projection === undefined) {
+  if (keyboardFocusable) {
     container.setAttribute("tabindex", "0");
     container.setAttribute("role", "button");
     container.setAttribute("aria-label", "Typst 公式（点击后按 Ctrl/Cmd+Enter 编辑）");
@@ -173,4 +160,40 @@ export function ensureRenderPreview(
   displacedPreviewChildren.set(container, displaced);
   parent.replaceChildren(container);
   return shadowRoot;
+}
+
+export function ensureRenderPreview(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+  request: RenderRequest,
+  options?: RenderPreviewOptions,
+): ShadowRoot | null {
+  if (!request.isCurrent() || request.signal.aborted) {
+    return null;
+  }
+  const projection = options?.isProjectionCurrent;
+  if (projection !== undefined) {
+    if (!element.isConnected || !projection()) return null;
+  } else if (options?.allowDetached !== true) {
+    const root = element.closest(".protyle-wysiwyg");
+    if (!element.isConnected || root === null || !root.isConnected) {
+      return null;
+    }
+  }
+  return createPreviewContainer(element, display, projection === undefined);
+}
+
+
+/**
+ * 编辑期间宿主可能把公式内容重绘成 KaTeX（stock 3.8.10 实测），移除本插件的预览容器。
+ * 这条路径只重建容器，不启动编译；调用方负责把上次成功的 SVG 重新挂回去。
+ */
+export function ensureEditingPreview(
+  element: HTMLElement,
+  display: RenderPreviewDisplay,
+): ShadowRoot | null {
+  if (!element.isConnected) return null;
+  const root = element.closest(".protyle-wysiwyg");
+  if (root === null || !root.isConnected) return null;
+  return createPreviewContainer(element, display, false);
 }

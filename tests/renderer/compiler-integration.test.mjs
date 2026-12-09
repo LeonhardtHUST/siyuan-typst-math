@@ -766,8 +766,8 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   assert.match(source, /preambleVersion: cjkTextRule/);
   assert.match(source, /createCompileContextKey\(\{/);
   assert.match(source, /presentationPolicyVersion: svgPresentationPolicyVersion/);
-  // 呈现入口：块级/行内/编辑器预览/缓存重放/代码块预览（E3-06）等，共 6 处。
-  assert.equal(count(/mountSanitizedSvg\(/g), 6);
+  // 呈现入口：块级/行内/编辑器预览/编辑中恢复 last-good/缓存重放/代码块预览等，共 7 处。
+  assert.equal(count(/mountSanitizedSvg\(/g), 7);
   assert.equal(count(/secureExistingSvg\(/g), 1);
   assert.equal(count(/prepareExistingPreview\(/g), 2);
   assert.equal(count(/finalizeBlockPresentation\(/g), 2);

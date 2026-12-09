@@ -186,6 +186,7 @@ import {
 } from "./renderer/render-requests.ts";
 import {
   clearRenderPreview,
+  ensureEditingPreview,
   ensureRenderPreview,
   isOwnedPreviewMutation,
   renderPreviewOutputOf,
@@ -1109,6 +1110,35 @@ export default class TypstPlugin extends Plugin {
     const pending_mode_reads = new Map<string, object>();
     const pending_mode_writes = new Set<string>();
     const dirty_mode_reads = new Set<string>();
+
+    /**
+     * 显式编辑状态：宿主在关闭公式面板后可能仍留下 `data-editing="true"`（3.8.10 实测），
+     * 只读 DOM 会让冻结永久生效并把公式留在 KaTeX 错误视图。native editor 回调是更权威的
+     * 生命周期；未回调时仍退回 DOM 属性，保持旧宿主兼容。
+     */
+    const explicit_editing_state = new WeakMap<HTMLElement, boolean>();
+    const is_formula_editing = (element: HTMLElement): boolean => {
+      const explicit = explicit_editing_state.get(element);
+      return explicit === undefined ? isEditingFormula(element) : explicit;
+    };
+    const on_formula_editing_change = (open: boolean, renderElement: HTMLElement): void => {
+      if (stopped) return;
+      explicit_editing_state.set(renderElement, open);
+      if (open) {
+        queueMicrotask(() => {
+          if (stopped || !renderElement.isConnected) return;
+          restore_editing_preview(renderElement, renderElement.tagName === "DIV" ? "block" : "inline");
+        });
+        return;
+      }
+      clearGhost(renderElement);
+      // 提交事务可能仍在同一事件栈内；微任务里再按最终源重扫一次。
+      queueMicrotask(() => {
+        if (stopped || !renderElement.isConnected) return;
+        const root = renderElement.closest<HTMLElement>(".protyle-wysiwyg");
+        if (root !== null) scan_element(root);
+      });
+    };
 
     // E1-03.e：卸载时按注册时保存的精确回调退订 eventBus。只移除本插件注册的
     // 函数引用，其他插件/宿主挂在同名事件上的监听器保持不动。
@@ -2736,18 +2766,21 @@ export default class TypstPlugin extends Plugin {
       context?: MathRenderContext | null,
     ): ResolvedTypstSource | null => {
       const raw_content = read_element_source(element, context);
-      if (raw_content.startsWith("\\traw{") && raw_content.endsWith("}")) {
+      // 编辑中按 Shift+Enter 会把换行留在 `\t{...}` 之后；识别包装时忽略尾部空白，
+      // 否则关闭编辑器后公式会突然不再被认领。
+      const wrapped_content = raw_content.trimEnd();
+      if (wrapped_content.startsWith("\\traw{") && wrapped_content.endsWith("}")) {
         return {
           raw: true,
-          content: decode(raw_content.slice(6, -1)),
+          content: decode(wrapped_content.slice(6, -1)),
           decision: "raw-prefix",
           explicit: true,
         };
       }
-      if (raw_content.startsWith("\\t{") && raw_content.endsWith("}")) {
+      if (wrapped_content.startsWith("\\t{") && wrapped_content.endsWith("}")) {
         return {
           raw: false,
-          content: decode(raw_content.slice(3, -1)),
+          content: decode(wrapped_content.slice(3, -1)),
           decision: "t-prefix",
           explicit: true,
         };
@@ -2943,6 +2976,7 @@ export default class TypstPlugin extends Plugin {
             : "SiYuan saves notes automatically; the formula source is written when the editor closes.", 4000);
         } catch { /* 提示失败可忽略 */ }
       },
+      onEditingChange: on_formula_editing_change,
       onSourceChange: ({ source, composing, renderElement }) => {
         if (composing || source.trim().length === 0) return;
         try {
@@ -3099,6 +3133,32 @@ export default class TypstPlugin extends Plugin {
 
     const inline_shadow_root_of = (element: HTMLElement): ShadowRoot | null =>
       renderPreviewRootOf(element, "inline");
+
+    /**
+     * 编辑中宿主把公式重绘成 KaTeX（stock 3.8.10 实测）时，不重编译，只把上次成功的
+     * 已呈现 SVG 挂回新容器；没有 last-good 时恢复空公式占位。失败静默保持宿主内容。
+     */
+    const restore_editing_preview = (element: HTMLElement, display: "block" | "inline"): void => {
+      if (!claimed_elements.has(element) || !is_formula_editing(element)) return;
+      if (renderPreviewOutputOf(element, display) !== null) return;
+      const key = element.getAttribute("data-render-typst");
+      const cached = key === null ? undefined : lru_cache.get(key);
+      const shadow = ensureEditingPreview(element, display);
+      if (shadow === null) return;
+      if (cached !== undefined) {
+        try {
+          mountSanitizedSvg(shadow, cached);
+          return;
+        } catch {
+          // 缓存损坏时交给宿主内容，下一次关闭编辑器再完整重渲。
+        }
+      }
+      const content = element.getAttribute("data-content") ?? "";
+      const inner = content.trim().replace(/^\\t(raw)?\{/, "").replace(/\}$/, "").trim();
+      if (inner.length === 0) {
+        presentEmptyFormula(shadow, display, { hint: empty_formula_hint() });
+      }
+    };
 
     /** 「余辉」只在确有上一次成功 SVG 时成立；占位/诊断面板不算 last-good。 */
     const has_last_good_svg = (element: HTMLElement, display: "block" | "inline"): boolean => {
@@ -3991,7 +4051,7 @@ export default class TypstPlugin extends Plugin {
         const { preset: blockPreset, prepared, refs, docId, location,packageRoute,packageScopeCurrent } = plan;
         const displayMathTemplate = prepared.source;
         // #2：公式编辑面板打开期间冻结渲染，避免半成品源反复重挂 SVG 造成抖动。
-        if (isEditingFormula(element)) {
+        if (is_formula_editing(element)) {
           const shadow = ensureRenderPreview(element, "block", request, options);
           if (shadow !== null && request.isCurrent()) {
             if (!hasRenderPreviewOutput(shadow.firstElementChild)) presentEmptyFormula(shadow, "block", { hint: empty_formula_hint() });
@@ -4122,10 +4182,13 @@ export default class TypstPlugin extends Plugin {
           const failure_decision = decideCompileFailure({
             policy: editor_settings_store.get().renderFailure,
             hasLastGood: has_last_good_svg(element, "block"),
-            editing: isEditingFormula(element),
+            editing: is_formula_editing(element),
           });
           // 只有全局默认档可以静默回退；显式 Typst 必须按设置决定。
-          if (failure_decision.action === "fallback" || (!resolved.explicit && fallback_global_errors)) {
+          // 显式 Typst 源码回退到 KaTeX 只会得到 KaTeX 解析错误；保留 Typst 诊断，
+          // 让 fallback 真正服务“非显式、可能是 LaTeX”的公式。
+          if ((failure_decision.action === "fallback" && !resolved.explicit) ||
+              (!resolved.explicit && fallback_global_errors)) {
             cleanup_claim_output(element, "block", render_key, request);
             request_katex_fallback(element, render_key);
             return abandonedAttempt("global-default-fallback");
@@ -4233,7 +4296,7 @@ export default class TypstPlugin extends Plugin {
       if (!resolved) {
         // 编辑中的半成品（例如只输入了 `\t{` 还没闭合）不是"非 Typst"：
         // 这时擦除认领/回退会让公式块在用户眼前消失。保持现状，关闭后再按最终源判断。
-        if (isEditingFormula(element)) return Promise.resolve(abandonedAttempt("editing-partial"));
+        if (is_formula_editing(element)) return Promise.resolve(abandonedAttempt("editing-partial"));
         render_gate.invalidate(element);
         cleanup_claim_output(element, "block", null);
         expose_block_katex_override(element);
@@ -4262,7 +4325,7 @@ export default class TypstPlugin extends Plugin {
         const typst_content = resolved.content;
         const { preset: inlinePreset, prepared, refs, docId, location,packageRoute,packageScopeCurrent } = plan;
         const template = prepared.source;
-        if (isEditingFormula(element)) {
+        if (is_formula_editing(element)) {
           const shadow = ensureRenderPreview(element, "inline", request, options);
           if (shadow !== null && request.isCurrent()) {
             if (!hasRenderPreviewOutput(shadow.firstElementChild)) presentEmptyFormula(shadow, "inline", { hint: empty_formula_hint() });
@@ -4369,9 +4432,10 @@ export default class TypstPlugin extends Plugin {
           const failure_decision = decideCompileFailure({
             policy: editor_settings_store.get().renderFailure,
             hasLastGood: has_last_good_svg(element, "inline"),
-            editing: isEditingFormula(element),
+            editing: is_formula_editing(element),
           });
-          if (failure_decision.action === "fallback" || (!resolved.explicit && fallback_global_errors)) {
+          if ((failure_decision.action === "fallback" && !resolved.explicit) ||
+              (!resolved.explicit && fallback_global_errors)) {
             cleanup_claim_output(element, "inline", render_key, request);
             request_katex_fallback(element, render_key);
             return abandonedAttempt("global-default-fallback");
@@ -4471,7 +4535,7 @@ export default class TypstPlugin extends Plugin {
       }
       const resolved = options.resolved ?? resolve_typst(element, options.context ?? null);
       if (!resolved) {
-        if (isEditingFormula(element)) return Promise.resolve(abandonedAttempt("editing-partial"));
+        if (is_formula_editing(element)) return Promise.resolve(abandonedAttempt("editing-partial"));
         render_gate.invalidate(element);
         cleanup_claim_output(element, "inline", null);
         return Promise.resolve(abandonedAttempt("not-typst"));
@@ -5352,7 +5416,7 @@ export default class TypstPlugin extends Plugin {
     stop_scan_admission = () => scan_admission.dispose();
     const enqueue_scan = (element: HTMLElement, display: MathScan["display"], via: MathScan["via"]): void => {
       // #2：编辑面板打开期间冻结该公式的渲染（关闭后 data-editing 移除会重新入队）。
-      if (isEditingFormula(element)) return;
+      if (is_formula_editing(element)) return;
       const root = scan_root_of(element);
       // The host owns projected formulas when a registry exists; a scanner
       // has no source-attribute snapshot and must not paint over its choice.
@@ -5406,7 +5470,7 @@ export default class TypstPlugin extends Plugin {
      * 清掉宿主孤立的 `data-render` 并重新入队扫描；不写内核、不碰其它节点。
      */
     const heal_missing_claimed_preview = (element: HTMLElement): void => {
-      if (stopped || isEditingFormula(element)) return;
+      if (stopped || is_formula_editing(element)) return;
       if (!element.isConnected || !claimed_elements.has(element)) return;
       const display = element.tagName === "DIV" ? "block" : "inline";
       if (renderPreviewOutputOf(element, display) !== null) {
@@ -5517,6 +5581,10 @@ export default class TypstPlugin extends Plugin {
             ),
           ),
       );
+      // #2：输入时宿主会重绘为 KaTeX；先把上次成功 SVG 挂回，避免编辑中闪错误，
+      // 真正的重编译仍冻结到关闭编辑器之后。
+      for (const element of final_inline) restore_editing_preview(element, "inline");
+      for (const element of final_block) restore_editing_preview(element, "block");
       for (const element of final_inline) enqueue_scan(element, "inline", "mutation");
       for (const element of final_block) enqueue_scan(element, "block", "mutation");
       // 宿主重建预览容器后，节点可能仍带旧认领标记；单独走一次自愈（有输出即 no-op）。
@@ -6105,8 +6173,9 @@ export default class TypstPlugin extends Plugin {
       const exportKatexFor = (check:AbortSignal) => katex ??= prepareNativeKatexExport(document,katexSettings,check)
         .then(renderer=>{katexReady=renderer;return renderer;});
       const resolveEngine = (source:string, block:Readonly<{typstOverride?:string;katexOverride?:string}>) => {
-        if (source.startsWith("\\traw{") && source.endsWith("}")) return {content:source.slice(6,-1),raw:true,decision:"raw-prefix"} as const;
-        if (source.startsWith("\\t{") && source.endsWith("}")) return {content:source.slice(3,-1),raw:false,decision:"t-prefix"} as const;
+        const wrapped=source.trimEnd();
+        if (wrapped.startsWith("\\traw{") && wrapped.endsWith("}")) return {content:wrapped.slice(6,-1),raw:true,decision:"raw-prefix"} as const;
+        if (wrapped.startsWith("\\t{") && wrapped.endsWith("}")) return {content:wrapped.slice(3,-1),raw:false,decision:"t-prefix"} as const;
         const state = readBlockOverride({"custom-katexmath":block.katexOverride,"custom-typstmath":block.typstOverride});
         if (state.override==='katex') return null;
         if (state.override==='typst') return {content:source,raw:false,decision:"block-attribute"} as const;
