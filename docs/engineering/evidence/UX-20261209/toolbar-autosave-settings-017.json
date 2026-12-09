@@ -47,5 +47,19 @@
     "pass": 2754,
     "fail": 0,
     "skipped": 12
+  },
+  "formulaDisappearance": {
+    "reportedSvgStyle": "old cached style used var(--glyph_fill) without mapping",
+    "fixes": [
+      "fallback var(--glyph_fill,var(--typst-math-fill,currentColor)) in generated SVG theme",
+      "applyBlockPresentationTheme after cached/ghost mount",
+      "text rules for .typst-text and stroke rules for .typst-shape"
+    ],
+    "realHostAfterFix": {
+      "styleHasFallback": true,
+      "styleHasTextRule": true,
+      "computedTextFill": "rgb(255,255,255)",
+      "svgPresent": true
+    }
   }
 }
