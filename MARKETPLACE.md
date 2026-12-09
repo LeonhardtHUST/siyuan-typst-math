@@ -73,7 +73,7 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 
 - `name` 必须与新仓库名称完全相同；`author` 为当前维护者，原作者继续列入 `CREDITS.md`，不改写第三方法律原文。
 - 文档以简体中文为第一语文、英语（en-GB）为第二语文：`displayName`、`description`、`readme` 的 `default` 为简体中文，`en-GB` 指向 `README.en.md`。另保留 `en` 键作为内核英文语言码的别名——思源把 `en_US` 归一为 `en`（`kernel/util/lang.go`）并按语言键精确取值，只声明 `en-GB` 时英文界面会回落到中文 `default`；`en` 与 `en-GB` 指向同一文件。文件名不是语言标签。
-- `icon.png` 为 160×160、10908 字节；`preview.png` 已按集市推荐的 **1024×768** 从原预览重采样（约 207 KiB，低于 512 KiB），内容与原素材一致，仅裁掉约 9px 上下边缘以匹配 4:3。
+- `icon.png` 为 160×160、10908 字节；`preview.png` 为 **1024×768** 的 stock SiYuan 3.8.10 实机截图（约 55 KiB，低于 512 KiB），展示公式块行号、语法高亮与实时 Typst 预览；由本 fork 制作，不使用原项目预览。
 - 图标与预览内容继承原项目，不称为新制作的 Next 验收截图；`asset/typst_showcase.png` 随包以免 README 只依赖 CDN。真实宿主复核截图单独放在 `docs/engineering/evidence/UX-20261209/`，不冒充集市预览。
 - `disabledInPublish: true` 是停用思源网页发布服务中的插件执行，不是停用集市发布。未实现安全只读发布服务前，不为上架而改成 false。
 - 当前最小版本及 `all` 平台选择器为继承元数据，不是各平台已经完成验证的证明。
