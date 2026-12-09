@@ -3521,14 +3521,21 @@ export default class TypstPlugin extends Plugin {
         const baseClasses = (exportButton?.getAttribute("class") ?? "")
           .split(/\s+/)
           .filter((token) => token.length > 0 && !token.startsWith("--") && !token.startsWith("b3-tooltips"));
-        historyButton.setAttribute("class", baseClasses.length > 0 ? baseClasses.join(" ") : "block__icon block__icons__icon");
+        const hostClasses = baseClasses.length > 0 ? baseClasses.join(" ") : "block__icon block__icon--show";
+        historyButton.setAttribute("class", `${hostClasses} b3-tooltips b3-tooltips__n`);
         historyButton.setAttribute("data-typst-native-history-toggle", "1");
         historyButton.setAttribute("title", t("historyUi.panelTitle"));
         historyButton.setAttribute("aria-label", t("historyUi.panelTitle"));
         historyButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="b3-menu__icon" style="display:block;fill:none!important;stroke:currentColor!important;"><path d="M3 12a9 9 0 1 0 3-6.7" style="fill:none!important;stroke:currentColor!important;"/><path d="M3 4v5h5" style="fill:none!important;stroke:currentColor!important;"/><path d="M12 7v5l3 2" style="fill:none!important;stroke:currentColor!important;"/></svg>';
         historyButton.addEventListener("click", () => open_native_history(renderElement, panel));
-        if (toolbar !== null) toolbar.insertBefore(historyButton, exportButton);
-        else panel.append(historyButton);
+        let historySpace: HTMLElement | null = null;
+        if (toolbar !== null) {
+          toolbar.insertBefore(historyButton, exportButton);
+          // 宿主每个图标后都有一个 fn__space；历史按钮也必须有一个，才能保持等距。
+          historySpace = document.createElement("span");
+          historySpace.setAttribute("class", "fn__space");
+          toolbar.insertBefore(historySpace, exportButton);
+        } else panel.append(historyButton);
 
         const findControl = (selector: string, textPattern: RegExp): HTMLElement | null => {
           const direct = panel.querySelector(selector);
@@ -3599,6 +3606,7 @@ export default class TypstPlugin extends Plugin {
         return () => {
           handle.dispose();
           historyButton.remove();
+          historySpace?.remove();
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           document.removeEventListener("pointerdown", onOutsidePointer, true);
           for (const restore of labelRestores) restore();
