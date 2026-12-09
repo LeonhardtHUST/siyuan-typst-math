@@ -3421,7 +3421,7 @@ export default class TypstPlugin extends Plugin {
       });
       const host = document.createElement("div");
       host.setAttribute("data-typst-native-history", "1");
-      host.setAttribute("style", "width:100%;box-sizing:border-box;padding:10px 12px 12px;overflow:hidden;border:0;border-radius:0;background:transparent;");
+      host.setAttribute("style", "width:100%;box-sizing:border-box;padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:transparent;max-height:min(56vh,460px);");
       const divider = document.createElement("div");
       divider.setAttribute("data-typst-native-history-divider", "1");
       divider.setAttribute("style", "height:1px;width:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--b3-border-color);flex:none;");
@@ -3435,14 +3435,16 @@ export default class TypstPlugin extends Plugin {
       const animate = (element: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null => {
         try { return typeof element.animate === "function" ? element.animate(frames, options) : null; } catch { return null; }
       };
+      let activeHostAnimation: Animation | null = null;
       const expand = () => {
-        const height = Math.max(1, host.scrollHeight);
+        const height = Math.max(1, Math.min(host.scrollHeight, parseFloat(getComputedStyle(host).maxHeight) || 460));
         host.style.height = "0px";
         host.style.opacity = "0";
         const hostAnim = animate(host, [
           { height: "0px", opacity: 0 },
           { height: `${height}px`, opacity: 1 },
         ], { duration: reduceMotion ? 0 : 240, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
+        activeHostAnimation = hostAnim;
         animate(content, [
           { opacity: 0, transform: "translateY(-4px)" },
           { opacity: 1, transform: "translateY(0)" },
@@ -3453,8 +3455,14 @@ export default class TypstPlugin extends Plugin {
           return;
         }
         hostAnim.onfinish = () => {
-          host.style.height = "auto";
-          host.style.opacity = "1";
+          // fill:forwards 会一直压住 height；必须 cancel 后交还 auto，
+          // 否则历史数据异步加载完仍被初始 loading 高度裁住。
+          try { hostAnim.cancel(); } catch { /* ignore */ }
+          if (activeHostAnimation === hostAnim) activeHostAnimation = null;
+          if (!closed) {
+            host.style.height = "auto";
+            host.style.opacity = "1";
+          }
         };
       };
       let closed = false;
@@ -3471,21 +3479,34 @@ export default class TypstPlugin extends Plugin {
           finish();
           return;
         }
+        try { activeHostAnimation?.cancel(); } catch { /* ignore */ }
+        activeHostAnimation = null;
         const height = host.getBoundingClientRect().height;
+        host.style.height = `${height}px`;
         const hostAnim = animate(host, [
           { height: `${height}px`, opacity: 1 },
           { height: "0px", opacity: 0 },
         ], { duration: 190, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+        activeHostAnimation = hostAnim;
         animate(content, [
           { opacity: 1, transform: "translateY(0)" },
           { opacity: 0, transform: "translateY(-4px)" },
         ], { duration: 160, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
         if (hostAnim === null) finish();
-        else hostAnim.onfinish = finish;
+        else hostAnim.onfinish = () => {
+          try { hostAnim.cancel(); } catch { /* ignore */ }
+          if (activeHostAnimation === hostAnim) activeHostAnimation = null;
+          finish();
+        };
       };
       native_history_close = () => collapse(false);
       expand();
-      void panel.refresh();
+      void panel.refresh().finally(() => {
+        if (!closed) {
+          // 数据晚于展开动画到达时，动画已被 cancel，宿主 auto 高度自然增长。
+          if (host.style.height !== "auto") host.style.height = "auto";
+        }
+      });
     };
     /** 公式编辑框输入时，如果目标公式已经滚出视口，把它拉回视口中心。 */
     const ensure_formula_visible = (element: HTMLElement): void => {
