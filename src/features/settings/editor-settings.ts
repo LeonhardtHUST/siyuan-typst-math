@@ -49,7 +49,7 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   enterAction: "newline",
   swapEnterShiftEnter: false,
   enterTarget: "nextLineEnd",
-  renderFailure: "immediate",
+  renderFailure: "ghost",
 });
 
 export const minEditorIndentWidth = 1;
@@ -237,31 +237,53 @@ const failureReason = (result: EditorSettingsWriteResult): string =>
 const describeWriteFailure = (result: EditorSettingsWriteResult): string =>
   result.ok ? "" : t("common.saveFailed", { reason: failureReason(result) });
 
-const bindUpdate = (
-  status: HTMLElement,
-  run: (schedule: (work: () => Promise<EditorSettingsWriteResult>) => void) => void,
-): void => {
-  let pending = false;
-  const schedule = (work: () => Promise<EditorSettingsWriteResult>) => {
-    if (pending) return;
-    pending = true;
+/**
+ * 为一个控件建一个保存函数：同一控件的变更共用计数，**排空后**才用 store 的确认值回写。
+ *
+ * 旧实现每次 `change` 都新建 `bindUpdate`，`pending` 标志因此从来没有跨事件生效，
+ * 失败回滚会在用户已经改了下一次之后立刻把控件写成旧值（store 随后提交新值 → 界面与
+ * 磁盘不一致），状态文字也会在后一次写入尚未完成时就写"已保存"。这里把计数与最终文案放进
+ * 闭包，只有该控件没有在途写入时才更新状态并 `sync()` 回写控件，因此并发与失败都不会错位。
+ */
+const updateBindings = new WeakMap<
+  HTMLElement,
+  { inflight: number; outcome: string; syncs: Set<() => void> }
+>();
+
+const createUpdateBinding = (status: HTMLElement, sync: () => void) => {
+  const state = updateBindings.get(status) ?? { inflight: 0, outcome: "", syncs: new Set<() => void>() };
+  state.syncs.add(sync);
+  updateBindings.set(status, state);
+  return (work: () => Promise<EditorSettingsWriteResult>): void => {
+    state.inflight += 1;
     status.textContent = t("common.saving");
-    void work().then((result) => {
-      pending = false;
-      if (result.ok) {
-        status.textContent = t("common.saved");
-        return;
-      }
-      status.textContent = describeWriteFailure(result);
-    }).catch((error: unknown) => {
-      pending = false;
-      status.textContent = t("common.saveFailed", { reason: error instanceof Error ? error.message : String(error) });
-    });
+    let task: Promise<EditorSettingsWriteResult>;
+    try {
+      task = work();
+    } catch (error) {
+      task = Promise.reject(error);
+    }
+    void task
+      .catch((error: unknown): EditorSettingsWriteResult => ({
+        ok: false,
+        reason: error instanceof Error ? error.message : String(error),
+      }))
+      .then((result) => {
+        state.inflight -= 1;
+        state.outcome = result.ok ? t("common.saved") : describeWriteFailure(result);
+        // 仍有更新排队时先不动控件也不改状态：否则会把更新的意图回滚成旧值，或提前写"已保存"。
+        if (state.inflight === 0) {
+          status.textContent = state.outcome;
+          for (const apply of state.syncs) apply();
+        }
+      });
   };
-  run(schedule);
 };
 
-/** 五个设置条目：两个快捷开关、缩进方式、缩进宽度、对齐线。 */
+/**
+ * 九个设置条目（顺序即面板顺序）：自动建式、符号回退、缩进方式、缩进宽度、对齐线、
+ * Enter 动作/交换修饰键/完成后焦点、编译失败策略。
+ */
 export function buildEditorSettingsItems(
   documentRef: Pick<Document, "createElement">,
   store: EditorSettingsStore,
@@ -276,15 +298,13 @@ export function buildEditorSettingsItems(
     input.setAttribute("data-editor-setting", "autoInlineMath");
     input.checked = store.get().autoInlineMath;
     label.append(input);
-    const status = attachStatus(documentRef, autoBox);
     autoBox.append(label);
+    // 状态行在控件之后：失败原因不会把这一项顶到上一行，也不会跑到控件左边。
+    const status = attachStatus(documentRef, autoBox);
+    const update = createUpdateBinding(status, () => { input.checked = store.get().autoInlineMath; });
     input.addEventListener("change", () => {
       const value = input.checked;
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ autoInlineMath: value });
-        if (!result.ok) input.checked = store.get().autoInlineMath;
-        return result;
-      }));
+      update(() => store.update({ autoInlineMath: value }));
     });
     items.push({
       title: t("settings.editor.autoInline.title"),
@@ -301,15 +321,12 @@ export function buildEditorSettingsItems(
     input.setAttribute("data-editor-setting", "restoreSymbols");
     input.checked = store.get().restoreSymbols;
     label.append(input);
-    const status = attachStatus(documentRef, restoreBox);
     restoreBox.append(label);
+    const status = attachStatus(documentRef, restoreBox);
+    const update = createUpdateBinding(status, () => { input.checked = store.get().restoreSymbols; });
     input.addEventListener("change", () => {
       const value = input.checked;
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ restoreSymbols: value });
-        if (!result.ok) input.checked = store.get().restoreSymbols;
-        return result;
-      }));
+      update(() => store.update({ restoreSymbols: value }));
     });
     items.push({
       title: t("settings.editor.restoreSymbols.title"),
@@ -332,15 +349,12 @@ export function buildEditorSettingsItems(
     }
     select.value = store.get().indentMode;
     label.append(select);
-    const status = attachStatus(documentRef, indentModeBox);
     indentModeBox.append(label);
+    const status = attachStatus(documentRef, indentModeBox);
+    const update = createUpdateBinding(status, () => { select.value = store.get().indentMode; });
     select.addEventListener("change", () => {
       const value = select.value === "spaces" ? "spaces" : "tab";
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ indentMode: value });
-        if (!result.ok) select.value = store.get().indentMode;
-        return result;
-      }));
+      update(() => store.update({ indentMode: value }));
     });
     items.push({
       title: t("settings.editor.indentMode.title"),
@@ -355,7 +369,7 @@ export function buildEditorSettingsItems(
     const select = documentRef.createElement("select");
     select.setAttribute("class", "b3-select");
     select.setAttribute("data-editor-setting", "indentWidth");
-    for (const width of [2, 3, 4, 6, 8]) {
+    for (let width = minEditorIndentWidth; width <= maxEditorIndentWidth; width += 1) {
       const option = documentRef.createElement("option");
       option.setAttribute("value", String(width));
       option.textContent = String(width);
@@ -363,16 +377,13 @@ export function buildEditorSettingsItems(
     }
     select.value = String(store.get().indentWidth);
     label.append(select);
-    const status = attachStatus(documentRef, indentWidthBox);
     indentWidthBox.append(label);
+    const status = attachStatus(documentRef, indentWidthBox);
+    const update = createUpdateBinding(status, () => { select.value = String(store.get().indentWidth); });
     select.addEventListener("change", () => {
       const value = Number(select.value);
       const width = Number.isFinite(value) ? Math.min(maxEditorIndentWidth, Math.max(minEditorIndentWidth, Math.trunc(value))) : store.get().indentWidth;
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ indentWidth: width });
-        if (!result.ok) select.value = String(store.get().indentWidth);
-        return result;
-      }));
+      update(() => store.update({ indentWidth: width }));
     });
     items.push({
       title: t("settings.editor.indentWidth.title"),
@@ -389,15 +400,12 @@ export function buildEditorSettingsItems(
     input.setAttribute("data-editor-setting", "indentGuides");
     input.checked = store.get().indentGuides;
     label.append(input);
-    const status = attachStatus(documentRef, guidesBox);
     guidesBox.append(label);
+    const status = attachStatus(documentRef, guidesBox);
+    const update = createUpdateBinding(status, () => { input.checked = store.get().indentGuides; });
     input.addEventListener("change", () => {
       const value = input.checked;
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ indentGuides: value });
-        if (!result.ok) input.checked = store.get().indentGuides;
-        return result;
-      }));
+      update(() => store.update({ indentGuides: value }));
     });
     items.push({
       title: t("settings.editor.indentGuides.title"),
@@ -420,15 +428,12 @@ export function buildEditorSettingsItems(
     }
     select.value = store.get().enterAction;
     label.append(select);
-    const status = attachStatus(documentRef, enterActionBox);
     enterActionBox.append(label);
+    const status = attachStatus(documentRef, enterActionBox);
+    const update = createUpdateBinding(status, () => { select.value = store.get().enterAction; });
     select.addEventListener("change", () => {
       const value: EnterAction = select.value === "finish" ? "finish" : "newline";
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ enterAction: value });
-        if (!result.ok) select.value = store.get().enterAction;
-        return result;
-      }));
+      update(() => store.update({ enterAction: value }));
     });
     items.push({
       title: t("settings.editor.enterAction.title"),
@@ -445,15 +450,12 @@ export function buildEditorSettingsItems(
     input.setAttribute("data-editor-setting", "swapEnterShiftEnter");
     input.checked = store.get().swapEnterShiftEnter;
     label.append(input);
-    const status = attachStatus(documentRef, swapEnterBox);
     swapEnterBox.append(label);
+    const status = attachStatus(documentRef, swapEnterBox);
+    const update = createUpdateBinding(status, () => { input.checked = store.get().swapEnterShiftEnter; });
     input.addEventListener("change", () => {
       const value = input.checked;
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ swapEnterShiftEnter: value });
-        if (!result.ok) input.checked = store.get().swapEnterShiftEnter;
-        return result;
-      }));
+      update(() => store.update({ swapEnterShiftEnter: value }));
     });
     items.push({
       title: t("settings.editor.swapEnter.title"),
@@ -480,17 +482,14 @@ export function buildEditorSettingsItems(
     }
     select.value = store.get().enterTarget;
     label.append(select);
-    const status = attachStatus(documentRef, enterTargetBox);
     enterTargetBox.append(label);
+    const status = attachStatus(documentRef, enterTargetBox);
+    const update = createUpdateBinding(status, () => { select.value = store.get().enterTarget; });
     select.addEventListener("change", () => {
       const value: EnterTarget = select.value === "nextLineStart" || select.value === "newLine"
         ? select.value
         : "nextLineEnd";
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ enterTarget: value });
-        if (!result.ok) select.value = store.get().enterTarget;
-        return result;
-      }));
+      update(() => store.update({ enterTarget: value }));
     });
     items.push({
       title: t("settings.editor.enterTarget.title"),
@@ -517,17 +516,14 @@ export function buildEditorSettingsItems(
     }
     select.value = store.get().renderFailure;
     label.append(select);
-    const status = attachStatus(documentRef, failureBox);
     failureBox.append(label);
+    const status = attachStatus(documentRef, failureBox);
+    const update = createUpdateBinding(status, () => { select.value = store.get().renderFailure; });
     select.addEventListener("change", () => {
       const value: RenderFailurePolicy = select.value === "ghost" || select.value === "fallback"
         ? select.value
         : "immediate";
-      bindUpdate(status, (schedule) => schedule(async () => {
-        const result = await store.update({ renderFailure: value });
-        if (!result.ok) select.value = store.get().renderFailure;
-        return result;
-      }));
+      update(() => store.update({ renderFailure: value }));
     });
     items.push({
       title: t("settings.editor.renderFailure.title"),

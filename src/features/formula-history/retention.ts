@@ -43,7 +43,7 @@ export const normalizeRetentionPolicy = (
   limits: HistoryLimits = defaultHistoryLimits,
 ): RetentionPolicy => ({
   maxPerFormula: clampInteger(input?.maxPerFormula, defaultRetentionPolicy.maxPerFormula, 1, limits.maxCheckpointsPerDocument),
-  maxAgeDays: clampInteger(input?.maxAgeDays, defaultRetentionPolicy.maxAgeDays, 1, 36500),
+  maxAgeDays: clampInteger(input?.maxAgeDays, defaultRetentionPolicy.maxAgeDays, 0, 36500),
   maxDocumentBytes: clampInteger(input?.maxDocumentBytes, defaultRetentionPolicy.maxDocumentBytes, 1024, limits.maxPayloadBytes),
   maxTotalBytes: clampInteger(input?.maxTotalBytes, defaultRetentionPolicy.maxTotalBytes, 1024, limits.maxTotalBytes),
   maxDocuments: clampInteger(input?.maxDocuments, defaultRetentionPolicy.maxDocuments, 1, limits.maxDocuments),
@@ -84,7 +84,8 @@ export const applyCheckpointRetention = (
 ): RetentionOutcome<FormulaCheckpoint> => {
   const sorted = sortCheckpoints(checkpoints);
   const newest = newestPerFormula(sorted);
-  const cutoff = now - policy.maxAgeDays * dayMs;
+  // 0 表示“永不按时间淘汰”，不能被当成 0 天；用 -Infinity 让超龄过滤失效。
+  const cutoff = policy.maxAgeDays > 0 ? now - policy.maxAgeDays * dayMs : Number.NEGATIVE_INFINITY;
   const isProtected = (checkpoint: FormulaCheckpoint): boolean => newest.get(formulaKeyOf(checkpoint)) === checkpoint;
   const notAged = sorted.filter((checkpoint) => isProtected(checkpoint) || checkpoint.capturedAt >= cutoff);
   const perFormula = new Map<string, FormulaCheckpoint[]>();
@@ -99,7 +100,17 @@ export const applyCheckpointRetention = (
     // 每个公式内已按时间升序；超过上限时丢最旧的。
     for (const checkpoint of list.length > policy.maxPerFormula ? list.slice(list.length - policy.maxPerFormula) : list) kept.add(checkpoint);
   }
-  return { kept: sortCheckpoints([...kept]), dropped: sorted.filter((checkpoint) => !kept.has(checkpoint)), bytes: utf8ByteLength(JSON.stringify([...kept])) };
+  // 第 0 维：单文档总条数硬上限。仍保护每个公式的最新一条，避免“每公式 50 条 × 很多公式”
+  // 把单分片撑到 2048 条以上。
+  let keptList = sortCheckpoints([...kept]);
+  const totalCap = defaultHistoryLimits.maxCheckpointsPerDocument;
+  if (keptList.length > totalCap) {
+    const removable = droppableCheckpoints(keptList);
+    const dropCount = keptList.length - totalCap;
+    const droppedByCap = new Set(removable.slice(0, Math.min(dropCount, removable.length)));
+    keptList = keptList.filter((checkpoint) => !droppedByCap.has(checkpoint));
+  }
+  return { kept: keptList, dropped: sorted.filter((checkpoint) => !keptList.includes(checkpoint)), bytes: utf8ByteLength(JSON.stringify(keptList)) };
 };
 
 export type FitMeasure = (kept: readonly FormulaCheckpoint[]) => Promise<number> | number;
@@ -123,8 +134,12 @@ export const trimCheckpointsToFit = async (
   let bytes = await measure(survivorsOf());
   let cursor = 0;
   while (bytes > limitBytes && cursor < droppable.length) {
-    const perItem = bytes / Math.max(1, sorted.length - cursor);
-    const batch = Math.min(droppable.length - cursor, Math.max(1, Math.ceil((bytes - limitBytes) / perItem) + 1));
+    // measure 可能返回 Infinity（编码失败/超限）；此时不能拿 Infinity 算 batch（NaN 会让裁剪停滞）。
+    const remaining = Math.max(1, sorted.length - cursor);
+    const perItem = Number.isFinite(bytes) && bytes > 0 ? bytes / remaining : 0;
+    const batch = perItem > 0
+      ? Math.min(droppable.length - cursor, Math.max(1, Math.ceil((bytes - limitBytes) / perItem) + 1))
+      : 1;
     for (let index = 0; index < batch; index += 1) droppedSet.add(droppable[cursor + index]);
     cursor += batch;
     bytes = await measure(survivorsOf());

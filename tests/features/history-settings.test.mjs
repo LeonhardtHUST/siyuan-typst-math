@@ -214,3 +214,68 @@ test("history panel shows a failed write in the item status", async () => {
   assert.equal(interval.value, "30", "failed write restores the confirmed value");
   assert.ok(statusesOf(items, 1).some((text) => /kernel refused/.test(text)));
 });
+
+test("a stale failed write never rolls a history control back over a newer intent", async () => {
+  const documentRef = createFakeDocument();
+  let attempt = 0;
+  const store = createHistorySettingsStore(defaultHistorySettings, async () => {
+    attempt += 1;
+    if (attempt === 1) throw new Error("kernel refused");
+  });
+  const items = buildHistorySettingsItems(documentRef, store, {
+    openBrowser() {}, async clearAll() { return { ok: true }; },
+    stats: () => ({ documents: 0, checkpoints: 0, compressedBytes: 0 }),
+  });
+  const interval = findByMarker(items, "intervalSec");
+  assert.equal(interval.value, "30");
+  interval.value = "60";
+  interval.fire("change");
+  interval.value = "60";
+  interval.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(attempt, 2);
+  assert.equal(store.get().intervalSec, 60, "the retry commits outside the failed attempt");
+  assert.equal(interval.value, "60", "the stale failure must not restore 30 in the UI");
+});
+
+test("the history status stays saving until the shared status row drains", async () => {
+  const documentRef = createFakeDocument();
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let attempt = 0;
+  const store = createHistorySettingsStore(defaultHistorySettings, async () => {
+    attempt += 1;
+    if (attempt === 2) await gate;
+  });
+  const items = buildHistorySettingsItems(documentRef, store, {
+    openBrowser() {}, async clearAll() { return { ok: true }; },
+    stats: () => ({ documents: 0, checkpoints: 0, compressedBytes: 0 }),
+  });
+  const perFormula = findByMarker(items, "maxPerFormula");
+  const age = findByMarker(items, "maxAgeDays");
+  perFormula.value = "25";
+  perFormula.fire("change");
+  age.value = "7";
+  age.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(attempt, 2);
+  assert.deepEqual(statusesOf(items, 2), ["保存中…"], "the first write landed but the second is still in flight");
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(statusesOf(items, 2), ["已保存"]);
+  assert.equal(store.get().maxPerFormula, 25);
+  assert.equal(store.get().maxAgeDays, 7);
+});
+
+test("history items keep their save status below the controls", () => {
+  const documentRef = createFakeDocument();
+  const store = createHistorySettingsStore(defaultHistorySettings, async () => {});
+  const items = buildHistorySettingsItems(documentRef, store, {
+    openBrowser() {}, async clearAll() { return { ok: true }; },
+    stats: () => ({ documents: 0, checkpoints: 0, compressedBytes: 0 }),
+  });
+  for (const item of items) {
+    const children = item.element.children;
+    assert.equal(children[children.length - 1].getAttribute("data-history-settings-status"), "1", `${item.title}: status must be the last child`);
+  }
+});

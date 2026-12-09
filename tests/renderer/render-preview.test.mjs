@@ -2301,7 +2301,7 @@ for (const display of ["block", "inline"]) {
     await host.flush();
   });
 
-  test(`${display} editing freeze restores the last good SVG when the host rewrites the subtree`, async (t) => {
+  test(`${display} editing keeps rendering live and restores last-good while the new compile is pending`, async (t) => {
     const host = await createHost(display);
     t.after(() => host.plugin.onunload());
     await host.flush();
@@ -2324,9 +2324,13 @@ for (const display of ["block", "inline"]) {
     await host.flush();
     await host.tick();
 
-    assert.equal(host.jobs.length, 1, "editing must not start a compile");
-    assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "the last good SVG is restored without compiling");
-    assert.equal(host.shadow()?.querySelector?.("svg")?.outerHTML ?? host.shadow()?.firstElementChild?.outerHTML ?? "", lastGood.outerHTML ?? "");
+    // 编辑中必须继续实时编译；宿主重绘期间只临时恢复 last-good，不能回退 KaTeX。
+    assert.equal(host.jobs.length, 2, "editing must start a new compile for the changed source");
+    assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "last-good is shown while the new result is pending");
+    host.jobs[1].resolve(success);
+    await host.jobs[1].promise;
+    await host.flush();
+    assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
   });
 
   test(`${display} host rebuild of the owned preview subtree restores the formula`, async (t) => {
@@ -7251,6 +7255,168 @@ test("a trailing newline after the t-wrapper still renders (Shift+Enter then fin
   host.plugin.onunload();
 });
 
+test("registry empty page info keeps the claim and does not write an empty KaTeX holder", async (t) => {
+  const host = await createHost("block", false, true);
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const pending = host.registryRender();
+  await host.tick();
+  assert.equal(host.jobs.length, 1);
+  host.jobs[0].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
+  await host.jobs[0].promise.catch(() => undefined);
+  assert.equal(await pending, true, "registry paints instead of declining into KaTeX");
+  await host.flush();
+  assert.equal(host.element.querySelector(".katex"), null);
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1");
+  const key = host.element.getAttribute("data-render-typst");
+  host.element.setAttribute("data-content", "\\t{x}");
+  host.document.mutations.push({ type: "attributes", target: host.element });
+  await host.flush();
+  await host.tick();
+  assert.equal(host.jobs.length, 1, "same rendering key must reuse the negative cache");
+  assert.equal(host.element.getAttribute("data-render-typst"), key);
+  host.plugin.onunload();
+});
+
+test("registry keeps last-good for an unclosed source while editing instead of falling back to KaTeX", async (t) => {
+  const host = await createHost("block", false, true);
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const first = host.registryRender();
+  await host.tick();
+  host.jobs[0].resolve(success);
+  assert.equal(await first, true);
+  await host.flush();
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  const key = host.element.getAttribute("data-render-typst");
+
+  host.element.setAttribute("data-editing", "true");
+  host.element.setAttribute("data-content", "\\t{");
+  const partial = host.registryRender();
+  assert.equal(await partial, true, "a claimed formula must not decline into KaTeX for a half-open source");
+  await host.flush();
+  assert.equal(host.element.querySelector(".katex"), null);
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  assert.equal(host.element.getAttribute("data-render-typst"), key, "the last-good key is retained");
+  host.plugin.onunload();
+});
+
+test("ghost restores the last-good SVG after a host repaint even when a new key is in flight", async (t) => {
+  const host = await createHost("block", false, true);
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const first = host.registryRender();
+  await host.tick();
+  host.jobs[0].resolve(success);
+  await first;
+  await host.flush();
+  const lastGood = host.shadow().firstElementChild;
+
+  host.element.setAttribute("data-editing", "true");
+  host.element.setAttribute("data-content", "\\t{y}");
+  const next = host.registryRender();
+  await host.tick();
+  assert.equal(host.jobs.length, 2, "live rendering starts a new compile");
+
+  const parent = host.element.firstElementChild;
+  const removed = parent.firstElementChild;
+  const katex = host.document.createElement("span");
+  katex.setAttribute("class", "katex");
+  parent.replaceChildren(katex);
+  host.document.mutations.push({ type: "childList", target: parent, addedNodes: [katex], removedNodes: [removed] });
+  await host.flush();
+  assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "last-good is restored from its own key");
+  assert.equal(host.shadow()?.firstElementChild?.outerHTML, lastGood.outerHTML);
+
+  host.jobs[1].resolve(compileError);
+  await next;
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-ghost"), "1");
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  host.plugin.onunload();
+});
+
+test("warning-only last-good removed by a host repaint falls back to a placeholder, never blank", async (t) => {
+  const host = await createHost("block", false, true);
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const first = host.registryRender();
+  await host.tick();
+  host.jobs[0].resolve({ ...success, diagnostics: [{ severity: "warning", message: "warn only" }] });
+  await first;
+  await host.flush();
+
+  host.element.setAttribute("data-editing", "true");
+  host.element.setAttribute("data-content", "\\t{y}");
+  // Host repaint removes the warning-only SVG before the new compile rejects with empty output.
+  const parent = host.element.firstElementChild;
+  const removed = parent.firstElementChild;
+  const katex = host.document.createElement("span");
+  katex.setAttribute("class", "katex");
+  parent.replaceChildren(katex);
+  host.document.mutations.push({ type: "childList", target: parent, addedNodes: [katex], removedNodes: [removed] });
+  const pending = host.registryRender();
+  await host.tick();
+  host.jobs[1].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose positive point sizes"));
+  await host.jobs[1].promise.catch(() => undefined);
+  assert.equal(await pending, true);
+  await host.flush();
+  assert.equal(host.element.querySelector(".katex"), null);
+  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1", "no blank shadow");
+  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "nothing visible to grey");
+  host.plugin.onunload();
+});
+
+test("empty output with last-good is not locked by the empty-output negative cache", async (t) => {
+  const host = await createHost("block", false, true);
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const first = host.registryRender();
+  await host.tick();
+  host.jobs[0].resolve(success);
+  await first;
+  await host.flush();
+  const goodKey = host.element.getAttribute("data-render-typst");
+
+  host.element.setAttribute("data-editing", "true");
+  host.element.setAttribute("data-content", "\\t{y}");
+  const emptyPending = host.registryRender();
+  await host.tick();
+  host.jobs[1].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
+  await host.jobs[1].promise.catch(() => undefined);
+  assert.equal(await emptyPending, true);
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-ghost"), "1");
+  assert.equal(host.element.getAttribute("data-typst-empty-output"), null, "old SVG must not be cached as empty output");
+
+  host.element.removeAttribute("data-editing");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
+  await host.flush();
+  await waitForJob(host, 2 + 1, 60);
+  assert.ok(host.jobs.length >= 3, "closing the editor retries the final source");
+  host.plugin.onunload();
+});
+
+test("registry multipage presentation failure shows a diagnostic instead of an empty KaTeX holder", async (t) => {
+  const host = await createHost("block", false, true);
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const pending = host.registryRender();
+  await host.tick();
+  assert.equal(host.jobs.length, 1);
+  host.jobs[0].reject(new TypstCompileServiceError("unsupported-multipage", "document spans 2 pages; preview renders single page only"));
+  await host.jobs[0].promise.catch(() => undefined);
+  assert.equal(await pending, true);
+  await host.flush();
+  assert.equal(host.element.querySelector(".katex"), null);
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+  const output = host.shadow()?.firstElementChild;
+  assert.ok(output?.getAttribute("data-typst-diagnostic"), "the reason must be visible");
+  host.plugin.onunload();
+});
+
 test("invalid page info keeps a placeholder instead of falling back to an empty KaTeX holder", async (t) => {
   const host = await createHost("block");
   t.after(() => host.plugin.onunload());
@@ -7283,15 +7449,14 @@ test("invalid page info keeps a placeholder instead of falling back to an empty 
   host.plugin.onunload();
 });
 
-test("editing freezes re-rendering until data-editing is removed", async (t) => {
+test("editing renders live: success replaces the preview immediately without waiting for close", async (t) => {
   const host = await createHost("block");
   t.after(() => host.plugin.onunload());
   await host.flush();
   host.jobs[0].resolve(success);
   await host.jobs[0].promise;
   await host.flush();
-  const firstSvg = host.shadow().firstElementChild;
-  assert.equal(firstSvg.tagName, "SVG");
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
 
   host.element.setAttribute("data-editing", "true");
   host.element.setAttribute("data-content", "\\t{y}");
@@ -7299,17 +7464,48 @@ test("editing freezes re-rendering until data-editing is removed", async (t) => 
   host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
   await host.flush();
   await host.tick();
-  assert.equal(host.jobs.length, 1, "editing must not start a new render");
-  assert.equal(host.shadow().firstElementChild, firstSvg, "the existing preview is kept");
+  assert.equal(host.jobs.length, 2, "editing must start a new render");
+  host.jobs[1].resolve(success);
+  await host.jobs[1].promise;
+  await host.flush();
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG", "the new success is shown while still editing");
+  assert.equal(host.element.getAttribute("data-typst-ghost"), null);
+  host.plugin.onunload();
+});
+
+test("default policy is ghost: an editing compile error greys last-good and never blanks the block", async (t) => {
+  const host = await createHost("block");
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  host.jobs[0].resolve(success);
+  await host.jobs[0].promise;
+  await host.flush();
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+
+  host.element.setAttribute("data-editing", "true");
+  host.element.setAttribute("data-content", "\\t{y}");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
+  await host.flush();
+  await host.tick();
+  assert.equal(host.jobs.length, 2, "editing must compile live");
+  host.jobs[1].resolve(compileError);
+  await host.jobs[1].promise;
+  await host.flush();
+
+  assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "failure while editing uses grey last-good");
+  assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "the last good SVG is not replaced by an empty holder");
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
 
   host.element.removeAttribute("data-editing");
   host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
   await host.flush();
-  await waitForJob(host, 2, 40);
-  assert.equal(host.jobs.length, 2, "closing the editor renders the final source once");
-  host.jobs[1].resolve(success);
-  await host.jobs[1].promise;
+  await waitForJob(host, 3, 40);
+  host.jobs[2].resolve(compileError);
+  await host.jobs[2].promise;
   await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "after close the final error is visible");
+  const finalOutput = host.shadow()?.firstElementChild;
+  assert.ok(finalOutput?.getAttribute("data-typst-diagnostic"), "a visible diagnostic remains after close");
   host.plugin.onunload();
 });
 

@@ -168,7 +168,7 @@ import {
 import type { CompileOutcome } from "./renderer/compile-outcome.ts";
 import { locateCompileDiagnostic, locateCompileOutcome, type UserSourceContext } from "./renderer/diagnostic-source-map.ts";
 import { presentCompileDiagnostic, presentCompileWarnings } from "./renderer/diagnostic-view.ts";
-import { hasRenderPreviewOutput, presentEmptyFormula } from "./renderer/empty-formula-view.ts";
+import { hasRenderPreviewOutput, isEmptyFormulaView, presentEmptyFormula } from "./renderer/empty-formula-view.ts";
 import { isEmptyRenderFailure, isEditingFormula } from "./renderer/render-failure.ts";
 import { clearGhost, decideCompileFailure, ghostAttribute, markGhost } from "./renderer/failure-policy.ts";
 import { typstMathBlockLayoutStyles } from "./renderer/math-block-style.ts";
@@ -308,11 +308,29 @@ const abandonedAttempt = (reason: string): RenderAttempt => ({
  */
 const is_inline_math_element = (element: Element | null | undefined): element is HTMLElement => {
   const type = element?.getAttribute?.("data-type");
-  return typeof type === "string" && type.split("\s+").includes("inline-math");
+  // data-type 可能是 "strong inline-math" 这类多 token；按空白正则拆分，不能用字面量 "\s+"。
+  return typeof type === "string" && type.split(/\s+/).includes("inline-math");
 };
 
 const is_block_math_element = (element: Element | null | undefined): element is HTMLElement =>
   element?.getAttribute?.("data-type") === "NodeMathBlock";
+
+/**
+ * 行内/块级不能只看标签名：patched 宿主/DOM 重建可能把行内公式放进 div。
+ * registry 的 MathRenderContext.isBlock 是权威来源；没有它时再看插件已挂的预览容器。
+ */
+const math_display_of = (
+  element: HTMLElement,
+  context?: { isBlock?: boolean } | null,
+): "block" | "inline" => {
+  if (typeof context?.isBlock === "boolean") return context.isBlock ? "block" : "inline";
+  const owner = element.querySelector?.("[data-typst-preview]")?.getAttribute?.("data-typst-preview");
+  if (owner === "block" || owner === "inline") return owner;
+  const tagName = element.tagName;
+  if (is_inline_math_element(element)) return "inline";
+  if (is_block_math_element(element)) return "block";
+  return tagName === "DIV" ? "block" : "inline";
+};
 
 const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineDecision>([
   "raw-prefix",
@@ -1117,9 +1135,49 @@ export default class TypstPlugin extends Plugin {
      * 生命周期；未回调时仍退回 DOM 属性，保持旧宿主兼容。
      */
     const explicit_editing_state = new WeakMap<HTMLElement, boolean>();
+    /** 最近一次进入呈现请求的渲染键；registry catch 用它锁住空输出负缓存。 */
+    const latest_render_keys = new WeakMap<HTMLElement, string>();
+    /** 最近一次真正挂上 SVG 的 key；宿主重绘后 restore 必须用它查缓存，而不是在途的新 key。 */
+    const last_good_keys = new WeakMap<HTMLElement, string>();
+    /** 开始新编译前节点上的旧 key；失败时保留它，避免在途新 key 把 last-good 缓存查丢。 */
+    const previous_render_keys = new WeakMap<HTMLElement, string>();
+    /** 编辑器面板可见时才算“真在编辑”；宿主关闭后可能残留 data-editing。 */
+    const host_formula_editor_visible = (): boolean => {
+      try {
+        if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return true;
+        const panels = Array.from(document.querySelectorAll(".protyle-util"));
+        if (panels.length === 0) {
+          // 真实浏览器里面板可被宿主整个移除；焦点已不在编辑器时不能永久冻结。
+          // 测试夹具没有 defaultView/getComputedStyle，保守保持冻结。
+          if (typeof document.defaultView?.getComputedStyle !== "function") return true;
+          const active = document.activeElement as HTMLElement | null;
+          return active !== null && (active.tagName === "TEXTAREA" || active.isContentEditable === true);
+        }
+        return panels.some((panel) => {
+          const element = panel as HTMLElement;
+          if (element.classList?.contains?.("fn__none") === true) return false;
+          const style = element.getAttribute?.("style") ?? "";
+          if (/display\s*:\s*none/i.test(style)) return false;
+          const view = document.defaultView;
+          if (view?.getComputedStyle) {
+            try {
+              if (view.getComputedStyle(element).display === "none") return false;
+            } catch {
+              // 面板在宿主销毁中不可测量时按可见处理，避免误解除冻结。
+            }
+          }
+          return element.querySelector?.("textarea") !== null;
+        });
+      } catch {
+        return true;
+      }
+    };
     const is_formula_editing = (element: HTMLElement): boolean => {
       const explicit = explicit_editing_state.get(element);
-      return explicit === undefined ? isEditingFormula(element) : explicit;
+      if (explicit !== undefined) return explicit;
+      if (!isEditingFormula(element)) return false;
+      // 0.1.4 真机证据：关闭面板后 data-editing 可能残留；面板已不可见时不能永久冻结。
+      return host_formula_editor_visible();
     };
     const on_formula_editing_change = (open: boolean, renderElement: HTMLElement): void => {
       if (stopped) return;
@@ -1127,7 +1185,7 @@ export default class TypstPlugin extends Plugin {
       if (open) {
         queueMicrotask(() => {
           if (stopped || !renderElement.isConnected) return;
-          restore_editing_preview(renderElement, renderElement.tagName === "DIV" ? "block" : "inline");
+          restore_editing_preview(renderElement, math_display_of(renderElement));
         });
         return;
       }
@@ -3118,7 +3176,7 @@ export default class TypstPlugin extends Plugin {
       if (!resolved) {
         return null;
       }
-      const display = element.tagName === "DIV" ? "block" : "inline";
+      const display = math_display_of(element);
       return scopedRenderKey(createRenderKey(
         display,
         resolved.raw,
@@ -3135,13 +3193,14 @@ export default class TypstPlugin extends Plugin {
       renderPreviewRootOf(element, "inline");
 
     /**
-     * 编辑中宿主把公式重绘成 KaTeX（stock 3.8.10 实测）时，不重编译，只把上次成功的
-     * 已呈现 SVG 挂回新容器；没有 last-good 时恢复空公式占位。失败静默保持宿主内容。
+     * 编辑中宿主把公式重绘成 KaTeX 时，只临时把上次成功的 SVG 挂回，避免一帧空白；
+     * 真正的新编译由后续 scan 继续执行，成功立即覆盖、失败交给 ghost/诊断。
      */
     const restore_editing_preview = (element: HTMLElement, display: "block" | "inline"): void => {
       if (!claimed_elements.has(element) || !is_formula_editing(element)) return;
       if (renderPreviewOutputOf(element, display) !== null) return;
-      const key = element.getAttribute("data-render-typst");
+      const key = last_good_keys.get(element) ?? previous_render_keys.get(element) ??
+        element.getAttribute("data-render-typst");
       const cached = key === null ? undefined : lru_cache.get(key);
       const shadow = ensureEditingPreview(element, display);
       if (shadow === null) return;
@@ -3165,6 +3224,37 @@ export default class TypstPlugin extends Plugin {
       const shadow = display === "block" ? block_shadow_root_of(element) : inline_shadow_root_of(element);
       const first = shadow?.firstElementChild;
       return first !== null && first !== undefined && first.tagName.toLowerCase() === "svg";
+    };
+
+    type PreserveEmptyResult = "ghost" | "placeholder" | "unavailable";
+    /**
+     * 空输出时优先保留**可见的** last-good；宿主重绘已把它移除时，从缓存用
+     * last_good/previous key 重新挂回。缓存也没有时显示空占位，绝不留下空 shadow。
+     */
+    const preserve_last_good_or_empty = (
+      element: HTMLElement,
+      display: "block" | "inline",
+    ): PreserveEmptyResult => {
+      const shadow = ensureEditingPreview(element, display);
+      if (shadow === null) return "unavailable";
+      if (has_last_good_svg(element, display)) {
+        markGhost(element);
+        return "ghost";
+      }
+      const key = last_good_keys.get(element) ?? previous_render_keys.get(element);
+      const cached = key === undefined ? undefined : lru_cache.get(key);
+      if (cached !== undefined) {
+        try {
+          mountSanitizedSvg(shadow, cached);
+          markGhost(element);
+          return "ghost";
+        } catch {
+          // 缓存损坏：退化为占位，而不是空白。
+        }
+      }
+      element.removeAttribute("data-typst-ghost");
+      presentEmptyFormula(shadow, display, { hint: empty_formula_hint() });
+      return "placeholder";
     };
 
     const observed_formula_errors = new WeakMap<HTMLElement,{panel:Element;source:string;documentId:string;diagnostic:ObservedFormulaDiagnostic}>();
@@ -3313,6 +3403,8 @@ export default class TypstPlugin extends Plugin {
         return;
       }
       clearRenderPreview(element, display);
+      last_good_keys.delete(element);
+      previous_render_keys.delete(element);
       if (display === "block") {
         clearBlockPresentation(element);
       }
@@ -4042,6 +4134,9 @@ export default class TypstPlugin extends Plugin {
       indexedSource:string|null,
     ): Promise<RenderAttempt> => {
       let render_key = plan.key;
+      const previous_key = element.getAttribute("data-render-typst");
+      if (previous_key !== null) previous_render_keys.set(element, previous_key);
+      latest_render_keys.set(element, plan.key);
       try {
         if (stopped || !request.isCurrent()) {
           return abandonedAttempt("cancelled");
@@ -4050,17 +4145,6 @@ export default class TypstPlugin extends Plugin {
         const typst_content = resolved.content;
         const { preset: blockPreset, prepared, refs, docId, location,packageRoute,packageScopeCurrent } = plan;
         const displayMathTemplate = prepared.source;
-        // #2：公式编辑面板打开期间冻结渲染，避免半成品源反复重挂 SVG 造成抖动。
-        if (is_formula_editing(element)) {
-          const shadow = ensureRenderPreview(element, "block", request, options);
-          if (shadow !== null && request.isCurrent()) {
-            if (!hasRenderPreviewOutput(shadow.firstElementChild)) presentEmptyFormula(shadow, "block", { hint: empty_formula_hint() });
-            // 冻结期间不改写认领键：关闭编辑器后新的 key 必须触发一次最终渲染。
-            claimed_elements.add(element);
-            remember_claim_scope(element);
-            return committedAttempt;
-          }
-        }
         // #5：空源不进入编译器（否则 renderer page info 报错）。
         if (!is_raw_typst && typst_content.trim().length === 0) {
           const shadow = ensureRenderPreview(element, "block", request, options);
@@ -4077,7 +4161,7 @@ export default class TypstPlugin extends Plugin {
         // 已验证的空输出：同键不再反复编译（不当作错误，也不回退 KaTeX）。
         if (element.getAttribute("data-typst-empty-output") === "1" &&
             element.getAttribute("data-render-typst") === plan.key &&
-            hasRenderPreviewOutput(renderPreviewOutputOf(element, "block"))) {
+            isEmptyFormulaView(renderPreviewOutputOf(element, "block"))) {
           return committedAttempt;
         }
         const snapshot = refs.length === 0 ? undefined : await read_render_resources(refs, docId, location, request.signal, options.scan !== undefined);
@@ -4145,6 +4229,7 @@ export default class TypstPlugin extends Plugin {
             lru_cache.delete(render_key);
             throw cache_error;
           }
+          last_good_keys.set(element, render_key);
           return committedAttempt;
         }
 
@@ -4244,6 +4329,7 @@ export default class TypstPlugin extends Plugin {
           } else {
             cache_presented_svg(render_key, svgElem);
           }
+          last_good_keys.set(element, render_key);
         }
         return committedAttempt;
       } catch (error) {
@@ -4261,7 +4347,18 @@ export default class TypstPlugin extends Plugin {
         if (isEmptyRenderFailure(error)) {
           const shadow = ensureRenderPreview(element, "block", request, options);
           if (shadow !== null && request.isCurrent()) {
-            if (!hasRenderPreviewOutput(shadow.firstElementChild)) presentEmptyFormula(shadow, "block", { hint: empty_formula_hint() });
+            const preserved = preserve_last_good_or_empty(element, "block");
+            if (preserved === "ghost") {
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              return { status: "diagnostic", reason: "ghost-empty-output" };
+            }
+            if (preserved === "placeholder") {
+              element.setAttribute(blockPresentationStateAttribute, "measured");
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              return committedAttempt;
+            }
             element.setAttribute("data-render-typst", render_key);
             element.setAttribute("data-typst-empty-output", "1");
             element.setAttribute(blockPresentationStateAttribute, "measured");
@@ -4317,6 +4414,9 @@ export default class TypstPlugin extends Plugin {
       indexedSource:string|null,
     ): Promise<RenderAttempt> => {
       let render_key = plan.key;
+      const previous_key = element.getAttribute("data-render-typst");
+      if (previous_key !== null) previous_render_keys.set(element, previous_key);
+      latest_render_keys.set(element, plan.key);
       try {
         if (stopped || !request.isCurrent()) {
           return abandonedAttempt("cancelled");
@@ -4325,15 +4425,6 @@ export default class TypstPlugin extends Plugin {
         const typst_content = resolved.content;
         const { preset: inlinePreset, prepared, refs, docId, location,packageRoute,packageScopeCurrent } = plan;
         const template = prepared.source;
-        if (is_formula_editing(element)) {
-          const shadow = ensureRenderPreview(element, "inline", request, options);
-          if (shadow !== null && request.isCurrent()) {
-            if (!hasRenderPreviewOutput(shadow.firstElementChild)) presentEmptyFormula(shadow, "inline", { hint: empty_formula_hint() });
-            claimed_elements.add(element);
-            remember_claim_scope(element);
-            return committedAttempt;
-          }
-        }
         if (!is_raw_typst && typst_content.trim().length === 0) {
           const shadow = ensureRenderPreview(element, "inline", request, options);
           if (shadow !== null && request.isCurrent()) {
@@ -4347,7 +4438,7 @@ export default class TypstPlugin extends Plugin {
         }
         if (element.getAttribute("data-typst-empty-output") === "1" &&
             element.getAttribute("data-render-typst") === plan.key &&
-            hasRenderPreviewOutput(renderPreviewOutputOf(element, "inline"))) {
+            isEmptyFormulaView(renderPreviewOutputOf(element, "inline"))) {
           return committedAttempt;
         }
         const snapshot = refs.length === 0 ? undefined : await read_render_resources(refs, docId, location, request.signal, options.scan !== undefined);
@@ -4400,6 +4491,7 @@ export default class TypstPlugin extends Plugin {
             lru_cache.delete(render_key);
             throw cache_error;
           }
+          last_good_keys.set(element, render_key);
           return committedAttempt;
         }
         const inline_math_context: UserSourceContext = {
@@ -4487,6 +4579,7 @@ export default class TypstPlugin extends Plugin {
           } else {
             cache_presented_svg(render_key, svgElem);
           }
+          last_good_keys.set(element, render_key);
         }
         return committedAttempt;
       } catch (error) {
@@ -4502,7 +4595,20 @@ export default class TypstPlugin extends Plugin {
         if (isEmptyRenderFailure(error)) {
           const shadow = ensureRenderPreview(element, "inline", request, options);
           if (shadow !== null && request.isCurrent()) {
-            if (!hasRenderPreviewOutput(shadow.firstElementChild)) presentEmptyFormula(shadow, "inline", { hint: empty_formula_hint() });
+            const preserved = preserve_last_good_or_empty(element, "inline");
+            if (preserved === "ghost") {
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              return { status: "diagnostic", reason: "ghost-empty-output" };
+            }
+            if (preserved === "placeholder") {
+              // 空占位也要写负缓存标记；捷径要求输出确实是占位，不会锁住旧 SVG。
+              element.setAttribute("data-render-typst", render_key);
+              element.setAttribute("data-typst-empty-output", "1");
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              return committedAttempt;
+            }
             element.setAttribute("data-render-typst", render_key);
             element.setAttribute("data-typst-empty-output", "1");
             claimed_elements.add(element);
@@ -4554,7 +4660,7 @@ export default class TypstPlugin extends Plugin {
           key === null || active_render_requests.has(element) || registry_refresh_pending.has(element)) {
         return false;
       }
-      const display = element.tagName === "DIV" ? "block" : "inline";
+      const display = math_display_of(element);
       const output = renderPreviewOutputOf(element, display);
       if (output === null) {
         return false;
@@ -4585,11 +4691,14 @@ export default class TypstPlugin extends Plugin {
       if (stopped || !currentNative || (!replayNative && options.deferToActiveRender !== true)) {
         native_preview_claims.delete(element);
       }
-      const display = element.tagName === "DIV" ? "block" : "inline";
+      const display = math_display_of(element);
       claimed_elements.delete(element);
       registry_claims.delete(element);
       registry_refresh_pending.delete(element);
       latest_registry_render.delete(element);
+      last_good_keys.delete(element);
+      previous_render_keys.delete(element);
+      latest_render_keys.delete(element);
       claimed_protyle_roots.delete(element);
       forget_active_render_key(element);
       active_render_requests.delete(element);
@@ -4751,6 +4860,14 @@ export default class TypstPlugin extends Plugin {
 
     // registry 的 render：只有可视输出提交成功才返回 true；所有提前返回都清掉
     // 自己的标记与预览子树，让宿主在同一次 mathRender 调用里回退 KaTeX。
+    /** 这些不是 worker 不可用，而是这一次呈现无法完成；必须显示原因而不是空 KaTeX。 */
+    const isRecoverablePresentationFailure = (error: unknown): boolean => {
+      const record = typeof error === "object" && error !== null
+        ? error as { name?: unknown; code?: unknown } : null;
+      const code = typeof record?.code === "string" ? record.code : "";
+      return code === "unsupported-multipage" || code === "invalid-svg-metadata" ||
+        code === "invalid-geometry" || record?.name === "SvgPresentationError";
+    };
     const render_registry_call = async (
       context: MathRenderContext,
       call: RegistryRenderCall,
@@ -4773,7 +4890,7 @@ export default class TypstPlugin extends Plugin {
         native.current() && element.getAttribute("data-content") === sourceAttribute : embed !== null ? () =>
         embed.isConnected === true && queryEmbedResultOf(element) === embed && embed.parentElement === embedOwner &&
         embed.getAttribute?.("data-root-id") === embedRoot && element.getAttribute("data-content") === sourceAttribute : undefined;
-      const display = element.tagName === "DIV" ? "block" : "inline";
+      const display = math_display_of(element, context);
       const explicit_surface = normalizeRenderSurface(context?.surface);
       const surface = resolveRenderSurface(context, element);
       const doc_mode: RenderDocMode = resolveRenderDocMode(context, element, surface);
@@ -4788,6 +4905,20 @@ export default class TypstPlugin extends Plugin {
       }
       const resolved = resolve_typst(element, context);
       if (resolved === null) {
+        // 编辑中的半成品（例如只输入了 `\t{`）不能清空认领/回退 KaTeX；保持上次结果。
+        if (is_formula_editing(element) && (claimed_elements.has(element) || registry_claims.has(element))) {
+          const shadow = ensureEditingPreview(element, display);
+          if (shadow !== null) {
+            element.removeAttribute(KATEX_FALLBACK_ATTR);
+            if (renderPreviewOutputOf(element, display) === null) {
+              presentEmptyFormula(shadow, display, { hint: empty_formula_hint() });
+            }
+            claimed_elements.add(element);
+            registry_claims.add(element);
+            remember_claim_scope(element);
+            return true;
+          }
+        }
         cleanup_claim_output(element, display, null);
         mark_katex_fallback(element);
         return false;
@@ -4845,6 +4976,43 @@ export default class TypstPlugin extends Plugin {
         const newer = latest_registry_render.get(element);
         if (newer !== undefined && newer !== call && newer.result !== null &&
             (call.resolvesDependencies || newer.resolvesDependencies)) return await newer.result;
+        // 0.1.4 真机：空页面/零尺寸/多页等呈现层失败时这里直接回退 KaTeX，宿主随后留下
+        // 空 katex-display，块看起来“消失”。保留认领，优先上次结果，否则显示占位/诊断。
+        const recoverable = isEmptyRenderFailure(error) || isRecoverablePresentationFailure(error);
+        if (recoverable) {
+          const key = last_good_keys.get(element) ?? previous_render_keys.get(element) ??
+            latest_render_keys.get(element) ?? element.getAttribute("data-render-typst") ?? "typst-empty-output";
+          let handled = false;
+          if (isEmptyRenderFailure(error)) {
+            const preserved = preserve_last_good_or_empty(element, display);
+            if (preserved === "ghost") {
+              element.removeAttribute("data-typst-empty-output");
+              handled = true;
+            } else if (preserved === "placeholder") {
+              element.setAttribute("data-typst-empty-output", "1");
+              handled = true;
+            }
+          } else {
+            const recovered = ensureEditingPreview(element, display);
+            if (recovered !== null) {
+              element.removeAttribute("data-typst-empty-output");
+              presentCompileDiagnostic(recovered, infrastructureOutcome(error), { display });
+              handled = true;
+            }
+          }
+          if (handled) {
+            element.removeAttribute(KATEX_FALLBACK_ATTR);
+            element.setAttribute("data-render-typst", key);
+            claimed_elements.add(element);
+            registry_claims.add(element);
+            remember_claim_scope(element);
+            if (empty_output_warned.get(element) !== key) {
+              empty_output_warned.set(element, key);
+              console.warn("[typst] 公式呈现失败，已保留占位/上次结果而不是回退空 KaTeX:", (error as Error)?.message ?? error);
+            }
+            return true;
+          }
+        }
         console.warn("[typst] 注册表渲染失败，回退 KaTeX:", error);
         claimed_elements.delete(element);
         registry_claims.delete(element);
@@ -4883,7 +5051,7 @@ export default class TypstPlugin extends Plugin {
     // 只靠事后 MutationObserver 永远收不到初始内容的"新增节点"记录，必须主动扫描存量节点。
     // 选择器匹配全部公式节点（不再用 \t 前缀过滤）：是否由 Typst 渲染交给 resolve_typst 判定，
     // 这样文档级 typst-math 开关才能接管不带前缀的公式；非目标节点在渲染函数首行即返回。
-    const inline_selector = 'span[data-type~="inline-math"]';
+    const inline_selector = '[data-type~="inline-math"]';
     const block_selector = 'div.render-node[data-type="NodeMathBlock"]';
 
     // 已由宿主 registry 认领的节点不再走观察器扫描：两条路径的文档决策来源
@@ -4910,7 +5078,7 @@ export default class TypstPlugin extends Plugin {
             active_render_requests.has(element) || registry_refresh_pending.has(element)) continue;
         const previous = latest_registry_render.get(element);
         if (previous?.finished !== true || previous.presentationKey === null) continue;
-        const display = element.tagName === "DIV" ? "block" : "inline";
+        const display = math_display_of(element);
         if (renderPreviewOutputOf(element, display) !== null || element.querySelector('.katex, .ft__error')) continue;
         const options = registry_replay_options(previous.context);
         element.removeAttribute("data-render");
@@ -4939,7 +5107,7 @@ export default class TypstPlugin extends Plugin {
         const context = { ...options, element, maxWidth: maxWidth === true };
         const resolved = resolve_typst(element, context);
         if (resolved === null || is_unclaimable_surface(element, context)) continue;
-        const display = element.tagName === "DIV" ? "block" : "inline";
+        const display = math_display_of(element, previous.context);
         const compare = (plan: MathRenderPlan): void => {
           if (native_preview_claims.get(element)?.current() === false ||
               plan.key === previous.presentationKey || stopped || preset_all_layers !== presetRevision ||
@@ -5415,8 +5583,7 @@ export default class TypstPlugin extends Plugin {
     });
     stop_scan_admission = () => scan_admission.dispose();
     const enqueue_scan = (element: HTMLElement, display: MathScan["display"], via: MathScan["via"]): void => {
-      // #2：编辑面板打开期间冻结该公式的渲染（关闭后 data-editing 移除会重新入队）。
-      if (is_formula_editing(element)) return;
+      // 编辑中也必须实时渲染：每次输入都要编译，成功立即呈现，失败由余辉策略承接。
       const root = scan_root_of(element);
       // The host owns projected formulas when a registry exists; a scanner
       // has no source-attribute snapshot and must not paint over its choice.
@@ -5470,9 +5637,9 @@ export default class TypstPlugin extends Plugin {
      * 清掉宿主孤立的 `data-render` 并重新入队扫描；不写内核、不碰其它节点。
      */
     const heal_missing_claimed_preview = (element: HTMLElement): void => {
-      if (stopped || is_formula_editing(element)) return;
+      if (stopped) return;
       if (!element.isConnected || !claimed_elements.has(element)) return;
-      const display = element.tagName === "DIV" ? "block" : "inline";
+      const display = math_display_of(element);
       if (renderPreviewOutputOf(element, display) !== null) {
         preview_heal_attempts.delete(element);
         return;
@@ -5581,8 +5748,8 @@ export default class TypstPlugin extends Plugin {
             ),
           ),
       );
-      // #2：输入时宿主会重绘为 KaTeX；先把上次成功 SVG 挂回，避免编辑中闪错误，
-      // 真正的重编译仍冻结到关闭编辑器之后。
+      // 输入时宿主会重绘为 KaTeX；先临时挂回上次成功 SVG 避免闪错，随后立即入队重编译。
+      // 成功结果马上覆盖；失败按 ghost 保留 last-good（置灰），绝不冻结实时渲染。
       for (const element of final_inline) restore_editing_preview(element, "inline");
       for (const element of final_block) restore_editing_preview(element, "block");
       for (const element of final_inline) enqueue_scan(element, "inline", "mutation");
@@ -5656,9 +5823,17 @@ export default class TypstPlugin extends Plugin {
         if (mutations.some((m) => m.type === "attributes" && m.attributeName === "data-editing")) {
           const root = p.wysiwyg?.element ?? p.contentElement;
           if (root) {
-            for (const ghost of Array.from((root as HTMLElement).querySelectorAll?.(`[${ghostAttribute}]`) ?? [])) {
+            for (const ghost of Array.from((root as HTMLElement).querySelectorAll?.(`[${ghostAttribute}]`) ?? []) as HTMLElement[]) {
               clearGhost(ghost);
+              // registry 宿主不会因为这次属性变化自动重渲；直接重放一次，才能从余辉进入最终诊断/结果。
+              const previous = latest_registry_render.get(ghost);
+              if (registry_claims.has(ghost) && previous?.context !== undefined) {
+                ghost.removeAttribute("data-render");
+                const context = { ...previous.context, element: ghost, signal: new AbortController().signal };
+                void render_claim(context).catch(() => undefined);
+              }
             }
+            // registry 节点已单独 replay；其余节点仍要扫，scan 对 registry claim 会自行跳过。
             scan_element(root);
           }
         }
@@ -5699,10 +5874,14 @@ export default class TypstPlugin extends Plugin {
           }
           const resolved = resolve_typst(context.element, context);
           if (resolved === null) {
+            if (is_formula_editing(context.element) &&
+                (claimed_elements.has(context.element) || registry_claims.has(context.element))) {
+              return true;
+            }
             expose_block_katex_override(context.element);
             return false;
           }
-          const display = context.element.tagName === "DIV" ? "block" : "inline";
+          const display = math_display_of(context.element, context);
           const docId = renderDocumentId(context.element, context);
           const preset = presetForElement(context.element, resolved.content, presetContextOf(context.element, docId));
           const render_key = scopedRenderKey(createRenderKey(
@@ -6438,7 +6617,7 @@ export default class TypstPlugin extends Plugin {
       try {
       const source = mathElement.getAttribute("data-content") ?? "";
       const openedPackageScope=package_route_of(mathElement)?.key;
-      const display = mathElement.tagName === "DIV" ? "block" : "inline";
+      const display = math_display_of(mathElement);
       // 行内公式没有 data-node-id：写回对象是**父块**，替换粒度是"该块里的第 N 条行内公式"。
       const parentBlock = mathElement.closest<HTMLElement>("[data-node-id]");
       const directInlineMath = () => Array.from(parentBlock?.querySelectorAll<HTMLElement>(inline_selector) ?? [])

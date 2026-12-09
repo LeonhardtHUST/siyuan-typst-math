@@ -58,7 +58,7 @@ test("defaults preserve the pre-change behaviour: tab indentation, everything el
     enterAction: "newline",
     swapEnterShiftEnter: false,
     enterTarget: "nextLineEnd",
-    renderFailure: "immediate",
+    renderFailure: "ghost",
   });
   assert.equal(parseEditorSettings(undefined), defaultEditorSettings);
   assert.equal(parseEditorSettings(null), defaultEditorSettings);
@@ -138,7 +138,7 @@ test("enter and failure-policy enums fall back per field on invalid values", () 
   assert.equal(parsed.enterAction, "newline");
   assert.equal(parsed.swapEnterShiftEnter, false);
   assert.equal(parsed.enterTarget, "nextLineEnd");
-  assert.equal(parsed.renderFailure, "immediate");
+  assert.equal(parsed.renderFailure, "ghost");
 });
 
 test("store only commits after a successful merged write and queues concurrent updates", async () => {
@@ -262,4 +262,87 @@ test("panel rolls the control back and shows the reason when saving fails", asyn
   };
   visit(items[0].element);
   assert.ok(statuses.some((text) => /readback mismatch/.test(text)), statuses.join(" | "));
+});
+
+test("the width select offers every value the parser accepts (1..8)", () => {
+  const { createElement } = createFakeDocument();
+  const store = createEditorSettingsStore(defaultEditorSettings, async () => {});
+  const items = buildEditorSettingsItems({ createElement }, store);
+  const width = bySetting(items, "indentWidth");
+  const values = width.children.map((option) => option.getAttribute("value"));
+  const expected = [];
+  for (let value = minEditorIndentWidth; value <= maxEditorIndentWidth; value += 1) expected.push(String(value));
+  assert.deepEqual(values, expected, "every accepted width must be selectable, otherwise the select renders empty");
+  for (const stored of [1, 5, 7]) {
+    const custom = createEditorSettingsStore({ ...defaultEditorSettings, indentWidth: stored }, async () => {});
+    const rendered = bySetting(buildEditorSettingsItems({ createElement }, custom), "indentWidth");
+    assert.equal(rendered.value, String(stored));
+    assert.ok(values.includes(String(stored)), `${stored} must have an option`);
+  }
+});
+
+test("a stale failed write never rolls the control back over a newer intent", async () => {
+  const { createElement } = createFakeDocument();
+  let attempt = 0;
+  const store = createEditorSettingsStore(defaultEditorSettings, async () => {
+    attempt += 1;
+    if (attempt === 1) throw new Error("readback mismatch");
+  });
+  const items = buildEditorSettingsItems({ createElement }, store);
+  const auto = bySetting(items, "autoInlineMath");
+  assert.equal(auto.checked, true);
+  // 用户连续两次把同一个开关拨到 false：第一次写入失败，第二次成功。
+  auto.checked = false;
+  auto.fire("change");
+  auto.checked = false;
+  auto.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(attempt, 2, "both intents are written (the old per-event guard was dead code)");
+  assert.equal(store.get().autoInlineMath, false);
+  assert.equal(auto.checked, false, "the stale failure must not restore the previous value in the UI");
+});
+
+test("the status keeps saying saving until every write for that control settled", async () => {
+  const { createElement } = createFakeDocument();
+  const statusText = [];
+  const collectStatus = (item) => {
+    const visit = (node) => {
+      if (!node || typeof node !== "object") return;
+      if (node.getAttribute?.("data-editor-settings-status") === "1") statusText.push(node);
+      for (const child of node.children ?? []) visit(child);
+    };
+    visit(item.element);
+    return statusText[statusText.length - 1];
+  };
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let attempt = 0;
+  const store = createEditorSettingsStore(defaultEditorSettings, async () => {
+    attempt += 1;
+    if (attempt === 2) await gate;
+  });
+  const items = buildEditorSettingsItems({ createElement }, store);
+  const status = collectStatus(items[4]);
+  const guides = bySetting(items, "indentGuides");
+  guides.checked = false;
+  guides.fire("change");
+  guides.checked = false;
+  guides.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(attempt, 2);
+  assert.equal(status.textContent, "保存中…", "the first write finished but the second is still in flight");
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(status.textContent, "已保存");
+});
+
+test("each item keeps its save status below the control (not before the label)", () => {
+  const { createElement } = createFakeDocument();
+  const store = createEditorSettingsStore(defaultEditorSettings, async () => {});
+  const items = buildEditorSettingsItems({ createElement }, store);
+  for (const item of items) {
+    const children = item.element.children;
+    const last = children[children.length - 1];
+    assert.equal(last.getAttribute("data-editor-settings-status"), "1", `${item.title}: status must be the last child`);
+  }
 });

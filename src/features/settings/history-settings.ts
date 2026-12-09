@@ -204,23 +204,47 @@ const formatBytes = (bytes: number): string => {
 const failureReason = (result: HistorySettingsWriteResult): string =>
   result.ok ? "" : ("reason" in result ? result.reason : "unknown write failure");
 
-const bindWrite = (
-  status: HTMLElement,
-  work: () => Promise<HistorySettingsWriteResult>,
-  rollback: () => void,
-): void => {
-  status.textContent = t("common.saving");
-  void work().then((result) => {
-    if (result.ok) {
-      status.textContent = t("common.saved");
-      return;
+/**
+ * 为一个控件建一个保存函数：同一控件的变更共用计数，**排空后**才用 store 的确认值回写。
+ *
+ * 旧实现每次 `change` 都新建 `bindWrite`，失败会立刻把控件回滚成旧值；若用户已经改了下一次，
+ * 回滚就会覆盖更新的意图（store 随后提交新值 → 界面与磁盘不一致）。状态文字也会在后一次
+ * 写入尚未完成时就写"已保存"。这里把计数与最终文案放进闭包，只有该控件没有在途写入时
+ * 才更新状态并 `sync()` 回写控件。
+ */
+const writeBindings = new WeakMap<
+  HTMLElement,
+  { inflight: number; outcome: string; syncs: Set<() => void> }
+>();
+
+const createWriteBinding = (status: HTMLElement, sync: () => void) => {
+  const state = writeBindings.get(status) ?? { inflight: 0, outcome: "", syncs: new Set<() => void>() };
+  state.syncs.add(sync);
+  writeBindings.set(status, state);
+  return (work: () => Promise<HistorySettingsWriteResult>): void => {
+    state.inflight += 1;
+    status.textContent = t("common.saving");
+    let task: Promise<HistorySettingsWriteResult>;
+    try {
+      task = work();
+    } catch (error) {
+      task = Promise.reject(error);
     }
-    rollback();
-    status.textContent = t("common.saveFailed", { reason: failureReason(result) });
-  }).catch((error: unknown) => {
-    rollback();
-    status.textContent = t("common.saveFailed", { reason: error instanceof Error ? error.message : String(error) });
-  });
+    void task
+      .catch((error: unknown): HistorySettingsWriteResult => ({
+        ok: false,
+        reason: error instanceof Error ? error.message : String(error),
+      }))
+      .then((result) => {
+        state.inflight -= 1;
+        state.outcome = result.ok ? t("common.saved") : t("common.saveFailed", { reason: failureReason(result) });
+        // 仍有更新排队时先不动控件也不改状态：否则会把更新的意图回滚成旧值，或提前写"已保存"。
+        if (state.inflight === 0) {
+          status.textContent = state.outcome;
+          for (const apply of state.syncs) apply();
+        }
+      });
+  };
 };
 
 const selectControl = (
@@ -264,11 +288,12 @@ export function buildHistorySettingsItems(
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-history-setting", "enabled");
     input.checked = store.get().enabled;
-    const status = attachStatus(documentRef, enabledBox);
     enabledBox.append(labelWithControl(documentRef, t("settings.history.enabled.label"), input));
+    const status = attachStatus(documentRef, enabledBox);
+    const update = createWriteBinding(status, () => { input.checked = store.get().enabled; });
     input.addEventListener("change", () => {
       const value = input.checked;
-      bindWrite(status, () => store.update({ enabled: value }), () => { input.checked = store.get().enabled; });
+      update(() => store.update({ enabled: value }));
     });
     items.push({
       title: t("settings.history.enabled.title"),
@@ -285,11 +310,12 @@ export function buildHistorySettingsItems(
       historyIntervalOptions.map((value) => ({ value: String(value), label: intervalLabel(value) })),
       String(store.get().intervalSec),
     );
-    const status = attachStatus(documentRef, intervalBox);
     intervalBox.append(labelWithControl(documentRef, t("settings.history.interval.label"), select));
+    const status = attachStatus(documentRef, intervalBox);
+    const update = createWriteBinding(status, () => { select.value = String(store.get().intervalSec); });
     select.addEventListener("change", () => {
       const value = Number(select.value);
-      bindWrite(status, () => store.update({ intervalSec: value }), () => { select.value = String(store.get().intervalSec); });
+      update(() => store.update({ intervalSec: value }));
     });
     items.push({
       title: t("settings.history.interval.title"),
@@ -312,18 +338,21 @@ export function buildHistorySettingsItems(
       historyAgeOptions.map((value) => ({ value: String(value), label: value === 0 ? t("settings.history.retention.ageNever") : t("settings.history.retention.ageDays", { days: value }) })),
       String(store.get().maxAgeDays),
     );
-    const status = attachStatus(documentRef, retentionBox);
     retentionBox.append(
       labelWithControl(documentRef, t("settings.history.retention.perFormulaLabel"), perFormula),
       labelWithControl(documentRef, t("settings.history.retention.ageLabel"), age),
     );
+    const status = attachStatus(documentRef, retentionBox);
+    // 两个下拉共用一个状态行，但各自保留自己的在途计数与回写目标。
+    const updatePerFormula = createWriteBinding(status, () => { perFormula.value = String(store.get().maxPerFormula); });
+    const updateAge = createWriteBinding(status, () => { age.value = String(store.get().maxAgeDays); });
     perFormula.addEventListener("change", () => {
       const value = Number(perFormula.value);
-      bindWrite(status, () => store.update({ maxPerFormula: value }), () => { perFormula.value = String(store.get().maxPerFormula); });
+      updatePerFormula(() => store.update({ maxPerFormula: value }));
     });
     age.addEventListener("change", () => {
       const value = Number(age.value);
-      bindWrite(status, () => store.update({ maxAgeDays: value }), () => { age.value = String(store.get().maxAgeDays); });
+      updateAge(() => store.update({ maxAgeDays: value }));
     });
     items.push({
       title: t("settings.history.retention.title"),
@@ -346,18 +375,20 @@ export function buildHistorySettingsItems(
       historyTotalBytesOptions.map((value) => ({ value: String(value), label: t("settings.history.budget.total", { size: formatBytes(value) }) })),
       String(store.get().maxTotalBytes),
     );
-    const status = attachStatus(documentRef, budgetBox);
     budgetBox.append(
       labelWithControl(documentRef, t("settings.history.budget.perDocumentLabel"), docBytes),
       labelWithControl(documentRef, t("settings.history.budget.totalLabel"), totalBytes),
     );
+    const status = attachStatus(documentRef, budgetBox);
+    const updateDocBytes = createWriteBinding(status, () => { docBytes.value = String(store.get().maxDocumentBytes); });
+    const updateTotalBytes = createWriteBinding(status, () => { totalBytes.value = String(store.get().maxTotalBytes); });
     docBytes.addEventListener("change", () => {
       const value = Number(docBytes.value);
-      bindWrite(status, () => store.update({ maxDocumentBytes: value }), () => { docBytes.value = String(store.get().maxDocumentBytes); });
+      updateDocBytes(() => store.update({ maxDocumentBytes: value }));
     });
     totalBytes.addEventListener("change", () => {
       const value = Number(totalBytes.value);
-      bindWrite(status, () => store.update({ maxTotalBytes: value }), () => { totalBytes.value = String(store.get().maxTotalBytes); });
+      updateTotalBytes(() => store.update({ maxTotalBytes: value }));
     });
     items.push({
       title: t("settings.history.budget.title"),
@@ -388,6 +419,7 @@ export function buildHistorySettingsItems(
     clear.setAttribute("class", "b3-button b3-button--outline");
     clear.setAttribute("data-history-clear", "1");
     clear.textContent = t("settings.history.clear");
+    browserBox.append(summary, open, clear);
     const status = attachStatus(documentRef, browserBox);
     clear.addEventListener("click", () => {
       void (async () => {
@@ -401,7 +433,6 @@ export function buildHistorySettingsItems(
         status.textContent = t("settings.history.clearFailed", { reason: result.reason ?? t("common.writeUnconfirmed") });
       })();
     });
-    browserBox.append(summary, open, clear, status);
     items.push({
       title: t("settings.history.browser.title"),
       description: t("settings.history.browser.description"),

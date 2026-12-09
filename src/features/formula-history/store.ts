@@ -187,6 +187,8 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
       const result = await io.read(name);
       if (result.missing || result.data === null) return { ok: true, missing: true, text: null };
       if (typeof result.data !== "string") return fail("io-error");
+      // 适配层已按月上限预检；这里再兜底，避免异常宿主把超大字符串交给 JSON/base64 解码。
+      if (result.data.length > limits.maxShardBase64Bytes + 1024) return fail("io-error");
       return { ok: true, missing: false, text: result.data };
     } catch {
       return fail("io-error");

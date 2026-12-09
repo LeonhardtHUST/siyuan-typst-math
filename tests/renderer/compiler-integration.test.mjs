@@ -766,8 +766,8 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   assert.match(source, /preambleVersion: cjkTextRule/);
   assert.match(source, /createCompileContextKey\(\{/);
   assert.match(source, /presentationPolicyVersion: svgPresentationPolicyVersion/);
-  // 呈现入口：块级/行内/编辑器预览/编辑中恢复 last-good/缓存重放/代码块预览等，共 7 处。
-  assert.equal(count(/mountSanitizedSvg\(/g), 7);
+  // 呈现入口：块级/行内/编辑器预览/编辑中恢复 last-good/缓存重放/空输出占位/代码块预览等，共 8 处。
+  assert.equal(count(/mountSanitizedSvg\(/g), 8);
   assert.equal(count(/secureExistingSvg\(/g), 1);
   assert.equal(count(/prepareExistingPreview\(/g), 2);
   assert.equal(count(/finalizeBlockPresentation\(/g), 2);
@@ -1005,7 +1005,7 @@ test("index wiring maps diagnostics before presenting and keeps the pinned call 
   // 既有呈现调用点与参数形状不变；E3-01 起诊断先经 annotate_preset_diagnostics 加工
   // （剔除内部 job 路径 + 命中预设时追加"哪一层第几行"），所以断言放宽到"仍调用 presentCompileDiagnostic
   // 且传入的是加工后的 outcome"。
-  assert.equal(count(/presentCompileDiagnostic\(/g), 5);
+  assert.equal(count(/presentCompileDiagnostic\(/g), 6);
   assert.equal(count(/annotate_preset_diagnostics\(compiled\.outcome, mapPreparedPreset\(/g), 2);
   // 行内、块级和编辑器预览共享同一模板计划；取同一个 .source 交给 Worker。
   assert.equal(count(/prepareMathSource\(/g), 2);
