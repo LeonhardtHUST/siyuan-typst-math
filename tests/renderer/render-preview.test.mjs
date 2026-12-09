@@ -610,6 +610,23 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/settings/asset-settings.ts": assetSettingsModule,
     "./features/settings/settings-layout.ts": settingsLayoutModule,
     "./features/settings/history-settings.ts": historySettingsModule,
+    "./features/inline-margin.ts": {
+      normalizeInlineMarginSettings: (raw) => ({
+        enabled: raw?.inlineMarginEnabled === true || raw?.enabled === true,
+        left: typeof (raw?.inlineMarginLeft ?? raw?.left) === "number" ? (raw.inlineMarginLeft ?? raw.left) : 0,
+        right: typeof (raw?.inlineMarginRight ?? raw?.right) === "number" ? (raw.inlineMarginRight ?? raw.right) : 0,
+        mode: (raw?.inlineMarginMode ?? raw?.mode) === "always" ? "always" : "adjacent",
+      }),
+      resolveInlineMarginPlan: (settings, context) => {
+        const enabled = settings?.inlineMarginEnabled === true || settings?.enabled === true;
+        const left = settings?.inlineMarginLeft ?? settings?.left ?? 0;
+        const right = settings?.inlineMarginRight ?? settings?.right ?? 0;
+        const mode = settings?.inlineMarginMode ?? settings?.mode;
+        if (!enabled) return { applyLeft: false, applyRight: false };
+        const ok = (value, adjacent) => value > 0 && (mode === "always" || adjacent === true);
+        return { applyLeft: ok(left, context?.leftText), applyRight: ok(right, context?.rightText) };
+      },
+    },
     "./features/settings/color-scheme-settings.ts": {
       defaultColorScheme: { preset: "auto", fill: "var(--b3-theme-on-background)", stroke: "var(--b3-theme-on-background)", background: "transparent", error: "var(--b3-theme-error)", warning: "var(--b3-theme-warning)", muted: "var(--b3-theme-on-surface-light)", ghostOpacity: 0.55 },
       parseColorScheme: (raw) => (raw && typeof raw === "object" ? raw : { preset: "auto", fill: "var(--b3-theme-on-background)", stroke: "var(--b3-theme-on-background)", background: "transparent", error: "var(--b3-theme-error)", warning: "var(--b3-theme-warning)", muted: "var(--b3-theme-on-surface-light)", ghostOpacity: 0.55 }),
@@ -4964,6 +4981,25 @@ test("a preset document from a newer version is ignored at startup and never ove
   await host.flush();
   assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 0, "a save must refuse to overwrite a newer document");
   assert.equal(host.notices.some(([message]) => String(message).includes("未覆盖") || String(message).includes("not overwritten")), true);
+});
+
+test("force migration backs up unrecognized presets and dismisses the settings banner", async (t) => {
+  const future = '{"version":99,"layers":{"global":{"preamble":"#let future = 1"}}}';
+  const host = await createHost("block", false, false, { dataStore: { "presets.json": future } });
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  const banner = host.plugin.setting.items.find(({ actionElement }) => actionElement.getAttribute("data-typst-preset-banner") === "1").actionElement;
+  assert.equal(banner.getAttribute("style").includes("display:flex"), true);
+  const button = findInTree(banner, (node) => node.tagName === "BUTTON")[0];
+  button.listeners.find((entry) => entry.type === "click").listener();
+  for (let i = 0; i < 5; i += 1) await new Promise(setImmediate);
+  const writes = host.dataWrites();
+  const backup = writes.find(([name]) => name.startsWith("presets.force-backup-"));
+  assert.ok(backup, "old presets must be backed up before reset");
+  const presets = writes.find(([name]) => name === "presets.json");
+  assert.ok(presets, "force migration writes a current-schema presets.json");
+  assert.equal(JSON.parse(presets[1]).version, 4);
+  assert.equal(banner.getAttribute("style").includes("display:none"), true, "banner dismisses after force migration");
 });
 
 test("行为：预设无法迁移时拒绝保存，不覆盖原文件（E3-01 数据丢失防线）", async (t) => {
