@@ -168,10 +168,10 @@ type ColorSchemeItem = { title: string; description: string; element: HTMLElemen
 
 const row = (documentRef: Pick<Document, "createElement">, label: string, control: HTMLElement): HTMLElement => {
   const line = documentRef.createElement("div");
-  line.setAttribute("style", "display:flex;align-items:center;gap:8px;margin:4px 0;");
+  line.setAttribute("style", "display:grid;grid-template-columns:minmax(110px,1fr) auto;align-items:center;column-gap:12px;padding:6px 8px;border-top:1px solid var(--b3-border-color);text-align:left;");
   const text = documentRef.createElement("span");
   text.textContent = label;
-  text.setAttribute("style", "flex:1;min-width:0;");
+  text.setAttribute("style", "min-width:0;text-align:left;justify-self:start;");
   line.append(text, control);
   return line;
 };
@@ -188,6 +188,13 @@ export function buildColorSchemeItems(
   store: ColorSchemeStore,
 ): ColorSchemeItem[] {
   const box = documentRef.createElement("div");
+  box.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;max-width:620px;text-align:left;");
+  const presetRow = documentRef.createElement("div");
+  presetRow.setAttribute("style", "display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;");
+  const presetLabel = documentRef.createElement("span");
+  presetLabel.textContent = t("settings.colorScheme.preset");
+  presetLabel.setAttribute("style", "text-align:left;");
+  presetRow.append(presetLabel);
   const select = documentRef.createElement("select");
   select.setAttribute("class", "b3-select");
   select.setAttribute("data-color-scheme", "preset");
@@ -198,8 +205,11 @@ export function buildColorSchemeItems(
     select.append(option);
   }
   select.value = store.get().preset;
+  select.setAttribute("style", "width:240px;max-width:60%;");
+  presetRow.append(select);
   const table = documentRef.createElement("div");
   table.setAttribute("data-color-scheme-table", "1");
+  table.setAttribute("style", "display:flex;flex-direction:column;width:100%;border:1px solid var(--b3-border-color);border-radius:6px;overflow:hidden;");
   const status = statusOf(documentRef);
   const opacity = documentRef.createElement("input");
   opacity.type = "number";
@@ -245,7 +255,7 @@ export function buildColorSchemeItems(
     }
   };
   sync();
-  box.append(row(documentRef, t("settings.colorScheme.preset"), select), table, status);
+  box.append(presetRow, table, status);
   const write = (patch: Partial<ColorScheme>) => {
     status.textContent = t("common.saving");
     void store.update(patch).then((result) => {

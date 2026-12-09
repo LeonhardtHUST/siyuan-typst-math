@@ -6343,7 +6343,13 @@ for (const lane of ['global','scoped']) {
       let status;
       if(lane==='global'){
         const setting=host.plugin.setting;
-        const field=id=>setting.items.find(({actionElement})=>actionElement.id===id).actionElement;
+        const field=id=>{
+          for(const {actionElement} of setting.items){
+            const found=findInTree(actionElement,node=>node.id===id);
+            if(found.length>0)return found[0];
+          }
+          return undefined;
+        };
         // The same callback also replays render mode; skip that independent path.
         field('typst-mode-select').value='';
         field('typst-preset-preamble').value=first?'#let first-preset = 1':'';
