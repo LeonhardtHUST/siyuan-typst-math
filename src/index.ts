@@ -3510,13 +3510,18 @@ export default class TypstPlugin extends Plugin {
         });
         const exportButton = panel.querySelector('[data-type="export"]');
         const toolbar = exportButton?.parentElement ?? null;
-        // 克隆宿主工具栏按钮的 class/style/尺寸，避免自定义内联样式把间距撑歪。
+        // 克隆宿主工具栏按钮的尺寸/样式，但去掉 --show、b3-tooltips 等会改变宽度
+        // 或让 tooltip 常驻的状态类；只保留 block__icon 这类基础图标类。
         const historyButton = exportButton instanceof HTMLElement && typeof exportButton.cloneNode === "function"
           ? exportButton.cloneNode(false) as HTMLElement
           : document.createElement("button");
         historyButton.removeAttribute("data-type");
+        historyButton.removeAttribute("data-tooltip");
         historyButton.setAttribute("type", "button");
-        if (!(exportButton instanceof HTMLElement)) historyButton.setAttribute("class", "b3-button b3-button--text");
+        const baseClasses = (exportButton?.getAttribute("class") ?? "")
+          .split(/\s+/)
+          .filter((token) => token.length > 0 && !token.startsWith("--") && !token.startsWith("b3-tooltips"));
+        historyButton.setAttribute("class", baseClasses.length > 0 ? baseClasses.join(" ") : "block__icon block__icons__icon");
         historyButton.setAttribute("data-typst-native-history-toggle", "1");
         historyButton.setAttribute("title", t("historyUi.panelTitle"));
         historyButton.setAttribute("aria-label", t("historyUi.panelTitle"));
