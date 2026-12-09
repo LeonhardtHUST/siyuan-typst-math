@@ -85,6 +85,7 @@ test("defaults preserve the pre-change behaviour: tab indentation, everything el
     shortcutPin: "Ctrl+Alt+P",
     shortcutClose: "Escape",
     blurCloseEnabled: false,
+    autoSaveEnabled: false,
   });
   assert.equal(parseEditorSettings(undefined), defaultEditorSettings);
   assert.equal(parseEditorSettings(null), defaultEditorSettings);
@@ -197,6 +198,7 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     shortcutPin: "Ctrl+Alt+P",
     shortcutClose: "Escape",
     blurCloseEnabled: false,
+    autoSaveEnabled: false,
   });
   assert.deepEqual(editorSettingsPatch(parsed), { editor: parsed });
 });

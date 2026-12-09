@@ -50,6 +50,7 @@ export type NativeMathEditorSourceInput = Readonly<{
   composing: boolean;
   renderElement: HTMLElement;
   textarea: HTMLTextAreaElement;
+  protyle: unknown;
 }>;
 
 export type NativeMathEditorEnterAction = "finish" | "newline";
@@ -1173,6 +1174,7 @@ export function createNativeMathEditorEnhancer(
         composing: false,
         renderElement: editor.renderElement,
         textarea: editor.textarea,
+        protyle: editor.protyle,
       });
     } catch {
       // 捕获失败不能打断输入。
@@ -1355,6 +1357,7 @@ export function createNativeMathEditorEnhancer(
           composing: false,
           renderElement: editor.renderElement,
           textarea,
+          protyle: editor.protyle,
         });
       } catch {
         // 保存回调失败不能影响输入。

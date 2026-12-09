@@ -698,4 +698,5 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.shortcut.blurClose": "点击编辑器外部时自动关闭",
   "settings.editor.shortcut.placeholder": "点击后按组合键",
   "settings.editor.shortcut.clear": "清空快捷键",
+  "editor.autoSave": "自动保存",
 });

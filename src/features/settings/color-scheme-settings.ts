@@ -168,7 +168,7 @@ type ColorSchemeItem = { title: string; description: string; element: HTMLElemen
 
 const row = (documentRef: Pick<Document, "createElement">, label: string, control: HTMLElement): HTMLElement => {
   const line = documentRef.createElement("div");
-  line.setAttribute("style", "display:grid;grid-template-columns:minmax(110px,1fr) auto;align-items:center;column-gap:12px;padding:6px 8px;border-top:1px solid var(--b3-border-color);text-align:left;");
+  line.setAttribute("style", "display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:center;column-gap:16px;padding:8px 12px;border-top:1px solid var(--b3-border-color);text-align:left;");
   const text = documentRef.createElement("span");
   text.textContent = label;
   text.setAttribute("style", "min-width:0;text-align:left;justify-self:start;");
@@ -188,7 +188,8 @@ export function buildColorSchemeItems(
   store: ColorSchemeStore,
 ): ColorSchemeItem[] {
   const box = documentRef.createElement("div");
-  box.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;max-width:620px;text-align:left;");
+  box.setAttribute("data-typst-settings-stack", "1");
+  box.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;max-width:none;text-align:left;");
   const presetRow = documentRef.createElement("div");
   presetRow.setAttribute("style", "display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;");
   const presetLabel = documentRef.createElement("span");

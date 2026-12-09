@@ -65,6 +65,8 @@ export type EditorSettings = Readonly<{
   readonly shortcutClose: string;
   /** 点击公式编辑器外部时自动关闭；默认关闭。 */
   readonly blurCloseEnabled: boolean;
+  /** 公式编辑框内容变化时自动提交/保存。 */
+  readonly autoSaveEnabled: boolean;
 }>;
 
 export const defaultEditorSettings: EditorSettings = Object.freeze({
@@ -85,6 +87,7 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   shortcutPin: defaultShortcuts.pin,
   shortcutClose: defaultShortcuts.close,
   blurCloseEnabled: false,
+  autoSaveEnabled: false,
 });
 
 export const minEditorIndentWidth = 1;
@@ -187,6 +190,7 @@ export function parseEditorSettings(
   const shortcutPin = readShortcut("shortcutPin");
   const shortcutClose = readShortcut("shortcutClose");
   const blurClose = readBoolean(raw.blurCloseEnabled, defaultEditorSettings.blurCloseEnabled);
+  const autoSave = readBoolean(raw.autoSaveEnabled, defaultEditorSettings.autoSaveEnabled);
   if (auto.invalid) invalid.push("autoInlineMath");
   if (restore.invalid) invalid.push("restoreSymbols");
   if (mode.invalid) invalid.push("indentMode");
@@ -204,6 +208,7 @@ export function parseEditorSettings(
   if (shortcutPin.invalid) invalid.push("shortcutPin");
   if (shortcutClose.invalid) invalid.push("shortcutClose");
   if (blurClose.invalid) invalid.push("blurCloseEnabled");
+  if (autoSave.invalid) invalid.push("autoSaveEnabled");
   if (invalid.length > 0) {
     try {
       warn(`[typst] 设置里的公式编辑项无法识别，已按默认处理：${invalid.join("、")}`);
@@ -229,6 +234,7 @@ export function parseEditorSettings(
     shortcutPin: shortcutPin.value,
     shortcutClose: shortcutClose.value,
     blurCloseEnabled: blurClose.value,
+    autoSaveEnabled: autoSave.value,
   };
 }
 
@@ -273,6 +279,7 @@ export function createEditorSettingsStore(
         shortcutPin: patch.shortcutPin ?? current.shortcutPin,
         shortcutClose: patch.shortcutClose ?? current.shortcutClose,
         blurCloseEnabled: patch.blurCloseEnabled ?? current.blurCloseEnabled,
+        autoSaveEnabled: patch.autoSaveEnabled ?? current.autoSaveEnabled,
       };
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
