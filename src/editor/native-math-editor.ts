@@ -10,6 +10,18 @@ import {
   type SelectionWrapFailureReason,
   type SelectionWrappingController,
 } from "./selection-wrapping.ts";
+import {
+  applyShiftTab,
+  applyTab,
+  defaultIndentOptions,
+  normalizeIndentOptions,
+  type IndentOptions,
+} from "../features/editor-indent/indent-policy.ts";
+import {
+  installIndentGuides,
+  type IndentGuides,
+} from "../features/editor-indent/indent-guides.ts";
+import { commitIndentEdit } from "../features/editor-indent/textarea-indent.ts";
 
 export type NativeMathEditorContext = Readonly<{
   protyle: unknown;
@@ -27,9 +39,66 @@ export type NativeMathEditorNoticeReason =
   | "completion-mismatch"
   | `wrap-failed:${SelectionWrapFailureReason}`;
 
+/** 缩进设定以闭包注入（PLAN-20261208 §3.1）：本模块不读取设置，运行中每次按键重新取值。 */
+export type NativeMathEditorIndentOptions = Readonly<{
+  options: () => { mode: "tab" | "spaces"; width: number };
+  guides: () => boolean;
+}>;
+
+export type NativeMathEditorSourceInput = Readonly<{
+  source: string;
+  composing: boolean;
+  renderElement: HTMLElement;
+  textarea: HTMLTextAreaElement;
+}>;
+
+export type NativeMathEditorEnterAction = "finish" | "newline";
+
+export type NativeMathEditorEnterTarget =
+  | "nextLineStart"
+  | "nextLineEnd"
+  | "newLine";
+
+/** finish 提交后的焦点移动上下文；只读，调用方不得借此改写编辑器 DOM。 */
+export type NativeMathEditorFinishContext = Readonly<{
+  renderElement: HTMLElement;
+  textarea: HTMLTextAreaElement;
+  panel: Element;
+  blockElement: HTMLElement | null;
+}>;
+
+/** Enter / Shift+Enter 语义以闭包注入（PLAN-20261209 §2.3）；缺省时完全不接管 Enter。 */
+export type NativeMathEditorEnterOptions = Readonly<{
+  /** 按真实 shiftKey 解析动作；抛异常/返回非法值时放弃接管，交宿主默认行为。 */
+  resolve: (shiftKey: boolean) => Readonly<{
+    action: NativeMathEditorEnterAction;
+    target: NativeMathEditorEnterTarget;
+  }>;
+  /** finish 提交后移动焦点；返回 false 表示未移动。异常不得影响提交。 */
+  moveAfterFinish?: (
+    target: NativeMathEditorEnterTarget,
+    context: NativeMathEditorFinishContext,
+  ) => boolean | void;
+}>;
+
 export type NativeMathEditorEnhancerOptions = Readonly<{
   resolveDialect: (context: NativeMathEditorContext) => MathDialect;
   onNotice?: (reason: string) => void;
+  /** 缺省时保持改动前的 Tab 行为（交给宿主）与固定 `tab-size: 4`。 */
+  indent?: NativeMathEditorIndentOptions;
+  /** 输入变化通知（公式历史捕获用）；IME 组合期间不调用，异常不影响编辑。 */
+  onSourceChange?: (input: NativeMathEditorSourceInput) => void;
+  /** Ctrl/Cmd+S：阻止浏览器“保存网页”，交给宿主保存（SiYuan 自动保存；回调负责刷新/提示）。 */
+  onSaveShortcut?: (input: NativeMathEditorSourceInput) => void;
+  /** Enter/Shift+Enter 语义；缺省时 Enter 保持宿主默认换行、不派发任何合成事件。 */
+  enter?: NativeMathEditorEnterOptions;
+  /** 面板文案注入（#6 刷新按钮改名）；缺省或不返回非空文案时不改宿主 DOM。 */
+  labels?: () => { autoRefresh: string };
+  /**
+   * 面板就绪后的增强入口（#7 导出菜单）：返回值在 dispose 时调用一次，用于移除
+   * capture 监听、关闭菜单并恢复宿主按钮文案。异常不影响编辑。
+   */
+  onPanelReady?: (panel: Element, renderElement: HTMLElement) => (() => void) | null | void;
 }>;
 
 export type NativeMathEditorEnhancer = Readonly<{
@@ -54,6 +123,14 @@ type ListenerRecord = Readonly<{
 
 type AttributeField = {
   original: string | null;
+  applied: string;
+};
+
+/** #6：面板 header 刷新按钮的文案覆盖记录；dispose 时只恢复仍是我们写入的字段。 */
+type RefreshLabelField = {
+  element: Element;
+  originalTitle: string | null;
+  originalAriaLabel: string | null;
   applied: string;
 };
 
@@ -99,6 +176,11 @@ type NativeMathEditor = {
   mutationObserver: MutationObserver | null;
   resizeObserver: ResizeObserverLike | null;
   suggestion: SuggestionState | null;
+  guides: IndentGuides | null;
+  refreshLabel: RefreshLabelField | null;
+  panelDispose: (() => void) | null;
+  /** finish 提交窗口内的防重入标记；微任务收尾或 dispose 时清除。 */
+  enterPending: boolean;
   composing: boolean;
   suppressSuggestions: boolean;
   lastSource: string | null;
@@ -108,6 +190,32 @@ type NativeMathEditor = {
 };
 
 const maxHighlightTokens = 1024;
+
+const refreshButtonSelector = '[data-type="refresh"]';
+const autoRefreshLabelMarker = "data-typst-auto-refresh-label";
+const enterActions: ReadonlySet<string> = new Set(["finish", "newline"]);
+const enterTargets: ReadonlySet<string> = new Set([
+  "nextLineStart",
+  "nextLineEnd",
+  "newLine",
+]);
+
+type EnterIntent = Readonly<{
+  action: NativeMathEditorEnterAction;
+  target: NativeMathEditorEnterTarget;
+}>;
+
+type KeyboardEventConstructor = new (
+  type: string,
+  init?: KeyboardEventInit,
+) => KeyboardEvent;
+
+type InputEventConstructor = new (
+  type: string,
+  init?: InputEventInit,
+) => InputEvent;
+
+type EventConstructor = new (type: string, init?: EventInit) => Event;
 
 const tokenColors: Record<MathTokenKind, string> = {
   plain: "var(--b3-theme-on-background, #1f2328)",
@@ -206,6 +314,114 @@ const resolveView = (textarea: HTMLTextAreaElement): Window | null => {
     return view;
   }
   return typeof window === "undefined" ? null : window;
+};
+
+const readEventConstructor = <T>(view: Window | null, name: string): T | null => {
+  const record = asRecord(view);
+  if (!record) {
+    return null;
+  }
+  const value = record[name];
+  return typeof value === "function" ? (value as T) : null;
+};
+
+/** 合成 Escape：让宿主走自己的 closeRender/commit；构造器缺失时退回普通 Event。 */
+const createSyntheticEscape = (view: Window | null): Event | null => {
+  const init: KeyboardEventInit = {
+    key: "Escape",
+    code: "Escape",
+    keyCode: 27,
+    bubbles: true,
+    cancelable: true,
+  };
+  const keyboardConstructor = readEventConstructor<KeyboardEventConstructor>(
+    view,
+    "KeyboardEvent",
+  );
+  if (keyboardConstructor) {
+    try {
+      return new keyboardConstructor("keydown", init);
+    } catch {
+      // 浏览器拒绝 KeyboardEvent 构造时退回 Event。
+    }
+  }
+  const eventConstructor = readEventConstructor<EventConstructor>(view, "Event");
+  if (!eventConstructor) {
+    return null;
+  }
+  try {
+    return new eventConstructor("keydown", { bubbles: true, cancelable: true });
+  } catch {
+    return null;
+  }
+};
+
+/** 合成 input：让现有 onInput（高亮、历史、候选）与宿主刷新都感知换行插入。 */
+const createSyntheticInput = (view: Window | null): Event | null => {
+  const inputConstructor = readEventConstructor<InputEventConstructor>(
+    view,
+    "InputEvent",
+  );
+  if (inputConstructor) {
+    try {
+      return new inputConstructor("input", {
+        bubbles: true,
+        inputType: "insertLineBreak",
+        data: "\n",
+      });
+    } catch {
+      // 浏览器拒绝 InputEvent 构造时退回 Event。
+    }
+  }
+  const eventConstructor = readEventConstructor<EventConstructor>(view, "Event");
+  if (!eventConstructor) {
+    return null;
+  }
+  try {
+    return new eventConstructor("input", { bubbles: true });
+  } catch {
+    return null;
+  }
+};
+
+/** #6：面板内宿主自己的刷新按钮（存在与否都不影响 enhance 成功）。 */
+const findRefreshButton = (panel: Element): Element | null => {
+  let found: Element | null = null;
+  try {
+    found = panel.querySelector(refreshButtonSelector);
+  } catch {
+    return null;
+  }
+  return isElement(found) ? found : null;
+};
+
+/** 解析注入的 Enter 语义；抛异常或非法值一律返回 null（fail-closed，交宿主默认）。 */
+const resolveEnterIntent = (
+  enter: NativeMathEditorEnterOptions,
+  shiftKey: boolean,
+): EnterIntent | null => {
+  let raw: unknown;
+  try {
+    raw = enter.resolve(shiftKey);
+  } catch {
+    return null;
+  }
+  const record = asRecord(raw);
+  if (!record) {
+    return null;
+  }
+  const action = record.action;
+  const target = record.target;
+  if (typeof action !== "string" || !enterActions.has(action)) {
+    return null;
+  }
+  if (typeof target !== "string" || !enterTargets.has(target)) {
+    return null;
+  }
+  return {
+    action: action as NativeMathEditorEnterAction,
+    target: target as NativeMathEditorEnterTarget,
+  };
 };
 
 const readComputedStyle = (
@@ -319,6 +535,59 @@ export function createNativeMathEditorEnhancer(
     });
   };
 
+  const readIndentOptions = (): IndentOptions | null => {
+    if (!options.indent) {
+      return null;
+    }
+    try {
+      return normalizeIndentOptions(options.indent.options());
+    } catch {
+      return defaultIndentOptions;
+    }
+  };
+
+  const indentGuidesEnabled = (): boolean => {
+    if (!options.indent) {
+      return false;
+    }
+    try {
+      return options.indent.guides() === true;
+    } catch {
+      return false;
+    }
+  };
+
+  /** 覆盖层与 textarea 必须使用同一 `tab-size`，高亮才与光标对齐；dispose 时恢复。 */
+  const applyIndentTabSize = (editor: NativeMathEditor): void => {
+    const indent = readIndentOptions();
+    if (!indent) {
+      return;
+    }
+    const size = String(indent.width);
+    writeTrackedStyle(editor, editor.overlay, "tab-size", size);
+    writeTrackedStyle(editor, editor.textarea, "tab-size", size);
+  };
+
+  const applyIndentKey = (
+    editor: NativeMathEditor,
+    outdent: boolean,
+  ): void => {
+    const textarea = editor.textarea;
+    const indent = readIndentOptions();
+    if (!indent) {
+      return;
+    }
+    applyIndentTabSize(editor);
+    const from = textarea.selectionStart;
+    const to = textarea.selectionEnd;
+    const edit = outdent
+      ? applyShiftTab(textarea.value, from, to, indent)
+      : applyTab(textarea.value, from, to, indent);
+    if (edit) {
+      commitIndentEdit(textarea, edit);
+    }
+  };
+
   const restoreTrackedStyles = (editor: NativeMathEditor): void => {
     for (let index = editor.styleFields.length - 1; index >= 0; index -= 1) {
       const field = editor.styleFields[index];
@@ -372,6 +641,75 @@ export function createNativeMathEditorEnhancer(
       }
     }
     editor.attributes.clear();
+  };
+
+  const readAutoRefreshLabel = (): string | null => {
+    if (typeof options.labels !== "function") {
+      return null;
+    }
+    try {
+      const record = asRecord(options.labels());
+      const text = record ? record.autoRefresh : undefined;
+      if (typeof text === "string" && text.trim().length > 0) {
+        return text;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
+  /**
+   * #6：只把宿主 header 的“刷新”文案改名为“自动刷新”，不改变点击行为；
+   * 找不到按钮或没有非空文案时静默跳过。
+   */
+  const applyRefreshLabel = (editor: NativeMathEditor): void => {
+    const text = readAutoRefreshLabel();
+    if (!text) {
+      return;
+    }
+    const button = findRefreshButton(editor.panel);
+    if (!button) {
+      return;
+    }
+    editor.refreshLabel = {
+      element: button,
+      originalTitle: button.getAttribute("title"),
+      originalAriaLabel: button.getAttribute("aria-label"),
+      applied: text,
+    };
+    button.setAttribute("title", text);
+    button.setAttribute("aria-label", text);
+    button.setAttribute(autoRefreshLabelMarker, "1");
+  };
+
+  const restoreRefreshLabel = (editor: NativeMathEditor): void => {
+    const field = editor.refreshLabel;
+    if (!field) {
+      return;
+    }
+    editor.refreshLabel = null;
+    const element = field.element;
+    try {
+      // 宿主中途自己改过文案时保留宿主值，只撤销仍等于我们写入值的字段。
+      if (element.getAttribute("title") === field.applied) {
+        if (field.originalTitle === null) {
+          element.removeAttribute("title");
+        } else {
+          element.setAttribute("title", field.originalTitle);
+        }
+      }
+      if (element.getAttribute("aria-label") === field.applied) {
+        if (field.originalAriaLabel === null) {
+          element.removeAttribute("aria-label");
+        } else {
+          element.setAttribute("aria-label", field.originalAriaLabel);
+        }
+      }
+      element.removeAttribute(autoRefreshLabelMarker);
+    } catch {
+      // 宿主已移除按钮时恢复退化为 no-op。
+    }
   };
 
   const addTrackedListener = (
@@ -443,6 +781,8 @@ export function createNativeMathEditorEnhancer(
     });
     setStyle(overlay, "padding", padding.join(" "));
     syncScroll(editor);
+    applyIndentTabSize(editor);
+    editor.guides?.requestRefresh();
   };
 
   const resolveDialectFor = (
@@ -477,13 +817,17 @@ export function createNativeMathEditorEnhancer(
     const dialect = resolveDialectFor(editor, source);
     if (editor.lastSource === source && editor.lastDialect === dialect) {
       syncScroll(editor);
+      editor.guides?.requestRefresh();
       return;
     }
     editor.lastSource = source;
     editor.lastDialect = dialect;
     const overlay = editor.overlay;
-    while (overlay.firstChild) {
-      overlay.removeChild(overlay.firstChild);
+    const guidesLayer = editor.guides?.element ?? null;
+    for (const child of [...overlay.childNodes]) {
+      if (child !== guidesLayer) {
+        overlay.removeChild(child);
+      }
     }
     const tokens = tokenizeMathSource(source, dialect);
     if (tokens.length > maxHighlightTokens) {
@@ -501,6 +845,7 @@ export function createNativeMathEditorEnhancer(
       overlay.appendChild(editor.document.createTextNode("\u200b"));
     }
     syncScroll(editor);
+    editor.guides?.requestRefresh();
   };
 
   const closeSuggestions = (editor: NativeMathEditor): void => {
@@ -804,10 +1149,134 @@ export function createNativeMathEditorEnhancer(
       return;
     }
     renderOverlay(editor);
+    notifySourceChange(editor);
     if (editor.suppressSuggestions) {
       return;
     }
     refreshSuggestions(editor, false);
+  };
+
+  const notifySourceChange = (editor: NativeMathEditor): void => {
+    if (editor.composing || typeof options.onSourceChange !== "function") {
+      return;
+    }
+    try {
+      options.onSourceChange({
+        source: editor.textarea.value,
+        composing: false,
+        renderElement: editor.renderElement,
+        textarea: editor.textarea,
+      });
+    } catch {
+      // 捕获失败不能打断输入。
+    }
+  };
+
+  const dispatchSyntheticEscape = (editor: NativeMathEditor): void => {
+    const event = createSyntheticEscape(resolveView(editor.textarea));
+    if (!event) {
+      return;
+    }
+    try {
+      editor.textarea.dispatchEvent(event);
+    } catch {
+      // 宿主提交监听器异常不能影响编辑器。
+    }
+  };
+
+  /** 在选区插入换行，并让宿主与插件各自的 input 监听感知；不关闭面板。 */
+  const applyEnterNewline = (editor: NativeMathEditor): void => {
+    const textarea = editor.textarea;
+    if (typeof textarea.setRangeText !== "function") {
+      return;
+    }
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const scrollTop = textarea.scrollTop;
+    const scrollLeft = textarea.scrollLeft;
+    try {
+      textarea.setRangeText("\n", start, end, "end");
+    } catch {
+      return;
+    }
+    // 原生替换可能把滚动位置带向插入点，恢复用户原来的滚动视口。
+    textarea.scrollTop = scrollTop;
+    textarea.scrollLeft = scrollLeft;
+    const inputEvent = createSyntheticInput(resolveView(textarea));
+    if (!inputEvent) {
+      return;
+    }
+    try {
+      textarea.dispatchEvent(inputEvent);
+    } catch {
+      // 宿主输入监听异常不能打断编辑。
+    }
+  };
+
+  /**
+   * #3：注入 enter 选项时接管 Enter。
+   * 候选列表分支已在其之前消费 Enter；这里只处理真实键盘事件，IME/只读/非法 resolve 一律放行。
+   */
+  const handleEnterKey = (
+    editor: NativeMathEditor,
+    event: KeyboardEvent,
+  ): boolean => {
+    const enter = options.enter;
+    if (!enter || event.key !== "Enter") {
+      return false;
+    }
+    if (event.ctrlKey === true || event.metaKey === true || event.altKey === true) {
+      return false;
+    }
+    const textarea = editor.textarea;
+    if (event.target !== textarea) {
+      return false;
+    }
+    if (textarea.readOnly === true || textarea.disabled === true) {
+      return false;
+    }
+    if (editor.composing || event.isComposing === true || event.keyCode === 229) {
+      return false;
+    }
+    if (editor.enterPending) {
+      // 上一次 finish 的提交尚在收尾：吞掉重复按键，绝不再派发 Escape。
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return true;
+    }
+    const intent = resolveEnterIntent(enter, event.shiftKey === true);
+    if (!intent) {
+      return false;
+    }
+    if (intent.action === "newline" && typeof textarea.setRangeText !== "function") {
+      return false;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (intent.action === "newline") {
+      applyEnterNewline(editor);
+      return true;
+    }
+    editor.enterPending = true;
+    dispatchSyntheticEscape(editor);
+    queueMicrotask(() => {
+      editor.enterPending = false;
+      if (editor.disposed) {
+        // 宿主可能已同步关闭面板并 dispose；此时不再访问任何宿主元素。
+        return;
+      }
+      try {
+        enter.moveAfterFinish?.(intent.target, {
+          renderElement: editor.renderElement,
+          textarea: editor.textarea,
+          panel: editor.panel,
+          blockElement: editor.blockElement,
+        });
+      } catch {
+        // 焦点移动失败不影响已完成的提交。
+      }
+    });
+    return true;
   };
 
   const onKeyDownCapture = (
@@ -864,6 +1333,42 @@ export function createNativeMathEditorEnhancer(
         closeSuggestions(editor);
       }
     }
+    // #3：Enter/Shift+Enter 由注入的 resolve 决定 finish/newline；缺省时完全不介入。
+    if (handleEnterKey(editor, event)) {
+      return;
+    }
+    // Ctrl/Cmd+S：阻止浏览器保存网页；交回宿主保存（SiYuan 自动保存，回调可刷新提示）。
+    if ((event.ctrlKey === true || event.metaKey === true) && !event.altKey && (event.key === "s" || event.key === "S")) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      try {
+        options.onSaveShortcut?.({
+          source: textarea.value,
+          composing: false,
+          renderElement: editor.renderElement,
+          textarea,
+        });
+      } catch {
+        // 保存回调失败不能影响输入。
+      }
+      return;
+    }
+    // 候选列表关闭时，Tab / Shift+Tab 改为缩进（设置以闭包注入；IME 与只读态已在上面放行）。
+    if (
+      options.indent &&
+      event.key === "Tab" &&
+      event.ctrlKey !== true &&
+      event.metaKey !== true &&
+      event.altKey !== true &&
+      (event.target === null ||
+        event.target === undefined ||
+        event.target === textarea)
+    ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      applyIndentKey(editor, event.shiftKey === true);
+      return;
+    }
     if (
       event.ctrlKey === true &&
       event.metaKey !== true &&
@@ -891,6 +1396,10 @@ export function createNativeMathEditorEnhancer(
     if (!originalParent) {
       return null;
     }
+    // 宿主 showRender 先 select() 再 emit；包装会移动焦点元素并丢失焦点/保留全选。
+    const hadFocus = ownerDocument.activeElement === textarea;
+    const initialSelectionStart = textarea.selectionStart;
+    const initialSelectionEnd = textarea.selectionEnd;
     const wrapper = ownerDocument.createElement("div");
     const overlay = ownerDocument.createElement("pre");
     const editorId = nextEditorId;
@@ -917,6 +1426,10 @@ export function createNativeMathEditorEnhancer(
       mutationObserver: null,
       resizeObserver: null,
       suggestion: null,
+      guides: null,
+      refreshLabel: null,
+      panelDispose: null,
+      enterPending: false,
       composing: false,
       suppressSuggestions: false,
       lastSource: null,
@@ -960,6 +1473,35 @@ export function createNativeMathEditorEnhancer(
         "transparent",
       );
       syncOverlayLayout(editor);
+      // 恢复焦点；全选（宿主 select()）折叠到末尾，避免用户随手一点清空整条公式。
+      try {
+        if (hadFocus || textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length) {
+          textarea.focus?.({ preventScroll: true } as FocusOptions);
+        }
+      } catch {
+        try { textarea.focus?.(); } catch { /* 忽略宿主焦点限制 */ }
+      }
+      try {
+        const length = textarea.value.length;
+        const selectsAll = initialSelectionStart === 0 && initialSelectionEnd === length && length > 0;
+        if (selectsAll) {
+          textarea.setSelectionRange(length, length);
+        } else if (typeof initialSelectionStart === "number" && typeof initialSelectionEnd === "number" &&
+                   initialSelectionStart >= 0 && initialSelectionEnd <= length) {
+          textarea.setSelectionRange(initialSelectionStart, initialSelectionEnd);
+        }
+      } catch {
+        // 选区恢复失败不影响编辑。
+      }
+      if (options.indent) {
+        editor.guides = installIndentGuides({
+          container: overlay,
+          getSource: () => textarea.value,
+          getOptions: () => readIndentOptions() ?? defaultIndentOptions,
+          enabled: indentGuidesEnabled,
+          sentinel: "\u200b",
+        }) ?? null;
+      }
       addTrackedListener(editor, wrapper, "keydown", (event) => {
         onKeyDownCapture(editor, event as KeyboardEvent);
       }, true);
@@ -973,6 +1515,7 @@ export function createNativeMathEditorEnhancer(
       addTrackedListener(editor, textarea, "compositionend", () => {
         editor.composing = false;
         renderOverlay(editor);
+        notifySourceChange(editor);
       }, false);
       addTrackedListener(editor, textarea, "scroll", () => {
         if (editor.disposed) {
@@ -1026,6 +1569,15 @@ export function createNativeMathEditorEnhancer(
         editor.resizeObserver = observer;
       }
       renderOverlay(editor);
+      applyRefreshLabel(editor);
+      if (typeof options.onPanelReady === "function") {
+        try {
+          const cleanup = options.onPanelReady(panel, renderElement);
+          editor.panelDispose = typeof cleanup === "function" ? cleanup : null;
+        } catch {
+          // 面板增强失败不能阻止公式编辑。
+        }
+      }
     } catch {
       disposeEditor(editor);
       return null;
@@ -1038,7 +1590,15 @@ export function createNativeMathEditorEnhancer(
       return;
     }
     editor.disposed = true;
+    editor.enterPending = false;
+    const panelDispose = editor.panelDispose;
+    editor.panelDispose = null;
+    if (panelDispose !== null) {
+      try { panelDispose(); } catch { /* 面板增强清理失败不影响编辑 */ }
+    }
     closeSuggestions(editor);
+    editor.guides?.dispose();
+    editor.guides = null;
     removeTrackedListeners(editor.listeners);
     editor.wrapping.dispose();
     if (editor.mutationObserver) {
@@ -1051,6 +1611,7 @@ export function createNativeMathEditorEnhancer(
     }
     restoreTrackedStyles(editor);
     restoreOwnAttributes(editor);
+    restoreRefreshLabel(editor);
     const wrapper = editor.wrapper;
     const textarea = editor.textarea;
     const overlay = editor.overlay;

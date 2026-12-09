@@ -31,10 +31,10 @@ test('every unreadable data store has a user-visible notice, not only a console 
     assert.ok(index > 0, `${store} must be referenced`);
   }
   // The three branches that tell the user something is unreadable.
-  assert.match(source, /预设由更高版本写入或格式无法识别/);
-  assert.match(source, /包注册表无法识别/);
-  assert.match(source, /字体注册表无法识别/);
-  assert.match(source, /渲染档位无法识别/);
+  assert.match(source, /index\.presets-unrecognised-possibly-written-by-a-newer-version/);
+  assert.match(source, /index\.packageRegistry(?:Unreadable|Unconfirmed)/);
+  assert.match(source, /index\.font-registry-unreadable/);
+  assert.match(source, /index\.unrecognised-render-mode-in-settings/);
   // And each of those messages must be able to reach the host.
   assert.equal((source.match(/notify_user\(/g) ?? []).length >= 4, true);
 });

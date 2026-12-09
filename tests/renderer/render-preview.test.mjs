@@ -11,6 +11,10 @@ import * as preview from "../../src/renderer/render-preview.ts";
 import * as scanAdmission from "../../src/renderer/scan-admission.ts";
 import * as templates from "../../src/renderer/math-source-template.ts";
 import * as diagnostics from "../../src/renderer/diagnostic-view.ts";
+import * as emptyFormulaView from "../../src/renderer/empty-formula-view.ts";
+import * as renderFailure from "../../src/renderer/render-failure.ts";
+import * as failurePolicy from "../../src/renderer/failure-policy.ts";
+import * as i18nModule from "../../src/i18n/index.ts";
 import * as diagnosticSourceMap from "../../src/renderer/diagnostic-source-map.ts";
 // E3-02：index 新增了转换预览入口，VM 宿主必须登记该模块，否则整片宿主测试报 unexpected module。
 import * as conversionPlanModule from "../../src/features/conversion/plan.ts";
@@ -29,6 +33,19 @@ import * as formulaEditorSyntax from "../../src/features/formula-editor/syntax.t
 import * as formulaEditorDiagnostics from "../../src/features/formula-editor/diagnostics.ts";
 import * as formulaEditorHighlight from "../../src/features/formula-editor/highlight.ts";
 import * as snippetPreferences from "../../src/features/snippets/preferences.ts";
+import * as editorSettingsModule from "../../src/features/settings/editor-settings.ts";
+import * as exportSettingsModule from "../../src/features/settings/export-settings.ts";
+import * as assetSettingsModule from "../../src/features/settings/asset-settings.ts";
+import * as settingsLayoutModule from "../../src/features/settings/settings-layout.ts";
+import * as historySettingsModule from "../../src/features/settings/history-settings.ts";
+import * as editorInputModule from "../../src/features/editor-input/index.ts";
+import * as historyCaptureModule from "../../src/features/formula-history/capture.ts";
+import * as historyCaptureContextModule from "../../src/features/formula-history/capture-context.ts";
+import * as historyStoreModule from "../../src/features/formula-history/store.ts";
+import * as historyHostStoreModule from "../../src/features/formula-history/host-store.ts";
+import * as historyRestoreModule from "../../src/features/formula-history/restore.ts";
+import * as historyUiModule from "../../src/features/formula-history/ui.ts";
+import * as historyTypesModule from "../../src/features/formula-history/types.ts";
 import * as pluginPrivateJson from "../../src/features/resources/plugin-private-json.ts";
 import * as presetsModule from "../../src/features/presets/presets.ts";
 import * as presetsStorage from "../../src/features/presets/storage.ts";
@@ -66,6 +83,7 @@ import * as svgExport from "../../src/features/formula-export/svg-export.ts";
 import * as exportActions from "../../src/features/formula-export/export-actions.ts";
 import * as formulaPngOptions from "../../src/features/formula-export/single-formula-options.ts";
 import * as numberedSvg from "../../src/features/formula-export/numbered-svg.ts";
+import * as formulaExportMenu from "../../src/features/formula-export/export-menu.ts";
 import * as equationCaption from "../../src/features/equation-reference/caption.ts";
 import * as equationOutline from "../../src/features/equation-reference/outline.ts";
 import * as documentExporter from "../../src/features/formula-export/document-export-pipeline.ts";
@@ -587,6 +605,19 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-editor/diagnostics.ts": formulaEditorDiagnostics,
     "./features/formula-editor/highlight.ts": formulaEditorHighlight,
     "./features/snippets/preferences.ts": snippetPreferences,
+    "./features/settings/editor-settings.ts": editorSettingsModule,
+    "./features/settings/export-settings.ts": exportSettingsModule,
+    "./features/settings/asset-settings.ts": assetSettingsModule,
+    "./features/settings/settings-layout.ts": settingsLayoutModule,
+    "./features/settings/history-settings.ts": historySettingsModule,
+    "./features/editor-input/index.ts": editorInputModule,
+    "./features/formula-history/capture.ts": historyCaptureModule,
+    "./features/formula-history/capture-context.ts": historyCaptureContextModule,
+    "./features/formula-history/store.ts": historyStoreModule,
+    "./features/formula-history/host-store.ts": historyHostStoreModule,
+    "./features/formula-history/restore.ts": historyRestoreModule,
+    "./features/formula-history/ui.ts": historyUiModule,
+    "./features/formula-history/types.ts": historyTypesModule,
     "./features/resources/plugin-private-json.ts": pluginPrivateJson,
     "./features/presets/presets.ts": presetsModule,
     "./features/presets/storage.ts": presetsStorage,
@@ -623,6 +654,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-export/export-actions.ts": exportActions,
     "./features/formula-export/single-formula-options.ts": formulaPngOptions,
     "./features/formula-export/numbered-svg.ts": numberedSvg,
+    "./features/formula-export/export-menu.ts": formulaExportMenu,
     "./features/equation-reference/caption.ts": equationCaption,
     "./features/equation-reference/outline.ts": equationOutline,
     "./features/formula-export/document-export-pipeline.ts": {
@@ -648,11 +680,15 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./renderer/svg-sanitizer.ts": svgSanitizer,
     "./renderer/svg-layout.ts": svgLayout,
     "./features/formula-editor/preview-source.ts": formulaEditorPreviewSource,
+    "./renderer/empty-formula-view.ts": emptyFormulaView,
+    "./renderer/render-failure.ts": renderFailure,
+    "./i18n/index.ts": i18nModule,
+    "./renderer/failure-policy.ts": failurePolicy,
     "./renderer/diagnostic-view.ts": {
       ...diagnostics,
-      presentCompileDiagnostic: (target, outcome) => {
+      presentCompileDiagnostic: (target, outcome, options) => {
         diagnosticsPresented.push(outcome);
-        return diagnostics.presentCompileDiagnostic(target, outcome);
+        return diagnostics.presentCompileDiagnostic(target, outcome, options);
       },
     },
     "./renderer/compile-scheduler-adapter.ts": {
@@ -802,6 +838,11 @@ async function createHost(display = "block", raw = false, registry = false, opti
           const value=readStored(`${file[1]}.json`);
           return value===null?new Response('{"code":404,"msg":"missing"}',{status:202}):
             new Response(typeof value==='string'?value:JSON.stringify(value));
+        }
+        // 公式历史分片：默认没有历史（202 + kernel missing envelope），不落到测试注入的 fetch，
+        // 否则会把历史读取误当成插件资产请求（污染 base URL 等断言）。
+        if(typeof path==='string' && path.startsWith('/data/storage/petal/test-plugin/')){
+          return new Response('{"code":404,"msg":"missing"}',{status:202});
         }
       }
       if (options.fetch) return options.fetch(url,init);
@@ -1053,7 +1094,7 @@ const conversionAction=(modal,name)=>findInTree(modal, node=>node.getAttribute?.
 const blockConversion=(host)=>{
   const items=[];
   host.events.get('click-blockicon')({detail:{menu:{addItem:item=>items.push(item)},blockElements:[host.element]}});
-  items.find(item=>item.label.includes('Preview formula conversion')).click();
+  items.find(item=>item.label.includes('转换公式预览')).click();
   return modalOf(host);
 };
 
@@ -1095,7 +1136,7 @@ test('formula menu exposes both directions without a kernel writer; exact source
   select.value='typst-to-latex';select.fire('change');
   host.element.setAttribute('data-content','\\t{frac(2, 3)}');
   conversionAction(modal,'copy').fire('click');
-  assert.match(modal.querySelector('[role="status"]').textContent,/Formula changed/);
+  assert.match(modal.querySelector('[role="status"]').textContent,/公式已变更/);
   assert.deepEqual(copied,['\\frac{1}{2}']);
   assert.deepEqual(host.fetchPostCalls(),[]);
   host.plugin.onunload();
@@ -1126,7 +1167,7 @@ test('conversion preview: a delivered native close releases the singleton and re
   assert.equal(modalOf(host),second,'a late repeat must not retire the replacement');
   pending.resolve();
   await host.flush();
-  assert.equal(status.textContent,'只复制，不写回笔记。 · Copy only; no note is changed.',
+  assert.equal(status.textContent,'只复制，不写回笔记。',
     'a late clipboard settlement must not write status on the retired preview');
   copy.fire('click');
   assert.deepEqual(copied,['\\frac{1}{2}'],'held controls must not start a new clipboard write');
@@ -1189,7 +1230,7 @@ test("formula working copy has raw preview, no unsafe host writes even on forced
   const textarea=findInTree(dialog,node=>node.tagName==="TEXTAREA")[0];
   const input=()=>textarea.listeners.find(row=>row.type==="input").listener();
   textarea.value="\\traw{#rect(width: 45pt, height: 9pt)}";input();
-  const save=findInTree(dialog,node=>node.tagName==="BUTTON"&&node.textContent.includes("Save"))[0];
+  const save=findInTree(dialog,node=>node.tagName==="BUTTON"&&node.textContent.includes("保存"))[0];
   assert.equal(save.disabled,true);
   save.listeners.find(row=>row.type==="click").listener();
   assert.equal(host.fetchPostCalls().filter(([path])=>path==="/api/block/updateBlock").length,0);
@@ -1257,9 +1298,9 @@ test("clipboard denial selects the working copy without a false success and an e
       textarea.value=draft;
       textarea.listeners.find(row=>row.type==="input").listener();
       const button=name=>findInTree(dialog,node=>node.tagName==="BUTTON"&&node.textContent.includes(name))[0];
-      button("Copy source").listeners.find(row=>row.type==="click").listener();
+      button("复制源").listeners.find(row=>row.type==="click").listener();
       assert.deepEqual(sources,[draft]);
-      if(closeBeforeRejection) button("Cancel").listeners.find(row=>row.type==="click").listener();
+      if(closeBeforeRejection) button("取消").listeners.find(row=>row.type==="click").listener();
       pending.reject(new Error("clipboard denied"));
       await new Promise(setImmediate);
       const notices=host.notices.map(([text])=>text);
@@ -1480,7 +1521,7 @@ test('loaded index title menu shows only its own view and refuses changed rows b
     return node;
   };
   const titleMenu=()=>{const items=[];host.events.get('click-editortitleicon')({detail:{protyle:one.protyle,data:{id:a},menu:{addItem:x=>items.push(x)}}});return items;};
-  const entry=titleMenu().find(x=>x.label.includes('Search loaded formulas'));assert.ok(entry);
+  const entry=titleMenu().find(x=>x.label.includes('检索已加载公式'));assert.ok(entry);
   entry.click();
   const dialog=host.document.body.querySelector('[data-typst-formula-index]');assert.ok(dialog?.open);
   const list=dialog.querySelector('[data-index-results]');
@@ -1499,7 +1540,7 @@ test('loaded index title menu shows only its own view and refuses changed rows b
   input('synced');assert.equal(list.querySelectorAll('button').length,1);
   list.querySelector('button').click();assert.equal(jumps,1);
   assert.equal(host.document.body.querySelector('[data-typst-formula-index]'),null);
-  titleMenu().find(x=>x.label.includes('Search loaded formulas')).click();host.destroyView(0);
+  titleMenu().find(x=>x.label.includes('检索已加载公式')).click();host.destroyView(0);
   assert.equal(disconnected,2);
   assert.equal(host.document.body.querySelector('[data-typst-formula-index]'),null);
   assert.ok(!host.fetchPostCalls().some(([path])=>path.includes('setBlock')||path.includes('putFile')));
@@ -1780,15 +1821,15 @@ test("entry 的块菜单：选中单条公式时提供编辑入口，点开后�
   listener({ detail: { menu, blockElements: [host.element] } });
   // 草稿、作用域预设、三种覆盖项与六种导出项。
   assert.equal(items.length, 12, "单条可编辑公式应提供作用域预设及既有入口");
-  assert.ok(items.some(item => item.label === "PNG 导出选项… · PNG export options…"));
+  assert.ok(items.some(item => item.label === "PNG 导出选项…"));
   assert.deepEqual(
     items.filter((item) => /公式 (SVG|PNG)|复制公式|保存为图片/.test(String(item.label))).map((item) => item.label),
     [
-      "复制公式 SVG · Copy SVG",
-      "下载公式 SVG · Download SVG",
-      "下载公式 PNG · Download PNG",
-      "下载公式 PNG（白底） · Download PNG (white)",
-      "保存为图片并插入 · Save PNG to assets",
+      "复制公式 SVG",
+      "下载公式 SVG",
+      "下载公式 PNG",
+      "下载公式 PNG（白底）",
+      "保存为图片并插入",
     ],
   );
   const editItem = items.find((item) => /编辑公式/.test(String(item.label)));
@@ -1796,9 +1837,9 @@ test("entry 的块菜单：选中单条公式时提供编辑入口，点开后�
   assert.deepEqual(
     items.filter((item) => /本公式/.test(String(item.label))).map((item) => item.label),
     [
-      "本公式跟随文档档位 · Follow document · Formula override",
-      "本公式强制 Typst · Force Typst · Formula override",
-      "本公式强制 KaTeX · Force KaTeX · Formula override",
+      "本公式跟随文档档位（公式覆盖）",
+      "本公式强制 Typst（公式覆盖）",
+      "本公式强制 KaTeX（公式覆盖）",
     ],
   );
 
@@ -1876,7 +1917,7 @@ async function formulaPngOptionsMenu(t, options = {}) {
     item.click();
   };
   const open = () => {
-    menuClick("PNG export options");
+    menuClick("PNG 导出选项");
     assert.equal(modals().length, 1);
     const [modal] = modals();
     assert.equal(modal.open, true);
@@ -1970,7 +2011,7 @@ for (const [field, rebind] of Object.entries({
     assert.deepEqual(reads, [], "must refuse before reading options or entering save preflight");
     assert.equal(modal.isConnected, true);
     assert.equal(restoredFocus(), 0);
-    assert.match(modal.querySelector('[role="status"]').textContent, /归属.*Cannot verify formula and document ownership/);
+    assert.match(modal.querySelector('[role="status"]').textContent, /无法确认文档和公式归属/);
     assertNoWrite();
   });
 }
@@ -1988,7 +2029,7 @@ test("formula PNG options: insert rechecks ownership after close restores focus"
   assert.equal(restoredFocus(), 1);
   assert.equal(host.element.isConnected, true);
   assert.deepEqual(reads, ["scale", "background"], "valid click but no save preflight after focus rebinds the block");
-  assert.match(host.notices.at(-1)?.[0], /归属.*Cannot verify formula and document ownership/);
+  assert.match(host.notices.at(-1)?.[0], /无法确认文档和公式归属/);
   assertNoWrite();
 });
 
@@ -2000,9 +2041,9 @@ test("formula PNG options: unknown document ownership blocks Insert only", async
   click(modal, "insert");
   assert.deepEqual(reads, []);
   assert.equal(modal.isConnected, true);
-  assert.match(status.textContent, /归属.*Cannot verify formula and document ownership/);
+  assert.match(status.textContent, /无法确认文档和公式归属/);
 
-  for (const [action, expected] of [["copy", /PNG copy unavailable/], ["download", /PNG unavailable/]]) {
+  for (const [action, expected] of [["copy", /无法复制 PNG/], ["download", /无法生成 PNG/]]) {
     click(modal, action);
     assert.deepEqual(reads.splice(0), ["scale", "background"]);
     await new Promise(setImmediate);
@@ -2010,7 +2051,7 @@ test("formula PNG options: unknown document ownership blocks Insert only", async
   }
   click(modal, "close");
   // The options-only owner predicate must not change the direct menu or debug paths.
-  menuClick("Save PNG to assets");
+  menuClick("保存为图片并插入");
   assert.ok(reads.splice(0).includes("insert preflight"));
   await host.runtimeWindow.__typstNextExport.saveToAssets(host.element);
   assert.ok(reads.includes("insert preflight"));
@@ -2050,7 +2091,7 @@ test("formula PNG options: busy insert is blocked without changing an already la
   assert.equal(copies.length, 1, "copy starts synchronously on the live click");
   assert.deepEqual(reads, ["scale", "background"]);
   const working = oldStatus.textContent;
-  assert.match(working, /Working/);
+  assert.match(working, /处理中/);
   reads.length = 0;
   click(old, "insert");
   assert.deepEqual(reads, [], "busy insert must not read options or enter host preflight");
@@ -2087,12 +2128,12 @@ test("entry 的文档菜单：三态写入互斥属性、写后读回并重扫",
   const items=allItems.filter(item=>item.label.startsWith("数学渲染："));
   assert.equal(items.length, 3, "三态菜单项");
   assert.deepEqual(allItems.filter(item=>!items.includes(item)).map(item=>item.label),[
-    "Typst 公式文档导出：便携 HTML · Portable HTML", "Typst 公式文档导出：紧凑 ZIP · Compact ZIP",
+    "Typst 公式文档导出：便携 HTML", "Typst 公式文档导出：紧凑 ZIP",
   ]);
   assert.deepEqual(items.map((item) => item.label), [
-    "数学渲染：跟随全局档位 · Follow global · Math engine: 跟随全局档位 · Follow global",
-    "数学渲染：本文件强制 Typst · Force Typst · Math engine: 本文件强制 Typst · Force Typst",
-    "数学渲染：本文件强制 KaTeX · Force KaTeX · Math engine: 本文件强制 KaTeX · Force KaTeX",
+    "数学渲染：跟随全局档位",
+    "数学渲染：本文件强制 Typst",
+    "数学渲染：本文件强制 KaTeX",
   ]);
 
   // 选「强制 KaTeX」
@@ -2238,11 +2279,56 @@ for (const display of ["block", "inline"]) {
       true,
       "a stale insertion record of the owned container must not trigger a rescan",
     );
-    assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), true);
+    // 宿主重建（genRenderFrame/innerHTML）移除本插件容器时，这是**外部**变更：
+    // 观察器必须看到它并重渲染，否则节点会停在"已认领但无输出"的空白态。
+    assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), false);
     assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [lookalike], addedNodes: [] }), false);
     host.jobs[0].resolve(success);
     await host.jobs[0].promise;
     await host.flush();
+  });
+
+  test(`${display} plugin clearRenderPreview removal is owned exactly once`, async () => {
+    const host = await createHost(display);
+    const container = display === "block" ? host.element.firstElementChild.firstElementChild : host.element.firstElementChild;
+    const parent = container.parentElement;
+    assert.equal(preview.clearRenderPreview(host.element, display), true);
+    assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), true);
+    assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), false,
+      "the ownership record is one-shot");
+    host.jobs[0].resolve(success);
+    await host.jobs[0].promise;
+    await host.flush();
+  });
+
+  test(`${display} host rebuild of the owned preview subtree restores the formula`, async (t) => {
+    const host = await createHost(display);
+    t.after(() => host.plugin.onunload());
+    await host.flush();
+    host.jobs[0].resolve(success);
+    await host.jobs[0].promise;
+    await host.flush();
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+
+    const element = host.element;
+    const parent = display === "block" ? element.firstElementChild : element;
+    const container = parent.firstElementChild;
+    // 宿主编辑提交：重建子树、留下 data-render=true（同源，键不变）。
+    const hostFrame = host.document.createElement("div");
+    hostFrame.text = "host rebuilt content";
+    parent.replaceChildren(hostFrame);
+    element.setAttribute("data-render", "true");
+    host.document.mutations.push({ type: "childList", target: parent, addedNodes: [hostFrame], removedNodes: [container] });
+    await host.flush();
+    await host.tick();
+    await waitForJob(host, 2, 20);
+    if (host.jobs.length > 1) {
+      host.jobs[1].resolve(success);
+      await host.jobs[1].promise;
+    }
+    await host.flush();
+    await host.tick();
+    assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "the formula must come back after a host rebuild");
   });
   for (const retry of ["scan", "registry"]) {
     test(`${display} visible source diagnostic still permits explicit ${retry} retry`, async () => {
@@ -2271,7 +2357,8 @@ for (const display of ["block", "inline"]) {
     await assert.rejects(host.jobs[0].promise, /transient compiler/);
     await host.flush();
     assert.equal(host.jobs.length, 1);
-    assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"), "infrastructure-error");
+    assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"),
+      display === "inline" ? "inline-error" : "infrastructure-error");
     host.scan();
     await host.tick();
     assert.equal(host.jobs.length, 2);
@@ -2306,7 +2393,8 @@ for (const display of ["block", "inline"]) {
         const preview = host.shadow();
         assert.ok(preview, "current compile must recreate the host-deleted preview");
         if (outcome === success) assert.equal(preview.firstElementChild.tagName, "SVG");
-        else assert.equal(preview.firstElementChild.getAttribute("data-typst-diagnostic"), "compile-error");
+        else assert.equal(preview.firstElementChild.getAttribute("data-typst-diagnostic"),
+          display === "inline" ? "inline-error" : "compile-error");
         assert.equal(host.jobs.length, 1);
       });
     }
@@ -2361,13 +2449,20 @@ for (const display of ["block", "inline"]) {
       package: "", path: "/project/.jobs/job-0.typ", range: null };
     const shown = { ...success, diagnostics: [warning] };
     const originalSource = host.element.getAttribute("data-content");
+    const warningValue = display === "inline" ? "inline-warning" : "warning";
     const assertWarning = () => {
       const current = host.shadow();
       assert.equal(current.firstElementChild.tagName, "SVG");
       assert.equal(current.firstElementChild.getAttribute("data-typst-diagnostic"), null);
-      const panel = current.querySelector('[data-typst-diagnostic="warning"]');
+      const panel = current.querySelector(`[data-typst-diagnostic="${warningValue}"]`);
       assert.ok(panel);
-      assert.match(panel.textContent, /literal <img> warning/);
+      if (display === "inline") {
+        // 行内标记只把完整警告放进 title/aria-label，视觉行里只有一个符号。
+        assert.match(panel.getAttribute("title") ?? "", /literal <img> warning/);
+        assert.equal(panel.textContent, "⚠");
+      } else {
+        assert.match(panel.textContent, /literal <img> warning/);
+      }
       assert.equal(panel.querySelector("img"), null);
     };
     await settleJob(host, 0, shown);
@@ -2376,7 +2471,7 @@ for (const display of ["block", "inline"]) {
     host.document.mutations.push({ type: "attributes", target: host.element });
     await host.flush();
     await settleJob(host, 1, success);
-    assert.equal(host.shadow().querySelector('[data-typst-diagnostic="warning"]'), null);
+    assert.equal(host.shadow().querySelector(`[data-typst-diagnostic="${warningValue}"]`), null);
     host.element.setAttribute("data-content", originalSource);
     host.document.mutations.push({ type: "attributes", target: host.element });
     await host.flush();
@@ -2406,7 +2501,8 @@ for (const display of ["block", "inline"]) {
     host.jobs[2].resolve(compileError);
     await host.jobs[2].promise;
     await host.flush();
-    assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"), "compile-error");
+    assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"),
+      display === "inline" ? "inline-error" : "compile-error");
     host.element.setAttribute("data-content", "\\t{x}");
     host.document.mutations.push({ type: "attributes", target: host.element });
     await host.flush();
@@ -2922,7 +3018,8 @@ for (const display of ["block", "inline"]) {
     await settleJob(host, 0, compileError);
     const result = await pending;
     assert.equal(host.jobs[0].signal.aborted, false);
-    assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"), "compile-error");
+    assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"),
+      display === "inline" ? "inline-error" : "compile-error");
     assert.equal(host.registry().isRendered(host.element), true, "a deliberate diagnostic counts as visible output");
     assert.notEqual(host.element.getAttribute("data-render-typst"), null);
     assert.equal(result, true);
@@ -4743,7 +4840,7 @@ test('settings confirmation skips unchanged presets and tells the user if save i
   setting.confirm();
   await host.flush();
   assert.equal(host.dataWrites().filter(([name])=>name==='presets.json').length,1);
-  assert.ok(host.notices.some(([message])=>String(message).includes('Host did not acknowledge save')));
+  assert.ok(host.notices.some(([message])=>String(message).includes('宿主未确认保存')));
   assert.equal(field.value,'#let g = 32');
 });
 
@@ -4821,7 +4918,7 @@ test("行为：预设无法迁移时拒绝保存，不覆盖原文件（E3-01 �
 
   const saved = await host.runtimeWindow.__typstNextSettings.savePresets("#let g = 1", "");
   assert.equal(saved.ok, false, "未知版本必须拒绝");
-  assert.match(String(saved.reason), /Unsupported presets; not overwritten/);
+  assert.match(String(saved.reason), /预设版本或格式不受支持；未覆盖/);
   assert.deepEqual(host.dataWrites(), [], "拒绝时绝不能写盘");
   assert.equal(await host.plugin.loadData(file), original, "refusal preserves the original text");
 });
@@ -4908,7 +5005,7 @@ test('font change cannot replace newer private storage or publish a rejected or 
     const fonts=host.runtimeWindow.__typstNextFonts;
     const result=await fonts.importFont('Renamed.ttf',base64);
     assert.equal(result.ok,false);
-    assert.match(result.reason,scenario==='stale'?/外部更改/:scenario==='receipt'?/内核未确认/:/回读不一致/);
+    assert.match(result.reason,scenario==='stale'?/外部更改/:scenario==='receipt'?/内核未确认/:/字体注册表回读不一致/);
     assert.equal(fonts.imported().length,0);
     assert.equal(host.dataWrites().filter(([key])=>key==='fonts.json').length,scenario==='stale'?0:1);
   }
@@ -5119,7 +5216,7 @@ test('package settings installs a user-selected locked File without any download
   };
   clickIn(action,x=>x===button);
   await completed();
-  assert.match(action.textContent,/Local package registered/);
+  assert.match(action.textContent,/本地包已登记/);
   let saved=host.dataWrites().filter(([name])=>name==='packages.json');
   assert.equal(saved.length,1);
   assert.equal(saved[0][1].packages[0].archiveSha256,sha256Of(gz));
@@ -5133,7 +5230,7 @@ test('package settings installs a user-selected locked File without any download
   const changed=makePackageGz('demo','1.0.0','#let f(x) = x + 1');
   setInput(/版本/,'1.0.0');setInput(/SHA-256/,sha256Of(changed));file.files=[new File([changed],'changed.tgz')];
   clickIn(action,x=>x===button);await completed();
-  assert.match(action.textContent,/different archive lock/);
+  assert.match(action.textContent,/不同归档锁/);
   assert.equal(host.dataWrites().filter(([name])=>name==='packages.json').length,1);
   assert.equal(requests,initialRequests);
 });
@@ -5159,16 +5256,16 @@ test('package download review cannot fetch until the unchanged source, identity 
   const click=control=>clickIn(box,x=>x===control);
   for(const invalid of ['http://fixture.test/pkg.tar.gz','https://user:secret@fixture.test/pkg.tar.gz',`${url}#fragment`]){
     address.value=invalid;click(review);click(confirm);
-    assert.match(box.textContent,/Use HTTPS without URL credentials or fragments/);
+    assert.match(box.textContent,/远程地址须为 HTTPS/);
   }
   address.value=url;click(review);
   assert.equal(confirm.parentElement.hidden,false);
-  for(const value of [url,'@preview/reviewpkg:1.0.0',pin,'All documents','Dependencies are not fetched automatically'])assert.ok(box.textContent.includes(value));
+  for(const value of [url,'@preview/reviewpkg:1.0.0',pin,'全局','不会自动下载依赖'])assert.ok(box.textContent.includes(value));
   assert.equal(requests.length,baseline);assert.equal(writes().length,0);
   click(cancel);click(confirm);
   assert.equal(confirm.parentElement.hidden,true);assert.equal(requests.length,baseline);assert.equal(writes().length,0);
   click(review);address.value='https://different.test/redirect.tar.gz';click(confirm);
-  assert.match(box.textContent,/review again/);assert.equal(requests.length,baseline);assert.equal(writes().length,0);
+  assert.match(box.textContent,/重新查看/);assert.equal(requests.length,baseline);assert.equal(writes().length,0);
   address.value=url;click(review);click(confirm);click(confirm);
   await waitForScan(()=>!review.disabled,'offline download completion');
   assert.deepEqual(requests.slice(baseline),[url]);assert.equal(writes().length,0);assert.match(box.textContent,/离线时可选择已校验的本地/);
@@ -5219,7 +5316,7 @@ for(const source of ['file','url'])test(`package settings binds ${source} instal
   owner.value=target;
   replies=[{code:0,data:[{...idRow,root_id:focused}]}];await cycle();
   assert.deepEqual(requests,['verify']);assert.equal(writes().length,0);
-  assert.match(setup.textContent,/Target document could not be verified/);
+  assert.match(setup.textContent,/未确认目标文档/);
   const expected=source==='file'?['verify','verify']:['verify','archive','verify'];
   requests=[];replies=[{code:0,data:[idRow]},{code:0,data:[]}];await cycle();
   assert.deepEqual(requests,expected);assert.equal(writes().length,0);
@@ -6029,7 +6126,7 @@ test('global preset save keeps scoped mutations made after startup and refuses a
   assert.deepEqual(written.scoped,dataStore['presets.json'].scoped);
   const conflict=await createHost('block',false,false,{debug:true,dataStore});
   dataStore['presets.json'].layers.global.preamble='#let g = 3';
-  assert.match((await conflict.runtimeWindow.__typstNextSettings.savePresets('#let g = 4','')).reason,/Global presets changed/);
+  assert.match((await conflict.runtimeWindow.__typstNextSettings.savePresets('#let g = 4','')).reason,/全局预设已在别处改变/);
   assert.deepEqual(conflict.dataWrites().filter(([name])=>name==='presets.json'),[]);
 });
 
@@ -6044,7 +6141,7 @@ async function openFormulaScopedPresetDialog(host, formulaId) {
   };
   const menu=[];
   host.events.get('click-blockicon')({detail:{menu:{addItem:x=>menu.push(x)},blockElements:[host.element]}});
-  const entry=menu.find(x=>String(x.label).includes('Edit scoped presets'));
+  const entry=menu.find(x=>String(x.label).includes('编辑作用域预设'));
   assert.ok(entry);
   entry.click();
   await host.flush();
@@ -6072,14 +6169,14 @@ test('formula scoped preset menu saves and resets only the selected host-bound s
   await host.flush();
   const writes=()=>host.dataWrites().filter(([name])=>name==='presets.json');
   assert.equal(writes().length,1);
-  assert.match(q('[role="status"]').textContent,/Saved and verified/);
+  assert.match(q('[role="status"]').textContent,/已保存并回读/);
   assert.deepEqual(JSON.parse(writes()[0][1]).scoped,[{scope:'formula',target:{kind:'formula',id:formulaId},macros:{Value:'9'}}]);
   q('[data-scoped-preset-action="clear"]').fire('click');
   assert.equal(writes().length,1,'clear is draft-only');
   save.fire('click');
   await host.flush();
   assert.equal(writes().length,2);
-  assert.match(q('[role="status"]').textContent,/Saved and verified/);
+  assert.match(q('[role="status"]').textContent,/已保存并回读/);
   assert.deepEqual(JSON.parse(writes()[1][1]),dataStore['presets.json']);
   q('[data-scoped-preset-action="close"]').fire('click');
   assert.equal(modal.isConnected,false);
@@ -6100,7 +6197,7 @@ test('preset host error or mismatched reread does not update runtime global stat
     const api=host.runtimeWindow.__typstNextSettings;
     const result=await api.savePresets('#let g = 9','');
     assert.equal(result.ok,false);
-    assert.match(result.reason, presetFault==='receipt'?/did not acknowledge/:/readback differs/);
+    assert.match(result.reason, presetFault==='receipt'?/宿主未确认保存/:/回读与保存内容不符/);
     assert.equal(api.state().preamble,'#let g = 1');
     assert.equal(host.dataWrites().filter(([name])=>name==='presets.json').length,1);
   }
@@ -6170,13 +6267,13 @@ for (const lane of ['global','scoped']) {
       assert.deepEqual(reads,lane==='global'?['baseline','readback']:['baseline','baseline','readback']);
       if(!first) assert.deepEqual(JSON.parse(writes()[0][1]),{version:4,layers:{}});
       if(missingReadback){
-        assert.deepEqual({status:status().match(/readback differs/i)?.[0].toLowerCase() ?? status(),
+        assert.deepEqual({status:status(),
           active:active(),jobs:host.jobs.length,rerenders:host.rerenders.length},
-        {status:'readback differs',active:before,jobs:1,rerenders:rerenderCount});
+        {status:lane==='global'?'回读与保存内容不符；保持当前渲染':'回读不一致，当前渲染不变。',active:before,jobs:1,rerenders:rerenderCount});
         assert.equal(key(),oldKey);
         assert.equal(host.shadow().firstElementChild,oldSvg);
       }else{
-        assert.match(status(),lane==='global'?/预设已保存/:/Saved and verified/);
+        assert.match(status(),lane==='global'?/预设已保存/:/已保存并回读/);
         await waitForJob(host,2);
         const source=host.jobs[1].options.source;
         assert.doesNotMatch(source,/preset-processor/);
@@ -6647,7 +6744,7 @@ test('install refuses missing exact dependency, then bootstraps the locked pair 
   assert.equal((await api.install(childInput)).ok,true);
   assert.equal((await api.install(parentInput)).ok,true);
   assert.equal(saved().length,2);
-  assert.match((await api.uninstall('childpkg','2.0.0')).detail,/Other locked packages require/);
+  assert.match((await api.uninstall('childpkg','2.0.0')).detail,/仍有已锁定的包依赖此版本/);
   assert.equal(saved().length,2);
   const both=JSON.parse(JSON.stringify(saved()[1][1]));
   const cold=await createHost('block',false,false,{dataStore:{'packages.json':both}});
@@ -6670,7 +6767,7 @@ test('private consumers prevent loss of their last exact dependency across regis
   const writes=host=>host.dataWrites().filter(([file])=>file==='packages.json');
   assert.equal(writes(draft).length,2);
   const blocked=await api.uninstall('childpkg','1.0.0');
-  assert.match(blocked.detail,/Missing locked dependency: preview\/childpkg@1\.0\.0/);
+  assert.match(blocked.detail,/缺少已锁定依赖：preview\/childpkg@1\.0\.0/);
   assert.equal(writes(draft).length,2);
   assert.equal((await api.install(request('childpkg',owner))).ok,true);
   assert.equal((await api.uninstall('childpkg','1.0.0')).ok,true,'private exact child keeps its own world closed');
@@ -6724,7 +6821,7 @@ test('package writes use fresh storage and do not publish on stale state or a mi
   const changed=await createHost('block',false,false,{debug:true,dataStore});
   dataStore['packages.json']={packages:[record,newRecord]};
   const failed=await changed.runtimeWindow.__typstNextPackages.uninstall('stable','1.0.0');
-  assert.match(failed.detail,/Package registry changed/);
+  assert.match(failed.detail,/包注册表已变化/);
   assert.deepEqual(writes(changed),[]);
   for(const packageFault of ['receipt','readback']){
     const verify=[];
@@ -6732,7 +6829,7 @@ test('package writes use fresh storage and do not publish on stale state or a mi
       observePrivateRead:(file,init)=>{if(file==='packages'){assert.equal(init.cache,'no-store');verify.push(file);}}});
     const api=h.runtimeWindow.__typstNextPackages;
     const result=await api.uninstall('stable','1.0.0');
-    assert.match(result.detail, packageFault==='receipt'?/write not acknowledged/:/readback differs/);
+    assert.match(result.detail, packageFault==='receipt'?/write not acknowledged/:/包注册表回读不一致/);
     assert.deepEqual(api.installed(),['stable@1.0.0']);
     assert.equal(verify.length,packageFault==='receipt'?2:3); // includes authoritative startup read
     assert.equal(writes(h).length,1);
@@ -6813,7 +6910,7 @@ test('package settings uninstall rejects a missing readback for the last scoped 
   const settings=host.plugin.setting.items.find(item=>item.actionElement?.id==='typst-package-install').actionElement;
   const row=()=>settings.querySelector(`[data-package="${spec}"]`);
   const originalRow=row();
-  assert.equal(originalRow?.textContent,`${record.namespace}/${spec} · 文档 / Document: ${owner}`);
+  assert.equal(originalRow?.textContent,`${record.namespace}/${spec} · 文档：${owner}`);
   const packages=host.runtimeWindow.__typstNextPackages;
   const checkPackageDispatch=job=>assert.deepEqual(job?.serviceOptions.extraPackages?.map(pkg=>({
     namespace:pkg.namespace,name:pkg.name,version:pkg.version,
@@ -6828,14 +6925,14 @@ test('package settings uninstall rejects a missing readback for the last scoped 
   assert.ok(mounted,'the owner has a mounted SVG before removal');
 
   for(const failure of [
-    '包注册表回读不一致 · Package registry readback differs',
-    '包列表含未确认条目，未覆盖原文件 · Unverified package records; registry preserved',
+    '包注册表回读不一致',
+    '包列表含未确认条目，未覆盖原文件',
   ]){
     clickIn(row(),node=>node.tagName==='BUTTON'&&node.textContent==='卸载');
     await host.flush();
     assert.ok(settings.children.some(child=>child.textContent===`卸载失败：写入 packages.json 失败：${failure}`),settings.textContent);
     assert.equal(row(),originalRow);
-    assert.equal(row().textContent,`${record.namespace}/${spec} · 文档 / Document: ${owner}`);
+    assert.equal(row().textContent,`${record.namespace}/${spec} · 文档：${owner}`);
     assert.deepEqual(packages.installed(),[spec]);
     assert.deepEqual(packages.visibleFor(owner).selection.visible,[{name:record.name,version:record.version,documentId:owner}]);
     assert.deepEqual(packages.visibleFor(null).selection.visible,[]);
@@ -6957,7 +7054,7 @@ test('Typst code blocks expose infrastructure errors and guard stale copy with a
   const copy=()=>{
     const menuItems=[];
     host.events.get('click-blockicon')({detail:{menu:{addItem:item=>menuItems.push(item)},blockElements:[block]}});
-    return menuItems.find(x=>x.label.includes('Copy Typst block source')).click;
+    return menuItems.find(x=>x.label.includes('复制 Typst 代码块源码')).click;
   };
   const stale=copy();code.textContent='two';stale();
   assert.deepEqual(copied,[]);assert.match(host.notices.at(-1)[0],/已变化/);
@@ -7056,7 +7153,7 @@ test("preset backup: export downloads the canonical presets document without wri
   assert.match(downloads[0].name, /^presets-backup-.*\.json$/);
   assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 0, "export never writes");
   const status = findInTree(action, (node) => node.getAttribute("role") === "status")[0];
-  assert.match(status.textContent, /Backup download requested/);
+  assert.match(status.textContent, /已请求下载备份/);
 });
 
 test("preset backup: a refused restore reports the reason and leaves presets untouched", async (t) => {
@@ -7098,3 +7195,152 @@ test("preset backup: a valid restore writes, reads back and updates the visible 
   assert.match(status.textContent, /已恢复 1 个作用域/);
 });
 
+
+test("empty Typst math renders the placeholder without scheduling a worker compile", async (t) => {
+  for (const display of ["block", "inline"]) {
+    const host = await createHost(display, false, false, { content: "\\t{}" });
+    t.after(() => host.plugin.onunload());
+    await host.flush();
+    await host.tick();
+    assert.equal(host.jobs.length, 0, `${display}: empty source must not compile`);
+    const output = host.shadow()?.firstElementChild;
+    assert.equal(output?.getAttribute("data-typst-empty-formula"), "1", `${display}: placeholder is mounted`);
+    assert.equal(host.element.getAttribute("data-typst-empty-output"), "1");
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    host.plugin.onunload();
+  }
+});
+
+test("invalid page info keeps a placeholder instead of falling back to an empty KaTeX holder", async (t) => {
+  const host = await createHost("block");
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  assert.equal(host.jobs.length, 1);
+  host.jobs[0].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
+  await assert.rejects(host.jobs[0].promise, /page info/);
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "empty output must not trigger KaTeX fallback");
+  assert.notEqual(host.element.getAttribute("data-render-typst"), null, "the claim survives so the node is not blank");
+  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1");
+
+  // Same source: the negative result is reused, not retried forever.
+  host.element.setAttribute("data-content", "\\t{x}");
+  host.document.mutations.push({ type: "attributes", target: host.element });
+  await host.flush();
+  await host.tick();
+  assert.equal(host.jobs.length, 1, "same key must not recompile the known-empty output");
+
+  // A different source still gets a fresh attempt.
+  host.element.setAttribute("data-content", "\\t{y}");
+  host.document.mutations.push({ type: "attributes", target: host.element });
+  await host.flush();
+  await waitForJob(host, 2);
+  assert.equal(host.jobs.length, 2);
+  host.jobs[1].resolve(success);
+  await host.jobs[1].promise;
+  await host.flush();
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  host.plugin.onunload();
+});
+
+test("editing freezes re-rendering until data-editing is removed", async (t) => {
+  const host = await createHost("block");
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  host.jobs[0].resolve(success);
+  await host.jobs[0].promise;
+  await host.flush();
+  const firstSvg = host.shadow().firstElementChild;
+  assert.equal(firstSvg.tagName, "SVG");
+
+  host.element.setAttribute("data-editing", "true");
+  host.element.setAttribute("data-content", "\\t{y}");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
+  await host.flush();
+  await host.tick();
+  assert.equal(host.jobs.length, 1, "editing must not start a new render");
+  assert.equal(host.shadow().firstElementChild, firstSvg, "the existing preview is kept");
+
+  host.element.removeAttribute("data-editing");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
+  await host.flush();
+  await waitForJob(host, 2, 40);
+  assert.equal(host.jobs.length, 2, "closing the editor renders the final source once");
+  host.jobs[1].resolve(success);
+  await host.jobs[1].promise;
+  await host.flush();
+  host.plugin.onunload();
+});
+
+test("ghost policy keeps the last good SVG while editing and presents the error after close", async (t) => {
+  const host = await createHost("block", false, false, {
+    dataStore: { "settings.json": { editor: { renderFailure: "ghost" } } },
+  });
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  host.jobs[0].resolve(success);
+  await host.jobs[0].promise;
+  await host.flush();
+  const lastGood = host.shadow().firstElementChild;
+  assert.equal(lastGood.tagName, "SVG");
+
+  // 新的源开始编译后编辑器才打开：失败必须保留 last-good 并置灰，而不是挂诊断。
+  host.element.setAttribute("data-content", "\\t{y}");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
+  await host.flush();
+  await waitForJob(host, 2);
+  host.element.setAttribute("data-editing", "true");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
+  await host.flush();
+  host.jobs[1].resolve(compileError);
+  await host.jobs[1].promise;
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "last-good is marked as ghost");
+  assert.equal(host.shadow().firstElementChild, lastGood, "the previous SVG is kept");
+  assert.equal(host.shadow().children.at(-1), lastGood, "no diagnostic panel replaces the formula");
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "ghost never falls back to KaTeX");
+
+  // 关闭编辑器：清余辉、重扫最终源，错误按 immediate 呈现。
+  host.element.removeAttribute("data-editing");
+  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
+  await host.flush();
+  await waitForJob(host, 3, 60);
+  host.jobs[2].resolve(compileError);
+  await host.jobs[2].promise;
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "closing the editor clears the ghost mark");
+  assert.equal(host.shadow().children.at(-1).getAttribute("data-typst-diagnostic"), "compile-error");
+  host.plugin.onunload();
+});
+
+test("ghost policy without a last good rendering presents the error immediately", async (t) => {
+  const host = await createHost("block", false, false, {
+    dataStore: { "settings.json": { editor: { renderFailure: "ghost" } } },
+  });
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  host.jobs[0].resolve(compileError);
+  await host.jobs[0].promise;
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "there is nothing to keep grey");
+  assert.equal(host.shadow().children.at(-1).getAttribute("data-typst-diagnostic"), "compile-error");
+  host.plugin.onunload();
+});
+
+test("fallback policy lets explicit Typst fall back to KaTeX instead of showing a diagnostic", async (t) => {
+  const host = await createHost("block", false, false, {
+    dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } },
+  });
+  t.after(() => host.plugin.onunload());
+  await host.flush();
+  assert.equal(host.jobs.length, 1);
+  // 默认内容是 `\t{x}`，属于显式 Typst；旧行为只在全局默认档静默回退。
+  host.jobs[0].resolve(compileError);
+  await host.jobs[0].promise;
+  await host.flush();
+  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "explicit Typst now falls back");
+  assert.equal(host.rerenders.length, 1, "the host is asked to render KaTeX once");
+  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-diagnostic") ?? null, null);
+  host.plugin.onunload();
+});

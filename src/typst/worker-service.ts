@@ -1,5 +1,6 @@
 import { TypstWorkerClient } from "./worker-client.ts";
 import type { TypstWorkerClientOptions, WorkerPort, WorkerSessionEvent } from "./worker-client.ts";
+import type { AssetFetchFailureReason, AssetSource } from "./asset-source.ts";
 import { getRuntimeEngineIdentity, runtimePluginName, sha256Hex } from "./runtime-assets.ts";
 import { protocolLimits, protocolVersion, validateMainMessage } from "./worker-protocol.ts";
 import type {
@@ -130,6 +131,13 @@ export type TypstCompileServiceOptions = {
   readonly assetBaseUrl: string;
   /** 站点相对 assetBaseUrl 的解析基准；缺省取 assetBaseUrl 的 origin。 */
   readonly trustedOrigin?: string;
+  /** ADR-012：主线程取资产的来源；direct 默认，jsdelivr 失败自动回退 direct。 */
+  readonly assetSource?: AssetSource;
+  /** 首次回退时通知一次；不会改变 Worker 协议或 assetBaseUrl。 */
+  readonly onAssetSourceFallback?: (info: {
+    readonly reason: AssetFetchFailureReason;
+    readonly detail: string;
+  }) => void;
   /**
    * Worker 产物 URL。Worker URL 由 worker-url.ts 通过 Vite 的 `?worker&url`
    * 取得，Node 单测无法静态导入该模块，因此默认工厂的脚本地址由调用方注入。
@@ -498,6 +506,8 @@ class WorkerCompileService implements TypstCompileService {
       assetBaseUrl: deployment.assetBaseUrl,
       trustedOrigin: deployment.trustedOrigin,
       pluginName: options.pluginName,
+      ...(options.assetSource === undefined ? {} : { assetSource: options.assetSource }),
+      ...(options.onAssetSourceFallback === undefined ? {} : { onAssetSourceFallback: options.onAssetSourceFallback }),
       onSessionEvent: (event) => this.emitSessionEvent(event),
     });
     this.configuredEngine = options.clientOptions?.engineIdentity;

@@ -46,7 +46,7 @@ test('restore only accepts after a matching readback', () => {
 test('a refused restore reports the reason and writes nothing', () => {
   const importHandler = block.slice(block.indexOf('preset_backup_input.addEventListener'));
   const refusal = importHandler.slice(indexOfCode(importHandler, 'if (parsed.ok !== true)'), indexOfCode(importHandler, 'preset_save_pending = true;'));
-  assert.equal(hasCode(refusal, '未恢复'), true);
+  assert.equal(hasCode(refusal, 'index.backupNotRestored'), true);
   assert.equal(hasCode(refusal, 'saveData('), false);
   assert.equal(hasCode(refusal, 'accept_confirmed_presets('), false);
 });
@@ -76,5 +76,5 @@ test('backup and restore both disclose unsaved form edits', () => {
   const editsAt = indexOfCode(importHandler, 'editsWerePending');
   const writeAt = indexOfCode(importHandler, 'preset_save_pending = true;');
   assert.ok(editsAt > 0 && editsAt < writeAt, 'the pending-edit flag is captured before the write replaces the form');
-  assert.equal(hasCode(importHandler, 'unsaved form edits were replaced'), true);
+  assert.equal(hasCode(importHandler, 'index.unsaved-form-edits-were-replaced'), true);
 });

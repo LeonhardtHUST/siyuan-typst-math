@@ -351,9 +351,10 @@ test("entry converts the worker em baseline back to presentation units", () => {
 test("entry reacquires owned previews for start, success, source errors and infrastructure errors", () => {
   assert.match(source, /import \{\s*clearRenderPreview,\s*ensureRenderPreview,\s*isOwnedPreviewMutation,\s*renderPreviewOutputOf,\s*renderPreviewRootOf,\s*\} from "\.\/renderer\/render-preview\.ts"/);
   for (const display of ["block", "inline"]) {
+    // 4 个常规路径 + 编辑冻结 / 空源占位 / 空输出兜底（2026-12 新增）。
     assert.equal(
       count(new RegExp(`ensureRenderPreview\\(element, "${display}", request, options\\)`, "g")),
-      4,
+      7,
     );
     assert.match(source, new RegExp(`renderPreviewRootOf\\(element, "${display}"\\)`));
   }
@@ -429,7 +430,13 @@ test("entry exempts KaTeX fallback nodes from the typst-math hide rule and refus
 });
 
 test("entry owns one lazy native-editor enhancer and its exact event subscription", () => {
-  assert.match(source, /import \{ createNativeMathEditorEnhancer \} from "\.\/editor\/native-math-editor\.ts"/);
+  assert.match(source, /import \{ createNativeMathEditorEnhancer(?:, type NativeMathEditorEnterTarget)? \} from "\.\/editor\/native-math-editor\.ts"/);
+  assert.match(source, /enter: \{\s*resolve: \(shiftKey: boolean\)/);
+  assert.match(source, /labels: \(\) => \(\{ autoRefresh: t\("editor\.autoRefresh"\) \}\)/);
+  assert.equal(count(/installFormulaPanelExport\(/g), 1, "the panel export menu is installed exactly once per editor");
+  assert.match(source, /onPanelReady: \(panel, renderElement\) =>/);
+  assert.match(source, /resolveFormats: \(\) => export_settings_store\.get\(\)\.formats/);
+  assert.match(source, /mime: "image\/webp"/);
   assert.equal(count(/createNativeMathEditorEnhancer\(/g), 1);
   assert.equal(count(/this\.eventBus\.on\("open-noneditableblock", on_native_editor_open\)/g), 1);
   assert.equal(count(/this\.eventBus\.off\("open-noneditableblock", on_native_editor_open\)/g), 1);
@@ -437,6 +444,13 @@ test("entry owns one lazy native-editor enhancer and its exact event subscriptio
   assert.match(source, /if \(!stopped\) \{\s*native_editor\.enhance\(event\.detail\)/);
   assert.match(source, /const stop_editor = stop_native_editor;\s*stop_native_editor = null;/);
   assert.doesNotMatch(source, /console\.[a-z]+\([^\n]*(?:expectedValue|actualValue|context\.source)/);
+});
+
+test("entry wires the version-pinned static asset source before creating the compiler service", () => {
+  assert.match(source, /assetSource: startup_asset_source/);
+  assert.match(source, /parseAssetSettings\(\(startup_settings as Record<string, unknown>\)\.assets\)/);
+  assert.match(source, /onAssetSourceFallback: \(\{ reason \}/);
+  assert.ok(source.indexOf("startup_asset_source") < source.indexOf("const compile_options"), "the setting is read before the service is created");
 });
 
 test("entry owns the service shutdown exactly once", () => {
@@ -450,21 +464,21 @@ test("entry owns the service shutdown exactly once", () => {
 test("导出菜单：不依赖调试钩子，且每个入口都有错误处理（上一轮功能回退的结构性防护）", () => {
   // 上一轮把调试入口收进 ?typst-debug=1 后，两个 PNG 菜单项仍在调 window.__typstNextExport，
   // 导致生产点「下载 PNG」必抛且静默。任何门禁都没拦住——因为没有菜单层断言。
-  const start = source.indexOf("复制公式 SVG");
-  const end = source.indexOf("保存为图片并插入");
+  const start = source.indexOf('label: t("index.copy-svg")');
+  const end = source.indexOf('label: t("index.save-png-to-assets")');
   assert.ok(start > 0 && end > start, "找不到导出菜单区域");
   const menuSection = source.slice(start, end + 600);
   assert.equal(menuSection.includes("__typstNextExport"), false, "菜单不得依赖调试钩子（生产会被开关切断）");
 
-  // 注意：必须用**带英文后缀的完整标签**定位——裸中文标签会先命中提示文案里的同名字符串。
-  for (const label of [
-    "复制公式 SVG · Copy SVG",
-    "下载公式 SVG · Download SVG",
-    "下载公式 PNG · Download PNG",
-    "下载公式 PNG（白底） · Download PNG (white)",
-    "保存为图片并插入 · Save PNG to assets",
+  // 标签已走 i18n；这里按 key 定位，并检查每个处理器都有失败出口。
+  for (const [label, key] of [
+    ["复制公式 SVG", "index.copy-svg"],
+    ["下载公式 SVG", "index.download-svg"],
+    ["下载公式 PNG", "index.download-png"],
+    ["下载公式 PNG（白底）", "index.download-png-white"],
+    ["保存为图片并插入", "index.save-png-to-assets"],
   ]) {
-    const at = source.indexOf(`label: "${label}"`);
+    const at = source.indexOf(`label: t("${key}")`);
     assert.ok(at > 0, `找不到菜单项 ${label}`);
     const handler = source.slice(at, at + 900);
     assert.ok(
