@@ -3337,7 +3337,10 @@ export default class TypstPlugin extends Plugin {
         showMessage(t("index.historyDocumentNotReady"), 5000);
         return;
       }
-      native_history_close?.();
+      if (native_history_close !== null) {
+        native_history_close();
+        return;
+      }
       const panel = createFormulaHistoryPanel(document as unknown as Parameters<typeof createFormulaHistoryPanel>[0], {
         port: history_ui_port,
         filter: { docId, blockId: id, display, slot } as const,
@@ -3345,14 +3348,70 @@ export default class TypstPlugin extends Plugin {
       });
       const host = document.createElement("div");
       host.setAttribute("data-typst-native-history", "1");
-      host.setAttribute("style", "margin-top:6px;max-width:min(560px,90vw);");
-      host.append(panel.element as unknown as HTMLElement);
-      mount.append(host);
-      native_history_close = () => {
-        panel.dispose();
-        host.remove();
-        native_history_close = null;
+      host.setAttribute("style", "width:100%;box-sizing:border-box;padding:10px 12px 12px;overflow:hidden;border:0;border-radius:0;background:transparent;");
+      const divider = document.createElement("div");
+      divider.setAttribute("data-typst-native-history-divider", "1");
+      divider.setAttribute("style", "height:1px;width:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--b3-border-color);flex:none;");
+      const content = panel.element as unknown as HTMLElement;
+      // 历史记录不是套一层四边框卡片，而是公式编辑器向下生长的一段内容：
+      // 中间只有一条无圆角分割线，内容宽度铺满编辑器容器。
+      content.setAttribute("style", "width:100%;box-sizing:border-box;border:0;border-radius:0;padding:0;background:transparent;max-height:none;overflow:visible;");
+      host.append(content);
+      mount.append(divider, host);
+      const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const animate = (element: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null => {
+        try { return typeof element.animate === "function" ? element.animate(frames, options) : null; } catch { return null; }
       };
+      const expand = () => {
+        const height = Math.max(1, host.scrollHeight);
+        host.style.height = "0px";
+        host.style.opacity = "0";
+        const hostAnim = animate(host, [
+          { height: "0px", opacity: 0 },
+          { height: `${height}px`, opacity: 1 },
+        ], { duration: reduceMotion ? 0 : 240, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
+        animate(content, [
+          { opacity: 0, transform: "translateY(-4px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ], { duration: reduceMotion ? 0 : 260, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
+        if (hostAnim === null) {
+          host.style.height = "auto";
+          host.style.opacity = "1";
+          return;
+        }
+        hostAnim.onfinish = () => {
+          host.style.height = "auto";
+          host.style.opacity = "1";
+        };
+      };
+      let closed = false;
+      const collapse = (immediate = false) => {
+        if (closed) return;
+        closed = true;
+        native_history_close = null;
+        const finish = () => {
+          panel.dispose();
+          divider.remove();
+          host.remove();
+        };
+        if (immediate || reduceMotion || typeof host.getBoundingClientRect !== "function") {
+          finish();
+          return;
+        }
+        const height = host.getBoundingClientRect().height;
+        const hostAnim = animate(host, [
+          { height: `${height}px`, opacity: 1 },
+          { height: "0px", opacity: 0 },
+        ], { duration: 190, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+        animate(content, [
+          { opacity: 1, transform: "translateY(0)" },
+          { opacity: 0, transform: "translateY(-4px)" },
+        ], { duration: 160, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+        if (hostAnim === null) finish();
+        else hostAnim.onfinish = finish;
+      };
+      native_history_close = () => collapse(false);
+      expand();
       void panel.refresh();
     };
     /** 公式编辑框输入时，如果目标公式已经滚出视口，把它拉回视口中心。 */
