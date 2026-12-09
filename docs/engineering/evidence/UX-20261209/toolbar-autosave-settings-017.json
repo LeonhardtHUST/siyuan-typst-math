@@ -1,0 +1,51 @@
+{
+  "schema": "typst-editor-toolbar-autosave-settings/1",
+  "pluginVersion": "0.1.7",
+  "toolbarMeasurements": {
+    "autoSave": {
+      "x": 551,
+      "width": 24,
+      "padding": "4px",
+      "margin": "0px",
+      "svgWidth": 16,
+      "leftOf": "refresh"
+    },
+    "refresh": {
+      "x": 583,
+      "width": 24,
+      "padding": "4px",
+      "margin": "0px",
+      "svgWidth": 16
+    },
+    "history": {
+      "x": 679,
+      "width": 24,
+      "padding": "4px",
+      "margin": "0px",
+      "svgWidth": 16
+    },
+    "spaceWidth": 8,
+    "finding": "all toolbar buttons share 24px width, 4px padding, 0 margin, 8px host fn__space; history icon no longer carries b3-menu__icon margin"
+  },
+  "autoSave": {
+    "button": "data-typst-native-autosave before [data-type=refresh]",
+    "behavior": "450ms debounce; host subElementCloseCB commits; selection restored; empty source skipped",
+    "demo": {
+      "before": "\\\\t{y}",
+      "after": "\\\\t{z}",
+      "persistedAfterReload": true
+    }
+  },
+  "settings": {
+    "stackedLongDescription": true,
+    "titleRenderedAboveControl": true,
+    "colorSchemeTableFullWidth": true,
+    "screenshot": "settings-stack-017.png"
+  },
+  "tests": {
+    "tests": 2766,
+    "pass": 2754,
+    "fail": 0,
+    "skipped": 12
+  }
+}
