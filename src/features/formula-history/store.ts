@@ -509,7 +509,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
         merged = entry.document.checkpoints.map((existing) => (existing === duplicate ? existing : existing));
         merged = entry.document.checkpoints.map((existing) => (existing === duplicate ? target : existing));
       }
-      const retained = applyCheckpointRetention(merged, policy, now());
+      const retained = applyCheckpointRetention(merged, policy, now(), limits);
       const fitted = await fitAndWriteShard(incoming.docId, retained.kept, policy.maxDocumentBytes);
       if (failed(fitted)) return fitted;
       const fittedOk = fitted as { ok: true; written: WrittenShard; dropped: number };

@@ -81,6 +81,7 @@ export const applyCheckpointRetention = (
   checkpoints: readonly FormulaCheckpoint[],
   policy: RetentionPolicy,
   now: number,
+  limits: HistoryLimits = defaultHistoryLimits,
 ): RetentionOutcome<FormulaCheckpoint> => {
   const sorted = sortCheckpoints(checkpoints);
   const newest = newestPerFormula(sorted);
@@ -103,7 +104,7 @@ export const applyCheckpointRetention = (
   // 第 0 维：单文档总条数硬上限。仍保护每个公式的最新一条，避免“每公式 50 条 × 很多公式”
   // 把单分片撑到 2048 条以上。
   let keptList = sortCheckpoints([...kept]);
-  const totalCap = defaultHistoryLimits.maxCheckpointsPerDocument;
+  const totalCap = limits.maxCheckpointsPerDocument;
   if (keptList.length > totalCap) {
     const removable = droppableCheckpoints(keptList);
     const dropCount = keptList.length - totalCap;

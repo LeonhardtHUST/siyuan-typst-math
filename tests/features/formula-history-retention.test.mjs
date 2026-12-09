@@ -45,6 +45,21 @@ test('single-document total checkpoint cap keeps the newest per formula and boun
   }
 });
 
+test('total cap follows injected limits, not only the production default', () => {
+  const policy = normalizeRetentionPolicy({ ...defaultRetentionPolicy, maxPerFormula: 10, maxAgeDays: 0 });
+  const checkpoints = [];
+  for (let block = 0; block < 20; block += 1) {
+    for (let index = 0; index < 10; index += 1) {
+      checkpoints.push(checkpoint(`b${block}-${index}`, { blockId: `b${block}`, capturedAt: block * 1000 + index }));
+    }
+  }
+  const result = applyCheckpointRetention(checkpoints, policy, 10 ** 12, {
+    ...defaultHistoryLimits,
+    maxCheckpointsPerDocument: 25,
+  });
+  assert.equal(result.kept.length, 25);
+});
+
 test('trim stops on a non-finite measurement instead of computing a NaN batch', async () => {
   const checkpoints = Array.from({ length: 10 }, (_, index) => checkpoint(`c-${index}`, { capturedAt: index }));
   const result = await trimCheckpointsToFit(checkpoints, 1, async () => Number.POSITIVE_INFINITY);

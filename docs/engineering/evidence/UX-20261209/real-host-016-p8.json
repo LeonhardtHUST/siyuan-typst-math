@@ -1,0 +1,87 @@
+{
+  "schema": "real-host-verification/v2",
+  "generatedAt": "2026-12-09",
+  "environment": {
+    "host": "temporary container ghcr.io/leonhardthust/siyuan:v3.8.12-p8 on the publisher-provided Debian host",
+    "frontend": "browser-desktop via local same-origin asset proxy + SSH tunnel",
+    "pluginVersion": "0.1.6",
+    "isolation": "throwaway workspace under /tmp/typst-p8-repro; existing siyuan container untouched",
+    "limitation": "static plugin assets served by a local same-origin proxy; kernel/API/registry are the real patched v3.8.12-p8 host"
+  },
+  "rootCauseProbe": {
+    "source": "user-provided data-content with & alignment and line break",
+    "localRealCompile": "docs/engineering/evidence/UX-20261209/compiler-user-formula-016.json",
+    "pageInfo": [
+      {
+        "pageOffset": 0,
+        "width": 199.0301513671875,
+        "height": 78.6707992553711
+      }
+    ],
+    "diagnostics": 0,
+    "conclusion": "the formula/template/&/line-break compiles to a single positive-size page; the old page-info error is not deterministic formula syntax and is handled fail-closed in 0.1.6"
+  },
+  "observations": {
+    "exactFormulaRendered": true,
+    "liveRenderWhileEditing": {
+      "invalid": "ghost=1, last-good SVG retained, fallback=false",
+      "valid": "ghost cleared, new viewBox 0 -0.0003 200 79.0003 while still editing"
+    },
+    "plainTextAfterFormula": {
+      "formulaSvgStillPresent": true,
+      "fallback": false,
+      "editing": null
+    },
+    "inlineNormal": {
+      "container": "SPAN",
+      "owner": "inline",
+      "widthPx": 42.171875,
+      "svg": true
+    },
+    "settings": {
+      "totalItems": 26,
+      "editorKeys": [
+        "autoInlineMath",
+        "restoreSymbols",
+        "indentMode",
+        "indentWidth",
+        "indentGuides",
+        "enterAction",
+        "swapEnterShiftEnter",
+        "enterTarget",
+        "renderFailure"
+      ],
+      "historyKeys": [
+        "enabled",
+        "intervalSec",
+        "maxPerFormula",
+        "maxAgeDays",
+        "maxDocumentBytes",
+        "maxTotalBytes"
+      ],
+      "indentWidthOptions": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "renderFailureDefault": "ghost",
+      "statusAfterControl": true
+    }
+  },
+  "screenshots": [
+    "real-host-settings-016.png",
+    "real-host-formula-settings-016.png",
+    "real-host-editor-settings-016.png",
+    "real-host-ghost-016.png"
+  ],
+  "notCovered": [
+    "natural div-wrapped inline host structure",
+    "history storage on real host",
+    "mobile/IME/Electron"
+  ]
+}
