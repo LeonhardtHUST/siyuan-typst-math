@@ -89,7 +89,11 @@
   "workflows": [
     {
       "name": "release.yml",
-      "sha256": "8620b679ed55e3cce4d6d2b41ec5af855646951aa438a226faa500cd8a9a860a"
+      "sha256": "785f9eca2cf2306d1ef9d83f3b4a16450c6d8b30b9dcdedc75aaa86177462f1d"
+    },
+    {
+      "name": "sync-bazaar-version.yml",
+      "sha256": "7fdcc0d481efdc7ee7125840356489e4faab9d95501cf62025f6db52766a6d5e"
     },
     {
       "name": "test.yml",
