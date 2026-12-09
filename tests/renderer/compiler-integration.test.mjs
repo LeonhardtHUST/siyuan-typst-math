@@ -738,7 +738,7 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   assert.match(source, /maxEntries: 1024/);
   assert.match(source, /maxBytes: 16 \* 1024 \* 1024/);
   assert.match(source, /trustedOrigin: location\.origin/);
-  assert.match(source, /workerUrl: getTypstWorkerUrl\(asset_base_url\)/);
+  assert.match(source, /workerUrl: `\$\{getTypstWorkerUrl\(asset_base_url\)\}\$\{asset_version_query\}`/);
   const keyStart = source.indexOf("const RENDER_TEMPLATE_VERSION");
   const keyEnd = source.indexOf("const compile_service");
   assert.ok(keyStart >= 0 && keyEnd > keyStart);

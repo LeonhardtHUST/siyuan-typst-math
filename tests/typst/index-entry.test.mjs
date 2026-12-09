@@ -44,7 +44,7 @@ test("entry composes one global service and one bounded scoped factory", () => {
   assert.match(source, /pluginName: this\.name/);
   assert.match(source, /assetBaseUrl: asset_base_url/);
   assert.match(source, /trustedOrigin: location\.origin/);
-  assert.match(source, /workerUrl: getTypstWorkerUrl\(asset_base_url\)/);
+  assert.match(source, /workerUrl: `\$\{getTypstWorkerUrl\(asset_base_url\)\}\$\{asset_version_query\}`/);
   const created = source.indexOf("const compile_service=createTypstCompileService(");
   const stopRuntime = source.indexOf("const stop_runtime = () =>");
   const unload = source.indexOf("onunload() {");
