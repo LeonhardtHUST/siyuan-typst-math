@@ -8110,6 +8110,7 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-ghost="1"] svg { pointer-events: none; }
 /* 公式容器：背景/焦点均由插件变量控制；去掉浏览器默认的黑色 focus ring。 */
 [data-typst-preview] { background: var(--typst-math-background, transparent); border-radius: 3px; }
+[data-typst-preview="block"] { display: block; width: 100%; box-sizing: border-box; }
 [data-typst-preview]:focus { outline: none; }
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
 /* 转换结果的双栏 diff 模态（E3-02）：自建、不依赖宿主 Dialog。 */
