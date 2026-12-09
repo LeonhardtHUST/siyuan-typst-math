@@ -12,6 +12,8 @@
  *   3. **只动这两个属性**：不碰其它属性、不碰正文，写回由调用方用宿主事务完成。
  */
 
+import { t } from "../../i18n/index.ts";
+
 export type DocumentMode = "follow" | "typst" | "katex";
 
 export const documentModeAttributes: Readonly<Record<Exclude<DocumentMode, "follow">, string>> = {
@@ -95,19 +97,19 @@ export const planDocumentModeUpdate = (
 export const documentModeMenuItems = (
   current: DocumentModeState,
 ): readonly { readonly id: DocumentMode; readonly label: string; readonly checked: boolean }[] => [
-  { id: "follow", label: "跟随全局档位 · Follow global", checked: current.mode === "follow" && !current.conflict },
-  { id: "typst", label: "本文件强制 Typst · Force Typst", checked: current.mode === "typst" && !current.conflict },
-  { id: "katex", label: "本文件强制 KaTeX · Force KaTeX", checked: current.mode === "katex" && !current.conflict },
+  { id: "follow", label: t("menu.documentMode.follow"), checked: current.mode === "follow" && !current.conflict },
+  { id: "typst", label: t("menu.documentMode.typst"), checked: current.mode === "typst" && !current.conflict },
+  { id: "katex", label: t("menu.documentMode.katex"), checked: current.mode === "katex" && !current.conflict },
 ];
 
 /** 冲突时给用户的一句话说明（不能静默按 Typst 处理）。 */
 export const describeDocumentMode = (state: DocumentModeState): string => {
   if (state.conflict) {
-    return "文档同时设置了 custom-typstmath 与 custom-katexmath（异常状态）：运行时按 KaTeX，建议重新选择一次档位以清理";
+    return t("menu.documentMode.conflict");
   }
-  if (state.mode === "typst") return "本文件强制 Typst";
-  if (state.mode === "katex") return "本文件强制 KaTeX";
-  return "跟随全局档位";
+  if (state.mode === "typst") return t("menu.documentMode.active.typst");
+  if (state.mode === "katex") return t("menu.documentMode.active.katex");
+  return t("menu.documentMode.follow");
 };
 
 /**
@@ -153,7 +155,7 @@ export const planBlockOverrideUpdate = (
 export const blockOverrideMenuItems = (
   current: { readonly override: BlockOverride; readonly conflict: boolean },
 ): readonly { readonly id: "follow" | "typst" | "katex"; readonly label: string; readonly checked: boolean }[] => [
-  { id: "follow", label: "本公式跟随文档档位 · Follow document", checked: current.override === null && !current.conflict },
-  { id: "typst", label: "本公式强制 Typst · Force Typst", checked: current.override === "typst" && !current.conflict },
-  { id: "katex", label: "本公式强制 KaTeX · Force KaTeX", checked: current.override === "katex" && !current.conflict },
+  { id: "follow", label: t("menu.documentMode.block.follow"), checked: current.override === null && !current.conflict },
+  { id: "typst", label: t("menu.documentMode.block.typst"), checked: current.override === "typst" && !current.conflict },
+  { id: "katex", label: t("menu.documentMode.block.katex"), checked: current.override === "katex" && !current.conflict },
 ];

@@ -1,16 +1,36 @@
 import type { CompileDiagnostic, CompileOutcome } from "./compile-outcome.ts";
 import {packageNameLimit,packageVersionLimit} from "../features/packages/limits.ts";
+import { t } from "../i18n/index.ts";
 
 export const diagnosticAttribute = "data-typst-diagnostic";
 export const stalePreviewDiagnosticValue = "stale-preview";
 export const warningDiagnosticValue = "warning";
+export const inlineErrorDiagnosticValue = "inline-error";
+export const inlineWarningDiagnosticValue = "inline-warning";
 export const maxDiagnosticEntries = 8;
 export const maxDiagnosticTextLength = 4096;
+/**
+ * 行内公式的 shadow root 必须保持行内格式化上下文：块级面板会让公式被撑成整行。
+ * 行内标记因此只允许两个诊断条目、总长 500 字符，完整内容仍进草稿对话框。
+ */
+export const maxInlineDiagnosticEntries = 2;
+export const maxInlineDiagnosticTextLength = 500;
+export const inlineDiagnosticMarkerText = "⚠";
+/** 只用行内属性，且不改变行高/折行（见 docs/engineering/PLAN-20261208-FORMULA-EDITOR-UX.md §2.1）。 */
+export const inlineErrorMarkerStyle =
+  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-error,#d32f2f);";
+export const inlineWarningMarkerStyle =
+  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-warning,#9a6700);";
 
 const diagnosticPanelStyle =
   "color: var(--b3-theme-error, #d32f2f); white-space: pre-wrap;";
 const warningPanelStyle =
   "color: var(--b3-theme-warning, #9a6700); white-space: pre-wrap;";
+
+export type DiagnosticDisplay = "block" | "inline";
+export type CompileDiagnosticPresentationOptions = {
+  readonly display?: DiagnosticDisplay;
+};
 
 export type DiagnosticTarget = Pick<
   ShadowRoot,
@@ -35,19 +55,25 @@ function truncateAtCodePointBoundary(text: string, limit: number): string {
   return text.slice(0, end);
 }
 
-function describeOutcome(outcome: CompileOutcome): string {
+/**
+ * 诊断面板/行内标记的标题行。
+ * - compile-error 不额外加“编译失败：N 个错误”前缀：诊断行本身已是
+ *   `[error] <位置>: 消息`，用户要求只保留这个格式。
+ * - infrastructure-error 只显示原始 `error.name: error.message`，不再加中文前缀。
+ */
+function describeOutcome(outcome: CompileOutcome): readonly string[] {
   if (outcome.status === "compile-error") {
-    return `Typst 编译失败：${outcome.errorCount} 个错误`;
+    return [];
   }
   if (outcome.status === "missing-result") {
-    return "Typst 编译未产生可渲染结果";
+    return [t("diagnostic.missingResult")];
   }
-  const technical = `Typst 编译基础设施错误：${outcome.message}`;
+  const lines = [outcome.message];
   // A user cannot act on "requires WebCrypto SHA-256"; say what to change.
   if (outcome.message.includes("WebCrypto")) {
-    return `${technical}\n当前页面不是安全上下文（常见于 http:// 内网地址），Typst 无法校验 Worker 资源，已退回 KaTeX。请改用 https:// 或 http://localhost 打开，或使用桌面客户端。`;
+    lines.push(t("diagnostic.webCryptoHint"));
   }
-  return technical;
+  return lines;
 }
 
 function describeDiagnostic(diagnostic: CompileDiagnostic): string {
@@ -55,7 +81,7 @@ function describeDiagnostic(diagnostic: CompileDiagnostic): string {
   // 位置映射到用户公式源码时只显示内容相对行列；虚拟路径仍留在诊断数据里，
   // 供 template/unknown 来源沿用原有显示。
   if (diagnostic.origin === "user" && typeof diagnostic.userRange === "string" && diagnostic.userRange.length > 0) {
-    return `[${diagnostic.severity}] <用户公式 ${diagnostic.userRange}>: ${diagnostic.message}${truncated}`;
+    return `[${diagnostic.severity}] <${diagnostic.userRange}>: ${diagnostic.message}${truncated}`;
   }
   const location = [diagnostic.package, diagnostic.path, diagnostic.range]
     .filter((part): part is string => typeof part === "string" && part.length > 0)
@@ -80,15 +106,136 @@ function missingPackageInstallHint(diagnostics:readonly CompileDiagnostic[]):str
     const match=/^package not found \(searched for @preview\/([A-Za-z0-9][A-Za-z0-9._-]*):([0-9]+\.[0-9]+\.[0-9]+)\)$/.exec(item.message);
     if(match===null||match[1].length>packageNameLimit||match[2].length>packageVersionLimit)continue;
     const spec=`@preview/${match[1]}:${match[2]}`;
-    return `缺少 ${spec}。在插件设置填写此包名、精确版本和可信归档 SHA-256，选择对应文档或全局，安装本地归档后重新加载。 · Missing ${spec}: install its locked local archive in the matching scope, then reload.`;
+    return t("diagnostic.missingPackage", { spec });
   }
   return null;
+}
+
+function diagnosticDisplay(
+  options: CompileDiagnosticPresentationOptions | undefined,
+): DiagnosticDisplay {
+  return options?.display === "inline" ? "inline" : "block";
+}
+
+type InlineDiagnosticLabel = {
+  readonly text: string;
+  readonly entryCount: number;
+};
+
+/**
+ * 行内标记的 title/aria-label 只保留有界文本：标题行 + 最多 2 条诊断，总长 500。
+ * 视觉行里只有 ⚠，完整诊断仍可在草稿对话框查看。
+ */
+function boundInlineDiagnosticLabel(
+  header: readonly string[],
+  diagnostics: readonly CompileDiagnostic[],
+): InlineDiagnosticLabel {
+  const lines: string[] = [];
+  let consumed = 0;
+  for (const line of header) {
+    if (consumed >= maxInlineDiagnosticTextLength) break;
+    lines.push(line);
+    consumed += line.length + 1;
+  }
+  let entryCount = 0;
+  for (const diagnostic of diagnostics) {
+    if (entryCount >= maxInlineDiagnosticEntries) break;
+    if (consumed >= maxInlineDiagnosticTextLength) break;
+    const line = describeDiagnostic(diagnostic);
+    lines.push(line);
+    consumed += line.length + 1;
+    entryCount += 1;
+  }
+  return {
+    text: truncateAtCodePointBoundary(lines.join("\n"), maxInlineDiagnosticTextLength),
+    entryCount,
+  };
+}
+
+function makeInlineMarker(
+  documentRef: Document,
+  value: string,
+  style: string,
+  label: string,
+): HTMLElement {
+  const marker = documentRef.createElement("span");
+  marker.setAttribute(diagnosticAttribute, value);
+  marker.setAttribute("role", "img");
+  marker.setAttribute("title", label);
+  marker.setAttribute("aria-label", label);
+  marker.setAttribute("style", style);
+  marker.textContent = inlineDiagnosticMarkerText;
+  return marker;
+}
+
+/** 行内公式：保留 last-good SVG（若有），只追加行内标记，绝不插入块级元素。 */
+function presentInlineDiagnostic(
+  target: DiagnosticTarget,
+  outcome: CompileOutcome,
+): CompileDiagnosticView {
+  const previous = target.firstElementChild;
+  const previousSvg =
+    previous !== null && previous.tagName.toLowerCase() === "svg"
+      ? previous
+      : null;
+  if (previousSvg !== null) {
+    previousSvg.setAttribute(diagnosticAttribute, stalePreviewDiagnosticValue);
+  }
+  const diagnostics = selectDiagnostics(outcome);
+  const header = [...describeOutcome(outcome)];
+  const recovery = outcome.status === "compile-error" ? missingPackageInstallHint(diagnostics) : null;
+  if (recovery !== null) header.push(recovery);
+  const label = boundInlineDiagnosticLabel(header, diagnostics);
+  const marker = makeInlineMarker(
+    target.ownerDocument,
+    inlineErrorDiagnosticValue,
+    inlineErrorMarkerStyle,
+    label.text,
+  );
+  if (previousSvg !== null) {
+    target.replaceChildren(previousSvg, marker);
+  } else {
+    target.replaceChildren(marker);
+  }
+  return { stalePreview: previousSvg !== null, entryCount: label.entryCount, textLength: label.text.length };
+}
+
+/** 行内公式的 warning：同样只加行内标记，不退化成 div 面板。 */
+function presentInlineWarnings(
+  target: DiagnosticTarget,
+  diagnostics: readonly CompileDiagnostic[],
+): void {
+  const warnings = diagnostics
+    .filter(({ severity }) => severity === "warning" || severity === "info")
+    .slice(0, maxDiagnosticEntries);
+  if (warnings.length === 0) return;
+  const previous = target.firstElementChild;
+  const previousSvg =
+    previous !== null && previous.tagName.toLowerCase() === "svg"
+      ? previous
+      : null;
+  const label = boundInlineDiagnosticLabel([t("diagnostic.warningsHeader")], warnings);
+  const marker = makeInlineMarker(
+    target.ownerDocument,
+    inlineWarningDiagnosticValue,
+    inlineWarningMarkerStyle,
+    label.text,
+  );
+  if (previousSvg !== null) {
+    target.replaceChildren(previousSvg, marker);
+  } else {
+    target.replaceChildren(marker);
+  }
 }
 
 export function presentCompileDiagnostic(
   target: DiagnosticTarget,
   outcome: CompileOutcome,
+  options?: CompileDiagnosticPresentationOptions,
 ): CompileDiagnosticView {
+  if (diagnosticDisplay(options) === "inline") {
+    return presentInlineDiagnostic(target, outcome);
+  }
   const documentRef = target.ownerDocument;
   const previous = target.firstElementChild;
   const previousSvg =
@@ -98,8 +245,8 @@ export function presentCompileDiagnostic(
   if (previousSvg !== null) {
     previousSvg.setAttribute(diagnosticAttribute, stalePreviewDiagnosticValue);
   }
-  const header = [describeOutcome(outcome)];
-  if (previousSvg !== null) header.push("上次成功渲染的预览已过期，当前显示旧内容");
+  const header = [...describeOutcome(outcome)];
+  if (previousSvg !== null) header.push(t("diagnostic.stalePreview"));
   const diagnostics=selectDiagnostics(outcome);
   const recovery=outcome.status==="compile-error"?missingPackageInstallHint(diagnostics):null;
   if(recovery!==null)header.push(recovery);
@@ -113,12 +260,20 @@ export function presentCompileDiagnostic(
 }
 
 /** Show non-fatal diagnostics beside an already mounted current SVG. */
-export function presentCompileWarnings(target: DiagnosticTarget, diagnostics: readonly CompileDiagnostic[]): void {
+export function presentCompileWarnings(
+  target: DiagnosticTarget,
+  diagnostics: readonly CompileDiagnostic[],
+  options?: CompileDiagnosticPresentationOptions,
+): void {
+  if (diagnosticDisplay(options) === "inline") {
+    presentInlineWarnings(target, diagnostics);
+    return;
+  }
   const previous = target.firstElementChild;
   if (previous?.tagName.toLowerCase() !== "svg") return;
   const warnings = diagnostics.filter(({ severity }) => severity === "warning" || severity === "info").slice(0, maxDiagnosticEntries);
   if (warnings.length === 0) return;
-  const { panel } = makePanel(target.ownerDocument, warningDiagnosticValue, warningPanelStyle, ["Typst 编译提示"], warnings);
+  const { panel } = makePanel(target.ownerDocument, warningDiagnosticValue, warningPanelStyle, [t("diagnostic.warningsHeader")], warnings);
   target.replaceChildren(previous, panel);
 }
 

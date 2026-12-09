@@ -12,6 +12,8 @@ import {buildDocumentPngRange,documentPngBatchLimits,parseDocumentPngRange,type 
 
 const errorCode=(error:unknown)=>(error as {code?:string}|null)?.code;
 
+import { t } from "../../i18n/index.ts";
+
 export function createDocumentCompilePanel(document:Document,edit:HTMLTextAreaElement,fileName:()=>string|null,
     available:()=>boolean, create:()=>TypstDocumentCompileService, dependencies:()=>DocumentDependencies) {
   const element=document.createElement('section');
@@ -114,7 +116,7 @@ export function createDocumentCompilePanel(document:Document,edit:HTMLTextAreaEl
         const p=reply.page,file=new Blob([p.bytes],{type:'image/png'}),url=URL.createObjectURL(file);
         png={source,deps,file,url,page:p.page,scale:p.scale};
         preview.alt=`第 ${p.page} 页，共 ${p.pageCount} 页`;preview.src=url;preview.hidden=false;
-        status.textContent=`第 ${p.page}/${p.pageCount} 页 · ${p.width} × ${p.height} px · ${p.scale*72} DPI`;
+        status.textContent=t("dialog.typstDocument.pageStatus", { page: p.page, pages: p.pageCount, width: p.width, height: p.height, dpi: p.scale * 72 });
       }else if('vector' in reply){
         const safe=serializeDocumentSvg(reply.vector);
         if(safe===null){status.textContent='无法验证所有页面并生成安全 SVG；请使用 PDF 或 PNG。';return;}

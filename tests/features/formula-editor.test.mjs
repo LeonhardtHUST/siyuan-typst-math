@@ -11,6 +11,7 @@ import {
   setComposing,
   validateDraft,
 } from "../../src/features/formula-editor/editor.ts";
+import { setLocaleForTesting } from "../../src/i18n/index.ts";
 
 const target = { id: "b1", source: "x + 1", dialect: "typst", display: "block" };
 const ok = { ok: true, issues: [] };
@@ -150,22 +151,34 @@ test("新增内容后再保存：仍以打开时的原源作为并发基准", as
   ]);
 });
 
-test("双语状态：每种状态都同时给出中英描述（E2-07）", () => {
+test("状态文案单语：按当前语言只给一条，不再中英拼接（E2-07）", () => {
   const base = createFormulaEditorModel({ id: "b", source: "x", dialect: "typst", display: "block" });
+  // 第三项是调用方自定义消息：语言无关，两种语言下都原样透出。
   const cases = [
-    [base, "未修改", "Unchanged"],
-    [editDraft(base, "y"), "已修改", "Modified"],
-    [{ ...editDraft(base, "y"), status: "saving" }, "保存中", "Saving"],
-    [{ ...editDraft(base, "y"), status: "saved" }, "已保存", "Saved"],
-    [{ ...editDraft(base, "y"), status: "stale", message: "源已被外部修改" }, "源已被外部修改", "Changed elsewhere"],
-    [{ ...editDraft(base, "y"), status: "failed", message: "boom" }, "boom", "Save failed"],
-    [setComposing(editDraft(base, "y"), true), "输入中", "Composing"],
-    [{ ...editDraft(base, "y"), validation: { ok: false, issues: [{ severity: "error", message: "bad" }] } }, "不可保存", "Cannot save"],
-    [{ ...editDraft(base, "y"), validation: { ok: true, issues: [{ severity: "warning", message: "hint" }] } }, "可保存", "Savable"],
+    [base, /^未修改$/, /^Unchanged$/],
+    [editDraft(base, "y"), /^已修改$/, /^Modified$/],
+    [{ ...editDraft(base, "y"), status: "saving" }, /^保存中…$/, /^Saving…$/],
+    [{ ...editDraft(base, "y"), status: "saved" }, /^已保存$/, /^Saved$/],
+    [{ ...editDraft(base, "y"), status: "stale", message: "源已被外部修改" }, /源已被外部修改/, /源已被外部修改/],
+    [{ ...editDraft(base, "y"), status: "failed", message: "boom" }, /^boom$/, /^boom$/],
+    [setComposing(editDraft(base, "y"), true), /^输入中…$/, /^Composing…$/],
+    [{ ...editDraft(base, "y"), validation: { ok: false, issues: [{ severity: "error", message: "bad" }] } }, /^不可保存：bad$/, /^Cannot save: bad$/],
+    [{ ...editDraft(base, "y"), validation: { ok: true, issues: [{ severity: "warning", message: "hint" }] } }, /^可保存（有提示：hint）$/, /^Savable \(warning: hint\)$/],
   ];
-  for (const [model, zh, en] of cases) {
-    const described = describeEditorStatus(model);
-    assert.ok(described.zh.includes(zh), `中文应包含「${zh}」，实际：${described.zh}`);
-    assert.ok(described.en.includes(en), `英文应包含「${en}」，实际：${described.en}`);
+  try {
+    setLocaleForTesting("zh_CN");
+    for (const [model, zh] of cases) {
+      const described = describeEditorStatus(model);
+      assert.match(described, zh);
+      assert.doesNotMatch(described, / · /, "状态文案不得拼接中英文");
+    }
+    setLocaleForTesting("en_US");
+    for (const [model, , en] of cases) {
+      const described = describeEditorStatus(model);
+      assert.match(described, en);
+      assert.doesNotMatch(described, / · /, "状态文案不得拼接中英文");
+    }
+  } finally {
+    setLocaleForTesting(null);
   }
 });

@@ -1,8 +1,15 @@
 import { tokenizeMathSource, type MathDialect, type MathToken } from "../../editor/math-language.ts";
 import { findMatchingBracket } from "./brackets.ts";
+import { installIndentGuides, normalizeIndentOptions, type IndentOptions } from "../editor-indent/index.ts";
 
 const maxSource = 16_384;
 const maxTokens = 2_048;
+
+/** 缩进设定以闭包注入（PLAN-20261208 §3.1）；对话框只用它画对齐线，不改变 Tab 语义。 */
+export type DraftHighlightIndent = Readonly<{
+  options: () => Partial<IndentOptions>;
+  guides: () => boolean;
+}>;
 
 /** A visual aid only. The native textarea remains the only editing surface. */
 export function draftHighlightTokens(source: string, dialect: MathDialect): readonly MathToken[] | null {
@@ -83,8 +90,9 @@ export interface DraftHighlight {
 
 /** Undefined on a stand-in DOM, on older hosts, or without a valid native textarea. */
 export function installDraftHighlight(wrapper: unknown, input: unknown, options?:Readonly<{
-  tokenize:(source:string,dialect:MathDialect)=>readonly MathToken[]|null;
-  matchBrackets:boolean;
+  tokenize?:(source:string,dialect:MathDialect)=>readonly MathToken[]|null;
+  matchBrackets?:boolean;
+  indent?:DraftHighlightIndent;
 }>): DraftHighlight | undefined {
   const field = input as HTMLTextAreaElement;
   const host = wrapper as HTMLElement;
@@ -101,6 +109,28 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
   ink.className = "typst-formula-source__ink";
   mirror.append(ink);
   host.prepend(mirror);
+
+  // 对齐线画在 __ink 内部：wrap=off + white-space:pre，列位置直接来自字符矩形，不量字宽。
+  // textarea 与 __ink 的 tab-size 必须跟随缩进宽度，否则制表符停靠点与对齐线不一致。
+  const indent = options?.indent;
+  let previousTabSize: [string, string] | null = null;
+  const syncTabSize = () => {
+    if (!indent) return;
+    let width = 4;
+    try { width = normalizeIndentOptions(indent.options()).width; } catch { width = 4; }
+    const size = String(width);
+    if (previousTabSize === null) {
+      previousTabSize = [field.style.getPropertyValue("tab-size"), ink.style.getPropertyValue("tab-size")];
+    }
+    field.style.setProperty("tab-size", size);
+    ink.style.setProperty("tab-size", size);
+  };
+  const guides = indent ? installIndentGuides({
+    container: ink,
+    getSource: () => field.value,
+    getOptions: () => indent.options(),
+    enabled: () => { try { return !mirror.hidden && indent.guides() === true; } catch { return false; } },
+  }) : undefined;
 
   let dialect: MathDialect = "typst";
   let composing = false;
@@ -188,8 +218,10 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
       return;
     }
     sync();
+    syncTabSize();
     if (!mirror.hidden) host.setAttribute("data-highlight", "on");
     markPair();
+    guides?.requestRefresh();
   };
 
   field.addEventListener("scroll", sync, { passive: true });
@@ -206,6 +238,12 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
       if (disposed) return;
       disposed = true;
       observer.disconnect();
+      guides?.dispose();
+      if (previousTabSize !== null) {
+        for (const [element, value] of [[field, previousTabSize[0]], [ink, previousTabSize[1]]] as const) {
+          if (value === "") element.style.removeProperty("tab-size"); else element.style.setProperty("tab-size", value);
+        }
+      }
       field.removeEventListener("scroll", sync);
       for (const kind of ["select", "click", "keyup", "focus"]) field.removeEventListener(kind, markPair);
       host.removeAttribute("data-highlight");

@@ -8,6 +8,8 @@
  *   - 渲染只产出 DOM、不写回，选择状态由调用方读回。
  */
 
+import { t } from "../../i18n/index.ts";
+
 export type DiffRow = {
   readonly id: string;
   readonly status: "converted" | "refused" | "unchanged";
@@ -17,7 +19,7 @@ export type DiffRow = {
   readonly selectable: boolean;
   /** 默认勾选：可转换且没有不可逆提示。 */
   readonly defaultSelected: boolean;
-  /** 状态徽标文案（中英各一条，UI 直接展示）。 */
+  /** 状态徽标文案（已按当前语言本地化，UI 直接展示）。 */
   readonly badges: readonly string[];
   /** 不可逆说明或拒绝原因。 */
   readonly notes: readonly string[];
@@ -64,16 +66,16 @@ export const buildDiffRows = (plan: {
   const selectable = item.status === "converted";
   const notes: string[] = [];
   if (item.status === "refused" && item.reason !== null) {
-    notes.push(`不支持：${item.reason}`);
+    notes.push(t("conversion.refusedNote", { reason: item.reason }));
   }
   for (const note of item.notes) {
     notes.push(note.message);
   }
   const badges: string[] = [];
-  if (item.status === "converted") badges.push("可替换 · convertible");
-  else if (item.status === "refused") badges.push("不支持，保留原文 · unsupported, kept as-is");
-  else badges.push("无变化 · unchanged");
-  if (item.notes.length > 0) badges.push("不可逆 · lossy");
+  if (item.status === "converted") badges.push(t("conversion.badge.convertible"));
+  else if (item.status === "refused") badges.push(t("conversion.badge.unsupported"));
+  else badges.push(t("conversion.badge.unchanged"));
+  if (item.notes.length > 0) badges.push(t("conversion.badge.lossy"));
   return {
     id: item.id,
     status: item.status,
@@ -136,7 +138,7 @@ export const renderDiff = (
     const right = doc.createElement("pre");
     right.setAttribute("class", "typst-conversion-diff__target");
     // 拒绝/无变化的右栏写清楚"不会替换"，避免用户以为右栏就是结果。
-    setText(right, row.selectable ? row.target : "（保留原文，不替换）· kept as-is");
+    setText(right, row.selectable ? row.target : t("conversion.keptAsIs"));
     columns.append(left, right);
     line.append(columns);
 

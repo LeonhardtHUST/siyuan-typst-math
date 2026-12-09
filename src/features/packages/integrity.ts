@@ -9,6 +9,8 @@
  *   - 装错包（同名不同内容）能被发现。
  */
 
+import { t } from "../../i18n/index.ts";
+
 export type PackageFileLike = { readonly path: string; readonly base64: string };
 
 const hex = (buffer: ArrayBuffer): string =>
@@ -87,20 +89,20 @@ export async function verifyStoredPackageIntegrity(record:Readonly<{name:string;
   digest:(bytes:Uint8Array)=>Promise<string>):Promise<StoredPackageIntegrityResult> {
   const own=(key:string)=>Object.prototype.hasOwnProperty.call(record,key);
   if(!own("digestVersion")){
-    if(own("documentId")||own("archiveSha256"))return {ok:false,reason:"unbound-lock",detail:"旧归档锁未绑定所有权，保留但不载入 · Unbound archive lock; preserved but not loaded"};
+    if(own("documentId")||own("archiveSha256"))return {ok:false,reason:"unbound-lock",detail:t("packages.unboundLock")};
     return verifyPackageIntegrity({name:record.name,version:record.version,files:record.files,
       ...(typeof record.sha256==="string"?{sha256:record.sha256}:{})},digest);
   }
   if(record.digestVersion!==2||record.namespace!=="preview"||typeof record.archiveSha256!=="string"||
     !digestPattern.test(record.archiveSha256)||typeof record.sha256!=="string"||!digestPattern.test(record.sha256)||
     (own("documentId")&&!isPackageDocumentId(record.documentId))) {
-    return {ok:false,reason:"invalid-binding",detail:"归档锁格式或所有权无效 · Invalid package lock binding"};
+    return {ok:false,reason:"invalid-binding",detail:t("packages.invalidBinding")};
   }
   const candidate:PackageOwnerBinding={namespace:record.namespace,name:record.name,version:record.version,
     archiveSha256:record.archiveSha256,...(isPackageDocumentId(record.documentId)?{documentId:record.documentId}:{})};
   const actual=await computeBoundPackageDigest(candidate,record.files,digest);
   return actual.toLowerCase()===record.sha256.toLowerCase()?{ok:true}:
-    {ok:false,reason:"digest-mismatch",detail:"归档锁、所有权或内容摘要不一致 · Package binding or content digest mismatch"};
+    {ok:false,reason:"digest-mismatch",detail:t("packages.digestMismatch")};
 }
 
 /** 供调用方复用的 hex 编码（Node 与浏览器都能用）。 */

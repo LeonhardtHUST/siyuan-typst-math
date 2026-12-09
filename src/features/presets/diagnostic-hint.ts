@@ -14,6 +14,8 @@ import { locatePreambleLine, type ResolvedPreset } from "./presets.ts";
 import { formatPresetMacroDefinitions, type PreparedPresetMacro } from "./invalidation.ts";
 import { mathSourcePresetOffset } from "../../renderer/math-source-template.ts";
 
+import { t } from "../../i18n/index.ts";
+
 export type DiagnosticLike = { readonly message: string; readonly range?: string | null; readonly path?: string | null };
 
 /** 内部 job 路径：可能是绝对路径或裸文件名，统一替换成「公式」。 */
@@ -79,7 +81,7 @@ export const describePresetLocation = (
   if (offset < 0) {
     const names = mapping.macroNames ?? [];
     const macro = names[names.length+offset];
-    return macro === undefined ? null : `（预设宏 ${macro} · Preset macro ${macro}）`;
+    return macro === undefined ? null : t("presets.diagnostic.macro", { macro });
   }
   if (offset >= mapping.preambleLineCount) return null;
   const located = locatePreambleLine(mapping.resolved, offset + 1);

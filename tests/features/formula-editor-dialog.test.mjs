@@ -7,6 +7,7 @@ import {
 } from "../../src/features/formula-editor/editor.ts";
 import { createFormulaEditorDialog } from "../../src/features/formula-editor/dialog.ts";
 import { createSnippetPreferenceStore, defaultSnippetPreferences } from "../../src/features/snippets/preferences.ts";
+import { t } from "../../src/i18n/index.ts";
 
 /** 极简 DOM 替身：够测结构、事件与状态文案。 */
 const createFakeDocument = () => {
@@ -58,12 +59,12 @@ test("对话框结构：标题、输入框、三个按钮都按行内/块级区�
   dialog.update(model);
 
   const titles = findIn(dialog.element, (node) => node.getAttribute?.("class") === "typst-formula-editor__title");
-  assert.equal(titles[0].textContent, "编辑块级公式 · Edit block formula");
+  assert.equal(titles[0].textContent, t("dialog.formula.title.block"));
   const input = findIn(dialog.element, (node) => node.getAttribute?.("class") === "typst-formula-editor__input")[0];
   assert.equal(input.value, "x + 1");
   const footer = findIn(dialog.element, (node) => node.getAttribute?.("class") === "typst-formula-editor__footer")[0];
   const labels = findIn(footer, (node) => node.tagName === "BUTTON").map((node) => node.textContent);
-  assert.deepEqual(labels, ["复制源 · Copy source", "取消 · Cancel", "保存 · Save"]);
+  assert.deepEqual(labels, [t("dialog.formula.copy"), t("common.cancel"), t("common.save")]);
 });
 
 test("事件：输入、组合、保存、取消、复制都转给回调", () => {
@@ -109,25 +110,25 @@ test("状态文案：未修改/已修改/不可保存/提示/保存中/已保存
 
   const model = createFormulaEditorModel(target);
   dialog.update(model);
-  assert.equal(status().textContent, "未修改 · Unchanged");
+  assert.equal(status().textContent, t("dialog.formula.status.unchanged"));
 
   dialog.update(editDraft(model, "x + 2"));
-  assert.equal(status().textContent, "已修改 · Modified");
+  assert.equal(status().textContent, t("dialog.formula.status.modified"));
 
   dialog.update({ ...editDraft(model, "x +"), validation: { ok: false, issues: [{ severity: "error", message: "unexpected end" }] } });
-  assert.match(status().textContent, /不可保存/);
+  assert.equal(status().textContent, t("dialog.formula.status.cannotSave", { message: "unexpected end" }));
 
   dialog.update({ ...editDraft(model, "x + 2"), validation: { ok: true, issues: [{ severity: "warning", message: "unused" }] } });
-  assert.match(status().textContent, /可保存（有提示/);
+  assert.equal(status().textContent, t("dialog.formula.status.savableWarning", { message: "unused" }));
 
   dialog.update({ ...editDraft(model, "x + 2"), status: "saving" });
-  assert.equal(status().textContent, "保存中… · Saving…");
+  assert.equal(status().textContent, t("common.saving"));
 
   dialog.update({ ...editDraft(model, "x + 2"), status: "saved" });
-  assert.equal(status().textContent, "已保存 · Saved");
+  assert.equal(status().textContent, t("common.saved"));
 
   dialog.update({ ...editDraft(model, "x + 2"), status: "stale", message: "源已被外部修改" });
-  assert.match(status().textContent, /^源已被外部修改 · /);
+  assert.equal(status().textContent, "源已被外部修改", "自定义状态消息原样显示，不再拼接英文");
 });
 
 test("按钮禁用态完全来自 buttonState：保存中禁用取消、未修改禁用保存", () => {
@@ -161,7 +162,7 @@ test("组合期间状态显示输入中，且不显示为不可保存", () => {
   const status = () => findIn(dialog.element, (node) => node.getAttribute?.("class") === "typst-formula-editor__status")[0];
   const composing = setComposing(editDraft(createFormulaEditorModel(target), "中文"), true);
   dialog.update(composing);
-  assert.equal(status().textContent, "输入中… · Composing…");
+  assert.equal(status().textContent, t("dialog.formula.status.composing"));
 });
 
 test("destroy 会把对话框从 body 移除", () => {
@@ -584,7 +585,7 @@ test('matrix picker and native-style input rebase Tab and Shift-Tab; Tab leaves 
   buttons.mat.fire('click');
   assert.equal(f.input.value,'x + mat(11, 12, 13; 21, 22, 23; 31, 32, 33) + y');
   assert.equal(selected(f.input),'11');
-  assert.match(status.textContent,/Field 1\/9/);
+  assert.equal(status.textContent,t("dialog.formula.snippet.field",{index:1,total:9}));
   const start=f.input.selectionStart;
   f.input.fire('beforeinput');
   f.type(f.input.value.slice(0,start)+'"漢🧪"'+f.input.value.slice(f.input.selectionEnd),start+5);
@@ -621,7 +622,7 @@ test('nested snippet undo and redo restore parent, child, and exact fields witho
   assert.equal(selected(f.input),'z');
   assert.equal(f.key('Tab'),true);
   assert.equal(selected(f.input),'12');
-  assert.match(status.textContent,/Field 2\/2/);
+  assert.equal(status.textContent,t("dialog.formula.snippet.field",{index:2,total:2}));
   assert.equal(f.key('z',{ctrlKey:true}),true);
   assert.equal(f.key('z',{ctrlKey:true}),true);
   assert.equal(f.input.value,'');
@@ -659,13 +660,13 @@ test('draft preference UI rejects collision, persists labels literally and scope
   by('data-snippet-shortcut-for','mat').value='4';
   save.fire('click');
   await tick();
-  assert.match(status.textContent,/Duplicate shortcut/);
+  assert.equal(status.textContent,t("dialog.formula.snippets.status.duplicateShortcut"));
   assert.equal(writes,0);
   by('data-snippet-shortcut-for','mat').value='7';
   by('data-snippet-shortcut-for','vector').value='';
   save.fire('click');
   await tick();
-  assert.match(status.textContent,/Saved and verified/);
+  assert.equal(status.textContent,t("common.savedAndVerified"));
   assert.equal(writes,1);
   assert.equal(by('data-snippet-category').textContent,'线代 <b>literal</b>');
   assert.equal(by('data-snippet','mat').getAttribute('aria-keyshortcuts'),'Alt+7');
@@ -682,15 +683,15 @@ test('draft preference UI rejects collision, persists labels literally and scope
   assert.equal(snippetControls(fresh.dialog).buttons.mat.getAttribute('title'),'Alt+7');
 });
 
-test('preference confirmation deadlines belong only to the open save UI', async (t) => {
+test('preference confirmation deadlines belong only to the open save UI', async (context) => {
   let now = 0, nextId = 0;
   const pending = new Map();
-  t.mock.method(globalThis, 'setTimeout', (callback, delay) => {
+  context.mock.method(globalThis, 'setTimeout', (callback, delay) => {
     const id = ++nextId;
     pending.set(id, {callback, due: now + delay});
     return id;
   });
-  const clear = t.mock.method(globalThis, 'clearTimeout', id => pending.delete(id));
+  const clear = context.mock.method(globalThis, 'clearTimeout', id => pending.delete(id));
   const advance = (ms) => {
     now += ms;
     for (const [id, {callback, due}] of pending) {
@@ -711,7 +712,7 @@ test('preference confirmation deadlines belong only to the open save UI', async 
   const save = by('data-snippet-preferences-save');
   const status = by('data-snippet-preferences-status');
   const category = by('data-snippet-category-for', 'mat');
-  const close = findIn(status.parentNode, n => n.textContent === '关闭设置 · Close preferences')[0];
+  const close = findIn(status.parentNode, n => n.textContent === t("dialog.formula.snippets.close"))[0];
   const open = async () => {
     toggle.fire('click');
     await Promise.resolve();
@@ -721,7 +722,7 @@ test('preference confirmation deadlines belong only to the open save UI', async 
     category.value = label;
     save.fire('click');
     assert.equal(save.disabled, true);
-    assert.match(status.textContent, /Saving and checking/);
+    assert.equal(status.textContent, t("common.savingAndChecking"));
     assert.equal(pending.size, 1);
     return pending.entries().next().value;
   };
@@ -743,27 +744,27 @@ test('preference confirmation deadlines belong only to the open save UI', async 
   await open();
   const [currentId] = start('current synthetic category');
   oldTimer.callback(); // Simulate delivery of a callback queued before close.
-  assert.match(status.textContent, /Saving and checking/);
+  assert.equal(status.textContent, t("common.savingAndChecking"));
   await settle(0);
-  assert.match(status.textContent, /Saving and checking/);
+  assert.equal(status.textContent, t("common.savingAndChecking"));
   assert.equal(category.value, 'current synthetic category');
   assert.equal(save.disabled, true);
   assert.deepEqual([...pending.keys()], [currentId]);
   assert.deepEqual(cleared(), [oldId]);
 
   advance(7999);
-  assert.match(status.textContent, /Saving and checking/);
+  assert.equal(status.textContent, t("common.savingAndChecking"));
   advance(1);
-  assert.match(status.textContent, /No confirmation yet/);
+  assert.equal(status.textContent, t("dialog.formula.snippets.unconfirmed"));
   await settle(1);
-  assert.match(status.textContent, /Saved and verified/);
+  assert.equal(status.textContent, t("common.savedAndVerified"));
   assert.equal(save.disabled, false);
 
   const [settledId] = start('quick synthetic category');
   await settle(2);
   assert.equal(pending.size, 0);
   assert.deepEqual(cleared(), [oldId, settledId]);
-  assert.match(status.textContent, /Saved and verified/);
+  assert.equal(status.textContent, t("common.savedAndVerified"));
 
   const [destroyedId, destroyedTimer] = start('destroyed synthetic category');
   dialog.destroy();
@@ -771,10 +772,44 @@ test('preference confirmation deadlines belong only to the open save UI', async 
   assert.equal(pending.size, 0);
   assert.deepEqual(cleared(), [oldId, settledId, destroyedId]);
   destroyedTimer.callback();
-  assert.match(status.textContent, /Saving and checking/);
+  assert.equal(status.textContent, t("common.savingAndChecking"));
   await settle(3);
-  assert.match(status.textContent, /Saving and checking/);
+  assert.equal(status.textContent, t("common.savingAndChecking"));
   assert.equal(save.disabled, true);
   assert.deepEqual(cleared(), [oldId, settledId, destroyedId]);
   assert.equal(saves.length, 4, 'one fake save per explicit click, with no lifecycle retries');
+});
+
+test("history toggle in the title row mounts the caller panel and closes it without leaving DOM behind", () => {
+  const { document } = createFakeDocument();
+  const model = createFormulaEditorModel(target);
+  let hostSeen = null;
+  let calls = 0;
+  const dialog = createFormulaEditorDialog(document, model, {
+    onInput() {}, onSave() {}, onCancel() {}, onCopy() {}, onComposition() {},
+    onHistory(host) {
+      calls += 1;
+      hostSeen = host;
+      const marker = document.createElement("div");
+      marker.setAttribute("data-history-panel", "1");
+      host.append(marker);
+    },
+  });
+  dialog.update(model);
+  const toggle = findIn(dialog.element, (node) => node.getAttribute?.("data-typst-history-toggle") === "1")[0];
+  assert.ok(toggle, "the formula editor exposes a history entry in the title row");
+  assert.match(toggle.textContent, /历史记录/);
+
+  toggle.fire("click");
+  assert.equal(calls, 1);
+  assert.ok(hostSeen, "the panel receives a mount point");
+  assert.equal(hostSeen.hidden, false);
+  assert.ok(findIn(hostSeen, (node) => node.getAttribute?.("data-history-panel") === "1").length === 1);
+  assert.match(toggle.textContent, /关闭历史/);
+
+  toggle.fire("click");
+  assert.equal(hostSeen.hidden, true, "second click hides the panel");
+  assert.equal(findIn(hostSeen, (node) => node.getAttribute?.("data-history-panel") === "1").length, 0);
+  assert.match(toggle.textContent, /历史记录/);
+  dialog.destroy();
 });

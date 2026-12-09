@@ -4,11 +4,13 @@ import type { ObservedFormulaDiagnostic } from './diagnostics.ts';
 import type { EquationOutline } from '../equation-reference/outline.ts';
 
 type Saved = Readonly<{formulas:FormulaIndex<null>;outline:EquationOutline}>;
+import { t } from "../../i18n/index.ts";
+
 export function createFormulaReadPanel(document:Document,documentId:string,saved:()=>Saved|null,current:()=>boolean,
     diagnostics:(index:Extract<FormulaIndex<null>,{ok:true}>)=>ReadonlyMap<FormulaLocator,ObservedFormulaDiagnostic>) {
   const element=document.createElement('details');
   element.setAttribute('data-index-agent-query','1');element.hidden=true;
-  const title=document.createElement('summary');title.textContent='结构化只读公式查询 · Structured formula query';
+  const title=document.createElement('summary');title.textContent=t("agentPanel.title");
   const text=document.createElement('input');text.type='search';text.maxLength=256;
   text.setAttribute('aria-label','查询公式源码或块 ID');text.setAttribute('data-agent-query-text','1');
   const button=(label:string,key:string)=>{const b=document.createElement('button');b.type='button';b.className='b3-button b3-button--outline';b.textContent=label;b.setAttribute(`data-agent-query-${key}`,'1');return b;};
@@ -57,7 +59,7 @@ export function createFormulaReadPanel(document:Document,documentId:string,saved
       if(!allowed()){ready.close();return;}
       session=ready;
       const caps=ready.request({...envelope,op:'capabilities'});
-      status.textContent=caps.ok&&caps.op==='capabilities' ? `v${caps.version} · 仅当前文档 / 只读 / 已保存快照` : '查询不可用。';
+      status.textContent=caps.ok&&caps.op==='capabilities' ? t("agentPanel.capabilities", { version: caps.version }) : t("agentPanel.unavailable");
       page();
     }).catch(()=>{if(allowed())status.textContent='无法准备只读查询。';}).finally(()=>{if(allowed())run.disabled=false;});
   });

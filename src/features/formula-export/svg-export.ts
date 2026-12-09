@@ -122,7 +122,7 @@ export const buildExportSvg = (serialized: string, options: ExportSvgOptions = {
 };
 
 /** 导出文件名：带公式摘要，避免同名覆盖。 */
-export const exportFileName = (svg: string, extension: "svg" | "png"): string => {
+export const exportFileName = (svg: string, extension: "svg" | "png" | "webp"): string => {
   let hash = 0;
   for (let index = 0; index < svg.length; index += 1) {
     hash = (hash * 31 + svg.charCodeAt(index)) % 0xffffffff;

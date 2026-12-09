@@ -88,9 +88,10 @@ for (const { stage, cleanupThrows, expectedOrder } of [
   });
 }
 
-const makeRasterDeps = (loaded) => {
+const makeRasterDeps = (loaded, encodedMime = "image/png") => {
   const drawn = [];
   const filled = [];
+  const requestedMimes = [];
   const canvas = {
     width: 0,
     height: 0,
@@ -99,11 +100,15 @@ const makeRasterDeps = (loaded) => {
       fillRect: (x, y, w, h) => filled.push([x, y, w, h]),
       drawImage: (image, x, y, w, h) => drawn.push([x, y, w, h]),
     }),
-    toBlob: (callback) => callback(new Blob(["png"], { type: "image/png" })),
+    toBlob: (callback, type) => {
+      requestedMimes.push(type);
+      callback(new Blob(["encoded"], { type: encodedMime }));
+    },
   };
   return {
     drawn,
     filled,
+    requestedMimes,
     canvas,
     deps: {
       createImage: () => {
@@ -208,6 +213,26 @@ test("PNG 栅格化：超过单边或总像素限制时不分配画布", async (
     assert.equal(await rasterizePng("<svg/>", { width, height }, tracked), null);
   }
   assert.equal(allocations, 0);
+});
+
+test("WebP 栅格化：显式请求 image/webp 时按该 mime 编码并交付 WebP blob", async () => {
+  const { deps, requestedMimes } = makeRasterDeps(true, "image/webp");
+  const blob = await rasterizePng("<svg/>", { width: 10, height: 20, mime: "image/webp" }, deps);
+  assert.ok(blob instanceof Blob);
+  assert.equal(blob.type, "image/webp");
+  assert.deepEqual(requestedMimes, ["image/webp"]);
+});
+
+test("WebP 栅格化：默认 mime 仍是 image/png（既有行为不变）", async () => {
+  const { deps, requestedMimes } = makeRasterDeps(true, "image/png");
+  const blob = await rasterizePng("<svg/>", { width: 10, height: 20 }, deps);
+  assert.equal(blob.type, "image/png");
+  assert.deepEqual(requestedMimes, ["image/png"], "未指定 mime 时必须向编码器请求 PNG");
+});
+
+test("WebP 栅格化：浏览器忽略 webp 退回 png 时返回 null（不把 PNG 当 WebP 交付）", async () => {
+  const { deps } = makeRasterDeps(true, "image/png");
+  assert.equal(await rasterizePng("<svg/>", { width: 10, height: 20, mime: "image/webp" }, deps), null);
 });
 
 test("剪贴板：PNG 优先，失败退回 SVG；都不可用返回 unsupported", async () => {
