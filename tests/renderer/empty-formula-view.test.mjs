@@ -109,6 +109,8 @@ test("block placeholder keeps the centered flex panel (unchanged contract)", () 
   const wrap = target.firstElementChild;
   assert.equal(wrap.tagName, "DIV");
   assert.match(styleOf(wrap), /^display:flex/);
+  assert.match(styleOf(wrap), /justify-content:center/);
+  assert.match(styleOf(wrap), /width:100%/);
   assert.match(styleOf(wrap), /min-height:2\.4em/);
 });
 

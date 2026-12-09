@@ -37,7 +37,7 @@ export function presentEmptyFormula(
   wrap.setAttribute(
     "style",
     display === "block"
-      ? "display:flex;align-items:center;justify-content:center;gap:.3em;min-height:2.4em;color:var(--typst-math-muted, var(--b3-theme-on-surface-light, #8a8f98));font-size:.95em;"
+      ? "display:flex;align-items:center;justify-content:center;gap:.3em;width:100%;box-sizing:border-box;min-height:2.4em;color:var(--typst-math-muted, var(--b3-theme-on-surface-light, #8a8f98));font-size:.95em;"
       : "display:inline-flex;align-items:center;gap:.3em;vertical-align:middle;color:var(--typst-math-muted, var(--b3-theme-on-surface-light, #8a8f98));font-size:.95em;line-height:1;",
   );
   const badge = documentRef.createElement("span");
