@@ -16,11 +16,6 @@
 | 集市登记行 | `LeonhardtHUST/siyuan-typst-math`（尚未写入 bazaar `plugins.txt`） |
 | 原项目 | https://github.com/Clouder0/siyuan-typst-plugin |
 
-0.1.5 候选归档（本地构建，待工作流重放校验）：`package.zip` 73 个条目、36,027,798 字节、
-SHA-256 `3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c`；
-`release-readiness` 15/15，包级与 stock 3.8.10 宿主级升级/回退演练均绑定该摘要。集市预览
-`preview.png` 已改为 stock 3.8.10 实机截图（1024×768，展示公式块行号、语法高亮与实时预览）。
-
 2026-12-09 复核：仓库公开、默认分支 `main`、`v0.1.4` 普通 Latest Release 已存在；`v0.1.5`
 通过 `release.yml` 的可信发布链（GitHub OIDC + npm provenance）发布，**不使用本地 npm token**。
 集市登记 PR 尚未提交；必须先确认 `v0.1.5` 的 GitHub Release 与 npm 版本公开可取。
