@@ -135,6 +135,7 @@ import { readBoundedExportResponse } from "./features/formula-export/document-ex
 import { prepareNativeKatexExport, readExportKatexSettings } from "./features/formula-export/native-katex-export.ts";
 import { openDocumentExportDialog } from "./features/formula-export/document-export-dialog.ts";
 import type { DocumentExportFormat } from "./features/formula-export/document-export-files.ts";
+import type { ExportFormat } from "./features/settings/export-settings.ts";
 import { sanitizeSvg } from "./renderer/svg-sanitizer.ts";
 import { layoutBlockMathSvg } from "./renderer/svg-layout.ts";
 import { createDocumentModeHost } from "./features/document-mode/host.ts";
@@ -3435,42 +3436,71 @@ export default class TypstPlugin extends Plugin {
       const animate = (element: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null => {
         try { return typeof element.animate === "function" ? element.animate(frames, options) : null; } catch { return null; }
       };
+      let closed = false;
       let activeHostAnimation: Animation | null = null;
+      const maxHostHeight = (): number => Math.max(1, parseFloat(getComputedStyle(host).maxHeight) || 460);
+      const animateHeight = (from: number, to: number, duration: number, settle = true): void => {
+        try { activeHostAnimation?.cancel(); } catch { /* ignore */ }
+        const safeFrom = Math.max(0, Math.min(from, maxHostHeight()));
+        const safeTo = Math.max(1, Math.min(to, maxHostHeight()));
+        const hostAnim = animate(host, [
+          { height: `${safeFrom}px`, opacity: 1 },
+          { height: `${safeTo}px`, opacity: 1 },
+        ], { duration: reduceMotion ? 0 : duration, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
+        activeHostAnimation = hostAnim;
+        if (hostAnim === null) {
+          host.style.height = "auto";
+          return;
+        }
+        hostAnim.onfinish = () => {
+          if (!settle) {
+            // loading 段保持结束帧，等真实数据到达后由下一段动画接管；
+            // 这里 cancel 会让高度瞬间回落到 0/内容最小值，造成断层。
+            return;
+          }
+          // 动画结束后交还 auto；历史内容之后再变高也不会被动画值压住。
+          try { hostAnim.cancel(); } catch { /* ignore */ }
+          if (activeHostAnimation === hostAnim) activeHostAnimation = null;
+          if (!closed) host.style.height = "auto";
+        };
+      };
       const expand = () => {
-        const height = Math.max(1, Math.min(host.scrollHeight, parseFloat(getComputedStyle(host).maxHeight) || 460));
         host.style.height = "0px";
         host.style.opacity = "0";
-        const hostAnim = animate(host, [
-          { height: "0px", opacity: 0 },
-          { height: `${height}px`, opacity: 1 },
-        ], { duration: reduceMotion ? 0 : 240, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
-        activeHostAnimation = hostAnim;
         animate(content, [
           { opacity: 0, transform: "translateY(-4px)" },
           { opacity: 1, transform: "translateY(0)" },
         ], { duration: reduceMotion ? 0 : 260, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
-        if (hostAnim === null) {
-          host.style.height = "auto";
-          host.style.opacity = "1";
-          return;
-        }
-        hostAnim.onfinish = () => {
-          // fill:forwards 会一直压住 height；必须 cancel 后交还 auto，
-          // 否则历史数据异步加载完仍被初始 loading 高度裁住。
-          try { hostAnim.cancel(); } catch { /* ignore */ }
-          if (activeHostAnimation === hostAnim) activeHostAnimation = null;
-          if (!closed) {
-            host.style.height = "auto";
-            host.style.opacity = "1";
-          }
-        };
+        // 先展开 loading 高度；真实数据到达后再从当前高度继续到最终高度，
+        // 避免 loading 高度的动画结束后直接跳到内容高度。
+        const loadingHeight = Math.max(22, Math.min(host.scrollHeight, maxHostHeight()));
+        // 第一段只负责打开到 loading 高度；在真实数据到达前不能交还 auto，
+        // 否则内容一变高就会在第二段开始前先跳一次。
+        animateHeight(0, loadingHeight, 180, false);
+        void panel.refresh().finally(expandToContent);
       };
-      let closed = false;
+      let contentObserver: MutationObserver | null = null;
+      let lastContentHeight = 0;
+      const expandToContent = (): void => {
+        if (closed) return;
+        const finalHeight = Math.max(22, Math.min(host.scrollHeight, maxHostHeight()));
+        if (finalHeight <= lastContentHeight + 2) return;
+        lastContentHeight = finalHeight;
+        const currentHeight = typeof host.getBoundingClientRect === "function"
+          ? host.getBoundingClientRect().height : finalHeight;
+        animateHeight(currentHeight, finalHeight, 220);
+      };
+      if (typeof MutationObserver === "function") {
+        contentObserver = new MutationObserver(() => { queueMicrotask(expandToContent); });
+        contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
+      }
       const collapse = (immediate = false) => {
         if (closed) return;
         closed = true;
         native_history_close = null;
         const finish = () => {
+          contentObserver?.disconnect();
+          contentObserver = null;
           panel.dispose();
           divider.remove();
           host.remove();
@@ -3501,12 +3531,6 @@ export default class TypstPlugin extends Plugin {
       };
       native_history_close = () => collapse(false);
       expand();
-      void panel.refresh().finally(() => {
-        if (!closed) {
-          // 数据晚于展开动画到达时，动画已被 cancel，宿主 auto 高度自然增长。
-          if (host.style.height !== "auto") host.style.height = "auto";
-        }
-      });
     };
     /** 公式编辑框输入时，如果目标公式已经滚出视口，把它拉回视口中心。 */
     const ensure_formula_visible = (element: HTMLElement): void => {
@@ -3629,12 +3653,18 @@ export default class TypstPlugin extends Plugin {
           panel,
           resolveFormats: () => export_settings_store.get().formats,
           run: async (format) => {
-            if (format === "svg") {
-              const result = download_export_svg(renderElement);
-              return result.ok ? { ok: true as const } : { ok: false as const, reason: result.reason ?? "no-render" };
+            const result = format === "svg"
+              ? download_export_svg(renderElement)
+              : await download_export_png(renderElement, format === "webp" ? { mime: "image/webp" } : {});
+            if (!result.ok) return { ok: false as const, reason: result.reason ?? "export-failed" };
+            if (export_settings_store.get().copyToClipboard) {
+              if (result.blob === undefined || !(await copy_export_product(result.blob, format))) {
+                showMessage(t("index.exportCopyFailed"), 5000);
+              } else {
+                showMessage(t("index.exportCopied"), 3000);
+              }
             }
-            const result = await download_export_png(renderElement, format === "webp" ? { mime: "image/webp" } : {});
-            return result.ok ? { ok: true as const } : { ok: false as const, reason: result.reason ?? "export-failed" };
+            return { ok: true as const };
           },
           report: (message, kind) => {
             try { showMessage(message, kind === "error" ? 6000 : 4000); } catch { /* 提示失败可忽略 */ }
@@ -6156,32 +6186,50 @@ export default class TypstPlugin extends Plugin {
         /** #7：导出格式；WebP 不支持时返回 `webp-unavailable`，绝不把 PNG 当 WebP。 */
         readonly mime?: "image/png" | "image/webp";
       } = {},
-    ): Promise<{ ok: boolean; fileName?: string; reason?: string }> => {
+    ): Promise<{ ok: boolean; fileName?: string; reason?: string; blob?: Blob }> => {
       const rendered = await render_export_png(element, options);
       const extension = options.mime === "image/webp" ? "webp" : "png";
       if (rendered === null) {
         return { ok: false, reason: options.mime === "image/webp" ? "webp-unavailable" : "png-unavailable" };
       }
-      return triggerDownload(rendered.png, options.fileName ?? exportFileName(rendered.svg, extension), {
+      return { ...triggerDownload(rendered.png, options.fileName ?? exportFileName(rendered.svg, extension), {
         createObjectUrl: (blob) => URL.createObjectURL(blob),
         revokeObjectUrl: (url) => URL.revokeObjectURL(url),
         createAnchor: () => document.createElement("a"),
         appendToBody: (node) => { document.body.append(node as unknown as Node); },
-      });
+      }), blob: rendered.png };
     };
 
     /** #7：面板“导出”菜单的 SVG 分支；与块菜单共用同一条序列化路径。 */
-    const download_export_svg = (element: HTMLElement): { ok: boolean; fileName?: string; reason?: string } => {
+    const download_export_svg = (element: HTMLElement): { ok: boolean; fileName?: string; reason?: string; blob?: Blob } => {
       const exported = read_export_svg(element);
       if (exported === null) return { ok: false, reason: "no-render" };
-      return triggerDownload(new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }), exportFileName(exported.svg, "svg"), {
-        createObjectUrl: (blob) => URL.createObjectURL(blob),
+      const blob = new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" });
+      return { ...triggerDownload(blob, exportFileName(exported.svg, "svg"), {
+        createObjectUrl: (value) => URL.createObjectURL(value),
         revokeObjectUrl: (url) => URL.revokeObjectURL(url),
         createAnchor: () => document.createElement("a"),
         appendToBody: (node) => { document.body.append(node as unknown as Node); },
-      });
+      }), blob };
     };
 
+    /** 导出完成后复制产物；SVG 作为文本，PNG/WebP 作为图像写入系统剪贴板。 */
+    const copy_export_product = async (blob: Blob, format: ExportFormat): Promise<boolean> => {
+      try {
+        const clipboard = navigator.clipboard;
+        if (clipboard === undefined || clipboard === null) return false;
+        if (format === "svg") {
+          if (typeof clipboard.writeText !== "function") return false;
+          await clipboard.writeText(await blob.text());
+          return true;
+        }
+        if (typeof clipboard.write !== "function" || typeof ClipboardItem !== "function") return false;
+        await clipboard.write([new ClipboardItem({ [blob.type || "image/png"]: blob })]);
+        return true;
+      } catch {
+        return false;
+      }
+    };
     const png_insert_owner_unavailable = t("index.cannot-verify-formula-and-document-ownership-reopen-export");
 
     /** 上传 PNG 到思源资源库，并把图片插入到该公式块之后。 */
