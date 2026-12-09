@@ -1,0 +1,82 @@
+{
+  "schema": "ux-20261209-summary/v1",
+  "generatedAt": "2026-12-09T12:12:54.467949+08:00",
+  "baseline": {
+    "tests": "2616 pass / 0 fail / 12 skip",
+    "typecheck": "exit 0",
+    "build": "build:offline exit 0"
+  },
+  "finalVerification": {
+    "tests": "2691 pass / 0 fail / 12 skip",
+    "typecheck": "exit 0",
+    "build": ":build:offline exit 0; ABI self-check passed (compiler 80 imports, renderer 153 imports)",
+    "probes": {
+      "inline-diagnostic-layout": "pass; inline 1 line / 92.2px, block 3 lines / 740px",
+      "indent-guides": "41/41 assertions",
+      "settings-layout": "900/600/360 widths pass; no horizontal overflow, no button overlap, controls stack <=720px"
+    },
+    "cdnGate": "node scripts/verify-cdn-assets.mjs -> 25/25 assets match scripts/assets-lock.json"
+  },
+  "items": {
+    "1_focus_selection": {
+      "status": "implemented (previous round)",
+      "evidence": "native editor records/restores focus; select-all collapses to end; fake-DOM tests",
+      "realHost": "pending"
+    },
+    "2_editing_render_stability": {
+      "status": "implemented (previous round)",
+      "evidence": "data-editing freeze + one final render after close; ghost state never replaces last-good",
+      "realHost": "pending"
+    },
+    "3_enter_semantics": {
+      "status": "implemented",
+      "evidence": "native editor Enter/Shift+Enter resolver, single synthetic Escape, newline insertion; index finish moves focus to next block start/end or asks the host panel to insert a line after",
+      "realHost": "pending: synthetic Escape/legacy keyCode, host async commit, insert-after button availability"
+    },
+    "4_failure_modes": {
+      "status": "implemented",
+      "evidence": "failure-policy immediate/ghost/fallback; ghost grayscale during editing; fallback works for explicit Typst; integration tests for all three",
+      "realHost": "pending: mobile (no data-editing) and CSP/Worker failure paths"
+    },
+    "5_empty_formula": {
+      "status": "implemented (previous round)",
+      "evidence": "empty source/zero-size output renders f_x placeholder, no Worker job, no KaTeX fallback, no same-key retry",
+      "realHost": "pending"
+    },
+    "6_auto_refresh_label": {
+      "status": "implemented",
+      "evidence": "panel [data-type=refresh] title/aria-label renamed via i18n; restored on dispose only if unchanged",
+      "realHost": "pending"
+    },
+    "7_export_menu": {
+      "status": "implemented",
+      "evidence": "panel export button capture handler; one format = direct export + label; multiple = menu; WebP disabled with reason if unsupported; rasterizePng mime check",
+      "realHost": "pending: real menu positioning/focus and WebP encoding"
+    },
+    "8_settings_ui": {
+      "status": "implemented",
+      "evidence": "settings-layout.ts normalizes actionElement to b3 controls + responsive CSS; Chrome probe at 900/600/360",
+      "realHost": "pending: real SiYuan settings dialog"
+    },
+    "9_i18n_errors": {
+      "status": "implemented",
+      "evidence": "zh_CN/en_US 606 keys each; 507 used keys, 0 missing; no bilingual user strings; diagnostic prefixes removed; infrastructure errors show error.name: error.message",
+      "realHost": "pending: host lang transitions are read once per call"
+    },
+    "10_asset_source": {
+      "status": "implemented behind ADR-012",
+      "evidence": "asset-source.ts exact-version CDN plan; worker-client fetch fallback to direct; settings UI marked experimental; 25/25 CDN digest gate",
+      "realHost": "pending: real host CSP/CORS/reachability; no claim of usability before gates"
+    },
+    "11_ctrl_s": {
+      "status": "implemented (previous round)",
+      "evidence": "Ctrl/Cmd+S consumed; host flushPendingInput + notice",
+      "realHost": "pending"
+    }
+  },
+  "notCommitted": true,
+  "notes": [
+    "No git commit/push performed.",
+    "Real SiYuan host was not available; all host-facing claims remain gates, not verified outcomes."
+  ]
+}
