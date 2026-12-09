@@ -61,7 +61,7 @@ function makePlugin(overrides = {}) {
     version: VERSION,
     icon: 'icon.png',
     preview: 'preview.png',
-    readme: { default: 'README.md', 'zh-CN': 'README_zh_CN.md' },
+    readme: { default: 'README.md', 'en-GB': 'README.en.md', en: 'README.en.md' },
     ...overrides,
   };
 }
@@ -172,7 +172,7 @@ test('the staged file list covers runtime, legal, WASM and font assets', () => {
       'plugin.json',
       'index.css',
       'README.md',
-      'README_zh_CN.md',
+      'README.en.md',
       'CREDITS.md',
       'LICENSE',
       'MARKETPLACE.md',

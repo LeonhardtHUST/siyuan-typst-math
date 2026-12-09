@@ -18,12 +18,14 @@
     "zh-CN": "Typst Math"
   },
   "description": {
-    "default": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes.",
-    "zh-CN": "为思源提供实验性 Typst 数学公式渲染，支持中文字体与块公式布局修复。"
+    "default": "为思源提供实验性 Typst 数学公式渲染，支持中文字体与块公式布局修复。",
+    "en-GB": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes.",
+    "en": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes."
   },
   "readme": {
     "default": "README.md",
-    "zh-CN": "README_zh_CN.md"
+    "en-GB": "README.en.md",
+    "en": "README.en.md"
   },
   "icon": "icon.png",
   "preview": "preview.png",

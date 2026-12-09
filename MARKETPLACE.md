@@ -54,8 +54,8 @@ index.js
 index.css
 typst-worker.mjs
 plugin.json
-README.md
-README_zh_CN.md
+README.md             # 简体中文，第一语文
+README.en.md          # English (en-GB)，第二语文
 CREDITS.md
 MARKETPLACE.md
 RELEASE_NOTES.md
@@ -70,7 +70,7 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 ```
 
 - `name` 必须与新仓库名称完全相同；`author` 为当前维护者，原作者继续列入 `CREDITS.md`，不改写第三方法律原文。
-- `displayName`、`description`、`readme` 使用 `default` 和 BCP 47 `zh-CN`。中文 README 文件名仍可为 `README_zh_CN.md`，文件名不是语言标签。
+- 文档以简体中文为第一语文、英语（en-GB）为第二语文：`displayName`、`description`、`readme` 的 `default` 为简体中文，`en-GB` 指向 `README.en.md`。另保留 `en` 键作为内核英文语言码的别名——思源把 `en_US` 归一为 `en`（`kernel/util/lang.go`）并按语言键精确取值，只声明 `en-GB` 时英文界面会回落到中文 `default`；`en` 与 `en-GB` 指向同一文件。文件名不是语言标签。
 - `icon.png` 为 160×160、10908 字节；原 preview 为 2120×1608、171246 字节，在官方 512 KiB 预算内但不是推荐的 1024×768，可在公开提交前由维护者决定是否另制新预览。
 - 图标、预览及两张说明图继承原项目，不能称为新制作的 Next 验收截图；说明图随包以免 README 只依赖 CDN。
 - `disabledInPublish: true` 是停用思源网页发布服务中的插件执行，不是停用集市发布。未实现安全只读发布服务前，不为上架而改成 false。

@@ -12,7 +12,7 @@
 
 ## 先读这五份，再决定要不要往下看
 
-1. `README.md` / `README_zh_CN.md` — 兼容声明与已知限制
+1. `README.md`（简体中文）/ `README.en.md`（English, en-GB）— 兼容声明与已知限制
 2. `docs/engineering/DELIVERY-PLAN.md` 顶部「当前快照」
 3. `docs/engineering/RELEASE-RUNBOOK.md`
 4. `docs/engineering/HOST-VERIFICATION-CHECKLIST.md`

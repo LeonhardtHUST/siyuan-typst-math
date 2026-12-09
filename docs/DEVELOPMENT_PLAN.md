@@ -212,7 +212,7 @@ if (!element.firstElementChild?.firstElementChild) return;
 - [ ] 分支 `fix/v0.0.9-siyuan-3.8.8-compat`，上述 5 项各自独立 commit
 - [ ] `plugin.json` 版本号 → `0.0.9`；`minAppVersion` 保持 `3.0.12`（M1 改动不依赖 3.8 专属 API）
 - [ ] 按统一验收标准跑三轮端到端（首开 / 重启恢复 / 滚动）
-- [ ] 更新 `README_zh_CN.md`：新增"已知限制"（导出/预览仍不支持）与自托管 wasm 说明
+- [ ] 更新 `README.md`（简体中文）：新增"已知限制"（导出/预览仍不支持）与自托管 wasm 说明
 
 ---
 

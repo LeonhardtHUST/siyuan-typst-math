@@ -7,7 +7,7 @@
 
 ## 1. 项目身份与维护
 
-- 本仓是 **SiYuan Typst Math**，用于在思源笔记中实验性渲染 Typst 公式；仍与思源 DOM 耦合，属于实验性项目。详见 [README.md](README.md) 与 [README_zh_CN.md](README_zh_CN.md)。
+- 本仓是 **SiYuan Typst Math**，用于在思源笔记中实验性渲染 Typst 公式；仍与思源 DOM 耦合，属于实验性项目。详见 [README.md](README.md)（简体中文，第一语文）与 [README.en.md](README.en.md)（English, en-GB，第二语文）。
 - 当前维护者：**LeonhardtHUST**。包身份、仓库地址与许可字段见 [package.json](package.json)；思源插件清单见 [plugin.json](plugin.json)。
 - 原始项目：**Clouder0 / siyuan-typst-plugin**（https://github.com/Clouder0/siyuan-typst-plugin ）。本仓是其派生延续（fork/continuation），不是 Clouder0 官方发布，也不表示原作者为后续改动背书。
 - 维护者与上游关系以 [package.json](package.json) 的 `author`、`contributors`、`repository` 字段和 git 历史为准；本文件不修改任何既有版权头。
@@ -17,7 +17,7 @@
 - git 历史显示：初始提交由 **Clouder** 于 2025-09-21 创建；2025-09-22 的提交 `dc22ed6` 将项目身份改为 `siyuan-typst-plugin`，其 Git 作者名仍为 Clouder；2025-09-24 的提交 `6360878` 使用 Clouder0 作者名。此后由 LeonhardtHUST 继续维护。原始提交与作者信息保留在历史中。
 - 本仓保留原项目的版权声明、文件头和许可证，不把历史代码重新署名为新作者，也不声称全部代码为当前维护者原创。
 - 历史来源至少包括 Clouder0 的原项目与 frostime 的插件模板/脚手架（见第 8 节的文件头证据）；因此不能笼统写成全部由 Clouder0 创作，也不能把模板版权头当作可删除的注释。
-- [README.md](README.md) 与 [README_zh_CN.md](README_zh_CN.md) 保留原项目说明图片，使用本地 `asset/` 副本并在图旁注明原项目归属；原仓库链接作为来源保留，不表示本仓由上游当前维护。
+- [README.md](README.md) 与 [README.en.md](README.en.md) 保留原项目说明图片，使用本地 `asset/` 副本并在图旁注明原项目归属；原仓库链接作为来源保留，不表示本仓由上游当前维护。
 - 再分发或再派生时，请同时遵守本仓 GPL-3.0-only 与原项目/第三方的许可及署名要求。
 
 ### 2.1 继承的原项目视觉素材

@@ -60,7 +60,7 @@ test('actively maintained engineering and license documents link to files that e
 });
 
 test('documents that ship resolve against the package layout', () => {
-  const shipped = ['README.md', 'README_zh_CN.md', 'MARKETPLACE.md', 'RELEASE_NOTES.md', 'CREDITS.md'];
+  const shipped = ['README.md', 'README.en.md', 'MARKETPLACE.md', 'RELEASE_NOTES.md', 'CREDITS.md'];
   // Assets under public/ are fetched at build time and pinned in the lock, so a clone
   // must not be required to carry them; a lock entry is enough for a shipped doc link.
   const pinned = new Set(
