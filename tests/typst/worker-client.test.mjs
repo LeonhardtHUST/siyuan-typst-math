@@ -568,3 +568,87 @@ test("cancelling the last request during the retried initialization ends the epi
     assert.equal((await third).type, "compile-error");
     state.client.dispose();
 });
+
+// ── ADR-012：静态资产源（jsDelivr）只在主线程 fetch 层生效 ─────────────────────
+import { runtimePluginVersion } from "../../src/typst/runtime-assets.ts";
+
+const cdnBase = `https://cdn.jsdelivr.net/npm/siyuan-typst-math@${runtimePluginVersion}/`;
+const cdnHarness = (overrides = {}) => harness({
+  assetSource: "jsdelivr",
+  pluginName: "siyuan-typst-math",
+  ...overrides,
+});
+
+test("jsdelivr assets are fetched from the version-pinned CDN; the worker keeps the same-origin base", async () => {
+  const fallbacks = [];
+  const state = cdnHarness({ onAssetSourceFallback: (info) => fallbacks.push(info) });
+  const promise = state.client.execute(context());
+  await flush();
+  assert.deepEqual(state.fetched.map((item) => item.url), [`${cdnBase}${asset.path}`]);
+  assert.equal(state.workers.length, 1, "no Worker is created per asset source");
+  const init = state.workers[0].init();
+  assert.equal(init.assetBaseUrl, base, "the worker protocol still receives the same-origin deployment base");
+  assert.deepEqual(fallbacks, []);
+  state.workers[0].ready();
+  state.workers[0].result();
+  await promise;
+  state.client.dispose();
+});
+
+test("a CDN network/CSP failure falls back to direct once and keeps the Worker session", async () => {
+  const fallbacks = [];
+  const state = cdnHarness({
+    onAssetSourceFallback: (info) => fallbacks.push(info),
+    fetcher: async (url) => {
+      state.fetched.push({ url });
+      if (String(url).startsWith(cdnBase)) throw new TypeError("Failed to fetch");
+      return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.of(1, 2, 3).buffer };
+    },
+  });
+  const promise = state.client.execute(context());
+  await flush();
+  assert.deepEqual(state.fetched.map((item) => item.url), [`${cdnBase}${asset.path}`, `${base}${asset.path}`]);
+  assert.equal(fallbacks.length, 1);
+  assert.equal(fallbacks[0].reason, "network-or-blocked");
+  assert.equal(state.workers.length, 1);
+  assert.equal(state.workers[0].init().assetBaseUrl, base);
+  state.workers[0].ready();
+  state.workers[0].result();
+  await promise;
+  state.client.dispose();
+});
+
+test("a CDN digest mismatch is rejected and retried from direct", async () => {
+  const fallbacks = [];
+  const state = cdnHarness({
+    onAssetSourceFallback: (info) => fallbacks.push(info),
+    fetcher: async (url) => {
+      state.fetched.push({ url });
+      const cdn = String(url).startsWith(cdnBase);
+      return { ok: true, status: 200, arrayBuffer: async () => cdn ? Uint8Array.of(1, 2).buffer : Uint8Array.of(1, 2, 3).buffer };
+    },
+  });
+  const promise = state.client.execute(context());
+  await flush();
+  assert.equal(fallbacks.length, 1);
+  assert.equal(fallbacks[0].reason, "digest");
+  assert.equal(state.fetched.length, 2);
+  assert.equal(state.workers[0].init().assetBaseUrl, base);
+  state.workers[0].ready();
+  state.workers[0].result();
+  await promise;
+  state.client.dispose();
+});
+
+test("direct mode never requests the CDN and never reports a fallback", async () => {
+  const fallbacks = [];
+  const state = harness({ onAssetSourceFallback: (info) => fallbacks.push(info) });
+  const promise = state.client.execute(context());
+  await flush();
+  assert.deepEqual(state.fetched.map((item) => item.url), [`${base}${asset.path}`]);
+  assert.deepEqual(fallbacks, []);
+  state.workers[0].ready();
+  state.workers[0].result();
+  await promise;
+  state.client.dispose();
+});

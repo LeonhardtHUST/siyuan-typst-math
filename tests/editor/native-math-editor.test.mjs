@@ -5,6 +5,7 @@ import {
   createNativeMathEditorEnhancer,
 } from "../../src/editor/native-math-editor.ts";
 import { getMathCompletions } from "../../src/editor/math-language.ts";
+import { indentColumnsOf } from "../../src/features/editor-indent/indent-policy.ts";
 
 const moduleSource = await readFile(
   new URL("../../src/editor/native-math-editor.ts", import.meta.url),
@@ -81,6 +82,9 @@ class FakeNode {
     this.clientHeight = 0;
     this.offsetTop = 0;
     this.offsetHeight = 0;
+    this.clientLeft = 0;
+    this.clientTop = 0;
+    this.rect = { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
   }
 
   get parentElement() {
@@ -199,11 +203,31 @@ class FakeNode {
 
   querySelectorAll(selector) {
     const results = [];
-    const wanted = String(selector).toLowerCase();
+    const text = String(selector).trim();
+    // 只实现测试用到的两种形态：标签名，以及简单属性选择器 [name="value"]。
+    const attribute =
+      /^\[([A-Za-z0-9_:-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\]]+)))?\]$/.exec(
+        text,
+      );
+    const attributeName = attribute ? attribute[1] : null;
+    const expected = attribute
+      ? attribute[2] ?? attribute[3] ?? attribute[4]
+      : null;
+    const wanted = text.toLowerCase();
     const visit = (node) => {
       for (const child of node.childNodes) {
         if (child.nodeType !== 1) continue;
-        if (child.tagName.toLowerCase() === wanted) results.push(child);
+        if (attributeName !== null) {
+          const value = child.getAttribute(attributeName);
+          if (
+            value !== null &&
+            (expected === undefined || value === expected)
+          ) {
+            results.push(child);
+          }
+        } else if (child.tagName.toLowerCase() === wanted) {
+          results.push(child);
+        }
         visit(child);
       }
     };
@@ -212,7 +236,33 @@ class FakeNode {
   }
 
   getBoundingClientRect() {
-    return { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    return this.rect;
+  }
+}
+
+class FakeRange {
+  constructor(document) {
+    this.ownerDocument = document;
+    this.startNode = null;
+    this.startOffset = 0;
+    this.collapsed = false;
+  }
+
+  setStart(node, offset) {
+    this.startNode = node;
+    this.startOffset = offset;
+    this.collapsed = false;
+  }
+
+  setEnd() {}
+
+  collapse() {
+    this.collapsed = true;
+  }
+
+  getBoundingClientRect() {
+    return this.ownerDocument.rectFor?.(this.startNode, this.startOffset, this.collapsed) ??
+      { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
   }
 }
 
@@ -329,6 +379,11 @@ class FakeDocument {
     };
     this.body = new FakeElement(this, "BODY");
     this.body.parentNode = this;
+    this.rectFor = null;
+  }
+
+  createRange() {
+    return new FakeRange(this);
   }
 
   createElement(tag) {
@@ -452,6 +507,10 @@ function createWindow() {
   window.getComputedStyle = (element) => ({
     getPropertyValue: (name) => element.computed?.get(name) ?? "",
   });
+  window.Event = FakeEvent;
+  // 浏览器里存在这两个构造器；Enter 语义依赖它们派发合成事件。
+  window.KeyboardEvent = FakeEvent;
+  window.InputEvent = FakeEvent;
   return window;
 }
 
@@ -1476,6 +1535,214 @@ test("a textarea detached from its wrapper auto-disposes without reinsertion", (
   enhancer.dispose();
 });
 
+const textNodesOf = (root, skip) => {
+  const out = [];
+  const visit = (node) => {
+    if (node === skip) return;
+    if (node.nodeType === 3) out.push(node);
+    for (const child of node.childNodes) visit(child);
+  };
+  visit(root);
+  return out;
+};
+
+/** 简化布局模型：每列 8px，制表符按 width 展开；覆盖层左边 10px，内边距 8px。 */
+const layoutOverlay = (host, source, width = 4) => {
+  const overlay = overlayOf(host);
+  overlay.rect = { top: 5, left: 10, right: 310, bottom: 105, width: 300, height: 100 };
+  const starts = new Map();
+  let offset = 0;
+  for (const node of textNodesOf(overlay, null)) {
+    starts.set(node, offset);
+    offset += node.data.length;
+  }
+  host.document.rectFor = (node, local) => {
+    const global = starts.get(node) + local;
+    const lineStart = source.lastIndexOf("\n", global - 1) + 1;
+    const line = source.slice(0, global).split("\n").length - 1;
+    const column = indentColumnsOf(source.slice(lineStart, global), { mode: "tab", width });
+    return { top: 5 + line * 22, left: 18 + column * 8, width: 8, height: 22 };
+  };
+  return overlay;
+};
+
+const guidesLayerOf = (host) =>
+  descendants(overlayOf(host)).find((node) => node.getAttribute("data-typst-indent-guides") !== null);
+
+const indentSettings = () => {
+  const state = { mode: "tab", width: 4, guides: true, optionReads: 0 };
+  return {
+    state,
+    indent: {
+      options: () => {
+        state.optionReads += 1;
+        return { mode: state.mode, width: state.width };
+      },
+      guides: () => state.guides,
+    },
+  };
+};
+
+test("Tab and Shift+Tab apply the injected indent options instead of the host tab key", () => {
+  const host = createHost({ source: "alpha" });
+  const { indent } = indentSettings();
+  const enhancer = createNativeMathEditorEnhancer({ resolveDialect: () => "typst", indent });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const inputsBefore = host.textarea.inputEvents.length;
+  const event = pressKey(host, "Tab");
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(event.immediatePropagationStopped, true);
+  assert.equal(host.stock.tabs, 0);
+  assert.equal(host.document.execCommandCalls.length, 0);
+  assert.equal(host.textarea.value, "alpha\t");
+  assert.equal(host.textarea.valueWrites.length, 1);
+  assert.deepEqual([host.textarea.selectionStart, host.textarea.selectionEnd], [6, 6]);
+  assert.equal(host.textarea.focusCalls, 1);
+  assert.equal(host.textarea.inputEvents.length, inputsBefore + 1);
+  assert.equal(host.textarea.inputEvents.at(-1).bubbles, true);
+  assert.equal(overlayOf(host).textContent, "alpha\t");
+  const shift = pressKey(host, "Tab", { shiftKey: true });
+  assert.equal(shift.defaultPrevented, true);
+  // 行尾的制表符不是行首缩进：没有可减少的层级，文本不变，但按键仍被接管。
+  assert.equal(host.textarea.value, "alpha\t");
+  assert.deepEqual([host.textarea.selectionStart, host.textarea.selectionEnd], [6, 6]);
+  assert.equal(host.stock.tabs, 0);
+  enhancer.dispose();
+});
+
+test("multi-line selections indent and dedent through the textarea value with one input event", () => {
+  const host = createHost({ source: "a\n  b\n\nc" });
+  const { state, indent } = indentSettings();
+  state.mode = "spaces";
+  state.width = 2;
+  const enhancer = createNativeMathEditorEnhancer({ resolveDialect: () => "typst", indent });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const source = host.textarea.value;
+  host.textarea.setSelectionRange(0, source.length);
+  const inputsBefore = host.textarea.inputEvents.length;
+  pressKey(host, "Tab");
+  assert.equal(host.textarea.value, "  a\n    b\n\n  c");
+  assert.deepEqual([host.textarea.selectionStart, host.textarea.selectionEnd], [0, 14]);
+  assert.equal(host.textarea.inputEvents.length, inputsBefore + 1);
+  assert.equal(host.document.execCommandCalls.length, 0);
+  pressKey(host, "Tab", { shiftKey: true });
+  assert.equal(host.textarea.value, "a\n  b\n\nc");
+  pressKey(host, "Tab", { shiftKey: true });
+  assert.equal(host.textarea.value, "a\nb\n\nc");
+  // 没有缩进可减时仍然接管按键：焦点不移动，文本不变，也不派发 input。
+  const inputsAfter = host.textarea.inputEvents.length;
+  const swallowed = pressKey(host, "Tab", { shiftKey: true });
+  assert.equal(swallowed.defaultPrevented, true);
+  assert.equal(host.textarea.value, "a\nb\n\nc");
+  assert.equal(host.textarea.inputEvents.length, inputsAfter);
+  enhancer.dispose();
+});
+
+test("indent options are read on every key and drive tab-size on both layers", () => {
+  const host = createHost({ source: "alpha" });
+  host.textarea.style.setProperty("tab-size", "8");
+  const { state, indent } = indentSettings();
+  const enhancer = createNativeMathEditorEnhancer({ resolveDialect: () => "typst", indent });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const overlay = overlayOf(host);
+  assert.equal(overlay.style.getPropertyValue("tab-size"), "4");
+  assert.equal(host.textarea.style.getPropertyValue("tab-size"), "4");
+  state.mode = "spaces";
+  state.width = 2;
+  const reads = state.optionReads;
+  pressKey(host, "Tab");
+  assert.ok(state.optionReads > reads);
+  assert.equal(host.textarea.value, "alpha  ");
+  assert.equal(overlay.style.getPropertyValue("tab-size"), "2");
+  assert.equal(host.textarea.style.getPropertyValue("tab-size"), "2");
+  host.textarea.computed.set("font-size", "18px");
+  host.window.resizeObservers[0].trigger();
+  assert.equal(overlay.style.getPropertyValue("tab-size"), "2");
+  enhancer.dispose();
+  assert.equal(host.textarea.style.getPropertyValue("tab-size"), "8", "host value restored");
+});
+
+test("an open suggestion list keeps Tab for completion, and IME composition is left alone", () => {
+  const host = createHost({ source: "" });
+  const { indent } = indentSettings();
+  const enhancer = createNativeMathEditorEnhancer({ resolveDialect: () => "typst", indent });
+  assert.equal(enhancer.enhance(host.detail), true);
+  typeSource(host, "al", 2);
+  const entry = expectEntries("al", 2)[0];
+  pressKey(host, "Tab");
+  assert.equal(host.textarea.value, entry.insertText);
+  assert.equal(host.textarea.value.includes("\t"), false);
+  assert.equal(host.textarea.valueWrites.length, 0);
+  assert.equal(host.document.execCommandCalls.length, 1);
+  // 组合期间与带修饰键的 Tab 都不归缩进逻辑：插件不写 value，交给宿主自己的 Tab 处理。
+  const writesAfterAccept = host.textarea.valueWrites.length;
+  host.textarea.dispatchEvent(new FakeEvent("compositionstart"));
+  pressKey(host, "Tab");
+  assert.equal(host.textarea.valueWrites.length, writesAfterAccept);
+  assert.equal(host.document.execCommandCalls.at(-1).value, "\t", "any insertion is the stand-in host's own tab key");
+  host.textarea.dispatchEvent(new FakeEvent("compositionend"));
+  pressKey(host, "Tab", { ctrlKey: true });
+  assert.equal(host.textarea.valueWrites.length, writesAfterAccept);
+  // 之后的插入来自替身宿主自己的 Tab 处理（execCommand），不是插件的缩进编辑。
+  assert.equal(host.document.execCommandCalls.at(-1).value, "\t");
+  enhancer.dispose();
+});
+
+test("indent guides are drawn inside the overlay from measured character rects and follow the setting", () => {
+  const source = "\talpha\n\tbeta\n\n  x\n";
+  const host = createHost({ source });
+  const { state, indent } = indentSettings();
+  const enhancer = createNativeMathEditorEnhancer({ resolveDialect: () => "typst", indent });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const overlay = layoutOverlay(host, source);
+  host.window.resizeObservers[0].trigger();
+  const layer = guidesLayerOf(host);
+  // 每次输入后覆盖层重建文本节点：按新源码重新布置替身布局并触发 resize。
+  const type = (next) => {
+    typeSource(host, next, 0);
+    layoutOverlay(host, next);
+    host.window.resizeObservers[0].trigger();
+  };
+  assert.ok(layer);
+  assert.equal(layer.parentNode, overlay);
+  assert.equal(layer.getAttribute("aria-hidden"), "true");
+  assert.equal(layer.style.getPropertyValue("pointer-events"), "none");
+  assert.equal(overlay.textContent, source + "\u200b", "the layer adds no text");
+  const bars = () => layer.childNodes;
+  assert.equal(bars().length, 2, "two tab stops; the blank line and the two-space line have none");
+  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("left")), ["40px", "40px"]);
+  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("top")), ["0px", "22px"]);
+  assert.equal(bars()[0].style.getPropertyValue("width"), "1px");
+  type("\talpha\n\t\tbeta\n\n  x\n");
+  assert.equal(bars().length, 3);
+  state.guides = false;
+  type("\t\talpha\n\t\tbeta\n\n  x\n");
+  assert.equal(bars().length, 0);
+  assert.equal(layer.style.getPropertyValue("display"), "none");
+  assert.equal(overlay.textContent, "\t\talpha\n\t\tbeta\n\n  x\n\u200b");
+  state.guides = true;
+  type("\t\talpha\n\t\tbeta\n\n  x\n");
+  assert.equal(bars().length, 4);
+  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("left")), ["40px", "72px", "40px", "72px"]);
+  enhancer.dispose();
+  assert.equal(overlayOf(host), undefined);
+  assert.equal(descendants(host.panel).filter((node) => node.tagName === "PRE").length, 0);
+  assert.equal(descendants(host.panel).filter((node) => node.getAttribute("data-typst-indent-guides") !== null).length, 0);
+});
+
+test("without indent options the enhancer neither draws guides nor overrides tab-size", () => {
+  const host = createHost({ source: "\talpha" });
+  const enhancer = createEnhancer([]);
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(guidesLayerOf(host), undefined);
+  assert.equal(overlayOf(host).style.getPropertyValue("tab-size"), "4");
+  assert.equal(host.textarea.style.getPropertyValue("tab-size"), "");
+  pressKey(host, "Tab");
+  assert.equal(host.stock.tabs, 1, "the host tab key stays in charge");
+  assert.equal(host.document.execCommandCalls.at(-1).value, "\t");
+  enhancer.dispose();
+});
+
 test("module source avoids unsafe DOM, global listeners, timers and fallback writes", () => {
   const forbidden = [
     /innerHTML/,
@@ -1489,12 +1756,526 @@ test("module source avoids unsafe DOM, global listeners, timers and fallback wri
     /requestAnimationFrame/,
     /new Function/,
     /\beval\(/,
-    /setRangeText/,
     /console\./,
     /\.value\s*=(?!=)/,
   ];
   for (const pattern of forbidden) {
     assert.doesNotMatch(moduleSource, pattern);
   }
+  // Enter 换行必须用原生 setRangeText 替换选区（不写 value、不丢撤销/宿主监听）；
+  // 只允许这一种调用形态。
+  assert.match(moduleSource, /setRangeText\("\\n", start, end, "end"\)/);
+  assert.match(moduleSource, /queueMicrotask\(/);
   assert.match(moduleSource, /export function createNativeMathEditorEnhancer/);
+});
+
+test("source changes reach the capture hook except while the IME owns the field", () => {
+  const calls = [];
+  const host = createHost({ source: "alpha" });
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onSourceChange: (input) => calls.push({ source: input.source, composing: input.composing, renderElement: input.renderElement }),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  typeSource(host, "alpha + beta");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].source, "alpha + beta");
+  assert.equal(calls[0].composing, false);
+  assert.equal(calls[0].renderElement, host.renderElement);
+
+  host.textarea.dispatchEvent(new FakeEvent("compositionstart"));
+  host.textarea.setNativeValue("alpha + beta + 酉");
+  host.textarea.dispatchEvent(new FakeEvent("input", { isComposing: true }));
+  assert.equal(calls.length, 1, "IME composition must not emit a checkpoint");
+  host.textarea.dispatchEvent(new FakeEvent("compositionend"));
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].source, "alpha + beta + 酉");
+  enhancer.dispose();
+});
+
+test("wrapping restores focus and collapses the host select-all to the end", () => {
+  const host = createHost({ source: "f(x)" });
+  host.document.activeElement = host.textarea;
+  host.textarea.setSelectionRange(0, host.textarea.value.length);
+  const enhancer = createNativeMathEditorEnhancer({ resolveDialect: () => "typst" });
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(host.document.activeElement, host.textarea, "moving the textarea must not leave it unfocused");
+  assert.equal(host.textarea.selectionStart, "f(x)".length);
+  assert.equal(host.textarea.selectionEnd, "f(x)".length);
+  enhancer.dispose();
+});
+
+test("Ctrl/Cmd+S is consumed by the formula editor and reaches the save hook", () => {
+  const calls = [];
+  const host = createHost({ source: "alpha" });
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onSaveShortcut: (input) => calls.push({ source: input.source, renderElement: input.renderElement }),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const event = pressKey(host, "s", { ctrlKey: true });
+  assert.equal(event.defaultPrevented, true, "browser save-page must be prevented");
+  assert.equal(event.immediatePropagationStopped, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].source, "alpha");
+  assert.equal(calls[0].renderElement, host.renderElement);
+  enhancer.dispose();
+});
+
+test("panel-ready hook installs once and its cleanup runs exactly once on dispose", () => {
+  const calls = [];
+  const host = createHost({ source: "alpha" });
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onPanelReady: (panel, renderElement) => {
+      calls.push({ panel, renderElement });
+      return () => calls.push("cleanup");
+    },
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].renderElement, host.renderElement);
+  assert.ok(calls[0].panel);
+  enhancer.dispose();
+  enhancer.dispose();
+  assert.equal(calls.filter((entry) => entry === "cleanup").length, 1, "cleanup must be idempotent");
+});
+
+test("a throwing panel-ready hook never breaks the editor", () => {
+  const host = createHost({ source: "alpha" });
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onPanelReady: () => { throw new Error("export menu failed"); },
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  typeSource(host, "alpha + beta");
+  assert.equal(host.textarea.value, "alpha + beta");
+  enhancer.dispose();
+});
+
+// ---------------------------------------------------------------------------
+// Enter / Shift+Enter 语义（#3）
+// ---------------------------------------------------------------------------
+
+/** 让 queueMicrotask 里排队的收尾逻辑先跑完。 */
+const flushMicrotasks = async () => {
+  await new Promise((resolve) => queueMicrotask(resolve));
+};
+
+const enterEnhancer = (options = {}, extras = {}) =>
+  createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    ...extras,
+    ...(options.enter === undefined ? {} : { enter: options.enter }),
+  });
+
+const finishEnterOptions = (resolveCalls, target = "nextLineEnd", moves = null) => ({
+  resolve: (shiftKey) => {
+    resolveCalls.push(shiftKey);
+    return { action: "finish", target };
+  },
+  ...(moves ? { moveAfterFinish: (moved) => moves.push(moved) } : {}),
+});
+
+const newlineEnterOptions = (resolveCalls) => ({
+  resolve: (shiftKey) => {
+    resolveCalls.push(shiftKey);
+    return { action: "newline", target: "newLine" };
+  },
+});
+
+test("Enter is untouched when no enter options are injected", () => {
+  const host = createHost({ source: "alpha" });
+  const enhancer = createEnhancer([]);
+  assert.equal(enhancer.enhance(host.detail), true);
+  const event = pressKey(host, "Enter");
+  assert.equal(event.defaultPrevented, false);
+  assert.equal(event.immediatePropagationStopped, false);
+  assert.equal(host.stock.escapes, 0);
+  assert.equal(host.textarea.value, "alpha");
+  assert.equal(host.textarea.valueWrites.length, 0);
+  assert.equal(host.textarea.rangeTextCalls.length, 0);
+  assert.equal(host.textarea.inputEvents.length, 0);
+  enhancer.dispose();
+});
+
+test("finish consumes Enter, dispatches one Escape and moves focus in a microtask", async () => {
+  const host = createHost({ source: "alpha" });
+  const resolveCalls = [];
+  const moves = [];
+  const enhancer = enterEnhancer({
+    enter: finishEnterOptions(resolveCalls, "nextLineStart", moves),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const event = pressKey(host, "Enter");
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(event.immediatePropagationStopped, true);
+  assert.equal(host.stock.escapes, 1, "the host sees exactly one synthetic Escape");
+  assert.deepEqual(resolveCalls, [false]);
+  assert.equal(host.textarea.value, "alpha", "finish never edits the textarea");
+  assert.equal(host.textarea.valueWrites.length, 0);
+  assert.equal(host.textarea.rangeTextCalls.length, 0);
+  assert.deepEqual(moves, [], "the focus move waits for the host commit");
+  await flushMicrotasks();
+  assert.deepEqual(moves, ["nextLineStart"]);
+  assert.deepEqual(resolveCalls, [false], "resolve runs once per real key");
+  enhancer.dispose();
+});
+
+test("Shift+Enter reports the real shiftKey to resolve instead of a hardcoded action", async () => {
+  const host = createHost({ source: "alpha" });
+  const resolveCalls = [];
+  const enhancer = enterEnhancer({
+    enter: finishEnterOptions(resolveCalls, "newLine"),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const event = pressKey(host, "Enter", { shiftKey: true });
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(host.stock.escapes, 1);
+  assert.deepEqual(resolveCalls, [true]);
+  assert.equal(host.textarea.value, "alpha", "finish must not insert a newline");
+  enhancer.dispose();
+});
+
+test("swapped enter semantics come entirely from resolve", async () => {
+  const host = createHost({ source: "alpha" });
+  const resolveCalls = [];
+  const enhancer = enterEnhancer({
+    enter: {
+      resolve: (shiftKey) => {
+        resolveCalls.push(shiftKey);
+        return shiftKey
+          ? { action: "finish", target: "nextLineEnd" }
+          : { action: "newline", target: "newLine" };
+      },
+    },
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const plain = pressKey(host, "Enter");
+  assert.equal(plain.defaultPrevented, true);
+  assert.equal(host.stock.escapes, 0, "plain Enter inserts a newline in this mapping");
+  assert.equal(host.textarea.value, "alpha\n");
+  await flushMicrotasks();
+  const shifted = pressKey(host, "Enter", { shiftKey: true });
+  assert.equal(shifted.defaultPrevented, true);
+  assert.equal(host.stock.escapes, 1, "Shift+Enter finishes in this mapping");
+  assert.equal(host.textarea.value, "alpha\n");
+  assert.deepEqual(resolveCalls, [false, true]);
+  enhancer.dispose();
+});
+
+test("repeated Enter events inside one submission window never resubmit", async () => {
+  const host = createHost({ source: "alpha" });
+  const resolveCalls = [];
+  const moves = [];
+  const enhancer = enterEnhancer({
+    enter: finishEnterOptions(resolveCalls, "nextLineEnd", moves),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  const first = pressKey(host, "Enter");
+  const second = pressKey(host, "Enter");
+  const third = pressKey(host, "Enter", { shiftKey: true });
+  for (const event of [first, second, third]) {
+    assert.equal(event.defaultPrevented, true, "repeats are consumed, not leaked to the host");
+    assert.equal(event.immediatePropagationStopped, true);
+  }
+  assert.equal(host.stock.escapes, 1, "only the first key of the burst commits");
+  assert.deepEqual(resolveCalls, [false], "repeats do not even re-run resolve");
+  assert.deepEqual(moves, []);
+  await flushMicrotasks();
+  assert.deepEqual(moves, ["nextLineEnd"], "the queued focus move runs exactly once");
+  // 微任务收尾后防重入标记释放：之后的新按键可以再次提交。
+  pressKey(host, "Enter");
+  assert.equal(host.stock.escapes, 2);
+  await flushMicrotasks();
+  assert.deepEqual(moves, ["nextLineEnd", "nextLineEnd"]);
+  assert.deepEqual(resolveCalls, [false, false]);
+  enhancer.dispose();
+});
+
+test("newline replaces the selection natively and emits exactly one input event", () => {
+  const host = createHost({ source: "abc" });
+  const resolveCalls = [];
+  const captures = [];
+  const enhancer = enterEnhancer(
+    { enter: newlineEnterOptions(resolveCalls) },
+    { onSourceChange: (input) => captures.push(input.source) },
+  );
+  assert.equal(enhancer.enhance(host.detail), true);
+  host.textarea.setSelectionRange(1, 2);
+  host.textarea.scrollTop = 17;
+  host.textarea.scrollLeft = 3;
+  const nativeSetRangeText = host.textarea.setRangeText.bind(host.textarea);
+  host.textarea.setRangeText = (...args) => {
+    nativeSetRangeText(...args);
+    host.textarea.scrollTop = 0;
+    host.textarea.scrollLeft = 0;
+  };
+  const inputsBefore = host.textarea.inputEvents.length;
+  const event = pressKey(host, "Enter");
+  assert.equal(event.defaultPrevented, true);
+  assert.equal(event.immediatePropagationStopped, true);
+  assert.equal(host.stock.escapes, 0, "newline must never ask the host to close");
+  assert.deepEqual(host.textarea.rangeTextCalls, [["\n", 1, 2, "end"]]);
+  assert.equal(host.textarea.value, "a\nc");
+  assert.deepEqual(
+    [host.textarea.selectionStart, host.textarea.selectionEnd],
+    [2, 2],
+    "caret stays right after the inserted line break",
+  );
+  assert.equal(host.textarea.valueWrites.length, 0);
+  assert.equal(host.textarea.inputEvents.length, inputsBefore + 1);
+  const inputEvent = host.textarea.inputEvents.at(-1);
+  assert.equal(inputEvent.type, "input");
+  assert.equal(inputEvent.bubbles, true);
+  assert.equal(inputEvent.inputType, "insertLineBreak");
+  assert.equal(inputEvent.data, "\n");
+  assert.deepEqual(
+    [host.textarea.scrollTop, host.textarea.scrollLeft],
+    [17, 3],
+    "the user's scroll viewport is preserved",
+  );
+  assert.equal(overlayOf(host).textContent, "a\nc");
+  assert.deepEqual(captures, ["a\nc"], "the plugin's own input pipeline saw the edit");
+  assert.deepEqual(resolveCalls, [false]);
+  enhancer.dispose();
+});
+
+test("newline falls back to a plain bubbling input Event without InputEvent", () => {
+  const host = createHost({ source: "ab" });
+  const resolveCalls = [];
+  const enhancer = enterEnhancer({
+    enter: newlineEnterOptions(resolveCalls),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  delete host.window.InputEvent;
+  pressKey(host, "Enter");
+  assert.equal(host.textarea.value, "ab\n");
+  const inputEvent = host.textarea.inputEvents.at(-1);
+  assert.equal(inputEvent.type, "input");
+  assert.equal(inputEvent.bubbles, true);
+  assert.equal(inputEvent.inputType, undefined);
+  enhancer.dispose();
+});
+
+test("enter handling is skipped for IME, read-only, candidates and non-textarea targets", () => {
+  const host = createHost({ source: "" });
+  const resolveCalls = [];
+  const enhancer = enterEnhancer({
+    enter: finishEnterOptions(resolveCalls),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  // IME 组合期（含 keyCode 229）一律放行。
+  host.textarea.dispatchEvent(new FakeEvent("compositionstart"));
+  const composing = pressKey(host, "Enter", { isComposing: true, keyCode: 229 });
+  assert.equal(composing.defaultPrevented, false);
+  assert.equal(host.stock.escapes, 0);
+  assert.deepEqual(resolveCalls, []);
+  host.textarea.dispatchEvent(new FakeEvent("compositionend"));
+  // 只读/禁用态即使在 enhance 之后发生也不接管。
+  host.textarea.readOnly = true;
+  const readOnly = pressKey(host, "Enter");
+  assert.equal(readOnly.defaultPrevented, false);
+  assert.equal(host.stock.escapes, 0);
+  host.textarea.readOnly = false;
+  // 候选列表打开时 Enter 仍归补全（优先级最高）。
+  typeSource(host, "al", 2);
+  assert.ok(listboxOf(host));
+  const entries = expectEntries("al", 2);
+  const accepted = pressKey(host, "Enter");
+  assert.equal(accepted.defaultPrevented, true);
+  assert.equal(host.textarea.value, entries[0].insertText);
+  assert.equal(host.stock.escapes, 0);
+  assert.deepEqual(resolveCalls, []);
+  // 事件目标不是 textarea 时不接管。
+  const wrapper = host.textarea.parentElement;
+  const wrongTarget = new FakeEvent("keydown", { key: "Enter", bubbles: true });
+  wrapper.dispatchEvent(wrongTarget);
+  assert.equal(wrongTarget.defaultPrevented, false);
+  assert.equal(host.stock.escapes, 0);
+  // 带 ctrl/meta/alt 的 Enter 交回宿主。
+  for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
+    const modified = pressKey(host, "Enter", modifier);
+    assert.equal(modified.defaultPrevented, false);
+  }
+  assert.equal(host.stock.escapes, 0);
+  assert.deepEqual(resolveCalls, []);
+  enhancer.dispose();
+});
+
+test("a throwing or invalid enter resolver leaves Enter to the host", async () => {
+  const invalidResolvers = [
+    () => {
+      throw new Error("resolver failed");
+    },
+    () => null,
+    () => "finish",
+    () => ({ action: "bogus", target: "nextLineEnd" }),
+    () => ({ action: "newline", target: "bogus" }),
+    () => ({ action: "finish", target: "bogus" }),
+    () => ({ action: "finish" }),
+  ];
+  for (const resolve of invalidResolvers) {
+    const host = createHost({ source: "alpha" });
+    const enhancer = enterEnhancer({ enter: { resolve } });
+    assert.equal(enhancer.enhance(host.detail), true);
+    const event = pressKey(host, "Enter");
+    assert.equal(event.defaultPrevented, false);
+    assert.equal(event.immediatePropagationStopped, false);
+    assert.equal(host.stock.escapes, 0);
+    assert.equal(host.textarea.rangeTextCalls.length, 0);
+    await flushMicrotasks();
+    assert.doesNotThrow(() => enhancer.dispose());
+  }
+});
+
+test("a throwing moveAfterFinish cannot break the finished commit", async () => {
+  const host = createHost({ source: "alpha" });
+  const enhancer = enterEnhancer({
+    enter: {
+      resolve: () => ({ action: "finish", target: "nextLineStart" }),
+      moveAfterFinish: () => {
+        throw new Error("focus move failed");
+      },
+    },
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  pressKey(host, "Enter");
+  assert.equal(host.stock.escapes, 1);
+  await assert.doesNotReject(flushMicrotasks());
+  assert.doesNotThrow(() => enhancer.dispose());
+});
+
+test("a host that closes inside the synthetic Escape skips the queued focus move", async () => {
+  const host = createHost({ source: "alpha" });
+  const moves = [];
+  const enhancer = enterEnhancer({
+    enter: finishEnterOptions([], "nextLineEnd", moves),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  host.textarea.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") enhancer.dispose();
+  });
+  pressKey(host, "Enter");
+  assert.equal(host.stock.escapes, 1);
+  assert.equal(host.textarea.parentElement, host.row, "dispose unwrapped synchronously");
+  await flushMicrotasks();
+  assert.deepEqual(moves, [], "no focus move may touch DOM after dispose");
+  assert.doesNotThrow(() => enhancer.dispose());
+});
+
+// ---------------------------------------------------------------------------
+// 面板“刷新”按钮改名为“自动刷新”（#6）
+// ---------------------------------------------------------------------------
+
+const addRefreshButton = (host, { title, ariaLabel } = {}) => {
+  const button = host.document.createElement("button");
+  button.setAttribute("data-type", "refresh");
+  if (title !== undefined) button.setAttribute("title", title);
+  if (ariaLabel !== undefined) button.setAttribute("aria-label", ariaLabel);
+  host.panel.appendChild(button);
+  return button;
+};
+
+const labelEnhancer = (labels) =>
+  createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    ...(labels === undefined ? {} : { labels }),
+  });
+
+test("enhance renames the host refresh button and dispose restores its labels", () => {
+  const host = createHost({ source: "alpha" });
+  const button = addRefreshButton(host, { title: "刷新", ariaLabel: "刷新" });
+  const enhancer = labelEnhancer(() => ({ autoRefresh: "自动刷新" }));
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(button.getAttribute("title"), "自动刷新");
+  assert.equal(button.getAttribute("aria-label"), "自动刷新");
+  assert.equal(button.getAttribute("data-typst-auto-refresh-label"), "1");
+  enhancer.dispose();
+  assert.equal(button.getAttribute("title"), "刷新");
+  assert.equal(button.getAttribute("aria-label"), "刷新");
+  assert.equal(button.getAttribute("data-typst-auto-refresh-label"), null);
+});
+
+test("refresh renaming removes attributes it added when the host had none", () => {
+  const host = createHost({ source: "alpha" });
+  const button = addRefreshButton(host);
+  assert.equal(button.getAttribute("title"), null);
+  assert.equal(button.getAttribute("aria-label"), null);
+  const enhancer = labelEnhancer(() => ({ autoRefresh: "自动刷新" }));
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(button.getAttribute("title"), "自动刷新");
+  assert.equal(button.getAttribute("aria-label"), "自动刷新");
+  enhancer.dispose();
+  assert.equal(button.getAttribute("title"), null);
+  assert.equal(button.getAttribute("aria-label"), null);
+  assert.equal(button.getAttribute("data-typst-auto-refresh-label"), null);
+});
+
+test("host label updates during the session win over the dispose restore", () => {
+  const host = createHost({ source: "alpha" });
+  const button = addRefreshButton(host, { title: "刷新", ariaLabel: "刷新" });
+  const enhancer = labelEnhancer(() => ({ autoRefresh: "自动刷新" }));
+  assert.equal(enhancer.enhance(host.detail), true);
+  button.setAttribute("title", "宿主自己更新");
+  enhancer.dispose();
+  assert.equal(button.getAttribute("title"), "宿主自己更新");
+  assert.equal(button.getAttribute("aria-label"), "刷新");
+  assert.equal(button.getAttribute("data-typst-auto-refresh-label"), null);
+});
+
+test("refresh renaming is skipped without labels, empty text, throwing labels or a button", () => {
+  const scenarios = [
+    { button: true, labels: undefined },
+    { button: true, labels: () => ({ autoRefresh: "   " }) },
+    {
+      button: true,
+      labels: () => {
+        throw new Error("labels failed");
+      },
+    },
+    { button: true, labels: () => null },
+    { button: false, labels: () => ({ autoRefresh: "自动刷新" }) },
+  ];
+  for (const scenario of scenarios) {
+    const host = createHost({ source: "alpha" });
+    const button = scenario.button
+      ? addRefreshButton(host, { title: "刷新", ariaLabel: "刷新" })
+      : null;
+    const enhancer = labelEnhancer(scenario.labels);
+    assert.equal(enhancer.enhance(host.detail), true);
+    if (button) {
+      assert.equal(button.getAttribute("title"), "刷新");
+      assert.equal(button.getAttribute("aria-label"), "刷新");
+      assert.equal(button.getAttribute("data-typst-auto-refresh-label"), null);
+    }
+    assert.doesNotThrow(() => enhancer.dispose());
+    if (button) {
+      assert.equal(button.getAttribute("title"), "刷新");
+      assert.equal(button.getAttribute("aria-label"), "刷新");
+      assert.equal(button.getAttribute("data-typst-auto-refresh-label"), null);
+    }
+  }
+});
+
+test("manager dispose restores refresh labels for every enhanced panel", () => {
+  const first = createHost({ source: "alpha" });
+  const second = createHost({ source: "beta" });
+  const firstButton = addRefreshButton(first, { title: "refresh", ariaLabel: "refresh" });
+  const secondButton = addRefreshButton(second, { title: "refresh", ariaLabel: "refresh" });
+  let reads = 0;
+  const enhancer = labelEnhancer(() => {
+    reads += 1;
+    return { autoRefresh: "Auto refresh" };
+  });
+  assert.equal(enhancer.enhance(first.detail), true);
+  assert.equal(enhancer.enhance(second.detail), true);
+  assert.equal(reads, 2);
+  assert.equal(firstButton.getAttribute("title"), "Auto refresh");
+  assert.equal(secondButton.getAttribute("title"), "Auto refresh");
+  enhancer.dispose();
+  assert.equal(firstButton.getAttribute("title"), "refresh");
+  assert.equal(secondButton.getAttribute("title"), "refresh");
+  assert.equal(firstButton.getAttribute("data-typst-auto-refresh-label"), null);
+  assert.equal(secondButton.getAttribute("data-typst-auto-refresh-label"), null);
 });

@@ -6,9 +6,13 @@ import type {
   ProtocolBudgets, ResourceManifestEntry, TrustedValidationOptions,
 } from "./worker-protocol.ts";
 import {
-  getRuntimeEngineIdentity, runtimeAssets, runtimeAssetVirtualPath, runtimePluginName, sha256Hex,
+  getRuntimeEngineIdentity, runtimeAssets, runtimeAssetVirtualPath, runtimePluginName, runtimePluginVersion, sha256Hex,
 } from "./runtime-assets.ts";
 import type { RuntimeAsset } from "./runtime-assets.ts";
+import {
+  classifyAssetFetchFailure, resolveAssetFetchPlan,
+  type AssetFetchFailureReason, type AssetSource,
+} from "./asset-source.ts";
 
 export interface WorkerPort {
   postMessage(message: MainMessage, transfer: ArrayBuffer[]): void;
@@ -72,6 +76,16 @@ export type TypstWorkerClientOptions = {
   readonly extraFonts?: readonly ResourceManifestEntry[];
   /** E3-04：预置的 Universe 包（worker 会装进内存 access model）。 */
   readonly extraPackages?: NonNullable<InitializeMessage["extraPackages"]>;
+  /**
+   * ADR-012：静态资产来源。direct（默认）保持同源；jsdelivr 只改主线程 fetch base，
+   * Worker 脚本、协议 assetBaseUrl 与同源校验不变。任何 CDN 失败都回退 direct。
+   */
+  readonly assetSource?: AssetSource;
+  /** 首次回退时通知一次（原因只用于日志/UI 归类，回退判定本身是“任何异常”）。 */
+  readonly onAssetSourceFallback?: (info: {
+    readonly reason: AssetFetchFailureReason;
+    readonly detail: string;
+  }) => void;
 };
 
 type PendingJob = {
@@ -153,6 +167,14 @@ export class TypstWorkerClient {
   private initializationRetryUsed = false;
   /** 当前初始化回合的尝试序号，只用于可观察事件。 */
   private initializationAttempt = 0;
+  /** ADR-012：当前会话仍可尝试的来源；任一次 CDN 失败后固定为 direct。 */
+  private assetFetchKind: AssetSource;
+  /** 回退通知每次 client 生命周期只发一次。 */
+  private assetFallbackReported = false;
+  /** CDN 计划的 base；解析失败时为 null（直接 direct）。 */
+  private readonly cdnAssetBaseUrl: string | null;
+  /** 解析失败原因（仅日志）。 */
+  private readonly assetSourceRejection: string | null;
 
   constructor(options: TypstWorkerClientOptions) {
     if (typeof options.workerFactory !== "function") throw new TypeError("workerFactory is required");
@@ -174,6 +196,24 @@ export class TypstWorkerClient {
       assetBaseUrl: options.assetBaseUrl,
       budgets,
     };
+    // ADR-012：CDN 只影响主线程 fetch 前缀；Worker 协议里的 assetBaseUrl 仍是同源值。
+    const assetResolution = resolveAssetFetchPlan({
+      source: options.assetSource,
+      directBaseUrl: options.assetBaseUrl,
+      packageName: this.trust.trustedPluginName,
+      pluginVersion: runtimePluginVersion,
+    });
+    this.assetFetchKind = assetResolution.ok ? assetResolution.plan.kind : "direct";
+    this.cdnAssetBaseUrl = assetResolution.ok && assetResolution.plan.kind === "jsdelivr"
+      ? assetResolution.plan.baseUrl
+      : null;
+    this.assetSourceRejection = "reason" in assetResolution
+      ? `${assetResolution.reason}: ${assetResolution.detail}`
+      : null;
+    if (this.assetSourceRejection !== null && options.assetSource === "jsdelivr") {
+      // 不阻断启动：非法/过期的 CDN 计划直接按 direct 运行，只在日志留痕。
+      console.warn(`[typst] 静态资产 CDN 不可用，已使用服务器资产：${this.assetSourceRejection}`);
+    }
     validateWorkerMessage(null, this.trust);
     if (options.engineIdentity !== undefined) {
       const identity = validateMainMessage({
@@ -433,17 +473,8 @@ export class TypstWorkerClient {
       if (this.session !== session || this.disposed) return;
       let bytes = this.byteCache.get(asset.path);
       if (!bytes) {
-        const fetcher = this.options.fetcher ?? globalThis.fetch;
-        this.fetchCounts.set(asset.path, (this.fetchCounts.get(asset.path) ?? 0) + 1);
-        const response = await fetcher(new URL(asset.path, this.options.assetBaseUrl).href, {
-          signal: session.controller.signal, credentials: "same-origin", redirect: "error",
-        });
-        if (!response.ok) throw new Error("Asset response failed");
-        bytes = await response.arrayBuffer();
-        if (bytes.byteLength !== asset.size || await (this.options.digest ?? sha256Hex)(bytes) !== asset.sha256) {
-          throw new Error("Asset integrity mismatch");
-        }
-        if (this.session !== session || this.disposed) return;
+        bytes = await this.fetchAssetBytes(session, asset);
+        if (bytes === null || this.session !== session || this.disposed) return;
         this.byteCache.set(asset.path, bytes);
       }
       assets.push({
@@ -461,6 +492,62 @@ export class TypstWorkerClient {
     const checked = validateMainMessage(raw, this.trust);
     if (checked.ok === false || checked.message.kind !== "initialize") throw new Error("Invalid initialization");
     session.port.postMessage(checked.message, collectTransferables(checked.message));
+  }
+
+  /** 一次资产请求 + size/SHA-256 校验；CSP/CORS/网络在 JS 侧都表现为异常。 */
+  private async fetchVerifiedAsset(session: Session, asset: RuntimeAsset, baseUrl: string): Promise<ArrayBuffer> {
+    const fetcher = this.options.fetcher ?? globalThis.fetch;
+    this.fetchCounts.set(asset.path, (this.fetchCounts.get(asset.path) ?? 0) + 1);
+    const response = await fetcher(new URL(asset.path, baseUrl).href, {
+      signal: session.controller.signal,
+      credentials: "same-origin",
+      redirect: "error",
+      mode: "cors",
+      // 只对跨源 CDN 去掉 Referer；同源 direct 保持既有行为。
+      ...(baseUrl === this.options.assetBaseUrl ? {} : { referrerPolicy: "no-referrer" as ReferrerPolicy }),
+    });
+    if (!response.ok) {
+      const error = new Error("Asset response failed");
+      (error as { status?: number }).status = typeof response.status === "number" ? response.status : 0;
+      throw error;
+    }
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength !== asset.size || await (this.options.digest ?? sha256Hex)(bytes) !== asset.sha256) {
+      throw new Error("Asset integrity mismatch");
+    }
+    return bytes;
+  }
+
+  /**
+   * 取一个锁资产：jsdelivr 失败一次后本会话固定 direct；已校验字节由 byteCache 复用。
+   * 回退发生在 initialize 消息之前，不重建 Worker，也不会把 CDN 失败升级成 KaTeX。
+   */
+  private async fetchAssetBytes(session: Session, asset: RuntimeAsset): Promise<ArrayBuffer | null> {
+    const attempt = async (baseUrl: string): Promise<ArrayBuffer | null> => {
+      const bytes = await this.fetchVerifiedAsset(session, asset, baseUrl);
+      return this.session !== session || this.disposed ? null : bytes;
+    };
+    if (this.assetFetchKind === "jsdelivr" && this.cdnAssetBaseUrl !== null) {
+      try {
+        return await attempt(this.cdnAssetBaseUrl);
+      } catch (error) {
+        if (this.session !== session || this.disposed) throw error;
+        this.assetFetchKind = "direct";
+        this.reportAssetSourceFallback(classifyAssetFetchFailure(error), error instanceof Error ? error.message : String(error));
+      }
+    }
+    // direct 失败保持原来的初始化失败语义，由上层决定重试/呈现。
+    return attempt(this.options.assetBaseUrl);
+  }
+
+  private reportAssetSourceFallback(reason: AssetFetchFailureReason, detail: string): void {
+    if (this.assetFallbackReported) return;
+    this.assetFallbackReported = true;
+    try {
+      this.options.onAssetSourceFallback?.({ reason, detail });
+    } catch {
+      // 观察者异常不能影响初始化。
+    }
   }
 
   private receive(session: Session, data: unknown): void {

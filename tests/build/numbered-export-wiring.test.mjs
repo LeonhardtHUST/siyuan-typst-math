@@ -22,7 +22,8 @@ test('the PNG renderer derives raster size from the numbered viewBox', () => {
   assert.equal(hasCode(body, 'height = numbered.viewBox.height'), true);
   // Raster dimensions must come from the (possibly widened) locals, not from the
   // un-numbered export.
-  assert.equal(hasCode(body, '{ width: width * scale, height: height * scale, background }'), true);
+  assert.equal(hasCode(body, '{ width: width * scale, height: height * scale, background, mime: options.mime ?? "image/png" }'), true);
+  assert.equal(hasCode(body, 'mime: options.mime ?? "image/png"'), true, 'the export format is forwarded to the rasterizer');
   assert.equal(hasCode(body, '{ width: exported.width * scale'), false);
 });
 
