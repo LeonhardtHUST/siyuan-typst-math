@@ -96,11 +96,10 @@ test("inline placeholder is an inline-level host and never a block element", () 
   assert.match(styleOf(badge), /border:1px solid/, "badge uses a solid border");
   assert.match(styleOf(badge), /background:transparent/, "badge is hollow");
   assert.equal(badge.children[0]?.tagName, "SVG", "f_x is rendered as an SVG glyph");
-  assert.equal(badge.children[0]?.children.length, 2, "glyph has both math text parts");
-  assert.equal(badge.children[0]?.children[0]?.tagName, "TEXT");
-  assert.equal(badge.children[0]?.children[0]?.textContent, "f");
-  assert.equal(badge.children[0]?.children[1]?.textContent, "x");
-  assert.equal(badge.textContent.trim(), "fx", "no raw f_x text remains, only SVG text nodes");
+  assert.match(badge.children[0]?.innerHTML ?? "", /typst-placeholder-f/);
+  assert.match(badge.children[0]?.innerHTML ?? "", /typst-placeholder-x/);
+  assert.match(badge.children[0]?.innerHTML ?? "", /<path/);
+  assert.equal(badge.textContent.trim(), "", "no raw f_x text remains");
 });
 
 test("block placeholder keeps the centered flex panel (unchanged contract)", () => {
