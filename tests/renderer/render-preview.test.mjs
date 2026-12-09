@@ -3217,6 +3217,26 @@ test("detached export-bake surface commits typst output outside the live documen
   assert.match(shadow.firstElementChild.getAttribute("style"), /max-width:100%/);
 });
 
+test("document export-bake takes over typst-math and produces the same themed SVG path as the editor", async () => {
+  const host = await createHost("block", false, true, { content: "\\t{x^2}" });
+  await host.flush();
+  if (host.jobs.length === 1) await settleJob(host, 0);
+  const editorSvg = host.shadow().firstElementChild;
+  assert.equal(editorSvg.tagName, "SVG");
+  assert.equal(host.element.hasAttribute("data-typst-katex-fallback"), false);
+
+  const exported = host.detachedElement("block", "\\t{y^2}");
+  const before = host.jobs.length;
+  const pending = host.registryRenderFor(exported, { surface: "export-bake", docMode: "detached", maxWidth: true });
+  await host.tick();
+  assert.equal(host.jobs.length, before + 1);
+  host.jobs[before].resolve(success);
+  assert.equal(await pending, true);
+  assert.notEqual(exported.getAttribute("data-render-typst"), null, "export-bake must be claimed by typst-math");
+  assert.equal(exported.hasAttribute("data-typst-katex-fallback"), false);
+  assert.equal(exported.firstElementChild.firstElementChild.shadowRoot.firstElementChild.tagName, "SVG");
+});
+
 test("two export-bake nodes with the same key share one worker compile", async () => {
   const host = await createHost("block", false, true, { content: "plain katex source" });
   const first = host.detachedElement("block", "\\t{x^2}");
