@@ -116,14 +116,14 @@
 
 **WebCrypto**
 
-- `crypto.subtle.digest("SHA-256", ...)` 用于资产校验：`src/typst/runtime-assets.ts:30-36`；不可用即抛（`:31-33`），能力探测 `webCryptoUnavailable()`（`:23-24`），用户提示 `:27-28`；安全上下文要求见 `README.md:32`。
+- `crypto.subtle.digest("SHA-256", ...)` 用于资产校验：`src/typst/runtime-assets.ts:30-36`；不可用即抛（`:31-33`），能力探测 `webCryptoUnavailable()`（`:23-24`），用户提示 `:27-28`；安全上下文要求见 `README.en.md:47`。
 
 **对两个新后端的影响（判定）**
 
 | 新后端 | 是否触碰 CSP 边界 | 依据 |
 | --- | --- | --- |
 | Temml（纯 JS，主线程） | **不触碰** `script-src`/`worker-src`/WASM 三条 | 由 vite 打进 `index.js` 同一 bundle（`vite.config.ts:92-96`, `:128-131`），不新增 `script` 标签、不新增 Worker、不新增 `eval`（前提：依赖自身无 `new Function`，需在 vendor 时验证） |
-| Typst MathML/HTML fast path | **不触碰**，且**顺带解除 WebCrypto 依赖** | fast path 不需要资产校验，因此在「非安全上下文」（`http://<lan-ip>:6806`，`README.md:32`）下可渲染，而 Typst 全量 WASM 路径会退回 KaTeX（`runtime-assets.ts:27-28`） |
+| Typst MathML/HTML fast path | **不触碰**，且**顺带解除 WebCrypto 依赖** | fast path 不需要资产校验，因此在「非安全上下文」（`http://<lan-ip>:6806`，`README.en.md:47`）下可渲染，而 Typst 全量 WASM 路径会退回 KaTeX（`runtime-assets.ts:27-28`） |
 | 二者的**新增风险** | 若引入「按需加载 Temml 的二次 `script`」或「`blob:` worker」即触碰 `script-src`/`worker-src` | `script-src 'self' 'unsafe-inline'` 允许同源脚本，但**不允许** `eval`；`worker-src 'self'` **不允许** `blob:` worker |
 
 **结论（Q2）**：Temml 与 MathML fast path 均**不触碰**已实测的 CSP 边界，前提是三条硬约束：(a) 通过构建期打包进入既有 bundle，不新增运行时 `script` 注入；(b) 不引入 `eval`/`new Function`（主包无门禁，须人工核查 + 新增门禁）；(c) 不新增 Worker，尤其不用 `blob:`。另需注意 fast path 的**能力差异必须显式暴露**，不能因为它在非安全上下文下可用就静默替代 Typst 全量引擎（见 `INV-11`）。
@@ -237,8 +237,8 @@
 
 | 平台 / 版本 | 声明（位置） | 实测证据 | 判定 |
 | --- | --- | --- | --- |
-| **desktop（Electron）** | `plugin.json:12-15` `frontends:["desktop","browser-desktop"]` | stock Linux Electron 3.8.12 为两条已验证宿主路径之一（`README.md:28`）；E1-04 `status:"PASS … native root hosts"`；`docs/engineering/evidence/E5-06-platform-readiness.md` 表格「r248 原版 Linux 独立复核」列 3.8.12/Electron 44.11.5 | **有实测**（Linux Electron） |
-| **browser-desktop** | 同上 | `README.md:28` 第二条路径：frozen 3.8.10 patched desktop **Web**；E1-04 worker 严格 CSP 实测（`worker-strict-csp-packaged.json`） | **有实测**（mock loopback + patched Web） |
+| **desktop（Electron）** | `plugin.json:12-15` `frontends:["desktop","browser-desktop"]` | stock Linux Electron 3.8.12 为两条已验证宿主路径之一（`README.en.md:43`）；E1-04 `status:"PASS … native root hosts"`；`docs/engineering/evidence/E5-06-platform-readiness.md` 表格「r248 原版 Linux 独立复核」列 3.8.12/Electron 44.11.5 | **有实测**（Linux Electron） |
+| **browser-desktop** | 同上 | `README.en.md:43` 第二条路径：frozen 3.8.10 patched desktop **Web**；E1-04 worker 严格 CSP 实测（`worker-strict-csp-packaged.json`） | **有实测**（mock loopback + patched Web） |
 | **Linux** | `plugin.json:8-11` `backends:["linux","docker"]` | 同上 + `E5-06` 的 r248/r242 记录 | **有实测** |
 | **Docker** | `plugin.json:10` | `docs/compatibility/engineering-baseline-2026-11-15.md:5` 记「`docker` 为真机验证后补充」；`siyuan-v3.8.8.md:9-11` 有 Docker kernel 3.8.8 的端到端实测（**但那是 v0.0.8 历史版本**，非当前候选） | **部分实测**：Docker 宿主能力有历史实测；**当前候选**在 Docker 下的实测**无证据** → 建议记 `unknown` |
 | **Windows（原生 / Store Electron）** | 未声明（`plugin.json` 无 `windows`） | `E5-06-platform-readiness.md:14`「本次仅审静态源码，未核实安装身份、启动参数、隔离或读回，**不能判定支持**」；`PUBLICATION_POLICY.json:178-182`（E5-06 豁免：`environment-absent`「Windows 原生（Store Electron）与移动端平台均未入场」） | **未验证（声明为不支持）** |
@@ -246,13 +246,13 @@
 | **iOS** | 未声明 | 同上 | **未验证** |
 | **macOS** | 未声明 | 仅出现在 `E5-06` 的「按平台各自记录」清单里，无任何实测 | **未验证** |
 | **SiYuan 3.8.8** | 历史报告对标版本 | `docs/compatibility/siyuan-v3.8.8.md` 是 **v0.0.8 插件**的 Docker 实测，结论「完全不可用」到「修复后可用」；与当前候选无关 | **历史，不可当作当前候选证据** |
-| **SiYuan 3.8.10** | `plugin.json:6` `minAppVersion` | 作为 patched desktop Web 宿主被实测（`README.md:28`） | **有实测**（仅 patched Web 形态） |
-| **SiYuan 3.8.12** | 实测地板之上 | stock Linux Electron 实测（`README.md:28`、E1-04、E5-06 r248） | **有实测** |
+| **SiYuan 3.8.10** | `plugin.json:6` `minAppVersion` | 作为 patched desktop Web 宿主被实测（`README.en.md:43`） | **有实测**（仅 patched Web 形态） |
+| **SiYuan 3.8.12** | 实测地板之上 | stock Linux Electron 实测（`README.en.md:43`、E1-04、E5-06 r248） | **有实测** |
 | **> 3.8.12 / 其他版本** | 未声明 | 无 | **unknown** |
 | **registry 在三平台的行为** | — | `R4_GLOBAL_RENDER_CONTRACT.md:215`「移动端、Web、发布静态页的 registry 行为未在本文核对」；`R5-PATCH-BASELINE-20261129.md:6-7` Windows 工作流**不应用**数学 registry 补丁 | **unknown / 平台不一致** |
 | **CSP（真实宿主）** | README 只声明「已实测 packed Worker 在 `wasm-unsafe-eval` 允许、`unsafe-eval` 禁止时可编译」 | 实测对象是**仓库自带 loopback 夹具**；证据本身标注 `notCovered: ["真实 SiYuan 的 CSP（内核不发 CSP 头）","Electron 桌面壳","移动端"]` | **夹具实测 / 真实宿主 unknown** |
 
-**关键结论（Q6）**：仓库对兼容性的自我声明是**诚实且收窄的**（`README.md:28` 明确「That is not a blanket compatibility promise」、`engineering-baseline-2026-11-15.md:3-5` 记录 48 项主张中 23 项过期并按用户裁决收窄为 `backends:["linux","docker"]`）。**新后端不得扩大任何平台声明**：新增 Temml/MathML 后端不构成对 Windows/macOS/Android/iOS 的任何支持证据，因为这两个后端仍需宿主 CSP、`Protyle`/registry API 与 DOM 结构，而这些在未测平台上一概 unknown。特别地：fast path 若声称「移动端可用」，等于**新增**一条未验证平台声明，必须单独取证（`AC-23`）。
+**关键结论（Q6）**：仓库对兼容性的自我声明是**诚实且收窄的**（`README.en.md:43` 明确「That is not a blanket compatibility promise」、`engineering-baseline-2026-11-15.md:3-5` 记录 48 项主张中 23 项过期并按用户裁决收窄为 `backends:["linux","docker"]`）。**新后端不得扩大任何平台声明**：新增 Temml/MathML 后端不构成对 Windows/macOS/Android/iOS 的任何支持证据，因为这两个后端仍需宿主 CSP、`Protyle`/registry API 与 DOM 结构，而这些在未测平台上一概 unknown。特别地：fast path 若声称「移动端可用」，等于**新增**一条未验证平台声明，必须单独取证（`AC-23`）。
 
 ---
 

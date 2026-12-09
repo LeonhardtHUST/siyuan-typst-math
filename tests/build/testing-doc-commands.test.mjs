@@ -14,7 +14,7 @@ const pkg = JSON.parse(readFileSync(join(repositoryRoot, 'package.json'), 'utf8'
 
 // Documents that tell a reader how to run something. TESTING.md is the developer
 // entry point; the shipped pages are what every marketplace visitor copies from.
-const COMMAND_DOCUMENTS = ['docs/TESTING.md', 'MARKETPLACE.md', 'README.md', 'README_zh_CN.md'];
+const COMMAND_DOCUMENTS = ['docs/TESTING.md', 'MARKETPLACE.md', 'README.md', 'README.en.md'];
 const documents = COMMAND_DOCUMENTS.map((relative) => ({
   relative,
   text: readFileSync(join(repositoryRoot, ...relative.split('/')), 'utf8'),

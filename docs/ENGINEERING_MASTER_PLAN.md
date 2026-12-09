@@ -79,7 +79,7 @@
 | Vite 当前产出单 CJS、inlineDynamicImports；Solid/i18n 插件未启用 | [构建](../vite.config.ts#L29)、[单文件格式](../vite.config.ts#L63) | Worker URL/CSP/打包是前置验证，不能照搬 Obsidian 实现 |
 | manifest 声明 all 前端、minAppVersion 3.0.12，但 publish 禁用 | [manifest](../plugin.json#L6) | 声明不等于验证，支持矩阵必须按证据填写 |
 | HTML SVG 烘焙及桌面 PDF 预处理主要属于外部 siyuan-patch | [历史烘焙记录](DEVELOPMENT_PLAN.md#L63) | 当前工作区不能证明外部补丁现状，先锁定其 revision 与协议 |
-| README 新增导出说明与旧 Current Limitations 冲突 | [英文](../README.md#L70)、[中文](../README_zh_CN.md#L66) | 后续文档统一 stock/patched/插件自有导出/发布的能力口径 |
+| README 新增导出说明与旧 Current Limitations 冲突 | [中文](../README.md)、[英文](../README.en.md) | 后续文档统一 stock/patched/插件自有导出/发布的能力口径 |
 | 离线转换脚本主要服务 Obsidian 导入，不是现成的双向转换 UI | [转换说明](../scripts/conversion/README.md#L23) | 隔离旧迁移用途，不直接作为批量写库入口 |
 
 ### 2.1 历史性能证据校正
