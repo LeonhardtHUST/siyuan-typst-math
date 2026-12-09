@@ -1,13 +1,13 @@
 {
   "schema": "ux-20261209-summary/v1",
-  "generatedAt": "2026-12-09T12:12:54.467949+08:00",
+  "generatedAt": "2026-12-09T13:34:00+08:00",
   "baseline": {
     "tests": "2616 pass / 0 fail / 12 skip",
     "typecheck": "exit 0",
     "build": "build:offline exit 0"
   },
   "finalVerification": {
-    "tests": "2691 pass / 0 fail / 12 skip",
+    "tests": "2696 pass / 0 fail / 12 skip",
     "typecheck": "exit 0",
     "build": ":build:offline exit 0; ABI self-check passed (compiler 80 imports, renderer 153 imports)",
     "probes": {
@@ -24,24 +24,24 @@
       "realHost": "pending"
     },
     "2_editing_render_stability": {
-      "status": "implemented (previous round)",
-      "evidence": "data-editing freeze + one final render after close; ghost state never replaces last-good",
-      "realHost": "pending"
+      "status": "implemented + real-host verified for browser-desktop",
+      "evidence": "typing restores last-good SVG, no KaTeX flash, height stable 20.359px",
+      "realHost": "editor open/typing/close verified"
     },
     "3_enter_semantics": {
-      "status": "implemented",
-      "evidence": "native editor Enter/Shift+Enter resolver, single synthetic Escape, newline insertion; index finish moves focus to next block start/end or asks the host panel to insert a line after",
-      "realHost": "pending: synthetic Escape/legacy keyCode, host async commit, insert-after button availability"
+      "status": "implemented + real-host verified",
+      "evidence": "Shift+Enter inserts newline while open; Enter closes and focuses next block; trailing newline wrapper still renders",
+      "realHost": "verified"
     },
     "4_failure_modes": {
-      "status": "implemented",
-      "evidence": "failure-policy immediate/ghost/fallback; ghost grayscale during editing; fallback works for explicit Typst; integration tests for all three",
-      "realHost": "pending: mobile (no data-editing) and CSP/Worker failure paths"
+      "status": "implemented + real-host verified (immediate/fallback)",
+      "evidence": "explicit Typst keeps diagnostics under fallback; non-explicit LaTeX in typst-first falls back to host KaTeX",
+      "realHost": "ghost still not tested (desktop sets data-editing)"
     },
     "5_empty_formula": {
-      "status": "implemented (previous round)",
-      "evidence": "empty source/zero-size output renders f_x placeholder, no Worker job, no KaTeX fallback, no same-key retry",
-      "realHost": "pending"
+      "status": "implemented + real-host verified",
+      "evidence": "inline empty formula shows f_x 输入公式 / f_x Type Formula, no KaTeX fallback",
+      "realHost": "verified"
     },
     "6_auto_refresh_label": {
       "status": "implemented",
@@ -49,24 +49,24 @@
       "realHost": "pending"
     },
     "7_export_menu": {
-      "status": "implemented",
-      "evidence": "panel export button capture handler; one format = direct export + label; multiple = menu; WebP disabled with reason if unsupported; rasterizePng mime check",
-      "realHost": "pending: real menu positioning/focus and WebP encoding"
+      "status": "implemented + real-host verified",
+      "evidence": "single format label/direct PNG notice; multi menu 3 items; SVG export notice; no host native export",
+      "realHost": "verified in browser-desktop"
     },
     "8_settings_ui": {
-      "status": "implemented",
-      "evidence": "settings-layout.ts normalizes actionElement to b3 controls + responsive CSS; Chrome probe at 900/600/360",
-      "realHost": "pending: real SiYuan settings dialog"
+      "status": "implemented + real-host verified",
+      "evidence": "21 rows, 900/600/360 no overflow/overlap, stacked at <=720",
+      "realHost": "verified"
     },
     "9_i18n_errors": {
-      "status": "implemented",
-      "evidence": "zh_CN/en_US 606 keys each; 507 used keys, 0 missing; no bilingual user strings; diagnostic prefixes removed; infrastructure errors show error.name: error.message",
-      "realHost": "pending: host lang transitions are read once per call"
+      "status": "implemented + real-host verified",
+      "evidence": "zh/en empty hint and settings titles; diagnostics [error] <range>: message only",
+      "realHost": "verified"
     },
     "10_asset_source": {
-      "status": "implemented behind ADR-012",
-      "evidence": "asset-source.ts exact-version CDN plan; worker-client fetch fallback to direct; settings UI marked experimental; 25/25 CDN digest gate",
-      "realHost": "pending: real host CSP/CORS/reachability; no claim of usability before gates"
+      "status": "implemented + real-host verified fallback",
+      "evidence": "jsdelivr configured -> partial CDN then network-or-blocked notice + direct retry + render; direct mode 0 CDN requests",
+      "realHost": "full CDN success not achieved in this network"
     },
     "11_ctrl_s": {
       "status": "implemented (previous round)",
@@ -78,5 +78,41 @@
   "notes": [
     "No git commit/push performed.",
     "Real SiYuan host was not available; all host-facing claims remain gates, not verified outcomes."
-  ]
+  ],
+  "realHost": {
+    "status": "verified on stock SiYuan 3.8.10 browser-desktop (remote temporary Docker, local Chromium via same-origin asset proxy)",
+    "evidence": "real-host-20261209.json",
+    "screenshots": [
+      "real-host-formulas-zh.png",
+      "real-host-formulas-en.png",
+      "real-host-settings-900.png",
+      "real-host-settings-360.png"
+    ],
+    "covered": [
+      "block/inline render",
+      "empty placeholder zh/en",
+      "focus and select-all collapse",
+      "Shift+Enter newline",
+      "Enter finish + next-line focus",
+      "auto refresh label",
+      "single/multi export menu + SVG/PNG download",
+      "WebP menu item enabled",
+      "settings layout 900/600/360",
+      "i18n zh/en",
+      "fallback immediate vs non-explicit",
+      "editing preview restore without KaTeX flash",
+      "stale data-editing recovery",
+      "Ctrl+S",
+      "CDN partial+fallback",
+      "direct zero-CDN"
+    ],
+    "notCovered": [
+      "mobile frontend",
+      "IME composition",
+      "Electron shell",
+      "ghost mode",
+      "CDN full 25/25 in browser",
+      "export file binary inspection"
+    ]
+  }
 }

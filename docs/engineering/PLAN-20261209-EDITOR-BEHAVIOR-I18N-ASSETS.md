@@ -281,7 +281,7 @@ Reasoning effort 说明：
 ### 验证（真实执行）
 
 - `npm run typecheck` → exit 0
-- `npm test` → **2691 pass / 0 fail / 12 skipped**（基线 2616）
+- `npm test` → **2696 pass / 0 fail / 12 skipped**（基线 2616）
 - `npm run build:offline` → exit 0（ABI 自检通过）
 - Chrome 探针：inline 诊断 1 行/92.2px、块级 3 行/740px；缩进对齐线 41/41；设置布局 900/600/360 全过
 - `node scripts/verify-cdn-assets.mjs` → 0.1.4 的 **25/25** 资产 size+SHA-256 与锁一致
@@ -306,3 +306,54 @@ Reasoning effort 说明：
 8. Ctrl+S 宿主保存与撤销行为、历史恢复并发。
 
 证据：`docs/engineering/evidence/UX-20261209/summary.json`、`asset-source-cdn.json`、`settings-layout.json`、`ADR-012-ASSET-SOURCE-CDN.md`。
+
+---
+
+## 10. 真实宿主复核（2026-12-09，stock SiYuan 3.8.10 / browser-desktop）
+
+环境：远端临时 Docker `typst-verify-20261209`（镜像 `ghcr.io/leonhardthust/siyuan:v3.8.10`，stock），
+本地 Chromium 158 经同源代理 + SSH 隧道访问；插件静态资产由同源代理从**同一构建产物**提供
+（大文件经 SSH 隧道过慢的补偿，不改变插件逻辑；未注入宿主 CSP）。工作区/容器验证后已删除。
+证据：[real-host-20261209.json](evidence/UX-20261209/real-host-20261209.json) 与四张截图。
+
+### 10.1 通过项
+
+- 块/行内公式渲染：行内 viewBox `0 0 29 22`，块级 `0 0 69 14`，无 KaTeX 回退。
+- 空公式：行内占位 `f_x 输入公式`（zh）/ `f_x Type Formula`（en），`data-typst-empty-formula=1`，不建 Worker 任务。
+- 焦点/全选：宿主 textarea 聚焦，selection 在末尾（19–19），不是全选。
+- Enter：Shift+Enter 在框内插入换行且面板保持；Enter 关闭面板并把焦点放到下一块（NodeMathBlock），
+  保存的 `\t{...}\n` 仍能渲染（修复了尾部换行导致包装识别失效的问题）。
+- “自动刷新”：按钮 title/aria-label 均为“自动刷新”，标记 `data-typst-auto-refresh-label=1`。
+- 导出：单格式按钮“导出为 PNG”，点击不开菜单并提示“已导出 PNG 文件”；多格式按钮“导出”，
+  菜单三项（SVG/PNG/WebP），点击 SVG 提示“已导出 SVG 文件”；Chromium 下 WebP 项可用。
+- 设置布局：21 个插件行，900/600/360 宽均无横向溢出/按钮重叠/0 宽控件；≤720 纵向堆叠；截图见证据。
+- i18n：宿主 en 时空公式提示为 `f_x Type Formula`，设置项为英文（Math render mode / Export formats / Static asset source）；
+  宿主 zh 时恢复中文；编译错误只显示 `[error] <1:1-1:8>: ...`，无中文前缀。
+- 失败模式：immediate 下显式 Typst 错误显示诊断；fallback 下显式 Typst 仍显示诊断（不再被 KaTeX 解析错误掩盖），
+  非显式 LaTeX（typst-first 文档里的 `\frac{1}{2}`）回退到宿主 KaTeX 并成功渲染。
+- 编辑稳定性：在宿主 textarea 输入后，宿主把节点重绘为 KaTeX，插件用 last-good SVG 恢复预览；
+  编辑期间无 KaTeX 错误、容器高度保持 20.359px。
+- 陈旧 `data-editing`：stock 3.8.10 关闭面板后可能残留 `data-editing="true"`；显式生命周期
+  （`onEditingChange`）让插件不再永久冻结，关闭后预览恢复、无 KaTeX 错误。
+- Ctrl/Cmd+S：被消费，提示“思源会自动保存笔记；公式内容在关闭编辑面板时写入。”，面板保持打开。
+- 资产源：`direct` 时 0 个 CDN 请求、28 个同源插件请求、2 个 wasm；`jsdelivr` 时观察到 11 个 CDN 请求
+  后因 `network-or-blocked` 回退，提示“静态资产 CDN 不可用（network-or-blocked），已自动回退服务器；本次会话不再尝试 CDN。”，
+  回退后仍成功渲染。
+
+### 10.2 本轮真实宿主发现并修复的问题
+
+1. **编辑中输入会触发宿主重绘为 KaTeX**：仅“冻结渲染”会让 KaTeX 错误在编辑期间可见。
+   修复：`render-preview.ensureEditingPreview` + 索引 `restore_editing_preview`，编辑中只恢复 last-good SVG/空占位，不编译。
+2. **关闭后 `data-editing` 可能残留**：DOM 属性不再是唯一判据。
+   修复：native editor 新增 `onEditingChange`；索引维护显式状态，关闭后清余辉并重扫。
+3. **Shift+Enter 尾部换行使 `\t{...}` 包装识别失败**：关闭后公式变 KaTeX。
+   修复：`resolve_typst` / `resolveEngine` / `resolveEditorTypstDraft` 识别包装时忽略尾部空白。
+4. **fallback 对显式 Typst 无意义**：回退 KaTeX 只会得到 KaTeX 解析错误。
+   修复：fallback 只用于非显式来源；显式 Typst 仍呈现自身诊断。
+
+### 10.3 仍未覆盖（继续列为真机门禁）
+
+- 移动端、IME 组合输入、Electron 桌面壳。
+- ghost 模式（stock 桌面宿主会设 `data-editing`，无法复现“无该属性”的关闭路径）。
+- CDN 全部 25 个资产在浏览器内成功（本网络部分请求 `network-or-blocked`；发布门禁仍为 25/25）。
+- 导出文件的二进制内容（已触发下载并收到成功提示，未逐字节检查 ZIP/PNG）。

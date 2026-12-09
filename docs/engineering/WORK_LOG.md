@@ -1696,5 +1696,13 @@ Worker/job 与成本记录：
 - **#8 设置 UI**：新增 `features/settings/settings-layout.ts`，所有 `actionElement` 就地归一为 `typst-settings-control` + b3 控件/文件输入容器；CSS 在 ≤720px 纵向堆叠。Chrome 探针 900/600/360 通过（无横向溢出/按钮重叠/0 宽按钮）。
 - **#9 i18n 与错误**：`src/i18n/{index,zh_CN,en_US}.ts`；全部用户可见文案迁移为 `t()`，zh/en 606/606 key 对齐、507 个引用 0 缺失、无 `中文 · English` 拼接；诊断面板去掉“编译失败：N 个错误 / 基础设施错误”前缀，编译错误保留 `[error] <位置>: 消息`，基础设施错误显示 `error.name: error.message`；设置/菜单/对话框/历史/导出均单语。
 - **#10 静态资产源**：ADR-012 决策“CDN 只服务 25 个锁资产、Worker 保持同源”。新增 `typst/asset-source.ts`、worker-client 主线程 CDN fetch + size/SHA-256 校验 + 任一失败回退 direct（不重建 Worker）、service/index 接线、设置项与文案；新增 `scripts/verify-cdn-assets.mjs`，0.1.4 **25/25** 资产与锁逐字节一致。npm 0.1.4/0.1.1 含 wasm/fonts，0.1.0 不含（会回退 direct）。真实宿主 CSP/CORS 未验，默认 direct，不宣称 CDN 可用。
-- **验证**：`npm run typecheck` exit 0；`npm test` **2691 pass / 0 fail / 12 skip**；`npm run build:offline` exit 0（ABI 自检通过）；三个 Chrome 探针通过。未 git commit/push；工作区原有未提交修改未回滚。
+- **验证**：`npm run typecheck` exit 0；`npm test` **2696 pass / 0 fail / 12 skip**；`npm run build:offline` exit 0（ABI 自检通过）；三个 Chrome 探针通过。未 git commit/push；工作区原有未提交修改未回滚。
 - **证据**：`docs/engineering/evidence/UX-20261209/{summary,asset-source-cdn,settings-layout}.json`、`docs/engineering/ADR-012-ASSET-SOURCE-CDN.md`、`docs/engineering/PLAN-20261209-EDITOR-BEHAVIOR-I18N-ASSETS.md` §9。真机门禁清单见计划 §9。
+
+### 2026-12-09 · 真实宿主复核（stock SiYuan 3.8.10 / browser-desktop）
+
+- 环境：远端临时 Docker `typst-verify-20261209`（stock 3.8.10）+ 本地 Chromium 158（同源资产代理 + SSH 隧道）；结束后已删除容器/工作区，现有 `siyuan` 容器未动。
+- 通过：块/行内渲染、空公式 `f_x 输入公式` / `f_x Type Formula`、焦点与全选折叠、Shift+Enter 换行/Enter 完成并跳到下一块、自动刷新改名、单/多格式导出菜单与 SVG/PNG 下载提示、设置布局 900/600/360、zh/en 界面、immediate/fallback、编辑中输入不闪 KaTeX、Ctrl+S、CDN 失败回退 direct。
+- 修复：编辑中宿主重绘为 KaTeX → 用 last-good SVG 恢复（不编译）；关闭后 `data-editing` 残留 → native editor `onEditingChange` + 显式编辑状态；`\t{...}` 尾部换行 → 包装识别 trimEnd；fallback 不再掩盖显式 Typst 诊断（只服务非显式来源）。
+- 证据：[real-host-20261209.json](evidence/UX-20261209/real-host-20261209.json)、`real-host-*.png`；计划 §10。最终 `npm test` **2696 pass / 0 fail / 12 skip**、typecheck 0、build:offline 0。
+- 未覆盖：mobile/IME/Electron、ghost、CDN 全部 25 资产在浏览器内成功（本网络部分 `network-or-blocked`，但 25/25 字节门禁通过）。
