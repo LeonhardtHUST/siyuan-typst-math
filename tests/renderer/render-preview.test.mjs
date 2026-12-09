@@ -797,6 +797,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./typst/plugin-asset-base.ts": pluginAssetBase,
     "./typst/runtime-assets.ts": {
       runtimeSdkVersion: "0.6.1-rc3",
+      runtimePluginVersion: "0.1.6",
       runtimeAssets,
       getRuntimeEngineIdentity: async () => assetIdentity,
     },
@@ -1028,9 +1029,9 @@ test("E1-04: trusted head deployment metadata routes Worker and font metadata to
   t.after(() => host.plugin.onunload());
   const base = "http://test/tenant/notes/plugins/test-plugin/";
   assert.equal(host.compileServiceOptions.assetBaseUrl, base);
-  assert.equal(host.compileServiceOptions.workerUrl, `${base}typst-worker.mjs`);
+  assert.equal(host.compileServiceOptions.workerUrl, `${base}typst-worker.mjs?v=0.1.6`);
   assert.equal(host.compileServiceOptions.trustedOrigin, "http://test");
-  assert.ok(fetched.some(({ url, options }) => url === `${base}font-coverage.json` && options.redirect === "error"));
+  assert.ok(fetched.some(({ url, options }) => url === `${base}font-coverage.json?v=0.1.6` && options.redirect === "error"));
   assert.ok(fetched.every(({ url }) => url.startsWith(base)), "a foreign <base> cannot redirect the configured plugin asset directory");
 });
 
@@ -1038,7 +1039,7 @@ test("E1-04: absent trusted-head setting keeps the root; note body markup cannot
   const host = await createHost("block", false, true, { bodyAssetPrefixes: ["/ignore-body"] });
   t.after(() => host.plugin.onunload());
   assert.equal(host.compileServiceOptions.assetBaseUrl, "http://test/plugins/test-plugin/");
-  assert.equal(host.compileServiceOptions.workerUrl, "http://test/plugins/test-plugin/typst-worker.mjs");
+  assert.equal(host.compileServiceOptions.workerUrl, "http://test/plugins/test-plugin/typst-worker.mjs?v=0.1.6");
 });
 
 test("E1-04: malformed or repeated head metadata disables startup without claiming or reading assets", async (t) => {
@@ -5141,7 +5142,7 @@ for (const missing of [false, true]) {
         if (phase === 'readback' && missing) return new Response('{"code":404,"msg":"missing"}', { status: 202 });
       },
       fetch: async url => {
-        if (!String(url).endsWith('/font-coverage.json')) throw Error(`unexpected URL ${url}`);
+        if (!String(url).includes('/font-coverage.json')) throw Error(`unexpected URL ${url}`);
         coverageFetches += 1;
         return Response.json({ version: 1, families: { 'Libertinus Serif': { ranges: [[0x41, 0x5a]] } } });
       },

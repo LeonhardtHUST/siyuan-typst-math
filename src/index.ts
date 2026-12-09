@@ -228,6 +228,7 @@ import {
 import {
   getRuntimeEngineIdentity,
   runtimeAssets,
+  runtimePluginVersion,
   runtimeSdkVersion,
 } from "./typst/runtime-assets.ts";
 import { getTypstWorkerUrl } from "./typst/worker-url.ts";
@@ -569,6 +570,9 @@ export default class TypstPlugin extends Plugin {
       showMessage(`Typst 资源部署配置错误：${detail}`, 8000);
       return;
     }
+    /** 插件版本查询串：静态文件 URL 必须随插件包版本变化，避免浏览器复用旧文件。 */
+    const asset_version_query = `?v=${encodeURIComponent(runtimePluginVersion)}`;
+    const versioned_asset_url = (path: string): string => `${asset_base_url}${path}${asset_version_query}`;
     /**
      * E3-05：导入字体的状态与下发。持久化格式由 imported-store 统一解析，
      * 下发时把每条 base64 解成字节并算 SHA-256（worker 会校验摘要）。
@@ -1101,7 +1105,7 @@ export default class TypstPlugin extends Plugin {
       pluginName: this.name,
       assetBaseUrl: asset_base_url,
       trustedOrigin: location.origin,
-      workerUrl: getTypstWorkerUrl(asset_base_url),
+      workerUrl: `${getTypstWorkerUrl(asset_base_url)}${asset_version_query}`,
       hostPostProcessVersion: RENDER_POSTPROCESS_VERSION,
       assetSource: startup_asset_source,
       onAssetSourceFallback: ({ reason }: { reason: string }) => {
@@ -1571,7 +1575,7 @@ export default class TypstPlugin extends Plugin {
     let last_glyph_warning: string | null = null;
     const ensure_font_coverage = (): Promise<void> => font_coverage_pending ??= (async () => {
       try {
-        const response = await fetch(`${asset_base_url}font-coverage.json`, { cache: "force-cache", redirect: "error" });
+        const response = await fetch(versioned_asset_url("font-coverage.json"), { cache: "force-cache", redirect: "error" });
         if (!response.ok || stopped) return;
         const content = await response.text();
         if (!stopped) font_coverage_index = parseCoverageIndex(content);
@@ -3048,7 +3052,7 @@ export default class TypstPlugin extends Plugin {
       });
       void (async () => {
         try {
-          const response = await fetch(`${asset_base_url}font-manifest.json`, { cache: "force-cache", redirect: "error" });
+          const response = await fetch(versioned_asset_url("font-manifest.json"), { cache: "force-cache", redirect: "error" });
           if (!response.ok) {
             font_summary.textContent = t("index.fontStatusUnavailableRead");
             return;
@@ -5780,7 +5784,7 @@ export default class TypstPlugin extends Plugin {
         /** 与设置面板同一路径生成"字体现状"摘要（调试参数下可用）。 */
         summary: async (limitBytes = 40 * 1048576) => {
           try {
-            const response = await fetch(`${asset_base_url}font-manifest.json`, { cache: "force-cache", redirect: "error" });
+            const response = await fetch(versioned_asset_url("font-manifest.json"), { cache: "force-cache", redirect: "error" });
             if (!response.ok) return { ok: false as const, reason: `http-${response.status}` };
             const manifest = parseFontManifest(await response.text());
             if (manifest === null) return { ok: false as const, reason: "manifest-invalid" };
