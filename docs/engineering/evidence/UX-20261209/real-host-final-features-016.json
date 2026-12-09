@@ -1,0 +1,51 @@
+{
+  "schema": "real-host-final-features/1",
+  "environment": {
+    "host": "temporary ghcr.io/leonhardthust/siyuan:v3.8.12-p8",
+    "pluginVersion": "0.1.6"
+  },
+  "darkContrast": {
+    "simulatedHostInk": "#000",
+    "simulatedBodyColor": "rgb(238,238,238)",
+    "simulatedBackground": "rgb(17,17,17)",
+    "resolvedFillVar": "rgb(238,238,238)",
+    "pathFill": "rgb(238,238,238)",
+    "result": "host theme variable black is ignored when it would be unreadable; body text color wins"
+  },
+  "nativePanel": {
+    "historyInToolbar": true,
+    "historyParentClass": "block__icons block__icons--menu fn__flex",
+    "buttons": [
+      "refresh",
+      "before",
+      "after",
+      "history",
+      "export",
+      "pin",
+      "close"
+    ],
+    "hints": {
+      "pin": "Pin formula editor (Ctrl+Alt+P)",
+      "close": "关闭 (Escape)"
+    },
+    "shortcutRecording": {
+      "exportImage": "Ctrl+Alt+D",
+      "pin": "Ctrl+Alt+P",
+      "close": "Escape",
+      "clearButton": "×"
+    },
+    "blurCloseSwitch": "blurCloseEnabled",
+    "screenshot": "real-host-native-toolbar-shortcuts-016.png"
+  },
+  "codePaths": {
+    "autoScroll": "ensure_formula_visible called on native/custom input",
+    "blurClose": "document pointerdown outside panel/renderElement",
+    "copyInlineFormula": "document copy capture replaces inline math with $source$ in text/plain"
+  },
+  "testRun": {
+    "tests": 2766,
+    "pass": 2754,
+    "fail": 0,
+    "skipped": 12
+  }
+}
