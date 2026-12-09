@@ -1,0 +1,39 @@
+{
+  "schema": "export-publish-verification/v1",
+  "generatedAt": "2026-12-09",
+  "pluginVersion": "0.1.6",
+  "documentExport": {
+    "surfaces": [
+      "export-bake",
+      "export-image",
+      "export-window",
+      "document-export"
+    ],
+    "registryTakeover": true,
+    "newTest": "document export-bake takes over typst-math and produces the same themed SVG path as the editor",
+    "assertions": [
+      "registryRenderFor(...surface=export-bake) returns true",
+      "exported node has data-render-typst",
+      "no data-typst-katex-fallback",
+      "detached shadow contains SVG"
+    ],
+    "customDocumentExporter": "createPortableDocumentExporter uses document-export compile keys and document-export-job renderer",
+    "existingTests": [
+      "tests/features/formula-export/document-export-host.test.mjs",
+      "document-export-job.test.mjs",
+      "document-export-input.test.mjs",
+      "document-export-files.test.mjs"
+    ]
+  },
+  "onlinePublish": {
+    "available": false,
+    "reason": "plugin.json has disabledInPublish=true; SiYuan publish frontend does not load this plugin, so typst-math cannot take over publish rendering in this build",
+    "tested": false
+  },
+  "testRun": {
+    "tests": 2746,
+    "pass": 2734,
+    "fail": 0,
+    "skipped": 12
+  }
+}
