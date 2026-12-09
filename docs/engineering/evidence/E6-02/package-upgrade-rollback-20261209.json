@@ -1,0 +1,58 @@
+{
+  "schema": "typst-package-upgrade-rollback-drill/1",
+  "recordedAt": "2026-12-09",
+  "passed": true,
+  "environment": {
+    "host": "local workstation, file-level package drill (no application host was started)",
+    "isolation": "temporary directory under tmp/drill-015; the real workspace was not touched"
+  },
+  "artifact": {
+    "path": "tmp/candidate-1796803274461/package.zip",
+    "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
+  },
+  "previousArtifact": {
+    "path": "tmp/drill-015/previous-package.zip",
+    "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4"
+  },
+  "versions": {
+    "previous": "0.1.4",
+    "candidate": "0.1.5"
+  },
+  "steps": [
+    {
+      "id": "baseline",
+      "ok": true,
+      "detail": "empty install directory plus presets.json user data"
+    },
+    {
+      "id": "install-previous",
+      "ok": true,
+      "detail": "unpacked previous 0.1.4 package; version=0.1.4"
+    },
+    {
+      "id": "data-before-upgrade",
+      "ok": true,
+      "detail": "presets.json sha256=1456655da2d21fef634a2711b1d0d83abe08441aaeccdaa71fb27d7855c812f4"
+    },
+    {
+      "id": "install-candidate",
+      "ok": true,
+      "detail": "unpacked candidate over previous; version=0.1.5"
+    },
+    {
+      "id": "data-survived-upgrade",
+      "ok": true,
+      "detail": "presets.json sha256=1456655da2d21fef634a2711b1d0d83abe08441aaeccdaa71fb27d7855c812f4 unchanged"
+    },
+    {
+      "id": "rollback",
+      "ok": true,
+      "detail": "restored previous package; version=0.1.4"
+    }
+  ],
+  "limits": [
+    "file replacement only: it does not show that SiYuan loads or renders this build",
+    "no preset-schema downgrade is exercised",
+    "one host, two archives"
+  ]
+}

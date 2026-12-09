@@ -248,13 +248,14 @@ const checks = [
     // SiYuan loads it. Kept separate from the host drill so the two cannot be confused.
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
-      const record = readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261208.json')
+      const record = readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261209.json')
+        ?? readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261208.json')
         ?? readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json');
       return validHostDrill(record)
         && record.artifact?.sha256 === candidate?.archive?.sha256
         && /package drill|file-level|file replacement/i.test(JSON.stringify(record.environment ?? {}));
     })(),
-    evidence: 'docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json（文件级，绑定候选归档）',
+    evidence: 'docs/engineering/evidence/E6-02/package-upgrade-rollback-20261209.json（文件级，绑定候选归档）',
   },
   {
     id: 'host-upgrade-rollback-drill',
@@ -264,6 +265,7 @@ const checks = [
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
       const records = [
+        'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261209.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261208b.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261208.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261207.json',
