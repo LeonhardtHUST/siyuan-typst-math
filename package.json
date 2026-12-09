@@ -31,7 +31,9 @@
     "make-install": "bun run build && bunx make-install",
     "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json",
     "prepublishOnly": "node scripts/publication/refuse-root-publish.mjs",
-    "verify:cdn-assets": "node scripts/verify-cdn-assets.mjs"
+    "verify:cdn-assets": "node scripts/verify-cdn-assets.mjs",
+    "prebuild": "node scripts/publication/sync-marketplace-version.mjs",
+    "prebuild:offline": "node scripts/publication/sync-marketplace-version.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.3.0",
