@@ -671,7 +671,16 @@ function resolveRootClass(sourceRoot: XmlLikeNode, scope: string): string {
 function themeStyleSheet(scope: string, fixedInk: boolean): string {
   const rootSelector = `.${scopeClassPrefix}${scope}`;
   const ink = fixedInk ? "fill:#000;stroke:none" : "fill:var(--glyph_fill);stroke:var(--glyph_stroke)";
-  return `${rootSelector}{fill:none}${rootSelector} .outline_glyph path,${rootSelector} path.outline_glyph{${ink}}`;
+  // Typst 的正文文字是 <g class="typst-text" fill="#000"><use ...>，只给 defs 里的
+  // outline_glyph 上色不够：g/use 的 presentation attribute 会把黑色带到实际字形。
+  const textInk = fixedInk ? "fill:#000!important;stroke:none!important" : "fill:var(--glyph_fill)!important;stroke:none!important";
+  const shapeStroke = fixedInk ? "stroke:#000!important" : "stroke:var(--glyph_stroke)!important";
+  const shapeFill = fixedInk ? "fill:#000!important" : "fill:var(--glyph_fill)!important";
+  return `${rootSelector}{fill:none}` +
+    `${rootSelector} .outline_glyph path,${rootSelector} path.outline_glyph{${ink}}` +
+    `${rootSelector} .typst-text,${rootSelector} .typst-text use{${textInk}}` +
+    `${rootSelector} .typst-shape{${shapeStroke}}` +
+    `${rootSelector} .typst-shape[fill]:not([fill="none"]){${shapeFill}}`;
 }
 
 function sanitizeAttributeValue(name: string, value: string, ids: Map<string, string>): string | null {

@@ -175,7 +175,10 @@ function inspectSvg(bytes, { width, height, path }) {
   assert.ok(scope);
   const selector = `.typst-safe-${scope}`;
   assert.deepEqual([...svg.matchAll(/<style>([^<]*)<\/style>/g)].map(m => m[1]),
-    [`${selector}{fill:none}${selector} .outline_glyph path,${selector} path.outline_glyph{fill:#000;stroke:none}`]);
+    [`${selector}{fill:none}${selector} .outline_glyph path,${selector} path.outline_glyph{fill:#000;stroke:none}` +
+      `${selector} .typst-text,${selector} .typst-text use{fill:#000!important;stroke:none!important}` +
+      `${selector} .typst-shape{stroke:#000!important}` +
+      `${selector} .typst-shape[fill]:not([fill="none"]){fill:#000!important}`]);
   const glyph = /<path\b[^>]* id="([^"]+)"[^>]*>/.exec(svg);
   const clip = /<clipPath\b[^>]* id="([^"]+)"[^>]*>/.exec(svg);
   assert.ok(glyph && clip);

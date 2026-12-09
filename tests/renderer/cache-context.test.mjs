@@ -237,7 +237,10 @@ test("applies the theme substitution exactly once before cache serialization", (
   applyBlockPresentationTheme(fixture);
   assert.equal(
     fixture.styleNode.textContent,
-    ".glyph{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}",
+    ".glyph{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}" +
+      "svg .typst-text,svg .typst-text use{fill:var(--typst-math-fill)!important;stroke:none!important}" +
+      "svg .typst-shape{stroke:var(--typst-math-stroke)!important}" +
+      "svg .typst-shape[fill]:not([fill=\"none\"]){fill:var(--typst-math-fill)!important}",
   );
   assert.equal(
     fixture.styleNode.getAttribute(blockPresentationThemeAttribute),

@@ -1697,7 +1697,14 @@ export default class TypstPlugin extends Plugin {
       const bodyInk = String(bodyStyle.color ?? "");
       const rgb = parseCssColor(background) ?? [255, 255, 255];
       const backgroundLum = (rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114) / 255;
-      const dark = backgroundLum < 0.5;
+      // 加载早期 body 可能还是浏览器默认白底，不能只凭背景亮度判断；
+      // 宿主已经标成 dark 时，兜底应取白而不是深色。
+      const root_element = document.documentElement;
+      const host_theme_mode = root_element !== undefined && root_element !== null && typeof root_element.getAttribute === "function"
+        ? root_element.getAttribute("data-theme-mode") : null;
+      const host_mode = (window as any).siyuan?.config?.appearance?.mode;
+      const host_dark = host_theme_mode === "dark" || (host_theme_mode !== "light" && (host_mode === 1 || host_mode === "dark"));
+      const dark = host_dark || backgroundLum < 0.5;
       const ink = contrastRatio(hostInk, background) >= 3 ? hostInk
         : contrastRatio(bodyInk, background) >= 3 ? bodyInk
         : (dark ? "#ffffff" : "#111111");
@@ -1720,6 +1727,14 @@ export default class TypstPlugin extends Plugin {
       }
     };
     apply_color_scheme(color_scheme);
+    // 宿主主题可能在插件 onload 之后才写入 body；补一次 load/延迟重算，
+    // 避免启动瞬间用白底算出深色公式后一直不刷新。
+    const reapply_auto_colors = (): void => {
+      if (!stopped && color_scheme.preset === "auto") apply_color_scheme(color_scheme);
+    };
+    if (document.readyState === "complete") reapply_auto_colors();
+    else if (typeof window.addEventListener === "function") window.addEventListener("load", reapply_auto_colors, { once: true });
+    if (typeof window.setTimeout === "function") window.setTimeout(reapply_auto_colors, 120);
     if (typeof MutationObserver === "function" && typeof document.defaultView?.getComputedStyle === "function" && document.body !== null && document.body !== undefined) {
       let queued = false;
       const observer = new MutationObserver(() => {
