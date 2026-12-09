@@ -3518,7 +3518,7 @@ export default class TypstPlugin extends Plugin {
         historyButton.setAttribute("aria-label", t("historyUi.panelTitle"));
         historyButton.setAttribute("style", "margin-left:4px;display:inline-flex;align-items:center;justify-content:center;");
         // 工具栏其它项都是图标；历史记录也用图标，不放大段文字破坏对齐。
-        historyButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg>';
+        historyButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;fill:none!important;stroke:currentColor!important;"><path d="M3 12a9 9 0 1 0 3-6.7" style="fill:none!important;stroke:currentColor!important;"/><path d="M3 4v5h5" style="fill:none!important;stroke:currentColor!important;"/><path d="M12 7v5l3 2" style="fill:none!important;stroke:currentColor!important;"/></svg>';
         historyButton.addEventListener("click", () => open_native_history(renderElement, panel));
         if (toolbar !== null) toolbar.insertBefore(historyButton, exportButton);
         else panel.append(historyButton);
