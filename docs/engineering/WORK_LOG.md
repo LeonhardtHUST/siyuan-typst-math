@@ -1706,3 +1706,11 @@ Worker/job 与成本记录：
 - 修复：编辑中宿主重绘为 KaTeX → 用 last-good SVG 恢复（不编译）；关闭后 `data-editing` 残留 → native editor `onEditingChange` + 显式编辑状态；`\t{...}` 尾部换行 → 包装识别 trimEnd；fallback 不再掩盖显式 Typst 诊断（只服务非显式来源）。
 - 证据：[real-host-20261209.json](evidence/UX-20261209/real-host-20261209.json)、`real-host-*.png`；计划 §10。最终 `npm test` **2696 pass / 0 fail / 12 skip**、typecheck 0、build:offline 0。
 - 未覆盖：mobile/IME/Electron、ghost、CDN 全部 25 资产在浏览器内成功（本网络部分 `network-or-blocked`，但 25/25 字节门禁通过）。
+
+### 2026-12-09 · 0.1.5 npm/Release 发布与集市 PR
+
+- **npm**：`siyuan-typst-math@0.1.5` 通过 Release 工作流可信发布（OIDC provenance），`latest` 已指向 0.1.5；tarball `749ad47b…`，含 74 个文件、wasm/fonts/preview。
+- **GitHub Release**：`v0.1.5` 普通 Latest Release 已发布，资产 `package.zip`（36,027,798 B，SHA-256 `3f8c593b…`，回读一致）、`SHA256SUMS`、`source-supplement.tar.gz`；工作流 run 48258818055 全绿。
+- **现有宿主更新**：远端 `siyuan` 容器（v3.8.12-p8，`/opt/siyuan/workspace`）中的 v0.1.4 已覆盖为 0.1.5；旧目录与设置已备份到 `/opt/siyuan/backups/`，`loadPetals` 返回 `siyuan-typst-math 0.1.5`。
+- **集市**：Fork `LeonhardtHUST/bazaar`，仅向 `plugins.txt` 增加 `LeonhardtHUST/siyuan-typst-math`（`LeonZ1998/...` 之前），PR https://github.com/siyuan-note/bazaar/pull/2663；PR Check 的 prepare/request/Check/Publish 全部 SUCCESS，当前 OPEN 等待维护者合并与索引更新。
+- 集市预览改为 stock 3.8.10 实机截图（1024×768，展示行号、语法高亮和实时预览）；候选/包级/宿主级演练均绑定 `3f8c593b…`，`release-readiness` 15/15。

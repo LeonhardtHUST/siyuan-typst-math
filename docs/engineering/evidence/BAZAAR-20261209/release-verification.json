@@ -1,0 +1,50 @@
+{
+  "schema": "typst-release-verification/1",
+  "verifiedAt": "2026-12-09",
+  "release": {
+    "tag": "v0.1.5",
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.5",
+    "run": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/48258818055",
+    "workflowConclusion": "success",
+    "assets": {
+      "package.zip": {
+        "bytes": 36027798,
+        "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c",
+        "downloadedSha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
+      },
+      "SHA256SUMS": {
+        "bytes": 78,
+        "matches": true
+      },
+      "source-supplement.tar.gz": {
+        "bytes": 123972998
+      }
+    }
+  },
+  "npm": {
+    "latest": "0.1.5",
+    "versionUrl": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.5",
+    "tarball": "https://registry.npmjs.org/siyuan-typst-math/-/siyuan-typst-math-0.1.5.tgz",
+    "tarballBytes": 36002265,
+    "tarballSha256": "749ad47b1da130084eaab358e30febeac3037d872bca9434245782f33f5442d6",
+    "containsRuntimeAssets": true,
+    "preview": [
+      1024,
+      768
+    ]
+  },
+  "existingHostUpdate": {
+    "container": "siyuan (ghcr.io/leonhardthust/siyuan:v3.8.12-p8)",
+    "workspace": "/opt/siyuan/workspace",
+    "installedVersion": "0.1.5",
+    "petalLoad": "siyuan-typst-math 0.1.5 enabled",
+    "backup": "/opt/siyuan/backups/siyuan-typst-math-0.1.4-20261209-162042.tar.gz"
+  },
+  "bazaar": {
+    "pr": "https://github.com/siyuan-note/bazaar/pull/2663",
+    "state": "OPEN",
+    "checks": "prepare/request/Check/Publish all SUCCESS",
+    "merged": false,
+    "note": "first listing requires maintainer review; checks passed"
+  }
+}

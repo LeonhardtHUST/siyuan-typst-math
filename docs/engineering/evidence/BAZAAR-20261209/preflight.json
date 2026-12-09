@@ -17,8 +17,10 @@
   },
   "release": {
     "tag": "v0.1.5",
-    "status": "pending publish workflow",
-    "npmLatestExpected": "0.1.5"
+    "status": "published",
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.5",
+    "npmLatest": "0.1.5",
+    "npmUrl": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.5"
   },
   "packageZip": {
     "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c",
@@ -48,7 +50,9 @@
     "line": "LeonhardtHUST/siyuan-typst-math",
     "insertBefore": "LeonZ1998/siyuan-plugin-taskmap",
     "patch": "docs/engineering/evidence/BAZAAR-20261209/plugins.txt.patch",
-    "prSubmitted": false
+    "prSubmitted": true,
+    "prUrl": "https://github.com/siyuan-note/bazaar/pull/2663",
+    "prState": "OPEN (checks passed, pending merge)"
   },
   "gates": {
     "ci": "Validate plugin success (run 48237538359, f705b4a)",
