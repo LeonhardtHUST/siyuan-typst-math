@@ -6,8 +6,8 @@
 - 包名 / 显示名：`siyuan-typst-math` / **Typst Math**
 - 维护者：LeonhardtHUST
 - 许可证：GPL-3.0-only
-- Latest Release：`v0.1.5`（发布后替换为实际 Release URL）
-- npm：`siyuan-typst-math@0.1.5`（发布后替换为实际 npm URL）
+- Latest Release：[`v0.1.5`](https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.5)
+- npm：[`siyuan-typst-math@0.1.5`](https://www.npmjs.com/package/siyuan-typst-math/v/0.1.5)
 - 派生自：`Clouder0/siyuan-typst-plugin`；原标题、作者与第三方条款保留在 `CREDITS.md` 与随包 `licenses/`
 
 ## 说明
@@ -37,3 +37,5 @@ LeonhardtHUST/siyuan-typst-math
 按字典序插在 `LeonZ1998/siyuan-plugin-taskmap` 之前。补丁见
 `docs/engineering/evidence/BAZAAR-20261209/plugins.txt.patch`（本仓库内准备材料，实际 PR 在
 `siyuan-note/bazaar` 的 fork 中提交）。
+
+实际 PR：https://github.com/siyuan-note/bazaar/pull/2663（检查已通过，等待维护者合并/索引更新）。
