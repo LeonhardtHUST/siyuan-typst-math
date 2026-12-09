@@ -64,8 +64,8 @@ test("entry routes block and inline rendering through the service", () => {
   assert.equal(count(/if \(compiled\.kind === "cancelled" \|\| !request\.isCurrent\(\) \|\| !packageScopeCurrent\(\)\)/g), 2);
   assert.equal(count(/compiled\.kind === "compile-error"/g), 2);
   // E3-01：诊断先经 annotate_preset_diagnostics（剔除内部路径 + 预设层/行提示）再呈现。
-  // 数学块、行内、共享基础设施失败，以及代码预览的编译失败和基础设施失败。
-  assert.equal(count(/presentCompileDiagnostic\(/g), 5);
+  // 数学块、行内、共享基础设施失败、registry 呈现失败，以及代码预览的编译/基础设施失败。
+  assert.equal(count(/presentCompileDiagnostic\(/g), 6);
   assert.match(source, /presentCompileDiagnostic\(shadow, infrastructureOutcome\(error\)\)/);
   // 调用点 2 处（块级 + 行内）；函数自身声明处也含该文本，故按 >=2 断言并单独钉住声明存在。
   assert.ok(
@@ -351,10 +351,10 @@ test("entry converts the worker em baseline back to presentation units", () => {
 test("entry reacquires owned previews for start, success, source errors and infrastructure errors", () => {
   assert.match(source, /import \{\s*clearRenderPreview,\s*ensureEditingPreview,\s*ensureRenderPreview,\s*isOwnedPreviewMutation,\s*renderPreviewOutputOf,\s*renderPreviewRootOf,\s*\} from "\.\/renderer\/render-preview\.ts"/);
   for (const display of ["block", "inline"]) {
-    // 4 个常规路径 + 编辑冻结 / 空源占位 / 空输出兜底（2026-12 新增）。
+    // 4 个常规路径 + 空源占位 + 空输出兜底；编辑中不再冻结，因此没有第 7 个编辑冻结分支。
     assert.equal(
       count(new RegExp(`ensureRenderPreview\\(element, "${display}", request, options\\)`, "g")),
-      7,
+      6,
     );
     assert.match(source, new RegExp(`renderPreviewRootOf\\(element, "${display}"\\)`));
   }
@@ -494,4 +494,28 @@ test("调试钩子只在显式调试参数下安装", () => {
   assert.ok(hookAt > 0);
   const before = source.slice(Math.max(0, hookAt - 400), hookAt);
   assert.match(before, /typst-debug/, "安装调试钩子前必须有 typst-debug 判断");
+});
+
+test("registry 空输出不再回退到空 KaTeX（0.1.4 真机消失路径的结构性防护）", () => {
+  const start = source.indexOf("const render_registry_call = async (");
+  const end = source.indexOf("const render_claim = ", start);
+  assert.ok(start > 0 && end > start, "找不到 registry 渲染函数");
+  const section = source.slice(start, end);
+  const emptyAt = section.indexOf("isEmptyRenderFailure(error)");
+  assert.ok(emptyAt > 0, "registry catch 必须先分类空输出");
+  assert.match(section.slice(emptyAt), /preserve_last_good_or_empty\(element, display\)/);
+  assert.match(source, /presentEmptyFormula\(shadow, display/);
+  assert.match(section.slice(emptyAt), /return true;/);
+  // 空输出分支必须在通用 KaTeX 回退之前；否则宿主仍会写入空 katex-display。
+  const fallbackAt = section.indexOf('console.warn("[typst] 注册表渲染失败，回退 KaTeX:"');
+  assert.ok(fallbackAt > emptyAt, "空输出分支必须早于通用回退");
+});
+
+test("data-editing 残留但公式面板不可见时解除冻结", () => {
+  const start = source.indexOf("const host_formula_editor_visible");
+  const end = source.indexOf("const on_formula_editing_change", start);
+  assert.ok(start > 0 && end > start, "找不到编辑面板可见性判定");
+  const section = source.slice(start, end);
+  assert.match(section, /display\\s\*:\\s\*none/);
+  assert.match(section, /isEditingFormula\(element\)/);
 });
