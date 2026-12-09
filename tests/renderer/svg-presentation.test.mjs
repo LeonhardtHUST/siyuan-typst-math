@@ -677,8 +677,8 @@ test("production sanitizer output presents block math with the scoped theme only
   });
   assert.equal(result.presentation.state, "measured");
   const style = result.mounted.firstElementChild;
-  assert.ok(style.textContent.includes("fill:var(--b3-graph-doc-point)"));
-  assert.ok(style.textContent.includes("stroke:var(--b3-graph-doc-point)"));
+  assert.ok(style.textContent.includes("fill:var(--typst-math-fill)"));
+  assert.ok(style.textContent.includes("stroke:var(--typst-math-stroke)"));
   assert.ok(!style.textContent.includes("var(--glyph_fill)"));
   assert.equal(style.getAttribute("data-typst-theme"), "applied");
   assert.equal(result.mounted.getAttribute(svgPresentationMarkerAttribute), svgPresentationPolicyVersion);
@@ -807,7 +807,7 @@ test("keeps a trusted old preview themed when a later compile fails", () => {
   const view = presentCompileDiagnostic(target, createCompileErrorOutcome());
   assert.equal(view.stalePreview, true);
   assert.equal(target.firstElementChild, trusted);
-  assert.ok(style.textContent.includes("var(--b3-graph-doc-point)"));
+  assert.ok(style.textContent.includes("var(--typst-math-fill)"));
   assert.ok(!style.textContent.includes("var(--glyph_fill)"));
   assert.equal(style.getAttribute("data-typst-theme"), "applied");
 });
@@ -826,6 +826,6 @@ test("keeps a sanitized old preview themed when a later compile fails", () => {
   assert.equal(view.stalePreview, true);
   const themedStyle = target.firstElementChild.firstElementChild;
   assert.equal(themedStyle.localName, "style");
-  assert.ok(themedStyle.textContent.includes("var(--b3-graph-doc-point)"));
+  assert.ok(themedStyle.textContent.includes("var(--typst-math-fill)"));
   assert.ok(!themedStyle.textContent.includes("var(--glyph_fill)"));
 });

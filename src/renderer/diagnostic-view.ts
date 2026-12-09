@@ -18,14 +18,14 @@ export const maxInlineDiagnosticTextLength = 500;
 export const inlineDiagnosticMarkerText = "⚠";
 /** 只用行内属性，且不改变行高/折行（见 docs/engineering/PLAN-20261208-FORMULA-EDITOR-UX.md §2.1）。 */
 export const inlineErrorMarkerStyle =
-  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-error,#d32f2f);";
+  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--typst-math-error, var(--typst-math-error, var(--b3-theme-error, #d32f2f)));";
 export const inlineWarningMarkerStyle =
-  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--b3-theme-warning,#9a6700);";
+  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--typst-math-warning, var(--typst-math-warning, var(--b3-theme-warning, #9a6700)));";
 
 const diagnosticPanelStyle =
-  "color: var(--b3-theme-error, #d32f2f); white-space: pre-wrap;";
+  "color: var(--typst-math-error, var(--b3-theme-error, #d32f2f)); white-space: pre-wrap;";
 const warningPanelStyle =
-  "color: var(--b3-theme-warning, #9a6700); white-space: pre-wrap;";
+  "color: var(--typst-math-warning, var(--b3-theme-warning, #9a6700)); white-space: pre-wrap;";
 
 export type DiagnosticDisplay = "block" | "inline";
 export type CompileDiagnosticPresentationOptions = {

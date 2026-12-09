@@ -610,6 +610,13 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/settings/asset-settings.ts": assetSettingsModule,
     "./features/settings/settings-layout.ts": settingsLayoutModule,
     "./features/settings/history-settings.ts": historySettingsModule,
+    "./features/settings/color-scheme-settings.ts": {
+      defaultColorScheme: { preset: "auto", fill: "var(--b3-theme-on-background)", stroke: "var(--b3-theme-on-background)", background: "transparent", error: "var(--b3-theme-error)", warning: "var(--b3-theme-warning)", muted: "var(--b3-theme-on-surface-light)", ghostOpacity: 0.55 },
+      parseColorScheme: (raw) => (raw && typeof raw === "object" ? raw : { preset: "auto", fill: "var(--b3-theme-on-background)", stroke: "var(--b3-theme-on-background)", background: "transparent", error: "var(--b3-theme-error)", warning: "var(--b3-theme-warning)", muted: "var(--b3-theme-on-surface-light)", ghostOpacity: 0.55 }),
+      colorSchemeVariables: () => ({}),
+      createColorSchemeStore: (initial) => ({ get: () => initial, update: async () => ({ ok: true }) }),
+      buildColorSchemeItems: () => [],
+    },
     "./features/editor-input/index.ts": editorInputModule,
     "./features/formula-history/capture.ts": historyCaptureModule,
     "./features/formula-history/capture-context.ts": historyCaptureContextModule,
@@ -2507,8 +2514,7 @@ for (const display of ["block", "inline"]) {
     host.element.setAttribute("data-content", originalSource);
     host.document.mutations.push({ type: "attributes", target: host.element });
     await host.flush();
-    assert.equal(host.jobs.length, 3, "warning artifacts must not take the SVG-only cache shortcut");
-    await settleJob(host, 2, shown);
+    assert.equal(host.jobs.length, 2, "warning SVG may use the SVG cache; warnings are replayed separately");
     assertWarning();
   });
 
@@ -4313,8 +4319,8 @@ test("cache key binds runtime asset identity and the presentation context", asyn
   assert.equal(key.preambleVersion, templates.cjkTextRule);
   assert.equal(key.presetVersion, "preset-v1");
   assert.equal(key.preset.textSizePt, 13);
-  assert.equal(key.themeVersion, "siyuan-theme-v1");
-  assert.equal(key.theme.glyphFillVariable, "--b3-graph-doc-point");
+  assert.equal(key.themeVersion, "typst-color-v2");
+  assert.equal(key.theme.glyphFillVariable, "--typst-math-fill");
   assert.equal(key.theme.application, "before-cache-serialization");
   assert.equal(key.postprocessVersion, "svg-ink-v1-static-safe");
   assert.equal(key.output, "svg");
@@ -4926,11 +4932,12 @@ test("a preset document from a newer version is ignored at startup and never ove
   t.after(() => host.plugin.onunload());
   await host.flush();
   assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 0, "startup must not rewrite the file");
-  // A console warning nobody sees is not enough: the user must be told that their
-  // presets were ignored and that the file is intact.
-  assert.equal(host.notices.some(([message]) => String(message).includes("不会") && String(message).includes("覆盖")), true);
-
+  // The migration notice belongs in the settings banner, not in a startup toast.
+  assert.equal(host.notices.some(([message]) => String(message).includes("不会") && String(message).includes("覆盖")), false, "no startup toast");
   const setting = host.plugin.setting;
+  const banner = setting.items.find(({ actionElement }) => actionElement.getAttribute("data-typst-preset-banner") === "1").actionElement;
+  assert.equal(banner.getAttribute("style").includes("display:flex"), true);
+  assert.match(banner.textContent, /迁移|migration/);
   const field = setting.items.find(({ actionElement }) => actionElement.id === "typst-preset-preamble").actionElement;
   field.value = "#let mine = 2";
   setting.confirm();
@@ -7364,8 +7371,8 @@ test("warning-only last-good removed by a host repaint falls back to a placehold
   assert.equal(await pending, true);
   await host.flush();
   assert.equal(host.element.querySelector(".katex"), null);
-  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1", "no blank shadow");
-  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "nothing visible to grey");
+  assert.equal(host.shadow()?.firstElementChild?.tagName?.toLowerCase(), "svg", "cached warning SVG is remounted");
+  assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "warning-only last-good still ghosts");
   host.plugin.onunload();
 });
 

@@ -11,6 +11,8 @@ export const blockPresentationThemeAttribute = "data-typst-theme";
 export const blockPresentationStateAttribute = "data-typst-layout";
 
 export const blockPresentationRenderKeyAttribute = "data-render-typst";
+/** 编译期间标记：保留上一帧布局，但禁止 shouldSkip 把在途 request 当成已完成。 */
+export const blockPresentationRenderingAttribute = "data-typst-rendering";
 
 export const blockPresentationClassToken = "katex-display";
 /**
@@ -116,8 +118,8 @@ export function applyBlockPresentationTheme(svg: BlockPresentationSvg): void {
   }
   const currentText = typeof style.textContent === "string" ? style.textContent : "";
   style.textContent = currentText
-    .replace("var(--glyph_fill)", "var(--b3-graph-doc-point)")
-    .replace("var(--glyph_stroke)", "var(--b3-graph-doc-point)");
+    .replace("var(--glyph_fill)", "var(--typst-math-fill)")
+    .replace("var(--glyph_stroke)", "var(--typst-math-stroke)");
   style.setAttribute(blockPresentationThemeAttribute, "applied");
 }
 
@@ -194,9 +196,12 @@ export function guardBlockPresentationPreview(
 }
 
 export function shouldSkipBlockPresentation(
-  previous: { renderedKey: string | null; layoutState: string | null; hasShadowRoot: boolean },
+  previous: { renderedKey: string | null; layoutState: string | null; hasShadowRoot: boolean; inFlight?: boolean },
   nextKey: string,
 ): boolean {
+  if (previous.inFlight === true) {
+    return false;
+  }
   if (!previous.hasShadowRoot) {
     return false;
   }
@@ -208,6 +213,7 @@ export function shouldSkipBlockPresentation(
 
 /** 清理本插件加在 holder 上的呈现类；宿主自己加过的类不受影响。 */
 export function clearBlockPresentation(element: BlockPresentationElement): void {
+  element.removeAttribute(blockPresentationRenderingAttribute);
   const holder = element.firstElementChild;
   if (holder === null || holder === undefined) {
     return;
@@ -223,7 +229,12 @@ export function beginBlockPresentation(
   element: BlockPresentationElement,
   nextKey: string,
 ): void {
-  element.removeAttribute(blockPresentationStateAttribute);
+  // 不在编译开始时摘掉 data-typst-layout：否则每次输入都会先退回宿主 62px
+  // 默认高度、渲染完成再缩回 measured，公式块上下跳。保留上一帧状态，
+  // 另设 in-flight 标记，让 shouldSkipBlockPresentation 知道新 key 尚未完成。
+  if (element.getAttribute(blockPresentationStateAttribute) !== null) {
+    element.setAttribute(blockPresentationRenderingAttribute, "1");
+  }
   element.setAttribute(blockPresentationRenderKeyAttribute, nextKey);
 }
 
@@ -250,7 +261,8 @@ export function presentBlockMath(
   applyBlockPresentationTheme(svg);
   applyBlockPresentationSize(svg);
   if (options.raw) {
-    element.setAttribute(blockPresentationStateAttribute, "skipped");
+    element.removeAttribute(blockPresentationRenderingAttribute);
+  element.setAttribute(blockPresentationStateAttribute, "skipped");
     lastBlockPresentationWarning.delete(element);
     return {
       state: "skipped",
@@ -263,6 +275,7 @@ export function presentBlockMath(
     unitsPerEm: blockPresentationUnitsPerEm,
   });
   const state = toBlockPresentationState(layout.status);
+  element.removeAttribute(blockPresentationRenderingAttribute);
   element.setAttribute(blockPresentationStateAttribute, state);
   if (state === "measured" || state === "skipped") {
     lastBlockPresentationWarning.delete(element);

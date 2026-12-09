@@ -420,81 +420,29 @@ export function buildEditorSettingsItems(
     const select = documentRef.createElement("select");
     select.setAttribute("class", "b3-select");
     select.setAttribute("data-editor-setting", "enterAction");
-    for (const [value, text] of [["newline", t("settings.editor.enterAction.newline")], ["finish", t("settings.editor.enterAction.finish")]] as const) {
+    for (const [value, text] of [["newline", t("settings.editor.enterAction.newlineShiftFinish")], ["finish", t("settings.editor.enterAction.finishShiftNewline")]] as const) {
       const option = documentRef.createElement("option");
       option.setAttribute("value", value);
       option.textContent = text;
       select.append(option);
     }
-    select.value = store.get().enterAction;
+    const effectiveEnter = (): EnterAction => store.get().swapEnterShiftEnter
+      ? (store.get().enterAction === "finish" ? "newline" : "finish")
+      : store.get().enterAction;
+    select.value = effectiveEnter();
     label.append(select);
     enterActionBox.append(label);
     const status = attachStatus(documentRef, enterActionBox);
-    const update = createUpdateBinding(status, () => { select.value = store.get().enterAction; });
+    const update = createUpdateBinding(status, () => { select.value = effectiveEnter(); });
     select.addEventListener("change", () => {
       const value: EnterAction = select.value === "finish" ? "finish" : "newline";
-      update(() => store.update({ enterAction: value }));
+      // 一个 dropdown 同时表达组合：写入 swap=false，旧 swap 字段只用于兼容旧配置。
+      update(() => store.update({ enterAction: value, swapEnterShiftEnter: false }));
     });
     items.push({
       title: t("settings.editor.enterAction.title"),
       description: t("settings.editor.enterAction.description"),
       element: enterActionBox,
-    });
-  }
-
-  const swapEnterBox = documentRef.createElement("div");
-  {
-    const label = settingLabel(documentRef, t("settings.editor.swapEnter.title"));
-    const input = documentRef.createElement("input");
-    input.setAttribute("type", "checkbox");
-    input.setAttribute("data-editor-setting", "swapEnterShiftEnter");
-    input.checked = store.get().swapEnterShiftEnter;
-    label.append(input);
-    swapEnterBox.append(label);
-    const status = attachStatus(documentRef, swapEnterBox);
-    const update = createUpdateBinding(status, () => { input.checked = store.get().swapEnterShiftEnter; });
-    input.addEventListener("change", () => {
-      const value = input.checked;
-      update(() => store.update({ swapEnterShiftEnter: value }));
-    });
-    items.push({
-      title: t("settings.editor.swapEnter.title"),
-      description: t("settings.editor.swapEnter.description"),
-      element: swapEnterBox,
-    });
-  }
-
-  const enterTargetBox = documentRef.createElement("div");
-  {
-    const label = settingLabel(documentRef, t("settings.editor.enterTarget.title"));
-    const select = documentRef.createElement("select");
-    select.setAttribute("class", "b3-select");
-    select.setAttribute("data-editor-setting", "enterTarget");
-    for (const [value, text] of [
-      ["nextLineStart", t("settings.editor.enterTarget.nextLineStart")],
-      ["nextLineEnd", t("settings.editor.enterTarget.nextLineEnd")],
-      ["newLine", t("settings.editor.enterTarget.newLine")],
-    ] as const) {
-      const option = documentRef.createElement("option");
-      option.setAttribute("value", value);
-      option.textContent = text;
-      select.append(option);
-    }
-    select.value = store.get().enterTarget;
-    label.append(select);
-    enterTargetBox.append(label);
-    const status = attachStatus(documentRef, enterTargetBox);
-    const update = createUpdateBinding(status, () => { select.value = store.get().enterTarget; });
-    select.addEventListener("change", () => {
-      const value: EnterTarget = select.value === "nextLineStart" || select.value === "newLine"
-        ? select.value
-        : "nextLineEnd";
-      update(() => store.update({ enterTarget: value }));
-    });
-    items.push({
-      title: t("settings.editor.enterTarget.title"),
-      description: t("settings.editor.enterTarget.description"),
-      element: enterTargetBox,
     });
   }
 

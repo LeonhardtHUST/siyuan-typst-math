@@ -37,8 +37,8 @@ const preset = Object.freeze({
 const theme = Object.freeze({
   version: "siyuan-theme-v1",
   attribute: blockPresentationThemeAttribute,
-  glyphFillVariable: "--b3-graph-doc-point",
-  glyphStrokeVariable: "--b3-graph-doc-point",
+  glyphFillVariable: "--typst-math-fill",
+  glyphStrokeVariable: "--typst-math-stroke",
   application: "before-cache-serialization",
 });
 
@@ -237,7 +237,7 @@ test("applies the theme substitution exactly once before cache serialization", (
   applyBlockPresentationTheme(fixture);
   assert.equal(
     fixture.styleNode.textContent,
-    ".glyph{fill:var(--b3-graph-doc-point);stroke:var(--b3-graph-doc-point)}",
+    ".glyph{fill:var(--typst-math-fill);stroke:var(--typst-math-stroke)}",
   );
   assert.equal(
     fixture.styleNode.getAttribute(blockPresentationThemeAttribute),
@@ -249,13 +249,13 @@ test("applies the theme substitution exactly once before cache serialization", (
   assert.equal(fixture.styleNode.textContent.includes("--glyph_fill"), false);
 
   // 键里记录的映射策略必须和实际替换目标一致，否则缓存前后主题语义会分叉。
-  assert.equal(payloadOf(keyFor()).theme.glyphFillVariable, "--b3-graph-doc-point");
-  assert.equal(payloadOf(keyFor()).theme.glyphStrokeVariable, "--b3-graph-doc-point");
+  assert.equal(payloadOf(keyFor()).theme.glyphFillVariable, "--typst-math-fill");
+  assert.equal(payloadOf(keyFor()).theme.glyphStrokeVariable, "--typst-math-stroke");
   assert.equal(payloadOf(keyFor()).theme.application, "before-cache-serialization");
-  assert.match(indexSource, /glyphFillVariable: "--b3-graph-doc-point"/);
-  assert.match(indexSource, /glyphStrokeVariable: "--b3-graph-doc-point"/);
+  assert.match(indexSource, /glyphFillVariable: "--typst-math-fill"/);
+  assert.match(indexSource, /glyphStrokeVariable: "--typst-math-stroke"/);
   assert.match(indexSource, /application: "before-cache-serialization"/);
-  assert.match(indexSource, /cache_presented_svg\(render_key, svgElem\)/);
+  assert.match(indexSource, /cache_presented_svg\(render_key, svgElem, compiled\.diagnostics/);
   assert.match(indexSource, /present_inline_svg_theme\(shadowRoot\)/);
 });
 
