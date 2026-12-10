@@ -299,8 +299,13 @@ test("片段：Alt+数字插入对应片段，组合期忽略", () => {
   fire({});
   assert.match(input.value, /^\\begin\{cases\}/, "Alt+2 → casesn（katex 方言）");
   input.value = "";
-  fire({ isComposing: true });
+  input.selectionStart = input.selectionEnd = 0;
+  fire({ key: "™", code: "Digit2", isComposing: true });
   assert.equal(input.value, "", "组合期间不插入");
+  fire({ key: "™", code: "Digit2", ctrlKey: true });
+  assert.equal(input.value, "", "Ctrl+Alt 不冒充 Option 片段键");
+  fire({ key: "™", code: "Digit2" });
+  assert.match(input.value, /^\\begin\{cases\}/, "Option+2 may report a non-ASCII key");
 });
 
 test("预览诊断：展示消息，点击把选区移到对应区间", () => {
@@ -341,8 +346,8 @@ test("括号跳转：Alt+J 把光标移到配对括号上", () => {
   input.selectionEnd = 5;
   input.fire("keydown", { key: "j", altKey: true, ctrlKey: false, metaKey: false, preventDefault: () => {}, stopPropagation: () => {} });
   assert.deepEqual([input.selectionStart, input.selectionEnd], [9, 10], "从左括号跳到右括号");
-  input.fire("keydown", { key: "j", altKey: true, ctrlKey: false, metaKey: false, preventDefault: () => {}, stopPropagation: () => {} });
-  assert.deepEqual([input.selectionStart, input.selectionEnd], [4, 5], "从所选右括号跳回左括号");
+  input.fire("keydown", { key: "∆", code: "KeyJ", altKey: true, ctrlKey: false, metaKey: false, preventDefault: () => {}, stopPropagation: () => {} });
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [4, 5], "Option+J may report a non-ASCII key");
 
   // 未在任何括号旁：不应改动光标
   input.value = "abc";

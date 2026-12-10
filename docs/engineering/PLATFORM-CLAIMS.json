@@ -1,0 +1,19 @@
+{
+  "version": "0.1.9",
+  "minAppVersion": "3.8.10",
+  "note": "Backend and frontend selectors are independent. Verified indicates evidence for a scoped host path, not every combination or feature. Experimental indicates source or logical verification, not real-device acceptance.",
+  "backends": [
+    {"value":"linux","tier":"verified","deviceTested":true,"evidence":"evidence/E5-09/REPORT.md"},
+    {"value":"docker","tier":"verified","deviceTested":true,"evidence":"evidence/E5-06-platform-readiness.md"},
+    {"value":"windows","tier":"verified","deviceTested":true,"evidence":"evidence/E5-09/REPORT.md"},
+    {"value":"darwin","tier":"experimental","deviceTested":false,"evidence":"PLATFORM-PLAN-MACOS-MOBILE.md"},
+    {"value":"android","tier":"experimental","deviceTested":false,"evidence":"PLATFORM-PLAN-MACOS-MOBILE.md"},
+    {"value":"ios","tier":"experimental","deviceTested":false,"evidence":"PLATFORM-PLAN-MACOS-MOBILE.md"}
+  ],
+  "frontends": [
+    {"value":"desktop","tier":"verified","deviceTested":true,"evidence":"evidence/E5-09/REPORT.md"},
+    {"value":"browser-desktop","tier":"verified","deviceTested":true,"evidence":"evidence/E5-09/REPORT.md"},
+    {"value":"mobile","tier":"experimental","deviceTested":false,"evidence":"PLATFORM-PLAN-MACOS-MOBILE.md"},
+    {"value":"browser-mobile","tier":"experimental","deviceTested":false,"evidence":"PLATFORM-PLAN-MACOS-MOBILE.md"}
+  ]
+}

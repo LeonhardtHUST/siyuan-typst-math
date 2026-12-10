@@ -677,7 +677,7 @@ export const createFormulaEditorDialog = (
 
   // 键盘操作（E2-07『无鼠标可完成主要操作』）：
   //   Ctrl/Cmd+S、Ctrl/Cmd+Enter 保存；Esc 取消；保存中忽略 Esc（避免"点了取消但写回已在路上"）。
-  const onKeydown = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean; shiftKey?: boolean; isComposing?: boolean; keyCode?: number; preventDefault: () => void; stopPropagation: () => void }) => {
+  const onKeydown = (event: { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean; shiftKey?: boolean; isComposing?: boolean; keyCode?: number; preventDefault: () => void; stopPropagation: () => void }) => {
     // Escape and Enter belong to the IME while it owns the textarea, even
     // when the browser only reports the deprecated keyCode 229.
     if (isComposing() || event.isComposing === true || event.keyCode === 229) return;
@@ -713,8 +713,12 @@ export const createFormulaEditorDialog = (
         return;
       }
     }
-    // Alt+J：跳到配对括号（E2-03 括号跳转）；组合期间不处理。
-    if (event.altKey === true && !withModifier && (event.key === "j" || event.key === "J")) {
+    // Option 可生成非 ASCII 字符，仅在草稿内的明确 Alt 组合使用物理键作兜底。
+    const altOnly = event.altKey === true && !withModifier && !event.shiftKey;
+    const physicalAlt = altOnly && /^[^\x00-\x7f]$/u.test(event.key)
+      ? /^(?:Key([A-Z])|Digit([0-9]))$/.exec(event.code ?? "") : null;
+    const altKey = (physicalAlt?.[1] ?? physicalAlt?.[2] ?? event.key).toLowerCase();
+    if (altOnly && altKey === "j") {
       const value = String(textarea.value ?? "");
       const start = textarea.selectionStart ?? value.length;
       const end = textarea.selectionEnd ?? start;
@@ -733,8 +737,8 @@ export const createFormulaEditorDialog = (
       }
     }
     // Draft-local bindings only; browser, host and IME shortcuts stay intact.
-    if (event.altKey === true && !withModifier && !event.shiftKey) {
-      const binding = preferences.items.find(item => item.shortcut === event.key);
+    if (altOnly) {
+      const binding = preferences.items.find(item => item.shortcut === altKey);
       if (binding !== undefined) {
         event.preventDefault();
         event.stopPropagation();

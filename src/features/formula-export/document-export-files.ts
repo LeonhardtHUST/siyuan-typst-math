@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 import { sanitizeSvg } from "../../renderer/svg-sanitizer.ts";
 import { FormulaExportFailure, runWithExportSignal, type ExportResult } from "./document-export-job.ts";
 import { buildPortableZip } from "./portable-zip.ts";
@@ -82,7 +83,7 @@ async function rasterInfo(asset: ExportRaster | null, signal: AbortSignal) {
     try {
       const bitmap = await runWithExportSignal(signal,()=>decode);
       if (!saneRasterSize(bitmap.width,bitmap.height)) return null;
-    } catch { signal.throwIfAborted(); return null; }
+    } catch { throwIfAborted(signal); return null; }
     finally { void decode.then(bitmap=>bitmap.close(),()=>{}); }
   }
   return { ext, bytes };
@@ -115,7 +116,7 @@ const safeName = (title: string) => {
 
 export async function packageDocumentExport(capture: CapturedMarkup, result: ExportResult, options: DocumentPackagingOptions): Promise<PackagedDocument> {
   const { signal, format } = options;
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   if (format !== "compact" && format !== "portable") throw new FormulaExportFailure("context");
   const compact = format === "compact";
   const formulas = result.snapshot.formulas;
@@ -134,10 +135,10 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
   let slot = 0;
   let uniqueSvgFiles = 0;
   for (const {key, image} of result.images) {
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     const number = ++slot;
     if (number % 16 === 1 && options.yieldToHost) await runWithExportSignal(signal,options.yieldToHost);
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     if (inputKeys.has(key)) throw new FormulaExportFailure("context");
     inputKeys.add(key);
     if ("mathml" in image) {
@@ -181,7 +182,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
         try {
           const load = options.loadAsset;
           const input = await runWithExportSignal(signal,()=>load(asset.path, signal, ceiling));
-          signal.throwIfAborted();
+          throwIfAborted(signal);
           if (input && input.bytes.byteLength <= ceiling) {
             rasterReadBytes -= ceiling-input.bytes.byteLength;
             const accepted = await rasterInfo(input,signal);
@@ -191,7 +192,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
               src = compact ? path : dataImage(input.mime, accepted.bytes);
             }
           }
-        } catch { signal.throwIfAborted(); }
+        } catch { throwIfAborted(signal); }
         acceptedAssetPaths.set(asset.path,src);
       }
     }
@@ -214,7 +215,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
   let exportedFormulas = 0;
   for (const part of capture.parts) {
     if (partIndex++ % 64 === 0 && options.yieldToHost) await runWithExportSignal(signal,options.yieldToHost);
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     if (typeof part === "string") { append(part); continue; }
     if ("assetId" in part) { append(await assetFor(part.assetId)); continue; }
     const id = part.formulaId;
@@ -240,7 +241,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
     }
   }
   if (usedFormulas.size !== formulas.length || usedAssets.size !== capture.assets.length) throw new FormulaExportFailure("context");
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   const missing = new Set(capture.issues.filter(issue=>issue.code === "missing-math-source").map(issue=>issue.id));
   const total = formulas.length+missing.size;
   const report = Object.freeze({formulas:total, exportedFormulas, failedFormulas:total-exportedFormulas,
@@ -253,13 +254,13 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
   if (bytes.byteLength > maxMarkupBytes) throw new FormulaExportFailure("budget");
   const filename = `${safeName(result.snapshot.title)}.${compact ? "zip" : "html"}`;
   if (options.yieldToHost) await runWithExportSignal(signal,options.yieldToHost);
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   const output = compact ? buildPortableZip([{ path:"index.html", data:bytes },
     { path:"report.json", data:encoder.encode(JSON.stringify(report,null,2)+"\n") },...entries],signal) : bytes;
   const blob = new Blob([new Uint8Array(output)], {type:compact?"application/zip":"text/html;charset=utf-8"});
   // A queued Cancel during CRC, encode or Blob assembly must win before a caller can publish.
   if (options.yieldToHost) await runWithExportSignal(signal,options.yieldToHost);
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   // Successful asset slots with a non-null source were emitted into the body.
   options.onMembership?.({svgFormulaIds,
     rasterPaths:[...acceptedAssetPaths].flatMap(([path,src])=>src===null ? [] : [path])});

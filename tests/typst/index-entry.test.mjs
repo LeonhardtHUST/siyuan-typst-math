@@ -349,7 +349,8 @@ test("entry converts the worker em baseline back to presentation units", () => {
 });
 
 test("entry reacquires owned previews for start, success, source errors and infrastructure errors", () => {
-  assert.match(source, /import \{\s*clearRenderPreview,\s*ensureEditingPreview,\s*ensureRenderPreview,\s*isOwnedPreviewMutation,\s*renderPreviewOutputOf,\s*renderPreviewRootOf,\s*\} from "\.\/renderer\/render-preview\.ts"/);
+  assert.match(source, /import \{\s*clearRenderPreview,\s*ensureEditingPreview as mountEditingPreview,\s*ensureRenderPreview as mountRenderPreview,\s*isOwnedPreviewMutation,\s*renderPreviewOutputOf,\s*renderPreviewRootOf,\s*\} from "\.\/renderer\/render-preview\.ts"/);
+  assert.match(source, /mountRenderPreview\(element, display, request, mobile_frontend \? \{ \.\.\.options, nativeCaret: true \} : options\)/);
   for (const display of ["block", "inline"]) {
     // 4 个常规路径 + 空源占位 + 空输出兜底；编辑中不再冻结，因此没有第 7 个编辑冻结分支。
     assert.equal(

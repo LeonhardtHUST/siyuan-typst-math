@@ -334,6 +334,51 @@ test("installer wraps window.fetch once and dispose restores the exact previous 
   assert.equal(calls.length, 2);
 });
 
+test("mobile print transforms the fragment supplied to onExport, without modifying the request or adding a script", async () => {
+  const path = "/api/export/exportPreviewHTML";
+  const body = JSON.stringify({ id: docId, pdf: true, blockRefMode: 2, merge: true });
+  let calls = 0, bakeCalls = 0;
+  const hook = createNativeExportFetch(async (input, init) => {
+    calls += 1;
+    assert.equal(input, path);
+    assert.equal(init.body, body);
+    return Response.json({ code: 0, data: { name: "for-print", content: "raw" } });
+  }, hookOptions({
+    nativeMobilePrint: () => true,
+    bake: async () => { bakeCalls += 1; return resultWithSvg("\\t{ a }"); },
+    document: fakeDocument([fakeNode({ attrs: { "data-content": "\\t{ a }" } })]),
+  }));
+  const result = await hook.fetch(path, { method: "POST", body });
+  const { data } = await result.json();
+  assert.equal(data.name, "for-print");
+  assert.match(data.content, /<img src="data:image\/svg\+xml;base64,/);
+  assert.doesNotMatch(data.content, /<script/);
+  assert.equal(calls, 1);
+  assert.equal(bakeCalls, 1);
+});
+
+test("preview POST is untouched for browser, non-print, invalid id, other origin and other routes", async () => {
+  const preview = "/api/export/exportPreviewHTML";
+  const requests = [
+    [preview, { id: docId, pdf: true }, false],
+    [preview, { id: docId, pdf: true }, () => { throw Error("bridge not available"); }],
+    [preview, { id: docId, pdf: false }, true],
+    [preview, { id: "invalid", pdf: true }, true],
+    ["https://elsewhere.test" + preview, { id: docId, pdf: true }, true],
+    ["/unrelated" + preview, { id: docId, pdf: true }, true],
+  ];
+  for (const [url, body, mobile] of requests) {
+    const original = Response.json({ code: 0, data: { content: "native" } });
+    let calls = 0;
+    const hook = createNativeExportFetch(async () => { calls += 1; return original; }, hookOptions({
+      nativeMobilePrint: typeof mobile === "function" ? mobile : () => mobile,
+      bake: () => assert.fail("must not try to bake non-print preview"),
+    }));
+    assert.equal(await hook.fetch(url, { method: "POST", body: JSON.stringify(body) }), original);
+    assert.equal(calls, 1);
+  }
+});
+
 test("disposing an older installer never clobbers a later fetch replacement", async () => {
   const baseFetch = async () => new Response("{}", { headers: { "content-type": "application/json" } });
   const target = { fetch: baseFetch };

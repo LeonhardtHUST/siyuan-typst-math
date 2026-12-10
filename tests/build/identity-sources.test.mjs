@@ -41,26 +41,24 @@ test('versions and license declarations stay in sync', () => {
   assert.match(pkg.license, /^GPL-3\.0/);
 });
 
-test('the compatibility claim stays inside what was measured', () => {
-  // D1 (decided 2026-12-06): the manifest declares only the measured floor.
-  // Tested hosts: stock SiYuan 3.8.12 Linux Electron, a patched 3.8.10
-  // desktop-Web build, and (2026-12-10, user-directed) the Microsoft Store
-  // SiYuan 3.8.12 Windows desktop Electron. Anything wider would promise
-  // untested platforms.
-  // Docker (SiYuan in a Linux container) is a distinct backend value: a real host
-  // refused to load the plugin with only 'linux', so 'docker' is part of the claim.
-  // 'windows' is a distinct backend value too: the Windows kernel reports
-  // runtime.GOOS, and the Store Electron host refused to load the plugin until
-  // the value was declared (kernel/bazaar/plugin.go IsIncompatiblePlugin).
-  assert.deepEqual(plugin.backends, ['linux', 'docker', 'windows']);
-  assert.deepEqual(plugin.frontends, ['desktop', 'browser-desktop']);
+test('manifest uses explicit SiYuan selectors and labels the experimental platforms', () => {
+  const claims = JSON.parse(read('docs/engineering/PLATFORM-CLAIMS.json'));
+  for (const kind of ['backends', 'frontends']) {
+    assert.deepEqual(plugin[kind], claims[kind].map(row => row.value));
+    assert.ok(claims[kind].every(row => ['verified', 'experimental'].includes(row.tier)));
+  }
+  assert.deepEqual(plugin.backends, ['linux', 'docker', 'windows', 'darwin', 'android', 'ios']);
+  assert.deepEqual(plugin.frontends, ['desktop', 'browser-desktop', 'mobile', 'browser-mobile']);
   assert.equal(plugin.minAppVersion, '3.8.10');
-  const chinese = read('README.md');
-  const english = read('README.en.md');
-  assert.match(english, /declares the measured floor only/i);
-  assert.match(english, /not a blanket compatibility promise/i);
-  assert.match(chinese, /清单只声明实测到的范围/);
-  assert.match(chinese, /这不是全平台承诺/);
+  for (const value of ['darwin', 'android', 'ios', 'mobile', 'browser-mobile']) {
+    const row = [...claims.backends, ...claims.frontends].find(entry => entry.value === value);
+    assert.equal(row.tier, 'experimental');
+    assert.equal(row.deviceTested, false);
+  }
+  assert.match(read('README.en.md'), /macOS, Android and iOS.*experimental.*no real-device testing/i);
+  assert.match(read('README.md'), /macOS、Android 和 iOS.*实验.*未做真机测试/);
+  assert.match(plugin.description.default, /实验.*未做真机测试/);
+  assert.match(plugin.description.en, /experimental and untested on devices/);
 });
 
 test('documentation is Simplified Chinese first with en-GB as the second language', () => {

@@ -1,3 +1,4 @@
+import { abortReason, throwIfAborted, withAbortScope } from "../../libs/abort-compat.ts";
 import { StringLruCache } from "../../renderer/cache.ts";
 
 export type ExportDisplay = "inline" | "block";
@@ -70,11 +71,11 @@ function validImage(image: ExportImage): boolean {
 }
 
 export function runWithExportSignal<T>(signal: AbortSignal, run: () => Promise<T> | T): Promise<T> {
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   return new Promise<T>((resolve, reject) => {
-    const stop = () => reject(signal.reason);
+    const stop = () => reject(abortReason(signal));
     signal.addEventListener("abort", stop, { once: true });
-    void Promise.resolve().then(() => { signal.throwIfAborted(); return run(); }).then(resolve, reject)
+    void Promise.resolve().then(() => { throwIfAborted(signal); return run(); }).then(resolve, reject)
       .finally(() => signal.removeEventListener("abort", stop));
   });
 }
@@ -91,74 +92,75 @@ export function createDocumentExportRunner() {
       retired.abort(new DOMException("Export runner disposed", "AbortError"));
     },
     async run(input: ExportSnapshot, options: ExportJobOptions): Promise<ExportResult> {
-      const signal = AbortSignal.any([options.signal, generation.signal]);
-      signal.throwIfAborted();
-      const snapshot = captureExportSnapshot(input);
-      const images = new Map<string, ExportImage>();
-      const knownFailures = new Map<string, ExportFailureCode>();
-      const fresh = new Set<string>();
-      const failures: ExportFailure[] = [];
-      const rows: { formula: ExportFormula; imageKey: string | null }[] = [];
-      let rendered = 0, reused = 0, svgUnits = 0;
-      const publish = () => options.progress?.(Object.freeze({ completed: rows.length, total: snapshot.formulas.length,
-        failed: failures.length, rendered, reused }));
-      const live = () => signal.throwIfAborted();
-      publish();
-      for (const formula of snapshot.formulas) {
-        live();
-        if (rows.length % 16 === 0 && options.yieldToHost) await runWithExportSignal(signal, options.yieldToHost);
-        live();
-        let phase: ExportFailureCode = "context";
-        let key: string | null = null;
-        try {
-          const plan = await runWithExportSignal(signal, () => options.prepare(formula, signal));
-          live();
-          if (typeof plan.key !== "string" || plan.key.length === 0 || plan.key.length > maxKeyUnits) throw new FormulaExportFailure("context");
-          key = plan.key;
-          const failure = knownFailures.get(key);
-          if (failure !== undefined) throw new FormulaExportFailure(failure);
-          if (images.has(key)) reused++;
-          else {
-            phase = "compile";
-            let image: ExportImage | undefined;
-            const saved = cache.get(key);
-            if (saved !== undefined) {
-              try { image = JSON.parse(saved) as ExportImage; } catch { cache.delete(key); }
-            }
-            if (image !== undefined && !validImage(image)) { cache.delete(key); image = undefined; }
-            const isFresh = image === undefined;
-            if (image === undefined) {
-              image = await runWithExportSignal(signal, () => plan.render(signal));
-              live();
-            }
-            if (!validImage(image)) throw new FormulaExportFailure("presentation");
-            const imageUnits = "mathml" in image ? image.mathml.length : image.svg.length;
-            if (svgUnits + imageUnits > maxUniqueSvgUnits) throw new FormulaExportFailure("budget");
-            svgUnits += imageUnits;
-            if ("mathml" in image) images.set(key,Object.freeze({mathml:image.mathml}));
-            else {
-              const {svg,width,height,baselineEm} = image;
-              images.set(key, Object.freeze({svg, width, height, ...(baselineEm === undefined ? {} : { baselineEm })}));
-            }
-            if (isFresh) { fresh.add(key); rendered++; }
-            else reused++;
-          }
-          rows.push({ formula, imageKey: key });
-        } catch (error) {
-          live();
-          const code = error instanceof FormulaExportFailure ? error.code : phase;
-          if (key !== null) knownFailures.set(key, code);
-          failures.push(Object.freeze({ id: formula.id, code }));
-          rows.push({ formula, imageKey: null });
-        }
+      return withAbortScope({ parents: [options.signal, generation.signal] }, async signal => {
+        throwIfAborted(signal);
+        const snapshot = captureExportSnapshot(input);
+        const images = new Map<string, ExportImage>();
+        const knownFailures = new Map<string, ExportFailureCode>();
+        const fresh = new Set<string>();
+        const failures: ExportFailure[] = [];
+        const rows: { formula: ExportFormula; imageKey: string | null }[] = [];
+        let rendered = 0, reused = 0, svgUnits = 0;
+        const publish = () => options.progress?.(Object.freeze({ completed: rows.length, total: snapshot.formulas.length,
+          failed: failures.length, rendered, reused }));
+        const live = () => throwIfAborted(signal);
         publish();
-      }
-      live();
-      // Write only after the entire job finishes. No half-finished attempt can publish an increment.
-      for (const key of fresh) cache.set(key, JSON.stringify(images.get(key)));
-      return Object.freeze({ snapshot, rows: Object.freeze(rows.map(row=>Object.freeze(row))),
-        images: Object.freeze([...images].map(([key, image])=>Object.freeze({ key, image }))), failures: Object.freeze(failures),
-        stats: Object.freeze({ total: rows.length, failed: failures.length, reused, rendered }) });
+        for (const formula of snapshot.formulas) {
+          live();
+          if (rows.length % 16 === 0 && options.yieldToHost) await runWithExportSignal(signal, options.yieldToHost);
+          live();
+          let phase: ExportFailureCode = "context";
+          let key: string | null = null;
+          try {
+            const plan = await runWithExportSignal(signal, () => options.prepare(formula, signal));
+            live();
+            if (typeof plan.key !== "string" || plan.key.length === 0 || plan.key.length > maxKeyUnits) throw new FormulaExportFailure("context");
+            key = plan.key;
+            const failure = knownFailures.get(key);
+            if (failure !== undefined) throw new FormulaExportFailure(failure);
+            if (images.has(key)) reused++;
+            else {
+              phase = "compile";
+              let image: ExportImage | undefined;
+              const saved = cache.get(key);
+              if (saved !== undefined) {
+                try { image = JSON.parse(saved) as ExportImage; } catch { cache.delete(key); }
+              }
+              if (image !== undefined && !validImage(image)) { cache.delete(key); image = undefined; }
+              const isFresh = image === undefined;
+              if (image === undefined) {
+                image = await runWithExportSignal(signal, () => plan.render(signal));
+                live();
+              }
+              if (!validImage(image)) throw new FormulaExportFailure("presentation");
+              const imageUnits = "mathml" in image ? image.mathml.length : image.svg.length;
+              if (svgUnits + imageUnits > maxUniqueSvgUnits) throw new FormulaExportFailure("budget");
+              svgUnits += imageUnits;
+              if ("mathml" in image) images.set(key,Object.freeze({mathml:image.mathml}));
+              else {
+                const {svg,width,height,baselineEm} = image;
+                images.set(key, Object.freeze({svg, width, height, ...(baselineEm === undefined ? {} : { baselineEm })}));
+              }
+              if (isFresh) { fresh.add(key); rendered++; }
+              else reused++;
+            }
+            rows.push({ formula, imageKey: key });
+          } catch (error) {
+            live();
+            const code = error instanceof FormulaExportFailure ? error.code : phase;
+            if (key !== null) knownFailures.set(key, code);
+            failures.push(Object.freeze({ id: formula.id, code }));
+            rows.push({ formula, imageKey: null });
+          }
+          publish();
+        }
+        live();
+        // Write only after the entire job finishes. No half-finished attempt can publish an increment.
+        for (const key of fresh) cache.set(key, JSON.stringify(images.get(key)));
+        return Object.freeze({ snapshot, rows: Object.freeze(rows.map(row=>Object.freeze(row))),
+          images: Object.freeze([...images].map(([key, image])=>Object.freeze({ key, image }))), failures: Object.freeze(failures),
+          stats: Object.freeze({ total: rows.length, failed: failures.length, reused, rendered }) });
+      });
     },
   };
 }

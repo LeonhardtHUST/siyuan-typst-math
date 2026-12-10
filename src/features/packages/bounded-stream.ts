@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 export class PackageByteLimit extends Error {
   constructor() { super("Package stream exceeded its byte limit"); this.name="PackageByteLimit"; }
 }
@@ -12,9 +13,9 @@ export async function readPackageStream(stream:ReadableStream<Uint8Array>,limit:
   let count=0;
   try {
     for(;;){
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       const item=await reader.read();
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       if(item.done)break;
       if(item.value.byteLength>limit-count)throw new PackageByteLimit();
       // Retain pages, not a reference per upstream chunk.

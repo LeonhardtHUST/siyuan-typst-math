@@ -7,7 +7,6 @@ import { indexFormulaSnapshot } from '../../src/features/formula-index/index.ts'
 
 const documentId = '20261202200000-doc0001';
 const blockId = '20261202200000-math001';
-const timeoutError = new DOMException('Synthetic deadline', 'TimeoutError');
 
 // Only the dialog controls are modeled; the fixture has no loaded formulas or host APIs.
 class Element extends EventTarget {
@@ -35,15 +34,9 @@ function find(node, key) {
   }
 }
 
-function open(t, { preAborted = false } = {}) {
-  const deadlines = [], reads = [];
-  t.mock.method(AbortSignal, 'timeout', ms => {
-    assert.equal(ms, 12_000);
-    const deadline = new AbortController();
-    if (preAborted) deadline.abort(timeoutError);
-    deadlines.push(deadline);
-    return deadline.signal;
-  });
+function open(t) {
+  const reads = [];
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const root = { querySelectorAll: () => [] };
   const document = {
     body: new Element(),
@@ -60,7 +53,7 @@ function open(t, { preAborted = false } = {}) {
   t.after(close);
   const [dialog] = document.body.children;
   const control = key => find(dialog, `data-${key}`);
-  return { deadlines, reads, control };
+  return { reads, control };
 }
 
 const click = node => node.dispatchEvent(new Event('click'));
@@ -88,7 +81,7 @@ function assertRetryReady(control) {
 }
 
 test('saved rebuild times out before its reader settles, and a late result cannot replace a fresh rebuild', async t => {
-  const { deadlines, reads, control } = open(t);
+  const { reads, control } = open(t);
   const rebuild = control('index-saved');
   click(rebuild);
   assert.deepEqual(reads.map(read => read.id), [documentId]);
@@ -97,9 +90,11 @@ test('saved rebuild times out before its reader settles, and a late result canno
   assert.equal(control('index-live').hidden, false);
   assert.equal(reads[0].signal.aborted, false);
 
-  deadlines[0].abort(timeoutError);
+  t.mock.timers.tick(11_999);
+  assert.equal(reads[0].signal.aborted, false);
+  t.mock.timers.tick(1);
   await drain();
-  assert.equal(reads[0].signal.reason, timeoutError);
+  assert.equal(reads[0].signal.reason.name, 'TimeoutError');
   assertRetryReady(control);
   assert.equal(reads.length, 1, 'timeout does not retry automatically');
 
@@ -125,7 +120,7 @@ test('saved rebuild times out before its reader settles, and a late result canno
 });
 
 test('timeout during the first direct-related read adopts no partial snapshot and starts no later target', async t => {
-  const { deadlines, reads, control } = open(t);
+  const { reads, control } = open(t);
   const first = '20261202200000-doc0002', second = '20261202200000-doc0003';
   const references = [first, second].map((id, i) => ({
     kind: 'reference', blockId: `20261202200000-ref000${i + 1}`, label: `${id}#eq:m`,
@@ -141,9 +136,9 @@ test('timeout during the first direct-related read adopts no partial snapshot an
   assert.deepEqual(reads.map(read => read.id), [documentId, documentId, first]);
   assert.equal(related.disabled, true);
 
-  deadlines[1].abort(timeoutError);
+  t.mock.timers.tick(12_000);
   await drain();
-  assert.equal(reads[2].signal.reason, timeoutError);
+  assert.equal(reads[2].signal.reason.name, 'TimeoutError');
   assertRetryReady(control);
   reads[2].resolve(saved('LateTarget'));
   await drain();
@@ -151,10 +146,14 @@ test('timeout during the first direct-related read adopts no partial snapshot an
   assertRetryReady(control);
 });
 
-test('an already-expired timeout never calls the saved reader', async t => {
-  const { reads, control } = open(t, { preAborted: true });
+test('successful rebuild disposes its deadline; advancing the clock does not retire the published snapshot', async t => {
+  const { reads, control } = open(t);
   click(control('index-saved'));
+  reads[0].resolve(saved('SavedSource'));
   await drain();
-  assert.deepEqual(reads, []);
-  assertRetryReady(control);
+  t.mock.timers.tick(12_000);
+  await drain();
+  assert.equal(reads[0].signal.aborted, false);
+  assert.match(control('index-results').children[0].children[0].textContent, /SavedSource/);
+  assert.equal(control('index-saved').disabled, false);
 });

@@ -104,6 +104,10 @@
 - **本仓当前未复制该项目代码**：没有把其源码作为本插件实现来源，也不存在“从 TypstMate 移植代码”的声明。若未来直接复用其代码/素材，必须另行补充 Apache-2.0 归属、版权行和改动说明，并更新本文件。
 - 名称或交互上的相似不构成代码来源声明；不要虚构代码出处。
 
+### 7.1 思源 Web PDF 方案参考（尚未移植）
+
+- 感谢 **JeffeyChou** 的 [Print to PDF](https://github.com/JeffeyChou/siyuan-print-pdf/tree/07e6203fd064ec0433e14dd70762b64d1fbfd987)（v0.1.0）。[MIT License](https://github.com/JeffeyChou/siyuan-print-pdf/blob/07e6203fd064ec0433e14dd70762b64d1fbfd987/LICENSE)，`Copyright (c) 2026 JeffeyChou`。其取得思源整篇导出内容、独立排版和调用浏览器打印的流程是 [Web PDF 方案](docs/engineering/WEB-PDF-PLAN.md)的主要参考。目前未复制其代码、字体或素材，未引入运行依赖；实际移植前须保留原版权并将完整 MIT 文本随发行包分发。
+
 ## 8. 模板与脚手架归属（frostime / plugin-sample）
 
 - [src/api.ts](src/api.ts) 的 `putFile` 里有一段标注为 `Copyright (c) 2023, terwer.` 的代码，来源是 https://github.com/terwer/siyuan-plugin-importer/blob/v1.4.1/src/api/kernel-api.ts ；该项目 v1.4.1 的 package.json 声明 MIT（仓库在该 tag 下没有 LICENSE 文件）。原注释保留。`src/api.ts` 目前没有被任何模块导入，不进入插件产物；若将来启用，需要把 MIT 声明随附进包。

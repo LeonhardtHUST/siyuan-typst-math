@@ -131,6 +131,8 @@ import { readLoadedEquationOutline } from "./features/equation-reference/outline
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
 import { createPortableDocumentExporter } from "./features/formula-export/document-export-pipeline.ts";
 import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
+import { hasNativeMobilePrint, isMobileFrontend, readHostFrontend } from "./features/host-platform.ts";
+import { createAbortScope, throwIfAborted, withAbortScope } from "./libs/abort-compat.ts";
 import type { NativeExportDocument } from "./features/native-export/export-math-transform.ts";
 import { FormulaExportFailure } from "./features/formula-export/document-export-job.ts";
 import { readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
@@ -201,8 +203,8 @@ import {
 } from "./renderer/render-requests.ts";
 import {
   clearRenderPreview,
-  ensureEditingPreview,
-  ensureRenderPreview,
+  ensureEditingPreview as mountEditingPreview,
+  ensureRenderPreview as mountRenderPreview,
   isOwnedPreviewMutation,
   renderPreviewOutputOf,
   renderPreviewRootOf,
@@ -379,6 +381,12 @@ export default class TypstPlugin extends Plugin {
       }
     }
     this.disposed = false;
+    const host_frontend = () => readHostFrontend(document.documentElement, siyuanApi.getFrontend);
+    const mobile_frontend = isMobileFrontend(host_frontend()) || hasNativeMobilePrint(window);
+    const ensureRenderPreview: typeof mountRenderPreview = (element, display, request, options) =>
+      mountRenderPreview(element, display, request, mobile_frontend ? { ...options, nativeCaret: true } : options);
+    const ensureEditingPreview: typeof mountEditingPreview = (element, display) =>
+      mountEditingPreview(element, display, mobile_frontend);
     const decode = (encodedString: string) => {
       return encodedString
         .replace(/&quot;/g, '"')
@@ -1193,7 +1201,8 @@ export default class TypstPlugin extends Plugin {
     const host_formula_editor_visible = (): boolean => {
       try {
         if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return true;
-        const panels = Array.from(document.querySelectorAll(".protyle-util"));
+        const panels = Array.from(document.querySelectorAll(mobile_frontend
+          ? ".protyle-util, .editor-tool-sheet" : ".protyle-util"));
         if (panels.length === 0) {
           // 真实浏览器里面板可被宿主整个移除；焦点已不在编辑器时不能永久冻结。
           // 测试夹具没有 defaultView/getComputedStyle，保守保持冻结。
@@ -1214,7 +1223,9 @@ export default class TypstPlugin extends Plugin {
               // 面板在宿主销毁中不可测量时按可见处理，避免误解除冻结。
             }
           }
-          return element.querySelector?.("textarea") !== null;
+          const selector = element.classList?.contains("editor-tool-sheet")
+            ? "textarea.editor-tool-sheet__source" : "textarea";
+          return element.querySelector?.(selector) != null;
         });
       } catch {
         return true;
@@ -3054,7 +3065,8 @@ export default class TypstPlugin extends Plugin {
       const verifyTarget=async (id:string):Promise<void>=>{
         const error=()=>new Error(t("index.targetDocumentUnverified", { id }));
         if(!isPackageDocumentId(id)||stopped)throw error();
-        const signal=AbortSignal.timeout(5000);
+        const scope=createAbortScope({ timeoutMs: 5000 });
+        const { signal } = scope;
         try{
           const response=await fetch("/api/query/sql",{method:"POST",headers:{"Content-Type":"application/json"},
             body:JSON.stringify({stmt:`SELECT id, root_id, type FROM blocks WHERE id = '${id}' AND type = 'd' LIMIT 1`}),
@@ -3064,7 +3076,7 @@ export default class TypstPlugin extends Plugin {
           const reply=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as {code?:unknown;data?:unknown};
           const row=Array.isArray(reply?.data)&&reply.data.length===1?reply.data[0]:null;
           if(reply?.code!==0||row?.id!==id||row?.root_id!==id||row?.type!=="d"||stopped)throw error();
-        }catch{throw error();}
+        }catch{throw error();}finally{scope.dispose();}
       };
       const pkg_status = document.createElement("div");
       pkg_status.setAttribute("style", "margin-top:6px;font-size:12px;");
@@ -4146,16 +4158,17 @@ export default class TypstPlugin extends Plugin {
         native_editor.enhance(event.detail);
       }
     };
-    this.eventBus.on("open-noneditableblock", on_native_editor_open);
+    // 移动端编辑面板由思源定位、聚焦、提交与复原光标；插件不改写宿主 textarea。
+    if (!mobile_frontend) this.eventBus.on("open-noneditableblock", on_native_editor_open);
     stop_native_editor = () => {
       try {
-        this.eventBus.off("open-noneditableblock", on_native_editor_open);
+        if (!mobile_frontend) this.eventBus.off("open-noneditableblock", on_native_editor_open);
       } finally {
         native_editor.dispose();
       }
     };
-    // 输入快捷建式/符号回退：document 捕获阶段；宿主 API 缺失时它自己 fail-closed。
-    try {
+    // 桌面快捷建式与符号回退绑定桌面浮窗；移动端留给原生工具栏和输入法。
+    if (!mobile_frontend) try {
       const editor_input = installEditorInput(document, {
         settings: () => {
           const value = editor_settings_store.get();
@@ -4773,7 +4786,7 @@ export default class TypstPlugin extends Plugin {
       };
       for (let cursor=0;cursor<queue.length;cursor++) {
         const {reference,module,depth,virtualDir,ownerDir}=queue[cursor];
-        signal?.throwIfAborted();
+        throwIfAborted(signal);
         const resolved = resolveResourcePath("", reference);
         if (resolved.ok !== true) {
           rejected.push(reference);
@@ -4804,7 +4817,7 @@ export default class TypstPlugin extends Plugin {
         let effectivePath: string | null = null;
         let blockedReason: string | null = null;
         for (const candidate of candidates) {
-          signal?.throwIfAborted();
+          throwIfAborted(signal);
           const candidatePath = toWorkspacePath(candidate);
           if (candidatePath === null) continue;
           const access = decideResourceAccess(candidatePath);
@@ -4854,7 +4867,7 @@ export default class TypstPlugin extends Plugin {
             // 网络/异常：继续尝试下一个候选
           }
         }
-        signal?.throwIfAborted();
+        throwIfAborted(signal);
         if (resolvedBytes === null || effectivePath === null) {
           if (blockedReason !== null && candidates.length === 1) blocked.push(blockedReason);
           else missing.push(virtual);
@@ -4865,7 +4878,7 @@ export default class TypstPlugin extends Plugin {
           const digestBytes = new Uint8Array(bytes.byteLength);
           digestBytes.set(bytes);
           const digest = await crypto.subtle.digest("SHA-256", digestBytes.buffer);
-          signal?.throwIfAborted();
+          throwIfAborted(signal);
           const sha256 = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
           // VFS 路径必须是**公式里写的引用**：Typst 相对主文件目录（/project/.jobs）解析引用，
           // 用解析后的工作区路径去挂载，Typst 根本找不到（真机踩到：failed to load file）。
@@ -4926,7 +4939,7 @@ export default class TypstPlugin extends Plugin {
     const read_render_resources = async (refs: readonly ResourceLiteral[], docId: string | null, location?: DocLocation, signal?: AbortSignal, privateLookup = false) => {
       // Resources follow the live path of an already-open note after a move.
       const dir = (location ?? await resolve_doc_location(docId, true, privateLookup ? signal : undefined)).dir;
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       return { ...await load_formula_resources(refs, dir, signal), dir };
     };
     const note_render_resources = (snapshot: Awaited<ReturnType<typeof read_render_resources>>): void => {
@@ -4946,7 +4959,7 @@ export default class TypstPlugin extends Plugin {
       const packageRoute=package_route_of(element,options.context);
       const packageScopeCurrent=()=>package_route_of(element,options.context)?.key===packageRoute?.key;
       const build = (location?: DocLocation) => {
-        privateSignal?.throwIfAborted();
+        throwIfAborted(privateSignal);
         const preset = presetForElement(element, resolved.content, presetContextOf(element, docId, location));
         const prepared = prepareMathSource({ content: resolved.content, raw: resolved.raw, display, preamble: preset.preamble, fonts: font_families, processor: preset.processor });
         const key = scopedRenderKey(createRenderKey(display, resolved.raw, resolved.content, resolved.decision, presentation, preset),packageRoute);
@@ -6585,19 +6598,19 @@ export default class TypstPlugin extends Plugin {
       const outcome = await savePngToAssets(
         { fileName: exportFileName(rendered.svg, "png"), png: rendered.png, blockId: block_id, displayWidth: display_width },
         {
-          upload: async (fileName, png) => {
+          upload: (fileName, png) => withAbortScope({ timeoutMs: 15_000 }, async signal => {
             const form = new FormData();
             form.append("assetsDirPath", "/assets/");
             form.append("file[]", new File([png], fileName, { type: "image/png" }));
             const response = await fetch("/api/asset/upload", {
               method: "POST",
               headers: { Authorization: `Token ${(this as unknown as { token?: string }).token ?? ""}` },
-              body: form, redirect: "error", credentials: "same-origin", signal: AbortSignal.timeout(15000),
+              body: form, redirect: "error", credentials: "same-origin", signal,
             });
             if (!response.ok) return { ok: false, reason: `HTTP ${response.status}` };
             const path = uploadedFormulaPngPath(await response.json(), fileName);
             return path === null ? {ok:false,reason:"unconfirmed-upload"} : {ok:true,path};
-          },
+          }),
           insertImage: async (id, assetPath, displayWidth) => {
             const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
             // parentID 必须是**父块**（公式块是叶节点）；previousID 指定插在公式块之后。
@@ -7433,17 +7446,16 @@ export default class TypstPlugin extends Plugin {
         return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
       };
       const katexSettingsKey=await hashKey(katexSettings);
-      signal.throwIfAborted();
+      throwIfAborted(signal);
       let location: DocLocation | null = null;
       let locationRead: Promise<{dir:string;box:string}> | null = null;
-      const neededLocation = (check:AbortSignal) => locationRead ??= (async ()=>{
-        const boundedSignal=AbortSignal.any([check,AbortSignal.timeout(12_000)]);
+      const neededLocation = (check:AbortSignal) => locationRead ??= withAbortScope({ parents: [check], timeoutMs: 12_000 }, async boundedSignal => {
         const picked=await fetch_doc_location(docId,boundedSignal,true);
-        check.throwIfAborted();
+        throwIfAborted(check);
         if (!picked.dir || !picked.box) throw new FormulaExportFailure("context");
         location=picked;
         return {dir:picked.dir,box:picked.box};
-      })();
+      });
       let katex: Promise<Awaited<ReturnType<typeof prepareNativeKatexExport>>> | null = null;
       let katexReady: Awaited<ReturnType<typeof prepareNativeKatexExport>> | null = null;
       const fallbackGlobal = fallback_global_errors;
@@ -7500,7 +7512,7 @@ export default class TypstPlugin extends Plugin {
       return {
         async prepare(formula, check) {
           configCurrent();
-          check.throwIfAborted();
+          throwIfAborted(check);
           if (unavailable.has(formula.id)) throw new FormulaExportFailure("context");
           const display=formula.display;
           const hostLute = (window as unknown as { Lute?: {UnEscapeHTMLStr?: (s:string)=>string} }).Lute;
@@ -7515,7 +7527,7 @@ export default class TypstPlugin extends Plugin {
           const content = decode(resolved.content);
           let fallbackRenderer: Awaited<ReturnType<typeof prepareNativeKatexExport>> | null = null;
           if (fallbackGlobal && resolved.decision==='global-default') {
-            try {fallbackRenderer=await exportKatexFor(check);} catch {check.throwIfAborted();}
+            try {fallbackRenderer=await exportKatexFor(check);} catch {throwIfAborted(check);}
           }
           const notebook = layers.some(layer=>layer.target?.kind==='notebook') ? (await neededLocation(check)).box : undefined;
           const preset = presetForElement(null,content,{documentId:docId,notebookId:notebook,
@@ -7529,7 +7541,7 @@ export default class TypstPlugin extends Plugin {
             if (missingGraphs.has(graphKey)) throw new FormulaExportFailure("resource");
             let graph=capturedGraphs.get(graphKey);
             if (!graph) {
-              check.throwIfAborted();
+              throwIfAborted(check);
               const read=await load_formula_resources(refs,(await neededLocation(check)).dir,check,resourceBudget(check,capturedResourceBytes));
               if (read.budgetExceeded) throw new FormulaExportFailure("budget");
               if (graphFailed(read)) {missingGraphs.add(graphKey);throw new FormulaExportFailure("resource");}
@@ -7551,7 +7563,7 @@ export default class TypstPlugin extends Plugin {
             try {
               const scheduled = await compile_scheduler.compile({target,revision:1,key,source:prepared.source,priority:"export",
                 execute:ownedSignal=>run_compile(prepared.source,display,display==='inline'&&!resolved.raw,resolved.raw?'raw':'math',ownedSignal,resources,packageRoute)},taskSignal);
-              taskSignal.throwIfAborted();
+              throwIfAborted(taskSignal);
               configCurrent();
               if (scheduled.status!=="success" || scheduled.generation!==compile_scheduler.generation || scheduled.result.kind==='cancelled') {
                 note_typst_render_error("document-export-scheduler",new Error(scheduled.status));
@@ -7594,8 +7606,8 @@ export default class TypstPlugin extends Plugin {
         async assertCurrent(check) {
           configCurrent();
           if (location) {
-            const current=await fetch_doc_location(docId,AbortSignal.any([check,AbortSignal.timeout(12_000)]),true);
-            check.throwIfAborted();
+            const current=await withAbortScope({ parents: [check], timeoutMs: 12_000 }, bounded => fetch_doc_location(docId,bounded,true));
+            throwIfAborted(check);
             if (current.dir!==location.dir || current.box!==location.box) throw new FormulaExportFailure("stale");
             bytesRead=0;
             readAttempts=0;
@@ -7745,9 +7757,8 @@ export default class TypstPlugin extends Plugin {
         return typeof receipt === "object" && receipt !== null && (receipt as {code?:unknown}).code === 0;
       },
     });
-    // Native export takeover: wrap only the two kernel export endpoints. The
-    // native menu, folder picker, preview options and save flow stay untouched;
-    // any failure passes the original request through.
+    // Preserve the native save/print flow; PDF content is prepared in the preview
+    // window on Electron, and before the print bridge on the mobile app.
     try {
       if (export_settings.nativeExport !== false) {
         const native_export_hook = installNativeExportTakeoverOn(
@@ -7757,6 +7768,7 @@ export default class TypstPlugin extends Plugin {
             document: document as unknown as NativeExportDocument,
             origin: location.origin,
             title: () => document.title.split(" - ")[0] || "",
+            nativeMobilePrint: () => hasNativeMobilePrint(window),
           },
         );
         this.nativeExportStop = () => native_export_hook.dispose();
@@ -8126,7 +8138,7 @@ export default class TypstPlugin extends Plugin {
         docIdOf(element) === documentId && element.getAttribute("data-node-id") === formulaId;
       const openAbort = new AbortController();
       close_scoped_presets = () => { openAbort.abort(); close_scoped_presets = null; };
-      const readLocation = () => resolve_doc_location(documentId,true,AbortSignal.timeout(5000));
+      const readLocation = () => withAbortScope({ parents: [openAbort.signal], timeoutMs: 5000 }, signal => resolve_doc_location(documentId,true,signal));
       const viewOf = (state: PresetState,target: PresetTarget): ScopedPresetView =>
         ({target,revision:scopedRevision(state,target),draft:scopedDraft(state,target)});
       try {
@@ -8623,8 +8635,10 @@ export default class TypstPlugin extends Plugin {
         open_formula_editor(host);
       }, 180);
     };
-    document.addEventListener("dblclick", on_math_dblclick, true);
-    dblclick_listener = on_math_dblclick;
+    if (!mobile_frontend) {
+      document.addEventListener("dblclick", on_math_dblclick, true);
+      dblclick_listener = on_math_dblclick;
+    }
 
     // 键盘入口（E2-07『无鼠标可完成主要操作』）：聚焦到已渲染公式上按 Ctrl/Cmd+Enter 打开编辑器。
     const on_math_keydown = (event: KeyboardEvent) => {
@@ -8647,8 +8661,10 @@ export default class TypstPlugin extends Plugin {
       event.stopPropagation();
       open_formula_editor(host);
     };
-    document.addEventListener("keydown", on_math_keydown, true);
-    keydown_listener = on_math_keydown;
+    if (!mobile_frontend) {
+      document.addEventListener("keydown", on_math_keydown, true);
+      keydown_listener = on_math_keydown;
+    }
 
     // 行内公式是 contenteditable=false 的渲染节点，宿主默认复制会把它从纯文本里丢掉。
     // 选区里含行内公式时，把公式源以 $...$ 形式补回纯文本剪贴板。
@@ -8678,8 +8694,10 @@ export default class TypstPlugin extends Plugin {
         // Clipboard is best-effort; never break host copy.
       }
     };
-    document.addEventListener("copy", on_copy_inline_formula, true);
-    copy_listener = on_copy_inline_formula;
+    if (!mobile_frontend) {
+      document.addEventListener("copy", on_copy_inline_formula, true);
+      copy_listener = on_copy_inline_formula;
+    }
 
     // 跨标签同步：收到同 origin 的档位信号后，**重新向内核读取属性**再重扫（信号不承载真相）。
     const on_document_mode_storage = (event: StorageEvent) => {

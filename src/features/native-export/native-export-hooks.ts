@@ -3,15 +3,10 @@
  *
  * SiYuan's export path is:
  *   menu -> kernel export HTML -> (a) PDF preview window or (b) onExport()
- * Both paths call `window.fetch` from the main renderer:
- *   - `POST /api/export/exportHTML` returns `data.content` for HTML export;
- *   - `POST /api/export/exportTempContent` stores the PDF preview page.
- *
- * Wrapping only those two calls preserves the native menu, folder picker,
- * preview options, save dialog and ZIP layout. No Electron IPC, no DOM menu
- * interception and no host source change are involved, so the same code runs
- * on Windows, Linux, macOS and browser frontends. Any failure passes the
- * original request/response through unchanged.
+ * The renderer fetches a content fragment for HTML and Android/iOS printing.
+ * Electron PDF instead stores a temporary page that requests its preview
+ * content in a separate window. Both paths preserve SiYuan's menus, options
+ * and save workflow; the plugin does not call the native bridges.
  */
 
 import type { ExportResult } from "../formula-export/document-export-job.ts";
@@ -38,6 +33,8 @@ export type NativeExportHookOptions = Readonly<{
   /** Origin used to classify same-origin export calls; production uses location.origin. */
   origin: string;
   title?: () => string;
+  /** Checked at request time: the mobile app prints the preview response from this renderer. */
+  nativeMobilePrint?: () => boolean;
   timeoutMs?: number;
   maxMapBytes?: number;
   /** Injectable SVG sanitizer for unit tests; production uses the pinned one. */
@@ -165,10 +162,15 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
     const body = parseJsonBody(init);
     if (body === null) return original(input, init);
 
-    if (isExportHtmlPath(path)) {
+    let mobilePrint = false;
+    if (path === "/api/export/exportPreviewHTML" && body.pdf === true) {
+      try { mobilePrint = options.nativeMobilePrint?.() === true; }
+      catch { /* Failure to detect a bridge must not block the host's request. */ }
+    }
+    if (mobilePrint || isExportHtmlPath(path)) {
       counters.htmlRequests += 1;
       const docId = body.id;
-      if (typeof docId !== "string" || !docIdPattern.test(docId) || body.pdf === true) {
+      if (typeof docId !== "string" || !docIdPattern.test(docId) || (!mobilePrint && body.pdf === true)) {
         return original(input, init);
       }
       // Native export can write files/folders. Dispatch once; any subsequent

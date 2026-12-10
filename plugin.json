@@ -8,20 +8,25 @@
   "backends": [
     "linux",
     "docker",
-    "windows"
+    "windows",
+    "darwin",
+    "android",
+    "ios"
   ],
   "frontends": [
     "desktop",
-    "browser-desktop"
+    "browser-desktop",
+    "mobile",
+    "browser-mobile"
   ],
   "displayName": {
     "default": "Typst Math",
     "zh-CN": "Typst Math"
   },
   "description": {
-    "default": "为思源提供实验性 Typst 数学公式渲染，支持中文字体与块公式布局修复。",
-    "en-GB": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes.",
-    "en": "Experimental Typst math rendering for SiYuan, with CJK fonts and block-layout fixes."
+    "default": "为思源提供 Typst 数学公式渲染与中文字体。macOS、Android 和 iOS 为实验支持，未做真机测试。",
+    "en-GB": "Typst math rendering for SiYuan with CJK fonts. macOS, Android and iOS support is experimental and untested on devices.",
+    "en": "Typst math rendering for SiYuan with CJK fonts. macOS, Android and iOS support is experimental and untested on devices."
   },
   "readme": {
     "default": "README.md",

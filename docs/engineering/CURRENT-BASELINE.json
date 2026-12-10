@@ -17,11 +17,16 @@
     "backends": [
       "linux",
       "docker",
-      "windows"
+      "windows",
+      "darwin",
+      "android",
+      "ios"
     ],
     "frontends": [
       "desktop",
-      "browser-desktop"
+      "browser-desktop",
+      "mobile",
+      "browser-mobile"
     ],
     "disabledInPublish": true,
     "bunLockWorkspaceName": "siyuan-typst-math"

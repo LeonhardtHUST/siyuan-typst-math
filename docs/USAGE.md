@@ -41,7 +41,7 @@
 | 块菜单 | 点击公式块图标 → 插件 →「编辑公式草稿（预览、复制）」 |
 | 键盘 | 聚焦已被插件渲染的公式后按 `Ctrl/Cmd + Enter` |
 
-双击和上述快捷键只接管已渲染的 Typst 公式，不抢普通 KaTeX 的原生编辑；单个 KaTeX 公式块可以从块菜单打开草稿。
+双击和上述快捷键只接管桌面端已渲染的 Typst 公式，不抢普通 KaTeX 的原生编辑；单个 KaTeX 公式块可以从块菜单打开草稿。移动端点按公式打开思源原生编辑面板，用原生工具栏新建公式、由思源确认提交；本节的双击、硬件快捷键、`$$`/`￥￥` 快捷建式与符号回退不在移动端启用。
 
 ### 编辑器里能做什么
 
@@ -150,7 +150,7 @@ Typst 公式引用本地 `.typ` 模块时，导出会一并读取受支持的传
 2. 能匹配并编译成功的 Typst 公式会作为 SVG 嵌入。无法匹配、编译失败或超预算时交由思源处理；思源原生渲染不保证能理解 `\t{...}`。
 3. 如需停用，在 Typst Math 的「导出」设置关闭原生接管，保存后重载插件或重启思源。
 
-[实测记录](engineering/evidence/E5-09/REPORT.md)覆盖 Windows Store 和 Linux 桌面版 3.8.12 的 PDF/HTML 成品，以及桌面浏览器由宿主生成的 HTML ZIP；不承诺浏览器自动保存、没有桌面 PDF 菜单的前端、HTML (Markdown) 或 Word。Markdown ZIP 不受影响，保留公式源码。
+[实测记录](engineering/evidence/E5-09/REPORT.md)覆盖 Windows Store 和 Linux 桌面版 3.8.12 的 PDF/HTML 成品，以及桌面浏览器由宿主生成的 HTML ZIP；不承诺浏览器自动保存、HTML (Markdown) 或 Word；Markdown ZIP 原样保留公式源码。macOS、Android 和 iOS 为实验支持，开发时未做真机测试。Android/iOS 应用用文档菜单的「打印」将嵌入公式的 HTML 交给系统；能否保存 PDF 由系统界面决定，浏览器移动版没有此入口。
 
 ## 3d. 公式历史记录（检查点）
 

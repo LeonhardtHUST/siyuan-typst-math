@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 import { workerMainSourceFilename } from '../resources/paths.ts';
 import { sha256Hex } from '../../typst/runtime-assets.ts';
 import { maxTypstSourceBytes, openTypstOriginal, type TypstOriginal, type TypstSelection } from './working-copy.ts';
@@ -70,16 +71,16 @@ async function captureEntries(entries:readonly Entry[],signal:AbortSignal):Promi
   const blocked=validateList(entries);if(blocked)return {ok:false,reason:blocked};
   const dependencies:DocumentDependency[]=[];
   for(const {file,name,size} of entries){
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     let bytes:Uint8Array<ArrayBuffer>;
     try{bytes=new Uint8Array(await file.arrayBuffer()).slice();}catch{return {ok:false,reason:'read'};}
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     if(bytes.byteLength!==size)return {ok:false,reason:'read'};
     if(/\.(?:typ|csv|json|txt)$/i.test(name)){
       try{if(decoder.decode(bytes).includes('\0'))return {ok:false,reason:'encoding'};}catch{return {ok:false,reason:'encoding'};}
     }
     const sha256=await sha256Hex(bytes.buffer);
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     dependencies.push(Object.freeze({path:name,bytes,sha256,role:documentDependencyRole(name)!}));
   }
   return {ok:true,dependencies:Object.freeze(dependencies)};
@@ -109,12 +110,12 @@ export async function readDocumentProject(files:readonly DirectorySelection[],si
   if(!root||!main)return {ok:false,reason:'entrypoint'};
   const blocked=validateList(extras);if(blocked)return {ok:false,reason:blocked};
   if(main.size>maxTypstSourceBytes)return {ok:false,reason:'size'};
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   const opened=await openTypstOriginal(main);
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   if(opened.ok===false)return opened;
   const mounted=await captureEntries(extras,signal);
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   if(mounted.ok===false)return mounted;
   return {ok:true,project:Object.freeze({root,original:opened.original,dependencies:mounted.dependencies,skipped})};
 }

@@ -38,6 +38,8 @@ import * as exportSettingsModule from "../../src/features/settings/export-settin
 // 原生导出接管：index 组合根在 onload 时包裹 window.fetch，这里登记真实模块，
 // 让安装/释放路径照常执行（导出端点的行为由 native-export.test.mjs 覆盖）。
 import * as nativeExportHooks from "../../src/features/native-export/native-export-hooks.ts";
+import * as hostPlatform from "../../src/features/host-platform.ts";
+import * as abortCompat from "../../src/libs/abort-compat.ts";
 import * as assetSettingsModule from "../../src/features/settings/asset-settings.ts";
 import * as settingsLayoutModule from "../../src/features/settings/settings-layout.ts";
 import * as historySettingsModule from "../../src/features/settings/history-settings.ts";
@@ -186,6 +188,15 @@ class FakeElement {
     }
   }
   appendChild(child) { this.append(child); return child; }
+  insertBefore(child, before) {
+    if (before === null) return this.appendChild(child);
+    child.remove();
+    const index = this.children.indexOf(before);
+    assert.ok(index >= 0, "insertBefore requires an existing child");
+    this.children.splice(index, 0, child);
+    child.parentElement = this;
+    return child;
+  }
   removeChild(child) {
     assert.equal(child.parentElement,this,"removeChild must target an owned child");
     child.remove();
@@ -327,6 +338,10 @@ async function createHost(display = "block", raw = false, registry = false, opti
   const document = { mutations: [], createElement: (tagName) => new FakeElement(tagName, document) };
   document.body = document.createElement("body");
   document.head = document.createElement("head");
+  if (options.frontend) {
+    document.documentElement = document.createElement("html");
+    document.documentElement.setAttribute("data-frontend", options.frontend);
+  }
   document.baseURI = options.documentBaseURI ?? "http://test/stage/build/desktop/";
   for (const [parent, values] of [[document.head, options.assetPrefixes ?? []], [document.body, options.bodyAssetPrefixes ?? []]]) {
     for (const value of values) {
@@ -361,6 +376,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       element.setAttribute("class", "render-node");
       element.append(document.createElement("div"));
     }
+    options.initializeFormula?.(element, document);
     if (options.marker) {
       const marker = document.createElement("div");
       marker.text = "<!-- typst-math -->";
@@ -636,6 +652,8 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/settings/editor-settings.ts": editorSettingsModule,
     "./features/settings/export-settings.ts": exportSettingsModule,
     "./features/native-export/native-export-hooks.ts": nativeExportHooks,
+    "./features/host-platform.ts": hostPlatform,
+    "./libs/abort-compat.ts": abortCompat,
     "./features/settings/asset-settings.ts": assetSettingsModule,
     "./features/settings/settings-layout.ts": settingsLayoutModule,
     "./features/settings/history-settings.ts": historySettingsModule,
@@ -3193,6 +3211,32 @@ for (const display of ["block", "inline"]) {
     assert.equal(rerender.element, host.element);
     assert.equal(rerender.typstState, null);
     assert.equal(rerender.renderState, null);
+  });
+}
+
+for (const frontend of ["mobile", "browser-mobile"]) {
+  test(`${frontend} keeps the stock caret and does not install the desktop editor double-click`, async () => {
+    let stockContent, caret;
+    const host = await createHost("block", false, true, { frontend, initializeFormula(element, document) {
+      stockContent = document.createElement("span");
+      caret = document.createElement("span");
+      caret.setAttribute("class", "protyle-cursor");
+      element.firstElementChild.append(stockContent, caret);
+    } });
+    const frame = host.element.firstElementChild;
+    const pending = host.registryRender();
+    await settleJob(host, 0);
+    assert.equal(await pending, true);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    assert.equal(frame.children[1], caret, "the native caret stays in place");
+    assert.equal(frame.children[0].getAttribute("tabindex"), null);
+    assert.equal(frame.children[0].getAttribute("contenteditable"), "false");
+    assert.equal(host.listenerCount("open-noneditableblock"), 0);
+    assert.equal(host.documentListenerCount("dblclick"), 0);
+    assert.equal(host.documentListenerCount("copy"), 0);
+    host.registry().release(host.element);
+    assert.deepEqual(frame.children, [stockContent, caret]);
+    host.plugin.onunload();
   });
 }
 
