@@ -92,6 +92,7 @@ const LEGAL_TEXT_PATHS = [
   "licenses/typlet/W3C-2023.txt",
   "licenses/brotli-dec-wasm/LICENSE-MIT.txt",
   "licenses/brotli-dec-wasm/LICENSE-Apache.txt",
+  "licenses/siyuan-print-pdf/LICENSE",
 ];
 const LICENSE_METADATA_PATHS = [
   "licenses/SOURCES.json",
@@ -104,6 +105,7 @@ const LICENSE_METADATA_PATHS = [
   "licenses/wasm-third-party/csl-attribution/SOURCE.json",
   "licenses/typlet/SOURCE.json",
   "licenses/brotli-dec-wasm/SOURCE.json",
+  "licenses/siyuan-print-pdf/SOURCE.json",
 ];
 const REQUIRED_ROOT_FILES = [
   "index.js",

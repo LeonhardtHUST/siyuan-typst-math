@@ -96,6 +96,15 @@ test('the publish job binds the downloaded stage to the digest the validate job 
   assert.match(workflow, /does not match the validated/);
 });
 
+test('version-bump PRs compare both independently rebuilt artifacts before merge', () => {
+  const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'test.yml'), 'utf8');
+  assert.match(workflow, /Reproduce the release archive and npm stage on version-bump PRs\n\s+if: github.event_name == 'pull_request'/);
+  assert.match(workflow, /BASE_SHA: \$\{\{ github.event.pull_request.base.sha \}\}/);
+  assert.match(workflow, /pkg.version === base.version/);
+  assert.match(workflow, /assert.equal\(record.archive.sha256, archiveDigest/);
+  assert.match(workflow, /assert.equal\(record.npmStageDigest, stageDigest/);
+});
+
 test('the publish job also binds package.zip to the digest validate produced', () => {
   const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
   assert.match(workflow, /artifactDigest: \$\{\{ steps\.artifact-digest\.outputs\.digest \}\}/);

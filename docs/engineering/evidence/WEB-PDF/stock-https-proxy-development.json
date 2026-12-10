@@ -1,0 +1,730 @@
+[
+  {
+    "mode": "candidate",
+    "trigger": "preview",
+    "locale": "en",
+    "titlePluginMenuAction": "Typst Math: Export PDF (browser print)",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "tls": {
+      "setup": {
+        "publicScheme": "https:",
+        "publicDnsNameNotLocalhost": true,
+        "upstreamScheme": "http:",
+        "certificateOverride": false,
+        "defaultTrustRejected": true,
+        "explicitCAValidationPassed": true,
+        "privateNssAnchorPersisted": true,
+        "leafFingerprint": "BF:E6:F4:5F:AE:1F:AB:B9:70:3A:D4:63:3D:2F:BA:DB:7F:6D:D1:31:96:E0:78:41:1D:05:0F:0A:91:2B:4F:85",
+        "caFingerprint": "5C:B8:14:D4:A6:49:BF:65:98:39:25:02:13:84:C2:63:06:33:88:9C:3C:8E:A2:12:89:61:69:53:6E:54:FE:A1"
+      },
+      "browser": {
+        "documentPublicHTTPS": true,
+        "secureContext": true,
+        "securityState": "secure",
+        "visibleSecurityState": "secure",
+        "issuerMatched": true,
+        "hostnameSANMatched": true,
+        "leafFingerprintMatched": true,
+        "protocol": "TLS 1.3",
+        "proxyMarkerMatched": true,
+        "loopbackPeer": true
+      },
+      "reverseProxy": {
+        "tlsHandshakes": 13,
+        "protocols": [
+          "TLSv1.3"
+        ],
+        "wsUpgrades": 4,
+        "privateBackendForwardOnly": true,
+        "successful": {
+          "other": 89,
+          "stockPluginAPI": 3,
+          "syntheticAsset": 4,
+          "stockDesktopDocument": 1,
+          "candidatePluginAsset": 29,
+          "stockExportAPI": 2
+        },
+        "failures": {}
+      },
+      "stockAuthentication": {
+        "fixtureSetup": {
+          "unauthenticatedAPIStatus": 401,
+          "syntheticFixtureAPIAuthenticated": true,
+          "browserCookieInjected": false
+        },
+        "browser": {
+          "formSubmitted": true,
+          "httpsResponseObserved": true,
+          "authenticatedAppLoaded": true,
+          "syntheticAccessCodeOnly": true
+        }
+      }
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "en"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": {
+      "mode": "preview",
+      "chromePrintPreviewObserved": true,
+      "detectedDestination": "Save as PDF",
+      "saveActionLabel": "Save",
+      "nativeChooserObserved": true,
+      "trustedClick": true,
+      "framePrintEvents": [
+        "beforeprint",
+        "afterprint"
+      ],
+      "dialogAndFrameCleaned": true
+    },
+    "browserDownload": null,
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "Ready to print the saved snapshot · 4/4 succeeded · 0 failed · 0 issues",
+      "issueCount": 0,
+      "svgPaths": [
+        14,
+        11,
+        12
+      ],
+      "ordinaryKaTeX": true,
+      "scriptsOrRemoteStyles": 0,
+      "inlineAlignment": [
+        {
+          "css": "-9.62909px",
+          "fontSize": "16px",
+          "textBottom": 213.859375,
+          "imageBottom": 219.484375,
+          "imageBottomAboveTextBottom": -5.625
+        },
+        {
+          "css": "-9.62909px",
+          "fontSize": "16px",
+          "textBottom": 261.84375,
+          "imageBottom": 267.46875,
+          "imageBottomAboveTextBottom": -5.625
+        }
+      ],
+      "layoutQuality": {
+        "inlineBottomDeltaCssPx": [
+          -5.625,
+          -5.625
+        ],
+        "nearTextBaseline": true,
+        "maxAbsoluteDeltaCssPx": 10
+      }
+    },
+    "pdf": {
+      "sha256": "6d3b436013ec11663707d351475764ce7f2b55755f159d34e8ce47bea5f2d21b",
+      "bytes": 51584,
+      "pages": 8,
+      "firstLastPages": [
+        1,
+        8
+      ],
+      "pageBoxPt": [
+        594.95996,
+        841.91998
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "embeddedFontRows": 5,
+      "wideTable": {
+        "TABLE_LEFT_251": {
+          "page": 1,
+          "fragments": [
+            "TAB",
+            "LE_",
+            "LEF",
+            "T_2",
+            "51"
+          ],
+          "left": 68.343747,
+          "right": 94.031246
+        },
+        "TABLE_RIGHT_652": {
+          "page": 1,
+          "fragments": [
+            "TAB",
+            "LE_",
+            "RIG",
+            "HT_",
+            "652"
+          ],
+          "left": 501.832014,
+          "right": 527.519513
+        }
+      },
+      "wideCodeFullyExtracted": true,
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "originalRasterPixels": [
+        173,
+        97
+      ],
+      "firstPageRasterSHA256": "de6406f75ca7dfabc9998c7ffffcf51b33592be3585f6fbad07d3602d10f65a1",
+      "noClippedText": true,
+      "noFormulaSourceOrFallbackText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": true,
+      "nativeChooserScreenshot": true,
+      "downloadDialogScreenshot": false,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "preview",
+    "locale": "zh_CN",
+    "titlePluginMenuAction": "Typst Math：导出 PDF（浏览器打印）",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "tls": {
+      "setup": {
+        "publicScheme": "https:",
+        "publicDnsNameNotLocalhost": true,
+        "upstreamScheme": "http:",
+        "certificateOverride": false,
+        "defaultTrustRejected": true,
+        "explicitCAValidationPassed": true,
+        "privateNssAnchorPersisted": true,
+        "leafFingerprint": "58:0C:AD:E9:34:6F:A1:C4:71:CC:04:F9:D6:0C:E6:4B:A5:F2:51:69:25:98:32:F5:26:81:76:D8:BE:CA:C5:76",
+        "caFingerprint": "B9:65:22:97:65:F3:52:43:82:1D:02:B0:0D:DD:9F:FA:9B:B4:75:A2:84:95:87:60:05:D8:51:6B:A6:60:17:0E"
+      },
+      "browser": {
+        "documentPublicHTTPS": true,
+        "secureContext": true,
+        "securityState": "secure",
+        "visibleSecurityState": "secure",
+        "issuerMatched": true,
+        "hostnameSANMatched": true,
+        "leafFingerprintMatched": true,
+        "protocol": "TLS 1.3",
+        "proxyMarkerMatched": true,
+        "loopbackPeer": true
+      },
+      "reverseProxy": {
+        "tlsHandshakes": 13,
+        "protocols": [
+          "TLSv1.3"
+        ],
+        "wsUpgrades": 4,
+        "privateBackendForwardOnly": true,
+        "successful": {
+          "other": 93,
+          "stockPluginAPI": 3,
+          "syntheticAsset": 4,
+          "stockDesktopDocument": 1,
+          "candidatePluginAsset": 29,
+          "stockExportAPI": 2
+        },
+        "failures": {}
+      },
+      "stockAuthentication": {
+        "fixtureSetup": {
+          "unauthenticatedAPIStatus": 401,
+          "syntheticFixtureAPIAuthenticated": true,
+          "browserCookieInjected": false
+        },
+        "browser": {
+          "formSubmitted": true,
+          "httpsResponseObserved": true,
+          "authenticatedAppLoaded": true,
+          "syntheticAccessCodeOnly": true
+        }
+      }
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "zh-CN"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": {
+      "mode": "preview",
+      "chromePrintPreviewObserved": true,
+      "detectedDestination": "Save as PDF",
+      "saveActionLabel": "Save",
+      "nativeChooserObserved": true,
+      "trustedClick": true,
+      "framePrintEvents": [
+        "beforeprint",
+        "afterprint"
+      ],
+      "dialogAndFrameCleaned": true
+    },
+    "browserDownload": null,
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "已保存的快照可以打印了 · 成功 4/4 · 失败 0 · 问题 0",
+      "issueCount": 0,
+      "svgPaths": [
+        14,
+        11,
+        12
+      ],
+      "ordinaryKaTeX": true,
+      "scriptsOrRemoteStyles": 0,
+      "inlineAlignment": [
+        {
+          "css": "-9.62909px",
+          "fontSize": "16px",
+          "textBottom": 213.859375,
+          "imageBottom": 219.484375,
+          "imageBottomAboveTextBottom": -5.625
+        },
+        {
+          "css": "-9.62909px",
+          "fontSize": "16px",
+          "textBottom": 261.84375,
+          "imageBottom": 267.46875,
+          "imageBottomAboveTextBottom": -5.625
+        }
+      ],
+      "layoutQuality": {
+        "inlineBottomDeltaCssPx": [
+          -5.625,
+          -5.625
+        ],
+        "nearTextBaseline": true,
+        "maxAbsoluteDeltaCssPx": 10
+      }
+    },
+    "pdf": {
+      "sha256": "9a6bdb54925ffc21fa9e2fb331513d34bab10bbc036519cfa7de44335af086b8",
+      "bytes": 51584,
+      "pages": 8,
+      "firstLastPages": [
+        1,
+        8
+      ],
+      "pageBoxPt": [
+        594.95996,
+        841.91998
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "embeddedFontRows": 5,
+      "wideTable": {
+        "TABLE_LEFT_251": {
+          "page": 1,
+          "fragments": [
+            "TAB",
+            "LE_",
+            "LEF",
+            "T_2",
+            "51"
+          ],
+          "left": 68.343747,
+          "right": 94.031246
+        },
+        "TABLE_RIGHT_652": {
+          "page": 1,
+          "fragments": [
+            "TAB",
+            "LE_",
+            "RIG",
+            "HT_",
+            "652"
+          ],
+          "left": 501.832014,
+          "right": 527.519513
+        }
+      },
+      "wideCodeFullyExtracted": true,
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "originalRasterPixels": [
+        173,
+        97
+      ],
+      "firstPageRasterSHA256": "de6406f75ca7dfabc9998c7ffffcf51b33592be3585f6fbad07d3602d10f65a1",
+      "noClippedText": true,
+      "noFormulaSourceOrFallbackText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": true,
+      "nativeChooserScreenshot": true,
+      "downloadDialogScreenshot": false,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "download",
+    "locale": "en",
+    "titlePluginMenuAction": "Typst Math: Download PDF (fixed layout)",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "tls": {
+      "setup": {
+        "publicScheme": "https:",
+        "publicDnsNameNotLocalhost": true,
+        "upstreamScheme": "http:",
+        "certificateOverride": false,
+        "defaultTrustRejected": true,
+        "explicitCAValidationPassed": true,
+        "privateNssAnchorPersisted": true,
+        "leafFingerprint": "53:E6:F2:38:79:97:C3:99:64:8D:28:A2:32:CB:7B:6D:B6:4B:4A:84:E9:A5:4D:3F:56:FF:AC:C3:EF:F5:C3:32",
+        "caFingerprint": "F3:FB:67:D2:14:F1:0B:B8:BC:93:01:8D:6A:11:F5:55:51:57:BE:BA:E5:D2:C0:B1:20:D8:AB:FF:FA:6A:32:52"
+      },
+      "browser": {
+        "documentPublicHTTPS": true,
+        "secureContext": true,
+        "securityState": "secure",
+        "visibleSecurityState": "secure",
+        "issuerMatched": true,
+        "hostnameSANMatched": true,
+        "leafFingerprintMatched": true,
+        "protocol": "TLS 1.3",
+        "proxyMarkerMatched": true,
+        "loopbackPeer": true
+      },
+      "reverseProxy": {
+        "tlsHandshakes": 13,
+        "protocols": [
+          "TLSv1.3"
+        ],
+        "wsUpgrades": 4,
+        "privateBackendForwardOnly": true,
+        "successful": {
+          "other": 95,
+          "stockPluginAPI": 3,
+          "syntheticAsset": 4,
+          "stockDesktopDocument": 1,
+          "candidatePluginAsset": 29,
+          "stockExportAPI": 2
+        },
+        "failures": {}
+      },
+      "stockAuthentication": {
+        "fixtureSetup": {
+          "unauthenticatedAPIStatus": 401,
+          "syntheticFixtureAPIAuthenticated": true,
+          "browserCookieInjected": false
+        },
+        "browser": {
+          "formSubmitted": true,
+          "httpsResponseObserved": true,
+          "authenticatedAppLoaded": true,
+          "syntheticAccessCodeOnly": true
+        }
+      }
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "en"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": null,
+    "browserDownload": {
+      "realDownloadState": "completed",
+      "bytes": 47412,
+      "isolatedDirectory": true,
+      "trustedClick": true,
+      "blobSameHTTPSOriginAssertedInGate": true,
+      "printFrames": 0,
+      "addedIframes": 0,
+      "printEvents": 0,
+      "previewTargets": 0,
+      "observedExternalRequests": 0,
+      "dialogClosed": true
+    },
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "PDF ready to download · 4/4 succeeded · 0 failed · 2 issues",
+      "issueCount": 2,
+      "issueCodes": [
+        "pdf-layout-attributes",
+        "pdf-table-linearized"
+      ]
+    },
+    "pdf": {
+      "sha256": "63ba8b85a41578f5ddc115628ffe57383bf795c7c7594c7782b953c2ba947086",
+      "bytes": 47412,
+      "pages": 5,
+      "firstLastPages": [
+        1,
+        5
+      ],
+      "pageBoxPt": [
+        595.2756,
+        841.8898
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "embeddedFontRows": 5,
+      "wideCodeFullyExtracted": true,
+      "fixedLayoutChecks": {
+        "tableOrderPreserved": true,
+        "missingTableTokens": [],
+        "wideCodeFullyExtracted": true,
+        "kaTexFractionVerticalGeometry": true,
+        "typstInk": [
+          {
+            "darkPixels": 202,
+            "pixels": 4830
+          },
+          {
+            "darkPixels": 316,
+            "pixels": 3654
+          },
+          {
+            "darkPixels": 306,
+            "pixels": 13612
+          }
+        ]
+      },
+      "fixedLayoutBlockers": [],
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "originalRasterPixels": [
+        173,
+        97
+      ],
+      "firstPageRasterSHA256": "5016a5dd60155f6d34dc35437cafcee6379fcd596ab6e8490c4d6b108eed1204",
+      "noClippedText": true,
+      "noFormulaSourceOrFallbackText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": false,
+      "nativeChooserScreenshot": false,
+      "downloadDialogScreenshot": true,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "download",
+    "locale": "zh_CN",
+    "titlePluginMenuAction": "Typst Math：直接下载 PDF（固定排版）",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "tls": {
+      "setup": {
+        "publicScheme": "https:",
+        "publicDnsNameNotLocalhost": true,
+        "upstreamScheme": "http:",
+        "certificateOverride": false,
+        "defaultTrustRejected": true,
+        "explicitCAValidationPassed": true,
+        "privateNssAnchorPersisted": true,
+        "leafFingerprint": "9B:E1:30:00:D1:77:D0:39:3E:E9:1A:1C:8F:DB:A9:F1:9E:75:6F:C3:7D:69:CC:DD:97:E3:EE:54:00:F6:0E:70",
+        "caFingerprint": "12:51:C0:90:D7:FD:21:53:1F:96:36:40:C8:88:48:B6:CF:15:03:37:BB:77:05:AF:DF:DF:84:18:27:C0:28:FE"
+      },
+      "browser": {
+        "documentPublicHTTPS": true,
+        "secureContext": true,
+        "securityState": "secure",
+        "visibleSecurityState": "secure",
+        "issuerMatched": true,
+        "hostnameSANMatched": true,
+        "leafFingerprintMatched": true,
+        "protocol": "TLS 1.3",
+        "proxyMarkerMatched": true,
+        "loopbackPeer": true
+      },
+      "reverseProxy": {
+        "tlsHandshakes": 13,
+        "protocols": [
+          "TLSv1.3"
+        ],
+        "wsUpgrades": 4,
+        "privateBackendForwardOnly": true,
+        "successful": {
+          "other": 99,
+          "stockPluginAPI": 3,
+          "syntheticAsset": 4,
+          "stockDesktopDocument": 1,
+          "candidatePluginAsset": 29,
+          "stockExportAPI": 2
+        },
+        "failures": {}
+      },
+      "stockAuthentication": {
+        "fixtureSetup": {
+          "unauthenticatedAPIStatus": 401,
+          "syntheticFixtureAPIAuthenticated": true,
+          "browserCookieInjected": false
+        },
+        "browser": {
+          "formSubmitted": true,
+          "httpsResponseObserved": true,
+          "authenticatedAppLoaded": true,
+          "syntheticAccessCodeOnly": true
+        }
+      }
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "zh-CN"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": null,
+    "browserDownload": {
+      "realDownloadState": "completed",
+      "bytes": 47412,
+      "isolatedDirectory": true,
+      "trustedClick": true,
+      "blobSameHTTPSOriginAssertedInGate": true,
+      "printFrames": 0,
+      "addedIframes": 0,
+      "printEvents": 0,
+      "previewTargets": 0,
+      "observedExternalRequests": 0,
+      "dialogClosed": true
+    },
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "PDF 已生成，可下载 · 成功 4/4 · 失败 0 · 问题 2",
+      "issueCount": 2,
+      "issueCodes": [
+        "pdf-layout-attributes",
+        "pdf-table-linearized"
+      ]
+    },
+    "pdf": {
+      "sha256": "13c54ab89aa14cc323b7a82fb320775f71daeffbf3359d976d54ed2078d7332d",
+      "bytes": 47412,
+      "pages": 5,
+      "firstLastPages": [
+        1,
+        5
+      ],
+      "pageBoxPt": [
+        595.2756,
+        841.8898
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "embeddedFontRows": 5,
+      "wideCodeFullyExtracted": true,
+      "fixedLayoutChecks": {
+        "tableOrderPreserved": true,
+        "missingTableTokens": [],
+        "wideCodeFullyExtracted": true,
+        "kaTexFractionVerticalGeometry": true,
+        "typstInk": [
+          {
+            "darkPixels": 202,
+            "pixels": 4830
+          },
+          {
+            "darkPixels": 316,
+            "pixels": 3654
+          },
+          {
+            "darkPixels": 306,
+            "pixels": 13612
+          }
+        ]
+      },
+      "fixedLayoutBlockers": [],
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "originalRasterPixels": [
+        173,
+        97
+      ],
+      "firstPageRasterSHA256": "5016a5dd60155f6d34dc35437cafcee6379fcd596ab6e8490c4d6b108eed1204",
+      "noClippedText": true,
+      "noFormulaSourceOrFallbackText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": false,
+      "nativeChooserScreenshot": false,
+      "downloadDialogScreenshot": true,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  }
+]

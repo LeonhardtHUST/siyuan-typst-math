@@ -8,9 +8,13 @@ import {
   compileServicePostProcessVersion,
   createTypstCompileService,
   createTypstDocumentCompileService,
+  createTypstNotePdfCompileService,
   TypstCompileServiceError,
 } from "../../src/typst/worker-service.ts";
 import { protocolLimits } from "../../src/typst/worker-protocol.ts";
+import { captureExportSnapshot } from "../../src/features/formula-export/document-export-job.ts";
+import { packageDocumentExport } from "../../src/features/formula-export/document-export-files.ts";
+import { prepareNotePdfSource } from "../../src/features/formula-export/note-pdf-source.ts";
 
 const digest = "a".repeat(64);
 const engine = {
@@ -111,7 +115,8 @@ function success(pages = [page()]) {
 
 function harness(overrides = {}) {
   const workers = [];
-  const service = (overrides.document ? createTypstDocumentCompileService : createTypstCompileService)({
+  const service = (overrides.notePdf ? createTypstNotePdfCompileService :
+    overrides.document ? createTypstDocumentCompileService : createTypstCompileService)({
     pluginName,
     assetBaseUrl: base,
     trustedOrigin: "https://example.test",
@@ -185,6 +190,7 @@ test('standalone document service dispatches unmodified PDF source without noteb
   const sha=createHash('sha256').update(bytesForDep).digest('hex');
   const dep={path:'selected.csv',role:'asset',bytes:bytesForDep,sha256:sha};
   await assert.rejects(service.compilePdf(source,undefined,[{...dep,path:'../forbidden.csv'}]),{code:'invalid-document-dependency'});
+  await assert.rejects(service.compilePdf(source,undefined,[{...dep,path:'pdf-assets/a1.svg'}]),{code:'invalid-document-dependency'});
   await assert.rejects(service.compilePdf(source,undefined,[{...dep,sha256:'0'.repeat(64)}]),{code:'document-dependency-mismatch'});
   assert.equal(compileCount(worker),3);
   const withDeps=service.compilePdf(source,undefined,[dep]);
@@ -199,6 +205,38 @@ test('standalone document service dispatches unmodified PDF source without noteb
   assert.equal(worker.compile().job.context.baselinePolicy,'none');
   const artifact={format:'document-svg',svg:'<svg/>',pages:[{width:128,height:72},{width:180,height:96}]};
   worker.result({...success(),artifact});assert.deepEqual((await vector).vector,artifact);
+});
+
+test('note PDF Worker only compiles the private generated layout and rejects a forged VFS credential', async t => {
+  const {service,workers}=harness({notePdf:true,serviceOptions:{extraFonts:[{invalid:true}],extraPackages:[{invalid:true}]}});
+  t.after(()=>service.dispose());
+  await assert.rejects(service.compileNotePdf({source:'#import "https://invalid.test"',resources:[]}),{code:'invalid-document-dependency'});
+  assert.deepEqual(await service.compileNotePdf({},AbortSignal.abort()),{kind:'cancelled'});
+  assert.equal(workers.length,0);
+  const snapshot=captureExportSnapshot({docId:'fixture',title:'Fixture',formulas:[]});
+  const artifact=await packageDocumentExport({snapshot,parts:['<p>Safe note</p>'],assets:[],issues:[]},
+    {snapshot,rows:[],images:[],failures:[],stats:{total:0,failed:0,rendered:0,reused:0}},
+    {format:'portable',signal:new AbortController().signal});
+  const node=(localName,textContent,childNodes=[])=>({nodeType:1,namespaceURI:'http://www.w3.org/1999/xhtml',localName,textContent,childNodes,
+    hasAttribute:()=>false,getAttribute:()=>null});
+  const doc={createElement(tag){assert.equal(tag,'template');return {content:{children:[node('title','Fixture'),
+    node('main','Safe note',[node('p','Safe note',[{nodeType:3,nodeValue:'Safe note'}])])]}};}};
+  const generated=await prepareNotePdfSource(doc,artifact,new AbortController().signal);
+  await assert.rejects(service.compileNotePdf({...generated}),{code:'invalid-document-dependency'});
+  assert.equal(workers.length,0);
+  const pending=service.compileNotePdf(generated);
+  assert.ok(await until(()=>workers[0]?.init()));
+  const worker=workers[0];worker.ready();
+  assert.ok(await until(()=>worker.compile()));
+  assert.deepEqual(worker.init().extraPackages??[],[]);
+  assert.deepEqual(worker.init().extraFonts??[],[]);
+  const {context}=worker.compile().job;
+  assert.equal(context.format,'pdf');
+  assert.match(context.source,/#par\[#text\("Safe note"\)\]/);
+  assert.deepEqual(context.resources,[]);
+  const bytes=new TextEncoder().encode('%PDF-test').buffer;
+  worker.result({...success(),artifact:{format:'pdf',mediaType:'application/pdf',bytes,pageCount:null}});
+  assert.deepEqual(await pending,{kind:'success',bytes,diagnostics:[]});
 });
 
 function compileCount(worker) {
