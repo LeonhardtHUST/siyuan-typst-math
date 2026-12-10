@@ -3677,6 +3677,11 @@ export default class TypstPlugin extends Plugin {
         const panelReduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (!panelReduceMotion && typeof panel.animate === "function") {
           try {
+            for (const animation of panel.getAnimations?.() ?? []) {
+              if (animation.id === "typst-panel-close") animation.cancel();
+            }
+          } catch { /* ignore */ }
+          try {
             panel.animate([
               { opacity: 0, transform: "translateY(6px) scale(.985)" },
               { opacity: 1, transform: "translateY(0) scale(1)" },
@@ -3827,16 +3832,20 @@ export default class TypstPlugin extends Plugin {
           event.stopImmediatePropagation();
           let finished = false;
           let animation: Animation | null = null;
+          let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
           const finish = (): void => {
             if (finished) return;
             finished = true;
+            if (fallbackTimer !== null) { clearTimeout(fallbackTimer); fallbackTimer = null; }
             panelClosing = false;
             // 先摘掉 capture，再交给宿主真正的 close click；否则第二次 click
             // 会再次进入本函数，形成“永不关闭”的重入循环。
             closeButton.removeEventListener("click", animatePanelClose, true);
-            try { animation?.cancel(); } catch { /* ignore */ }
-            // 不在动画的 finish 回调里同步点 close（宿主会在同一帧复用/隐藏面板）；
-            // 下一条任务再交给宿主，避免第一次点击被动画收尾吞掉。
+            // 先让宿主在 opacity:0 的终态关闭。若在这里 cancel，宿主点击前会
+            // 闪回 opacity:1；取消要等宿主完成关闭后再做。
+            // 不在 click 后立刻 cancel：宿主的关闭可能是异步的，cancel 会让面板
+            // 在它真正隐藏前回到 opacity:1，尾帧就会闪一下。close 动画保留到
+            // 下一次 onPanelReady（新面板）或 cleanup 时再取消。
             setTimeout(() => closeButton.click(), 0);
           };
           try {
@@ -3844,7 +3853,10 @@ export default class TypstPlugin extends Plugin {
               { opacity: 1, transform: "translateY(0) scale(1)" },
               { opacity: 0, transform: "translateY(4px) scale(.985)" },
             ], { duration: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+            animation.id = "typst-panel-close";
             animation.onfinish = finish;
+            // 无头/后台标签页可能不推进 WAAPI 时钟；兜底保证关闭动作一定收尾。
+            fallbackTimer = setTimeout(finish, 220);
           } catch { finish(); }
         };
         closeButton?.addEventListener("click", animatePanelClose, true);
@@ -3970,6 +3982,11 @@ export default class TypstPlugin extends Plugin {
           }
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           closeButton?.removeEventListener("click", animatePanelClose, true);
+          try {
+            for (const animation of panel.getAnimations?.() ?? []) {
+              if (animation.id === "typst-panel-close") animation.cancel();
+            }
+          } catch { /* ignore */ }
           document.removeEventListener("pointerdown", onOutsidePointer, true);
           panelTextarea?.removeEventListener("blur", rememberEditorSelection);
           panel.removeEventListener("pointerdown", onEditorDragDown as EventListener, true);
