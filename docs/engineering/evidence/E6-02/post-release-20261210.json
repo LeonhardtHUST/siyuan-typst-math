@@ -1,0 +1,45 @@
+{
+  "schema": "typst-post-release-readback/1",
+  "recordedAt": "2026-12-10",
+  "release": {
+    "tag": "v0.1.8",
+    "version": "0.1.8",
+    "tagCommit": "cd20d7adba2e94a08ebcc64f524551428cc3ecc2",
+    "workflowRun": "48477289054",
+    "releaseUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.8"
+  },
+  "npm": {
+    "name": "siyuan-typst-math",
+    "version": "0.1.8",
+    "latest": "0.1.8",
+    "distIntegrity": "sha512-48tlzTvXpOoAO2A+JxwUpIpv7ttDN7KFz2OHnuKy0SfON3IjKXhfELOnYurSSoei+JhdDdl5UQmaDLFj8qWoyQ==",
+    "tarballSha512": "sha512-48tlzTvXpOoAO2A+JxwUpIpv7ttDN7KFz2OHnuKy0SfON3IjKXhfELOnYurSSoei+JhdDdl5UQmaDLFj8qWoyQ==",
+    "tarballBytes": 28763063,
+    "packedLayoutVerified": "package/packed-assets/*.br.bin present; raw fonts/ and wasm/ absent"
+  },
+  "githubRelease": {
+    "packageZip": {
+      "bytes": 28791162,
+      "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+      "matchesCandidate": true
+    },
+    "sha256sums": {
+      "bytes": 78,
+      "matchesPackage": true
+    },
+    "sourceSupplement": {
+      "bytes": 123972998,
+      "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "matchesCompilerManifest": true
+    },
+    "notesFile": "RELEASE_NOTES.md",
+    "notesCommit": "88463ad",
+    "notesUpdatedPostRelease": true,
+    "notesContainCommitCrossCheck": true
+  },
+  "bazaar": {
+    "marketplaceDeclaration": "MARKETPLACE.md declares 0.1.8",
+    "listingPrSubmitted": false,
+    "note": "bazaar Stage reads plugin.json from the Latest Release; no separate version list entry"
+  }
+}
