@@ -1,0 +1,19 @@
+{
+  "scope": "Final compatibility archive, before publication; Web PDF is not included",
+  "sourceCommit": "11ca5ccb983e4f3f5a995ff4255c496256f92e0b",
+  "archiveSha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
+  "archiveBytes": 28802425,
+  "indexJsSha256": "e735f84ece6b9275e80614fa127e00da96516e17f0a316d18dffb2ff266f4982",
+  "workerModuleSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005",
+  "npmStageDigest": "f4ee31147843a99322ca45ad155c44c94cf6578bc70647c1977407bd26bd722d",
+  "toolchain": { "node": "24.24.0", "bun": "1.3.2" },
+  "independentArchiveComparisons": ["prepare-candidate", "loopback-only ci-p0", "bun run build (release workflow build command)"],
+  "independentArchivesByteIdentical": true,
+  "workflowBuildStageDigestMatches": true,
+  "p0": {
+    "pass": true,
+    "checks": ["strict-types", "offline build and ABI", "unit and real font tests", "real compiler smoke", "real Worker capability matrix", "local archive validation"],
+    "tests": { "passed": 2863, "failed": 0, "skipped": 12 }
+  },
+  "limits": ["Not a public npm or GitHub receipt", "P0 does not attest to real device support or native mobile printing"]
+}

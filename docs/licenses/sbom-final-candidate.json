@@ -90,12 +90,12 @@
   ],
   "buildBinding": {
     "archive": {
-      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/package.zip",
-      "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
-      "bytes": 28791162
+      "path": "tmp/release-019/candidate-compat-final/package.zip",
+      "sha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
+      "bytes": 28802425
     },
-    "moduleLedgerSha256": "8b59a30658a50b198677fff149e578f0dad0ac55eba5d3c63b4613f2c6f515a1",
-    "localVerifyReceiptSha256": "3a896a6df995a9a6275c069b94da8ecf8c36f70e95fdbc5aeef28770a8ea2cc8",
+    "moduleLedgerSha256": "81a0af884632a987098214b8dc82bd039883ac1e1c07b520fcb4f9d5df06eb4c",
+    "localVerifyReceiptSha256": "6dd4650b269ee5278364457a2cc18ca79c9e613982c5673d2c9f9bfd7405318c",
     "gate": {
       "ok": true,
       "errors": [],
@@ -106,7 +106,7 @@
     "reconcile": {
       "ok": true,
       "code": null,
-      "archiveSha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+      "archiveSha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
       "assetsStorage": "packed"
     }
   }
