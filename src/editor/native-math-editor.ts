@@ -823,14 +823,16 @@ export function createNativeMathEditorEnhancer(
     }
     const source = editor.textarea.value;
     const dialect = resolveDialectFor(editor, source);
-    if (editor.lastSource === source && editor.lastDialect === dialect) {
+    const overlay = editor.overlay;
+    const highlighted = overlay.getAttribute?.("data-typst-highlight") === "tokens";
+    const tokensIntact = highlighted && (overlay.querySelector?.("[data-typst-token]") ?? null) !== null;
+    if (editor.lastSource === source && editor.lastDialect === dialect && (tokensIntact || source.length === 0)) {
       syncScroll(editor);
       editor.guides?.requestRefresh();
       return;
     }
     editor.lastSource = source;
     editor.lastDialect = dialect;
-    const overlay = editor.overlay;
     const guidesLayer = editor.guides?.element ?? null;
     for (const child of [...overlay.childNodes]) {
       if (child !== guidesLayer) {
@@ -839,11 +841,14 @@ export function createNativeMathEditorEnhancer(
     }
     const tokens = tokenizeMathSource(source, dialect);
     if (tokens.length > maxHighlightTokens) {
+      overlay.setAttribute("data-typst-highlight", "plain");
       overlay.appendChild(editor.document.createTextNode(source));
       notify(editor, "highlight-plain");
     } else {
+      overlay.setAttribute("data-typst-highlight", "tokens");
       for (const token of tokens) {
         const span = editor.document.createElement("span");
+        span.setAttribute("data-typst-token", token.kind);
         span.textContent = token.text;
         span.style.setProperty("color", tokenColors[token.kind]);
         overlay.appendChild(span);
@@ -1566,6 +1571,13 @@ export function createNativeMathEditorEnhancer(
             }
           } catch {
             // 面板在宿主销毁中不可测量时忽略。
+          }
+          // 宿主代码编辑器有时会重绘自己的 pre 子节点；若我们的 token 标记消失，
+          // 重新着色一次，避免 textarea 透明后只剩纯文本/无高亮。
+          if (editor.overlay.getAttribute?.("data-typst-highlight") === "tokens" &&
+              (editor.overlay.querySelector?.("[data-typst-token]") ?? null) === null &&
+              editor.textarea.value.length > 0) {
+            renderOverlay(editor);
           }
         });
         observer.observe(panel, {
