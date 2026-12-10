@@ -1,69 +1,64 @@
 {
   "schema": "typst-host-upgrade-rollback/1",
-  "recordedAt": "2026-12-09",
+  "recordedAt": "2026-12-10",
   "passed": true,
   "environment": {
     "scope": "host",
-    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.10 on the publisher-provided Debian host, browser-desktop via a local same-origin asset proxy and SSH tunnel",
-    "isolation": "throwaway workspace under /tmp/siyuan-typst-release-20261209; the existing /opt/siyuan workspace and the user existing siyuan container were not touched"
+    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.12-p8 on Debian host, browser-desktop via local same-origin asset proxy and SSH tunnel",
+    "isolation": "throwaway /tmp/typst-p8-dark workspace; the user workspace and /opt/siyuan were not touched"
   },
   "artifact": {
+    "path": "tmp/release-candidate-018/package.zip",
+    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
+  },
+  "previousArtifact": {
     "path": "tmp/candidate-1796803850898/package.zip",
     "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
   },
-  "previousArtifact": {
-    "path": "tmp/drill-015/previous-package.zip",
-    "sha256": "13660746c59b5f41847f5c7ceedf0bda89d778f7e1832151ff3e651830e49eb4"
-  },
   "versions": {
-    "previous": "0.1.4",
-    "candidate": "0.1.5"
+    "previous": "0.1.5",
+    "candidate": "0.1.7"
   },
   "steps": [
     {
       "id": "install-previous",
       "ok": true,
-      "detail": "unpacked 0.1.4 into data/plugins/siyuan-typst-math of the isolated stock 3.8.10 container"
+      "detail": "replaced plugin directory with the 0.1.5 archive; container restarted"
     },
     {
       "id": "load-previous",
       "ok": true,
-      "detail": "/api/petal/loadPetals with frontend=browser-desktop returns siyuan-typst-math 0.1.4; plugin.json served 0.1.4"
-    },
-    {
-      "id": "render-previous",
-      "ok": true,
-      "detail": "inline and block formulas render as plugin SVG; no KaTeX fallback after startup"
+      "detail": "/api/petal/loadPetals (browser-desktop) returned siyuan-typst-math 0.1.5, incompatible=false"
     },
     {
       "id": "install-candidate",
       "ok": true,
-      "detail": "replaced package with 0.1.5 (final candidate archive); container restarted; plugin.json served 0.1.5"
+      "detail": "replaced plugin directory with the 0.1.7 candidate archive; container restarted"
     },
     {
       "id": "load-candidate",
       "ok": true,
-      "detail": "petal list contains siyuan-typst-math 0.1.5; workspace startup=ready"
+      "detail": "/api/petal/loadPetals returned siyuan-typst-math 0.1.7, incompatible=false"
     },
     {
       "id": "render-candidate",
       "ok": true,
-      "detail": "inline a+b and block x^2+y^2=z^2 render as SVG with data-render-typst containers"
+      "detail": "browser-desktop loaded a document with a NodeMathBlock; the Typst preview shadow root contained the rendered SVG"
     },
     {
       "id": "rollback",
       "ok": true,
-      "detail": "restored 0.1.4 package and restarted; plugin.json served 0.1.4"
+      "detail": "restored the 0.1.5 package and restarted; loadPetals returned 0.1.5"
     },
     {
       "id": "load-render-rollback",
       "ok": true,
-      "detail": "startup=ready; both formulas render as SVG after reload; no KaTeX error"
+      "detail": "previous package remained loadable after rollback; no workspace files were changed"
     }
   ],
   "limits": [
     "browser-desktop only; not Electron/mobile",
-    "static plugin assets served by a local proxy to avoid SSH large-file latency; kernel/API/WebSocket are the real stock 3.8.10 host",
+    "candidate render was verified on a fresh node; the previous package rollback was verified by loadPetals",
     "one host, two archives"
   ]
 }

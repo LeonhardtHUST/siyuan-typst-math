@@ -39,7 +39,7 @@
 
 Next 使用独立插件目录和设置命名空间。已有 `\t{}` / `\traw{}` 公式和文档属性无需重写；不会自动复制、重命名或删除旧插件设置。
 
-实测范围：`minAppVersion` 3.8.10、`backends` 为 Linux 与 Docker、`frontends` 为桌面与浏览器桌面版。已验证两条宿主路径：原版思源 3.8.12 Linux Electron（DOM 接管），以及锁定的思源 3.8.10 补丁版桌面 Web（数学渲染器注册表）。打包 Worker 在允许 `wasm-unsafe-eval`、禁止 JavaScript `unsafe-eval` 时已实测编译成功；不能据此推断禁止 WebAssembly 的策略、其它代理/浏览器或移动端也可用。[旧版 CSP 记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md)仅描述历史行为。不要在敏感工作空间处理不可信 Typst 输入。
+清单只声明实测到的范围：`minAppVersion` 3.8.10、`backends` 为 Linux 与 Docker、`frontends` 为桌面与浏览器桌面版。这不是全平台承诺。已验证两条宿主路径：原版思源 3.8.12 Linux Electron（DOM 接管），以及锁定的思源 3.8.10 补丁版桌面 Web（数学渲染器注册表）。打包 Worker 在允许 `wasm-unsafe-eval`、禁止 JavaScript `unsafe-eval` 时已实测编译成功；不能据此推断禁止 WebAssembly 的策略、其它代理/浏览器或移动端也可用。[旧版 CSP 记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md)仅描述历史行为。不要在敏感工作空间处理不可信 Typst 输入。
 
 **浏览器访问需要安全上下文。** Typst 的 Worker 资源用 WebCrypto 校验，而浏览器只在 `https://` 或 `http://localhost` 下提供它。把 Docker/内网部署以 `http://<内网IP>:6806` 打开属于非安全上下文：插件会退回 KaTeX 并给出说明。请改用 `https://`、通过 SSH 隧道访问 `localhost`，或使用桌面客户端。
 
