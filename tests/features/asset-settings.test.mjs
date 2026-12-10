@@ -95,6 +95,6 @@ test("asset panel explains reload and the experimental CDN status", async () => 
   select.fire("change");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.match(statusText(items), /重新加载/);
-  assert.match(statusText(items), /尚未在真实宿主验证/);
+  assert.match(statusText(items), /尚未在真实思源笔记验证/);
   assert.deepEqual(store.get(), { source: "jsdelivr" });
 });

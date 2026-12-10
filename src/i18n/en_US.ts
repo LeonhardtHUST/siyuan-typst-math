@@ -63,10 +63,10 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
 
   "settings.assets.title": "Static asset source",
   "settings.assets.description": "Source for the formula compiler and fonts. The default is the same-origin SiYuan server directory; reload the page after switching.",
-  "settings.assets.descriptionExperimental": "The jsDelivr option is experimental and may be blocked by the host's CSP/CORS rules.",
+  "settings.assets.descriptionExperimental": "The jsDelivr option is experimental and may be blocked by SiYuan's CSP/CORS rules.",
   "settings.assets.direct": "Server (same origin, recommended)",
   "settings.assets.jsdelivr": "jsDelivr CDN (static assets)",
-  "settings.assets.savedFallback": "Saved; the CDN is not verified on a real host yet. If loading fails, switch back to the server and reload",
+  "settings.assets.savedFallback": "Saved; the CDN is not verified on real SiYuan yet. If loading fails, switch back to the server and reload",
 
   // Formula block export (#7)
   "export.button.menu": "Export",
@@ -653,7 +653,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "index.presetBanner.invalid": "Presets need migration: {reason}",
   "index.presetBanner.failed": "Migration failed: {reason} (the original file was not changed)",
   "settings.colorScheme.title": "Formula color scheme",
-  "settings.colorScheme.description": "auto follows the host theme; choose a fixed preset or custom. All colors are exposed as --typst-math-* variables.",
+  "settings.colorScheme.description": "auto follows the SiYuan theme; choose a fixed preset or custom. All colors are exposed as --typst-math-* variables.",
   "settings.colorScheme.preset": "Preset",
   "settings.colorScheme.fill": "Formula fill",
   "settings.colorScheme.stroke": "Formula stroke",
@@ -662,7 +662,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.colorScheme.warning": "Warning color",
   "settings.colorScheme.muted": "Muted/placeholder color",
   "settings.colorScheme.ghostOpacity": "Ghost opacity",
-  "settings.colorScheme.preset.auto": "auto (follow host)",
+  "settings.colorScheme.preset.auto": "auto (follow SiYuan)",
   "settings.colorScheme.preset.light": "light",
   "settings.colorScheme.preset.dark": "dark",
   "settings.colorScheme.preset.sepia": "sepia",
@@ -695,4 +695,9 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.export.copyToClipboard": "Copy exported result to clipboard",
   "index.exportCopied": "Exported result copied to clipboard",
   "index.exportCopyFailed": "Export succeeded, but copying to clipboard failed",
+  "settings.export.shortcutMode": "Export shortcut with multiple formats",
+  "settings.export.shortcutMode.menu": "Open export menu",
+  "settings.export.shortcutMode.preferred": "Export preferred format directly",
+  "settings.export.preferredFormat": "Preferred format",
+  "index.exportFailed": "Export failed: {reason}",
 });

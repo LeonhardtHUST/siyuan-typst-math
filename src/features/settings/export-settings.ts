@@ -26,11 +26,16 @@ export type ExportSettings = Readonly<{
   readonly formats: readonly ExportFormat[];
   /** 导出成功后再把产物写入系统剪贴板。 */
   readonly copyToClipboard: boolean;
+  /** 多格式时，导出快捷键打开菜单还是直接导出首选格式。 */
+  readonly shortcutMode: "menu" | "preferred";
+  readonly preferredFormat: ExportFormat;
 }>;
 
 export const defaultExportSettings: ExportSettings = Object.freeze({
   formats: Object.freeze(["png"]) as readonly ExportFormat[],
   copyToClipboard: false,
+  shortcutMode: "menu",
+  preferredFormat: "png",
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -71,9 +76,14 @@ export function parseExportSettings(
 ): ExportSettings {
   if (!isRecord(raw)) return defaultExportSettings;
   const copy = raw.copyToClipboard;
+  const shortcutMode = raw.shortcutMode === "preferred" ? "preferred" : "menu";
+  const preferredFormat = isExportFormat(raw.preferredFormat) && parseExportFormats(raw.formats, warn).includes(raw.preferredFormat)
+    ? raw.preferredFormat : "png";
   return {
     formats: parseExportFormats(raw.formats, warn),
     copyToClipboard: copy === true ? true : copy === false || copy === undefined ? false : defaultExportSettings.copyToClipboard,
+    shortcutMode,
+    preferredFormat,
   };
 }
 
@@ -104,6 +114,8 @@ export function createExportSettingsStore(
       const next: ExportSettings = {
         formats,
         copyToClipboard: patch.copyToClipboard ?? current.copyToClipboard,
+        shortcutMode: patch.shortcutMode ?? current.shortcutMode,
+        preferredFormat: patch.preferredFormat ?? current.preferredFormat,
       };
       try {
         await write(exportSettingsPatch(next) as unknown as Record<string, unknown>);
@@ -149,7 +161,7 @@ export function buildExportSettingsItems(
   const boxes = new Map<ExportFormat, HTMLInputElement>();
   for (const format of exportFormatOrder) {
     const label = documentRef.createElement("label");
-    label.setAttribute("style", "display:inline-flex;align-items:center;gap:6px;cursor:pointer;");
+    label.setAttribute("style", "display:inline-flex;align-items:center;gap:6px;min-height:24px;cursor:pointer;");
     const input = documentRef.createElement("input") as HTMLInputElement;
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-export-format", format);
@@ -163,7 +175,7 @@ export function buildExportSettingsItems(
   }
   const copyRow = documentRef.createElement("label");
   copyRow.setAttribute("data-export-copy-row", "1");
-  copyRow.setAttribute("style", "display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-top:4px;");
+  copyRow.setAttribute("style", "display:inline-flex;align-items:center;gap:6px;min-height:24px;cursor:pointer;");
   const copyInput = documentRef.createElement("input") as HTMLInputElement;
   copyInput.setAttribute("type", "checkbox");
   copyInput.setAttribute("data-export-copy", "1");
@@ -171,9 +183,61 @@ export function buildExportSettingsItems(
   const copyText = documentRef.createElement("span");
   copyText.textContent = t("settings.export.copyToClipboard");
   copyRow.append(copyInput, copyText);
+  labelRow.append(copyRow);
+  const shortcutModeRow = documentRef.createElement("label");
+  shortcutModeRow.setAttribute("style", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;");
+  const shortcutModeLabel = documentRef.createElement("span");
+  shortcutModeLabel.textContent = t("settings.export.shortcutMode");
+  const shortcutMode = documentRef.createElement("select") as HTMLSelectElement;
+  shortcutMode.setAttribute("class", "b3-select");
+  shortcutMode.setAttribute("data-export-shortcut-mode", "1");
+  for (const [value, label] of [["menu", t("settings.export.shortcutMode.menu")], ["preferred", t("settings.export.shortcutMode.preferred")]]) {
+    const option = documentRef.createElement("option");
+    option.value = value; option.textContent = label; shortcutMode.append(option);
+  }
+  shortcutMode.value = store.get().shortcutMode;
+  shortcutModeRow.append(shortcutModeLabel, shortcutMode);
+  const preferredLabel = documentRef.createElement("span");
+  preferredLabel.textContent = t("settings.export.preferredFormat");
+  const preferred = documentRef.createElement("select") as HTMLSelectElement;
+  preferred.setAttribute("class", "b3-select");
+  preferred.setAttribute("data-export-preferred-format", "1");
+  for (const format of exportFormatOrder) {
+    const option = documentRef.createElement("option");
+    option.value = format; option.textContent = exportFormatLabels[format]; preferred.append(option);
+  }
+  preferred.value = store.get().preferredFormat;
+  preferred.disabled = shortcutMode.value !== "preferred";
+  shortcutModeRow.append(preferredLabel, preferred);
   const status = attachStatus(documentRef, box);
-  box.append(labelRow, copyRow);
+  box.append(labelRow, shortcutModeRow);
 
+  shortcutMode.addEventListener("change", () => {
+    const value = shortcutMode.value === "preferred" ? "preferred" : "menu";
+    preferred.disabled = value !== "preferred";
+    status.textContent = t("common.saving");
+    void store.update({ shortcutMode: value }).then((result) => {
+      if (!result.ok) {
+        shortcutMode.value = store.get().shortcutMode;
+        preferred.disabled = shortcutMode.value !== "preferred";
+        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
+        return;
+      }
+      status.textContent = t("common.saved");
+    });
+  });
+  preferred.addEventListener("change", () => {
+    const value = isExportFormat(preferred.value) ? preferred.value : "png";
+    status.textContent = t("common.saving");
+    void store.update({ preferredFormat: value }).then((result) => {
+      if (!result.ok) {
+        preferred.value = store.get().preferredFormat;
+        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
+        return;
+      }
+      status.textContent = t("common.saved");
+    });
+  });
   copyInput.addEventListener("change", () => {
     status.textContent = t("common.saving");
     void store.update({ copyToClipboard: copyInput.checked }).then((result) => {
