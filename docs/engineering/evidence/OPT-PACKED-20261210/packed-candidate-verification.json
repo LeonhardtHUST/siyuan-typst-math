@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "archive": {
+    "path": "/tmp/packed-f2/package.zip",
+    "bytes": 36001573,
+    "members": 74
+  },
+  "installBytes": 40929722,
+  "logicalAssets": 25,
+  "reconstructed": 25,
+  "lockedBytes": 56614470,
+  "transportBytes": 35058177,
+  "rawMembersInArchive": [],
+  "packedMemberCount": 25,
+  "errors": []
+}

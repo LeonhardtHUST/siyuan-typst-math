@@ -7,11 +7,14 @@ import { networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { describeComponentMatrix, selectEngine } from '../../src/features/engine/matrix.ts';
 import { prepareMathSource } from '../../src/renderer/math-source-template.ts';
 import { createTypstWorkerRuntime } from '../../src/typst/worker-runtime.ts';
 import { getRuntimeEngineIdentity, runtimeAssets, runtimeAssetVirtualPath, runtimePluginName } from '../../src/typst/runtime-assets.ts';
 import { protocolLimits, validateWorkerMessage } from '../../src/typst/worker-protocol.ts';
+import { validateAssetStorage } from '../../src/typst/asset-storage.ts';
+import { readAssetStorage } from '../verify-assets.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../../', import.meta.url)));
 assert.equal(process.argv.length, 3, 'usage: node scripts/test/engine-capability-gate.mjs tmp/e108-ci-*/dist');
@@ -35,8 +38,26 @@ const budgets = {
 };
 const trust = { trustedOrigin:origin, trustedPluginName:runtimePluginName, assetBaseUrl, budgets };
 const engine = await getRuntimeEngineIdentity();
+// Packed production builds replace the raw fonts/wasm tree with gzip transports
+// plus asset-storage.json. Reconstruct the pinned bytes from the transport when
+// the manifest is present, and fail closed on any declared/actual mismatch; a
+// raw dist keeps the original direct read.
+const storageFile = await readAssetStorage(dist);
+const storage = storageFile === null ? null : validateAssetStorage(storageFile.parsed, runtimeAssets);
+const packedByPath = new Map((storage?.assets ?? []).map(entry => [entry.path, entry]));
 const assets = runtimeAssets.map(pin => {
-  const bytes = readFileSync(join(dist, pin.path));
+  const packed = packedByPath.get(pin.path);
+  let bytes;
+  if (packed === undefined) {
+    bytes = readFileSync(join(dist, pin.path));
+  } else {
+    const transport = readFileSync(join(dist, ...packed.transport.path.split('/')));
+    assert.equal(transport.byteLength, packed.transport.size, `${pin.path} transport size`);
+    assert.equal(digest(transport), packed.transport.sha256, `${pin.path} transport sha256`);
+    bytes = gunzipSync(transport, { maxOutputLength: pin.size });
+    assert.equal(bytes.byteLength, packed.rawSize, `${pin.path} decoded size`);
+    assert.equal(digest(bytes), packed.rawSha256, `${pin.path} decoded sha256`);
+  }
   assert.equal(bytes.byteLength, pin.size, pin.path);
   assert.equal(digest(bytes), pin.sha256, pin.path);
   return {virtualPath:runtimeAssetVirtualPath(pin), role:pin.path.startsWith('fonts/')?'font':'asset', sizeBytes:pin.size,

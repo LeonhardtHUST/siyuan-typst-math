@@ -22,6 +22,15 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { ASSET_STORAGE_FILE, PACKED_ASSET_DIRECTORY } from '../../src/typst/asset-storage.ts';
+import {
+  ManifestError,
+  loadManifest,
+  readAssetStorage,
+  validateManifest,
+  verifyAssetStorage,
+  verifyAssets,
+} from '../verify-assets.mjs';
 import { TARGET_PACKAGE, TARGET_REPOSITORY_URL } from './release-plan.mjs';
 
 // Files check-release.mjs requires at the package root.
@@ -78,9 +87,14 @@ export const LICENSE_METADATA_PATHS = [
   'licenses/typlet/SOURCE.json',
 ];
 
-// Directories copied wholesale. The runtime asset directories must be present;
+// Directories copied wholesale. `licenses/` is always required; the runtime
+// assets are shipped either as the historic raw tree (`fonts/` + `wasm/`) or as
+// the packed layout (`packed-assets/` + root `asset-storage.json`). Which one a
+// dist carries is detected from the tree itself, never assumed.
+export const REQUIRED_ASSET_DIRECTORIES = ['licenses'];
+export const RAW_ASSET_DIRECTORIES = ['fonts', 'wasm'];
+export const PACKED_ASSET_DIRECTORIES = [PACKED_ASSET_DIRECTORY];
 // asset/ and i18n/ only exist for some build configurations.
-export const REQUIRED_ASSET_DIRECTORIES = ['licenses', 'fonts', 'wasm'];
 export const OPTIONAL_ASSET_DIRECTORIES = ['asset', 'i18n'];
 
 const SEMVER_PATTERN =
@@ -264,6 +278,49 @@ function validateIdentity(packageManifest, plugin) {
   return readmeNames;
 }
 
+// A dist is either the historic raw asset tree or the packed transport tree.
+// Half-migrated trees are rejected rather than guessed at, because the npm
+// package must match what the runtime and the release gate inspect.
+function detectAssetLayout(distDir) {
+  const hasStorage = existsSync(join(distDir, ASSET_STORAGE_FILE));
+  const hasPacked = existsSync(join(distDir, PACKED_ASSET_DIRECTORY));
+  if (hasStorage && hasPacked) return 'packed';
+  if (!hasStorage && !hasPacked) return 'raw';
+  throw new NpmStageError(
+    `dist asset layout is inconsistent: ${ASSET_STORAGE_FILE} ` +
+      `${hasStorage ? 'exists' : 'is missing'} but ${PACKED_ASSET_DIRECTORY}/ ` +
+      `${hasPacked ? 'exists' : 'is missing'}`,
+  );
+}
+
+async function resolveAssetManifest(manifest) {
+  if (manifest === undefined || manifest === null) {
+    try {
+      return await loadManifest();
+    } catch (error) {
+      if (error instanceof ManifestError) throw new NpmStageError(`cannot load the asset lock: ${error.message}`);
+      throw error;
+    }
+  }
+  try {
+    return validateManifest(manifest);
+  } catch (error) {
+    if (error instanceof ManifestError) throw new NpmStageError(`asset lock is invalid: ${error.message}`);
+    throw error;
+  }
+}
+
+function assertAssetContentPassed(report) {
+  if (report.ok) return;
+  const sample = report.failures
+    .slice(0, 5)
+    .map((failure) => `${failure.status} ${failure.path}`)
+    .join(', ');
+  throw new NpmStageError(
+    `npm stage asset content verification failed (${report.failed}/${report.checked}): ${sample}`,
+  );
+}
+
 function collectSourceFiles(distDir, plugin, readmeNames) {
   const files = new Map();
 
@@ -346,6 +403,29 @@ function collectSourceFiles(distDir, plugin, readmeNames) {
       throw new NpmStageError(`required dist directory is empty: ${relativeDir}/`);
     }
   }
+  if (detectAssetLayout(distDir) === 'packed') {
+    addFile(ASSET_STORAGE_FILE);
+    for (const relativeDir of PACKED_ASSET_DIRECTORIES) {
+      if (addDirectory(relativeDir) === 0) {
+        throw new NpmStageError(`required dist directory is empty: ${relativeDir}/`);
+      }
+    }
+    // A packed tree must not also carry raw copies: shipping both doubles the
+    // package and makes the Worker/verifier disagree about which layout is live.
+    for (const relativeDir of RAW_ASSET_DIRECTORIES) {
+      if (existsSync(join(distDir, relativeDir))) {
+        throw new NpmStageError(
+          `packed dist still ships a raw asset directory: ${relativeDir}/; remove it before staging`,
+        );
+      }
+    }
+  } else {
+    for (const relativeDir of RAW_ASSET_DIRECTORIES) {
+      if (addDirectory(relativeDir) === 0) {
+        throw new NpmStageError(`required dist directory is empty: ${relativeDir}/`);
+      }
+    }
+  }
   for (const relativeDir of OPTIONAL_ASSET_DIRECTORIES) addDirectory(relativeDir, { optional: true });
   return files;
 }
@@ -379,7 +459,7 @@ function buildNpmManifest(packageManifest, filesList) {
   return manifest;
 }
 
-export function stageNpmPackage({ distDir, outDir, packageManifest } = {}) {
+export async function stageNpmPackage({ distDir, outDir, packageManifest, manifest } = {}) {
   if (typeof distDir !== 'string' || distDir.trim().length === 0) {
     throw new NpmStageError('distDir must be a non-empty directory path');
   }
@@ -408,7 +488,7 @@ export function stageNpmPackage({ distDir, outDir, packageManifest } = {}) {
   }
   const npmManifest = buildNpmManifest(packageManifest, filesList);
   writeFileSync(join(destination, 'package.json'), `${JSON.stringify(npmManifest, null, 2)}\n`);
-  const report = verifyNpmStage(destination);
+  const report = await verifyNpmStage(destination, { manifest });
   return { outDir: destination, files: report.files, packageManifest: npmManifest, totalBytes: report.totalBytes };
 }
 
@@ -442,7 +522,7 @@ function walkStage(root) {
   return files;
 }
 
-export function verifyNpmStage(outDir) {
+export async function verifyNpmStage(outDir, { manifest } = {}) {
   if (typeof outDir !== 'string' || outDir.trim().length === 0) {
     throw new NpmStageError('outDir must be a non-empty directory path');
   }
@@ -465,29 +545,29 @@ export function verifyNpmStage(outDir) {
   if (!files.has('package.json')) {
     throw new NpmStageError('npm stage is missing its generated package.json');
   }
-  const manifest = readJsonFile(files.get('package.json').absolutePath, 'npm stage package.json');
-  if (!isObject(manifest)) throw new NpmStageError('npm stage package.json must contain a JSON object');
-  if (manifest.name !== TARGET_PACKAGE) {
-    throw new NpmStageError(`npm stage package.json name must be ${TARGET_PACKAGE}: ${JSON.stringify(manifest.name)}`);
+  const npmManifest = readJsonFile(files.get('package.json').absolutePath, 'npm stage package.json');
+  if (!isObject(npmManifest)) throw new NpmStageError('npm stage package.json must contain a JSON object');
+  if (npmManifest.name !== TARGET_PACKAGE) {
+    throw new NpmStageError(`npm stage package.json name must be ${TARGET_PACKAGE}: ${JSON.stringify(npmManifest.name)}`);
   }
-  if (typeof manifest.version !== 'string' || !SEMVER_PATTERN.test(manifest.version)) {
-    throw new NpmStageError(`npm stage package.json version is not a semantic version: ${JSON.stringify(manifest.version)}`);
+  if (typeof npmManifest.version !== 'string' || !SEMVER_PATTERN.test(npmManifest.version)) {
+    throw new NpmStageError(`npm stage package.json version is not a semantic version: ${JSON.stringify(npmManifest.version)}`);
   }
-  if (normalizeRepositoryUrl(manifest.repository) !== TARGET_REPOSITORY_URL) {
+  if (normalizeRepositoryUrl(npmManifest.repository) !== TARGET_REPOSITORY_URL) {
     throw new NpmStageError(`npm stage package.json repository must be ${TARGET_REPOSITORY_URL}`);
   }
-  if (typeof manifest.license !== 'string' || manifest.license.trim().length === 0) {
+  if (typeof npmManifest.license !== 'string' || npmManifest.license.trim().length === 0) {
     throw new NpmStageError('npm stage package.json license must be a non-empty SPDX identifier');
   }
-  if (hasOwn(manifest, 'scripts') || hasOwn(manifest, 'devDependencies')) {
+  if (hasOwn(npmManifest, 'scripts') || hasOwn(npmManifest, 'devDependencies')) {
     throw new NpmStageError('npm stage package.json must not declare scripts or devDependencies');
   }
 
-  if (!Array.isArray(manifest.files) || manifest.files.length === 0) {
+  if (!Array.isArray(npmManifest.files) || npmManifest.files.length === 0) {
     throw new NpmStageError('npm stage package.json "files" must be a non-empty array');
   }
   const listed = new Set();
-  for (const entry of manifest.files) {
+  for (const entry of npmManifest.files) {
     const relativePath = normalizeRelativePath(entry, 'npm package.json files entry');
     if (relativePath !== entry) {
       throw new NpmStageError(`npm package.json files entry is not canonical: ${JSON.stringify(entry)}`);
@@ -513,7 +593,7 @@ export function verifyNpmStage(outDir) {
   }
   const plugin = readJsonFile(files.get('plugin.json').absolutePath, 'npm stage plugin.json');
   if (!isObject(plugin)) throw new NpmStageError('npm stage plugin.json must contain a JSON object');
-  if (plugin.name !== manifest.name || plugin.version !== manifest.version) {
+  if (plugin.name !== npmManifest.name || plugin.version !== npmManifest.version) {
     throw new NpmStageError('npm stage plugin.json identity does not match its package.json');
   }
   const icon = assertFlatName(plugin.icon, 'npm stage plugin.json icon');
@@ -541,12 +621,49 @@ export function verifyNpmStage(outDir) {
     }
   }
   const relativePaths = [...files.keys()];
-  if (!relativePaths.some((relativePath) => relativePath.startsWith('wasm/') && relativePath.endsWith('.wasm'))) {
-    throw new NpmStageError('npm stage is missing the Typst WASM assets (wasm/*.wasm)');
+  if (!relativePaths.some((relativePath) => relativePath.startsWith('licenses/'))) {
+    throw new NpmStageError('npm stage is missing the licenses/ directory');
   }
-  if (!relativePaths.some((relativePath) => relativePath.startsWith('fonts/') && /\.(?:ttf|otf)$/i.test(relativePath))) {
-    throw new NpmStageError('npm stage is missing the bundled fonts (fonts/*.ttf or fonts/*.otf)');
+  // The package must ship the same asset layout as dist: either the raw fonts/
+  // and wasm/ tree, or the packed transports plus their manifest. The content is
+  // re-verified against the asset lock byte for byte; structure alone would let a
+  // corrupted transport or a raw/packed duplicate publish silently.
+  const assetManifest = await resolveAssetManifest(manifest);
+  const packedPresent = relativePaths.some((relativePath) => relativePath.startsWith(`${PACKED_ASSET_DIRECTORY}/`));
+  let storage = null;
+  try {
+    storage = await readAssetStorage(root);
+  } catch (error) {
+    throw new NpmStageError(
+      `npm stage ${ASSET_STORAGE_FILE} is not a readable manifest: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
+  let assetReport;
+  try {
+    if (storage !== null) {
+      if (!packedPresent) {
+        throw new NpmStageError(`npm stage has ${ASSET_STORAGE_FILE} but no ${PACKED_ASSET_DIRECTORY}/ files`);
+      }
+      assetReport = await verifyAssetStorage({ root, manifest: assetManifest, storage: storage.parsed });
+    } else {
+      if (packedPresent) {
+        throw new NpmStageError(`npm stage has ${PACKED_ASSET_DIRECTORY}/ but no ${ASSET_STORAGE_FILE}`);
+      }
+      if (!relativePaths.some((relativePath) => relativePath.startsWith('wasm/') && relativePath.endsWith('.wasm'))) {
+        throw new NpmStageError('npm stage is missing the Typst WASM assets (wasm/*.wasm)');
+      }
+      if (!relativePaths.some((relativePath) => relativePath.startsWith('fonts/') && /\.(?:ttf|otf)$/i.test(relativePath))) {
+        throw new NpmStageError('npm stage is missing the bundled fonts (fonts/*.ttf or fonts/*.otf)');
+      }
+      assetReport = await verifyAssets({ root, manifest: assetManifest });
+    }
+  } catch (error) {
+    if (error instanceof NpmStageError) throw error;
+    throw new NpmStageError(
+      `npm stage asset content verification failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  assertAssetContentPassed(assetReport);
 
   const totalBytes = [...files.values()].reduce((total, file) => total + file.size, 0);
   // A structural pass is not a content guarantee: without a digest, a stage whose
@@ -561,7 +678,7 @@ export function verifyNpmStage(outDir) {
     return `${fileDigest}  ${entry.mode.toString(8)}  ${relativePath}`;
   });
   const stageDigest = createHash('sha256').update(`${digests.join('\n')}\n`).digest('hex');
-  return { outDir: root, files: stagedFiles, totalBytes, stageDigest };
+  return { outDir: root, files: stagedFiles, totalBytes, stageDigest, assetStorage: storage === null ? 'raw' : 'packed' };
 }
 
 const USAGE = [
@@ -607,7 +724,7 @@ function parseArguments(argv) {
   return options;
 }
 
-function runCli(argv) {
+async function runCli(argv) {
   let options;
   try {
     options = parseArguments(argv);
@@ -621,13 +738,13 @@ function runCli(argv) {
   }
   try {
     if (options.verifyDir !== null) {
-      const report = verifyNpmStage(options.verifyDir);
+      const report = await verifyNpmStage(options.verifyDir);
       process.stdout.write(`npm stage verified: ${report.files.length} files, ${report.totalBytes} bytes, stageDigest ${report.stageDigest}\n`);
       return 0;
     }
     const sourceManifestPath = join(dirname(resolve(options.distDir)), 'package.json');
     const packageManifest = readJsonFile(sourceManifestPath, 'source package.json');
-    const report = stageNpmPackage({
+    const report = await stageNpmPackage({
       distDir: options.distDir,
       outDir: options.outDir,
       packageManifest,
@@ -642,7 +759,15 @@ function runCli(argv) {
 
 const invokedPath = process.argv[1] === undefined ? '' : resolve(process.argv[1]);
 if (invokedPath.length > 0 && invokedPath === resolve(fileURLToPath(import.meta.url))) {
-  process.exitCode = runCli(process.argv.slice(2));
+  runCli(process.argv.slice(2)).then(
+    (exitCode) => {
+      process.exitCode = exitCode;
+    },
+    (error) => {
+      process.stderr.write(`error: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    },
+  );
 }
 
 export { NpmStageError, parseArguments, USAGE };

@@ -6,6 +6,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 import livereload from "rollup-plugin-livereload";
 import solidPlugin from "vite-plugin-solid";
 import { deterministicReleaseZip } from "./scripts/deterministic-release-zip";
+import { applyAssetStorageLayout, normalizeStorageMode } from "./scripts/build-asset-storage.mjs";
 import fg from "fast-glob";
 
 import vitePluginYamlI18n from "./yaml-plugin";
@@ -17,6 +18,9 @@ const isSrcmap = env.VITE_SOURCEMAP === "inline";
 const isDev = env.NODE_ENV === "development";
 
 const outputDir = env.TYPST_OUTPUT_DIR ? resolve(env.TYPST_OUTPUT_DIR) : isDev ? "dev" : "dist";
+// Packed assets are a production release layout. Dev builds (and explicit
+// TYPST_ASSET_STORAGE=raw) keep the historic raw byte-for-byte tree.
+const assetStorageMode = isDev ? "raw" : normalizeStorageMode(env.TYPST_ASSET_STORAGE);
 const packageOutputDir = env.TYPST_OUTPUT_DIR ? dirname(resolve(env.TYPST_OUTPUT_DIR)) : "./";
 // Opt-in E6-02 build capture. Absent unless an authorized private build sets it;
 // the default build must produce identical output with or without this file.
@@ -94,6 +98,9 @@ export default defineConfig({
   define: {
     "process.env.DEV_MODE": JSON.stringify(isDev),
     "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
+    // The runtime bundle knows which transport layout it was built for; a
+    // packed bundle fails closed if the manifest is missing.
+    __TYPST_ASSET_STORAGE__: JSON.stringify(assetStorageMode),
   },
 
   worker: {
@@ -143,7 +150,15 @@ export default defineConfig({
                 patterns: ["i18n/*.yaml", "i18n/*.md"],
                 distDir: outputDir,
               }),
-              deterministicReleaseZip(outputDir, resolve(packageOutputDir, "package.zip")),
+              deterministicReleaseZip(outputDir, resolve(packageOutputDir, "package.zip"), {
+                prepare: async (distDir) => {
+                  await applyAssetStorageLayout({
+                    distDir, mode: assetStorageMode,
+                    lockManifestPath: resolve(__dirname, "scripts/assets-lock.json"),
+                    log: (line) => console.log(line),
+                  });
+                },
+              }),
             ]),
       ],
 

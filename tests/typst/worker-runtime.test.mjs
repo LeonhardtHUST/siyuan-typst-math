@@ -183,6 +183,7 @@ function createHarness(options = {}) {
     pluginName,
     engineFactory: options.useSdk ? undefined : (options.engineFactory ?? fake.factory),
     expectedAssets: options.productionAssets ? undefined : (options.expectedAssets ?? fakeAssets),
+    ...(options.assetStorageMode === undefined ? {} : { assetStorageMode: options.assetStorageMode }),
     ...(options.assetsVerifier === undefined ? {} : { assetsVerifier: options.assetsVerifier }),
     ...(options.onFatalTransportError === undefined ? {} : { onFatalTransportError: options.onFatalTransportError }),
   });
@@ -1262,4 +1263,75 @@ test("E3-05 额外字体：可与 pinned 集分开下发，但必须是 role=fon
   const wrongRole = validateMainMessage(initializeMessage({ extraFonts: [{ ...extraFont, role: "asset" }] }), trusted);
   assert.equal(wrongRole.ok, false);
   assert.match(String(wrongRole.detail ?? ""), /role must be "font"/);
+});
+
+
+// --- packed bootstrap transport ---------------------------------------------
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { transportPathFor } from "../../src/typst/asset-storage.ts";
+
+const syncSha256 = (bytes) => createHash("sha256").update(Buffer.from(bytes)).digest("hex");
+const packedFake = ["fonts/Packed-Regular.ttf", "fonts/Packed-Bold.ttf"].map((path, index) => {
+  const raw = Buffer.from(`打包字体 ${index} ∫ x² 龘 𠮷\n`.repeat(300));
+  const transport = gzipSync(raw, { level: 9 });
+  return { path, raw, transport };
+});
+const packedFakeAssets = packedFake.map((asset) => ({ path: asset.path, size: asset.raw.length, sha256: syncSha256(asset.raw) }));
+const packedStorage = {
+  schema: 1,
+  assets: packedFake.map((asset, index) => ({
+    path: asset.path,
+    rawSize: asset.raw.length,
+    rawSha256: syncSha256(asset.raw),
+    transport: {
+      path: transportPathFor(asset.path, syncSha256(asset.transport)),
+      codec: "gzip",
+      size: asset.transport.length,
+      sha256: syncSha256(asset.transport),
+    },
+  })),
+};
+
+test("packed bootstrap fetches the manifest and reconstructs the pinned bytes", async () => {
+  const requested = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const href = String(url);
+    requested.push(href);
+    if (href.includes("asset-storage.json")) {
+      return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(Buffer.from(JSON.stringify(packedStorage))).buffer };
+    }
+    const entry = packedStorage.assets.find((candidate) => href.endsWith(candidate.transport.path));
+    if (entry === undefined) return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+    return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(packedFake.find((asset) => asset.path === entry.path).transport).buffer };
+  };
+  try {
+    const harness = createHarness({ assetStorageMode: "packed", expectedAssets: packedFakeAssets });
+    await harness.runtime.receive(initializeMessage({ assets: undefined }));
+    assert.equal(harness.ofKind("ready").length, 1, JSON.stringify(harness.lastOfKind("error")));
+    assert.equal(requested.length, 3, "manifest plus two transports");
+    for (const expected of packedFakeAssets) {
+      assert.equal(requested.some((href) => href.endsWith(expected.path)), false, "raw asset path must not be fetched");
+    }
+    harness.runtime.dispose();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("packed bootstrap fails closed when the storage manifest is missing", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) });
+  try {
+    const harness = createHarness({ assetStorageMode: "packed", expectedAssets: packedFakeAssets });
+    await harness.runtime.receive(initializeMessage({ assets: undefined }));
+    const error = harness.lastOfKind("error");
+    assert.equal(error.code, "assets-load-failed");
+    assert.match(error.detail, /asset storage/);
+    assert.equal(harness.ofKind("ready").length, 0);
+    harness.runtime.dispose();
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

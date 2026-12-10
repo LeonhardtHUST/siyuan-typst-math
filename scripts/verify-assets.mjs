@@ -3,6 +3,11 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
+
+import {
+  ASSET_STORAGE_FILE, PACKED_ASSET_DIRECTORY, validateAssetStorage,
+} from "../src/typst/asset-storage.ts";
 
 export const LOCK_SCHEMA_VERSION = 1;
 export const LOCK_SOURCE_OBSERVATION = "local-snapshot";
@@ -298,6 +303,182 @@ export async function verifyAssets({ root = DEFAULT_ROOT, manifest } = {}) {
     results,
     failures,
   };
+}
+
+/**
+ * Verify a packed asset layout: every declared transport file exists with the
+ * declared bytes, decodes to exactly the locked raw bytes, and the tree does
+ * not also ship a raw duplicate. Non-packed locked assets must still be raw.
+ * @param {{ root?: string, manifest: unknown, storage: unknown }} options
+ */
+export async function verifyAssetStorage({ root = DEFAULT_ROOT, manifest, storage } = {}) {
+  if (manifest === undefined || manifest === null) throw new ManifestError("verifyAssetStorage needs a validated manifest");
+  if (storage === undefined || storage === null) throw new ManifestError("verifyAssetStorage needs a validated storage manifest");
+  const validated = validateManifest({
+    schemaVersion: manifest.schemaVersion,
+    sourceObservation: manifest.sourceObservation,
+    assets: manifest.assets,
+    totalBytes: manifest.totalBytes,
+  });
+  let storageManifest;
+  try {
+    storageManifest = validateAssetStorage(storage, validated.assets);
+  } catch (error) {
+    throw new ManifestError(`asset storage is invalid: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const requestedRoot = resolveRootDirectory(root);
+  let rootRealPath = null;
+  try {
+    rootRealPath = await realpath(requestedRoot);
+  } catch (cause) {
+    throw new ManifestError(`cannot access asset root ${requestedRoot}: ${cause.code ?? cause.message}`);
+  }
+  const rootInfo = await lstat(rootRealPath);
+  if (!rootInfo.isDirectory()) throw new ManifestError(`asset root is not a directory: ${rootRealPath}`);
+  const packed = new Map(storageManifest.assets.map((entry) => [entry.path, entry]));
+  const declaredTransports = new Set(storageManifest.assets.map((entry) => entry.transport.path));
+  const results = [];
+  let transportBytes = 0;
+  for (const asset of validated.assets) {
+    const entry = packed.get(asset.path);
+    if (entry === undefined) {
+      results.push(await verifyAsset(rootRealPath, asset));
+      continue;
+    }
+    transportBytes += entry.transport.size;
+    const duplicate = await verifyAsset(rootRealPath, asset);
+    if (duplicate.status === "ok") {
+      results.push({ path: asset.path, status: "duplicate-storage" });
+      continue;
+    }
+    if (duplicate.status !== "missing") {
+      results.push({ path: asset.path, status: "raw-probe-failed", detail: duplicate.status });
+      continue;
+    }
+    results.push(await verifyTransport(rootRealPath, entry));
+  }
+  // Every file under the packed directory must be a declared transport; every
+  // file under fonts/wasm must be a non-packed locked asset. A symlinked
+  // directory is rejected so a standalone verifier cannot follow it out of tree.
+  const packedDirectory = join(rootRealPath, PACKED_ASSET_DIRECTORY);
+  try {
+    const packedInfo = await lstat(packedDirectory);
+    if (packedInfo.isSymbolicLink() || !packedInfo.isDirectory()) {
+      results.push({ path: PACKED_ASSET_DIRECTORY, status: "unexpected" });
+    }
+  } catch (cause) {
+    if (cause.code !== "ENOENT") throw cause;
+  }
+  try {
+    const entries = await readdir(packedDirectory, { withFileTypes: true });
+    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+      const relativePath = `${PACKED_ASSET_DIRECTORY}/${entry.name}`;
+      if (entry.isDirectory() || entry.isSymbolicLink() || !declaredTransports.has(relativePath)) {
+        results.push({ path: relativePath, status: "unexpected" });
+      }
+    }
+  } catch (cause) {
+    if (cause.code !== "ENOENT") throw cause;
+    if (declaredTransports.size > 0) results.push({ path: PACKED_ASSET_DIRECTORY, status: "missing-directory" });
+  }
+  const rawDeclared = new Set(validated.assets.filter((asset) => !packed.has(asset.path)).map((asset) => asset.path));
+  for (const directory of ["fonts", "wasm"]) {
+    let entries = [];
+    try {
+      entries = await readdir(join(rootRealPath, directory), { withFileTypes: true });
+    } catch (cause) {
+      if (cause.code === "ENOENT") continue;
+      throw cause;
+    }
+    for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
+      const relativePath = `${directory}/${entry.name}`;
+      if (entry.isDirectory() || entry.isSymbolicLink() || !rawDeclared.has(relativePath)) {
+        results.push({ path: relativePath, status: "unexpected" });
+      }
+    }
+  }
+  const failures = results.filter((result) => result.status !== "ok");
+  return {
+    ok: failures.length === 0,
+    storage: true,
+    root: rootRealPath,
+    manifestSchemaVersion: validated.schemaVersion,
+    sourceObservation: validated.sourceObservation,
+    checked: results.length,
+    passed: results.length - failures.length,
+    failed: failures.length,
+    declaredTotal: validated.declaredTotal,
+    packedAssets: storageManifest.assets.length,
+    rawAssets: validated.assets.length - storageManifest.assets.length,
+    transportBytes,
+    results,
+    failures,
+  };
+}
+
+async function verifyTransport(rootRealPath, entry) {
+  const segments = entry.transport.path.split("/");
+  const candidate = join(rootRealPath, ...segments);
+  if (isInside(rootRealPath, candidate) === null) return { path: entry.path, status: "transport-escape" };
+  let entryInfo = null;
+  try {
+    entryInfo = await lstat(candidate);
+  } catch (cause) {
+    if (cause.code === "ENOENT" || cause.code === "ENOTDIR") return { path: entry.path, status: "transport-missing" };
+    return { path: entry.path, status: "transport-stat-error", detail: cause.code ?? cause.message };
+  }
+  if (entryInfo.isSymbolicLink()) return { path: entry.path, status: "transport-symlink" };
+  if (!entryInfo.isFile()) return { path: entry.path, status: "transport-not-file" };
+  if (entryInfo.size !== entry.transport.size) {
+    return { path: entry.path, status: "transport-size-mismatch", expectedSize: entry.transport.size, actualSize: entryInfo.size };
+  }
+  let observed = null;
+  try {
+    observed = await hashFile(candidate);
+  } catch (cause) {
+    return { path: entry.path, status: "transport-read-error", detail: cause.code ?? cause.message };
+  }
+  if (observed.sha256 !== entry.transport.sha256) {
+    return { path: entry.path, status: "transport-hash-mismatch", expectedSha256: entry.transport.sha256, actualSha256: observed.sha256 };
+  }
+  let decoded = null;
+  try {
+    decoded = gunzipSync(await readFile(candidate), { maxOutputLength: entry.rawSize });
+  } catch (cause) {
+    return { path: entry.path, status: "transport-decode-error", detail: cause.code ?? cause.message };
+  }
+  if (decoded.length !== entry.rawSize) {
+    return { path: entry.path, status: "decode-size-mismatch", expectedSize: entry.rawSize, actualSize: decoded.length };
+  }
+  const decodedSha = createHash("sha256").update(decoded).digest("hex");
+  if (decodedSha !== entry.rawSha256) {
+    return { path: entry.path, status: "decode-hash-mismatch", expectedSha256: entry.rawSha256, actualSha256: decodedSha };
+  }
+  return { path: entry.path, status: "ok", size: entry.rawSize, sha256: entry.rawSha256, transportSize: entry.transport.size };
+}
+
+/**
+ * Read and validate `asset-storage.json` from a package directory.
+ * Returns null when the file is absent (raw layout).
+ * @param {string} root
+ * @param {{ path?: string }} [options]
+ */
+export async function readAssetStorage(root, options = {}) {
+  const storagePath = resolve(options.path ?? join(root, ASSET_STORAGE_FILE));
+  let bytes = null;
+  try {
+    bytes = await readFile(storagePath);
+  } catch (cause) {
+    if (cause.code === "ENOENT") return null;
+    throw new ManifestError(`cannot read asset storage ${storagePath}: ${cause.code ?? cause.message}`);
+  }
+  let parsed = null;
+  try {
+    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch (cause) {
+    throw new ManifestError(`asset storage ${storagePath} is not valid UTF-8 JSON: ${cause.message}`);
+  }
+  return { path: storagePath, bytes, parsed };
 }
 
 const usage = [

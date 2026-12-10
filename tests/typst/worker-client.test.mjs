@@ -652,3 +652,138 @@ test("direct mode never requests the CDN and never reports a fallback", async ()
   await promise;
   state.client.dispose();
 });
+
+// --- packed asset transport -------------------------------------------------
+import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
+import { transportPathFor } from "../../src/typst/asset-storage.ts";
+
+async function until(condition) {
+  for (let attempt = 0; attempt < 400; attempt += 1) {
+    const value = condition();
+    if (value !== undefined && value !== false) return value;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  throw new Error("condition did not settle");
+}
+const realSha256 = async (bytes) => createHash("sha256").update(new Uint8Array(bytes)).digest("hex");
+const packedRaw = Uint8Array.from(Buffer.from("完整中文覆盖 ∫ x² 龘 𠮷\n".repeat(400))).buffer;
+const packedTransport = Uint8Array.from(gzipSync(new Uint8Array(packedRaw), { level: 9 })).buffer;
+const packedAsset = { path: "fonts/test.ttf", size: packedRaw.byteLength, sha256: await realSha256(packedRaw) };
+const packedStorage = {
+  schema: 1,
+  assets: [{
+    path: packedAsset.path,
+    rawSize: packedAsset.size,
+    rawSha256: packedAsset.sha256,
+    transport: {
+      path: transportPathFor(packedAsset.path, await realSha256(packedTransport)),
+      codec: "gzip",
+      size: packedTransport.byteLength,
+      sha256: await realSha256(packedTransport),
+    },
+  }],
+};
+
+function packedHarness({ storage = packedStorage, transport = packedTransport, ...overrides } = {}) {
+  const fetched = [];
+  const state = harness({
+    assets: [packedAsset],
+    assetStorageMode: "packed",
+    digest: realSha256,
+    fetcher: async (url, options) => {
+      fetched.push({ url: String(url), options });
+      const href = String(url);
+      if (href.includes("asset-storage.json")) {
+        return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(Buffer.from(JSON.stringify(storage))).buffer };
+      }
+      if (href.endsWith(storage.assets[0].transport.path)) {
+        return { ok: true, status: 200, arrayBuffer: async () => transport };
+      }
+      return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+    },
+    ...overrides,
+  });
+  return { ...state, fetched };
+}
+
+test("packed mode fetches the manifest and hands the decoded bytes to the Worker", async () => {
+  const state = packedHarness();
+  const promise = state.client.execute(context());
+  const worker = await until(() => state.workers[0]?.init() === undefined ? undefined : state.workers[0]);
+  const init = worker.init();
+  assert.notEqual(init, undefined);
+  assert.deepEqual([...new Uint8Array(init.assets[0].payload.bytes)], [...new Uint8Array(packedRaw)]);
+  assert.equal(init.assets[0].sizeBytes, packedRaw.byteLength);
+  assert.equal(state.client.snapshot().assetStorageMode, "packed");
+  assert.deepEqual(state.fetched.map((entry) => new URL(entry.url).pathname.split("/").pop()), [
+    "asset-storage.json",
+    packedStorage.assets[0].transport.path.split("/").pop(),
+  ]);
+  worker.ready();
+  worker.result();
+  await promise;
+  state.client.dispose();
+});
+
+test("packed mode fails closed when the manifest is missing or corrupt", async () => {
+  for (const fetcher of [
+    async () => ({ ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) }),
+    async () => ({ ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(Buffer.from("{bad json")).buffer }),
+  ]) {
+    const state = harness({ assets: [packedAsset], assetStorageMode: "packed", digest: realSha256, fetcher });
+    const outcome = await state.client.execute(context());
+    await flush();
+    assert.equal(outcome.type, "infrastructure-error");
+    assert.equal(outcome.code, "initialization-failed");
+    state.client.dispose();
+  }
+});
+
+test("packed mode rejects a transport whose bytes do not match the manifest", async () => {
+  const changed = packedTransport.slice(0);
+  new Uint8Array(changed)[12] ^= 1;
+  const state = packedHarness({ transport: changed });
+  const outcome = await state.client.execute(context());
+  await flush();
+  assert.equal(outcome.type, "infrastructure-error");
+  assert.equal(outcome.code, "initialization-failed");
+  state.client.dispose();
+});
+
+test("a CDN manifest failure falls back to the direct packed tree", async () => {
+  const fallbacks = [];
+  const fetched = [];
+  const state = harness({
+    assets: [packedAsset],
+    assetStorageMode: "packed",
+    digest: realSha256,
+    assetSource: "jsdelivr",
+    onAssetSourceFallback: (info) => fallbacks.push(info),
+    fetcher: async (url) => {
+      fetched.push(String(url));
+      const href = String(url);
+      if (href.startsWith("https://cdn.jsdelivr.net/")) {
+        return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+      }
+      if (href.includes("asset-storage.json")) {
+        return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(Buffer.from(JSON.stringify(packedStorage))).buffer };
+      }
+      if (href.endsWith(packedStorage.assets[0].transport.path)) {
+        return { ok: true, status: 200, arrayBuffer: async () => packedTransport };
+      }
+      return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+    },
+  });
+  const promise = state.client.execute(context());
+  const worker = await until(() => state.workers[0]?.init() === undefined ? undefined : state.workers[0]);
+  assert.equal(worker.init().assets[0].payload.bytes.byteLength, packedRaw.byteLength);
+  assert.equal(fallbacks.length, 1);
+  assert.equal(fallbacks[0].reason, "http-status");
+  assert.equal(fetched.filter((url) => url.startsWith("https://cdn.jsdelivr.net/")).length, 1);
+  assert.match(runtimePluginVersion, /^\d+\.\d+\.\d+$/);
+  worker.ready();
+  worker.result();
+  await promise;
+  state.client.dispose();
+});

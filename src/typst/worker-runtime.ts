@@ -14,8 +14,12 @@ import {
 } from "./worker-protocol.ts";
 import {
   getRuntimeEngineIdentity, runtimeAssetVirtualPath, runtimeAssets, runtimePluginName,
-  runtimeSdkVersion, sha256Hex, type RuntimeAsset,
+  runtimePluginVersion, runtimeSdkVersion, sha256Hex, type RuntimeAsset,
 } from "./runtime-assets.ts";
+import {
+  assetStorageEntryFor, decodeAssetTransport, fetchAssetStorage, resolveAssetStorageMode,
+  type AssetFetcher, type AssetStorage, type AssetStorageMode,
+} from "./asset-transport.ts";
 import { TemporarySourceCleanupError, withTemporarySource } from "./temporary-source.ts";
 
 export type WorkerPostMessage = (message: WorkerMessage, transfer?: ArrayBuffer[]) => void;
@@ -42,6 +46,8 @@ export type WorkerBootstrapVerifierInput = {
   readonly assets: readonly ResourceManifestEntry[] | undefined; readonly assetBaseUrl: string;
   readonly trustedOrigin: string; readonly pluginName: string; readonly budgets: ProtocolBudgets;
   readonly expectedAssets: readonly RuntimeAsset[]; readonly sha256: (bytes: ArrayBuffer) => Promise<string>;
+  /** Packed layout applies only to the fallback asset fetch, never to transferred bytes. */
+  readonly assetStorageMode: AssetStorageMode;
 };
 export type WorkerBootstrapVerifier = (input: WorkerBootstrapVerifierInput) => Promise<VerifiedBootstrapAssets>;
 
@@ -51,6 +57,8 @@ export type WorkerRuntimeOptions = {
   readonly pluginName?: string; readonly engineFactory?: WorkerEngineFactory;
   readonly assetsVerifier?: WorkerBootstrapVerifier; readonly expectedAssets?: readonly RuntimeAsset[];
   readonly onFatalTransportError?: (failure: WorkerFatalTransport) => void;
+  /** Override for the compile-time packed/raw transport mode (tests). */
+  readonly assetStorageMode?: AssetStorageMode;
 };
 export type WorkerRuntimeState = "new" | "initializing" | "ready" | "failed" | "disposed";
 
@@ -337,12 +345,33 @@ async function verifyPinnedBootstrapAssets(input: WorkerBootstrapVerifierInput):
   } else {
     const fetchCandidate = (globalThis as { fetch?: FetchLike }).fetch;
     if (typeof fetchCandidate !== "function") failure("assets-load-failed", "bootstrap assets require fetch when no assets are provided");
+    const assetFetcher: AssetFetcher = (url) => fetchCandidate(url, { credentials: "same-origin", cache: "no-store", redirect: "error" });
+    let storage: AssetStorage | null = null;
+    if (input.assetStorageMode === "packed") {
+      try {
+        storage = await fetchAssetStorage({
+          baseUrl: input.assetBaseUrl, version: runtimePluginVersion, lock: input.expectedAssets, fetcher: assetFetcher,
+        });
+      } catch (error) {
+        failure("assets-load-failed", `bootstrap asset storage is unavailable: ${describeError(error)}`);
+      }
+    }
     for (const expected of input.expectedAssets) {
-      const response = await fetchCandidate(resolveBootstrapAssetUrl(input.assetBaseUrl, input.trustedOrigin, expected.path), { credentials: "same-origin", cache: "no-store", redirect: "error" });
-      if (response.ok !== true) failure("assets-load-failed", `bootstrap asset ${expected.path} returned status ${response.status}`);
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength !== expected.size || await input.sha256(bytes) !== expected.sha256) failure("assets-load-failed", `bootstrap asset ${expected.path} bytes do not match the pinned digest`);
-      buffers.set(expected.path, bytes);
+      const entry = storage === null ? undefined : assetStorageEntryFor(storage, expected);
+      const target = entry === undefined ? expected.path : entry.transport.path;
+      const response = await fetchCandidate(resolveBootstrapAssetUrl(input.assetBaseUrl, input.trustedOrigin, target), { credentials: "same-origin", cache: "no-store", redirect: "error" });
+      if (response.ok !== true) failure("assets-load-failed", `bootstrap asset ${target} returned status ${response.status}`);
+      const transport = await response.arrayBuffer();
+      if (entry !== undefined) {
+        try {
+          buffers.set(expected.path, await decodeAssetTransport(transport, entry, input.sha256));
+        } catch (error) {
+          failure("assets-load-failed", `bootstrap asset ${expected.path} cannot be decoded: ${describeError(error)}`);
+        }
+        continue;
+      }
+      if (transport.byteLength !== expected.size || await input.sha256(transport) !== expected.sha256) failure("assets-load-failed", `bootstrap asset ${target} bytes do not match the pinned digest`);
+      buffers.set(expected.path, transport);
     }
   }
   for (const expected of input.expectedAssets) {
@@ -406,6 +435,7 @@ class WorkerRuntime implements TypstWorkerRuntime {
   private readonly engineFactory: WorkerEngineFactory;
   private readonly assetsVerifier: WorkerBootstrapVerifier;
   private readonly expectedAssets: readonly RuntimeAsset[];
+  private readonly assetStorageMode: AssetStorageMode;
   private readonly creationTrust: TrustedValidationOptions;
   private sessionTrust: TrustedValidationOptions | null = null;
   private header: RuntimeHeader | null = null;
@@ -433,6 +463,7 @@ class WorkerRuntime implements TypstWorkerRuntime {
     this.engineFactory = options.engineFactory ?? createSdkEngine;
     this.assetsVerifier = options.assetsVerifier ?? verifyPinnedBootstrapAssets;
     this.expectedAssets = options.expectedAssets ?? runtimeAssets;
+    this.assetStorageMode = resolveAssetStorageMode(options.assetStorageMode);
     const assetBaseUrl = options.assetBaseUrl === undefined ? null : canonicalAssetBaseUrl(options.assetBaseUrl, this.trustedOrigin, this.pluginName);
     this.creationTrust = assetBaseUrl === null
       ? { trustedOrigin: this.trustedOrigin, trustedPluginName: this.pluginName }
@@ -485,6 +516,7 @@ class WorkerRuntime implements TypstWorkerRuntime {
       const verified = await this.assetsVerifier({
         assets: message.assets, assetBaseUrl: message.assetBaseUrl, trustedOrigin: this.trustedOrigin,
         pluginName: this.pluginName, budgets: message.budgets, expectedAssets: this.expectedAssets, sha256: sha256Hex,
+        assetStorageMode: this.assetStorageMode,
       });
       // E3-05：用户导入的字体。只校验自洽性（字节长度与摘要、体积预算），不要求属于 pinned 集合。
       const extraFontBytes: Uint8Array[] = [];

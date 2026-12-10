@@ -237,7 +237,11 @@ test("Vite config emits a single fixed ESM worker while the main entry stays CJS
   assert.match(viteConfig, /entryFileNames:\s*"typst-worker\.mjs"/);
   assert.match(viteConfig, /inlineDynamicImports:\s*true/);
   assert.ok(viteConfig.includes("TYPST_OUTPUT_DIR"));
-  assert.match(viteConfig, /deterministicReleaseZip\(outputDir,\s*resolve\(packageOutputDir,\s*"package\.zip"\)\)/);
+  assert.match(
+    viteConfig,
+    /deterministicReleaseZip\(outputDir,\s*resolve\(packageOutputDir,\s*"package\.zip"\),\s*\{/,
+  );
+  assert.match(viteConfig, /prepare:\s*async/);
   assert.equal(viteConfig.includes("worker-entry.ts?worker&url"), false);
 });
 

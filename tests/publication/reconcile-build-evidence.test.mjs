@@ -544,3 +544,187 @@ test('accepts lock bytes exactly at the 1 MiB bound', () => {
   bindAssetLock(f, padded);
   assert.deepEqual(reconcileWithAssetLock(f.capture, f.ci, f.release, padded), passResult(f));
 });
+
+// Packed releases: dist ships gzip transports plus asset-storage.json instead of
+// the raw fonts/wasm members. The capture still records the raw locked identity,
+// so the archive checks move into the storage witness (fifth argument).
+
+const TRANSPORT_PATH = `packed-assets/wasm--compiler.wasm.${sha('a').slice(0, 16)}.gz.bin`;
+const TRANSPORT_MEMBER = { path: TRANSPORT_PATH, size: 9, sha256: sha('a') };
+
+/** @typedef {{ schema: 1, assets: Array<{path: string, rawSize: number, rawSha256: string, transport: {path: string, codec: 'gzip', size: number, sha256: string}}> }} StorageManifest */
+
+/**
+ * Pack the wasm fixture asset into a transport and keep the font raw, so one
+ * receipt covers both archive branches. Returns the exact manifest bytes.
+ * @param {Fixture} f
+ * @param {StorageManifest} [storage]
+ * @returns {Uint8Array}
+ */
+function packFixtureAssets(f, storage = {
+  schema: 1,
+  assets: [{
+    path: 'wasm/compiler.wasm',
+    rawSize: 17,
+    rawSha256: sha('3'),
+    transport: { path: TRANSPORT_PATH, codec: 'gzip', size: 9, sha256: sha('a') },
+  }],
+}) {
+  const storageBytes = lockEncoder.encode(JSON.stringify(storage));
+  f.release.archive.fileMembers = f.release.archive.fileMembers
+    .filter((row) => row.path !== 'wasm/compiler.wasm')
+    .concat([TRANSPORT_MEMBER, { path: 'asset-storage.json', size: storageBytes.length, sha256: digestBytes(storageBytes) }]);
+  return storageBytes;
+}
+
+/** @param {Code} code @param {Fixture} f @param {unknown} lockBytes @param {unknown} storageBytes */
+function rejectsPacked(code, f, lockBytes, storageBytes) {
+  assert.deepEqual(reconcileWithAssetLock(f.capture, f.ci, f.release, lockBytes, storageBytes), { ok: false, code });
+}
+
+test('a packed archive binds the storage manifest and transports instead of raw members', () => {
+  const f = fixture();
+  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
+  const storageBytes = packFixtureAssets(f);
+  // Raw receipt rules cannot describe a packed archive: the captured raw rows are absent.
+  assert.deepEqual(reconcile(f.capture, f.ci, f.release), { ok: false, code: 'missing' });
+  // Without the storage witness the fifth argument is absent and the packed mode is not assumed.
+  assert.deepEqual(reconcileWithAssetLock(f.capture, f.ci, f.release, lockBytes), { ok: false, code: 'missing' });
+  const expected = passResult(f);
+  assert.deepEqual(reconcileWithAssetLock(f.capture, f.ci, f.release, lockBytes, storageBytes), expected);
+  // A Node Buffer is a Uint8Array view and must bind to the same digests.
+  assert.deepEqual(
+    reconcileWithAssetLock(f.capture, f.ci, f.release, Buffer.from(lockBytes), Buffer.from(storageBytes)),
+    expected,
+  );
+  // Storage declaration row order is not significant; the archive is.
+  const reversed = fixture();
+  const reversedLock = bindAssetLock(reversed, assetLockBytes(declaredAssets(reversed)));
+  const reversedStorage = lockEncoder.encode(JSON.stringify({
+    schema: 1,
+    assets: [{
+      path: 'wasm/compiler.wasm',
+      rawSize: 17,
+      rawSha256: sha('3'),
+      transport: { path: TRANSPORT_PATH, codec: 'gzip', size: 9, sha256: sha('a') },
+    }],
+  }));
+  reversed.release.archive.fileMembers = reversed.release.archive.fileMembers
+    .filter((row) => row.path !== 'wasm/compiler.wasm')
+    .concat([TRANSPORT_MEMBER, { path: 'asset-storage.json', size: reversedStorage.length, sha256: digestBytes(reversedStorage) }]);
+  assert.deepEqual(reconcileWithAssetLock(reversed.capture, reversed.ci, reversed.release, reversedLock, reversedStorage), passResult(reversed));
+});
+
+test('a packed archive without asset-storage.json in the archive is missing', () => {
+  const f = fixture();
+  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
+  const storageBytes = packFixtureAssets(f);
+  f.release.archive.fileMembers = f.release.archive.fileMembers.filter((row) => row.path !== 'asset-storage.json');
+  rejectsPacked('missing', f, lockBytes, storageBytes);
+});
+
+test('a packed archive whose storage member bytes drift is drift', () => {
+  const f = fixture();
+  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
+  const storageBytes = packFixtureAssets(f);
+  const member = f.release.archive.fileMembers.find((row) => row.path === 'asset-storage.json');
+  assert.ok(member);
+  member.sha256 = sha('f');
+  rejectsPacked('drift', f, lockBytes, storageBytes);
+
+  const sized = fixture();
+  const sizedLock = bindAssetLock(sized, assetLockBytes(declaredAssets(sized)));
+  const sizedBytes = packFixtureAssets(sized);
+  const sizedMember = sized.release.archive.fileMembers.find((row) => row.path === 'asset-storage.json');
+  assert.ok(sizedMember);
+  sizedMember.size += 1;
+  rejectsPacked('drift', sized, sizedLock, sizedBytes);
+});
+
+test('a packed archive whose transport is missing or drifts is rejected', () => {
+  const missing = fixture();
+  const missingLock = bindAssetLock(missing, assetLockBytes(declaredAssets(missing)));
+  const missingStorage = packFixtureAssets(missing);
+  missing.release.archive.fileMembers = missing.release.archive.fileMembers.filter((row) => row.path !== TRANSPORT_PATH);
+  rejectsPacked('missing', missing, missingLock, missingStorage);
+
+  const shaDrift = fixture();
+  const shaDriftLock = bindAssetLock(shaDrift, assetLockBytes(declaredAssets(shaDrift)));
+  const shaDriftStorage = packFixtureAssets(shaDrift);
+  const shaDriftMember = shaDrift.release.archive.fileMembers.find((row) => row.path === TRANSPORT_PATH);
+  assert.ok(shaDriftMember);
+  shaDriftMember.sha256 = sha('f');
+  rejectsPacked('drift', shaDrift, shaDriftLock, shaDriftStorage);
+
+  const sizeDrift = fixture();
+  const sizeDriftLock = bindAssetLock(sizeDrift, assetLockBytes(declaredAssets(sizeDrift)));
+  const sizeDriftStorage = packFixtureAssets(sizeDrift);
+  const sizeDriftMember = sizeDrift.release.archive.fileMembers.find((row) => row.path === TRANSPORT_PATH);
+  assert.ok(sizeDriftMember);
+  sizeDriftMember.size += 1;
+  rejectsPacked('drift', sizeDrift, sizeDriftLock, sizeDriftStorage);
+});
+
+test('shipping both the raw asset and its transport is duplicate', () => {
+  const f = fixture();
+  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
+  const storageBytes = packFixtureAssets(f);
+  // Re-add the raw member the packed layout removed.
+  f.release.archive.fileMembers.push({ path: 'wasm/compiler.wasm', size: 17, sha256: sha('3') });
+  rejectsPacked('duplicate', f, lockBytes, storageBytes);
+});
+
+test('an undeclared packed-assets member is drift', () => {
+  const f = fixture();
+  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
+  const storageBytes = packFixtureAssets(f);
+  f.release.archive.fileMembers.push({ path: 'packed-assets/extra.gz.bin', size: 3, sha256: sha('b') });
+  rejectsPacked('drift', f, lockBytes, storageBytes);
+});
+
+test('an invalid or non-byte storage witness is invalid', () => {
+  const f = fixture();
+  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
+  const storageBytes = packFixtureAssets(f);
+  const wrongRawSha = lockEncoder.encode(JSON.stringify({
+    schema: 1,
+    assets: [{
+      path: 'wasm/compiler.wasm',
+      rawSize: 17,
+      rawSha256: sha('f'),
+      transport: { path: TRANSPORT_PATH, codec: 'gzip', size: 9, sha256: sha('a') },
+    }],
+  }));
+  const unknownPath = lockEncoder.encode(JSON.stringify({
+    schema: 1,
+    assets: [{
+      path: 'fonts/Unknown.otf',
+      rawSize: 17,
+      rawSha256: sha('3'),
+      transport: { path: TRANSPORT_PATH, codec: 'gzip', size: 9, sha256: sha('a') },
+    }],
+  }));
+  const shared = new Uint8Array(new SharedArrayBuffer(storageBytes.length));
+  shared.set(storageBytes);
+  /** @type {Array<[string, unknown]>} */
+  const cases = [
+    ['invalid UTF-8 bytes', new Uint8Array([0x7b, 0xff])],
+    ['zero-length view', new Uint8Array(0)],
+    ['not a Uint8Array', '{"schema":1,"assets":[]}'],
+    ['SharedArrayBuffer-backed view', shared],
+    ['malformed JSON', lockEncoder.encode('{')],
+    ['raw identity drift from the lock', wrongRawSha],
+    ['undeclared locked path', unknownPath],
+  ];
+  for (const [label, bytes] of cases) {
+    rejectsPacked('invalid', f, lockBytes, bytes);
+  }
+});
+
+test('a packed archive still needs the capture rows bound to the lock by digest', () => {
+  const f = fixture();
+  const lockBytes = assetLockBytes(declaredAssets(f));
+  const storageBytes = packFixtureAssets(f);
+  // The storage witness is valid, but the capture was produced from another lock.
+  rejectsPacked('drift', f, lockBytes, storageBytes);
+});
