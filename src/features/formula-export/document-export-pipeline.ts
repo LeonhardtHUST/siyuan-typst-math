@@ -1,5 +1,5 @@
 import { captureDocumentMarkup, type CapturedMarkup } from "./document-export-host.ts";
-import { createDocumentExportRunner, FormulaExportFailure, runWithExportSignal, type ExportJobOptions, type ExportProgress } from "./document-export-job.ts";
+import { createDocumentExportRunner, FormulaExportFailure, runWithExportSignal, type ExportJobOptions, type ExportProgress, type ExportResult } from "./document-export-job.ts";
 import { packageDocumentExport, type DocumentExportFormat, type PackagedDocument } from "./document-export-files.ts";
 import { nativeDocumentExportInput } from "./document-export-input.ts";
 import { toWorkspacePath } from "../resources/kernel-file.ts";
@@ -32,6 +32,28 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
     get active() { return current !== null; },
     cancel: abort,
     dispose() { disposed = true; abort(); runner.clear(); },
+    /**
+     * Compile every Typst formula in the document without packaging an artifact.
+     * The native-export takeover uses the same formula/SVG pairs as the plugin's
+     * portable export, so both paths share one rendering contract and cache.
+     */
+    async bake(docId: string, title: string, signal?: AbortSignal): Promise<ExportResult> {
+      if (disposed) throw new DOMException("Document exporter disposed", "AbortError");
+      if (current !== null) throw new FormulaExportFailure("context");
+      const own = new AbortController();
+      current = own;
+      const combined = signal === undefined ? own.signal : AbortSignal.any([own.signal, signal]);
+      try {
+        const captured = await runWithExportSignal(combined, () => input.snapshot(docId, combined));
+        combined.throwIfAborted();
+        const markup = captureDocumentMarkup(options.document, captured.html, {docId, title});
+        const engine = await runWithExportSignal(combined, () => options.createPlan(markup, captured.attrs, combined));
+        combined.throwIfAborted();
+        return await runner.run(markup.snapshot, {signal: combined, prepare: engine.prepare, yieldToHost});
+      } finally {
+        if (current === own) current = null;
+      }
+    },
     async run(docId: string, title: string, format: DocumentExportFormat,
       progress?: (value: ExportPipelineProgress) => void): Promise<PackagedDocument> {
       if (disposed) throw new DOMException("Document exporter disposed", "AbortError");

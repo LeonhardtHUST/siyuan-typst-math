@@ -252,6 +252,11 @@
 | **registry 在三平台的行为** | — | `R4_GLOBAL_RENDER_CONTRACT.md:215`「移动端、Web、发布静态页的 registry 行为未在本文核对」；`R5-PATCH-BASELINE-20261129.md:6-7` Windows 工作流**不应用**数学 registry 补丁 | **unknown / 平台不一致** |
 | **CSP（真实宿主）** | README 只声明「已实测 packed Worker 在 `wasm-unsafe-eval` 允许、`unsafe-eval` 禁止时可编译」 | 实测对象是**仓库自带 loopback 夹具**；证据本身标注 `notCovered: ["真实 SiYuan 的 CSP（内核不发 CSP 头）","Electron 桌面壳","移动端"]` | **夹具实测 / 真实宿主 unknown** |
 
+> 2026-12-10 更新：本表是 2026-12-07 的审计快照。用户已指示扩展 Windows 桌面，
+> `backends` 现为 `["linux","docker","windows"]`，并在 Microsoft Store 思源 3.8.12
+> Electron 上实测插件加载与行内/块级 Typst 渲染（[E5-07](../../evidence/E5-07/windows-desktop-store-20261210.json)）。
+> Linux/Docker/CSP 的结论不受影响；AC-23 的「新平台声明必须单独取证」由该收据满足。
+
 **关键结论（Q6）**：仓库对兼容性的自我声明是**诚实且收窄的**（`README.en.md:43` 明确「That is not a blanket compatibility promise」、`engineering-baseline-2026-11-15.md:3-5` 记录 48 项主张中 23 项过期并按用户裁决收窄为 `backends:["linux","docker"]`）。**新后端不得扩大任何平台声明**：新增 Temml/MathML 后端不构成对 Windows/macOS/Android/iOS 的任何支持证据，因为这两个后端仍需宿主 CSP、`Protyle`/registry API 与 DOM 结构，而这些在未测平台上一概 unknown。特别地：fast path 若声称「移动端可用」，等于**新增**一条未验证平台声明，必须单独取证（`AC-23`）。
 
 ---

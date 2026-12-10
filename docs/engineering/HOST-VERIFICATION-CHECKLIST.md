@@ -48,7 +48,8 @@ node scripts/test/second-host-kernel-probe.mjs --base http://localhost:<port> --
 
 ## 4. 明确不覆盖
 
-- 移动端、Windows 原生、PDF 原生链路、真实输入法与 IME。
+- 移动端、macOS、PDF 原生链路、真实输入法与 IME。
+- Windows 桌面仅覆盖 Microsoft Store 版 3.8.12 Electron 的加载、行内/块级渲染，以及实时文档打印（含 Typst SVG）与原生导出的公式行为；便携版、其它 Windows 版本、真实打印机、Word 成品、保存对话框与升级/回滚未覆盖。
 - 设置面板的**点击穿透**：会话中用的是宿主注册的插件实例配合真实 DOM 事件，能证明处理器与内核 I/O 正确，但不等于「UI 一定点得到」。
 - 升级/回滚只做过文件替换式演练，没有做打包安装与跨 schema 降级。
 - 结果是**一台主机、两个镜像**（3.8.10 与 3.8.12），不能推广为「所有平台可用」。
@@ -67,6 +68,9 @@ node scripts/test/second-host-kernel-probe.mjs --base http://localhost:<port> --
 | 12 插图写盘 | `evidence/E5-06/second-host-asset-insert-20261206.json` |
 | 内核契约（两版本） | `evidence/E5-06/second-host-kernel-probe-20261206.json`、`…-3810-20261206.json` |
 | 升级/回滚演练 | `evidence/E6-02/second-host-upgrade-drill-20261206.json` |
+| Windows 桌面加载与渲染（Store 3.8.12 Electron） | `evidence/E5-07/windows-desktop-store-20261210.json` |
+| Windows 接管前的 PDF/HTML 对照、Markdown 源码与实时打印 | [E5-08](evidence/E5-08/REPORT.md) |
+| Windows/Linux 3.8.12 原生 PDF / HTML (SiYuan) 成品；桌面浏览器宿主 ZIP 读回 | [E5-09](evidence/E5-09/REPORT.md) |
 | 集市信任与安全上下文 | `evidence/E5-06/second-host-3810-floor-20261206.json` 的 `finding` 段、`evidence/E5-06/second-host-probe-20261206.json` 的 `correction` 段 |
 
 没有对应收据的条目不应写进本清单；若新增判定项，请同时补收据与上表。

@@ -29,6 +29,8 @@ export type ExportSettings = Readonly<{
   /** 多格式时，导出快捷键打开菜单还是直接导出首选格式。 */
   readonly shortcutMode: "menu" | "preferred";
   readonly preferredFormat: ExportFormat;
+  /** Take over SiYuan's native export/PDF preview so \t{} becomes Typst. Default on; advanced kill switch. */
+  readonly nativeExport: boolean;
 }>;
 
 export const defaultExportSettings: ExportSettings = Object.freeze({
@@ -36,6 +38,7 @@ export const defaultExportSettings: ExportSettings = Object.freeze({
   copyToClipboard: false,
   shortcutMode: "menu",
   preferredFormat: "png",
+  nativeExport: true,
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -84,6 +87,7 @@ export function parseExportSettings(
     copyToClipboard: copy === true ? true : copy === false || copy === undefined ? false : defaultExportSettings.copyToClipboard,
     shortcutMode,
     preferredFormat,
+    nativeExport: raw.nativeExport === false ? false : true,
   };
 }
 
@@ -116,6 +120,7 @@ export function createExportSettingsStore(
         copyToClipboard: patch.copyToClipboard ?? current.copyToClipboard,
         shortcutMode: patch.shortcutMode ?? current.shortcutMode,
         preferredFormat: patch.preferredFormat ?? current.preferredFormat,
+        nativeExport: patch.nativeExport ?? current.nativeExport,
       };
       try {
         await write(exportSettingsPatch(next) as unknown as Record<string, unknown>);
@@ -184,6 +189,20 @@ export function buildExportSettingsItems(
   copyText.textContent = t("settings.export.copyToClipboard");
   copyRow.append(copyInput, copyText);
   labelRow.append(copyRow);
+  const nativeRow = documentRef.createElement("label");
+  nativeRow.setAttribute("data-export-native-row", "1");
+  nativeRow.setAttribute("style", "display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:24px;margin-top:8px;cursor:pointer;");
+  const nativeInput = documentRef.createElement("input") as HTMLInputElement;
+  nativeInput.setAttribute("type", "checkbox");
+  nativeInput.setAttribute("data-export-native", "1");
+  nativeInput.checked = store.get().nativeExport;
+  const nativeText = documentRef.createElement("span");
+  nativeText.textContent = t("settings.export.nativeExport");
+  const nativeHint = documentRef.createElement("span");
+  nativeHint.setAttribute("data-export-native-hint", "1");
+  nativeHint.setAttribute("style", "font-size:12px;opacity:0.75;");
+  nativeHint.textContent = t("settings.export.nativeExportHint");
+  nativeRow.append(nativeInput, nativeText, nativeHint);
   const shortcutModeRow = documentRef.createElement("label");
   shortcutModeRow.setAttribute("style", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;");
   const shortcutModeLabel = documentRef.createElement("span");
@@ -210,7 +229,7 @@ export function buildExportSettingsItems(
   preferred.disabled = shortcutMode.value !== "preferred";
   shortcutModeRow.append(preferredLabel, preferred);
   const status = attachStatus(documentRef, box);
-  box.append(labelRow, shortcutModeRow);
+  box.append(labelRow, nativeRow, shortcutModeRow);
 
   shortcutMode.addEventListener("change", () => {
     const value = shortcutMode.value === "preferred" ? "preferred" : "menu";
@@ -243,6 +262,17 @@ export function buildExportSettingsItems(
     void store.update({ copyToClipboard: copyInput.checked }).then((result) => {
       if (!result.ok) {
         copyInput.checked = store.get().copyToClipboard;
+        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
+        return;
+      }
+      status.textContent = t("common.saved");
+    });
+  });
+  nativeInput.addEventListener("change", () => {
+    status.textContent = t("common.saving");
+    void store.update({ nativeExport: nativeInput.checked }).then((result) => {
+      if (!result.ok) {
+        nativeInput.checked = store.get().nativeExport;
         status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
         return;
       }

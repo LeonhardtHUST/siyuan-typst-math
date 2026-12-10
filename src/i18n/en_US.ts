@@ -693,6 +693,8 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.shortcut.clear": "Clear shortcut",
   "editor.autoSave": "Auto save",
   "settings.export.copyToClipboard": "Copy exported result to clipboard",
+  "settings.export.nativeExport": "Take over native PDF / HTML export",
+  "settings.export.nativeExportHint": "When enabled, SiYuan's own PDF/HTML export replaces \\t{} formulas with Typst images; failures fall back to native rendering. Reload the plugin or restart the app after toggling for it to take effect.",
   "index.exportCopied": "Exported result copied to clipboard",
   "index.exportCopyFailed": "Export succeeded, but copying to clipboard failed",
   "settings.export.shortcutMode": "Export shortcut with multiple formats",

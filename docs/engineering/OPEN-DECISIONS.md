@@ -48,6 +48,8 @@
 
 
 **2026-12-06 真机修正**：在 Debian 13 上的隔离容器（`siyuan:v3.8.12-p8`，alpine 平台）里，`backends: ["linux"]` 会导致内核**不加载**该插件；加入 `"docker"` 后立即加载。因此兼容声明补上 `docker`——这不是放宽，而是把一个曾被实测否定的收窄改回正确值。
+
+**2026-12-10 用户指示扩展 Windows 桌面（D1 增补）**：用户要求解除 Windows 桌面版限制。在用户机器的 Microsoft Store 版思源 **3.8.12.0**（x64，Electron，`frontend=desktop`、`os=windows`、`container=std`）隔离工作区实测：`backends: ["linux","docker"]` 时 `/api/petal/loadPetals` 返回空数组（内核 `bazaar.IsIncompatiblePlugin` 以 `runtime.GOOS` 为 `windows` 拒绝）；同一构建只把清单加入 `"windows"` 后，同一入口返回该插件并加载成功，行内 2 条、块级 1 条公式均渲染为 Typst SVG，无 KaTeX 回退、无诊断。因此 `backends` 扩展为 `["linux","docker","windows"]`；这是基于实测的平台扩展，不是全平台承诺，macOS/移动端仍未验证。证据：[Windows 桌面收据](evidence/E5-07/windows-desktop-store-20261210.json)。
 ---
 
 ## D4 · 复制带编号公式到独立图像时的编号行为

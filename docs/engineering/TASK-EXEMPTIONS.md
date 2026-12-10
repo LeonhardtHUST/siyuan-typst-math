@@ -48,6 +48,8 @@
 
 ## 说明
 
+> 2026-12-10：E5-06 的「Windows 原生（Store Electron）」部分已由 [E5-07](evidence/E5-07/windows-desktop-store-20261210.json) 实测关闭（加载 + 行内/块级渲染）；移动端仍未入场，本表作为 0.1.0 的 13/30/43 记录不改写。
+
 - `awaiting-signoff` 的 21 项**不是未完成**：实现与证据都已产出，可在本机复核；缺的是发布者签收这一动作。把它们计入「已签」会撒谎，因此单列为豁免。
 - `deferred-scope` 的 3 项在状态表里没有任何证据记录，明确不在 0.1.0 范围，已列入后续计划。
 - `environment-absent` 的 6 项需要本会话没有的平台；README 与 `HOST-VERIFICATION-CHECKLIST.md` 已声明这些范围未覆盖。

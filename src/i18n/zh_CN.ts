@@ -700,6 +700,8 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.shortcut.clear": "清空快捷键",
   "editor.autoSave": "自动保存",
   "settings.export.copyToClipboard": "导出成功时同时复制到剪贴板",
+  "settings.export.nativeExport": "接管原生 PDF / HTML 导出",
+  "settings.export.nativeExportHint": "开启后，思源自带的 PDF/HTML 导出会把 \\t{} 公式替换为 Typst 图片；失败时自动回退原生渲染。切换后需重载插件或重启应用生效。",
   "index.exportCopied": "已复制导出结果到剪贴板",
   "index.exportCopyFailed": "导出成功，但复制到剪贴板失败",
   "settings.export.shortcutMode": "多格式导出快捷键",

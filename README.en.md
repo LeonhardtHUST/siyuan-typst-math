@@ -9,13 +9,13 @@ Experimental Typst math rendering for SiYuan Note.
 
 ## Quick start
 
-### Marketplace install (recommended)
+### Marketplace install (when listed)
 
-Search for Typst Math in the marketplace and install it.
+Search for Typst Math in the marketplace. If it is not listed or the marketplace has not synced the latest version, install it manually from GitHub Releases as described below.
 
 ### Manual install (latest release)
 
-**Requirements:** SiYuan **3.8.10 or newer**, with the **Linux desktop** or **Docker** backend and a **desktop / desktop-browser** frontend. Windows, macOS, mobile and other backends are not declared, and SiYuan refuses to load the plugin there.
+**Requirements:** SiYuan **3.8.10 or newer**, with the **Windows desktop**, **Linux desktop** or **Docker** backend and a **desktop / desktop-browser** frontend. macOS, mobile and other backends are not declared, and SiYuan refuses to load the plugin there. Windows is verified on the Microsoft Store 3.8.12 x64 desktop build (see below).
 
 1. **Download** `package.zip` from the [latest release](https://github.com/LeonhardtHUST/siyuan-typst-math/releases/latest).
 2. (Optional) Verify it with the matching `SHA256SUMS`: run `sha256sum -c SHA256SUMS`; it should print `package.zip: OK`.
@@ -23,7 +23,7 @@ Search for Typst Math in the marketplace and install it.
 4. **Restart SiYuan**, then open **Settings → Marketplace → Downloaded** and enable **Typst Math**. A new workspace first asks you to trust third-party packages: accept it, because while `bazaar.trust` is false the kernel loads no plugins and that list stays empty.
 5. **Render something**: write inline `$\t{a^2 + b^2 = c^2}$`, or a math block containing `\t{...}`. An explicit `\t{}` renders with Typst regardless of the document's default engine; to send every formula to Typst, switch the top-bar button to `typst-first`.
 
-To update, quit SiYuan, replace the folder with the newer `package.zip`, and enable the plugin again — settings live in the plugin's private storage and survive the replacement. To uninstall, disable the plugin and delete `data/plugins/siyuan-typst-math/`.
+Before updating, export a backup from the plugin's **Presets** settings. Quit SiYuan, replace the plugin's installation folder, then restart and make sure the plugin is enabled. Private settings live outside the installation folder. Before rolling back, back up your current settings; avoid editing presets until you've verified the update, then install the older package the same way if needed. To uninstall, disable the plugin and delete `data/plugins/siyuan-typst-math/`.
 
 Disable the original `clouder0/siyuan-typst-plugin` before enabling this one: both packages can coexist, but they must not render the same document. Browser access needs a secure context (`https://` or `http://localhost`); on `http://<lan-ip>` the plugin falls back to KaTeX and explains why.
 
@@ -39,15 +39,17 @@ Disable the original `clouder0/siyuan-typst-plugin` before enabling this one: bo
 
 Next uses a different plugin directory and settings namespace from the original plugin. Existing `\t{}` / `\traw{}` formulas and document attributes do not require rewriting; old plugin settings are not automatically copied, renamed or deleted.
 
-The manifest declares the measured floor only: `minAppVersion` 3.8.10, `backends` Linux and Docker and `frontends` desktop and browser-desktop. That is not a blanket compatibility promise. The two tested host paths are stock SiYuan 3.8.12 on Linux Electron (DOM takeover) and the frozen SiYuan 3.8.10 patched desktop Web build (renderer registry). On the tested packed Worker path, valid formulas compile with `wasm-unsafe-eval` allowed and JavaScript `unsafe-eval` denied. This does not cover CSP policies that also block WebAssembly, every proxy or browser, or mobile platforms. The [legacy SDK report](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md) describes older behaviour, not this result. Do not use untrusted Typst input in a sensitive workspace.
+The manifest declares the measured floor only: `minAppVersion` 3.8.10, `backends` Windows, Linux and Docker, and `frontends` desktop and browser-desktop. That is not a blanket compatibility promise. The three tested host paths are stock SiYuan 3.8.12 on Linux Electron (DOM takeover), the Microsoft Store SiYuan 3.8.12 x64 on Windows Electron (the same DOM takeover; package loading and inline/block formula rendering verified), and the frozen SiYuan 3.8.10 patched desktop Web build (renderer registry). On the tested packed Worker path, valid formulas compile with `wasm-unsafe-eval` allowed and JavaScript `unsafe-eval` denied. This does not cover CSP policies that also block WebAssembly, every proxy or browser, or mobile platforms. The [legacy SDK report](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md) describes older behaviour, not this result. Do not use untrusted Typst input in a sensitive workspace.
 
-**Preset backup and restore:** settings → presets has *Export preset backup* and *Restore from backup…*. The backup file is this plugin's `presets.json` itself, so a restore replaces every preset layer, including document- and formula-scoped ones. A restore reports success only after SiYuan acknowledges the save **and** a fresh read matches the restored bytes exactly; otherwise the current rendering is left untouched. The symbol library is derived from those presets, so it is covered by the same backup — there is no separate library store.
+**SiYuan's native PDF / HTML (SiYuan):** Use the regular document menu, *Export → PDF* or *Export → HTML (SiYuan)*. The plugin embeds matched, successfully compiled Typst formulas as SVG images without changing SiYuan or replacing its preview, export options, or save flow. Save your document first; unmatched formulas, compile failures, and items above the export budget are left to SiYuan. The switch is on by default under the plugin's export settings; reload the plugin or restart SiYuan after toggling. Native PDF and HTML were saved and inspected on both the Windows Store and Linux desktop builds of SiYuan 3.8.12. On desktop Chrome the host-generated HTML ZIP was read back; automatic browser saving was not verified. See [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md) for saved-artifact and platform coverage. HTML (Markdown), Word and mobile PDF are not covered; Markdown ZIP is unaffected and retains the source. Live-document printing is separate: [E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-08/REPORT.md) records the successful Windows print and the pre-takeover comparison.
+
+**Preset backup and restore:** settings → presets has *Export preset backup* and *Restore from backup…*. The backup file is this plugin's `presets.json` itself, so a restore replaces every preset layer, including document- and formula-scoped ones. A restore reports success only after SiYuan acknowledges the save **and** the normalized readback matches the backup; otherwise the current rendering is left untouched. The symbol library is derived from those presets and has no separate backup. Read/write and scoping were checked against a real kernel; this was not an end-to-end settings UI test.
 
 **Offline document export:** open the document title menu → Plugins → Typst document math export. Portable HTML is self-contained. Extract Compact ZIP before opening `index.html`; keep its relative resource directories in place. These commands render a saved document snapshot and report unsupported items or failed formulas without writing to the note. They are separate from SiYuan's native export, PDF/print and mobile workflows.
 
 ## Usage
 
-> Full usage guide (render modes, editor shortcuts, conversion, presets, troubleshooting): [docs/USAGE.md](docs/USAGE.md) — currently written in Chinese.
+> See the [usage guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/USAGE.md) (in Chinese) for render modes, editor shortcuts, conversion, presets, and troubleshooting.
 
 Just write using normal Math Block, but wrap it with `\t{typst content}`, for example:
 
