@@ -765,8 +765,8 @@ export function buildEditorSettingsItems(
       clear.setAttribute("data-editor-setting", `${key}Clear`);
       clear.setAttribute("aria-label", t("settings.editor.shortcut.clear"));
       clear.setAttribute("title", t("settings.editor.shortcut.clear"));
-      clear.setAttribute("style", "display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0;color:var(--b3-theme-on-surface-light, rgba(95,99,104,.68));");
-      clear.innerHTML = '<svg aria-hidden="true" style="width:14px;height:14px;fill:currentColor;"><use href="#iconClose" xlink:href="#iconClose"></use></svg>';
+      clear.setAttribute("style", "display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;min-width:24px;padding:0;line-height:0;box-sizing:border-box;color:var(--b3-theme-on-surface-light, rgba(95,99,104,.68));");
+      clear.innerHTML = '<svg aria-hidden="true" style="display:block;flex:0 0 14px;width:14px;height:14px;margin:0;overflow:visible;fill:currentColor;"><use href="#iconClose" xlink:href="#iconClose"></use></svg>';
       holder.append(input, clear);
       line.append(label, holder);
       row.append(line);

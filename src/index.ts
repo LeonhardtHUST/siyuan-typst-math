@@ -2474,15 +2474,103 @@ export default class TypstPlugin extends Plugin {
         '<option value="typst-first">typst-first（默认 Typst，按文档退回 KaTeX）</option>',
       ].join("");
       mode_select.value = render_mode;
-      mode_select.addEventListener("change", () => {
-        void set_render_mode(mode_select.value as RenderMode);
-      });
+      // 模式选择只改控件；由宿主“保存”按钮统一提交，避免取消后仍生效。
+      type DraftSettingsStore<T extends object> = Readonly<{
+        get(): T;
+        update(patch: Partial<T>): Promise<{ ok: true; value: T }>;
+        flush(): Promise<{ ok: true } | { ok: false; reason: string }>;
+        reset(): void;
+      }>;
+      const createDraftSettingsStore = <T extends object>(base: { get(): T; update(patch: Partial<T>): Promise<unknown> }): DraftSettingsStore<T> => {
+        let draft = base.get();
+        let dirty = false;
+        return {
+          get: () => draft,
+          update: async (patch) => {
+            draft = { ...draft, ...patch } as T;
+            dirty = true;
+            return { ok: true as const, value: draft };
+          },
+          flush: async () => {
+            if (!dirty) return { ok: true as const };
+            try {
+              const result = await base.update(draft);
+              if (typeof result === "object" && result !== null && (result as { ok?: unknown }).ok === false) {
+                return { ok: false as const, reason: String((result as { reason?: unknown }).reason ?? "write-failed") };
+              }
+              draft = base.get();
+              dirty = false;
+              return { ok: true as const };
+            } catch (error) {
+              return { ok: false as const, reason: error instanceof Error ? error.message : String(error) };
+            }
+          },
+          reset: () => { draft = base.get(); dirty = false; },
+        };
+      };
+      const editorSettingsDraft = createDraftSettingsStore(editor_settings_store);
+      const exportSettingsDraft = createDraftSettingsStore(export_settings_store);
+      const assetSettingsDraft = createDraftSettingsStore(asset_settings_store);
+      const colorSchemeDraft = createDraftSettingsStore(color_scheme_store);
+      const historySettingsDraft = createDraftSettingsStore(history_settings_store);
+      const draftStores = [editorSettingsDraft, exportSettingsDraft, assetSettingsDraft, colorSchemeDraft, historySettingsDraft];
+      let settingsSaving = false;
+      let settingsSnapshot: Array<{ element: HTMLInputElement | HTMLSelectElement; value: string; checked: boolean }> = [];
+      const captureSettingsSnapshot = (): void => {
+        const elements = Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+          "[data-editor-setting], [data-export-format], [data-export-copy], [data-export-shortcut-mode], [data-export-preferred-format], [data-asset-source], [data-color-scheme], [data-history-setting]",
+        ));
+        settingsSnapshot = elements.map((element) => ({ element, value: element.value, checked: element.type === "checkbox" ? element.checked : false }));
+      };
+      const restoreSettingsSnapshot = (): void => {
+        for (const { element, value, checked } of settingsSnapshot) {
+          if (element.type === "checkbox") element.checked = checked;
+          else element.value = value;
+        }
+      };
+      const resetDraftSettings = (): void => {
+        for (const store of draftStores) store.reset();
+        restoreSettingsSnapshot();
+      };
+      const flushDraftSettings = async (): Promise<{ ok: boolean; reason?: string }> => {
+        for (const store of draftStores) {
+          const result = await store.flush();
+          if (result.ok === false) return result;
+        }
+        captureSettingsSnapshot();
+        return { ok: true };
+      };
+      const onSettingsActionClick = (event: Event): void => {
+        const target = event.target as HTMLElement | null;
+        const action = target?.closest?.(".b3-dialog__action");
+        if (action === null || action === undefined) return;
+        if (typeof document.querySelector !== "function" || document.querySelector("#typst-font-stack") === null) return;
+        const button = target?.closest?.("button");
+        if (button?.classList?.contains("b3-button--cancel") === true) {
+          settingsSaving = false;
+          resetDraftSettings();
+        }
+      };
+      document.addEventListener("click", onSettingsActionClick, true);
       const setting = new Setting({
+        destroyCallback: () => {
+          if (!settingsSaving) resetDraftSettings();
+        },
         confirmCallback: () => {
-          void set_render_mode(mode_select.value as RenderMode);
-          // 轻量渲染开关由 select 的 change 事件自己持久化；这里**不再重复写**，
-          // 否则两个 write_settings_patch 会撞上t("index.anotherSavePending")的互斥并双双失败。
-          void save_presets_from_form();
+          settingsSaving = true;
+          void (async () => {
+            // 控件只改草稿；宿主“保存”才真正落盘。失败时保留草稿并提示，
+            // 下次打开设置仍从磁盘值开始，不会假装成功。
+            const flushed = await flushDraftSettings();
+            if (flushed.ok === false) {
+              settingsSaving = false;
+              showMessage(t("index.settingsDraftSaveFailed", { reason: flushed.reason ?? "write-failed" }), 6000, "error");
+              return;
+            }
+            await set_render_mode(mode_select.value as RenderMode);
+            await save_presets_from_form();
+            settingsSaving = false;
+          })();
         },
       });
       // #8：所有条目共用同一套布局/控件归一；就地处理，不改变 actionElement 引用。
@@ -2567,7 +2655,7 @@ export default class TypstPlugin extends Plugin {
         description: t("index.setting.renderMode.description"),
         actionElement: mode_select,
       });
-      for (const item of buildColorSchemeItems(document, color_scheme_store)) {
+      for (const item of buildColorSchemeItems(document, colorSchemeDraft)) {
         add_setting_item({
           title: item.title,
           description: item.description,
@@ -3126,17 +3214,17 @@ export default class TypstPlugin extends Plugin {
         actionElement: pkg_box,
       });
 
-      for (const item of buildEditorSettingsItems(document, editor_settings_store)) {
+      for (const item of buildEditorSettingsItems(document, editorSettingsDraft)) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
-      for (const item of buildExportSettingsItems(document, export_settings_store)) {
+      for (const item of buildExportSettingsItems(document, exportSettingsDraft)) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
-      for (const item of buildAssetSettingsItems(document, asset_settings_store)) {
+      for (const item of buildAssetSettingsItems(document, assetSettingsDraft)) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
       void refresh_history_usage(true);
-      for (const item of buildHistorySettingsItems(document, history_settings_store, {
+      for (const item of buildHistorySettingsItems(document, historySettingsDraft, {
         openBrowser: open_history_browser,
         clearAll: async () => {
           const result = await history_store.clearAll();
@@ -3147,6 +3235,7 @@ export default class TypstPlugin extends Plugin {
       })) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
+      captureSettingsSnapshot();
       this.setting = setting;
     } catch (e) {
       console.warn("[typst] 设置面板创建失败", e);

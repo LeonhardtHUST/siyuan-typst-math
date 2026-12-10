@@ -706,4 +706,5 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.fonts.mono": "Code / editor font",
   "settings.editor.fonts.followSiyuan": "Blank follows SiYuan",
   "diagnostic.mathRenderingError": "Math Rendering Error",
+  "index.settingsDraftSaveFailed": "Could not save settings: {reason}",
 });
