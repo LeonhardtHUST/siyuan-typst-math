@@ -3096,7 +3096,7 @@ for (const display of ["block", "inline"]) {
   });
 
   test(`${display} global default compile error declines, cleans its own claim and notifies once`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
     assert.equal(host.jobs.length, 1);
     assert.equal(host.root.getAttribute("data-typst-math"), "1");
     const pending = host.registryRender();
@@ -3200,7 +3200,7 @@ test("isRendered rejects cloned nodes that carry only the render marker", async 
 });
 
 test("registry canRender accepts docMode context without a connected wysiwyg", async () => {
-  const host = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+  const host = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
   const target = host.detachedElement("block", "x + y");
   assert.equal(host.canRenderFor(target), false, "legacy contexts still require a live wysiwyg");
   assert.equal(host.canRenderFor(target, { docMode: "detached" }), true);
@@ -3220,7 +3220,7 @@ test("registry canRender prefers docAttribute snapshots over DOM defaults", asyn
     true,
   );
 
-  const typstHost = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+  const typstHost = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
   assert.equal(typstHost.canRender(), true);
   assert.equal(
     typstHost.canRender({ docAttributes: { "custom-katexmath": "1" } }),
@@ -3721,7 +3721,7 @@ test("inline boundaries are not applied when only the diagnostic was committed",
 });
 
 test("mode switch releases claimed nodes before the host re-renders them", async () => {
-  const host = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+  const host = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
   assert.equal(host.jobs.length, 1);
   const pending = host.registryRender();
   await settleJob(host, 0);
@@ -3772,7 +3772,7 @@ test("registry render declines before compile when the element is already detach
 
 for (const display of ["block", "inline"]) {
   test(`${display} scan-only global fallback hands the node to host KaTeX and blocks the key`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
     assert.equal(host.jobs.length, 1);
     await settleJob(host, 0, compileError);
     const rerender = host.rerenders.at(-1);
@@ -3800,7 +3800,7 @@ for (const display of ["block", "inline"]) {
 
 for (const display of ["block", "inline"]) {
   test(`${display} host release keeps the exemption for the KaTeX fallback it just wrote`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
     await settleJob(host, 0, compileError);
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
     host.registry().release(host.element);
@@ -3808,7 +3808,7 @@ for (const display of ["block", "inline"]) {
   });
 
   test(`${display} release then rescan then unload does not leave the exemption behind`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
     const pending = host.registryRender();
     await settleJob(host, 0, compileError);
     assert.equal(await pending, false);
@@ -3845,7 +3845,7 @@ for (const display of ["block", "inline"]) {
   });
 
   test(`${display} katex fallback exemption is cleared by a mode switch and restored on the way back`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
     await settleJob(host, 0, compileError);
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
     await host.runtimeWindow.__typstNextRenderMode.set("katex-first");
@@ -3862,7 +3862,7 @@ for (const display of ["block", "inline"]) {
   });
 
   test(`${display} katex fallback exemption is cleared on unload`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first" });
+    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
     await settleJob(host, 0, compileError);
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
     host.plugin.onunload();

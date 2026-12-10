@@ -3110,35 +3110,6 @@ export default class TypstPlugin extends Plugin {
         actionElement: pkg_box,
       });
 
-      // E3-05：字体现状（许可与资源预算）——数据来自随包的 font-manifest.json，可追溯到真实文件与许可清单。
-      const font_summary = document.createElement("pre");
-      font_summary.id = "typst-font-summary";
-      font_summary.setAttribute("style", "white-space:pre-wrap;margin:0;font-family:monospace;font-size:12px;");
-      font_summary.textContent = t("index.fontStatusLoading");
-      add_setting_item({
-        title: t("index.setting.fontStatus.title"),
-        description: t("index.setting.fontStatus.description"),
-        actionElement: font_summary,
-      });
-      void (async () => {
-        try {
-          const response = await fetch(versioned_asset_url("font-manifest.json"), { cache: "force-cache", redirect: "error" });
-          if (!response.ok) {
-            font_summary.textContent = t("index.fontStatusUnavailableRead");
-            return;
-          }
-          const manifest = parseFontManifest(await response.text());
-          if (manifest === null) {
-            font_summary.textContent = t("index.fontStatusUnavailableFormat");
-            return;
-          }
-          // 预算上限：与随包体积同量级（40 MiB），超了才提示。
-          font_summary.textContent = formatFontBudgetSummary(manifest, 40 * 1048576).text;
-        } catch (error) {
-          font_summary.textContent = t("index.fontStatusFailed", { reason: error instanceof Error ? error.message : String(error) });
-        }
-      })();
-
       for (const item of buildEditorSettingsItems(document, editor_settings_store)) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
@@ -3706,24 +3677,25 @@ export default class TypstPlugin extends Plugin {
             ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
           } catch { /* animation is enhancement */ }
         }
+        const runExport = async (format: ExportFormat) => {
+          const result = format === "svg"
+            ? download_export_svg(renderElement)
+            : await download_export_png(renderElement, format === "webp" ? { mime: "image/webp" } : {});
+          if (!result.ok) return { ok: false as const, reason: result.reason ?? "export-failed" };
+          if (export_settings_store.get().copyToClipboard) {
+            if (result.blob === undefined || !(await copy_export_product(result.blob, format))) {
+              showMessage(t("index.exportCopyFailed"), 5000);
+            } else {
+              showMessage(t("index.exportCopied"), 3000);
+            }
+          }
+          return { ok: true as const };
+        };
         const handle = installFormulaPanelExport({
           document,
           panel,
           resolveFormats: () => export_settings_store.get().formats,
-          run: async (format) => {
-            const result = format === "svg"
-              ? download_export_svg(renderElement)
-              : await download_export_png(renderElement, format === "webp" ? { mime: "image/webp" } : {});
-            if (!result.ok) return { ok: false as const, reason: result.reason ?? "export-failed" };
-            if (export_settings_store.get().copyToClipboard) {
-              if (result.blob === undefined || !(await copy_export_product(result.blob, format))) {
-                showMessage(t("index.exportCopyFailed"), 5000);
-              } else {
-                showMessage(t("index.exportCopied"), 3000);
-              }
-            }
-            return { ok: true as const };
-          },
+          run: runExport,
           report: (message, kind) => {
             try { showMessage(message, kind === "error" ? 6000 : 4000); } catch { /* 提示失败可忽略 */ }
           },
@@ -3879,8 +3851,18 @@ export default class TypstPlugin extends Plugin {
           if (action === null) return;
           event.preventDefault();
           event.stopPropagation();
-          if (action === "export") exportControl?.click();
-          else if (action === "pin") pinButton?.click();
+          if (action === "export") {
+            const exportSettings = export_settings_store.get();
+            const preferred = exportSettings.formats.includes(exportSettings.preferredFormat)
+              ? exportSettings.preferredFormat : exportSettings.formats[0];
+            if (exportSettings.shortcutMode === "preferred" && preferred !== undefined) {
+              void runExport(preferred).then((result) => {
+                if (!result.ok) showMessage(t("index.exportFailed", { reason: result.reason }), 5000);
+              });
+            } else {
+              exportControl?.click();
+            }
+          } else if (action === "pin") pinButton?.click();
           else closeNativePanel();
         };
         panel.addEventListener("keydown", onShortcutKeyDown as EventListener, true);
@@ -5128,8 +5110,7 @@ export default class TypstPlugin extends Plugin {
           // 只有用户显式选择 fallback 才允许 KaTeX 接管错误公式；
           // registry 的“全局默认档”在编辑中也不再静默吞掉 ghost/immediate 诊断。
           // 非编辑的旧节点仍允许宿主同次回退，保持既有全局档行为与回归测试。
-          if ((failure_decision.action === "fallback" && !resolved.explicit) ||
-              (!resolved.explicit && fallback_global_errors && !is_formula_editing(element))) {
+          if (failure_decision.action === "fallback" && !resolved.explicit) {
             cleanup_claim_output(element, "block", render_key, request);
             request_katex_fallback(element, render_key);
             return abandonedAttempt("global-default-fallback");
@@ -5393,8 +5374,7 @@ export default class TypstPlugin extends Plugin {
           // 只有用户显式选择 fallback 才允许 KaTeX 接管错误公式；
           // registry 的“全局默认档”在编辑中也不再静默吞掉 ghost/immediate 诊断。
           // 非编辑的旧节点仍允许宿主同次回退，保持既有全局档行为与回归测试。
-          if ((failure_decision.action === "fallback" && !resolved.explicit) ||
-              (!resolved.explicit && fallback_global_errors && !is_formula_editing(element))) {
+          if (failure_decision.action === "fallback" && !resolved.explicit) {
             cleanup_claim_output(element, "inline", render_key, request);
             request_katex_fallback(element, render_key);
             return abandonedAttempt("global-default-fallback");
@@ -8514,7 +8494,12 @@ export default class TypstPlugin extends Plugin {
 span[data-type~="inline-math"][data-typst-inline-margin-left="1"] { margin-left: var(--typst-inline-margin-left, 0px) !important; }
 span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-right: var(--typst-inline-margin-right, 0px) !important; }
 /* 编译失败余辉（#4 ghost）：保留上一次成功渲染但置灰，退出编辑后再显示错误。 */
-[data-typst-ghost="1"] { opacity: var(--typst-math-ghost-opacity, .55); filter: grayscale(1); }
+[data-typst-ghost="1"] {
+  --typst-math-fill: var(--typst-math-muted, #8b949e);
+  --typst-math-stroke: var(--typst-math-muted, #8b949e);
+  opacity: var(--typst-math-ghost-opacity, .55);
+  filter: grayscale(1);
+}
 [data-typst-ghost="1"] svg { pointer-events: none; }
 /* 公式容器：背景/焦点均由插件变量控制；去掉浏览器默认的黑色 focus ring。 */
 [data-typst-preview] { background: var(--typst-math-background, transparent); border-radius: 3px; }
