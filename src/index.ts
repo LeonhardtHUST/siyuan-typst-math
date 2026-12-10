@@ -1175,8 +1175,14 @@ export default class TypstPlugin extends Plugin {
     const latest_render_keys = new WeakMap<HTMLElement, string>();
     /** 最近一次真正挂上 SVG 的 key；宿主重绘后 restore 必须用它查缓存，而不是在途的新 key。 */
     const last_good_keys = new WeakMap<HTMLElement, string>();
+    /** 成功 key 对应的公式源；宿主重绘后只有源未变才允许挂回，避免把旧图盖在新错误源上。 */
+    const last_good_sources = new WeakMap<HTMLElement, string>();
     /** 开始新编译前节点上的旧 key；失败时保留它，避免在途新 key 把 last-good 缓存查丢。 */
     const previous_render_keys = new WeakMap<HTMLElement, string>();
+    const remember_last_good = (element: HTMLElement, key: string): void => {
+      last_good_keys.set(element, key);
+      last_good_sources.set(element, (element.getAttribute("data-content") ?? "").trim());
+    };
     /** 编辑器面板可见时才算“真在编辑”；宿主关闭后可能残留 data-editing。 */
     const host_formula_editor_visible = (): boolean => {
       try {
@@ -3878,6 +3884,79 @@ export default class TypstPlugin extends Plugin {
           closeNativePanel();
         };
         document.addEventListener("pointerdown", onOutsidePointer, true);
+        // 拖拽公式面板后，鼠标焦点会离开公式输入框。用户此时继续敲键盘，
+        // 把字符定向写回 textarea，并恢复拖拽前的光标位置，避免输入落到文档里。
+        const panelTextarea = panel.querySelector("textarea") as HTMLTextAreaElement | null;
+        let editorSelection: { start: number; end: number } | null = null;
+        let dragStart: { x: number; y: number } | null = null;
+        let dragged = false;
+        let captureTyping = false;
+        const rememberEditorSelection = (): void => {
+          if (panelTextarea === null) return;
+          try { editorSelection = { start: panelTextarea.selectionStart, end: panelTextarea.selectionEnd }; } catch { /* ignore */ }
+        };
+        const shouldCaptureTyping = (target: EventTarget | null): boolean =>
+          captureTyping && target instanceof Node && !panel.contains(target);
+        const insertIntoEditor = (text: string, deleteBefore = 0, deleteAfter = 0): void => {
+          if (panelTextarea === null) return;
+          const previous = editorSelection ?? { start: panelTextarea.value.length, end: panelTextarea.value.length };
+          const start = Math.max(0, Math.min(previous.start, panelTextarea.value.length));
+          const end = Math.max(start, Math.min(previous.end, panelTextarea.value.length));
+          const nextStart = Math.max(0, start - deleteBefore);
+          const nextEnd = Math.min(panelTextarea.value.length, end + deleteAfter);
+          panelTextarea.value = panelTextarea.value.slice(0, nextStart) + text + panelTextarea.value.slice(nextEnd);
+          const caret = nextStart + text.length;
+          try {
+            panelTextarea.focus({ preventScroll: true });
+            panelTextarea.setSelectionRange(caret, caret);
+          } catch { /* ignore */ }
+          editorSelection = { start: caret, end: caret };
+          panelTextarea.dispatchEvent(new Event("input", { bubbles: true }));
+          captureTyping = false;
+        };
+        const onEditorDragDown = (event: PointerEvent): void => {
+          if (panelTextarea === null || event.target === panelTextarea || panelTextarea.contains(event.target as Node)) return;
+          rememberEditorSelection();
+          dragStart = { x: event.clientX, y: event.clientY };
+          dragged = false;
+        };
+        const onEditorDragMove = (event: PointerEvent): void => {
+          if (dragStart === null || dragged) return;
+          if (Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y) >= 4) dragged = true;
+        };
+        const onEditorDragEnd = (): void => {
+          if (dragged) {
+            rememberEditorSelection();
+            captureTyping = true;
+          }
+          dragStart = null;
+          dragged = false;
+        };
+        const onEditorTyping = (event: KeyboardEvent): void => {
+          if (!shouldCaptureTyping(event.target) || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+          const key = event.key;
+          const printable = typeof key === "string" && key.length === 1;
+          if (!printable && key !== "Backspace" && key !== "Delete" && key !== "Enter") return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (key === "Backspace") insertIntoEditor("", 1, 0);
+          else if (key === "Delete") insertIntoEditor("", 0, 1);
+          else insertIntoEditor(key === "Enter" ? "\n" : key);
+        };
+        const onEditorPaste = (event: ClipboardEvent): void => {
+          if (!shouldCaptureTyping(event.target)) return;
+          const text = event.clipboardData?.getData("text/plain") ?? "";
+          if (text.length === 0) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          insertIntoEditor(text);
+        };
+        panelTextarea?.addEventListener("blur", rememberEditorSelection);
+        panel.addEventListener("pointerdown", onEditorDragDown as EventListener, true);
+        document.addEventListener("pointermove", onEditorDragMove as EventListener, true);
+        document.addEventListener("pointerup", onEditorDragEnd as EventListener, true);
+        document.addEventListener("keydown", onEditorTyping as EventListener, true);
+        document.addEventListener("paste", onEditorPaste as EventListener, true);
         return () => {
           handle.dispose();
           historyButton.classList.remove("block__icon--active");
@@ -3892,6 +3971,12 @@ export default class TypstPlugin extends Plugin {
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           closeButton?.removeEventListener("click", animatePanelClose, true);
           document.removeEventListener("pointerdown", onOutsidePointer, true);
+          panelTextarea?.removeEventListener("blur", rememberEditorSelection);
+          panel.removeEventListener("pointerdown", onEditorDragDown as EventListener, true);
+          document.removeEventListener("pointermove", onEditorDragMove as EventListener, true);
+          document.removeEventListener("pointerup", onEditorDragEnd as EventListener, true);
+          document.removeEventListener("keydown", onEditorTyping as EventListener, true);
+          document.removeEventListener("paste", onEditorPaste as EventListener, true);
           for (const restore of labelRestores) restore();
           native_history_close?.();
         };
@@ -5071,7 +5156,7 @@ export default class TypstPlugin extends Plugin {
             lru_cache.delete(render_key);
             throw cache_error;
           }
-          last_good_keys.set(element, render_key);
+          remember_last_good(element, render_key);
           return committedAttempt;
         }
 
@@ -5170,7 +5255,7 @@ export default class TypstPlugin extends Plugin {
           }
           // 警告结果同样是可见的 last-good；必须缓存，否则宿主 repaint 后无法恢复余辉。
           cache_presented_svg(render_key, svgElem, compiled.diagnostics ?? []);
-          last_good_keys.set(element, render_key);
+          remember_last_good(element, render_key);
         }
         return committedAttempt;
       } catch (error) {
@@ -5341,7 +5426,7 @@ export default class TypstPlugin extends Plugin {
             lru_cache.delete(render_key);
             throw cache_error;
           }
-          last_good_keys.set(element, render_key);
+          remember_last_good(element, render_key);
           return committedAttempt;
         }
         // 行内 math 需要 Worker 的 <label> 基线查询；raw 模板里没有该 label。
@@ -5428,7 +5513,7 @@ export default class TypstPlugin extends Plugin {
             presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, inline_math_context)), { display: "inline" });
           }
           cache_presented_svg(render_key, svgElem, compiled.diagnostics ?? []);
-          last_good_keys.set(element, render_key);
+          remember_last_good(element, render_key);
         }
         return committedAttempt;
       } catch (error) {
@@ -5549,6 +5634,7 @@ export default class TypstPlugin extends Plugin {
       registry_refresh_pending.delete(element);
       latest_registry_render.delete(element);
       last_good_keys.delete(element);
+      last_good_sources.delete(element);
       previous_render_keys.delete(element);
       latest_render_keys.delete(element);
       claimed_protyle_roots.delete(element);
@@ -6523,6 +6609,29 @@ export default class TypstPlugin extends Plugin {
         return;
       }
       if (native_preview_claims.get(element)?.current() === true) return;
+      const source = (element.getAttribute("data-content") ?? "").trim();
+      // 焦点从下一个块按 ↑ 进入公式块时，宿主也会把预览换成 KaTeX 占位；
+      // 此时 data-editing 可能为 null。只要当前源仍等于最后一次成功源，就安全挂回 last-good。
+      if (last_good_sources.get(element) === source) {
+        const key = last_good_keys.get(element) ?? previous_render_keys.get(element) ??
+          element.getAttribute("data-render-typst");
+        const cached = key === null ? undefined : lru_cache.get(key);
+        if (key !== null && cached !== undefined) {
+          const shadow = ensureEditingPreview(element, display);
+          if (shadow !== null) {
+            try {
+              mount_cached_svg_with_theme(shadow, cached);
+              clearGhost(element);
+              element.removeAttribute("data-typst-empty-output");
+              element.setAttribute("data-render-typst", key);
+              claimed_elements.add(element);
+              remember_claim_scope(element);
+              preview_heal_attempts.delete(element);
+              return;
+            } catch { /* fall through to re-render */ }
+          }
+        }
+      }
       const root = scan_root_of(element);
       if (root === null || is_retired_scan_root(root) || is_unclaimable_surface(element) ||
           !mounted_package_scope_current(element)) return;
