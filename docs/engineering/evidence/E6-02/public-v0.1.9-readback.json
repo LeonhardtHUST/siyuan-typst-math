@@ -1,0 +1,40 @@
+{
+  "version": "0.1.9",
+  "recordedAt": "2026-12-10",
+  "commit": "1327d707c3ff2e77d7e0e9b0a8c5bd5a980d2945",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/48548303689",
+    "conclusion": "success",
+    "releaseReadinessChecks": "15/15"
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.9",
+    "latestTag": "v0.1.9",
+    "releaseNotesMatchTaggedFile": true,
+    "asset": {
+      "name": "package.zip",
+      "sha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
+      "bytes": 28802425,
+      "downloadByteMatchesLocalCandidate": true,
+      "sha256SumsVerified": true
+    },
+    "compilerSourceSupplement": {
+      "name": "source-supplement.tar.gz",
+      "bytes": 123972998,
+      "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "downloadByteMatchesPairedSource": true
+    },
+    "checkedDocumentation": ["README.md", "README.en.md", "MARKETPLACE.md", "RELEASE_NOTES.md", "CREDITS.md"]
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.9",
+    "latest": "0.1.9",
+    "filesVerifiedAgainstStage": 79,
+    "integrity": "sha512-tIgrpx+v9OnkYldzbU4juPbo9Ni31kndoQOYuSv8r0L3t9pZG1fzuknQhJez7YMzi/hIxbwPIGbnFtSwWRn9oA==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.9",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "scope": "Released compatibility changes and native export integration. macOS, Android and iOS remain experimental and were not tested on real devices. Neither Web PDF path is in this release."
+}
