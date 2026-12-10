@@ -1,0 +1,9 @@
+{
+  "schema": "typst-host-upgrade-rollback-drill/1",
+  "validHostDrill": true,
+  "gateWouldPass": true,
+  "candidateFinalSha": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+  "receiptArtifactSha": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+  "validatedAt": "2026-12-10T05:07:18.466Z",
+  "validator": "scripts/publication/readiness-checks.mjs#validHostDrill + release-readiness.mjs host-upgrade-rollback-drill conditions"
+}
