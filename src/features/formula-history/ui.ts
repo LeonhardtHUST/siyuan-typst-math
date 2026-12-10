@@ -142,6 +142,8 @@ type CheckpointListOptions = Readonly<{
   checkpoints: readonly FormulaCheckpoint[];
   emptyText: string;
   onChanged?: () => void;
+  /** 原生编辑器历史浮窗：直接应用检查点到输入框，不写文档。 */
+  onApply?: (checkpoint: FormulaCheckpoint) => void;
 }>;
 
 /** 检查点列表：最新在前；恢复是两段式（先确认，再写）。 */
@@ -157,12 +159,13 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     return;
   }
   const ordered = [...checkpoints].sort((left, right) => right.capturedAt - left.capturedAt);
+  const applyMode = typeof options.onApply === "function";
   let confirmingId: string | null = null;
   let busy = false;
   const rows = ordered.map((checkpoint) => {
     const row = documentRef.createElement("div") as ElementLike;
     row.setAttribute("data-history-checkpoint", checkpoint.id);
-    row.setAttribute("style", "border-top:1px solid var(--b3-border-color,#ddd);padding:6px 0;");
+    row.setAttribute("style", `border-top:1px solid var(--b3-border-color,#ddd);padding:6px 0;${applyMode ? "cursor:pointer;" : ""}`);
     const time = documentRef.createElement("div") as ElementLike;
     time.setAttribute("style", "font-size:12px;opacity:.8;");
     time.textContent = [
@@ -181,15 +184,38 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     const actions = documentRef.createElement("div") as ElementLike;
     actions.setAttribute("style", "display:flex;gap:6px;margin-top:4px;");
     const copy = button(documentRef, t("historyUi.copy"), { "data-history-copy": checkpoint.id });
-    copy.addEventListener("click", () => {
+    copy.addEventListener("click", (event) => {
+      try { (event as { stopPropagation?: () => void }).stopPropagation?.(); } catch { /* ignore */ }
       void (async () => {
         const ok = await (port.copy ?? defaultCopy)(checkpoint.source);
         status.textContent = ok ? t("historyUi.copied") : t("historyUi.copyFailed");
       })();
     });
-    const restore = button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
-    actions.append(copy, restore);
+    const restore = applyMode ? null : button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
+    actions.append(copy);
+    if (restore !== null) actions.append(restore);
     row.append(time, source, context, actions);
+    if (applyMode) {
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      const apply = (): void => { options.onApply?.(checkpoint); };
+      row.addEventListener("click", (event) => {
+        const target = event as { target?: { closest?: (selector: string) => unknown } } | null;
+        let action = false;
+        try { action = target?.target?.closest?.("button") !== null && target?.target?.closest?.("button") !== undefined; } catch { action = false; }
+        if (!action) apply();
+      });
+      row.addEventListener("keydown", (event) => {
+        const key = (event as { key?: string }).key;
+        if (key !== "Enter" && key !== " ") return;
+        const target = event as { target?: { closest?: (selector: string) => unknown } } | null;
+        let action = false;
+        try { action = target?.target?.closest?.("button") !== null && target?.target?.closest?.("button") !== undefined; } catch { action = false; }
+        if (action) return;
+        (event as { preventDefault?: () => void }).preventDefault?.();
+        apply();
+      });
+    }
 
     const confirmBox = documentRef.createElement("div") as ElementLike;
     confirmBox.setAttribute("data-history-confirm", checkpoint.id);
@@ -205,10 +231,11 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
       confirmingId = visible ? checkpoint.id : null;
       confirmBox.setAttribute("style", `margin-top:4px;font-size:12px;display:${visible ? "block" : "none"};`);
       (confirmBox as { hidden?: boolean }).hidden = !visible;
-      (restore as { disabled?: boolean }).disabled = visible;
+      if (restore !== null) (restore as { disabled?: boolean }).disabled = visible;
     };
     setConfirm(false);
-    restore.addEventListener("click", () => {
+    restore?.addEventListener("click", (event) => {
+      try { (event as { stopPropagation?: () => void }).stopPropagation?.(); } catch { /* ignore */ }
       if (busy) return;
       setConfirm(confirmingId !== checkpoint.id);
       status.textContent = t("historyUi.restoreRecheck");
@@ -242,6 +269,8 @@ export type FormulaHistoryPanelOptions = Readonly<{
   port: HistoryUiPort;
   filter: FormulaFilter;
   onClose?: () => void;
+  /** 直接在公式输入框中应用；设置面板浏览器不传。 */
+  onApply?: (checkpoint: FormulaCheckpoint) => void;
 }>;
 
 /** 公式编辑器右上角的历史面板：只显示当前公式的检查点。 */
@@ -287,6 +316,7 @@ export function createFormulaHistoryPanel(
       documentRef, port: options.port, container: body, checkpoints: mine,
       emptyText: t("historyUi.emptyFormula"),
       onChanged: () => { void refresh(); },
+      ...(options.onApply === undefined ? {} : { onApply: options.onApply }),
     });
   };
   return {

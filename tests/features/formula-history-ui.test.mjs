@@ -224,3 +224,29 @@ test("browser reports index failures and unavailable usage without throwing", as
   assert.match(findBy(browser.element, (node) => node.getAttribute?.("data-history-usage") === "1")[0].textContent, /占用统计不可用/);
   browser.dispose();
 });
+
+test("native panel apply mode sends the checkpoint to the caller without restoring the document", async () => {
+  const documentRef = fakeDocument();
+  const applied = [];
+  const restored = [];
+  const port = {
+    index: async () => ({ ok: false, reason: "unused" }),
+    document: async () => ({ ok: true, value: documentOf([checkpoint("new", { capturedAt: 2_000, source: "\\t{restored}" })]) }),
+    restore: async (cp) => { restored.push(cp.id); return { ok: true }; },
+    clearAll: async () => ({ ok: true }),
+    stats: async () => ({ ok: true, value: { documents: 1, checkpoints: 1, compressedBytes: 10 } }),
+    copy: async () => true,
+  };
+  const panel = createFormulaHistoryPanel(documentRef, {
+    port,
+    filter: { docId: "doc-1", blockId: "block-1", display: "block", slot: null },
+    onApply: (cp) => applied.push(cp.source),
+  });
+  await panel.refresh();
+  const row = findBy(panel.element, (node) => node.getAttribute?.("data-history-checkpoint") === "new")[0];
+  assert.ok(row, "checkpoint row");
+  assert.equal(findBy(row, (node) => node.getAttribute?.("data-history-restore") === "new").length, 0, "apply mode must not expose document restore");
+  row.fire("click");
+  assert.deepEqual(applied, ["\\t{restored}"]);
+  assert.deepEqual(restored, [], "native apply must not call the document writer");
+});
