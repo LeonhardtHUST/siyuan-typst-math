@@ -1,0 +1,54 @@
+{
+  "pass": true,
+  "scope": "Stock Linux mobile frontend, no macOS/Android/iOS devices, native print or save UI",
+  "candidate": {
+    "version": "0.1.9",
+    "packageSha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
+    "indexSha256": "e735f84ece6b9275e80614fa127e00da96516e17f0a316d18dffb2ff266f4982",
+    "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+  },
+  "host": {
+    "version": "3.8.12",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "sourceTagCommit": "c901a60323f3ad22867145f16ace0cface627b5a",
+    "route": "/stage/build/mobile/",
+    "backend": "linux",
+    "frontend": "mobile",
+    "chromium": "Chrome/158.0.8127.107",
+    "viewport": [
+      390,
+      844
+    ],
+    "emulatedTouchPoints": 5,
+    "nativePrintBridges": false
+  },
+  "render": {
+    "before": 4,
+    "after": 4,
+    "inline": 2,
+    "block": 2,
+    "visibleNonemptySVG": true,
+    "katexErrors": 0
+  },
+  "nativeInput": {
+    "initiatedBy": "CDP touch input",
+    "hostEditor": "Inline Formula",
+    "pluginEditorOpened": false,
+    "kernelAndOnDiskSourceReadback": true,
+    "adjacentCJKPreserved": true
+  },
+  "nativeHtml": {
+    "origin": "stock File > Export > HTML (SiYuan) menu handler",
+    "activation": "Opened with simulated touch, invoked unique submenu button with DOM click because off-screen; this does not prove physical access or autocompleted download",
+    "independentDownload": true,
+    "zipSha256": "50c2eab1a2788f02fac9bee30b33c5048891f945659ca22c956b286cb35e35db",
+    "indexHtmlBytes": 47347,
+    "embeddedSvg": 4,
+    "remainingMathPlaceholders": 0
+  },
+  "cleanup": {
+    "browserExitCode": 0,
+    "kernelExitCode": 0
+  },
+  "relatedEvidence": "stock-linux-mobile-preview.json"
+}

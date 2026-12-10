@@ -1,10 +1,10 @@
 {
   "schema": "typst-final-candidate/1",
-  "preparedAt": "2026-12-10T04:57:34.721Z",
+  "preparedAt": "2026-12-10T12:19:27.899Z",
   "archive": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/package.zip",
-    "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
-    "bytes": 28791162,
+    "path": "tmp/release-019/candidate-compat-final/package.zip",
+    "sha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
+    "bytes": 28802425,
     "files": 78
   },
   "gate": {
@@ -16,10 +16,10 @@
   },
   "npmStage": {
     "files": 78,
-    "bytes": 33822195,
+    "bytes": 33851361,
     "assets": "packed"
   },
-  "npmStageDigest": "c0b2c5b9562a7454b053c241351086fa23de53baf1025a62dca439b16e21d584",
+  "npmStageDigest": "f4ee31147843a99322ca45ad155c44c94cf6578bc70647c1977407bd26bd722d",
   "smoke": {
     "ok": true,
     "cases": {
@@ -35,19 +35,19 @@
   "reconcile": {
     "ok": true,
     "code": null,
-    "archiveSha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+    "archiveSha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
     "assetsStorage": "packed"
   },
   "sbom": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/sbom.json",
-    "sha256": "0761997a462628e40f672a3a493b3e00e60cd97eac9e9c9424fc38f95b6b5ea0",
+    "path": "docs/licenses/sbom-final-candidate.json",
+    "sha256": "58f42c87a9be26c995f484912675c835a8181a8e91f9617d53597b058d38f0b9",
     "packages": 5
   },
   "localVerify": {
-    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/local-verify.json",
-    "sha256": "3a896a6df995a9a6275c069b94da8ecf8c36f70e95fdbc5aeef28770a8ea2cc8"
+    "path": "tmp/release-019/candidate-compat-final/local-verify.json",
+    "sha256": "6dd4650b269ee5278364457a2cc18ca79c9e613982c5673d2c9f9bfd7405318c"
   },
   "preparedBy": "scripts/publication/prepare-candidate.mjs",
   "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
-  "commit": "32a9a5d046055dc97181525aededf96bb3b8c9e0"
+  "commit": "11ca5ccb983e4f3f5a995ff4255c496256f92e0b"
 }
