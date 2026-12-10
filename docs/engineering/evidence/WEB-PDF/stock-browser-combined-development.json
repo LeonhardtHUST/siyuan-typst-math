@@ -1,0 +1,467 @@
+[
+  {
+    "mode": "stock",
+    "trigger": "download",
+    "locale": "en",
+    "automationResult": "pass",
+    "layoutResult": "not measured by automation",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "en"
+    },
+    "package": null,
+    "browserPrintUI": null,
+    "browserDownload": {
+      "realDownloadState": "completed",
+      "bytes": 600,
+      "isolatedDirectory": true,
+      "trustedClick": true,
+      "printFrames": 0,
+      "addedIframes": 0,
+      "printEvents": 0,
+      "previewTargets": 0,
+      "observedExternalRequests": 0,
+      "dialogClosed": true
+    },
+    "canceledWithoutDownload": null,
+    "prepared": null,
+    "pdf": {
+      "sha256": "91f39be93d29497329a74715054402dfd7d356552cbab00325da45180ead2a8b",
+      "bytes": 600,
+      "pages": 1,
+      "firstLastPages": null,
+      "pageBoxPt": [
+        595,
+        842
+      ],
+      "allTextMarkers": true,
+      "fontRows": 1,
+      "wideTable": {
+        "TABLE_LEFT_251": null,
+        "TABLE_RIGHT_652": null
+      },
+      "rasterRGBEqual": null,
+      "rasterCount": 0,
+      "noClippedText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": false,
+      "nativeChooserScreenshot": false,
+      "downloadDialogScreenshot": false,
+      "pdfRasterPages1And2": false,
+      "independentPopplerEvidence": true
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "download",
+    "locale": "en",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "en"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": null,
+    "browserDownload": {
+      "realDownloadState": "completed",
+      "bytes": 47412,
+      "isolatedDirectory": true,
+      "trustedClick": true,
+      "printFrames": 0,
+      "addedIframes": 0,
+      "printEvents": 0,
+      "previewTargets": 0,
+      "observedExternalRequests": 0,
+      "dialogClosed": true
+    },
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "PDF ready to download · 4/4 succeeded · 0 failed · 2 issues",
+      "issueCount": 2,
+      "issueCodes": [
+        "pdf-layout-attributes",
+        "pdf-table-linearized"
+      ]
+    },
+    "pdf": {
+      "sha256": "9f8c969cfd699ebb8b01d7287d0c10c6fbd9a657820152781344db2532ce33d6",
+      "bytes": 47412,
+      "pages": 5,
+      "firstLastPages": [
+        1,
+        5
+      ],
+      "pageBoxPt": [
+        595.2756,
+        841.8898
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "fixedLayoutChecks": {
+        "tableOrderPreserved": true,
+        "missingTableTokens": [],
+        "wideCodeFullyExtracted": true,
+        "kaTexFractionVerticalGeometry": true,
+        "typstInk": [
+          {
+            "darkPixels": 202,
+            "pixels": 4830
+          },
+          {
+            "darkPixels": 316,
+            "pixels": 3654
+          },
+          {
+            "darkPixels": 306,
+            "pixels": 13612
+          }
+        ]
+      },
+      "fixedLayoutBlockers": [],
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "noClippedText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": false,
+      "nativeChooserScreenshot": false,
+      "downloadDialogScreenshot": true,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "download",
+    "locale": "zh_CN",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "zh-CN"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": null,
+    "browserDownload": {
+      "realDownloadState": "completed",
+      "bytes": 47412,
+      "isolatedDirectory": true,
+      "trustedClick": true,
+      "printFrames": 0,
+      "addedIframes": 0,
+      "printEvents": 0,
+      "previewTargets": 0,
+      "observedExternalRequests": 0,
+      "dialogClosed": true
+    },
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "PDF 已生成，可下载 · 成功 4/4 · 失败 0 · 问题 2",
+      "issueCount": 2,
+      "issueCodes": [
+        "pdf-layout-attributes",
+        "pdf-table-linearized"
+      ]
+    },
+    "pdf": {
+      "sha256": "91a03b00df34740af808189da27f22aefd1a0903696b6410fb26db88cbf177d1",
+      "bytes": 47412,
+      "pages": 5,
+      "firstLastPages": [
+        1,
+        5
+      ],
+      "pageBoxPt": [
+        595.2756,
+        841.8898
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "fixedLayoutChecks": {
+        "tableOrderPreserved": true,
+        "missingTableTokens": [],
+        "wideCodeFullyExtracted": true,
+        "kaTexFractionVerticalGeometry": true,
+        "typstInk": [
+          {
+            "darkPixels": 202,
+            "pixels": 4830
+          },
+          {
+            "darkPixels": 316,
+            "pixels": 3654
+          },
+          {
+            "darkPixels": 306,
+            "pixels": 13612
+          }
+        ]
+      },
+      "fixedLayoutBlockers": [],
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "noClippedText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": false,
+      "nativeChooserScreenshot": false,
+      "downloadDialogScreenshot": true,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "download-cancel",
+    "locale": "en",
+    "automationResult": "pass",
+    "layoutResult": "not measured by automation",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "en"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": null,
+    "browserDownload": null,
+    "canceledWithoutDownload": {
+      "trustedCancel": true,
+      "downloads": 0,
+      "files": 0,
+      "externalRequests": 0,
+      "previewTargets": 0,
+      "iframes": 0,
+      "printEvents": 0,
+      "dialogClosed": true
+    },
+    "prepared": {
+      "summary": "PDF ready to download · 4/4 succeeded · 0 failed · 2 issues",
+      "issueCount": 2,
+      "issueCodes": [
+        "pdf-layout-attributes",
+        "pdf-table-linearized"
+      ]
+    },
+    "pdf": null,
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": false,
+      "nativePreviewScreenshot": false,
+      "nativeChooserScreenshot": false,
+      "downloadDialogScreenshot": true,
+      "pdfRasterPages1And2": false,
+      "independentPopplerEvidence": false
+    }
+  },
+  {
+    "mode": "candidate",
+    "trigger": "preview",
+    "locale": "en",
+    "automationResult": "pass",
+    "layoutResult": "pass",
+    "isolation": {
+      "differentNamespaces": true,
+      "loopbackOnly": true,
+      "privateProfile": true
+    },
+    "kernel": {
+      "version": "3.8.12",
+      "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31"
+    },
+    "browser": {
+      "version": "Chrome/158.0.8127.107",
+      "frontend": "browser-desktop",
+      "backend": "linux",
+      "appLocale": "en"
+    },
+    "package": {
+      "version": "0.1.9",
+      "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+      "indexSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+      "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+    },
+    "browserPrintUI": {
+      "mode": "preview",
+      "chromePrintPreviewObserved": true,
+      "saveAsPDFLabel": "Save",
+      "nativeChooserObserved": true,
+      "trustedClick": true,
+      "framePrintEvents": [
+        "beforeprint",
+        "afterprint"
+      ],
+      "dialogAndFrameCleaned": true
+    },
+    "browserDownload": null,
+    "canceledWithoutDownload": null,
+    "prepared": {
+      "summary": "Ready to print the saved snapshot · 4/4 succeeded · 0 failed · 0 issues",
+      "issueCount": 0,
+      "svgPaths": [
+        14,
+        11,
+        12
+      ],
+      "ordinaryKaTeX": true,
+      "scriptsOrRemoteStyles": 0,
+      "inlineAlignment": [
+        {
+          "css": "-9.62909px",
+          "fontSize": "16px",
+          "textBottom": 213.859375,
+          "imageBottom": 219.484375,
+          "imageBottomAboveTextBottom": -5.625
+        },
+        {
+          "css": "-9.62909px",
+          "fontSize": "16px",
+          "textBottom": 261.84375,
+          "imageBottom": 267.46875,
+          "imageBottomAboveTextBottom": -5.625
+        }
+      ],
+      "layoutQuality": {
+        "inlineBottomDeltaCssPx": [
+          -5.625,
+          -5.625
+        ],
+        "nearTextBaseline": true,
+        "maxAbsoluteDeltaCssPx": 10
+      }
+    },
+    "pdf": {
+      "sha256": "1a7515ae587f5bcfce261647c606c6eab3d1197cf67888c6a8dc8bd95e215bf9",
+      "bytes": 51584,
+      "pages": 8,
+      "firstLastPages": [
+        1,
+        8
+      ],
+      "pageBoxPt": [
+        594.95996,
+        841.91998
+      ],
+      "allTextMarkers": true,
+      "fontRows": 5,
+      "wideTable": {
+        "TABLE_LEFT_251": {
+          "page": 1,
+          "fragments": [
+            "TAB",
+            "LE_",
+            "LEF",
+            "T_2",
+            "51"
+          ],
+          "left": 68.343747,
+          "right": 94.031246
+        },
+        "TABLE_RIGHT_652": {
+          "page": 1,
+          "fragments": [
+            "TAB",
+            "LE_",
+            "RIG",
+            "HT_",
+            "652"
+          ],
+          "left": 501.832014,
+          "right": 527.519513
+        }
+      },
+      "rasterRGBEqual": true,
+      "rasterCount": 1,
+      "noClippedText": true
+    },
+    "processCleanup": {
+      "allPrimaryExitedZero": true,
+      "liveNamespacePidsAfterCleanup": 0
+    },
+    "artifacts": {
+      "browserSavedPdf": true,
+      "nativePreviewScreenshot": true,
+      "nativeChooserScreenshot": true,
+      "downloadDialogScreenshot": false,
+      "pdfRasterPages1And2": true,
+      "independentPopplerEvidence": true
+    }
+  }
+]
