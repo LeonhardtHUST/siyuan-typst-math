@@ -713,4 +713,5 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.fonts.mono": "代码/公式编辑字体",
   "settings.editor.fonts.followSiyuan": "留空跟随思源",
   "diagnostic.mathRenderingError": "Math Rendering Error",
+  "index.settingsDraftSaveFailed": "设置保存失败：{reason}",
 });
