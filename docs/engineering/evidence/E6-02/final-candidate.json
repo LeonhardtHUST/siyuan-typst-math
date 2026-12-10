@@ -1,11 +1,11 @@
 {
   "schema": "typst-final-candidate/1",
-  "preparedAt": "2026-12-10T01:40:00.000Z",
+  "preparedAt": "2026-12-10T04:57:34.721Z",
   "archive": {
-    "path": "tmp/release-candidate-018/package.zip",
-    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417",
-    "bytes": 36044699,
-    "files": 73
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/package.zip",
+    "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+    "bytes": 28791162,
+    "files": 78
   },
   "gate": {
     "ok": true,
@@ -15,10 +15,11 @@
     ]
   },
   "npmStage": {
-    "files": 73,
-    "bytes": 62449627
+    "files": 78,
+    "bytes": 33822195,
+    "assets": "packed"
   },
-  "npmStageDigest": "ca8df14c11d35d4c63cf3a1944d9c8ce30eeba12fc3bf3a1bde22d71dc92227d",
+  "npmStageDigest": "c0b2c5b9562a7454b053c241351086fa23de53baf1025a62dca439b16e21d584",
   "smoke": {
     "ok": true,
     "cases": {
@@ -34,18 +35,19 @@
   "reconcile": {
     "ok": true,
     "code": null,
-    "archiveSha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
+    "archiveSha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+    "assetsStorage": "packed"
   },
   "sbom": {
-    "path": "tmp/release-candidate-018/sbom.json",
-    "sha256": "fbf5d97afc980b979838a56060b7853b090245e4b593b7069649a5aafc32824a",
-    "packages": 4
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/sbom.json",
+    "sha256": "0761997a462628e40f672a3a493b3e00e60cd97eac9e9c9424fc38f95b6b5ea0",
+    "packages": 5
   },
   "localVerify": {
-    "path": "tmp/release-candidate-018/local-verify.json",
-    "sha256": "b1c7631f0d0c23e73d6f63dbf2e0c2fc899b44eda8fd481b2334f09cd68f9f23"
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/local-verify.json",
+    "sha256": "3a896a6df995a9a6275c069b94da8ecf8c36f70e95fdbc5aeef28770a8ea2cc8"
   },
-  "preparedBy": "manual candidate record from local-verify (source supplement pairing preserved separately)",
+  "preparedBy": "scripts/publication/prepare-candidate.mjs",
   "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
-  "commit": "887a6f906ee626448d376dc4f0a055768aee3f18"
+  "commit": "32a9a5d046055dc97181525aededf96bb3b8c9e0"
 }

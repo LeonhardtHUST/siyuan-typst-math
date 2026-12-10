@@ -6,9 +6,10 @@
     "npm:@myriaddreamin/typst-ts-renderer@0.6.1-rc3",
     "npm:@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3",
     "npm:@myriaddreamin/typst.ts@0.6.1-rc3",
+    "npm:brotli-dec-wasm@2.3.2",
     "npm:idb@7.1.1"
   ],
-  "lockDigest": "a0d04078b0719341f7dd0c40be6fd524c5aaccda9a29ba21399b98c3d462bb09",
+  "lockDigest": "6a8431d2d26d3972a2aa1120ec14141eeaea3ea097658b01897f01d6e0a976bd",
   "packages": [
     {
       "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst-ts-renderer-0.6.1-rc3",
@@ -53,6 +54,20 @@
       "comment": "rendered stages: worker-chunk"
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-brotli-dec-wasm-2.3.2",
+      "name": "brotli-dec-wasm",
+      "versionInfo": "2.3.2",
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/brotli-dec-wasm@2.3.2?checksum=sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw=="
+        }
+      ],
+      "comment": "rendered stages: main-chunk, worker-chunk"
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-idb-7.1.1",
       "name": "idb",
       "versionInfo": "7.1.1",
@@ -75,12 +90,12 @@
   ],
   "buildBinding": {
     "archive": {
-      "path": "tmp/release-candidate-018/package.zip",
-      "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417",
-      "bytes": 36044699
+      "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-candidate-018/package.zip",
+      "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+      "bytes": 28791162
     },
-    "moduleLedgerSha256": "9e7d6093c4019524b6d0710b56cdabb7fa8b446391ae01f280d5fe0c9b74c381",
-    "localVerifyReceiptSha256": "b1c7631f0d0c23e73d6f63dbf2e0c2fc899b44eda8fd481b2334f09cd68f9f23",
+    "moduleLedgerSha256": "8b59a30658a50b198677fff149e578f0dad0ac55eba5d3c63b4613f2c6f515a1",
+    "localVerifyReceiptSha256": "3a896a6df995a9a6275c069b94da8ecf8c36f70e95fdbc5aeef28770a8ea2cc8",
     "gate": {
       "ok": true,
       "errors": [],
@@ -91,7 +106,8 @@
     "reconcile": {
       "ok": true,
       "code": null,
-      "archiveSha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
+      "archiveSha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+      "assetsStorage": "packed"
     }
   }
 }

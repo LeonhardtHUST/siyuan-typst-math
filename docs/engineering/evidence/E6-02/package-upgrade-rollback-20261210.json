@@ -8,11 +8,11 @@
   },
   "artifact": {
     "path": "tmp/release-candidate-018/package.zip",
-    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
+    "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd"
   },
   "previousArtifact": {
-    "path": "tmp/candidate-1796803850898/package.zip",
-    "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
+    "path": "/tmp/prev017/package.zip",
+    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
   },
   "steps": [
     {
@@ -28,7 +28,7 @@
     {
       "id": "install-candidate",
       "ok": true,
-      "detail": "unpacked the candidate; plugin.json version 0.1.7"
+      "detail": "unpacked the candidate; plugin.json version 0.1.8"
     },
     {
       "id": "data-survived-upgrade",
@@ -38,7 +38,7 @@
     {
       "id": "rollback",
       "ok": true,
-      "detail": "restored the previous package; plugin.json version 0.1.5"
+      "detail": "restored the previous package; plugin.json version 0.1.7"
     }
   ],
   "limits": [

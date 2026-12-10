@@ -248,7 +248,8 @@ const checks = [
     // SiYuan loads it. Kept separate from the host drill so the two cannot be confused.
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
-      const record = readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261209.json')
+      const record = readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261210.json')
+        ?? readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261209.json')
         ?? readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261208.json')
         ?? readJson('docs/engineering/evidence/E6-02/package-upgrade-rollback-20261207.json');
       return validHostDrill(record)
@@ -265,6 +266,7 @@ const checks = [
     ok: (() => {
       const candidate = readJson('docs/engineering/evidence/E6-02/final-candidate.json');
       const records = [
+        'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261210.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261209.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261208b.json',
         'docs/engineering/evidence/E6-02/host-upgrade-rollback-20261208.json',

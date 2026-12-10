@@ -1,64 +1,70 @@
 {
-  "schema": "typst-host-upgrade-rollback/1",
+  "schema": "typst-host-upgrade-rollback-drill/1",
   "recordedAt": "2026-12-10",
   "passed": true,
   "environment": {
+    "host": "SiYuan 3.8.12-p8 Docker <typst-test-20261210-125928> on ts.leonhardt.tech (127.0.0.1:16992 -> 6806, image ghcr.io/leonhardthust/siyuan:v3.8.12-p8, fresh workspace /opt/typst-test-20261210-125928/workspace, browser-desktop via local same-origin)",
     "scope": "host",
-    "host": "isolated container ghcr.io/leonhardthust/siyuan:v3.8.12-p8 on Debian host, browser-desktop via local same-origin asset proxy and SSH tunnel",
-    "isolation": "throwaway /tmp/typst-p8-dark workspace; the user workspace and /opt/siyuan were not touched"
+    "isolation": "dedicated throwaway container typst-test-20261210-125928 + new /opt/typst-test-20261210-125928 dir; only this container was created/restarted and it was removed after the drill; existing containers (siyuan, typst-p8-dark, hustradio-*) were never touched; no repository files modified"
   },
   "artifact": {
     "path": "tmp/release-candidate-018/package.zip",
-    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
+    "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd"
   },
   "previousArtifact": {
-    "path": "tmp/candidate-1796803850898/package.zip",
-    "sha256": "3f8c593b1e2b08deb03bb465680bc8bdbe8cf0a0dfa5b586d00edb220777f13c"
-  },
-  "versions": {
-    "previous": "0.1.5",
-    "candidate": "0.1.7"
+    "path": "/tmp/prev017/package.zip",
+    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
   },
   "steps": [
     {
-      "id": "install-previous",
+      "id": "baseline-install-0.1.7",
       "ok": true,
-      "detail": "replaced plugin directory with the 0.1.5 archive; container restarted"
+      "detail": "installed the previous 0.1.7 raw-layout archive into the fresh workspace plugin dir: 73 files incl. fonts/ (23) and wasm/ (2), no asset-storage.json/packed-assets; plugin.json version 0.1.7 (archive sha256 a2ea38b4...); container restart #1; plugin enabled once for the fresh workspace via /api/petal/setPetalEnabled (restart #2); kernel ready after 3 polling attempts"
     },
     {
-      "id": "load-previous",
+      "id": "host-load-0.1.7",
       "ok": true,
-      "detail": "/api/petal/loadPetals (browser-desktop) returned siyuan-typst-math 0.1.5, incompatible=false"
+      "detail": "/api/petal/loadPetals (browser-desktop) returned petals ['siyuan-typst-math:0.1.7'] with 782706 JS bytes; kernel log: loaded petals [frontend=browser-desktop, isPublish=false, isKernel=false, petals=[siyuan-typst-math]]"
     },
     {
-      "id": "install-candidate",
+      "id": "render-0.1.7",
       "ok": true,
-      "detail": "replaced plugin directory with the 0.1.7 candidate archive; container restarted"
+      "detail": "document 20261210125950-0r28avz rendered in 4.1s: block math SVG=1 and inline math SVG=1 inside shadow roots; plugin style injected=True; 25 raw fonts/wasm requests, all HTTP {200: 25}; packed-assets requests=0, asset-storage.json 404 (expected for raw layout); all 28 plugin responses {200: 28}; 4xx/5xx=0, pageErrors=0, requestFailures=0"
     },
     {
-      "id": "load-candidate",
+      "id": "upgrade-to-0.1.8",
       "ok": true,
-      "detail": "/api/petal/loadPetals returned siyuan-typst-math 0.1.7, incompatible=false"
+      "detail": "cleared the plugin directory and installed the 0.1.8 brotli candidate: 78 files incl. 25 packed-assets/*.br.bin, vendor/brotli-dec.wasm (208439 B) and 3 brotli license files, no fonts/ or wasm/ dirs; plugin.json version 0.1.8; container restart #3; kernel ready after 4 polling attempts"
     },
     {
-      "id": "render-candidate",
+      "id": "host-load-0.1.8",
       "ok": true,
-      "detail": "browser-desktop loaded a document with a NodeMathBlock; the Typst preview shadow root contained the rendered SVG"
+      "detail": "/api/petal/loadPetals (browser-desktop) returned petals ['siyuan-typst-math:0.1.8'] with 816285 JS bytes, incompatible=false; kernel log shows the same petal loaded"
     },
     {
-      "id": "rollback",
+      "id": "render-0.1.8",
       "ok": true,
-      "detail": "restored the 0.1.5 package and restarted; loadPetals returned 0.1.5"
+      "detail": "same document rendered in 2.7s: block SVG=1, inline SVG=1; asset-storage.json HTTP 200 (10576 B); 25/25 .br.bin transports 200; vendor/brotli-dec.wasm HTTP 200 (208439 B); no fonts//wasm/ dir requests (0); transport sample sha256 7e59b872...d9c2 matches manifest and installed file; all 29 plugin responses {200: 29}; 4xx/5xx=0, pageErrors=0, requestFailures=0"
     },
     {
-      "id": "load-render-rollback",
+      "id": "rollback-to-0.1.7",
       "ok": true,
-      "detail": "previous package remained loadable after rollback; no workspace files were changed"
+      "detail": "cleared the brotli plugin directory and restored the 0.1.7 raw archive: 73 files, plugin.json version 0.1.7; container restart #4; loadPetals then returned ['siyuan-typst-math:0.1.7'] (782706 JS bytes); stale packed-assets/.br.bin and vendor/brotli-dec.wasm paths returned 404, so no packed residue is served"
+    },
+    {
+      "id": "render-after-rollback",
+      "ok": true,
+      "detail": "same document rendered again in 4.1s after rollback: block SVG=1, inline SVG=1; 25 raw fonts/wasm requests all HTTP {200: 25}; packed-assets requests=0 (zero residual 404); all 28 plugin responses {200: 28}; 4xx/5xx=0, pageErrors=0, requestFailures=0"
     }
   ],
   "limits": [
-    "browser-desktop only; not Electron/mobile",
-    "candidate render was verified on a fresh node; the previous package rollback was verified by loadPetals",
-    "one host, two archives"
+    "one host and one browser channel: Docker SiYuan v3.8.12-p8 with browser-desktop (Playwright 1.48 Chromium 130); Electron/mobile not exercised",
+    "fresh workspace only: no pre-existing petals state; bazaar.trust=true and one /api/petal/setPetalEnabled call are environment initialization shared by all three legs, not version-specific behavior",
+    "rendering is asserted by shadow-DOM SVG presence plus full-page screenshots, not by golden-image pixel diff",
+    "container restarts are manual: 4 restarts recorded in evidence/restarts.log; docker inspect RestartCount stays 0 because manual restarts are not counted by the runtime",
+    "only the first transport and the decoder were hash-compared (manifest vs installed file); no full 78-file tree hash in this round",
+    "preset-schema downgrade, export/publish, themes and CJK glyph coverage are out of scope; a benign preset-data console warning appears on the fresh workspace",
+    "the first render attempt used a stale harness default port (16991) and failed with ERR_CONNECTION_REFUSED; it is kept as evidence/step1-017-observation-FAILED-wrong-port.json and was not a product failure; all recorded steps use the correct port 16992",
+    "evidence: /tmp/host-drill-018/ (screenshots, per-step network JSON, loadPetals JSON, restarts.log, http checks) and remote /opt/typst-test-20261210-125928/evidence/ before cleanup"
   ]
 }
