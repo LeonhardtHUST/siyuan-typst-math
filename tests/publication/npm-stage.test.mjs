@@ -46,6 +46,7 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // The two locked assets every fixture ships; packed fixtures turn both into
 // gzip transports with their own manifest instead of writing raw files.
 const ASSET_PATHS = ['wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf'];
+const PRINT_PDF_LEGAL_PATHS = ['licenses/siyuan-print-pdf/LICENSE', 'licenses/siyuan-print-pdf/SOURCE.json'];
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -233,6 +234,10 @@ test('stages only the whitelisted build files and writes an npm allowlist', asyn
     for (const runtimeAsset of RUNTIME_ROOT_ASSETS) assert.equal(result.files.includes(runtimeAsset), true, runtimeAsset);
     assert.deepEqual(result.files, [...result.files].sort());
     assert.deepEqual(manifest.files, result.files);
+    for (const path of PRINT_PDF_LEGAL_PATHS) {
+      assert.ok(manifest.files.includes(path), path);
+      assert.deepEqual(readFileSync(join(outDir, path)), readFileSync(join(fixture.dist, path)), path);
+    }
     assert.equal(manifest.files.includes('package.json'), false);
     for (const relativePath of result.files) {
       assert.equal(readFileSync(join(outDir, ...relativePath.split('/'))).length >= 0, true, relativePath);
@@ -312,7 +317,10 @@ test('identity drift between package.json, plugin.json and the target is rejecte
 });
 
 test('missing required build files fail the stage instead of shipping a partial package', async () => {
-  for (const omitted of ['index.js', 'LICENSE', 'plugin.json', 'wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf']) {
+  for (const omitted of [
+    'index.js', 'LICENSE', 'plugin.json', 'wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf',
+    ...PRINT_PDF_LEGAL_PATHS,
+  ]) {
     const fixture = makeFixture({ omit: [omitted] });
     try {
       await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), /missing|empty/, omitted);
@@ -455,6 +463,7 @@ test('verifyNpmStage requires the runtime, legal, WASM and font assets', async (
       'wasm/typst_ts_web_compiler_bg.wasm',
       'fonts/InriaSerif-Regular.ttf',
       'licenses/wasm-third-party/THIRD-PARTY-LICENSES.txt',
+      ...PRINT_PDF_LEGAL_PATHS,
     ];
     for (const relativePath of required) {
       const absolutePath = join(outDir, ...relativePath.split('/'));

@@ -1,3 +1,21 @@
+# 0.1.10
+
+## 桌面 Web 导出 PDF
+
+保存笔记后，从「文档标题菜单 → 插件 → 文档导出 (Provided by Typst Math)」选择：
+
+- **导出 PDF（浏览器打印）**：打开浏览器打印对话框，选「另存为 PDF」。纸面使用静态笔记快照，保留已烘焙的 Typst SVG 和普通 KaTeX MathML。
+- **直接下载 PDF（固定排版）**：在浏览器内使用已有的 Typst Worker 生成文件，不打开打印对话框。不复刻思源主题；较宽表格、受限的图片格式和复杂 KaTeX 等可能降级，请看导出报告。
+- 同菜单并列提供**便携 HTML**与**紧凑 ZIP**。各项带 **(Provided by Typst Math)**，并使用本插件独立 ID；不插入或替换思源原生「导出」，也不接管其他插件菜单。
+
+两种 PDF 均处理单篇已保存笔记，不写回，不向外部 PDF 服务发送内容。原生桌面导出和移动 App 打印入口不变。测试范围和 Firefox 的宿主提示等限制见 [Web PDF 验收](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/WEB-PDF/REPORT.md)。浏览器打印适配 JeffeyChou 的 `siyuan-print-pdf`，原 MIT 许可随包。
+
+**升级前**请先导出预设备份。回滚时先备份当前设置，再退出思源、换回旧插件目录并重启。
+
+## Desktop Web PDF
+
+From the note title menu, open **Plugins → Document export (Provided by Typst Math)**. Choose **Export PDF (browser print)** to save through the browser, or **Download PDF (fixed layout)** for a locally generated Typst PDF. Portable HTML and Compact ZIP are in the same submenu. These commands read one saved note and leave SiYuan's native menu and other plugins' commands unchanged. The fixed layout is not a copy of the editor theme. Back up presets before upgrading.
+
 # 0.1.9
 
 本版新增 **Windows 桌面版**加载支持，以及 **macOS、Android 和 iOS 实验支持**，并接管思源自带 PDF / HTML (SiYuan) 导出中的 Typst 公式。

@@ -138,7 +138,8 @@ import { FormulaExportFailure } from "./features/formula-export/document-export-
 import { readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
 import { prepareNativeKatexExport, readExportKatexSettings } from "./features/formula-export/native-katex-export.ts";
 import { openDocumentExportDialog } from "./features/formula-export/document-export-dialog.ts";
-import type { DocumentExportFormat } from "./features/formula-export/document-export-files.ts";
+import { compileExportedNotePdf } from "./features/formula-export/note-pdf-export.ts";
+import { createDocumentExportMenuInstaller } from "./features/formula-export/document-export-menu.ts";
 import type { ExportFormat } from "./features/settings/export-settings.ts";
 import { sanitizeSvg } from "./renderer/svg-sanitizer.ts";
 import { layoutBlockMathSvg } from "./renderer/svg-layout.ts";
@@ -224,6 +225,7 @@ import {
 import {
   createTypstCompileService,
   createTypstDocumentCompileService,
+  createTypstNotePdfCompileService,
   measureTypstCompileOutput,
   TypstCompileServiceError,
   type TypstCompileRequest,
@@ -7647,6 +7649,7 @@ export default class TypstPlugin extends Plugin {
     let dismissFormulaIndex: (()=>void)|null=null;
     let indexedFormulaRoot: HTMLElement|null=null;
     stop_document_export=()=>{dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
+    const addDocumentExportMenu = createDocumentExportMenuInstaller();
     const on_document_mode_menu = (event: any) => {
       if (stopped) {
         return;
@@ -7725,16 +7728,28 @@ export default class TypstPlugin extends Plugin {
           }});
         }
         const safeTitle = typeof detail.data?.name === 'string' && detail.data.name.trim() ? detail.data.name.slice(0,1024) : doc_id;
-        for (const [format,label] of [["portable",t("index.portable-html")],["compact",t("index.compact-zip")]] as const satisfies readonly (readonly [DocumentExportFormat,string])[]) {
-          menu.addItem({label:`Typst 公式文档导出：${label}`,click:()=>{
-            if (stopped || exporter.active || dismissDocumentExport !== null || dismissFormulaIndex !== null) return;
-            try {
-              dismissDocumentExport=openDocumentExportDialog({document,title:safeTitle,format,
-                run:progress=>exporter.run(doc_id,safeTitle,format,progress),cancel:exporter.cancel,
-                closed:()=>{dismissDocumentExport=null;}});
-            } catch { showMessage(t("index.documentExportUnavailable"),4000,"error"); }
-          }});
-        }
+        const isWebExport = () => !mobile_frontend && host_frontend()==="browser-desktop";
+        addDocumentExportMenu(menu,isWebExport(),action=>{
+          if (stopped || exporter.active || dismissDocumentExport!==null || dismissFormulaIndex!==null) return;
+          if ((action==="browser-print" || action==="direct-pdf") && !isWebExport()) return;
+          const format=action==="compact-zip" ? "compact" : "portable";
+          const common={document,title:safeTitle,cancel:exporter.cancel,closed:()=>{dismissDocumentExport=null;},
+            run:(progress:Parameters<typeof exporter.run>[3])=>exporter.run(doc_id,safeTitle,format,progress)};
+          try {
+            if (action==="browser-print") {
+              dismissDocumentExport=openDocumentExportDialog({...common,format:"portable",browserPrint:true});
+            } else if (action==="direct-pdf") {
+              dismissDocumentExport=openDocumentExportDialog({...common,format:"portable",
+                downloadPdf:(artifact,signal)=>compileExportedNotePdf({document,artifact,signal,create:()=>createTypstNotePdfCompileService({
+                  pluginName:compile_options.pluginName,assetBaseUrl:compile_options.assetBaseUrl,
+                  trustedOrigin:compile_options.trustedOrigin,workerUrl:compile_options.workerUrl,
+                })}),
+              });
+            } else {
+              dismissDocumentExport=openDocumentExportDialog({...common,format});
+            }
+          } catch { showMessage(t("index.documentExportUnavailable"),4000,"error"); }
+        });
       }
       for (const item of documentModeMenuItems({ mode: "follow", conflict: false })) {
         menu.addItem({

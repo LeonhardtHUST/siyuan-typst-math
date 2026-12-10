@@ -1,5 +1,6 @@
 import { throwIfAborted } from "../../libs/abort-compat.ts";
 import { sanitizeSvg } from "../../renderer/svg-sanitizer.ts";
+import { defaultSvgLayoutUnitsPerEm } from "../../renderer/svg-layout.ts";
 import { FormulaExportFailure, runWithExportSignal, type ExportResult } from "./document-export-job.ts";
 import { buildPortableZip } from "./portable-zip.ts";
 import { safeExportMathMl } from "./export-mathml.ts";
@@ -11,6 +12,17 @@ export type ExportFileIssue = Readonly<{ id: string; code: string }>;
 export type PackagedDocument = Readonly<{ format: DocumentExportFormat; blob: Blob; filename: string;
   report: Readonly<{ formulas: number; exportedFormulas: number; failedFormulas: number;
     cachedOrRepeated: number; rendered: number; uniqueSvgFiles: number; failures: readonly ExportFileIssue[] }> }>;
+// Brand artifacts authored by the inert serializer. A caller cannot obtain a
+// printable frame by passing an arbitrary Blob, even if it labels it text/html.
+const portableArtifacts = new WeakMap<PackagedDocument, ReadonlySet<string>>();
+export function isSerializedPortableDocument(artifact: PackagedDocument): boolean {
+  return portableArtifacts.has(artifact);
+}
+/** Check the own emitted image slots, not arbitrary data URLs or strings in the document body. */
+export function isSerializedPortableImageSource(artifact: PackagedDocument, src: string): boolean {
+  return portableArtifacts.get(artifact)?.has(src) === true;
+}
+
 export type DocumentPackagingOptions = Readonly<{ signal: AbortSignal; format: DocumentExportFormat;
   loadAsset?: (path: string, signal: AbortSignal, limitBytes: number) => Promise<ExportRaster | null>;
   /** Private receipt of emitted members, not part of the artifact or its report. */
@@ -107,6 +119,13 @@ body{margin:0 auto;padding:1.5rem;max-width:70rem;overflow-wrap:anywhere} img{ma
 p{margin:.4em 0 .8em}.formula--block img{display:block;margin:.6em auto}.formula--inline{white-space:normal}
 table{border-collapse:collapse;max-width:100%} td,th{border:1px solid #aaa;padding:.25em .5em} pre{white-space:pre-wrap}
 .export-failure,.export-report{color:#8b2020} .export-report{border-top:1px solid #bbb;margin-top:2rem} .export-failure code{white-space:pre-wrap}`;
+/** Keep the inline image's width and descent in the same units as the live Typst renderer. */
+export function portableInlineImageStyle({width,height,baselineEm}: {width:number;height:number;baselineEm?:number}): string {
+  const widthEm = width / defaultSvgLayoutUnitsPerEm;
+  // The baseline is measured from the top of the SVG; CSS offsets its bottom.
+  const descent = baselineEm === undefined ? "" : `;vertical-align:${baselineEm - height / defaultSvgLayoutUnitsPerEm}em`;
+  return `width:${widthEm}em${descent}`;
+}
 const safeName = (title: string) => {
   const compact = title.normalize("NFC").replace(/[^\p{L}\p{N}_.-]+/gu,"-").replace(/^[.\-]+|[.\-]+$/g, "");
   // Keep the 80-code-unit cap without retaining the high surrogate of a split pair.
@@ -164,6 +183,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
   const usedAssets = new Set<string>();
   const assetById = new Map(capture.assets.map(asset=>[asset.id,asset]));
   const acceptedAssetPaths = new Map<string, string | null>();
+  const ownImageSources = new Set<string>();
   let rasterReadBytes = 0;
   let attempts = 0;
   const assetFor = async (id:string) => {
@@ -197,6 +217,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
       }
     }
     if (src === null) issues.push(Object.freeze({id, code:"attachment-unavailable"}));
+    else if (!compact) ownImageSources.add(src);
     const alt = escape(asset.alt);
     return src === null ? `<span class="export-failure">[Image unavailable: ${alt}]</span>` :
       `<img src="${src}" alt="${alt}">`;
@@ -235,8 +256,9 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
       append(`<${tag} class="${cls}" data-formula-id="${id}">${image.mathml}</${tag}>`);
     } else {
       exportedFormulas++;
-      const align = !block && image.baselineEm !== undefined ? ` style="vertical-align:${image.baselineEm}em"` : "";
-      append(`<${tag} class="${cls}" data-formula-id="${id}"><img src="${image.src}" width="${image.width}" height="${image.height}"${align} alt="${escape(row.formula.source)}"></${tag}>`);
+      const inlineStyle = block ? "" : ` style="${portableInlineImageStyle(image)}"`;
+      if (!compact) ownImageSources.add(image.src);
+      append(`<${tag} class="${cls}" data-formula-id="${id}"><img src="${image.src}" width="${image.width}" height="${image.height}"${inlineStyle} alt="${escape(row.formula.source)}"></${tag}>`);
       if (options.onMembership) svgFormulaIds.push(id);
     }
   }
@@ -264,5 +286,7 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
   // Successful asset slots with a non-null source were emitted into the body.
   options.onMembership?.({svgFormulaIds,
     rasterPaths:[...acceptedAssetPaths].flatMap(([path,src])=>src===null ? [] : [path])});
-  return Object.freeze({format, filename, blob, report});
+  const artifact = Object.freeze({format, filename, blob, report});
+  if (!compact) portableArtifacts.set(artifact, ownImageSources);
+  return artifact;
 }

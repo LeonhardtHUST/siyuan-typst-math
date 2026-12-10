@@ -1,6 +1,6 @@
 # 思源 Web 端整篇文档 PDF：复用方案
 
-**状态：调研完成，已决定分开发版。** 0.1.9 先完成平台兼容；Web PDF 后续按 A、B 两条路径分别实现和验收。目标是从思源网页中的文档菜单导出整篇已保存的笔记，让 Typst 行内和块公式进入 PDF。不是 Typst 工作台的 `.typ` PDF、HTML ZIP 或 Electron 原生 PDF 的改名。
+**状态：0.1.9 兼容版已发布；A、B 已在开发分支实现，并在原版思源 3.8.12 桌面 Web 离线环境保存并读回真实 PDF。** 见[开发候选验收](evidence/WEB-PDF/REPORT.md)。两条路径未纳入 0.1.9；另以同一开发包独立补测了 HTTPS 反代、Linux Firefox 162.0 和原版思源 3.8.10，覆盖范围与限制以验收记录为准。目标是从思源网页中的文档菜单导出整篇已保存的笔记，让 Typst 行内和块公式进入 PDF。不是 Typst 工作台的 `.typ` PDF、HTML ZIP 或 Electron 原生 PDF 的改名。
 
 ## 已核实的实现
 
@@ -18,14 +18,20 @@
 ## A · 推荐：把 JeffeyChou 的打印流程接入插件
 
 1. 只在 `browser-desktop` 文档菜单加「导出 PDF（浏览器打印）」。进入可取消的准备/预览，完成后由一次明确的点击打开打印对话框；提示目标选「另存为 PDF」，不报“已保存”。首版单篇文档，默认 A4、标准边距，宽表/代码优先换行；不改 Electron 原生 PDF、移动打印和现有 HTML/ZIP 菜单。不以 `window.print()` 被调用作为保存通过。
-2. 借用固定提交的全文取数、纸张样式和独立打印容器，不移植整套设置 UI、任意片段/插件 CSS 或图表脚本。取 `exportPreviewHTML` 的 saved 内容和选项（`pdf:true`；首版不合并子文档、不执行嵌入脚本）。以同一快照的原生占位和属性作为公式输入，或对视图内容重新比对，需要避免 [bake](../../src/features/formula-export/document-export-pipeline.ts#L37-L59) 单独读取另一份快照后按偶然相同源码错配。Typst 分支复用 `createPlan`、runner 和 [SVG map/替换规则](../../src/features/native-export/export-math-transform.ts)；在宿主/KaTeX 有机会处理前替换，以归属块、源码、行内/块级为键，不允许同源跨块借图。KaTeX 走既有 `trust:false` 的 [MathML](../../src/features/formula-export/native-katex-export.ts) 输出。出错保留可见源码及失败数；不静默遗漏或把未替换的 Typst 源交给 KaTeX。不要为此放宽原生 `fetch` hook。
+2. 改编固定提交的纸张样式和独立打印容器，不移植设置 UI、任意片段、插件 CSS 或图表脚本。直接复用现有[便携快照管线](../../src/features/formula-export/document-export-pipeline.ts)：对 `/api/export/preview` 中已保存的内容与属性做统一捕获和复核，Typst SVG 与 KaTeX 的安全 [MathML](../../src/features/formula-export/native-katex-export.ts) 按公式槽装入同一快照，避免另取一份 `bake` 数据错配。失败公式显示源码和失败计数，不再交给宿主渲染。既有 `fetch` 接管保持原样。
 3. **不执行导出 HTML。** 宿主预览的片段不是净化结果；先用惰性模板解析，从窄元素/属性集合重建。保证打印容器可达并禁止脚本、表单与网络副作用，不复制 `protyle-html`、JS 嵌入、主题内联脚本或任意 CSS。图片仅接受能核实归属和同源的有界位图与内生安全 SVG，沿用现有路径、尺寸与响应校验；对不能验证的 `?box`/`?dataPath` 路径不要剥参数后猜资源，外链、嵌入与动态块显式降级。不能假定 opaque sandbox 的 `contentWindow.print()` 可访问：先在隔离 stock 浏览器验证无脚本打印容器；如访问、弹窗或 CSP 阻止，提供可打印的惰性预览，不放宽宿主 CSP。
 4. 等页面布局、字体和已许可图片可用后才开放打印按钮；给准备设置截止条件、避免重入、卸载和取消时清理。仅使用固定 CSS、核对 URL 及已部署宿主样式；标题和其他用户文本通过 DOM 写入，避免注入到模板、CSS 或脚本。长文可分页、行内图片保基线、块公式保宽度；纸面颜色与宿主屏幕主题不必逐像素相同。
-5. 实际改编的 MIT 部分：在源文件保留 `Copyright (c) 2026 JeffeyChou`、固定源码链接和改动范围；在 [CREDITS](../../CREDITS.md) 记录复用和未复用范围，在发行 ZIP 放完整 MIT 许可与来源摘要；检查模块/资产账本和 SBOM。不要把 AGPL 思源模板复制进 MIT 文件；调用宿主提供的接口和静态资源不等于把宿主代码打包。**目前只做了调研，没有移植代码或加入运行依赖。**
+5. 实际改编的 MIT 部分：在源文件保留 `Copyright (c) 2026 JeffeyChou`、固定源码链接和改动范围；在 [CREDITS](../../CREDITS.md) 记录复用和未复用范围，在发行 ZIP 放完整 MIT 许可与来源摘要；检查模块/资产账本和 SBOM。没有复制 AGPL 思源打印模板，也没有加入运行依赖。两个适配文件的来源和修改范围见[许可来源记录](../../public/licenses/siyuan-print-pdf/SOURCE.json)。
 
 ## B · 后续直接下载，不经过打印对话框
 
-纯浏览器没有通用的 HTML → 高质量 PDF 字节 API。可以在已有 Typst WASM 上做结构化笔记 → Typst 排版：按已验证的块类型转换文本、标题、列表、表格、图片和已烘焙公式，隔离 VFS，再按现有 PDF 字节/取消/保存流程下载。需要独立模板和块型验收，不复刻原有主题，对嵌入、图表、链接、引用和复杂块要披露差异。另一选项是明确授权的自托管 Chromium 排版服务，但要把内容传给服务，涉及部署、隔离、安全审批；默认不采用。不用截图式 HTML→PDF 替代可搜索文字和矢量公式。
+纯浏览器没有通用的 HTML → 高质量 PDF 字节 API。可以在已有 Typst WASM 上做结构化笔记 → Typst 排版：按已验证的块类型转换文本、标题、列表、表格、图片和已烘焙公式，隔离 VFS，再按现有 PDF 字节/取消/保存流程下载。需要独立模板和块型验收，不复刻原有主题，对嵌入、图表、链接、引用和复杂块要披露差异。目前走[固定 Typst 序列化](../../src/features/formula-export/note-pdf-source.ts)与[独立 Worker 下载准备](../../src/features/formula-export/note-pdf-export.ts)，只挂自身嵌入的安全 SVG、PNG 和 JPEG；不将笔记交给服务，也不用截图式 HTML→PDF 替代可搜索文字和矢量公式。通过局部生成凭据与摘要，不放宽普通 `.typ` 工作副本的文件选择条件。
+
+## 菜单与共存
+
+原版 [3.8.10](https://github.com/siyuan-note/siyuan/blob/be17ed1e0510bb6371cb8a162e16898a697fa118/app/src/protyle/header/documentMenu.ts#L391-L415) 和 [3.8.12](https://github.com/siyuan-note/siyuan/blob/c901a60323f3ad22867145f16ace0cface627b5a/app/src/protyle/header/documentMenu.ts#L391-L415) 先构造自己的「导出」，再通过标题事件提供[独立的「插件」项收集器](https://github.com/siyuan-note/siyuan/blob/c901a60323f3ad22867145f16ace0cface627b5a/app/src/plugin/EventBus.ts#L12-L45)。没有向该原生「导出」登记子项的公共接口；通用菜单打开事件只观察已建成的 DOM。依赖内部 DOM 移动或复用宿主 `exportPDF` ID 会与菜单可见性、排序及其他插件冲撞，不在本版采用。
+
+0.1.10 把便携 HTML、紧凑 ZIP、浏览器打印和直接下载放进桌面 Web 的「插件 → 文档导出 (Provided by Typst Math)」；只添加自己的包名前缀 ID，不按名称查找、替换、移动或删除第三方项。同一次菜单收集重复通知只注入一次。非桌面 Web 仍在「插件」下直接给便携 HTML 和紧凑 ZIP，不加入两个 Web PDF 动作。这是菜单级兼容，不承诺两个数学渲染器或两个原生导出接管器同时生效。
 
 ## 验收与发布
 

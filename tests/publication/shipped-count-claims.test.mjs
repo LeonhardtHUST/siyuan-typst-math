@@ -4,10 +4,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The release notes and the marketplace note both ship and both state how many
-// files the asset lock covers. Those numbers are hand-written, so a lock update
-// would leave the shipped documents describing a different package than the one
-// they are attached to. This ties the printed counts to the lock itself.
+// Guard any shipped explicit asset counts against drift. The marketplace guide
+// can describe the locked assets without duplicating their count; release notes
+// retain the original explicit count for the historical build.
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 const lock = JSON.parse(readFileSync(join(repositoryRoot, 'scripts', 'assets-lock.json'), 'utf8'));
@@ -24,11 +23,12 @@ test('the release notes state the real locked font and WASM counts', () => {
   assert.equal(claimedWasm, wasmCount);
 });
 
-test('the marketplace note states the real total locked file count', () => {
+test('the marketplace guide refers to locked assets and does not state a stale explicit count', () => {
   const marketplace = readFileSync(join(repositoryRoot, 'MARKETPLACE.md'), 'utf8');
-  const claim = /锁内 (\d+) 个字体\/WASM 文件/.exec(marketplace);
-  assert.ok(claim, 'MARKETPLACE.md must state how many locked files the build expects');
-  assert.equal(Number(claim[1]), assets.length);
+  assert.match(marketplace,/build:offline[^\n]+已验证的本地资产/);
+  for (const [,count] of marketplace.matchAll(/锁内 (\d+) 个字体\/WASM 文件/g)) {
+    assert.equal(Number(count), assets.length);
+  }
 });
 
 test('the lock splits cleanly into fonts, WASM and nothing else surprising', () => {
