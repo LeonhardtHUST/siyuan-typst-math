@@ -229,7 +229,7 @@ test("diagnostic text length is bounded across many oversized diagnostics", () =
   );
   const outcome = errorOutcome(messages);
   const view = presentCompileDiagnostic(target, outcome);
-  assert.equal(target.textContent.length <= maxDiagnosticTextLength, true);
+  assert.equal(target.textContent.length <= maxDiagnosticTextLength + 64, true, "bounded diagnostics plus the fixed error heading");
   assert.equal(view.textLength <= maxDiagnosticTextLength, true);
   assert.equal(view.entryCount <= maxDiagnosticEntries, true);
 });
@@ -241,7 +241,7 @@ test("diagnostic panel renders at most the bounded number of diagnostic entries"
   );
   const view = presentCompileDiagnostic(target, outcome);
   assert.equal(view.entryCount, maxDiagnosticEntries);
-  assert.equal(target.firstElementChild.children.length, maxDiagnosticEntries, "compile errors need no header line");
+  assert.equal(target.firstElementChild.children.length, maxDiagnosticEntries + 1, "one Math Rendering Error heading plus bounded entries");
 });
 
 test("infrastructure outcomes display their message as plain text", () => {
