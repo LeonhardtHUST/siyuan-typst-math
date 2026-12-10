@@ -1,9 +1,9 @@
 {
   "schema": "typst-final-candidate/1",
   "releaseVersion": "0.1.10",
-  "preparedAt": "2026-12-10T16:46:00.551Z",
+  "preparedAt": "2026-12-10T17:10:55.752Z",
   "archive": {
-    "path": "tmp/release-0110-candidate/package.zip",
+    "path": "tmp/release-0110-candidate-reviewed/package.zip",
     "sha256": "5ddbc783f1ca9505bf47ba028341fdf60259b8813d09cb5502c4f163be4fb966",
     "bytes": 28810337,
     "files": 80
@@ -20,7 +20,7 @@
     "bytes": 33872618,
     "assets": "packed"
   },
-  "npmStageDigest": "b244f96b7d80f9f47f5774541395bc17266b49ad6797e3ed40d621c26282a939",
+  "npmStageDigest": "97234b620754075deb8d46d319f8ff255c49c7057d0c3c18c488f56f30c7c0df",
   "smoke": {
     "ok": true,
     "cases": {
@@ -41,14 +41,14 @@
   },
   "sbom": {
     "path": "docs/engineering/evidence/releases/0.1.10/sbom.json",
-    "sha256": "1e09970f1e20787cf3af43730ee32ddfad4ba3cacc01b8acc3f36314f88d72ee",
+    "sha256": "9f7e56fa2b9c6cc5a82acdc3aa6aa54c38d173c78d5e99987a4266db4b3ea22b",
     "packages": 5
   },
   "localVerify": {
-    "path": "tmp/release-0110-candidate/local-verify.json",
-    "sha256": "0b8ffc14bbff8aa7defd62c45dce7ca8a97c837f2bd86f465000a9fae4db6627"
+    "path": "tmp/release-0110-candidate-reviewed/local-verify.json",
+    "sha256": "4dcebaef44c97c75b609ce3cc0e66ccd3958bb79b8cfca0d0a7058581ad3c9b8"
   },
   "preparedBy": "scripts/publication/prepare-candidate.mjs",
   "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
-  "commit": "1403a2e6abb44fb206b90e0072212e12fc44268f"
+  "commit": "edb8f7a05b1481768b570224e470a8fb07569682"
 }
