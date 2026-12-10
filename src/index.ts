@@ -8497,6 +8497,7 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-ghost="1"] {
   --typst-math-fill: var(--typst-math-muted, #8b949e);
   --typst-math-stroke: var(--typst-math-muted, #8b949e);
+  --glyph_fill: var(--typst-math-muted, #8b949e);
   opacity: var(--typst-math-ghost-opacity, .55);
   filter: grayscale(1);
 }
