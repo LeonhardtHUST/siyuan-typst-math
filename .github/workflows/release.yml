@@ -369,7 +369,9 @@ jobs:
         # green policy could ship a package whose candidate/SBOM/pairing records are broken.
         # Run with the artifacts this job actually downloaded: the candidate archive is
         # package.zip here, and the corresponding-source bundle is fetched by digest.
-        run: node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact package.zip
+        env:
+          EXPECTED_STAGE_DIGEST: ${{ needs.validate.outputs.stageDigest }}
+        run: node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact package.zip --stage-digest "$EXPECTED_STAGE_DIGEST"
 
       - name: Verify release identity
         env:

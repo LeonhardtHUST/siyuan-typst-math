@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -46,6 +47,7 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // The two locked assets every fixture ships; packed fixtures turn both into
 // gzip transports with their own manifest instead of writing raw files.
 const ASSET_PATHS = ['wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf'];
+const PRINT_PDF_LEGAL_PATHS = ['licenses/siyuan-print-pdf/LICENSE', 'licenses/siyuan-print-pdf/SOURCE.json'];
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -233,6 +235,10 @@ test('stages only the whitelisted build files and writes an npm allowlist', asyn
     for (const runtimeAsset of RUNTIME_ROOT_ASSETS) assert.equal(result.files.includes(runtimeAsset), true, runtimeAsset);
     assert.deepEqual(result.files, [...result.files].sort());
     assert.deepEqual(manifest.files, result.files);
+    for (const path of PRINT_PDF_LEGAL_PATHS) {
+      assert.ok(manifest.files.includes(path), path);
+      assert.deepEqual(readFileSync(join(outDir, path)), readFileSync(join(fixture.dist, path)), path);
+    }
     assert.equal(manifest.files.includes('package.json'), false);
     for (const relativePath of result.files) {
       assert.equal(readFileSync(join(outDir, ...relativePath.split('/'))).length >= 0, true, relativePath);
@@ -312,7 +318,10 @@ test('identity drift between package.json, plugin.json and the target is rejecte
 });
 
 test('missing required build files fail the stage instead of shipping a partial package', async () => {
-  for (const omitted of ['index.js', 'LICENSE', 'plugin.json', 'wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf']) {
+  for (const omitted of [
+    'index.js', 'LICENSE', 'plugin.json', 'wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf',
+    ...PRINT_PDF_LEGAL_PATHS,
+  ]) {
     const fixture = makeFixture({ omit: [omitted] });
     try {
       await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), /missing|empty/, omitted);
@@ -455,6 +464,7 @@ test('verifyNpmStage requires the runtime, legal, WASM and font assets', async (
       'wasm/typst_ts_web_compiler_bg.wasm',
       'fonts/InriaSerif-Regular.ttf',
       'licenses/wasm-third-party/THIRD-PARTY-LICENSES.txt',
+      ...PRINT_PDF_LEGAL_PATHS,
     ];
     for (const relativePath of required) {
       const absolutePath = join(outDir, ...relativePath.split('/'));
@@ -692,6 +702,29 @@ test('the stage digest changes when staged bytes change', async () => {
     cleanup(fixture);
   }
 });
+
+test('staging canonicalizes non-executable permissions but verification still detects a mode-only change',
+  {skip:process.platform==='win32' && 'POSIX file modes are not represented on Windows'}, async () => {
+    const fixture=makeFixture();
+    try {
+      const file='licenses/siyuan-print-pdf/SOURCE.json';
+      const source=join(fixture.dist,file);
+      chmodSync(source,0o600);
+      const local=(await stageFixture(fixture,'private-source-stage')).result;
+      const digest=async stage=>(await verifyNpmStage(stage.outDir,{manifest:fixture.manifest})).stageDigest;
+      const original=await digest(local);
+      chmodSync(source,0o644);
+      const clean=(await stageFixture(fixture,'clean-source-stage')).result;
+      assert.equal(await digest(clean),original,'private and clean-checkout source modes yield the same stage');
+      chmodSync(join(clean.outDir,file),0o600);
+      assert.notEqual(await digest(clean),original,'a mode-only change after staging is still detected');
+      chmodSync(source,0o700);
+      const executable=(await stageFixture(fixture,'executable-source-stage')).result;
+      assert.notEqual(await digest(executable),original,'maintain the source executable bit in canonical form');
+    } finally {
+      cleanup(fixture);
+    }
+  });
 
 test('the stage digest covers the generated package.json', async () => {
   // A reviewer found the digest skipped package.json — which is published. Injecting a

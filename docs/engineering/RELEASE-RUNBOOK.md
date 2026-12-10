@@ -10,7 +10,7 @@ node scripts/publication/release-readiness.mjs
 
 十五项前置逐条判定。**只有全部 ok 才进入 A 段**；`--require-ready` 会在未就绪时以 exit 1 结束，可用于脚本前置。
 
-当前已知未就绪项（2026-12-07 快照）：策略闸门、最终候选 SBOM、OBL-15 配对（只有干跑）、升级/回退演练、最终候选归档记录。`source-offer` 的干跑收据在 `docs/engineering/evidence/E6-02/source-offer-pair-dryrun-20261206.json`，**不能**当作最终配对。
+0.1.10 起，每版证据保存在 `docs/engineering/evidence/releases/<version>/`，由两个 manifest 一致的版本选择，不回退到 E6-02 的旧候选。历史 [source-offer 干跑收据](evidence/E6-02/source-offer-pair-dryrun-20261206.json)**不能**当作最终配对，也不能把旧版通过记录传给新版。
 
 ## A 段：准备候选（不发布，可反复）
 
@@ -22,7 +22,7 @@ node scripts/publication/prepare-candidate.mjs \
   --workspace tmp/release-candidate-<stamp>
 ```
 
-它**默认不写任何受版本控制的文件**（临时产物留在被忽略的 `tmp/` 下）：两份记录（`final-candidate.json`、`source-offer-pair.json`）先落在工作区里供审阅；确认候选通过后，由发布者决定是否 `--apply` 把它们放进 `docs/engineering/evidence/E6-02/`。任一步不通过即停，且不会留下「候选已就绪」的记录。
+默认不写任何受版本控制的文件。`final-candidate.json`、`source-offer-pair.json` 和 `sbom.json` 先落在临时目录，审阅后才能登记到对应版本的证据目录。任一步不通过即停；不要覆盖已经公开的旧版证据。
 
 单独跑构建与门禁也可以用：
 
@@ -44,16 +44,16 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
    ```sh
    node scripts/publication/sbom.mjs \
      --capture tmp/release-candidate-<stamp>/capture.json.modules.json \
-     --out docs/licenses/sbom-final-candidate.json \
+     --out tmp/release-candidate-<stamp>/sbom.json \
      --name "siyuan-typst-math <version> candidate"
    ```
    生成后手工补 `buildBinding`（归档摘要、账本摘要），写清它绑定哪一次构建。本地构建示例见 `docs/licenses/sbom-local-build-20261206.json`（临时构建，不可冒充候选）。
-2. **候选归档登记**：写 `docs/engineering/evidence/E6-02/final-candidate.json`，记录归档摘要、字节、文件数、门禁与对账收据路径。就绪报告的 `candidate-archive` 判定就是这个文件。
+2. **候选归档登记**：`docs/engineering/evidence/releases/<version>/final-candidate.json` 记录归档摘要、字节、文件数、npm 暂存树摘要和核对结果。新版不得使用旧版的 E6-02 归档登记。
 3. **对应源码配对**
    ```sh
    python3 scripts/publication/verify-source-offer.py tmp/release-candidate-<stamp>/package.zip <source-supplement>.tar.gz
    ```
-   通过后写 `docs/engineering/evidence/E6-02/source-offer-pair.json`（就绪报告的 `source-offer` 判定就是它）。`COMPILER-REBUILD.json` 里的 `sourceSupplement.sha256` 必须与所用源码包一致，验证器会核对。
+   通过后把 `source-offer-pair.json` 登记到当前版本的证据目录。`COMPILER-REBUILD.json` 里的 `sourceSupplement.sha256` 必须与所用源码包一致，验证器会核对。
 
 > A 段结束时应达到：就绪报告除策略与演练外全部 ok。**仍未发布任何东西。**
 
@@ -76,7 +76,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 ## 暂存树的字节绑定
 
-`npm-stage --verify` 现在会打印 `stageDigest`（对排序后的 `sha256  path` 行再取摘要）。它必须被**记录并比对**：
+`npm-stage --verify` 打印 `stageDigest`（对排好序的文件摘要、权限和路径行再取摘要）。暂存时将源文件权限规范成 Git 的 `0644`／`0755`；验证仍核对实际权限。发布候选和 CI 实算值必须一致：
 
 ```sh
 node scripts/publication/npm-stage.mjs --verify <candidate>/npm-stage
@@ -170,26 +170,15 @@ npm trust github siyuan-typst-math \
 ```
 
 工作流侧已固定：publish 作业声明 `environment: npm-publish`、`id-token: write`，并用
-`node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact package.zip` 作为闸门。
+`node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact package.zip --stage-digest <已复验的摘要>` 作为闸门。
 
 ### 每次发版的顺序（不能省）
 
-```sh
-# 1. 升版本（package.json 与 plugin.json 同步）
-# 2. 在**该提交的树**上重新生成候选与记录（会重建、刷新 SBOM、重跑配对）
-node scripts/publication/prepare-candidate.mjs \
-  --supplement <文件名与 COMPILER-REBUILD.json 一致的本地源码包> \
-  --supplement-url <公开源码包 URL> \
-  --workspace tmp/candidate-<新版本> --apply
-# 3. 重跑包级演练并绑定新候选归档
-node scripts/test/package-upgrade-drill.mjs \
-  --candidate <新候选>/package.zip --previous <旧候选>/package.zip \
-  --out docs/engineering/evidence/E6-02/package-upgrade-rollback-<日期>.json
-# 4. 宿主演练必须绑定**新**归档（用隔离容器跑安装→加载→渲染→回滚）
-# 5. 本地确认：node scripts/publication/release-readiness.mjs  → READY (15/15)
-# 6. 提交并推送 main；CI 会校验、打 tag、建 Release、用 OIDC 发布 npm
-git add -A && git commit -m "release: x.y.z" && git push origin main
-```
+1. 在发布分支同步修改两个 manifest、更新随包文档并提交。以这棵树运行 `prepare-candidate.mjs`，先产出临时候选、SBOM 和对应源码配对；保存真实摘要，勿覆盖旧版证据。
+2. 用明确校验过的前版公开包和这次候选跑 `package-upgrade-drill.mjs`，再用原版隔离宿主、全新合成工作区进行安装→加载→渲染→升级→回滚。两类回执绑定本版和同一 ZIP。文档导出另从真实菜单实际落盘并回读。
+3. 把脱敏记录放入 `docs/engineering/evidence/releases/<version>/`。核对 `npm-stage --verify` 输出的 `stageDigest`，并执行 `release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact <候选 ZIP> --stage-digest <实算摘要>`，要求 READY (15/15)。
+4. 创建发布分支到 `main` 的合并请求。只有独立评审明确通过同一 head，且 Unit / Locked P0 成功，才能以保留候选祖先的 **merge commit** 合入；不直接推 `main`，不使用 squash/rebase，不绕过未通过的检查。
+5. 版本合入会触发自动可信发布。完成后独立回读版本、提交、GitHub 附件字节、npm 暂存树／provenance 和集市版本。失败先查询实际远端状态，不盲重试。
 
 **为什么第 2–4 步不能省**：publish 作业的就绪闸门要求候选归档与 CI 本次构建**逐字节相同**，并要求宿主演练绑定同一归档。跳过任何一步都会让闸门在 CI 上失败（这正是它存在的意义）。
 

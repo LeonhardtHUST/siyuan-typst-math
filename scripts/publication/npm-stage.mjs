@@ -10,6 +10,7 @@
 // truth for a releasable dist tree; tests/publication/npm-stage.test.mjs fails
 // if the two lists drift apart.
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   lstatSync,
@@ -76,6 +77,7 @@ export const LEGAL_TEXT_PATHS = [
   'licenses/typlet/W3C-2023.txt',
   'licenses/brotli-dec-wasm/LICENSE-MIT.txt',
   'licenses/brotli-dec-wasm/LICENSE-Apache.txt',
+  'licenses/siyuan-print-pdf/LICENSE',
 ];
 
 // Copied verbatim from scripts/check-release.mjs (LICENSE_METADATA_PATHS).
@@ -90,6 +92,7 @@ export const LICENSE_METADATA_PATHS = [
   'licenses/wasm-third-party/csl-attribution/SOURCE.json',
   'licenses/typlet/SOURCE.json',
   'licenses/brotli-dec-wasm/SOURCE.json',
+  'licenses/siyuan-print-pdf/SOURCE.json',
 ];
 
 // Directories copied wholesale. `licenses/` is always required; the runtime
@@ -491,9 +494,15 @@ export async function stageNpmPackage({ distDir, outDir, packageManifest, manife
     const target = join(destination, ...relativePath.split('/'));
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(absolutePath, target);
+    // Match Git's regular-file modes. Local editor permissions and umask must
+    // not make an otherwise identical stage diverge from a clean CI checkout.
+    // Verify still hashes the actual mode to catch drift after staging.
+    chmodSync(target, lstatSync(absolutePath).mode & 0o100 ? 0o755 : 0o644);
   }
   const npmManifest = buildNpmManifest(packageManifest, filesList);
-  writeFileSync(join(destination, 'package.json'), `${JSON.stringify(npmManifest, null, 2)}\n`);
+  const manifestPath = join(destination, 'package.json');
+  writeFileSync(manifestPath, `${JSON.stringify(npmManifest, null, 2)}\n`);
+  chmodSync(manifestPath, 0o644);
   const report = await verifyNpmStage(destination, { manifest });
   return { outDir: destination, files: report.files, packageManifest: npmManifest, totalBytes: report.totalBytes };
 }

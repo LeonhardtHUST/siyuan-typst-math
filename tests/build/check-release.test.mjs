@@ -295,6 +295,8 @@ const legalTexts = {
   "licenses/brotli-dec-wasm/LICENSE-MIT.txt": "brotli-dec-wasm MIT license text.\n",
   "licenses/brotli-dec-wasm/LICENSE-Apache.txt": "brotli-dec-wasm Apache-2.0 license text.\n",
   "licenses/brotli-dec-wasm/SOURCE.json": "{}\n",
+  "licenses/siyuan-print-pdf/LICENSE": "siyuan-print-pdf MIT license text.\n",
+  "licenses/siyuan-print-pdf/SOURCE.json": '{"license":"MIT"}\n',
 };
 
 async function createReleaseFixture() {
@@ -457,8 +459,9 @@ test("accepts a synthetic release that satisfies every gate", async () => {
   // 38 → 43：OPT-TYPLET-01 新增 typlet 的 LICENSE / THIRD_PARTY_NOTICES / Apache-2.0 /
   // W3C-2023 四份法律文本与 SOURCE.json（生产依赖，必须随包）。
   // 43 → 46：brotli-dec-wasm 新增 MIT/Apache 两份许可与 SOURCE.json。
-  assert.equal(report.archive.entries, 46);
-  assert.equal(report.archive.files, 46);
+  // 46 → 48：siyuan-print-pdf 新增 MIT 许可与 SOURCE.json。
+  assert.equal(report.archive.entries, 48);
+  assert.equal(report.archive.files, 48);
   assert.equal(
     warningMessages(report).some((message) => message.includes("disabledInPublish")),
     true,
@@ -709,6 +712,22 @@ test("rejects a packaged legal text that differs from its source", async () => {
     errorMessages(report).join("\n"),
     /packaged licenses\/typst\/LICENSE does not match the source/,
   );
+});
+
+test("rejects byte drift in the Print to PDF license and source metadata", async () => {
+  const fixture = await createReleaseFixture();
+  const paths = ["licenses/siyuan-print-pdf/LICENSE", "licenses/siyuan-print-pdf/SOURCE.json"];
+  // Even changing only a newline must fail while dist and the rebuilt ZIP agree.
+  for (const path of paths) await fixture.writeDistFile(path, `${legalTexts[path]}\n`);
+  await fixture.rebuildArchive();
+  const report = await validateRelease(releaseOptions(fixture));
+  assert.equal(report.ok, false);
+  assert.equal(report.errors.length, paths.length);
+  for (const path of paths) {
+    assert.ok(report.errors.some(({ check, message }) =>
+      check === "license" && message.startsWith(`packaged ${path} does not match the source ${path} (`),
+    ), path);
+  }
 });
 
 test("reports a missing public legal text source instead of throwing", async () => {
