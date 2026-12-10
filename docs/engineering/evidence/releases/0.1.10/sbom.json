@@ -91,12 +91,12 @@
   "buildBinding": {
     "releaseVersion": "0.1.10",
     "archive": {
-      "path": "tmp/release-0110-candidate/package.zip",
+      "path": "tmp/release-0110-candidate-reviewed/package.zip",
       "sha256": "5ddbc783f1ca9505bf47ba028341fdf60259b8813d09cb5502c4f163be4fb966",
       "bytes": 28810337
     },
     "moduleLedgerSha256": "b416a120776d5f26736066f61158bf83f474cafef54c90a7c59f6e884ad5951a",
-    "localVerifyReceiptSha256": "0b8ffc14bbff8aa7defd62c45dce7ca8a97c837f2bd86f465000a9fae4db6627",
+    "localVerifyReceiptSha256": "4dcebaef44c97c75b609ce3cc0e66ccd3958bb79b8cfca0d0a7058581ad3c9b8",
     "gate": {
       "ok": true,
       "errors": [],
