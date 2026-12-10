@@ -3388,11 +3388,18 @@ export default class TypstPlugin extends Plugin {
     };
 
     let native_history_close: (() => void) | null = null;
+    /** 历史恢复后的输入框撤销快照：Ctrl/Cmd+Z 优先恢复它。 */
+    const native_history_undo = new WeakMap<HTMLTextAreaElement, { value: string; start: number; end: number }>();
+    type NativeHistoryCheckpoint = Parameters<NonNullable<Parameters<typeof createFormulaHistoryPanel>[1]["onApply"]>>[0];
     /**
-     * 原生浮窗的“历史记录”入口：功能与旧的自绘底部编辑器一致，但挂在宿主浮窗内，
-     * 不再另开一个全宽面板破坏观感。
+     * 原生浮窗的历史记录改为独立浮窗：按钮是 toggle，浮窗贴近公式面板但不覆盖输入框；
+     * 点击条目只改公式输入框，再由输入框自己的 Ctrl/Cmd+Z 撤回。
      */
-    const open_native_history = (renderElement: HTMLElement, mount: Element): void => {
+    const open_native_history = (renderElement: HTMLElement, mount: Element, toggle: HTMLElement | null = null): void => {
+      if (native_history_close !== null) {
+        native_history_close();
+        return;
+      }
       const display = math_display_of(renderElement);
       const parent = renderElement.closest<HTMLElement>("[data-node-id]");
       const id = display === "inline" ? (parent?.getAttribute("data-node-id") ?? "") : (renderElement.getAttribute("data-node-id") ?? "");
@@ -3411,139 +3418,168 @@ export default class TypstPlugin extends Plugin {
         showMessage(t("index.historyDocumentNotReady"), 5000);
         return;
       }
-      if (native_history_close !== null) {
-        native_history_close();
-        return;
-      }
+      const textareaElement = mount.querySelector("textarea") as HTMLTextAreaElement | null;
+      if (textareaElement === null) return;
+      const textareaInput: HTMLTextAreaElement = textareaElement;
+
       const panel = createFormulaHistoryPanel(document as unknown as Parameters<typeof createFormulaHistoryPanel>[0], {
         port: history_ui_port,
         filter: { docId, blockId: id, display, slot } as const,
         onClose: () => native_history_close?.(),
+        onApply: (checkpoint: NativeHistoryCheckpoint) => applyNativeCheckpoint(checkpoint),
       });
-      // 原生浮窗的高度由公式文本区的 autoHeight 决定，追加历史区后必须
-      // 让浮窗自身重新按内容取高，否则底部历史会被圆角边框裁掉。
-      const panelElement = panel.element as unknown as HTMLElement;
-      const originalPanelStyle = panelElement.getAttribute("style");
-      try {
-        panelElement.style.height = "auto";
-        panelElement.style.maxHeight = `min(${Math.max(320, (typeof window.innerHeight === "number" ? window.innerHeight : 800) - 24)}px, 900px)`;
-        panelElement.style.overflow = "visible";
-      } catch { /* style 写入失败不阻断历史 */ }
-      const host = document.createElement("div");
-      host.setAttribute("data-typst-native-history", "1");
-      host.setAttribute("style", "width:100%;box-sizing:border-box;padding:10px 12px 12px;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:transparent;max-height:min(56vh,460px);");
-      const divider = document.createElement("div");
-      divider.setAttribute("data-typst-native-history-divider", "1");
-      divider.setAttribute("style", "height:1px;width:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--b3-border-color);flex:none;");
+      const popup = document.createElement("div");
+      popup.setAttribute("data-typst-native-history-popup", "1");
+      popup.setAttribute("role", "dialog");
+      popup.setAttribute("aria-label", t("historyUi.title"));
+      popup.id = `typst-native-history-popup-${Date.now().toString(36)}`;
+      popup.setAttribute("style", "position:fixed;z-index:2147483000;box-sizing:border-box;width:min(380px,calc(100vw - 24px));min-height:120px;max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--b3-border-color,#ddd);border-radius:8px;background:var(--b3-menu-background,var(--b3-theme-background,#fff));box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);padding:0;");
       const content = panel.element as unknown as HTMLElement;
-      // 历史记录不是套一层四边框卡片，而是公式编辑器向下生长的一段内容：
-      // 中间只有一条无圆角分割线，内容宽度铺满编辑器容器。
-      content.setAttribute("style", "width:100%;box-sizing:border-box;border:0;border-radius:0;padding:0;background:transparent;max-height:none;overflow:visible;");
-      host.append(content);
-      mount.append(divider, host);
-      const reduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const animate = (element: Element, frames: Keyframe[], options: KeyframeAnimationOptions): Animation | null => {
-        try { return typeof element.animate === "function" ? element.animate(frames, options) : null; } catch { return null; }
-      };
-      let closed = false;
-      let activeHostAnimation: Animation | null = null;
-      const maxHostHeight = (): number => Math.max(1, parseFloat(getComputedStyle(host).maxHeight) || 460);
-      const animateHeight = (from: number, to: number, duration: number, settle = true): void => {
-        try { activeHostAnimation?.cancel(); } catch { /* ignore */ }
-        const safeFrom = Math.max(0, Math.min(from, maxHostHeight()));
-        const safeTo = Math.max(1, Math.min(to, maxHostHeight()));
-        const hostAnim = animate(host, [
-          { height: `${safeFrom}px`, opacity: 1 },
-          { height: `${safeTo}px`, opacity: 1 },
-        ], { duration: reduceMotion ? 0 : duration, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
-        activeHostAnimation = hostAnim;
-        if (hostAnim === null) {
-          host.style.height = "auto";
-          return;
-        }
-        hostAnim.onfinish = () => {
-          if (!settle) {
-            // loading 段保持结束帧，等真实数据到达后由下一段动画接管；
-            // 这里 cancel 会让高度瞬间回落到 0/内容最小值，造成断层。
-            return;
-          }
-          // 动画结束后交还 auto；历史内容之后再变高也不会被动画值压住。
-          try { hostAnim.cancel(); } catch { /* ignore */ }
-          if (activeHostAnimation === hostAnim) activeHostAnimation = null;
-          if (!closed) host.style.height = "auto";
-        };
-      };
-      const expand = () => {
-        host.style.height = "0px";
-        host.style.opacity = "0";
-        animate(content, [
-          { opacity: 0, transform: "translateY(-4px)" },
-          { opacity: 1, transform: "translateY(0)" },
-        ], { duration: reduceMotion ? 0 : 260, easing: "cubic-bezier(.22,.8,.22,1)", fill: "forwards" });
-        // 先展开 loading 高度；真实数据到达后再从当前高度继续到最终高度，
-        // 避免 loading 高度的动画结束后直接跳到内容高度。
-        const loadingHeight = Math.max(22, Math.min(host.scrollHeight, maxHostHeight()));
-        // 第一段只负责打开到 loading 高度；在真实数据到达前不能交还 auto，
-        // 否则内容一变高就会在第二段开始前先跳一次。
-        animateHeight(0, loadingHeight, 180, false);
-        void panel.refresh().finally(expandToContent);
-      };
-      let contentObserver: MutationObserver | null = null;
-      let lastContentHeight = 0;
-      const expandToContent = (): void => {
-        if (closed) return;
-        const finalHeight = Math.max(22, Math.min(host.scrollHeight, maxHostHeight()));
-        if (finalHeight <= lastContentHeight + 2) return;
-        lastContentHeight = finalHeight;
-        const currentHeight = typeof host.getBoundingClientRect === "function"
-          ? host.getBoundingClientRect().height : finalHeight;
-        animateHeight(currentHeight, finalHeight, 220);
-      };
-      if (typeof MutationObserver === "function") {
-        contentObserver = new MutationObserver(() => { queueMicrotask(expandToContent); });
-        contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
+      content.setAttribute("role", "group");
+      content.setAttribute("style", "border:0;border-radius:0;padding:8px;background:transparent;max-height:none;overflow:visible;");
+      popup.append(content);
+      document.body.append(popup);
+      const historyReduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!historyReduceMotion && typeof popup.animate === "function") {
+        try {
+          popup.animate([
+            { opacity: 0, transform: "translateY(6px) scale(.985)" },
+            { opacity: 1, transform: "translateY(0) scale(1)" },
+          ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+        } catch { /* animation is enhancement */ }
       }
-      const collapse = (immediate = false) => {
+
+      const place = (): void => {
+        try {
+          const rect = mount.getBoundingClientRect();
+          const buttonRect = toggle?.getBoundingClientRect() ?? rect;
+          const vw = typeof window.innerWidth === "number" ? window.innerWidth : 900;
+          const vh = typeof window.innerHeight === "number" ? window.innerHeight : 800;
+          const width = Math.min(380, Math.max(240, vw - 24));
+          const height = Math.min(480, Math.max(180, vh * 0.6));
+          const gap = 8;
+          const rightSpace = vw - rect.right - gap * 2;
+          const leftSpace = rect.left - gap * 2;
+          let left: number;
+          let top: number;
+          if (rightSpace >= Math.min(300, width)) {
+            left = rect.right + gap;
+            top = buttonRect.top;
+          } else if (leftSpace >= Math.min(300, width)) {
+            left = rect.left - width - gap;
+            top = buttonRect.top;
+          } else {
+            // 窄屏放面板下方或上方，保证不覆盖输入框。
+            left = Math.max(gap, Math.min(vw - width - gap, rect.left));
+            top = rect.bottom + gap;
+            if (top + height > vh - gap) top = Math.max(gap, rect.top - height - gap);
+          }
+          left = Math.max(gap, Math.min(left, vw - width - gap));
+          top = Math.max(gap, Math.min(top, vh - Math.min(height, popup.scrollHeight || height) - gap));
+          popup.style.left = `${Math.round(left)}px`;
+          popup.style.top = `${Math.round(top)}px`;
+        } catch { /* positioning is best-effort */ }
+      };
+      place();
+      toggle?.classList.add("block__icon--active");
+      if (toggle !== null) {
+        toggle.setAttribute("aria-haspopup", "dialog");
+        toggle.setAttribute("aria-controls", popup.id);
+        toggle.setAttribute("aria-pressed", "true");
+        toggle.setAttribute("aria-expanded", "true");
+      }
+
+      const onUndo = (event: KeyboardEvent): void => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
+        const previous = native_history_undo.get(textareaInput);
+        if (previous === undefined) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        native_history_undo.delete(textareaInput);
+        textareaInput.value = previous.value;
+        textareaInput.dispatchEvent(new Event("input", { bubbles: true }));
+        try {
+          textareaInput.focus({ preventScroll: true });
+          textareaInput.setSelectionRange(previous.start, previous.end);
+        } catch { /* ignore */ }
+      };
+      textareaInput.addEventListener("keydown", onUndo, true);
+      const onPointerOutside = (event: Event): void => {
+        const target = event.target;
+        if (target instanceof Node && (popup.contains(target) || toggle?.contains(target) === true)) return;
+        native_history_close?.();
+      };
+      document.addEventListener("pointerdown", onPointerOutside, true);
+      const onResize = (): void => place();
+      window.addEventListener("resize", onResize);
+      const onScroll = (): void => place();
+      document.addEventListener("scroll", onScroll, true);
+      const placeObserver = typeof ResizeObserver === "function"
+        ? new ResizeObserver(() => place()) : null;
+      placeObserver?.observe(popup);
+      const onEscape = (event: KeyboardEvent): void => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        native_history_close?.();
+      };
+      document.addEventListener("keydown", onEscape, true);
+      // 真实用户输入才清除历史撤销快照；历史应用派发的合成 input 不能清。
+      const onUserInput = (event: Event): void => {
+        if (event.isTrusted === true) native_history_undo.delete(textareaInput);
+      };
+      textareaInput.addEventListener("input", onUserInput, true);
+      let closed = false;
+      function applyNativeCheckpoint(checkpoint: NativeHistoryCheckpoint): void {
+        if (closed) return;
+        const previous = {
+          value: textareaInput.value,
+          start: textareaInput.selectionStart,
+          end: textareaInput.selectionEnd,
+        };
+        if (previous.value !== checkpoint.source) native_history_undo.set(textareaInput, previous);
+        else native_history_undo.delete(textareaInput);
+        textareaInput.value = checkpoint.source;
+        textareaInput.dispatchEvent(new Event("input", { bubbles: true }));
+        try {
+          textareaInput.focus({ preventScroll: true });
+          textareaInput.setSelectionRange(checkpoint.source.length, checkpoint.source.length);
+        } catch { /* ignore */ }
+        native_history_close?.();
+      }
+      native_history_close = () => {
         if (closed) return;
         closed = true;
         native_history_close = null;
-        const finish = () => {
-          contentObserver?.disconnect();
-          contentObserver = null;
-          try {
-            if (originalPanelStyle === null) panelElement.removeAttribute("style");
-            else panelElement.setAttribute("style", originalPanelStyle);
-          } catch { /* ignore */ }
-          panel.dispose();
-          divider.remove();
-          host.remove();
-        };
-        if (immediate || reduceMotion || typeof host.getBoundingClientRect !== "function") {
-          finish();
-          return;
+        toggle?.classList.remove("block__icon--active");
+        if (toggle !== null) {
+          toggle.setAttribute("aria-pressed", "false");
+          toggle.setAttribute("aria-expanded", "false");
         }
-        try { activeHostAnimation?.cancel(); } catch { /* ignore */ }
-        activeHostAnimation = null;
-        const height = host.getBoundingClientRect().height;
-        host.style.height = `${height}px`;
-        const hostAnim = animate(host, [
-          { height: `${height}px`, opacity: 1 },
-          { height: "0px", opacity: 0 },
-        ], { duration: 190, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-        activeHostAnimation = hostAnim;
-        animate(content, [
-          { opacity: 1, transform: "translateY(0)" },
-          { opacity: 0, transform: "translateY(-4px)" },
-        ], { duration: 160, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-        if (hostAnim === null) finish();
-        else hostAnim.onfinish = () => {
-          try { hostAnim.cancel(); } catch { /* ignore */ }
-          if (activeHostAnimation === hostAnim) activeHostAnimation = null;
-          finish();
+        // onUndo 保留到输入框销毁：历史应用后浮窗已关闭，Ctrl/Cmd+Z 仍要能撤回。
+        document.removeEventListener("pointerdown", onPointerOutside, true);
+        document.removeEventListener("keydown", onEscape, true);
+        document.removeEventListener("scroll", onScroll, true);
+        window.removeEventListener("resize", onResize);
+        placeObserver?.disconnect();
+        // onUserInput 也保留：历史应用后继续输入应使自定义撤销失效，
+        // 让浏览器的普通撤销接管，而不是回退全部内容。
+        popup.style.pointerEvents = "none";
+        const finish = (): void => {
+          panel.dispose();
+          popup.remove();
         };
+        if (!historyReduceMotion && typeof popup.animate === "function") {
+          try {
+            const anim = popup.animate([
+              { opacity: 1, transform: "translateY(0) scale(1)" },
+              { opacity: 0, transform: "translateY(4px) scale(.985)" },
+            ], { duration: 130, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+            anim.onfinish = finish;
+          } catch { finish(); }
+        } else finish();
       };
-      native_history_close = () => collapse(false);
-      expand();
+      void panel.refresh().finally(() => { if (!closed) place(); });
     };
     /** 公式编辑框输入时，如果目标公式已经滚出视口，把它拉回视口中心。 */
     const ensure_formula_visible = (element: HTMLElement): void => {
@@ -3661,6 +3697,15 @@ export default class TypstPlugin extends Plugin {
       // #7：接管面板“导出”按钮；单格式直出，多格式弹菜单，WebP 不支持时禁用。
       onPanelReady: (panel, renderElement) => {
         if (stopped) return null;
+        const panelReduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!panelReduceMotion && typeof panel.animate === "function") {
+          try {
+            panel.animate([
+              { opacity: 0, transform: "translateY(6px) scale(.985)" },
+              { opacity: 1, transform: "translateY(0) scale(1)" },
+            ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+          } catch { /* animation is enhancement */ }
+        }
         const handle = installFormulaPanelExport({
           document,
           panel,
@@ -3736,8 +3781,11 @@ export default class TypstPlugin extends Plugin {
         historyButton.setAttribute("data-typst-native-history-toggle", "1");
         historyButton.setAttribute("title", t("historyUi.panelTitle"));
         historyButton.setAttribute("aria-label", t("historyUi.panelTitle"));
+        historyButton.setAttribute("aria-haspopup", "dialog");
+        historyButton.setAttribute("aria-pressed", "false");
+        historyButton.setAttribute("aria-expanded", "false");
         historyButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0;padding:0;fill:none!important;stroke:currentColor!important;"><path d="M3 12a9 9 0 1 0 3-6.7" style="fill:none!important;stroke:currentColor!important;"/><path d="M3 4v5h5" style="fill:none!important;stroke:currentColor!important;"/><path d="M12 7v5l3 2" style="fill:none!important;stroke:currentColor!important;"/></svg>';
-        historyButton.addEventListener("click", () => open_native_history(renderElement, panel));
+        historyButton.addEventListener("click", () => open_native_history(renderElement, panel, historyButton));
         let historySpace: HTMLElement | null = null;
         if (toolbar !== null) {
           toolbar.insertBefore(historyButton, exportButton);
@@ -3793,6 +3841,36 @@ export default class TypstPlugin extends Plugin {
             } catch { /* host may reject synthetic events */ }
           }
         };
+        let panelClosing = false;
+        const animatePanelClose = (event: Event): void => {
+          if (panelClosing || closeButton === null || panelReduceMotion || typeof panel.animate !== "function") return;
+          panelClosing = true;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          let finished = false;
+          let animation: Animation | null = null;
+          const finish = (): void => {
+            if (finished) return;
+            finished = true;
+            panelClosing = false;
+            // 先摘掉 capture，再交给宿主真正的 close click；否则第二次 click
+            // 会再次进入本函数，形成“永不关闭”的重入循环。
+            closeButton.removeEventListener("click", animatePanelClose, true);
+            try { animation?.cancel(); } catch { /* ignore */ }
+            // 不在动画的 finish 回调里同步点 close（宿主会在同一帧复用/隐藏面板）；
+            // 下一条任务再交给宿主，避免第一次点击被动画收尾吞掉。
+            setTimeout(() => closeButton.click(), 0);
+          };
+          try {
+            animation = panel.animate([
+              { opacity: 1, transform: "translateY(0) scale(1)" },
+              { opacity: 0, transform: "translateY(4px) scale(.985)" },
+            ], { duration: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+            animation.onfinish = finish;
+          } catch { finish(); }
+        };
+        closeButton?.addEventListener("click", animatePanelClose, true);
+
         const onShortcutKeyDown = (event: KeyboardEvent): void => {
           const current = settingsNow();
           const action = matchesShortcut(event, current.shortcutExportImage) ? "export"
@@ -3809,12 +3887,18 @@ export default class TypstPlugin extends Plugin {
         const onOutsidePointer = (event: Event): void => {
           if (!settingsNow().blurCloseEnabled) return;
           const target = event.target;
-          if (target instanceof Node && (panel.contains(target) || renderElement.contains(target))) return;
+          if (target instanceof Node) {
+            if (panel.contains(target) || renderElement.contains(target)) return;
+            // 历史浮窗挂在 body 上，不属于 formula panel；点击它不能触发
+            // “失焦关闭”，否则行点击还没执行整个编辑器就被拆掉。
+            if (target instanceof Element && target.closest("[data-typst-native-history-popup]") !== null) return;
+          }
           closeNativePanel();
         };
         document.addEventListener("pointerdown", onOutsidePointer, true);
         return () => {
           handle.dispose();
+          historyButton.classList.remove("block__icon--active");
           historyButton.remove();
           historySpace?.remove();
           autoSaveButton?.remove();
@@ -3824,6 +3908,7 @@ export default class TypstPlugin extends Plugin {
             auto_save_timer = null;
           }
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
+          closeButton?.removeEventListener("click", animatePanelClose, true);
           document.removeEventListener("pointerdown", onOutsidePointer, true);
           for (const restore of labelRestores) restore();
           native_history_close?.();
