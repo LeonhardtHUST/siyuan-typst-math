@@ -10,10 +10,12 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import tarfile
 import tomllib
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 
 
@@ -59,6 +61,69 @@ def zip_read(archive, name, maximum):
     return archive.read(info)
 
 
+def bounded_gunzip(data, expected):
+    decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    output = decoder.decompress(data, expected + 1)
+    require(len(output) == expected and decoder.eof and not decoder.unused_data,
+            "gzip transport does not decode to the declared size")
+    return output
+
+
+def bounded_brotli(data, expected):
+    try:
+        import brotli  # type: ignore[import-not-found]
+    except ImportError:
+        # CI images may not ship the Python brotli module; Node is guaranteed by
+        # the release workflow and its zlib exposes the same decoder.
+        script = (
+            "const z=require('zlib');const chunks=[];"
+            "process.stdin.on('data',d=>chunks.push(d)).on('end',()=>{"
+            "const out=z.brotliDecompressSync(Buffer.concat(chunks),"
+            f"{{maxOutputLength:{expected}}});"
+            "process.stdout.write(out);});"
+        )
+        result = subprocess.run(["node", "-e", script], input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        require(result.returncode == 0, "Brotli transport decode failed (python brotli and Node both unavailable)")
+        output = result.stdout
+    else:
+        output = brotli.decompress(data)
+    require(len(output) == expected, "Brotli transport does not decode to the declared size")
+    return output
+
+
+def read_locked_asset(archive, path, locked, maximum):
+    """Read a pinned runtime asset from a raw or packed release ZIP.
+
+    A packed release replaces the raw file with its transport plus
+    `asset-storage.json`; this gate still has to prove the shipped binary bytes
+    before it can pair the package with the corresponding source offer.
+    """
+    try:
+        data = zip_read(archive, path, maximum)
+    except KeyError:
+        storage = json.loads(zip_read(archive, "asset-storage.json", 1 << 20))
+        entries = {entry["path"]: entry for entry in storage.get("assets", [])}
+        entry = entries.get(path)
+        require(entry is not None, f"missing asset entry for {path}")
+        require(entry["rawSize"] == locked["size"] and entry["rawSha256"] == locked["sha256"],
+                f"asset identity differs from the lock: {path}")
+        transport = zip_read(archive, entry["transport"]["path"], maximum * 2)
+        require(len(transport) == entry["transport"]["size"]
+                and sha(transport) == entry["transport"]["sha256"],
+                f"transport digest mismatch: {path}")
+        codec = entry["transport"]["codec"]
+        if codec == "gzip":
+            data = bounded_gunzip(transport, entry["rawSize"])
+        elif codec == "br":
+            data = bounded_brotli(transport, entry["rawSize"])
+        else:
+            raise ValueError(f"unsupported transport codec {codec!r}: {path}")
+        require(sha(data) == entry["rawSha256"], f"decoded transport differs from the manifest: {path}")
+    require(len(data) == locked["size"] and sha(data) == locked["sha256"],
+            f"asset differs from pinned lock: {path}")
+    return data
+
+
 def run(package, supplement):
     with zipfile.ZipFile(package) as zip_file:
         names = zip_file.namelist()
@@ -75,7 +140,7 @@ def run(package, supplement):
         wasm = {}
         for name in ("typst_ts_web_compiler_bg.wasm", "typst_ts_renderer_bg.wasm"):
             path = f"wasm/{name}"
-            data = zip_read(zip_file, path, 32 * 1024 * 1024)
+            data = read_locked_asset(zip_file, path, locked[path], 32 * 1024 * 1024)
             digest = sha(data)
             require(digest == locked[path]["sha256"], f"WASM differs from pinned lock: {path}")
             wasm[path] = digest
