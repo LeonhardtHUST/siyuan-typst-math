@@ -67,6 +67,10 @@ export type EditorSettings = Readonly<{
   readonly blurCloseEnabled: boolean;
   /** 公式编辑框内容变化时自动提交/保存。 */
   readonly autoSaveEnabled: boolean;
+  /** 插件界面字体；空串跟随思源。 */
+  readonly uiFont: string;
+  /** 公式编辑器/历史的等宽字体；空串跟随思源代码字体。 */
+  readonly monoFont: string;
 }>;
 
 export const defaultEditorSettings: EditorSettings = Object.freeze({
@@ -88,6 +92,8 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   shortcutClose: defaultShortcuts.close,
   blurCloseEnabled: false,
   autoSaveEnabled: false,
+  uiFont: "",
+  monoFont: "",
 });
 
 export const minEditorIndentWidth = 1;
@@ -191,6 +197,8 @@ export function parseEditorSettings(
   const shortcutClose = readShortcut("shortcutClose");
   const blurClose = readBoolean(raw.blurCloseEnabled, defaultEditorSettings.blurCloseEnabled);
   const autoSave = readBoolean(raw.autoSaveEnabled, defaultEditorSettings.autoSaveEnabled);
+  const uiFont = readFontFamily(raw.uiFont, defaultEditorSettings.uiFont);
+  const monoFont = readFontFamily(raw.monoFont, defaultEditorSettings.monoFont);
   if (auto.invalid) invalid.push("autoInlineMath");
   if (restore.invalid) invalid.push("restoreSymbols");
   if (mode.invalid) invalid.push("indentMode");
@@ -209,6 +217,8 @@ export function parseEditorSettings(
   if (shortcutClose.invalid) invalid.push("shortcutClose");
   if (blurClose.invalid) invalid.push("blurCloseEnabled");
   if (autoSave.invalid) invalid.push("autoSaveEnabled");
+  if (uiFont.invalid) invalid.push("uiFont");
+  if (monoFont.invalid) invalid.push("monoFont");
   if (invalid.length > 0) {
     try {
       warn(`[typst] 设置里的公式编辑项无法识别，已按默认处理：${invalid.join("、")}`);
@@ -235,8 +245,19 @@ export function parseEditorSettings(
     shortcutClose: shortcutClose.value,
     blurCloseEnabled: blurClose.value,
     autoSaveEnabled: autoSave.value,
+    uiFont: uiFont.value,
+    monoFont: monoFont.value,
   };
 }
+
+/** 字体名允许空串（跟随思源）；拒绝控制字符和超长值，避免把非法 CSS 写进设置。 */
+const readFontFamily = (value: unknown, fallback: string): { value: string; invalid: boolean } => {
+  if (value === undefined) return { value: fallback, invalid: false };
+  if (typeof value !== "string") return { value: fallback, invalid: true };
+  const trimmed = value.trim();
+  if (trimmed.length > 128 || /[\u0000-\u001f\u007f]/.test(trimmed)) return { value: fallback, invalid: true };
+  return { value: trimmed, invalid: false };
+};
 
 /** 只产出 `editor` 补丁；合并写由宿主的 write_settings_patch 负责，不能整文件覆盖。 */
 export function editorSettingsPatch(next: EditorSettings): { editor: EditorSettings } {
@@ -280,6 +301,8 @@ export function createEditorSettingsStore(
         shortcutClose: patch.shortcutClose ?? current.shortcutClose,
         blurCloseEnabled: patch.blurCloseEnabled ?? current.blurCloseEnabled,
         autoSaveEnabled: patch.autoSaveEnabled ?? current.autoSaveEnabled,
+        uiFont: patch.uiFont ?? current.uiFont,
+        monoFont: patch.monoFont ?? current.monoFont,
       };
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
@@ -667,6 +690,50 @@ export function buildEditorSettingsItems(
       title: t("settings.editor.inlineMargin.title"),
       description: t("settings.editor.inlineMargin.description"),
       element: inlineMarginBox,
+    });
+  }
+
+  const fontBox = documentRef.createElement("div");
+  {
+    const row = documentRef.createElement("div");
+    row.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;");
+    const fontRow = (
+      key: "uiFont" | "monoFont",
+      labelKey: string,
+      placeholderKey: string,
+      mono: boolean,
+    ): HTMLInputElement => {
+      const line = documentRef.createElement("div");
+      line.setAttribute("style", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;");
+      const label = documentRef.createElement("span");
+      label.textContent = t(labelKey);
+      label.setAttribute("style", "min-width:150px;font:inherit;");
+      const input = documentRef.createElement("input");
+      input.setAttribute("type", "text");
+      input.setAttribute("class", "b3-text-field");
+      input.setAttribute("data-editor-setting", key);
+      input.setAttribute("style", `flex:1 1 220px;min-width:160px;${mono ? "font-family:var(--typst-math-mono,var(--b3-font-family-code,monospace));" : "font-family:inherit;"}`);
+      input.setAttribute("placeholder", t(placeholderKey));
+      input.value = store.get()[key];
+      line.append(label, input);
+      row.append(line);
+      return input;
+    };
+    const uiInput = fontRow("uiFont", "settings.editor.fonts.ui", "settings.editor.fonts.followSiyuan", false);
+    const monoInput = fontRow("monoFont", "settings.editor.fonts.mono", "settings.editor.fonts.followSiyuan", true);
+    fontBox.append(row);
+    const status = attachStatus(documentRef, fontBox);
+    const update = createUpdateBinding(status, () => {
+      uiInput.value = store.get().uiFont;
+      monoInput.value = store.get().monoFont;
+    });
+    for (const [input, key] of [[uiInput, "uiFont"], [monoInput, "monoFont"]] as const) {
+      input.addEventListener("change", () => update(() => store.update({ [key]: input.value.trim() })));
+    }
+    items.push({
+      title: t("settings.editor.fonts.title"),
+      description: t("settings.editor.fonts.description"),
+      element: fontBox,
     });
   }
 

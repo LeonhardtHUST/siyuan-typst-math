@@ -1853,6 +1853,14 @@ export default class TypstPlugin extends Plugin {
         else element.removeAttribute(`data-typst-inline-margin-${side}`);
       }
     };
+    const apply_plugin_fonts = (settings: typeof editor_settings): void => {
+      const root = document.documentElement;
+      if (!root?.style) return;
+      const ui = settings.uiFont.trim();
+      const mono = settings.monoFont.trim();
+      root.style.setProperty("--typst-math-ui-font", ui.length > 0 ? ui : "var(--b3-font-family, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif)");
+      root.style.setProperty("--typst-math-mono", mono.length > 0 ? mono : "var(--b3-font-family-code, \"SFMono-Regular\", Consolas, monospace)");
+    };
     const apply_inline_margin_settings = (settings: typeof editor_settings): void => {
       const margin = normalizeInlineMarginSettings(settings);
       const root = document.documentElement;
@@ -1871,12 +1879,14 @@ export default class TypstPlugin extends Plugin {
       document.documentElement?.style?.removeProperty("--typst-inline-margin-right");
     };
     apply_inline_margin_settings(editor_settings);
+    apply_plugin_fonts(editor_settings);
     const editor_settings_store = createEditorSettingsStore(editor_settings, async (patch) => {
       await write_settings_patch(patch);
       const next = (patch as { editor?: typeof editor_settings }).editor;
       if (next !== undefined) {
         editor_settings = next;
         apply_inline_margin_settings(next);
+        apply_plugin_fonts(next);
       }
     });
     const export_settings_store = createExportSettingsStore(export_settings, async (patch) => {
@@ -3435,24 +3445,32 @@ export default class TypstPlugin extends Plugin {
           const width = Math.min(380, Math.max(240, vw - 24));
           const height = Math.min(480, Math.max(180, vh * 0.6));
           const gap = 8;
+          const belowTop = rect.bottom + gap;
+          const availableBelow = vh - belowTop - gap;
+          const availableAbove = rect.top - gap * 2;
+          const minUsefulHeight = 140;
+          let top: number;
+          let available: number;
+          if (availableBelow >= minUsefulHeight || availableAbove < minUsefulHeight) {
+            top = belowTop;
+            available = Math.max(minUsefulHeight, availableBelow);
+          } else {
+            available = Math.max(minUsefulHeight, availableAbove);
+            top = rect.top - available - gap;
+          }
+          const cappedHeight = Math.max(minUsefulHeight, Math.min(height, available));
+          popup.style.maxHeight = `${Math.round(cappedHeight)}px`;
+          // 先贴着按钮的水平位置；只有上下都放不下才退到侧边。
+          let left = Math.max(gap, Math.min(buttonRect.right - width, vw - width - gap));
           const rightSpace = vw - rect.right - gap * 2;
           const leftSpace = rect.left - gap * 2;
-          let left: number;
-          let top: number;
-          if (rightSpace >= Math.min(300, width)) {
+          if (availableBelow < minUsefulHeight && availableAbove < minUsefulHeight && rightSpace >= Math.min(300, width)) {
             left = rect.right + gap;
             top = buttonRect.top;
-          } else if (leftSpace >= Math.min(300, width)) {
+          } else if (availableBelow < minUsefulHeight && availableAbove < minUsefulHeight && leftSpace >= Math.min(300, width)) {
             left = rect.left - width - gap;
             top = buttonRect.top;
-          } else {
-            // 窄屏放面板下方或上方，保证不覆盖输入框。
-            left = Math.max(gap, Math.min(vw - width - gap, rect.left));
-            top = rect.bottom + gap;
-            if (top + height > vh - gap) top = Math.max(gap, rect.top - height - gap);
           }
-          left = Math.max(gap, Math.min(left, vw - width - gap));
-          top = Math.max(gap, Math.min(top, vh - Math.min(height, popup.scrollHeight || height) - gap));
           popup.style.left = `${Math.round(left)}px`;
           popup.style.top = `${Math.round(top)}px`;
         } catch { /* positioning is best-effort */ }
@@ -3687,6 +3705,15 @@ export default class TypstPlugin extends Plugin {
               { opacity: 1, transform: "translateY(0) scale(1)" },
             ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
           } catch { /* animation is enhancement */ }
+        }
+        const configuredMono = editor_settings_store.get().monoFont.trim();
+        if (configuredMono.length > 0) {
+          const editorText = panel.querySelector("textarea") as HTMLTextAreaElement | null;
+          const editorOverlay = panel.querySelector("pre") as HTMLElement | null;
+          try {
+            if (editorText !== null) editorText.style.fontFamily = configuredMono;
+            if (editorOverlay !== null) editorOverlay.style.fontFamily = configuredMono;
+          } catch { /* font override is best-effort */ }
         }
         const runExport = async (format: ExportFormat) => {
           const result = format === "svg"
