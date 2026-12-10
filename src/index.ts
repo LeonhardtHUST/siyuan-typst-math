@@ -1227,6 +1227,10 @@ export default class TypstPlugin extends Plugin {
       if (open) {
         queueMicrotask(() => {
           if (stopped || !renderElement.isConnected) return;
+          // 首次点击刚打开面板时，宿主还没有稳定下来；这时替换公式 DOM
+          // 会让面板闪一下后被宿主的重绘关闭。面板可见时先不恢复预览，
+          // 由输入/重绘路径的 heal 继续兜底。
+          if (host_formula_editor_visible()) return;
           restore_editing_preview(renderElement, math_display_of(renderElement));
         });
         return;
@@ -3781,6 +3785,7 @@ export default class TypstPlugin extends Plugin {
       // #7：接管面板“导出”按钮；单格式直出，多格式弹菜单，WebP 不支持时禁用。
       onPanelReady: (panel, renderElement) => {
         if (stopped) return null;
+        const panelOpenedAt = typeof performance === "object" && typeof performance.now === "function" ? performance.now() : Date.now();
         const panelReduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (!panelReduceMotion && typeof panel.animate === "function") {
           try {
@@ -4002,6 +4007,9 @@ export default class TypstPlugin extends Plugin {
         panel.addEventListener("keydown", onShortcutKeyDown as EventListener, true);
         const onOutsidePointer = (event: Event): void => {
           if (!settingsNow().blurCloseEnabled) return;
+          // 首次打开时宿主仍在重排面板；同一拍里的 outside pointer 不能立刻关掉它。
+          const now = typeof performance === "object" && typeof performance.now === "function" ? performance.now() : Date.now();
+          if (now - panelOpenedAt < 250) return;
           const target = event.target;
           if (target instanceof Node) {
             if (panel.contains(target) || renderElement.contains(target)) return;
