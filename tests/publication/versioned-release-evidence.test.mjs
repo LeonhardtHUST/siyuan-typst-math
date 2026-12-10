@@ -10,7 +10,8 @@ import { candidateEvidenceDestinations, releaseEvidenceLayout, sha256 } from '..
 
 const name = 'siyuan-typst-math';
 const legacyVersion = '0.1.9';
-const version = '0.1.10';
+const webPdfVersion = '0.1.10';
+const version = '0.1.11'; // exercises the generic policy without the Web PDF-only browser matrix
 const manifest = (version) => ({ name, version });
 const layoutFor = (version) => releaseEvidenceLayout(manifest(version), manifest(version));
 const encode = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
@@ -92,9 +93,10 @@ function fixture(t) {
     const drill = (kind) => ({
       ...releaseField, schema: `typst-${kind}-upgrade-rollback-drill/1`, passed: true,
       artifact: { sha256: archive.sha256, version: value },
+      ...(layout.legacy ? {} : { previousArtifact: { version: legacyVersion, sha256: sha256('synthetic previous package') } }),
       environment: kind === 'host' ? { host: 'synthetic host metadata', scope: 'host' }
         : { host: 'synthetic file-level package drill' },
-      steps: ['baseline', 'install-old', 'load-candidate', 'render-candidate', 'rollback'].map((id) => ({ id, ok: true })),
+      steps: ['baseline', 'install-old', 'upgrade-to-candidate', 'load-candidate', 'render-candidate', 'rollback'].map((id) => ({ id, ok: true })),
     });
     write(layout.candidate, candidate);
     write(layout.pair, pair);
@@ -111,7 +113,7 @@ const assertMissing = (report, ...ids) => {
 };
 
 test('the shared layout is version-scoped and published paths are not apply destinations', () => {
-  const versioned = layoutFor(version);
+  const versioned = layoutFor(webPdfVersion);
   assert.deepEqual(candidateEvidenceDestinations(versioned), [
     ['source-offer-pair.json', 'docs/engineering/evidence/releases/0.1.10/source-offer-pair.json'],
     ['sbom.json', 'docs/engineering/evidence/releases/0.1.10/sbom.json'],
@@ -119,6 +121,10 @@ test('the shared layout is version-scoped and published paths are not apply dest
   ]);
   assert.deepEqual(versioned.packageDrills, ['docs/engineering/evidence/releases/0.1.10/package-upgrade-rollback.json']);
   assert.deepEqual(versioned.hostDrills, ['docs/engineering/evidence/releases/0.1.10/host-upgrade-rollback.json']);
+  assert.deepEqual(versioned.browserMenus.map(({ stock, locale }) => [stock, locale]), [
+    ['3.8.12', 'en'], ['3.8.12', 'zh-CN'], ['3.8.10', 'en'],
+  ]);
+  assert.deepEqual(layoutFor(version).browserMenus, []);
   const legacy = layoutFor(legacyVersion);
   assert.equal(legacy.candidate, 'docs/engineering/evidence/E6-02/final-candidate.json');
   assert.equal(legacy.sbom, 'docs/licenses/sbom-final-candidate.json');
@@ -128,7 +134,7 @@ test('the shared layout is version-scoped and published paths are not apply dest
   for (const bad of ['0.1.8', '0.1.010', '0.1.10\n', 'v0.1.10', '0.1.10-rc1', '../0.1.10']) assert.equal(layoutFor(bad), null);
 });
 
-test('0.1.9 legacy evidence still passes, but 0.1.10 never falls back to it', async (t) => {
+test('0.1.9 legacy evidence still passes with a different legal stage digest; newer releases never fall back', async (t) => {
   const fx = fixture(t);
   const old = fx.selectVersion(legacyVersion);
   const { layout: oldLayout } = fx.populate(legacyVersion, old);
@@ -137,6 +143,7 @@ test('0.1.9 legacy evidence still passes, but 0.1.10 never falls back to it', as
   assert.equal(legacy.releaseVersion, legacyVersion);
   assert.equal(legacy.evidenceLayout, 'legacy');
   assert.deepEqual(legacy.failing, []);
+  assert.deepEqual((await fx.report({ stageDigest: sha256('historic CI stage differed from local') })).failing, []);
 
   const next = fx.selectVersion(version, old.commitId);
   const empty = await fx.report();
@@ -144,7 +151,7 @@ test('0.1.9 legacy evidence still passes, but 0.1.10 never falls back to it', as
   assert.equal(empty.evidenceLayout, 'versioned');
   assert.equal(empty.checks.length, 15);
   assert.deepEqual(empty.failing, technical);
-  for (const id of technical) assert.match(empty.checks.find((check) => check.id === id).evidence, /evidence\/releases\/0\.1\.10\//);
+  for (const id of technical) assert.match(empty.checks.find((check) => check.id === id).evidence, /evidence\/releases\/0\.1\.11\//);
 
   fx.populate(version, next);
   const complete = await fx.report();
@@ -236,4 +243,115 @@ test('artifact override is the single archive path and needs bytes, plugin ident
   assert.equal((await fx.report()).checks.find(({ id }) => id === 'candidate-archive').ok, true);
   assertMissing(await fx.report(), 'candidate-recomputable');
   assert.notEqual(relabeled.candidate.archive.sha256, candidate.archive.sha256);
+});
+
+const packageGate = 'package-upgrade-rollback-drill';
+const hostGate = 'host-upgrade-rollback-drill';
+const trivial = Array.from({ length: 5 }, () => ({ id: 'rollback-load', ok: true }));
+
+test('generic versioned drills need independently named phases and agreement about the previous artifact', async (t) => {
+  const fx = fixture(t);
+  const { layout, candidate, drill } = fx.populate(version, fx.selectVersion(version));
+  const packagePath = layout.packageDrills[0], hostPath = layout.hostDrills[0];
+  const packageRecord = drill('package'), hostRecord = drill('host');
+  assert.equal((await fx.report()).ready, true, 'a foreign version needs no browser-menu matrix');
+  for (const [path, record] of [[packagePath, packageRecord], [hostPath, hostRecord]]) {
+    fx.write(path, { ...record, steps: trivial });
+    assertMissing(await fx.report(), path === packagePath ? packageGate : hostGate);
+    fx.write(path, record);
+  }
+  for (const prior of [undefined, { version, sha256: candidate.archive.sha256 },
+    { version: '0.1.90', sha256: sha256('a newer package') }, { version: legacyVersion, sha256: sha256('a different prior') }]) {
+    fx.write(hostPath, { ...hostRecord, previousArtifact: prior });
+    assertMissing(await fx.report(), packageGate, hostGate);
+  }
+  fx.write(hostPath, { ...hostRecord, steps: hostRecord.steps.filter(({ id }) => id !== 'render-candidate') });
+  assertMissing(await fx.report(), hostGate);
+  fx.write(hostPath, hostRecord);
+  fx.write(packagePath, { ...packageRecord, steps: packageRecord.steps.map((step) => step.id === 'upgrade-to-candidate'
+    ? { id: 'upgrade-load-candidate', ok: true } : step) });
+  assertMissing(await fx.report(), packageGate);
+});
+
+function webPdfFixture(t) {
+  const fx = fixture(t);
+  fx.selectVersion(webPdfVersion);
+  const release = layoutFor(webPdfVersion);
+  const priorRelease = layoutFor(legacyVersion);
+  const copy = (path) => JSON.parse(fx.put(path, readFileSync(new URL(`../../${path}`, import.meta.url))));
+  return { ...fx, release, prior: copy(priorRelease.candidate), priorPath: priorRelease.candidate,
+    candidate: copy(release.candidate), packageRecord: copy(release.packageDrills[0]), hostRecord: copy(release.hostDrills[0]),
+    browser: release.browserMenus.map(({ path }) => ({ path, record: copy(path) })) };
+}
+
+const assertDrillsPass = (report) => {
+  assert.equal(report.failing.includes(packageGate), false);
+  assert.equal(report.failing.includes(hostGate), false);
+};
+
+test('tracked 0.1.10 6/6 package and 12/12 host drills retain their official rollback and distinct checked legs', async (t) => {
+  const fx = webPdfFixture(t);
+  const { release, packageRecord, hostRecord } = fx;
+  const packagePath = release.packageDrills[0], hostPath = release.hostDrills[0];
+  assertDrillsPass(await fx.report());
+  for (const [path, record] of [[packagePath, packageRecord], [hostPath, hostRecord]]) {
+    fx.write(path, { ...record, steps: trivial, previousArtifact: undefined });
+    assertMissing(await fx.report(), packageGate, hostGate);
+    fx.write(path, record);
+  }
+  const forgedPrevious = sha256('not the official 0.1.9 archive');
+  fx.write(packagePath, { ...packageRecord, previousArtifact: { ...packageRecord.previousArtifact, sha256: forgedPrevious } });
+  fx.write(hostPath, { ...hostRecord, previousArtifact: { ...hostRecord.previousArtifact, sha256: forgedPrevious } });
+  assertMissing(await fx.report(), packageGate, hostGate);
+  fx.write(packagePath, packageRecord);
+  fx.write(hostPath, hostRecord);
+  rmSync(join(fx.repo, fx.priorPath));
+  assertMissing(await fx.report(), packageGate, hostGate);
+  fx.write(fx.priorPath, fx.prior);
+  const renamedRollbackRender = hostRecord.steps.map((step) => step.id === 'render-after-rollback' ? { ...step, id: 'unrelated' } : step);
+  fx.write(hostPath, { ...hostRecord, steps: renamedRollbackRender });
+  assertMissing(await fx.report(), hostGate);
+  assert.equal((await fx.report()).failing.includes(packageGate), false);
+});
+
+test('0.1.10 requires three independent candidate-bound browser-menu receipts with native, peer, print and download evidence', async (t) => {
+  const fx = webPdfFixture(t);
+  assertDrillsPass(await fx.report());
+  for (const { path, record } of fx.browser) {
+    rmSync(join(fx.repo, path));
+    const missing = await fx.report();
+    assert.equal(missing.checks.length, 15);
+    assertMissing(missing, hostGate);
+    assert.equal(missing.failing.includes(packageGate), false);
+    fx.write(path, record);
+  }
+  const [{ path, record }] = fx.browser;
+  const variants = [
+    (r) => { r.candidate.sha256 = sha256('different candidate'); },
+    (r) => { r.candidate.version = legacyVersion; },
+    (r) => { r.locale = 'zh-CN'; },
+    (r) => { r.native.completedNativeZip = false; },
+    (r) => { r.native.html[0].path[0] = 'plugin'; },
+    (r) => { r.native.nativeResponses[1].status = 500; },
+    (r) => { r.menu.leaves[2].path[1] = 'gate-peer-pdf-export'; },
+    (r) => { r.menu.trusted[1].trusted = false; },
+    (r) => { r.coexistence.independentSubmenus = false; },
+    (r) => { r.coexistence.peerCountUnchangedByCandidateAB = false; },
+    (r) => { r.print.realChooser = false; },
+    (r) => { r.print.afterPrint.pop(); },
+    (r) => { r.print.pdf.bytes = 0; },
+    (r) => { r.direct.realDownload = 'attempted'; },
+    (r) => { r.direct.pdf.sha256 = r.print.pdf.sha256; },
+    (r) => { delete r.files.directPDF; },
+    (r) => { r.files.peerPDF = r.files.directPDF; },
+    (r) => { r.files = fx.browser[1].record.files; },
+  ];
+  for (const mutate of variants) {
+    const clone = structuredClone(record);
+    mutate(clone);
+    fx.write(path, clone);
+    assertMissing(await fx.report(), hostGate);
+  }
+  fx.write(path, record);
+  assertDrillsPass(await fx.report());
 });

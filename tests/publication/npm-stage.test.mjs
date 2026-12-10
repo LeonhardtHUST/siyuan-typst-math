@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -701,6 +702,29 @@ test('the stage digest changes when staged bytes change', async () => {
     cleanup(fixture);
   }
 });
+
+test('staging canonicalizes non-executable permissions but verification still detects a mode-only change',
+  {skip:process.platform==='win32' && 'POSIX file modes are not represented on Windows'}, async () => {
+    const fixture=makeFixture();
+    try {
+      const file='licenses/siyuan-print-pdf/SOURCE.json';
+      const source=join(fixture.dist,file);
+      chmodSync(source,0o600);
+      const local=(await stageFixture(fixture,'private-source-stage')).result;
+      const digest=async stage=>(await verifyNpmStage(stage.outDir,{manifest:fixture.manifest})).stageDigest;
+      const original=await digest(local);
+      chmodSync(source,0o644);
+      const clean=(await stageFixture(fixture,'clean-source-stage')).result;
+      assert.equal(await digest(clean),original,'private and clean-checkout source modes yield the same stage');
+      chmodSync(join(clean.outDir,file),0o600);
+      assert.notEqual(await digest(clean),original,'a mode-only change after staging is still detected');
+      chmodSync(source,0o700);
+      const executable=(await stageFixture(fixture,'executable-source-stage')).result;
+      assert.notEqual(await digest(executable),original,'maintain the source executable bit in canonical form');
+    } finally {
+      cleanup(fixture);
+    }
+  });
 
 test('the stage digest covers the generated package.json', async () => {
   // A reviewer found the digest skipped package.json — which is published. Injecting a
