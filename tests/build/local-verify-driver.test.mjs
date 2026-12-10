@@ -31,6 +31,14 @@ test('the driver validates the build and stages the npm package', () => {
   assert.equal(source.includes('verifyNpmStage('), true);
   assert.equal(source.includes('reconcileWithAssetLock('), true);
   assert.equal(source.includes("readFileSync(join(repo, 'scripts', 'assets-lock.json'))"), true, 'the bound lock bytes are read from the repository');
+  // Packed production builds read the transport manifest from the validated dist
+  // and hand its exact bytes to the reconciler; a raw build records that mode.
+  assert.equal(source.includes('readAssetStorage(dist)'), true, 'the dist asset storage manifest is detected, not assumed');
+  assert.match(source, /mode: 'packed'/);
+  assert.match(source, /mode: 'raw'/);
+  assert.equal(source.includes('assetStorage?.bytes'), true, 'the manifest bytes are the fifth reconcile argument');
+  assert.equal(source.includes('assets: stagedReport.assetStorage'), true, 'the npm stage records the asset layout it verified');
+  assert.equal(source.includes('assetsStorage: receipt.assetsStorage.mode'), true, 'the receipt records which asset storage mode was reconciled');
 });
 
 test('the driver keeps the two P0-only gates recorded as not run', () => {

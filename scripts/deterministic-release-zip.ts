@@ -60,7 +60,15 @@ export async function writeDeterministicReleaseArchive(inputDir:string,outputPat
   }catch(error){await unlink(temporary).catch(()=>undefined);throw error;}
 }
 
-export function deterministicReleaseZip(inputDir:string,outputPath:string){
+export type DeterministicReleaseZipOptions = {
+  /** Runs on the frozen dist tree immediately before the archive is written. */
+  readonly prepare?: (distDir: string) => Promise<void>;
+};
+
+export function deterministicReleaseZip(inputDir:string,outputPath:string,options:DeterministicReleaseZipOptions={}){
   return {name:'typst-deterministic-release-zip',writeBundle:{order:'post' as const,sequential:true,
-    async handler(){await writeDeterministicReleaseArchive(inputDir,outputPath);}}};
+    async handler(){
+      if(options.prepare!==undefined)await options.prepare(resolve(inputDir));
+      await writeDeterministicReleaseArchive(inputDir,outputPath);
+    }}};
 }

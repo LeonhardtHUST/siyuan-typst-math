@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import {
   mkdirSync,
   mkdtempSync,
@@ -15,9 +17,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  ASSET_STORAGE_FILE,
+  PACKED_ASSET_DIRECTORY,
+  transportPathFor,
+} from '../../src/typst/asset-storage.ts';
+import {
   LEGAL_TEXT_PATHS,
   LICENSE_METADATA_PATHS,
   OPTIONAL_ASSET_DIRECTORIES,
+  PACKED_ASSET_DIRECTORIES,
+  RAW_ASSET_DIRECTORIES,
   REQUIRED_ASSET_DIRECTORIES,
   REQUIRED_ROOT_FILES,
   REQUIRED_STYLESHEETS,
@@ -33,6 +42,12 @@ const REPOSITORY_URL = 'https://github.com/LeonhardtHUST/siyuan-typst-math';
 const VERSION = '0.2.0';
 const SCRIPT = fileURLToPath(new URL('../../scripts/publication/npm-stage.mjs', import.meta.url));
 const CHECK_RELEASE_SCRIPT = fileURLToPath(new URL('../../scripts/check-release.mjs', import.meta.url));
+const REPOSITORY_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+// The two locked assets every fixture ships; packed fixtures turn both into
+// gzip transports with their own manifest instead of writing raw files.
+const ASSET_PATHS = ['wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf'];
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 function writeFile(root, relativePath, content) {
   const absolutePath = join(root, ...relativePath.split('/'));
@@ -79,8 +94,7 @@ function fixtureFiles(plugin) {
     plugin.icon,
     plugin.preview,
     ...Object.values(plugin.readme),
-    'wasm/typst_ts_web_compiler_bg.wasm',
-    'fonts/InriaSerif-Regular.ttf',
+    ...ASSET_PATHS,
     'asset/typst_showcase.png',
     'i18n/en_US.yaml',
     'CHANGELOG.md',
@@ -94,6 +108,20 @@ function fixtureFiles(plugin) {
   return files;
 }
 
+// The real verifier binds the staged tree to the asset lock, so every fixture
+// carries the lock that describes its own bytes instead of the repository lock.
+function assetLockFor(files) {
+  return {
+    schemaVersion: 1,
+    sourceObservation: 'local-snapshot',
+    assets: ASSET_PATHS.map((path) => {
+      const content = files.get(path);
+      const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content);
+      return { path, size: bytes.length, sha256: sha256(bytes) };
+    }),
+  };
+}
+
 function makeFixture({ sourceManifest = makeSourceManifest(), plugin = makePlugin(), omit = [] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'npm-stage-fixture-'));
   const dist = join(root, 'dist');
@@ -103,15 +131,80 @@ function makeFixture({ sourceManifest = makeSourceManifest(), plugin = makePlugi
     if (omit.includes(relativePath)) continue;
     writeFile(dist, relativePath, content);
   }
-  return { root, dist, outDir: join(root, 'npm-stage'), sourceManifest, files };
+  return { root, dist, outDir: join(root, 'npm-stage'), sourceManifest, files, manifest: assetLockFor(files) };
 }
 
-function stageFixture(fixture, outName = 'npm-stage') {
+function packedAssetBundle() {
+  const files = new Map();
+  const entries = [];
+  for (const path of ASSET_PATHS) {
+    // Compressible content on purpose: gzip must be smaller than the raw asset,
+    // which the storage schema enforces for every transport.
+    const raw = Buffer.from(`packed content of ${path}\n`.repeat(64));
+    const transport = gzipSync(raw, { level: 9 });
+    const transportSha = sha256(transport);
+    const transportPath = transportPathFor(path, transportSha);
+    entries.push({
+      path,
+      rawSize: raw.length,
+      rawSha256: sha256(raw),
+      transport: { path: transportPath, codec: 'gzip', size: transport.length, sha256: transportSha },
+    });
+    files.set(transportPath, transport);
+  }
+  return { storage: { schema: 1, assets: entries }, files };
+}
+
+function makePackedFixture({ omit = [] } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'npm-stage-packed-fixture-'));
+  const dist = join(root, 'dist');
+  const sourceManifest = makeSourceManifest();
+  const plugin = makePlugin();
+  writeFile(root, 'package.json', `${JSON.stringify(sourceManifest, null, 2)}\n`);
+  const files = fixtureFiles(plugin);
+  for (const path of ASSET_PATHS) files.delete(path);
+  const packed = packedAssetBundle();
+  files.set(ASSET_STORAGE_FILE, `${JSON.stringify(packed.storage, null, 2)}\n`);
+  for (const [relativePath, content] of packed.files) files.set(relativePath, content);
+  for (const [relativePath, content] of files) {
+    if (omit.includes(relativePath)) continue;
+    writeFile(dist, relativePath, content);
+  }
+  const manifest = {
+    schemaVersion: 1,
+    sourceObservation: 'local-snapshot',
+    assets: packed.storage.assets.map((entry) => ({ path: entry.path, size: entry.rawSize, sha256: entry.rawSha256 })),
+  };
+  return { root, dist, outDir: join(root, 'npm-stage'), sourceManifest, files, manifest, storage: packed.storage };
+}
+
+// The CLI resolves the asset lock itself, so its fixture must ship the real
+// locked bytes. This is the only test that copies the full public asset tree.
+function makeCliFixture() {
+  const fixture = makeFixture();
+  const lock = JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'scripts', 'assets-lock.json'), 'utf8'));
+  for (const asset of lock.assets) {
+    const bytes = readFileSync(join(REPOSITORY_ROOT, 'public', ...asset.path.split('/')));
+    writeFileSync(join(fixture.dist, ...asset.path.split('/')), bytes);
+  }
+  fixture.manifest = lock;
+  return fixture;
+}
+
+const stageOptions = (fixture) => ({
+  distDir: fixture.dist,
+  outDir: fixture.outDir,
+  packageManifest: fixture.sourceManifest,
+  manifest: fixture.manifest,
+});
+
+async function stageFixture(fixture, outName = 'npm-stage') {
   const outDir = join(fixture.root, outName);
-  const result = stageNpmPackage({
+  const result = await stageNpmPackage({
     distDir: fixture.dist,
     outDir,
     packageManifest: fixture.sourceManifest,
+    manifest: fixture.manifest,
   });
   return { result, outDir };
 }
@@ -120,7 +213,7 @@ function cleanup(fixture) {
   rmSync(fixture.root, { recursive: true, force: true });
 }
 
-test('stages only the whitelisted build files and writes an npm allowlist', () => {
+test('stages only the whitelisted build files and writes an npm allowlist', async () => {
   const fixture = makeFixture();
   try {
     // Unrelated build output must never reach the package.
@@ -129,7 +222,7 @@ test('stages only the whitelisted build files and writes an npm allowlist', () =
     writeFile(fixture.dist, '.env', 'SECRET=1\n');
     writeFile(fixture.dist, 'licenses/extra-notice.txt', 'allowed licenses payload\n');
 
-    const { result, outDir } = stageFixture(fixture);
+    const { result, outDir } = await stageFixture(fixture);
     const manifest = JSON.parse(readFileSync(join(outDir, 'package.json'), 'utf8'));
 
     assert.equal(result.files.includes('debug-map.txt'), false);
@@ -156,16 +249,17 @@ test('stages only the whitelisted build files and writes an npm allowlist', () =
     assert.equal('devDependencies' in manifest, false);
     assert.equal('dependencies' in manifest, false);
     assert.equal(manifest.repository, 'https://github.com/LeonhardtHUST/siyuan-typst-math');
-    verifyNpmStage(outDir);
+    const report = await verifyNpmStage(outDir, { manifest: fixture.manifest });
+    assert.equal(report.assetStorage, 'raw');
   } finally {
     cleanup(fixture);
   }
 });
 
-test('the staged file list covers runtime, legal, WASM and font assets', () => {
+test('the staged file list covers runtime, legal, WASM and font assets', async () => {
   const fixture = makeFixture();
   try {
-    const { result } = stageFixture(fixture);
+    const { result } = await stageFixture(fixture);
     for (const relativePath of [
       'index.js',
       'typst-worker.mjs',
@@ -194,7 +288,7 @@ test('the staged file list covers runtime, legal, WASM and font assets', () => {
   }
 });
 
-test('identity drift between package.json, plugin.json and the target is rejected', () => {
+test('identity drift between package.json, plugin.json and the target is rejected', async () => {
   const cases = [
     ['plugin version', { plugin: makePlugin({ version: '0.2.1' }) }, /must match package\.json version/],
     ['plugin name', { plugin: makePlugin({ name: 'other-plugin' }) }, /dist\/plugin\.json name must be/],
@@ -209,15 +303,7 @@ test('identity drift between package.json, plugin.json and the target is rejecte
   for (const [label, options, pattern] of cases) {
     const fixture = makeFixture(options);
     try {
-      assert.throws(
-        () => stageNpmPackage({
-          distDir: fixture.dist,
-          outDir: fixture.outDir,
-          packageManifest: fixture.sourceManifest,
-        }),
-        pattern,
-        label,
-      );
+      await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), pattern, label);
       assert.equal(readdirSync(fixture.root).includes('npm-stage'), false, label);
     } finally {
       cleanup(fixture);
@@ -225,26 +311,18 @@ test('identity drift between package.json, plugin.json and the target is rejecte
   }
 });
 
-test('missing required build files fail the stage instead of shipping a partial package', () => {
+test('missing required build files fail the stage instead of shipping a partial package', async () => {
   for (const omitted of ['index.js', 'LICENSE', 'plugin.json', 'wasm/typst_ts_web_compiler_bg.wasm', 'fonts/InriaSerif-Regular.ttf']) {
     const fixture = makeFixture({ omit: [omitted] });
     try {
-      assert.throws(
-        () => stageNpmPackage({
-          distDir: fixture.dist,
-          outDir: fixture.outDir,
-          packageManifest: fixture.sourceManifest,
-        }),
-        /missing|empty/,
-        omitted,
-      );
+      await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), /missing|empty/, omitted);
     } finally {
       cleanup(fixture);
     }
   }
 });
 
-test('forbidden files inside copied directories fail the stage', () => {
+test('forbidden files inside copied directories fail the stage', async () => {
   const cases = [
     ['licenses/.workbuddy/state.json', /not allowed/],
     ['licenses/tmp/cache.bin', /not allowed/],
@@ -257,22 +335,14 @@ test('forbidden files inside copied directories fail the stage', () => {
     const fixture = makeFixture();
     try {
       writeFile(fixture.dist, relativePath, 'secret\n');
-      assert.throws(
-        () => stageNpmPackage({
-          distDir: fixture.dist,
-          outDir: fixture.outDir,
-          packageManifest: fixture.sourceManifest,
-        }),
-        pattern,
-        relativePath,
-      );
+      await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), pattern, relativePath);
     } finally {
       cleanup(fixture);
     }
   }
 });
 
-test('symbolic links inside dist are rejected', (t) => {
+test('symbolic links inside dist are rejected', async (t) => {
   const fixture = makeFixture();
   try {
     try {
@@ -284,41 +354,27 @@ test('symbolic links inside dist are rejected', (t) => {
       }
       throw error;
     }
-    assert.throws(
-      () => stageNpmPackage({
-        distDir: fixture.dist,
-        outDir: fixture.outDir,
-        packageManifest: fixture.sourceManifest,
-      }),
-      /symbolic link/,
-    );
+    await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), /symbolic link/);
   } finally {
     cleanup(fixture);
   }
 });
 
-test('the stage refuses a non-empty output directory', () => {
+test('the stage refuses a non-empty output directory', async () => {
   const fixture = makeFixture();
   try {
     mkdirSync(fixture.outDir, { recursive: true });
     writeFile(fixture.outDir, 'stale.txt', 'stale\n');
-    assert.throws(
-      () => stageNpmPackage({
-        distDir: fixture.dist,
-        outDir: fixture.outDir,
-        packageManifest: fixture.sourceManifest,
-      }),
-      /not empty/,
-    );
+    await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), /not empty/);
   } finally {
     cleanup(fixture);
   }
 });
 
-test('verifyNpmStage rejects forbidden files added after staging', () => {
+test('verifyNpmStage rejects forbidden files added after staging', async () => {
   const fixture = makeFixture();
   try {
-    const { outDir } = stageFixture(fixture);
+    const { outDir } = await stageFixture(fixture);
     const forbidden = [
       '.workbuddy/state.json',
       'tmp/cache.bin',
@@ -329,71 +385,71 @@ test('verifyNpmStage rejects forbidden files added after staging', () => {
     ];
     for (const relativePath of forbidden) {
       writeFile(outDir, relativePath, 'secret\n');
-      assert.throws(() => verifyNpmStage(outDir), /not allowed/, relativePath);
+      await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /not allowed/, relativePath);
       rmSync(join(outDir, relativePath.split('/')[0]), { recursive: true, force: true });
     }
-    verifyNpmStage(outDir);
+    await verifyNpmStage(outDir, { manifest: fixture.manifest });
   } finally {
     cleanup(fixture);
   }
 });
 
-test('verifyNpmStage rejects an empty stage and a missing generated package.json', () => {
+test('verifyNpmStage rejects an empty stage and a missing generated package.json', async () => {
   const root = mkdtempSync(join(tmpdir(), 'npm-stage-verify-'));
   try {
     const empty = join(root, 'empty');
     mkdirSync(empty);
-    assert.throws(() => verifyNpmStage(empty), /contains no files/);
+    await assert.rejects(() => verifyNpmStage(empty), /contains no files/);
 
     const partial = join(root, 'partial');
     writeFile(partial, 'index.js', 'x\n');
-    assert.throws(() => verifyNpmStage(partial), /missing its generated package\.json/);
+    await assert.rejects(() => verifyNpmStage(partial), /missing its generated package\.json/);
 
-    assert.throws(() => verifyNpmStage(join(root, 'absent')), /does not exist/);
+    await assert.rejects(() => verifyNpmStage(join(root, 'absent')), /does not exist/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('verifyNpmStage rejects files-list drift and shell hooks in package.json', () => {
+test('verifyNpmStage rejects files-list drift and shell hooks in package.json', async () => {
   const fixture = makeFixture();
   try {
-    const { outDir } = stageFixture(fixture);
+    const { outDir } = await stageFixture(fixture);
     const manifestPath = join(outDir, 'package.json');
     const original = JSON.parse(readFileSync(manifestPath, 'utf8'));
 
     writeFileSync(manifestPath, `${JSON.stringify({ ...original, files: [] })}\n`);
-    assert.throws(() => verifyNpmStage(outDir), /non-empty array/);
+    await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /non-empty array/);
 
     writeFileSync(manifestPath, `${JSON.stringify({ ...original, files: original.files.slice(1) })}\n`);
-    assert.throws(() => verifyNpmStage(outDir), /does not match the staged files/);
+    await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /does not match the staged files/);
 
     writeFileSync(
       manifestPath,
       `${JSON.stringify({ ...original, files: [...original.files, 'unlisted.js'] })}\n`,
     );
-    assert.throws(() => verifyNpmStage(outDir), /does not match the staged files/);
+    await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /does not match the staged files/);
 
     writeFileSync(
       manifestPath,
       `${JSON.stringify({ ...original, files: [...original.files, original.files[0]] })}\n`,
     );
-    assert.throws(() => verifyNpmStage(outDir), /duplicate/);
+    await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /duplicate/);
 
     writeFileSync(manifestPath, `${JSON.stringify({ ...original, scripts: { postinstall: 'node evil.js' } })}\n`);
-    assert.throws(() => verifyNpmStage(outDir), /scripts or devDependencies/);
+    await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /scripts or devDependencies/);
 
     writeFileSync(manifestPath, `${JSON.stringify({ ...original, devDependencies: { evil: '1.0.0' } })}\n`);
-    assert.throws(() => verifyNpmStage(outDir), /scripts or devDependencies/);
+    await assert.rejects(() => verifyNpmStage(outDir, { manifest: fixture.manifest }), /scripts or devDependencies/);
   } finally {
     cleanup(fixture);
   }
 });
 
-test('verifyNpmStage requires the runtime, legal, WASM and font assets', () => {
+test('verifyNpmStage requires the runtime, legal, WASM and font assets', async () => {
   const fixture = makeFixture();
   try {
-    const { outDir } = stageFixture(fixture);
+    const { outDir } = await stageFixture(fixture);
     const required = [
       'typst-worker.mjs',
       'wasm/typst_ts_web_compiler_bg.wasm',
@@ -412,13 +468,127 @@ test('verifyNpmStage requires the runtime, legal, WASM and font assets', () => {
       };
       writeFileSync(manifestPath, `${JSON.stringify(edited)}\n`);
       try {
-        assert.throws(() => verifyNpmStage(outDir), /missing a required file|WASM|fonts/, relativePath);
+        await assert.rejects(
+          () => verifyNpmStage(outDir, { manifest: fixture.manifest }),
+          /missing a required file|WASM|fonts|asset content verification/,
+          relativePath,
+        );
       } finally {
         writeFileSync(absolutePath, backup);
         writeFileSync(manifestPath, `${JSON.stringify(manifest)}\n`);
       }
     }
-    verifyNpmStage(outDir);
+    await verifyNpmStage(outDir, { manifest: fixture.manifest });
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('a packed dist stages the transport tree instead of raw font and WASM files', async () => {
+  const fixture = makePackedFixture();
+  try {
+    const { result, outDir } = await stageFixture(fixture);
+    const manifest = JSON.parse(readFileSync(join(outDir, 'package.json'), 'utf8'));
+    assert.equal(result.files.includes(ASSET_STORAGE_FILE), true);
+    assert.equal(result.files.some((relativePath) => relativePath.startsWith(`${PACKED_ASSET_DIRECTORY}/`)), true);
+    assert.equal(result.files.some((relativePath) => relativePath.startsWith('fonts/')), false);
+    assert.equal(result.files.some((relativePath) => relativePath.startsWith('wasm/')), false);
+    assert.deepEqual(manifest.files, result.files);
+    // The staged bytes are exactly the dist bytes, manifest included.
+    assert.deepEqual(
+      readFileSync(join(outDir, ASSET_STORAGE_FILE)),
+      readFileSync(join(fixture.dist, ASSET_STORAGE_FILE)),
+    );
+    const report = await verifyNpmStage(outDir, { manifest: fixture.manifest });
+    assert.equal(report.assetStorage, 'packed');
+    assert.equal(report.files.length, result.files.length);
+    // The default repository lock must reject this fixture: the manifest is bound
+    // to the exact lock it declares, not to "any well-formed manifest".
+    await assert.rejects(() => verifyNpmStage(outDir), /asset content verification failed/);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('a packed dist without asset-storage.json is rejected instead of guessed at', async () => {
+  const fixture = makePackedFixture({ omit: [ASSET_STORAGE_FILE] });
+  try {
+    await assert.rejects(() => stageNpmPackage(stageOptions(fixture)), /asset layout is inconsistent/);
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('a packed dist with a corrupt transport fails content verification', async () => {
+  const fixture = makePackedFixture();
+  try {
+    const transportPath = [...fixture.files.keys()].find((relativePath) => relativePath.startsWith(`${PACKED_ASSET_DIRECTORY}/`));
+    assert.ok(transportPath, 'the packed fixture must carry at least one transport');
+    const absolutePath = join(fixture.dist, ...transportPath.split('/'));
+    const bytes = readFileSync(absolutePath);
+    const corrupted = Buffer.from(bytes);
+    corrupted[0] ^= 0xff;
+    writeFileSync(absolutePath, corrupted);
+    await assert.rejects(
+      () => stageNpmPackage(stageOptions(fixture)),
+      /asset content verification failed/,
+    );
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('a packed dist that still ships raw asset copies is rejected', async () => {
+  const fixture = makePackedFixture();
+  try {
+    writeFile(fixture.dist, 'fonts/InriaSerif-Regular.ttf', 'stale raw copy\n');
+    await assert.rejects(
+      () => stageNpmPackage(stageOptions(fixture)),
+      /packed dist still ships a raw asset directory: fonts\//,
+    );
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('verifyNpmStage rejects a packed stage that also carries a raw duplicate', async () => {
+  const fixture = makePackedFixture();
+  try {
+    const { outDir } = await stageFixture(fixture);
+    const rawPath = 'fonts/InriaSerif-Regular.ttf';
+    const entry = fixture.storage.assets.find((candidate) => candidate.path === rawPath);
+    assert.ok(entry, 'the packed fixture must declare the font transport');
+    // The duplicate must be the exact locked raw bytes, otherwise the verifier
+    // only sees a mismatching stray file instead of the packed/raw collision.
+    const raw = gunzipSync(readFileSync(join(outDir, ...entry.transport.path.split('/'))));
+    writeFile(outDir, rawPath, raw);
+    const manifestPath = join(outDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    writeFileSync(manifestPath, `${JSON.stringify({ ...manifest, files: [...manifest.files, rawPath].sort() })}\n`);
+    await assert.rejects(
+      () => verifyNpmStage(outDir, { manifest: fixture.manifest }),
+      /asset content verification failed.*duplicate-storage/,
+    );
+  } finally {
+    cleanup(fixture);
+  }
+});
+
+test('verifyNpmStage rejects a packed stage whose manifest disappeared', async () => {
+  const fixture = makePackedFixture();
+  try {
+    const { outDir } = await stageFixture(fixture);
+    const manifestPath = join(outDir, 'package.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    rmSync(join(outDir, ASSET_STORAGE_FILE));
+    writeFileSync(
+      manifestPath,
+      `${JSON.stringify({ ...manifest, files: manifest.files.filter((entry) => entry !== ASSET_STORAGE_FILE) })}\n`,
+    );
+    await assert.rejects(
+      () => verifyNpmStage(outDir, { manifest: fixture.manifest }),
+      /packed-assets\/ but no asset-storage\.json/,
+    );
   } finally {
     cleanup(fixture);
   }
@@ -434,16 +604,25 @@ test('the whitelist mirrors scripts/check-release.mjs', () => {
   assert.deepEqual(REQUIRED_ROOT_FILES, extractArray('REQUIRED_ROOT_FILES'));
   assert.deepEqual(LEGAL_TEXT_PATHS, extractArray('LEGAL_TEXT_PATHS'));
   assert.deepEqual(LICENSE_METADATA_PATHS, extractArray('LICENSE_METADATA_PATHS'));
-  assert.deepEqual(REQUIRED_ASSET_DIRECTORIES, ['licenses', 'fonts', 'wasm']);
+  // licenses/ is always required; the runtime assets are one of two layouts, so
+  // they cannot be forced here without breaking packed releases.
+  assert.deepEqual(REQUIRED_ASSET_DIRECTORIES, ['licenses']);
+  assert.deepEqual(RAW_ASSET_DIRECTORIES, ['fonts', 'wasm']);
+  assert.deepEqual(PACKED_ASSET_DIRECTORIES, [PACKED_ASSET_DIRECTORY]);
 });
 
-test('the script imports only node builtins and the reviewed planner', () => {
+test('the script imports only node builtins and reviewed modules', () => {
   const source = readFileSync(SCRIPT, 'utf8');
   const modules = [...source.matchAll(/from '([^']+)';/g)].map((match) => match[1]);
   assert.ok(modules.length >= 4);
+  const allowed = new Set([
+    './release-plan.mjs',
+    '../verify-assets.mjs',
+    '../../src/typst/asset-storage.ts',
+  ]);
   for (const moduleName of modules) {
     assert.ok(
-      moduleName.startsWith('node:') || moduleName === './release-plan.mjs',
+      moduleName.startsWith('node:') || allowed.has(moduleName),
       `${moduleName} is not an allowed import`,
     );
   }
@@ -467,7 +646,7 @@ test('CLI --help prints usage and rejects missing arguments with exit code 2', (
 });
 
 test('CLI stages from --dist and verifies the result', () => {
-  const fixture = makeFixture();
+  const fixture = makeCliFixture();
   try {
     const outDir = join(fixture.root, 'cli-stage');
     const staged = spawnSync(
@@ -495,37 +674,41 @@ test('CLI stages from --dist and verifies the result', () => {
   }
 });
 
-test('the stage digest changes when staged bytes change', () => {
+test('the stage digest changes when staged bytes change', async () => {
   // A structural verify cannot see this: the file list and manifest are unchanged.
   const fixture = makeFixture();
   try {
-    const first = stageFixture(fixture).result;
-    const digestBefore = verifyNpmStage(first.outDir).stageDigest;
+    const first = (await stageFixture(fixture)).result;
+    const digestBefore = (await verifyNpmStage(first.outDir, { manifest: fixture.manifest })).stageDigest;
     assert.match(digestBefore, /^[0-9a-f]{64}$/);
     // Same inputs staged again in the same fixture must give the same digest.
-    const again = stageFixture(fixture, 'npm-stage-again').result;
-    assert.equal(verifyNpmStage(again.outDir).stageDigest, digestBefore);
+    const again = (await stageFixture(fixture, 'npm-stage-again')).result;
+    assert.equal((await verifyNpmStage(again.outDir, { manifest: fixture.manifest })).stageDigest, digestBefore);
     // Changing one byte changes the digest.
     const indexPath = join(first.outDir, 'index.js');
     writeFileSync(indexPath, `${readFileSync(indexPath, 'utf8')}\n// tampered\n`);
-    assert.notEqual(verifyNpmStage(first.outDir).stageDigest, digestBefore);
+    assert.notEqual((await verifyNpmStage(first.outDir, { manifest: fixture.manifest })).stageDigest, digestBefore);
   } finally {
     cleanup(fixture);
   }
 });
 
-test('the stage digest covers the generated package.json', () => {
+test('the stage digest covers the generated package.json', async () => {
   // A reviewer found the digest skipped package.json — which is published. Injecting a
   // dependency left both the structural verify and the digest untouched.
   const fixture = makeFixture();
   try {
-    const staged = stageFixture(fixture).result;
-    const before = verifyNpmStage(staged.outDir).stageDigest;
+    const staged = (await stageFixture(fixture)).result;
+    const before = (await verifyNpmStage(staged.outDir, { manifest: fixture.manifest })).stageDigest;
     const manifestPath = join(staged.outDir, 'package.json');
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
     manifest.dependencies = { 'evil-package': '1.0.0' };
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-    assert.notEqual(verifyNpmStage(staged.outDir).stageDigest, before, 'a changed manifest must change the digest');
+    assert.notEqual(
+      (await verifyNpmStage(staged.outDir, { manifest: fixture.manifest })).stageDigest,
+      before,
+      'a changed manifest must change the digest',
+    );
   } finally {
     cleanup(fixture);
   }

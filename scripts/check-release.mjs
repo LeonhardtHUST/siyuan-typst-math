@@ -5,7 +5,11 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 
-import { ManifestError, loadManifest, validateManifest, verifyAssets } from "./verify-assets.mjs";
+import { ASSET_STORAGE_FILE, PACKED_ASSET_DIRECTORY } from "../src/typst/asset-storage.ts";
+import {
+  ManifestError, loadManifest, readAssetStorage, validateManifest,
+  verifyAssetStorage, verifyAssets,
+} from "./verify-assets.mjs";
 
 export const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
 export const MAX_ARCHIVE_ENTRIES = 256;
@@ -758,6 +762,7 @@ function createContext(options) {
     licenseSourcePath: resolve(options.licenseSourcePath ?? join(sourceRoot, "LICENSE")),
     publicSourcePath: resolve(options.publicSourcePath ?? join(sourceRoot, "public")),
     assetsManifestPath: resolve(options.assetsManifestPath ?? join(sourceRoot, "scripts", "assets-lock.json")),
+    assetStoragePath: resolve(options.assetStoragePath ?? join(rootDirectory, ASSET_STORAGE_FILE)),
     archivePath: resolve(options.archivePath ?? join(sourceRoot, "package.zip")),
     assetManifest: options.assetManifest,
     plugin: null,
@@ -1297,18 +1302,46 @@ async function checkAssets(context) {
       return;
     }
   }
+  let storage = null;
+  try {
+    storage = await readAssetStorage(context.rootDirectory, { path: context.assetStoragePath });
+  } catch (error) {
+    if (!(error instanceof ManifestError)) throw error;
+    addError(context.report, "assets", `cannot read the packed asset storage: ${error.message}`);
+    return;
+  }
+  if (storage === null) {
+    // A stale packed directory without its manifest would ship redundant bytes
+    // and leave the runtime on the raw path; reject the half-migrated tree.
+    const packedDirectory = join(context.rootDirectory, PACKED_ASSET_DIRECTORY);
+    let packedInfo = null;
+    try {
+      packedInfo = await lstat(packedDirectory);
+    } catch (error) {
+      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+    }
+    if (packedInfo !== null) {
+      addError(context.report, "assets", `${PACKED_ASSET_DIRECTORY}/ exists without ${ASSET_STORAGE_FILE}`);
+    }
+  }
   let result = null;
   try {
-    result = await verifyAssets({ root: context.rootDirectory, manifest });
+    result = storage === null
+      ? await verifyAssets({ root: context.rootDirectory, manifest })
+      : await verifyAssetStorage({ root: context.rootDirectory, manifest, storage: storage.parsed });
   } catch (error) {
     if (!(error instanceof ManifestError)) throw error;
     addError(context.report, "assets", `cannot verify locked assets: ${error.message}`);
     return;
   }
   context.report.assets = {
+    storage: storage === null ? "raw" : "packed",
     checked: result.checked,
     passed: result.passed,
     failed: result.failed,
+    ...(storage === null
+      ? {}
+      : { packedAssets: result.packedAssets, rawAssets: result.rawAssets, transportBytes: result.transportBytes }),
   };
   for (const failure of result.failures) {
     const detail =

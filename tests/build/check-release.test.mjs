@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { deflateRawSync, deflateSync } from "node:zlib";
+import { deflateRawSync, deflateSync, gzipSync } from "node:zlib";
 
+import { transportPathFor } from "../../src/typst/asset-storage.ts";
 import {
   MAX_ENTRY_BYTES,
   MAX_ICON_BYTES,
@@ -1187,4 +1188,74 @@ test("parses CLI arguments and rejects malformed flags", () => {
   assert.equal(options.json, true);
   assert.throws(() => parseArguments(["--unknown"]), /unknown argument/);
   assert.throws(() => parseArguments(["--root"]), /requires a value/);
+});
+
+// --- packed asset storage ---------------------------------------------------
+async function packFixture(fixture, { raw = Buffer.from("packed font payload ∫ 中文\n".repeat(300)) } = {}) {
+  const sha256 = sha256OfBytes(raw);
+  await writeFile(
+    fixture.assetsManifestPath,
+    `${JSON.stringify({ schemaVersion: 1, sourceObservation: "local-snapshot", totalBytes: raw.length, assets: [{ path: "fonts/Test-Regular.ttf", size: raw.length, sha256 }] }, null, 2)}\n`,
+  );
+  const transport = gzipSync(raw, { level: 9 });
+  const transportSha256 = sha256OfBytes(transport);
+  const transportPath = transportPathFor("fonts/Test-Regular.ttf", transportSha256);
+  const storage = {
+    schema: 1,
+    assets: [{
+      path: "fonts/Test-Regular.ttf",
+      rawSize: raw.length,
+      rawSha256: sha256,
+      transport: { path: transportPath, codec: "gzip", size: transport.length, sha256: transportSha256 },
+    }],
+  };
+  await fixture.writeDistFile(transportPath, transport);
+  await fixture.writeDistFile("asset-storage.json", `${JSON.stringify(storage, null, 2)}\n`);
+  await fixture.removeDistFile("fonts/Test-Regular.ttf");
+  await fixture.rebuildArchive();
+  return { raw, transport, transportPath, storage, sha256 };
+}
+
+test("accepts a packed release that replays the locked bytes", async () => {
+  const fixture = await createReleaseFixture();
+  await packFixture(fixture);
+  const report = await validateRelease(releaseOptions(fixture));
+  assert.deepEqual(errorMessages(report), []);
+  assert.equal(report.ok, true);
+  assert.equal(report.assets.storage, "packed");
+  assert.equal(report.assets.checked, 1);
+  assert.equal(report.assets.packedAssets, 1);
+  assert.equal(report.assets.rawAssets, 0);
+});
+
+test("rejects a packed release that also ships the raw asset", async () => {
+  const fixture = await createReleaseFixture();
+  const packed = await packFixture(fixture);
+  await fixture.writeDistFile("fonts/Test-Regular.ttf", packed.raw);
+  await fixture.rebuildArchive();
+  const report = await validateRelease(releaseOptions(fixture));
+  assert.equal(report.ok, false);
+  assert.match(errorMessages(report).join("\n"), /duplicate-storage/);
+});
+
+test("rejects a transport whose bytes do not match the manifest", async () => {
+  const fixture = await createReleaseFixture();
+  const packed = await packFixture(fixture);
+  const tampered = Buffer.from(packed.transport);
+  tampered[tampered.length - 1] ^= 0xff;
+  await fixture.writeDistFile(packed.transportPath, tampered);
+  await fixture.rebuildArchive();
+  const report = await validateRelease(releaseOptions(fixture));
+  assert.equal(report.ok, false);
+  assert.match(errorMessages(report).join("\n"), /transport-(size|hash)-mismatch|transport-decode-error/);
+});
+
+test("rejects missing assets when the manifest covers a raw removal", async () => {
+  const fixture = await createReleaseFixture();
+  const packed = await packFixture(fixture);
+  await fixture.removeDistFile(packed.transportPath);
+  await fixture.rebuildArchive();
+  const report = await validateRelease(releaseOptions(fixture));
+  assert.equal(report.ok, false);
+  assert.match(errorMessages(report).join("\n"), /transport-missing/);
 });

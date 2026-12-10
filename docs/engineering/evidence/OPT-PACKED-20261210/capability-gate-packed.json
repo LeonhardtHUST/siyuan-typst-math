@@ -1,0 +1,86 @@
+{
+  "pass": true,
+  "engine": {
+    "sdkVersion": "0.6.1-rc3",
+    "compilerSha256": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+    "rendererSha256": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+    "fontDigest": "3904ca202be78e6cfa9aa76a84a1a6a378de9f13ac49ca77ad70917a3564a2c9",
+    "resourceLockDigest": "1e21b4d2cf3542a96f658a56c1cc1a7132740a87e92ed1036b6d5830f18e03bd"
+  },
+  "assets": 25,
+  "networkAttempts": [],
+  "cases": [
+    {
+      "id": "fixed-math-syntax",
+      "type": "success",
+      "viewBox": {
+        "x": 0,
+        "y": 0,
+        "width": 74,
+        "height": 35
+      }
+    },
+    {
+      "id": "macro-and-real-inline-query",
+      "type": "success",
+      "baseline": 1.3981818181818182
+    },
+    {
+      "id": "mixed-cjk-latin-math",
+      "type": "success",
+      "glyphOutlines": 7,
+      "outlineSha256": "cec2486e55e52a948240051a135adeba0eb23f8a87a45eed9195cbfd83a954d3"
+    },
+    {
+      "id": "offline-unregistered-package",
+      "type": "compile-error",
+      "diagnostic": "package not found (searched for @preview/compat-fixture:1.0.0)"
+    },
+    {
+      "id": "offline-exact-registered-package",
+      "type": "success",
+      "viewBox": {
+        "x": 0,
+        "y": 0,
+        "width": 51,
+        "height": 9
+      }
+    },
+    {
+      "id": "multipage-svg-fails-closed",
+      "type": "infrastructure-error",
+      "code": "unsupported-multipage",
+      "detail": "document spans 2 pages; preview renders single page only (set a taller page height or split the block)"
+    },
+    {
+      "id": "pdf-byte-export",
+      "type": "success",
+      "file": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-packed/engine-capability/two-pages.pdf",
+      "sha256": "620d7fc537195f738c71f5fdde3230a55fef7e234b63a39ec05d8c6f428a2de5",
+      "bytes": 6872
+    },
+    {
+      "id": "mixed-tuple-digest-rejected",
+      "code": "assets-mismatch"
+    }
+  ],
+  "selection": {
+    "default": "pinned-typst-worker",
+    "multipageSvg": {
+      "ok": false,
+      "reason": "missing-features",
+      "missing": [
+        "multipage"
+      ]
+    },
+    "components": [
+      {
+        "id": "pinned-typst-worker",
+        "sdk": "0.6.1-rc3",
+        "compiler": "sha256:4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295",
+        "fonts": "sha256:3904ca202be78e6cfa9aa76a84a1a6a378de9f13ac49ca77ad70917a3564a2c9"
+      }
+    ],
+    "decision": "retain-pinned-bundle"
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "scope": "Local verification on a host that is not a loopback-only namespace. Complements P0; it does not replace it and grants no release approval.",
+  "workspace": "tmp/local-verify-final2",
+  "node": "v26.14.0",
+  "steps": [
+    {
+      "label": "strict-types",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/26.14.0/bin/node node_modules/typescript/bin/tsc -p tsconfig.strict.json --noEmit",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 11942,
+      "tail": [
+        ""
+      ]
+    },
+    {
+      "label": "verify-assets",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/26.14.0/bin/node scripts/verify-assets.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 233,
+      "tail": [
+        "ok       wasm/typst_ts_renderer_bg.wasm (981128 bytes)",
+        "ok       wasm/typst_ts_web_compiler_bg.wasm (21678478 bytes)",
+        "passed 25/25 assets"
+      ]
+    },
+    {
+      "label": "offline-build",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/26.14.0/bin/node node_modules/vite/bin/vite.js build",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 5964,
+      "tail": [
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/local-verify-final2/dist/i18n/zh_CN.yaml",
+        "[asset-storage] packed layout: 25/25 assets, 56614470 -> 35058177 bytes (21556293 saved) in 2181ms",
+        "✓ built in 5.62s"
+      ]
+    },
+    {
+      "label": "check-abi",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/26.14.0/bin/node scripts/check-abi.mjs",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 125,
+      "tail": [
+        "typst_ts_renderer_bg.wasm: 链接成功（需要 153 个 import，全部由胶水提供）",
+        "",
+        "ABI 自检通过：胶水与 public/wasm 二进制同构建。"
+      ]
+    },
+    {
+      "label": "compiler-smoke",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/26.14.0/bin/node scripts/test/compiler-smoke.mjs --out-dir /root/Projects/GitHub/siyuan-typst-plugin/tmp/local-verify-smoke-152293-1796875882587",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 711,
+      "tail": [
+        "[compiler-smoke] phases {\"manifestMs\":1.9146879999999982,\"assetsMs\":125.23040099999999,\"versionsMs\":1.1558880000000045,\"outputDirMs\":2.177422000000007,\"importMs\":9.595779000000022,\"coldInitMs\":324.6622100000001,\"casesMs\":87.81716600000004,\"totalMs\":555.289361}",
+        "[compiler-smoke] reportMs 0.3ms",
+        "[compiler-smoke] finished ok=true cases=6/6"
+      ]
+    },
+    {
+      "label": "capture-build",
+      "command": "/root/.local/share/vite-plus/js_runtime/node/26.14.0/bin/node node_modules/vite/bin/vite.js build",
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 6499,
+      "tail": [
+        "Cleaned up: /root/Projects/GitHub/siyuan-typst-plugin/tmp/local-verify-final2/capture/dist/i18n/zh_CN.yaml",
+        "[asset-storage] packed layout: 25/25 assets, 56614470 -> 35058177 bytes (21556293 saved) in 2326ms",
+        "✓ built in 6.03s"
+      ]
+    }
+  ],
+  "notRun": [
+    {
+      "step": "scripts/test/ci-p0.mjs",
+      "why": "requires a private loopback-only network namespace; run it with unshare -n (see RELEASE-RUNBOOK)"
+    },
+    {
+      "step": "scripts/test/engine-capability-gate.mjs",
+      "why": "requires <repo>/tmp/e108-ci-*/dist and a loopback-only namespace; pass --with-capability to include it"
+    }
+  ],
+  "artifact": {
+    "archiveSha256": "757f71430546caf7e5610e9dc099fa93d09858428628e3716caab053f0d99d69",
+    "files": 74,
+    "entries": 74
+  },
+  "assetsStorage": {
+    "mode": "packed",
+    "sha256": "31d1d5356170a535c1a3dd5e05599745e4238f91f47974f0501460ac677edaa9",
+    "packedAssets": 25
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish"
+    ]
+  },
+  "npmStage": {
+    "files": 74,
+    "bytes": 40933671,
+    "assets": "packed"
+  },
+  "capture": {
+    "sha256": "5ad504b3e205103bb838b19b59c6ad5a57e1ebc9b74a6801c9d5b0fb5fac9ed6",
+    "outputs": [
+      "main-chunk",
+      "worker-chunk",
+      "main-worker-asset"
+    ]
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "757f71430546caf7e5610e9dc099fa93d09858428628e3716caab053f0d99d69",
+    "assetsStorage": "packed"
+  },
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  }
+}

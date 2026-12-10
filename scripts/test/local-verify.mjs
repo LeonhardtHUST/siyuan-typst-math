@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { inventoryReleaseArchive, validateRelease } from '../check-release.mjs';
 import { stageNpmPackage, verifyNpmStage } from '../publication/npm-stage.mjs';
 import { reconcileWithAssetLock } from '../publication/reconcile-build-evidence.mjs';
+import { readAssetStorage } from '../verify-assets.mjs';
 
 const repo = realpathSync(fileURLToPath(new URL('../../', import.meta.url)));
 const args = process.argv.slice(2);
@@ -98,6 +99,7 @@ const receipt = {
         ]),
   ],
   artifact: null,
+  assetsStorage: null,
   gate: null,
   npmStage: null,
   capture: null,
@@ -155,13 +157,26 @@ try {
   if (!report.ok) throw new Error(`release gate rejected the build: ${JSON.stringify(report.errors)}`);
   receipt.artifact = { archiveSha256: inventory.sha256, files: inventory.files, entries: inventory.entries };
 
-  const staged = stageNpmPackage({
+  // A packed production build ships gzip transports plus this manifest instead of
+  // the raw fonts/wasm tree. The reconciliation below must bind the archive to the
+  // exact manifest bytes the gate validated; a raw build keeps the historic rules.
+  const assetStorage = await readAssetStorage(dist);
+  receipt.assetsStorage =
+    assetStorage === null
+      ? { mode: 'raw' }
+      : {
+          mode: 'packed',
+          sha256: sha256(assetStorage.bytes),
+          packedAssets: Array.isArray(assetStorage.parsed?.assets) ? assetStorage.parsed.assets.length : null,
+        };
+
+  const staged = await stageNpmPackage({
     distDir: dist,
     outDir: join(workspace, 'npm-stage'),
     packageManifest: JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')),
   });
-  const stagedReport = verifyNpmStage(staged.outDir);
-  receipt.npmStage = { files: stagedReport.files.length, bytes: stagedReport.totalBytes };
+  const stagedReport = await verifyNpmStage(staged.outDir);
+  receipt.npmStage = { files: stagedReport.files.length, bytes: stagedReport.totalBytes, assets: stagedReport.assetStorage };
 
   // The capture build gets its own parent directory: each build writes
   // package.zip next to its TYPST_OUTPUT_DIR, so sharing would overwrite the
@@ -196,8 +211,14 @@ try {
     ci,
     { ok: true, archive: { sha256: captureInventory.sha256, fileMembers: captureInventory.fileMembers } },
     readFileSync(join(repo, 'scripts', 'assets-lock.json')),
+    assetStorage?.bytes,
   );
-  receipt.reconcile = { ok: reconciled.ok, code: reconciled.ok === true ? null : reconciled.code, archiveSha256: captureInventory.sha256 };
+  receipt.reconcile = {
+    ok: reconciled.ok,
+    code: reconciled.ok === true ? null : reconciled.code,
+    archiveSha256: captureInventory.sha256,
+    assetsStorage: receipt.assetsStorage.mode,
+  };
   if (reconciled.ok !== true) throw new Error(`receipt reconciliation rejected the build: ${String(reconciled.code)}`);
 
   const smoke = JSON.parse(readFileSync(join(smokeDir, 'report.json'), 'utf8'));
@@ -208,6 +229,7 @@ try {
       pass: true,
       workspace,
       artifact: receipt.artifact,
+      assetsStorage: receipt.assetsStorage,
       gate: receipt.gate,
       npmStage: receipt.npmStage,
       smoke: receipt.smoke,

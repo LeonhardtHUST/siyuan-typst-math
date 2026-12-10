@@ -13,6 +13,10 @@ import {
   classifyAssetFetchFailure, resolveAssetFetchPlan,
   type AssetFetchFailureReason, type AssetSource,
 } from "./asset-source.ts";
+import {
+  assetStorageEntryFor, decodeAssetTransport, fetchAssetStorage, resolveAssetStorageMode,
+  type AssetStorage, type AssetStorageMode,
+} from "./asset-transport.ts";
 
 export interface WorkerPort {
   postMessage(message: MainMessage, transfer: ArrayBuffer[]): void;
@@ -86,6 +90,11 @@ export type TypstWorkerClientOptions = {
     readonly reason: AssetFetchFailureReason;
     readonly detail: string;
   }) => void;
+  /**
+   * Packed storage mode. Production bundles get it from the Vite define; the
+   * option exists for tests. A custom `assets` manifest always stays raw.
+   */
+  readonly assetStorageMode?: AssetStorageMode;
 };
 
 type PendingJob = {
@@ -175,6 +184,10 @@ export class TypstWorkerClient {
   private readonly cdnAssetBaseUrl: string | null;
   /** 解析失败原因（仅日志）。 */
   private readonly assetSourceRejection: string | null;
+  /** Packed transport: `raw` keeps the historic direct byte fetch. */
+  private readonly assetStorageMode: AssetStorageMode;
+  /** One validated storage manifest per asset base (immutable for a version). */
+  private readonly storageByBase = new Map<string, Promise<AssetStorage>>();
 
   constructor(options: TypstWorkerClientOptions) {
     if (typeof options.workerFactory !== "function") throw new TypeError("workerFactory is required");
@@ -243,6 +256,11 @@ export class TypstWorkerClient {
     if (this.assets.length > budgets.maxResources || totalBytes > budgets.maxTotalResourceBytes) {
       throw new TypeError("Pinned assets exceed protocol budgets");
     }
+    // The compiled bundle decides the production layout. Custom asset manifests
+    // carry their own bytes and stay raw unless a test asks for packed explicitly.
+    this.assetStorageMode = options.assetStorageMode === "packed" || options.assetStorageMode === "raw"
+      ? options.assetStorageMode
+      : options.assets === undefined ? resolveAssetStorageMode() : "raw";
   }
 
   snapshot() {
@@ -253,6 +271,7 @@ export class TypstWorkerClient {
       cachedAssets: this.byteCache.size,
       cachedAssetBytes: Array.from(this.byteCache.values()).reduce((sum, bytes) => sum + bytes.byteLength, 0),
       assetFetchCounts: Object.fromEntries(this.fetchCounts),
+      assetStorageMode: this.assetStorageMode,
     };
   }
 
@@ -499,8 +518,9 @@ export class TypstWorkerClient {
   /** 一次资产请求 + size/SHA-256 校验；CSP/CORS/网络在 JS 侧都表现为异常。 */
   private async fetchVerifiedAsset(session: Session, asset: RuntimeAsset, baseUrl: string): Promise<ArrayBuffer> {
     const fetcher = this.options.fetcher ?? globalThis.fetch;
+    const entry = await this.transportEntry(asset, baseUrl, session.controller.signal);
     this.fetchCounts.set(asset.path, (this.fetchCounts.get(asset.path) ?? 0) + 1);
-    const response = await fetcher(new URL(asset.path, baseUrl).href, {
+    const response = await fetcher(new URL(entry === undefined ? asset.path : entry.transport.path, baseUrl).href, {
       signal: session.controller.signal,
       credentials: "same-origin",
       redirect: "error",
@@ -513,11 +533,42 @@ export class TypstWorkerClient {
       (error as { status?: number }).status = typeof response.status === "number" ? response.status : 0;
       throw error;
     }
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength !== asset.size || await (this.options.digest ?? sha256Hex)(bytes) !== asset.sha256) {
+    const transport = await response.arrayBuffer();
+    if (entry !== undefined) {
+      // decodeAssetTransport verifies both the transport digest and the
+      // reconstructed locked digest, so no second digest pass is needed here.
+      return decodeAssetTransport(transport, entry, this.options.digest ?? sha256Hex);
+    }
+    if (transport.byteLength !== asset.size || await (this.options.digest ?? sha256Hex)(transport) !== asset.sha256) {
       throw new Error("Asset integrity mismatch");
     }
-    return bytes;
+    return transport;
+  }
+
+  /**
+   * Packed transport lookup for one base. In `raw` mode (or for a partial
+   * manifest) the caller keeps the historic raw path. A manifest fetch failure
+   * is fatal for the direct base and triggers the CDN→direct fallback for the
+   * CDN base, exactly like a failed asset request.
+   */
+  private async transportEntry(asset: RuntimeAsset, baseUrl: string, signal?: AbortSignal) {
+    if (this.assetStorageMode !== "packed") return undefined;
+    let pending = this.storageByBase.get(baseUrl);
+    if (pending === undefined) {
+      const crossOrigin = baseUrl !== this.options.assetBaseUrl;
+      pending = fetchAssetStorage({
+        baseUrl,
+        version: runtimePluginVersion,
+        lock: this.assets,
+        fetcher: this.options.fetcher ?? globalThis.fetch,
+        crossOrigin,
+        signal,
+      });
+      // A rejected manifest must not poison later sessions/retries.
+      pending.catch(() => this.storageByBase.delete(baseUrl));
+      this.storageByBase.set(baseUrl, pending);
+    }
+    return assetStorageEntryFor(await pending, asset);
   }
 
   /**
