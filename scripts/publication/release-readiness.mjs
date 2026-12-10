@@ -22,28 +22,28 @@ import {
 } from './release-evidence.mjs';
 import {
   isSha256, sourceOfferMode, supplementFileName, validBaselineReview,
-  validBoundCandidateSbom, validBoundDrill, validBoundSourceOfferPair,
-  validFinalCandidate, validLocalVerifyReceipt,
+  validBoundBrowserMenu, validBoundCandidateSbom, validBoundDrill, validBoundSourceOfferPair,
+  validDrillPairBinding, validFinalCandidate, validLocalVerifyReceipt,
 } from './readiness-checks.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 const policyPath = 'docs/engineering/PUBLICATION_POLICY.json';
 const obl14ReviewPath = 'docs/engineering/evidence/E6-02/obl14-independent-review.json';
 
-function readArchiveBinding(repo, release, candidate, path, pluginName) {
-  if (typeof path !== 'string' || candidate.archive.bytes > MAX_ARCHIVE_BYTES) return false;
+function readBoundArchive(repo, release, candidate, path, pluginName) {
+  if (!candidate || typeof path !== 'string' || candidate.archive.bytes > MAX_ARCHIVE_BYTES) return null;
   try {
     const metadata = statSync(path);
-    if (!metadata.isFile() || metadata.size !== candidate.archive.bytes) return false;
+    if (!metadata.isFile() || metadata.size !== candidate.archive.bytes) return null;
     const bytes = readFileSync(path);
-    if (bytes.length !== candidate.archive.bytes || sha256(bytes) !== candidate.archive.sha256) return false;
+    if (bytes.length !== candidate.archive.bytes || sha256(bytes) !== candidate.archive.sha256) return null;
     const pluginDigest = releasePluginDigestAtCommit(repo, candidate.commit, release.version, release.legacy, pluginName);
-    if (pluginDigest === null) return false;
+    if (pluginDigest === null) return null;
     const archive = inventoryReleaseArchive(bytes);
     return archive.files === candidate.archive.files
-      && archive.fileMembers.find((entry) => entry.path === 'plugin.json')?.sha256 === pluginDigest;
+      && archive.fileMembers.find((entry) => entry.path === 'plugin.json')?.sha256 === pluginDigest ? archive : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -117,16 +117,29 @@ export async function buildReadinessReport({ repo = repositoryRoot, allowDownloa
     && (!isRegularFile(localVerifyPath) || validLocalVerifyReceipt(readEvidenceJson(localVerifyPath), selected))
     ? selected : null;
   const archivePath = artifactOverride ?? evidenceFilePath(repo, candidate?.archive?.path);
-  const archiveBound = candidate !== null && readArchiveBinding(repo, release, candidate, archivePath, plugin?.name);
-  const stageBound = stageDigest === null ? release?.legacy === true
-    : isSha256(stageDigest) && stageDigest === candidate?.npmStageDigest;
+  const inventory = readBoundArchive(repo, release, candidate, archivePath, plugin?.name);
+  const archiveBound = inventory !== null;
+  // Historically CI compared build ↔ download, not the published 0.1.9 receipt's
+  // local staging digest. Require the additional receipt equality only on new releases.
+  const stageBound = release?.legacy === true || (isSha256(stageDigest) && stageDigest === candidate?.npmStageDigest);
   const sourceOffer = await checkSourceOffer({
     repo, readJson, release, candidate, archivePath, archiveBound, artifactOverride, allowDownload, verifyPairing,
   });
   if (!sourceOffer.ok) onSourceOfferFailure(sourceOffer.reason);
   // Preserve historical selection precedence for the published 0.1.9 package drill.
   const packageDrill = release?.packageDrills.map(readJson).find((record) => record !== null);
+  const hostDrills = release?.hostDrills.map(readJson) ?? [];
+  const previousManifest = { version: release?.previousReleaseVersion };
+  const previousLayout = releaseEvidenceLayout(previousManifest, previousManifest);
+  const previous = readJson(previousLayout?.candidate);
+  const previousCandidate = previousLayout && validFinalCandidate(previous, previousLayout) ? previous : null;
+  const drillContext = { previousCandidate, inventory };
+  const pairedWithPackage = (record) => validDrillPairBinding(packageDrill, record, candidate, release);
+  const browserMenus = release?.browserMenus.map((expected) => ({ expected, record: readJson(expected.path) })) ?? [];
+  const browserMatrixOk = browserMenus.every(({ expected, record }) => validBoundBrowserMenu(record, expected, candidate, release))
+    && new Set(browserMenus.flatMap(({ record }) => [record.files.control, record.files.report])).size === 2 * browserMenus.length;
   const evidence = (path) => path ?? 'package.json / plugin.json: no matching supported release version';
+  const hostEvidence = release && [...release.hostDrills, ...release.browserMenus.map(({ path }) => path)].join(' / ');
 
   const checks = [
     {
@@ -219,14 +232,16 @@ export async function buildReadinessReport({ repo = repositoryRoot, allowDownloa
     {
       id: 'package-upgrade-rollback-drill',
       label: '包级升级/回退演练绑定候选件',
-      ok: release !== null && validBoundDrill(packageDrill, candidate, release, 'package'),
-      evidence: `${evidence(release?.packageDrills.join(' / '))}（文件级，绑定候选归档）`,
+      ok: release !== null && validBoundDrill(packageDrill, candidate, release, 'package', drillContext)
+        && hostDrills.some(pairedWithPackage),
+      evidence: `${evidence(release?.packageDrills.join(' / '))}（文件级，绑定候选归档；版本化演练须与宿主收据的回退包一致）`,
     },
     {
       id: 'host-upgrade-rollback-drill',
       label: '宿主级升级/回退演练绑定候选件',
-      ok: release?.hostDrills.some((path) => validBoundDrill(readJson(path), candidate, release, 'host')),
-      evidence: `${evidence(release?.hostDrills.join(' / '))}（宿主级，environment.scope="host"，绑定候选归档）`,
+      ok: browserMatrixOk && hostDrills.some((record) =>
+        validBoundDrill(record, candidate, release, 'host', drillContext) && pairedWithPackage(record)),
+      evidence: `${evidence(hostEvidence)}（宿主演练绑定归档，核对同一回退包与该版本要求的浏览器收据）`,
     },
     {
       id: 'candidate-archive',

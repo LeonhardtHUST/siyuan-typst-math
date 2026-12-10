@@ -87,6 +87,39 @@ jobs:
             exec runuser --user "$1" -- env PATH="$2" "$3" scripts/test/ci-p0.mjs tmp/e108-ci-hosted
           ' bash "$(id -un)" "$PATH" "$(command -v node)"
 
+      - name: Reproduce the release archive and npm stage on version-bump PRs
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          fi
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          import { releaseEvidenceLayout, sha256 } from './scripts/publication/release-evidence.mjs';
+          import { stageNpmPackage, verifyNpmStage } from './scripts/publication/npm-stage.mjs';
+
+          const read = path => JSON.parse(readFileSync(path, 'utf8'));
+          const pkg = read('package.json');
+          const base = JSON.parse(execFileSync('git', ['show', `${process.env.BASE_SHA}:package.json`], { encoding: 'utf8' }));
+          if (pkg.version === base.version) process.exit(0);
+          const layout = releaseEvidenceLayout(pkg, read('plugin.json'));
+          assert.ok(layout && !layout.legacy, 'a version-bump PR must use versioned release evidence');
+          const record = read(layout.candidate);
+          const out = 'tmp/e108-ci-hosted';
+          const archiveDigest = sha256(readFileSync(`${out}/package.zip`));
+          assert.equal(record.archive.sha256, archiveDigest, 'P0 rebuilt a different ZIP than the candidate');
+          await stageNpmPackage({ distDir: `${out}/dist`, outDir: `${out}/npm-stage`, packageManifest: pkg });
+          const { stageDigest } = await verifyNpmStage(`${out}/npm-stage`);
+          assert.equal(record.npmStageDigest, stageDigest, 'CI rebuilt a different npm stage than the candidate');
+          console.log(`Version-bump PR reproduced archive ${archiveDigest} and npm stage ${stageDigest}`);
+          NODE
+
       - name: Show validation details
         if: always()
         run: |

@@ -7,16 +7,30 @@ const LEGACY_VERSION = '0.1.9';
 const LEGACY_DIR = 'docs/engineering/evidence/E6-02';
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 
+const versionParts = (value) => {
+  if (typeof value !== 'string') return null;
+  const match = VERSION.exec(value);
+  // `$` can match before a final newline; the match must cover the entire input.
+  return match?.[0] === value ? match.slice(1) : null;
+};
+
+export function compareReleaseVersions(a, b) {
+  const left = versionParts(a), right = versionParts(b);
+  if (!left || !right) return null;
+  for (let i = 0; i < 3; i += 1) {
+    if (left[i].length !== right[i].length) return left[i].length < right[i].length ? -1 : 1;
+    if (left[i] !== right[i]) return left[i] < right[i] ? -1 : 1;
+  }
+  return 0;
+}
+
 /** Select evidence only from matching, canonical marketplace manifest versions. */
 export function releaseEvidenceLayout(pkg, plugin) {
   const version = pkg?.version;
-  if (typeof version !== 'string' || version !== plugin?.version) return null;
-  const match = VERSION.exec(version);
-  // The final `$` in a JS regex can also match before a final newline.
-  if (!match || match[0] !== version) return null;
-  const legacy = version === LEGACY_VERSION;
-  const [, major, minor, patch] = match;
-  if (!legacy && major === '0' && (minor === '0' || (minor === '1' && patch.length < 2))) return null;
+  if (version !== plugin?.version) return null;
+  const sinceLegacy = compareReleaseVersions(version, LEGACY_VERSION);
+  if (sinceLegacy === null || sinceLegacy < 0) return null;
+  const legacy = sinceLegacy === 0;
   const root = legacy ? LEGACY_DIR : `docs/engineering/evidence/releases/${version}`;
   return {
     version,
@@ -33,6 +47,14 @@ export function releaseEvidenceLayout(pkg, plugin) {
           `${root}/synthetic-upgrade-rollback-run.json`,
         ]
       : [`${root}/host-upgrade-rollback.json`],
+    // The Web PDF release specifically claims this tested host/locale matrix.
+    // An unrelated release does not inherit it or this release's exact drill schema.
+    drillProfile: version === '0.1.10' ? 'web-pdf-0.1.10' : null,
+    previousReleaseVersion: version === '0.1.10' ? LEGACY_VERSION : null,
+    browserMenus: version === '0.1.10'
+      ? [['3.8.12', 'en'], ['3.8.12', 'zh-CN'], ['3.8.10', 'en']]
+        .map(([stock, locale]) => ({ stock, locale, path: `${root}/browser-menu-${stock}-${locale}.json` }))
+      : [],
   };
 }
 

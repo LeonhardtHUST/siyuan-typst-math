@@ -7,7 +7,7 @@
  * file with this name exist".
  */
 
-import { isCommitId } from './release-evidence.mjs';
+import { compareReleaseVersions, isCommitId } from './release-evidence.mjs';
 
 export const isSha256 = (value) => typeof value === 'string' && value.length === 64 && /^[0-9a-f]{64}$/.test(value);
 
@@ -113,20 +113,171 @@ export const validHostDrill = (record) => record != null
   // Name the artifact under test, otherwise the drill validates some other build.
   && isSha256(record.artifact?.sha256);
 
-export const validBoundDrill = (record, candidate, release, kind) => {
+const positiveInt = (value) => Number.isSafeInteger(value) && value > 0;
+const distinct = (values) => new Set(values).size === values.length;
+const empty = (value) => Array.isArray(value) && value.length === 0;
+
+const validPriorArtifact = (prior, candidateSha, release) => isSha256(prior?.sha256)
+  && prior.sha256 !== candidateSha && compareReleaseVersions(prior.version, release.version) === -1;
+
+export function validDrillPairBinding(packageRecord, hostRecord, candidate, release) {
+  if (release.legacy) return true;
+  const packagePrior = packageRecord?.previousArtifact, hostPrior = hostRecord?.previousArtifact;
+  return shaForCandidate(packageRecord?.artifact?.sha256, candidate)
+    && shaForCandidate(hostRecord?.artifact?.sha256, candidate)
+    && packageRecord.artifact.version === release.version && hostRecord.artifact.version === release.version
+    && validPriorArtifact(packagePrior, candidate.archive.sha256, release)
+    && validPriorArtifact(hostPrior, candidate.archive.sha256, release)
+    && packagePrior.version === hostPrior.version && packagePrior.sha256 === hostPrior.sha256
+    && (release.drillProfile !== 'web-pdf-0.1.10' || ['bytes', 'files', 'indexSha256', 'workerSha256'].every((key) =>
+      packageRecord.artifact[key] === hostRecord.artifact[key] && packagePrior[key] === hostPrior[key]));
+}
+
+function orderedDrillSteps(ids, kind) {
+  // Even without a release-specific profile, each transition gets a distinct,
+  // ordered observation. A rollback/load-looking ID cannot stand for multiple legs.
+  const install = ids.findIndex((id) => /^(?:baseline-)?install-(?:previous|old)(?:-|$)/.test(id));
+  const upgrade = ids.findIndex((id) => /^(?:upgrade|upgrade-to-(?:candidate|new)|install-(?:candidate|new))$/.test(id));
+  const rollback = ids.findIndex((id) => /^(?:rollback|rollback-to-(?:previous|old))$/.test(id));
+  if (install < 0 || upgrade <= install || rollback <= upgrade) return false;
+  if (kind === 'package') return true;
+  const candidateChecks = ids.slice(upgrade + 1, rollback);
+  const load = candidateChecks.findIndex((id) => /(?:^|-)(?:load|launch)(?:-|$)/.test(id));
+  return load >= 0 && candidateChecks.slice(load + 1).some((id) => /(?:^|-)render(?:-|$)/.test(id));
+}
+
+const recordedInstall = (detail, artifact) => detail?.version === artifact.version && detail.installedFiles === artifact.files
+  && detail.fullInstalledTreeMatchesArchive === true && detail.archiveSHA256Rechecked === true && isSha256(detail.treeSha256);
+const recordedLoad = (detail, artifact) => detail?.version === artifact.version && detail.enabled === true && detail.incompatible === false
+  && detail.loadPetalsJsMatchesArchive === true && detail.indexSha256 === artifact.indexSha256 && positiveInt(detail.runtimeHttpVerified);
+const recordedRender = (detail) => detail?.frontend === 'browser-desktop' && named(detail.browser)
+  && positiveInt(detail.blockSvg) && positiveInt(detail.inlineSvg) && detail.visibleWithGlyphs === true && detail.savedSourcesMatched === true
+  && detail.pageErrors === 0 && detail.pluginHttpErrors === 0;
+
+function validWebPdfDrill(record, candidate, release, kind, previousCandidate, inventory) {
+  const { artifact, previousArtifact: prior, environment } = record;
+  if (prior.version !== release.previousReleaseVersion || prior.sha256 !== previousCandidate?.archive?.sha256
+    || artifact.bytes !== candidate.archive.bytes || artifact.files !== candidate.archive.files
+    || prior.bytes !== previousCandidate.archive.bytes || prior.files !== previousCandidate.archive.files
+    || ![artifact.indexSha256, artifact.workerSha256, prior.indexSha256, prior.workerSha256].every(isSha256)) return false;
+  if (inventory && (inventory.fileMembers.find(({ path }) => path === 'index.js')?.sha256 !== artifact.indexSha256
+    || inventory.fileMembers.find(({ path }) => path === 'typst-worker.mjs')?.sha256 !== artifact.workerSha256)) return false;
+
+  const details = new Map(record.steps.map(({ id, detail }) => [id, detail]));
+  const expected = kind === 'package' ? [
+    'independently-verify-previous-and-candidate', 'cold-install-candidate', 'install-previous',
+    'upgrade-to-candidate', 'rollback-to-previous', 'preset-format-upgrade-and-rollback-supplement',
+  ] : [
+    'cold-install-candidate', 'cold-load-candidate', 'cold-render-candidate',
+    'baseline-install-previous', 'baseline-load-previous', 'baseline-render-previous',
+    'upgrade-to-candidate', 'upgrade-load-candidate', 'upgrade-render-candidate',
+    'rollback-to-previous', 'rollback-load-previous', 'render-after-rollback',
+  ];
+  const observed = [...details.keys()];
+  let priorIndex = -1;
+  for (const phase of expected) {
+    const index = observed.indexOf(phase);
+    if (index <= priorIndex) return false;
+    priorIndex = index;
+  }
+  const d = (id) => details.get(id);
+  const cold = d('cold-install-candidate'), upgrade = d('upgrade-to-candidate'), rollback = d('rollback-to-previous');
+  const baseline = d(kind === 'package' ? 'install-previous' : 'baseline-install-previous');
+  if (!recordedInstall(cold, artifact) || !recordedInstall(upgrade, artifact) || cold.treeSha256 !== upgrade.treeSha256
+    || !recordedInstall(baseline, prior) || !recordedInstall(rollback, prior) || baseline.treeSha256 !== rollback.treeSha256
+    || rollback.restoredExactPreviousTree !== true) return false;
+  if (kind === 'package') {
+    const compare = d('independently-verify-previous-and-candidate');
+    return environment.scope === 'package' && compare?.sha256ReadBack === true && compare.pluginIdentityAndVersion === true
+      && compare.distinctArchiveAndIndex === true && positiveInt(d('preset-format-upgrade-and-rollback-supplement')?.steps)
+      && [baseline, upgrade, rollback].every((detail) => detail.syntheticNoteByteIdentical === true
+        && detail.pluginSettingsByteIdentical === true && detail.presetByteIdentical === true);
+  }
+  return record.completedAllLegs === true && environment.loopbackOnly === true
+    && upgrade.sameWorkspace === true && rollback.sameWorkspace === true
+    && recordedLoad(d('cold-load-candidate'), artifact) && recordedLoad(d('upgrade-load-candidate'), artifact)
+    && recordedLoad(d('baseline-load-previous'), prior) && recordedLoad(d('rollback-load-previous'), prior)
+    && ['cold-render-candidate', 'baseline-render-previous', 'upgrade-render-candidate', 'render-after-rollback']
+      .every((id) => recordedRender(d(id)));
+}
+
+export const validBoundDrill = (record, candidate, release, kind, { previousCandidate, inventory } = {}) => {
   if (!validHostDrill(record) || !shaForCandidate(record.artifact.sha256, candidate)) return false;
   if (!forRelease(record.releaseVersion, release)) return false;
   if (record.artifact.version !== undefined && record.artifact.version !== release.version) return false;
-  if (!release.legacy && record.schema !== `typst-${kind}-upgrade-rollback-drill/1`) return false;
-  if (kind === 'package') {
-    return record.environment.scope !== 'host'
-      && /package drill|file-level|file replacement/i.test(JSON.stringify(record.environment));
+  const ids = record.steps.map((step) => step.id);
+  const validScope = kind === 'package' ? record.environment.scope !== 'host'
+    && /package drill|file-level|file replacement/i.test(JSON.stringify(record.environment)) : record.environment.scope === 'host';
+  if (!validScope) return false;
+  if (release.legacy) {
+    return kind === 'package' || (ids.some((id) => /render|load|launch/i.test(id)) && ids.some((id) => /rollback/i.test(id)));
   }
-  const ids = record.steps.map((step) => String(step.id ?? ''));
-  return record.environment.scope === 'host'
-    && ids.some((id) => /render|load|launch/i.test(id))
-    && ids.some((id) => /rollback/i.test(id));
+  if (record.schema !== `typst-${kind}-upgrade-rollback-drill/1` || record.artifact.version !== release.version
+    || !validPriorArtifact(record.previousArtifact, candidate.archive.sha256, release)
+    || !ids.every((id) => typeof id === 'string' && /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id) && !id.endsWith('\n'))
+    || !distinct(ids) || !orderedDrillSteps(ids, kind)) return false;
+  return release.drillProfile !== 'web-pdf-0.1.10' || validWebPdfDrill(record, candidate, release, kind, previousCandidate, inventory);
 };
+
+const MENU_PREFIX = 'siyuan-typst-math-document-export-';
+const MENU_GROUP = `${MENU_PREFIX}group`;
+const PEER_NAME = 'gate-peer-pdf-export';
+const MENU_SUFFIX = ' (Provided by Typst Math)';
+const sameItems = (actual, expected) => Array.isArray(actual) && actual.length === expected.length
+  && expected.every((item, index) => item === actual[index]);
+const ownedRoute = (row, id, parents) => row?.id === id && sameItems(row.path, [...parents, id]);
+const pdfReadback = (pdf) => isSha256(pdf?.sha256) && positiveInt(pdf.bytes) && positiveInt(pdf.pages)
+  && pdf.fullDocument === true && empty(pdf.clippedWords) && empty(pdf.blockers);
+
+function savedBrowserOutputs(files) {
+  const run = typeof files?.report === 'string' && /^run-[A-Za-z0-9]+(?=\/report\.json$)/.exec(files.report)?.[0];
+  if (!run || typeof files.control !== 'string' || !/^run-[A-Za-z0-9]+\/report\.json$/.test(files.control)
+    || /\s/.test(files.control) || /\s/.test(files.report) || files.control === files.report) return false;
+  const outputs = [files.nativeHTML, files.peerPDF, files.printPDF, files.directPDF];
+  return distinct(outputs) && outputs.every((path, index) => typeof path === 'string' && path.startsWith(`${run}/`)
+    && path.endsWith(index === 0 ? '.zip' : '.pdf') && !/[\\\s]/.test(path)
+    && path.split('/').every((part) => part !== '' && part !== '.' && part !== '..'));
+}
+
+/** Check the tracked observation, not merely its overall `passed` or a PDF-shaped path. */
+export function validBoundBrowserMenu(record, expected, candidate, release) {
+  if (record?.passed !== true || record.stock !== expected.stock || record.locale !== expected.locale
+    || record.candidate?.version !== release.version || !shaForCandidate(record.candidate.sha256, candidate)
+    || typeof record.chrome !== 'string' || !record.chrome.startsWith('Chrome/')
+    || record.isolation?.loopbackOnly !== true || record.isolation.distinctNamespaces !== true
+    || record.isolation.livePidsAfterCleanup !== 0) return false;
+  const { native, menu, coexistence, print, direct, files } = record;
+  const nativeIds = ['exportHTML_SiYuan', 'exportHTML_Markdown'];
+  if (native?.stockMenuUnchanged !== true || native.completedNativeZip !== true
+    || !Array.isArray(native.html) || !sameItems(native.html.map((row) => row?.id), nativeIds)
+    || !native.html.every((row, index) => ownedRoute(row, nativeIds[index], ['export']) && row.disabled === false)
+    || !Array.isArray(native.nativeResponses)
+    || !['/api/export/exportHTML', '/api/export/exportBrowserHTML'].every((url) =>
+      native.nativeResponses.some((row) => row?.url === url && row.status === 200))) return false;
+
+  const group = menu?.candidateGroup;
+  const leafIds = ['portable-html', 'compact-zip', 'browser-print', 'direct-pdf'].map((suffix) => `${MENU_PREFIX}${suffix}`);
+  const directLabel = expected.locale === 'zh-CN' ? '直接下载 PDF（固定排版）' : 'Download PDF (fixed layout)';
+  if (!ownedRoute(group, MENU_GROUP, ['plugin']) || !named(group.label) || !group.label.endsWith(MENU_SUFFIX)
+    || group.visible !== true || group.hit !== true || group.disabled !== false
+    || !Array.isArray(menu.leaves) || !sameItems(menu.leaves.map((row) => row?.id), leafIds)
+    || !menu.leaves.every((row, index) => ownedRoute(row, leafIds[index], ['plugin', MENU_GROUP])
+      && named(row.label) && row.label.endsWith(MENU_SUFFIX))
+    || menu.leaves[3].label !== `${directLabel}${MENU_SUFFIX}` || !Array.isArray(menu.trusted)
+    || ![nativeIds[0], `${PEER_NAME}-direct-pdf`, leafIds[2], leafIds[3]].every((id) =>
+      menu.trusted.filter((row) => row?.id === id && row.trusted === true).length === 1)) return false;
+  if (coexistence?.samePage !== true || coexistence.independentSubmenus !== true
+    || coexistence.exactDuplicateLabel !== menu.leaves[3].label || coexistence.peerInvocations !== 1 || coexistence.peerConfirmations !== 1
+    || coexistence.peerCountUnchangedByCandidateAB !== true || coexistence.nativeOriginalDispatched !== true
+    || coexistence.peer?.kind !== 'synthetic-local-petal' || coexistence.peer.name !== PEER_NAME
+    || !isSha256(coexistence.peer.index) || coexistence.peer.notJeffeyChouRelease !== true || !named(coexistence.peerMarker)) return false;
+
+  const events = print?.afterPrint;
+  return print?.realChromePreview === true && print.realChooser === true && Array.isArray(events) && events.length === 3
+    && sameItems(events[0], ['click', true]) && sameItems(events[1], ['beforeprint']) && sameItems(events[2], ['afterprint'])
+    && pdfReadback(print.pdf) && direct?.realDownload === 'completed' && direct.printTargets === 0 && direct.printFrames === 0
+    && direct.externalRequests === 0 && pdfReadback(direct.pdf) && print.pdf.sha256 !== direct.pdf.sha256 && savedBrowserOutputs(files);
+}
 
 /**
  * Optional deep check: when a receipt references a local file that still exists,

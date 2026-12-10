@@ -64,7 +64,10 @@ const supplementPath = resolve(supplement);
 if (!isRegularFile(supplementPath)) stop(`supplement not found: ${supplementPath}`, 2);
 if (supplementUrl !== null && !/^https:\/\//.test(supplementUrl)) stop('--supplement-url requires an HTTPS URL', 2);
 const workspace = resolve(option('--workspace') ?? join(repo, 'tmp', `candidate-${Date.now()}`));
-const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
+const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+const isClean = () => git('status', '--porcelain=v1', '--untracked-files=all').length === 0;
+const commit = git('rev-parse', 'HEAD');
+if (!isClean()) stop('commit the build inputs and use a clean checkout before preparing a candidate', 2);
 const pluginDigest = releasePluginDigestAtCommit(repo, commit, release.version, release.legacy, plugin.name);
 if (pluginDigest === null || sha256(readFileSync(join(repo, 'plugin.json'))) !== pluginDigest) {
   stop('the selected release manifests must describe the version and plugin in HEAD before preparing a candidate', 2);
@@ -179,8 +182,8 @@ const pairRecord = {
     ...(supplementUrl ? { publicUrl: supplementUrl } : {}), path: supplementPath, name: basename(supplementPath), sha256: supplementSha256 },
   verifier: pairingResult,
 };
-if (commit !== execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim()) {
-  stop('HEAD changed during candidate preparation; repeat against a stable checkout');
+if (commit !== git('rev-parse', 'HEAD') || !isClean()) {
+  stop('HEAD or the checkout changed during candidate preparation; repeat against a stable clean checkout');
 }
 if (!validFinalCandidate(candidateRecord, release) || !validBoundSourceOfferPair(pairRecord, candidateRecord, release)
   || !validBoundCandidateSbom(readEvidenceJson(sbomPath), candidateRecord, release)) {

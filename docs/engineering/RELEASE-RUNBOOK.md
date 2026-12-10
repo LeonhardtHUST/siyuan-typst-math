@@ -76,7 +76,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 ## 暂存树的字节绑定
 
-`npm-stage --verify` 现在会打印 `stageDigest`（对排序后的 `sha256  path` 行再取摘要）。它必须被**记录并比对**：
+`npm-stage --verify` 打印 `stageDigest`（对排好序的文件摘要、权限和路径行再取摘要）。暂存时将源文件权限规范成 Git 的 `0644`／`0755`；验证仍核对实际权限。发布候选和 CI 实算值必须一致：
 
 ```sh
 node scripts/publication/npm-stage.mjs --verify <candidate>/npm-stage
