@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "kind": "host-verification-receipt",
+  "id": "E5-07-windows-desktop-store-20261210",
+  "task": "D1 platform extension: Windows desktop",
+  "recordedAt": "2026-12-10T13:54:00+08:00",
+  "decision": {
+    "directive": "User asked to extend compatibility because the README stated Windows desktop is refused.",
+    "result": "backends extended from ['linux','docker'] to ['linux','docker','windows'] at 0.1.9",
+    "basis": "real Microsoft Store SiYuan 3.8.12.0 Windows Electron host, isolated workspace, A/B on the manifest value"
+  },
+  "manifestUnderTest": {
+    "name": "siyuan-typst-math",
+    "version": "0.1.9",
+    "minAppVersion": "3.8.10",
+    "backends": [
+      "linux",
+      "docker",
+      "windows"
+    ],
+    "frontends": [
+      "desktop",
+      "browser-desktop"
+    ]
+  },
+  "host": {
+    "channel": "Microsoft Store",
+    "packageName": "89C2A984.SiYuan",
+    "packageFullName": "89C2A984.SiYuan_3.8.12.0_x64__1qfd3tsw4ngc2",
+    "siyuanVersion": "3.8.12.0",
+    "kernelVersion": "3.8.12",
+    "architecture": "x64",
+    "windows": {
+      "caption": "Microsoft Windows 11 企业版",
+      "version": "10.0.26300",
+      "build": "26300",
+      "architecture": "64-bit"
+    },
+    "runtime": {
+      "frontend": "desktop",
+      "electron": "44.11.5",
+      "chrome": "152.0.7977.169",
+      "node": "24.22.3",
+      "v8": "15.2.124.45-electron.0",
+      "userAgent": "SiYuan/3.8.12 https://b3log.org/siyuan Electron Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) SiYuan/3.8.12 Chrome/152.0.7977.169 Electron/44.11.5 Safari/537.36",
+      "navigatorPlatform": "Win32"
+    },
+    "kernelReported": {
+      "os": "windows",
+      "container": "std",
+      "name": "Leon-ThinkBook",
+      "kernelVersion": "3.8.12"
+    }
+  },
+  "isolation": {
+    "workspace": "disposable temporary test directory (local path omitted)",
+    "home": "disposable temporary test directory (local path omitted)",
+    "kernelPort": 24170,
+    "kernelPortNote": "Assigned by the Electron app for this run; not the default 6806.",
+    "notes": [
+      "Disposable temp workspace and home; no user notebook or real workspace was opened or written.",
+      "The Electron app's own config directory the local client configuration directory was read for the startup recovery screen; the temp workspace entry it appended to workspace.json was removed after the run.",
+      "The test app was closed through CDP Browser.close; no SiYuan process from this run remains."
+    ]
+  },
+  "candidate": {
+    "sourceArtifact": "package.zip (built from this tree at 0.1.9)",
+    "packageZipSha256": "4f02a675e46cc84bd9e3c23619147c7f68266b6d0af7c976e4d4177c9d63be89",
+    "pluginJsonSha256": "efa3642d36ec427acd1798fcc15190a37820fdd362f6cf24b993ab7d1c2f9616",
+    "indexJsSha256": "3448c4ab3377ae34e85eda251ca1493a032314bbad9d0e88dcec4ba6e133785f",
+    "typstWorkerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005",
+    "artifactNote": "All package.zip rebuilds differ only in documentation and RELEASE_NOTES bytes. index.js, typst-worker.mjs and plugin.json are byte-identical. The host test ran on the first build; the d1ae rebuild was re-installed and re-verified on the same host; later rebuilds change only docs.",
+    "firstHostTestPackageZipSha256": "277d6c5cab4e6916883ffbe9ec0f97d9553c02ddf0a83c3d28608be4a3adac4d",
+    "postRebuildPackageZipSha256": "f4e0a34eeb8e4c6e7e6cbaf21e978da2709b0e6f259bca28147371ba298db795",
+    "earlierRebuildPackageZipSha256": "d1ae2fefb011e1cd9fadd5f660bbcaf625b1487d07ef71e57a39e09e99b32dd2"
+  },
+  "gate": {
+    "kernelSource": "SiYuan kernel/bazaar/plugin.go: IsIncompatiblePlugin -> IsTargetSupported(plugin.Backends, GetCurrentBackend()); GetCurrentBackend returns runtime.GOOS on the std container",
+    "endpoint": "POST /api/petal/loadPetals",
+    "request": {
+      "frontend": "desktop"
+    },
+    "sideA": {
+      "installedBackends": [
+        "linux",
+        "docker"
+      ],
+      "response": {
+        "code": 0,
+        "msg": "",
+        "data": []
+      },
+      "rendererBoot": {
+        "__typstNextRenderMode": "undefined",
+        "siyuan-typst-math-style": false
+      },
+      "conclusion": "The Windows kernel refuses the plugin when 'windows' is absent; the plugin never boots."
+    },
+    "sideB": {
+      "installedBackends": [
+        "linux",
+        "docker",
+        "windows"
+      ],
+      "response": {
+        "code": 0,
+        "msg": "",
+        "dataCount": 1
+      },
+      "petal": {
+        "name": "siyuan-typst-math",
+        "displayName": "Typst Math",
+        "version": "0.1.9",
+        "enabled": true,
+        "incompatible": false,
+        "jsLength": 816285
+      },
+      "rendererBoot": {
+        "__typstNextRenderMode": "object",
+        "siyuan-typst-math-style": true
+      },
+      "conclusion": "Same 0.1.9 files, only the manifest value changed; the plugin loads and boots."
+    },
+    "control": "A and B used the same installed 0.1.9 files; only plugin.json backends differed, so the A/B isolates the manifest gate."
+  },
+  "render": {
+    "modeApi": "katex-first",
+    "documents": [
+      {
+        "documentId": "20261210134559-62fsgb8",
+        "title": "Typst Math Windows host test",
+        "formulas": {
+          "inline": 2,
+          "block": 1
+        },
+        "observed": {
+          "typstSpans": 2,
+          "typstBlocks": 1,
+          "shadowRootsWithSvg": 3,
+          "svgCount": 3,
+          "katexNodes": 0,
+          "katexFallback": 0,
+          "diagnostics": []
+        }
+      },
+      {
+        "documentId": "20261210135145-994urhh",
+        "title": "Typst Math Windows CJK test",
+        "formulas": {
+          "inline": 2,
+          "block": 2
+        },
+        "observed": {
+          "typstSpans": 2,
+          "typstBlocks": 2,
+          "shadowRootsWithSvg": 4,
+          "svgCount": 4,
+          "katexNodes": 0,
+          "katexFallback": 0,
+          "diagnostics": [],
+          "blockLayout": [
+            "measured",
+            "measured"
+          ],
+          "viewBoxes": [
+            "0 0 52.000 22.000",
+            "0 0 26.000 35.000",
+            "0 0 51.000 32.000",
+            "0 0 76.000 35.000"
+          ],
+          "cjkFormula": "\\t{ \"速度\" = v / t }",
+          "missingGlyphNotices": []
+        }
+      }
+    ],
+    "conclusion": "Inline and block Typst formulas render as real SVG in the Windows desktop renderer; no KaTeX fallback and no diagnostics."
+  },
+  "findings": [
+    "The README described the symptom correctly: SiYuan rejects the plugin on Windows because of the manifest backend list, not because the runtime fails.",
+    "The stock Windows 3.8.12 frontend has no registerMathRenderer; the plugin boots its DOM-takeover path, the same path already verified on stock Linux 3.8.12.",
+    "No platform-specific code change was needed: plugin assets load from the plugin URL, the Worker is a module Worker, and WASM/WebCrypto work under the Windows Electron CSP.",
+    "Bundled CJK rendering (Noto Serif CJK SC) works on Windows; the CJK formula produced a non-empty SVG with no missing-glyph notice."
+  ],
+  "limitations": [
+    "One host, one Store edition, one SiYuan version (3.8.12.0); not a Windows-platform-wide claim.",
+    "Only the x64 Windows build was tested; Windows ARM64 is not covered.",
+    "Windows portable build, older/newer SiYuan versions, IME, multi-window, mobile and upgrade/rollback were not tested. Native PDF/print/export are covered separately in E5-08.",
+    "No independent reviewer sign-off for this receipt.",
+    "The DOM evidence was captured through CDP; no screenshot was retained."
+  ],
+  "finalPackageRecheck": {
+    "pluginVersion": "0.1.9",
+    "loadPetals": {
+      "code": 0,
+      "dataCount": 1,
+      "incompatible": false
+    },
+    "rendererBoot": {
+      "__typstNextRenderMode": "object"
+    },
+    "render": {
+      "inline": 2,
+      "blocks": 2,
+      "svg": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "viewBoxes": [
+        "0 0 52.000 22.000",
+        "0 0 26.000 35.000",
+        "0 0 51.000 32.000",
+        "0 0 76.000 35.000"
+      ],
+      "katexNodes": 0,
+      "katexFallback": 0,
+      "diagnostics": [],
+      "blockLayout": [
+        "measured",
+        "measured"
+      ]
+    },
+    "kernelPort": 6822,
+    "conclusion": "The final package.zip (documentation-only rebuild) was re-verified on the same Windows host."
+  }
+}

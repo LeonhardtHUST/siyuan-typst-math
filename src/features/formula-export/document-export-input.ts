@@ -1,6 +1,7 @@
 import { FormulaExportFailure } from "./document-export-job.ts";
 import { isOwnedRasterAssetPath } from "./document-export-host.ts";
 import type { ExportRaster } from "./document-export-files.ts";
+import { repairMathContentAttributes } from "./repair-math-content.ts";
 
 type Request = (path: string, init: RequestInit) => Promise<Response>;
 const docPattern = /^\d{14}-[a-z0-9]{7}$/;
@@ -59,7 +60,7 @@ export function nativeDocumentExportInput(request: Request = (path, init) => fet
     async preview(docId: string, signal: AbortSignal): Promise<string> {
       const data = await post("/api/export/preview",docId,previewMaxBytes,signal) as {html?:unknown};
       if (typeof data.html !== "string") throw new FormulaExportFailure("resource");
-      return data.html;
+      return repairMathContentAttributes(data.html);
     },
     async attrs(docId: string, signal: AbortSignal): Promise<Readonly<{typstOverride?:string; katexOverride?:string}>> {
       const data = await post("/api/attr/getBlockAttrs",docId,attrMaxBytes,signal) as Record<string,unknown>;

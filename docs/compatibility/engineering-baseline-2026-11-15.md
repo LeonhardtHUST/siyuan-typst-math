@@ -2,7 +2,7 @@
 
 > **状态提示（2026-12-06 起）：本文是 2026-11-15 的仓库快照，其中多项具体数值已与当前树不一致。**
 > 独立事实核对见 [baseline-fact-review-20261206.md](../engineering/evidence/E6-02/baseline-fact-review-20261206.md)：48 项主张中 23 项已过期，涵盖包名（现为 `siyuan-typst-math`）、清单/锁摘要、`dist` 与 WASM 体积、`release.yml` 触发与作业结构、以及若干已不再成立的 unknown 项。
-> 本文保留原样以维持历史记录；**引用具体数值前请以当前清单、`bun.lock`、`assets-lock.json` 与工作流文件为准**。结构性结论（如 `registerMathRenderer` 属补丁新增 API）经复核仍然成立。**但兼容声明已于 2026-12-06 按用户裁决收窄**：`minAppVersion` 3.8.10、`backends` `["linux","docker"]`（`docker` 为真机验证后补充）、`frontends` `["desktop","browser-desktop"]`，因此本文中 `backends/frontends: all` 与 3.0.12 的描述只代表当时快照，U-08 已由该裁决处理。
+> 本文保留原样以维持历史记录；**引用具体数值前请以当前清单、`bun.lock`、`assets-lock.json` 与工作流文件为准**。结构性结论（如 `registerMathRenderer` 属补丁新增 API）经复核仍然成立。**但兼容声明已于 2026-12-06 按用户裁决收窄**：`minAppVersion` 3.8.10、`backends` `["linux","docker"]`（`docker` 为真机验证后补充）、`frontends` `["desktop","browser-desktop"]`，因此本文中 `backends/frontends: all` 与 3.0.12 的描述只代表当时快照，U-08 已由该裁决处理。**2026-12-10 又按用户指示扩展 Windows 桌面**（`backends` 现为 `["linux","docker","windows"]`，见 [E5-07](../engineering/evidence/E5-07/windows-desktop-store-20261210.json)）。
 
 
 > 状态：**事实基线文档，不是平台行为验收。** 本轮没有任何 SiYuan 运行期证据（runtime = 0 条），

@@ -197,7 +197,7 @@ DOM 插入+布局（headless Chrome）：Typst SVG 14.0 ms / KaTeX HTML 7.2 ms /
 | 2 | ~~引入 `typlet`~~（已引入） | 已同步 CREDITS/licenses/`npm-stage`/`check-release` 与发行目录 | 已在 §10 记录 |
 | 3 | MathML 在目标宿主的排版/基线/shadow 几何 | 无 SiYuan 宿主会话；只在 headless Chrome 验证 | 真机探针（SA-06 U-05/U-06） |
 | 4 | `scr` 反向差异（Typlet 宽容 vs 编译器拒绝） | 已用预筛 `uncertain` 防住"抢答"，但反向（Typlet 接受而编译器语义不同）仍未穷尽 | 0.13.x 符号表快照 + 失败语料对齐 |
-| 5 | 移动端/Windows | 仓库本就没有实测证据 | 独立平台验收（本轮不扩大声明） |
+| 5 | 移动端/Windows | 截至本报告仓库没有实测证据；2026-12-10 起 Windows 加载与 Typst 渲染已有 [E5-07](../evidence/E5-07/windows-desktop-store-20261210.json)，本表 OPT 模块自身仍未在 Windows 验收 | 独立平台验收（本轮不扩大声明） |
 | 6 | 0.7.0 升级 | 无收益 + 需重做 backport | 独立任务，需黄金集与回退演练 |
 | 7 | **显示保真度未达标**（5/5 mismatch、inline 基线不同、240px 溢出） | 字体栈/math sizing/baseline 均未做工程对齐；且部分差异可能来自字体替换 | 保真度工程 + 同一 A/B 脚本作 pass/fail 门禁（判据已冻结） |
 | 8 | `rendered 带警告` 类别当前不可达 | classify-first 把唯一告警用例先判 `uncertain` | 加回归测试钉死路由顺序（否则反转会静默吞警告） |

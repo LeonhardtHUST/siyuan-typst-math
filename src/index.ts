@@ -130,6 +130,8 @@ import { resolveEquationNumber } from "./features/equation-reference/caption.ts"
 import { readLoadedEquationOutline } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
 import { createPortableDocumentExporter } from "./features/formula-export/document-export-pipeline.ts";
+import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
+import type { NativeExportDocument } from "./features/native-export/export-math-transform.ts";
 import { FormulaExportFailure } from "./features/formula-export/document-export-job.ts";
 import { readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
 import { prepareNativeKatexExport, readExportKatexSettings } from "./features/formula-export/native-katex-export.ts";
@@ -360,11 +362,15 @@ const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineD
 
 export default class TypstPlugin extends Plugin {
   private runtimeStop: (() => void) | null = null;
+  private nativeExportStop: (() => void) | null = null;
   private disposed = false;
 
   async onload() {
     const previous_stop = this.runtimeStop;
     this.runtimeStop = null;
+    const previous_native_export_stop = this.nativeExportStop;
+    this.nativeExportStop = null;
+    try { previous_native_export_stop?.(); } catch (error) { console.warn("[typst] 清理上次原生导出接管失败:", error); }
     if (previous_stop !== null) {
       try {
         previous_stop();
@@ -7739,6 +7745,25 @@ export default class TypstPlugin extends Plugin {
         return typeof receipt === "object" && receipt !== null && (receipt as {code?:unknown}).code === 0;
       },
     });
+    // Native export takeover: wrap only the two kernel export endpoints. The
+    // native menu, folder picker, preview options and save flow stay untouched;
+    // any failure passes the original request through.
+    try {
+      if (export_settings.nativeExport !== false) {
+        const native_export_hook = installNativeExportTakeoverOn(
+          window as unknown as { fetch: typeof fetch },
+          {
+            bake: (docId, title, signal) => exporter.bake(docId, title, signal),
+            document: document as unknown as NativeExportDocument,
+            origin: location.origin,
+            title: () => document.title.split(" - ")[0] || "",
+          },
+        );
+        this.nativeExportStop = () => native_export_hook.dispose();
+      }
+    } catch (error) {
+      console.warn("[typst] 原生导出接管安装失败，保持宿主原样:", error);
+    }
     // E2-02 editor opens a working copy without a document writer.
     const open_formula_editor = (mathElement: HTMLElement) => {
       if (!editable_mode_node(mathElement) || close_formula_editor !== null) return;
@@ -8820,6 +8845,11 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
     restore_inline_margins = null;
     restore_color_theme_observer?.();
     restore_color_theme_observer = null;
+    const stop_native_export = this.nativeExportStop;
+    this.nativeExportStop = null;
+    if (stop_native_export !== null) {
+      try { stop_native_export(); } catch (error) { console.warn("[typst] 停止原生导出接管失败:", error); }
+    }
     const stop_runtime = this.runtimeStop;
     this.runtimeStop = null;
     if (stop_runtime !== null) {

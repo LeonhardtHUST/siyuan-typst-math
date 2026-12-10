@@ -35,6 +35,9 @@ import * as formulaEditorHighlight from "../../src/features/formula-editor/highl
 import * as snippetPreferences from "../../src/features/snippets/preferences.ts";
 import * as editorSettingsModule from "../../src/features/settings/editor-settings.ts";
 import * as exportSettingsModule from "../../src/features/settings/export-settings.ts";
+// 原生导出接管：index 组合根在 onload 时包裹 window.fetch，这里登记真实模块，
+// 让安装/释放路径照常执行（导出端点的行为由 native-export.test.mjs 覆盖）。
+import * as nativeExportHooks from "../../src/features/native-export/native-export-hooks.ts";
 import * as assetSettingsModule from "../../src/features/settings/asset-settings.ts";
 import * as settingsLayoutModule from "../../src/features/settings/settings-layout.ts";
 import * as historySettingsModule from "../../src/features/settings/history-settings.ts";
@@ -560,6 +563,31 @@ async function createHost(display = "block", raw = false, registry = false, opti
     };
   }
   const hostMathApi = {};
+  // 原生导出接管会包裹 window.fetch；给它一个与组合根默认一致、绝不外网的替身，
+  // 这样安装/恢复真实执行，也不会让宿主级用例碰真实网络。
+  const harnessFetch = async (url, init) => {
+    if (url === '/api/file/getFile') {
+      const path=JSON.parse(init?.body??'{}').path;
+      const file=typeof path==='string'?/^\/data\/storage\/petal\/test-plugin\/(packages|presets|fonts|settings)\.json$/.exec(path):null;
+      if(file){
+        options.observePrivateRead?.(file[1],init);
+        const count=(readCounts.set(file[1],(readCounts.get(file[1])??0)+1));
+        const override=options.privateRead?.(file[1],count);
+        if(override!==undefined)return override;
+        const value=readStored(`${file[1]}.json`);
+        return value===null?new Response('{"code":404,"msg":"missing"}',{status:202}):
+          new Response(typeof value==='string'?value:JSON.stringify(value));
+      }
+      // 公式历史分片：默认没有历史（202 + kernel missing envelope），不落到测试注入的 fetch，
+      // 否则会把历史读取误当成插件资产请求（污染 base URL 等断言）。
+      if(typeof path==='string' && path.startsWith('/data/storage/petal/test-plugin/')){
+        return new Response('{"code":404,"msg":"missing"}',{status:202});
+      }
+    }
+    if (options.fetch) return options.fetch(url,init);
+    throw new Error(`unexpected fetch: ${String(url)}`);
+  };
+  runtimeWindow.fetch = harnessFetch;
   const modules = {
     siyuan: {
       Plugin,
@@ -607,6 +635,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/snippets/preferences.ts": snippetPreferences,
     "./features/settings/editor-settings.ts": editorSettingsModule,
     "./features/settings/export-settings.ts": exportSettingsModule,
+    "./features/native-export/native-export-hooks.ts": nativeExportHooks,
     "./features/settings/asset-settings.ts": assetSettingsModule,
     "./features/settings/settings-layout.ts": settingsLayoutModule,
     "./features/settings/history-settings.ts": historySettingsModule,
@@ -865,28 +894,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     },
     // 组合根会调用全局 fetch（资源加载/字体索引/包下载）。测试里默认"没有网络"，
     // 需要行为测试时通过 options.fetch 注入——绝不让测试打到真实网络。
-    fetch: async (url, init) => {
-      if (url === '/api/file/getFile') {
-        const path=JSON.parse(init?.body??'{}').path;
-        const file=typeof path==='string'?/^\/data\/storage\/petal\/test-plugin\/(packages|presets|fonts|settings)\.json$/.exec(path):null;
-        if(file){
-          options.observePrivateRead?.(file[1],init);
-          const count=(readCounts.set(file[1],(readCounts.get(file[1])??0)+1));
-          const override=options.privateRead?.(file[1],count);
-          if(override!==undefined)return override;
-          const value=readStored(`${file[1]}.json`);
-          return value===null?new Response('{"code":404,"msg":"missing"}',{status:202}):
-            new Response(typeof value==='string'?value:JSON.stringify(value));
-        }
-        // 公式历史分片：默认没有历史（202 + kernel missing envelope），不落到测试注入的 fetch，
-        // 否则会把历史读取误当成插件资产请求（污染 base URL 等断言）。
-        if(typeof path==='string' && path.startsWith('/data/storage/petal/test-plugin/')){
-          return new Response('{"code":404,"msg":"missing"}',{status:202});
-        }
-      }
-      if (options.fetch) return options.fetch(url,init);
-      throw new Error(`unexpected fetch: ${String(url)}`);
-    },
+    fetch: harnessFetch,
     console: { log() {}, warn() {}, error() {} },
   });
   const plugin = new exports.default();

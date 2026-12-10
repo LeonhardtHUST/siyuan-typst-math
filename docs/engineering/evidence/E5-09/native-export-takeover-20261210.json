@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-10",
+  "zone": "Asia/Shanghai",
+  "version": "0.1.9",
+  "stockSiyuanVersion": "3.8.12",
+  "coreModified": false,
+  "published": false,
+  "fixture": "fixture.md",
+  "packageSha256": "1ddc3d7897113535ad356e4fef53fb40c554c44a80388246438a137b0ad72d14",
+  "indexJsSha256ServedByBothKernels": "872c71f0aea483616356767f52d643f5b7d192f4967a84f2babf204f61758b51",
+  "expectedFormulaDisplay": ["inline", "inline", "block", "block"],
+  "windows": {
+    "host": "Microsoft Store 3.8.12.0 x64 Electron",
+    "preview": {"matches": 4, "missing": 0, "katexErrors": 0},
+    "pdf": {
+      "method": "native menu, preview Confirm, Windows Save dialog and independent page rendering",
+      "file": "windows-native-pdf.pdf",
+      "sha256": "92c409bc6d64e6ffb4c60ac42727aa45d62cb00db059a6f31d928d5413a346cd",
+      "bytes": 34089,
+      "pages": 1,
+      "titleEnabled": true,
+      "formulasVisible": 4,
+      "rasterObjectsListedByPdfimages": 0
+    },
+    "html": {
+      "method": "native HTML (SiYuan) menu, Windows folder picker, parse actual index.html and decode SVGs",
+      "sha256": "aa1902ebb9599a268cf0649e2f767bd43f637e18724835fe18b58dbcdc876583",
+      "bytes": 45806,
+      "decodableFormulaSvgImages": 4,
+      "remainingMathPlaceholders": 0
+    }
+  },
+  "linux": {
+    "host": "stock Linux x64 Electron, WSL2 with Xvfb and isolated network namespace",
+    "preview": {
+      "matches": 4,
+      "missing": 0,
+      "katexErrors": 0,
+      "titleRefresh": {"before": true, "after": false, "matchesAfter": 4, "titleActuallyRemoved": true}
+    },
+    "pdf": {
+      "method": "native menu, preview Confirm, GTK Save dialog and independent page rendering",
+      "file": "linux-native-pdf.pdf",
+      "sha256": "45599e28392cd07acaff02187f872ce3cde416683431b7e0affee9c3f094708d",
+      "bytes": 15373,
+      "pages": 1,
+      "titleEnabled": false,
+      "formulasVisible": 4,
+      "rasterObjectsListedByPdfimages": 0
+    },
+    "html": {
+      "method": "native HTML (SiYuan) menu, GTK folder picker, parse actual index.html and decode SVGs",
+      "sha256": "ead22733229d0718e839e2d8cf61731b4ebd1bb0886c67dcbfecf682e6f20d55",
+      "bytes": 45860,
+      "decodableFormulaSvgImages": 4,
+      "remainingMathPlaceholders": 0
+    }
+  },
+  "browserDesktop": {
+    "host": "Chrome headless with same stock Linux kernel",
+    "nativePdfMenuPresent": false,
+    "method": "native menu then independently fetch the ZIP URL returned by exportBrowserHTML",
+    "browserAutomaticSaveVerified": false,
+    "zipSha256": "e00a68a49186f548e27f8e0f4e744711b6ee72eea070c94400564313a84908bd",
+    "zipBytes": 13645670,
+    "decodableFormulaSvgImagesInIndex": 4,
+    "remainingMathPlaceholders": 0
+  },
+  "notVerified": ["macOS", "mobile", "Docker for this export path", "Windows portable", "HTML (Markdown) artifact", "Word artifact", "physical printer", "versions other than 3.8.12"]
+}

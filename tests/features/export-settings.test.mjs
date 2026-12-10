@@ -66,7 +66,7 @@ test("export store commits after the merged write and rolls back on failure", as
   const store = createExportSettingsStore(defaultExportSettings, async (patch) => { writes.push(patch); });
   const result = await store.update({ formats: ["svg", "webp"] });
   assert.equal(result.ok, true);
-  assert.deepEqual(writes[0], { export: { formats: ["svg", "webp"], copyToClipboard: false, shortcutMode: "menu", preferredFormat: "png" } });
+  assert.deepEqual(writes[0], { export: { formats: ["svg", "webp"], copyToClipboard: false, shortcutMode: "menu", preferredFormat: "png", nativeExport: true } });
   assert.deepEqual(store.get().formats, ["svg", "webp"]);
 
   const failing = createExportSettingsStore(defaultExportSettings, async () => {
@@ -76,6 +76,47 @@ test("export store commits after the merged write and rolls back on failure", as
   assert.equal(failed.ok, false);
   assert.match(failed.reason, /readback mismatch/);
   assert.deepEqual(failing.get().formats, ["png"]);
+});
+
+const texts = (items) => {
+  const found = [];
+  const visit = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (typeof node.textContent === "string" && node.textContent) found.push(node.textContent);
+    for (const child of node.children ?? []) visit(child);
+  };
+  for (const item of items) visit(item.element);
+  return found;
+};
+
+test("export panel exposes the native export takeover switch", async () => {
+  const { createElement } = createFakeDocument();
+  const writes = [];
+  const store = createExportSettingsStore(defaultExportSettings, async (patch) => { writes.push(patch); });
+  const items = buildExportSettingsItems({ createElement }, store);
+  const native = controls(items, "data-export-native");
+  assert.equal(native.length, 1, "the panel renders exactly one native export control");
+  assert.equal(native[0].checked, true, "native export takeover defaults to on");
+  assert.ok(texts(items).some((text) => /接管原生/.test(text)), "the row is labelled from i18n");
+
+  native[0].checked = false;
+  native[0].fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].export.nativeExport, false);
+  assert.equal(store.get().nativeExport, false);
+
+  // 写入失败：复选框回滚到 store 的确认值。
+  const failing = createExportSettingsStore(defaultExportSettings, async () => {
+    throw new Error("readback mismatch");
+  });
+  const failItems = buildExportSettingsItems({ createElement }, failing);
+  const [failNative] = controls(failItems, "data-export-native");
+  failNative.checked = false;
+  failNative.fire("change");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(failNative.checked, true);
+  assert.equal(failing.get().nativeExport, true);
 });
 
 test("export panel keeps at least one format and persists a canonical order", async () => {

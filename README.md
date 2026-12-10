@@ -9,14 +9,13 @@
 
 ## 快速开始
 
-### 集市安装（推荐）
+### 集市安装（条目可见时）
 
-在集市中搜索 Typst Math 即可安装。
-[思源集市](https://github.com/siyuan-note/bazaar)的索引每小时更新一次，因此集市中可用版本可能存在滞后。日常使用推荐使用集市安装，若要在索引更新前立即体验最新版特性，建议手动安装。
+在集市中搜索 Typst Math。若未找到该插件，或集市尚未同步最新版本，请按下面的步骤从 GitHub Release 手动安装。
 
 ### 手动安装（获取最新版本）
 
-**环境要求：** 思源 **3.8.10 或更新版本**，后端为 **Linux 桌面版**或 **Docker**，前端为**桌面端**或**桌面浏览器**。Windows、macOS、移动端及其它后端未声明，思源会拒绝加载。
+**环境要求：** 思源 **3.8.10 或更新版本**，后端为 **Windows 桌面版**、**Linux 桌面版**或 **Docker**，前端为**桌面端**或**桌面浏览器**。macOS、移动端及其它后端未声明，思源会拒绝加载。Windows 已在 Microsoft Store 版思源 3.8.12（x64）桌面端实测（见下）。
 
 1. **下载**：[最新发布](https://github.com/LeonhardtHUST/siyuan-typst-math/releases/latest) 中的 `package.zip`
 2. （可选）校验：下载插件包对应的 `SHA256SUMS`，在下载目录执行 `sha256sum -c SHA256SUMS` 应输出 `package.zip: OK`.
@@ -24,7 +23,7 @@
 4. **重启思源**，打开**设置 → 集市 → 已下载**，启用 **Typst Math**。新建工作区首次打开集市会要求信任第三方插件，必须接受：`bazaar.trust` 为 false 时内核不加载任何插件，该列表会一直为空。
 5. **试着渲染**：在笔记里写行内 `$\t{a^2 + b^2 = c^2}$`，或在数学块中写 `\t{...}`。显式 `\t{}` 按 Typst 渲染，不受文档默认引擎影响；要让所有公式都走 Typst，把顶栏按钮切到 `typst-first`。
 
-升级：退出思源，用新版 `package.zip` 覆盖同一目录后重新启用；插件设置存放在它自己的私有存储中，替换目录不会清除。卸载：停用插件并删除 `data/plugins/siyuan-typst-math/`。
+升级：先在插件「预设」设置中导出预设备份。退出思源后替换插件安装目录，再重启并确认插件已启用；插件私有设置不在安装目录内。若要回滚，先备份当前设置，尽量避免在验证新版本前改动预设，再按相同方式安装旧包。卸载：停用插件并删除 `data/plugins/siyuan-typst-math/`。
 
 启用前请先停用 `clouder0/siyuan-typst-plugin` 及其他数学公式渲染控制插件，多个同类插件不能同时渲染同一文档，否则会产生冲突。出于浏览器安全策略原因，浏览器访问需要安全上下文（`https://` 或 `http://localhost`），以 `http://<内网IP>` 打开时会退回 KaTeX 并给出说明。
 
@@ -40,19 +39,21 @@
 
 Next 使用独立插件目录和设置命名空间。已有 `\t{}` / `\traw{}` 公式和文档属性无需重写；不会自动复制、重命名或删除旧插件设置。
 
-清单只声明实测到的范围：`minAppVersion` 3.8.10、`backends` 为 Linux 与 Docker、`frontends` 为桌面与浏览器桌面版。这不是全平台承诺。已验证两条宿主路径：原版思源 3.8.12 Linux Electron（DOM 接管），以及锁定的思源 3.8.10 补丁版桌面 Web（数学渲染器注册表）。打包 Worker 在允许 `wasm-unsafe-eval`、禁止 JavaScript `unsafe-eval` 时已实测编译成功；不能据此推断禁止 WebAssembly 的策略、其它代理/浏览器或移动端也可用。[旧版 CSP 记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md)仅描述历史行为。不要在敏感工作空间处理不可信 Typst 输入。
+清单只声明实测到的范围：`minAppVersion` 3.8.10、`backends` 为 Windows、Linux 与 Docker、`frontends` 为桌面与浏览器桌面版。这不是全平台承诺。已验证三条宿主路径：原版思源 3.8.12 Linux Electron（DOM 接管）、Microsoft Store 版思源 3.8.12（x64）Windows Electron（同为 DOM 接管；插件加载与行内/块级公式渲染实测），以及锁定的思源 3.8.10 补丁版桌面 Web（数学渲染器注册表）。打包 Worker 在允许 `wasm-unsafe-eval`、禁止 JavaScript `unsafe-eval` 时已实测编译成功；不能据此推断禁止 WebAssembly 的策略、其它代理/浏览器或移动端也可用。[旧版 CSP 记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md)仅描述历史行为。不要在敏感工作空间处理不可信 Typst 输入。
+
+**思源自带的 PDF / HTML (SiYuan)：** 正常使用文档菜单「导出 → PDF」或「导出 → HTML (SiYuan)」。插件把能匹配并编译成功的 Typst 公式嵌为 SVG 图片，保留思源的预览、导出选项和保存流程，无需修改思源。请先保存文档；匹配不到、编译失败或超出预算的公式维持原生处理。在插件「导出」设置中可关闭此功能（默认开启，切换后需重载插件或重启思源）。Windows Store 与 Linux 桌面版思源 3.8.12 均已验证 PDF 与 HTML 成品保存和读回；桌面浏览器验证了宿主生成的 HTML ZIP，未确认自动保存。详细覆盖范围见 [E5-09 实测记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md)。不承诺 HTML (Markdown)、Word 或移动端 PDF；Markdown .zip 不受接管影响，保留公式源码。实时文档打印是另一条路径，[E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-08/REPORT.md) 记录了 Windows 上的成功结果和接管前的对照。
 
 **浏览器访问需要安全上下文。** Typst 的 Worker 资源用 WebCrypto 校验，而浏览器只在 `https://` 或 `http://localhost` 下提供它。把 Docker/内网部署以 `http://<内网IP>:6806` 打开属于非安全上下文：插件会退回 KaTeX 并给出说明。请改用 `https://`、通过 SSH 隧道访问 `localhost`，或使用桌面客户端。
 
-**公式 PNG 编号（可选）：** 公式 PNG 选项对话框可把公式编号一并渲染进导出图。默认关闭，仅当该公式在当前视图有唯一编号时可勾选；每次复制/下载/插图前都会重新读取大纲，若编号自打开对话框后已变化则取消本次导出，而不是画上旧编号。屏幕预览与缓存 SVG 不受影响。尚未在真实宿主验证。
+**公式 PNG 编号（可选）：** 公式 PNG 选项对话框可把公式编号一并渲染进导出图。默认关闭，仅当该公式在当前视图有唯一编号时可勾选；每次复制/下载/插图前都会重新读取大纲，若编号自打开对话框后已变化则取消本次导出，而不是画上旧编号。屏幕预览与缓存 SVG 不受影响。已在一套补丁版桌面 Web 宿主验证编号选项与下载。
 
-**预设备份与恢复：** 设置 → 预设 提供「导出预设备份」与「从备份恢复…」。备份文件就是本插件的 `presets.json`，因此恢复会整体替换所有预设层，含按文档与按公式的作用域层。只有宿主确认保存**且**重新读取的内容与备份字节完全一致时才会提示成功；否则当前渲染不受影响。符号库由这些预设派生，因此同一份备份即可覆盖，不存在单独的符号库存储。尚未在真实宿主验证。
+**预设备份与恢复：** 设置 → 预设 提供「导出预设备份」与「从备份恢复…」。备份文件就是本插件的 `presets.json`，因此恢复会整体替换所有预设层，含按文档与按公式的作用域层。只有宿主确认保存**且**回读后的规范化内容与备份一致时才会提示成功；否则当前渲染不受影响。符号库由预设派生，不另存备份。已在真实内核验证读写及作用域，未据此宣称设置页所有操作都已验收。
 
 **文档离线导出：**文档标题菜单 - 插件 - Typst 公式文档导出。便携 HTML 可单独打开；紧凑 ZIP 须先完整解压再打开 `index.html`，保留资源相对路径。两者导出已保存的文档快照，不修改笔记，并列出失败公式和不支持的内容。这与思源自带的导出、PDF／打印及移动端路径不同。
 
 ## 使用
 
-> 完整使用说明（渲染档位、编辑器快捷键、转换、预设、排障）见 [docs/USAGE.md](docs/USAGE.md)。
+> 完整使用说明（渲染档位、编辑器快捷键、转换、预设、排障）见[使用文档](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/USAGE.md)。
 
 
 使用正常的数学公式块，将 Typst 内容包裹在 `\t{typst content}` 中，例如：
@@ -92,7 +93,7 @@ integral _1 ^n 1 / x "d" x  = ln n
 
 ## Current Limitations
 
-- 离线文档导出只指插件自己的入口，不涵盖宿主原生 PDF／打印、移动端或任意交互内容。
+- 插件的离线文档导出与上文的原生导出接管是两条独立路径；两者都不保证保留交互内容。
 - 导入 Typst 包的功能尚未经过测试，可能无法正常工作。
 
 ## Caveats

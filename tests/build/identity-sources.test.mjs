@@ -43,11 +43,16 @@ test('versions and license declarations stay in sync', () => {
 
 test('the compatibility claim stays inside what was measured', () => {
   // D1 (decided 2026-12-06): the manifest declares only the measured floor.
-  // Tested hosts: stock SiYuan 3.8.12 Linux Electron and a patched 3.8.10
-  // desktop-Web build. Anything wider would promise untested platforms.
+  // Tested hosts: stock SiYuan 3.8.12 Linux Electron, a patched 3.8.10
+  // desktop-Web build, and (2026-12-10, user-directed) the Microsoft Store
+  // SiYuan 3.8.12 Windows desktop Electron. Anything wider would promise
+  // untested platforms.
   // Docker (SiYuan in a Linux container) is a distinct backend value: a real host
   // refused to load the plugin with only 'linux', so 'docker' is part of the claim.
-  assert.deepEqual(plugin.backends, ['linux', 'docker']);
+  // 'windows' is a distinct backend value too: the Windows kernel reports
+  // runtime.GOOS, and the Store Electron host refused to load the plugin until
+  // the value was declared (kernel/bazaar/plugin.go IsIncompatiblePlugin).
+  assert.deepEqual(plugin.backends, ['linux', 'docker', 'windows']);
   assert.deepEqual(plugin.frontends, ['desktop', 'browser-desktop']);
   assert.equal(plugin.minAppVersion, '3.8.10');
   const chinese = read('README.md');
