@@ -96,6 +96,8 @@ import * as documentExportJob from "../../src/features/formula-export/document-e
 import * as documentExportInput from "../../src/features/formula-export/document-export-input.ts";
 import * as documentExportKatex from "../../src/features/formula-export/native-katex-export.ts";
 import * as documentExportDialog from "../../src/features/formula-export/document-export-dialog.ts";
+import * as documentExportMenu from "../../src/features/formula-export/document-export-menu.ts";
+import * as notePdfExport from "../../src/features/formula-export/note-pdf-export.ts";
 import * as formulaIndexDialog from "../../src/features/formula-index/dialog.ts";
 import {indexFormulaSnapshot} from "../../src/features/formula-index/index.ts";
 import * as formulaAgentDiagnostics from "../../src/features/agent-api/diagnostics.ts";
@@ -758,6 +760,8 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-export/document-export-input.ts": documentExportInput,
     "./features/formula-export/native-katex-export.ts": documentExportKatex,
     "./features/formula-export/document-export-dialog.ts": documentExportDialog,
+    "./features/formula-export/document-export-menu.ts": documentExportMenu,
+    "./features/formula-export/note-pdf-export.ts": notePdfExport,
     "./features/formula-index/dialog.ts": formulaIndexDialog,
     "./features/agent-api/diagnostics.ts": formulaAgentDiagnostics,
     "./features/typst-document/dialog.ts": typstDocumentDialog,
@@ -2193,7 +2197,7 @@ test("entry 的文档菜单：三态写入互斥属性、写后读回并重扫",
   const items=allItems.filter(item=>item.label.startsWith("数学渲染："));
   assert.equal(items.length, 3, "三态菜单项");
   assert.deepEqual(allItems.filter(item=>!items.includes(item)).map(item=>item.label),[
-    "Typst 公式文档导出：便携 HTML", "Typst 公式文档导出：紧凑 ZIP",
+    "便携 HTML (Provided by Typst Math)", "紧凑 ZIP (Provided by Typst Math)",
   ]);
   assert.deepEqual(items.map((item) => item.label), [
     "数学渲染：跟随全局档位",
@@ -2218,6 +2222,28 @@ test("entry 的文档菜单：三态写入互斥属性、写后读回并重扫",
   assert.deepEqual(host.kernelAttrs.get(docId), { "custom-typstmath": "1" }, "互斥属性不能并存");
 
   host.plugin.onunload();
+});
+
+test("Web PDF and HTML share a provider-owned submenu without altering peer export actions", async () => {
+  for (const frontend of ['browser-desktop','desktop','mobile','browser-mobile','desktop-window']) {
+    const host=await createHost('block',false,false,{frontend});
+    const peer=Object.freeze({id:'peer-export-pdf',label:'导出 PDF（浏览器打印）',click:()=>{throw new Error('unexpected peer action');}});
+    const items=[peer];
+    const event={detail:{data:{id:'20261125000000-docmode'},protyle:host.protyle,
+      menu:{addItem:item=>items.push(item)}}};
+    const onTitle=host.events.get('click-editortitleicon');
+    onTitle(event);onTitle(event);
+    assert.equal(items[0],peer,frontend);
+    const prefix='siyuan-typst-math-document-export-';
+    const exports=items.filter(x=>x.id?.startsWith(prefix));
+    const browser=frontend==='browser-desktop';
+    assert.deepEqual(exports.map(x=>x.id),browser?[`${prefix}group`]:[`${prefix}portable-html`,`${prefix}compact-zip`],frontend);
+    const leaves=browser?exports[0].submenu:exports;
+    assert.deepEqual(leaves.map(x=>x.id),['portable-html','compact-zip',...browser?['browser-print','direct-pdf']:[]].map(x=>prefix+x),frontend);
+    assert.ok([...exports,...leaves].every(x=>x.label.endsWith(' (Provided by Typst Math)')));
+    if (browser) assert.equal(exports[0].type,'submenu');
+    host.plugin.onunload();
+  }
 });
 
 test("entry editor notices never interpolate source-bearing failure payloads", async () => {

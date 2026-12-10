@@ -104,9 +104,9 @@
 - **本仓当前未复制该项目代码**：没有把其源码作为本插件实现来源，也不存在“从 TypstMate 移植代码”的声明。若未来直接复用其代码/素材，必须另行补充 Apache-2.0 归属、版权行和改动说明，并更新本文件。
 - 名称或交互上的相似不构成代码来源声明；不要虚构代码出处。
 
-### 7.1 思源 Web PDF 方案参考（尚未移植）
+### 7.1 思源 Web PDF：Print to PDF（0.1.9 之后的开发）
 
-- 感谢 **JeffeyChou** 的 [Print to PDF](https://github.com/JeffeyChou/siyuan-print-pdf/tree/07e6203fd064ec0433e14dd70762b64d1fbfd987)（v0.1.0）。[MIT License](https://github.com/JeffeyChou/siyuan-print-pdf/blob/07e6203fd064ec0433e14dd70762b64d1fbfd987/LICENSE)，`Copyright (c) 2026 JeffeyChou`。其取得思源整篇导出内容、独立排版和调用浏览器打印的流程是 [Web PDF 方案](docs/engineering/WEB-PDF-PLAN.md)的主要参考。目前未复制其代码、字体或素材，未引入运行依赖；实际移植前须保留原版权并将完整 MIT 文本随发行包分发。
+- 感谢 **JeffeyChou** 的 [Print to PDF](https://github.com/JeffeyChou/siyuan-print-pdf/tree/07e6203fd064ec0433e14dd70762b64d1fbfd987)（v0.1.0），`Copyright (c) 2026 JeffeyChou`。改编其 [pageCss / previewCss](https://github.com/JeffeyChou/siyuan-print-pdf/blob/07e6203fd064ec0433e14dd70762b64d1fbfd987/src/index.ts#L445-L479) 为[浏览器打印布局](src/features/formula-export/browser-print-layout.ts)，并将其 [独立 iframe 与打印调用](https://github.com/JeffeyChou/siyuan-print-pdf/blob/07e6203fd064ec0433e14dd70762b64d1fbfd987/src/index.ts#L581-L615) 适配为[无脚本打印容器](src/features/formula-export/browser-print-frame.ts)。保留纸张、表格和图片分页思路，不引入任意 CSS、上游渲染器、素材或运行依赖。逐字节保留的 [MIT 许可](public/licenses/siyuan-print-pdf/LICENSE) 和 [来源与摘要](public/licenses/siyuan-print-pdf/SOURCE.json) 随附。Web PDF 不在 0.1.9；实现与验收范围见 [Web PDF 方案](docs/engineering/WEB-PDF-PLAN.md)。
 
 ## 8. 模板与脚手架归属（frostime / plugin-sample）
 

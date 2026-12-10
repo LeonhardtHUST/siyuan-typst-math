@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { captureExportSnapshot } from '../../../src/features/formula-export/document-export-job.ts';
-import { packageDocumentExport } from '../../../src/features/formula-export/document-export-files.ts';
+import { isSerializedPortableImageSource, packageDocumentExport, portableInlineImageStyle } from '../../../src/features/formula-export/document-export-files.ts';
+
+test('portable inline SVG keeps its em width and aligns its measured baseline, not its bottom', () => {
+  assert.equal(portableInlineImageStyle({width:33,height:22,baselineEm:1}), 'width:3em;vertical-align:-1em');
+  assert.equal(portableInlineImageStyle({width:22,height:11,baselineEm:1}), 'width:2em;vertical-align:0em');
+  assert.equal(portableInlineImageStyle({width:11,height:22}), 'width:1em');
+});
 
 function newCapture({title='<unsafe>', formulas=[{id:'f-1',source:'<img src=x onerror=alert(1)>&',display:'inline'}], parts=['<p>',{formulaId:'f-1'},'</p>'],assets=[]}={}) {
   return {snapshot:captureExportSnapshot({docId:'fixture',title,formulas}),parts,assets,issues:[]};
@@ -84,6 +90,10 @@ test('forbidden paths are never read; a fake HTML body is not repackaged and saf
   const html=await output.blob.text();
   assert.deepEqual(calls,['assets/owned.png','assets/no.png']);
   assert.equal((html.match(/src="data:image\/png;base64,/g)||[]).length,2);
+  const emitted = /src="(data:image\/png;base64,[^"]+)"/.exec(html)[1];
+  assert.equal(isSerializedPortableImageSource(output,emitted),true);
+  assert.equal(isSerializedPortableImageSource(output,emitted + 'AAAA'),false);
+  assert.equal(isSerializedPortableImageSource({...output},emitted),false);
   assert.equal((html.match(/Image unavailable/g)||[]).length,2);
   assert.deepEqual(output.report.failures,[{id:'f-1',code:'compile'},{id:'a-0',code:'attachment-unavailable'},{id:'a-3',code:'attachment-unavailable'}]);
 });

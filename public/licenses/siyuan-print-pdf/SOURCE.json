@@ -1,0 +1,30 @@
+{
+  "component": "Print to PDF (siyuan-print-pdf)",
+  "version": "0.1.0",
+  "upstreamRepository": "https://github.com/JeffeyChou/siyuan-print-pdf",
+  "commit": "07e6203fd064ec0433e14dd70762b64d1fbfd987",
+  "license": "MIT",
+  "copyright": "Copyright (c) 2026 JeffeyChou",
+  "storedFiles": {
+    "LICENSE": {
+      "upstreamPath": "LICENSE",
+      "bytes": 1067,
+      "sha256": "a6895f2bc9fbda12bdcd8e96cb43fd068f935d31b3bbb624e14977f76a27bc54"
+    }
+  },
+  "adaptations": [
+    {
+      "upstreamPath": "src/index.ts",
+      "upstreamLines": "445–479 (pageCss, previewCss)",
+      "pluginPath": "src/features/formula-export/browser-print-layout.ts",
+      "changes": "Use fixed paper types and bounded margins; scope print tables, images, code, and block formulas to the static document and omit upstream custom CSS and renderers."
+    },
+    {
+      "upstreamPath": "src/index.ts",
+      "upstreamLines": "581–615 (print)",
+      "pluginPath": "src/features/formula-export/browser-print-frame.ts",
+      "changes": "Adapt independently laid out iframe and browser print handoff to a sandbox without scripts, a branded portable snapshot, bounded readiness, and cancellation. No upstream template, JavaScript renderers, or arbitrary CSS are used."
+    }
+  ],
+  "upstreamRuntimeDependenciesIntroduced": []
+}

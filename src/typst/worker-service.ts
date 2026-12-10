@@ -10,6 +10,7 @@ import type {
 import type { CompileDiagnostic, CompileOutcome } from "../renderer/compile-outcome.ts";
 import { createCompileContextKey, StringLruCache } from "../renderer/cache.ts";
 import { validateDocumentDependencies, type DocumentDependencies } from "../features/typst-document/dependencies.ts";
+import { readGeneratedNotePdf, type GeneratedNotePdfInput } from "../features/formula-export/note-pdf-source.ts";
 
 /**
  * 主线程组合根与 Worker 之间的最小桥。
@@ -72,6 +73,10 @@ export type TypstPngResult = TypstCompileFailure | TypstCompileCancelled | Reado
 export type TypstDocumentSvgResult=TypstCompileFailure|TypstCompileCancelled|Readonly<{
   kind:'success';vector:DocumentSvgArtifact;diagnostics:readonly CompileDiagnostic[];
 }>;
+export type TypstNotePdfCompileService = {
+  compileNotePdf(input:GeneratedNotePdfInput, signal?:AbortSignal):Promise<TypstPdfResult>;
+  dispose():void;
+};
 export type TypstDocumentCompileService = {
   compilePdf(source:string,signal?:AbortSignal,dependencies?:DocumentDependencies):Promise<TypstPdfResult>;
   compilePng(source:string,options:RasterRequest,signal?:AbortSignal,dependencies?:DocumentDependencies):Promise<TypstPngResult>;
@@ -282,6 +287,22 @@ async function deriveDigests(
     })),
   ]);
   return { preambleDigest, presetDigest, dependencyDigest, fontDigest: engine.fontDigest };
+}
+
+function isBoundedNoteAssets(dependencies:DocumentDependencies):boolean {
+  if (dependencies.length > 64) return false;
+  const paths = new Set<string>();
+  let total = 0;
+  for (const {path,bytes,role,sha256} of dependencies) {
+    if (!/^pdf-assets\/a[1-9][0-9]{0,2}\.(?:svg|png|jpg)$/.test(path) || paths.has(path) ||
+        role !== "asset" || !/^[a-f0-9]{64}$/.test(sha256) ||
+        !(bytes instanceof Uint8Array) || !(bytes.buffer instanceof ArrayBuffer) ||
+        bytes.byteLength === 0 || bytes.byteLength > 2*1024*1024) return false;
+    paths.add(path);
+    total += bytes.byteLength;
+    if (total > 8*1024*1024) return false;
+  }
+  return true;
 }
 
 function snapshotResources(resources: TypstCompileRequest["resources"]) {
@@ -580,10 +601,12 @@ class WorkerCompileService implements TypstCompileService {
   }
 
   private async compileDocument(source:string,signal:AbortSignal|undefined,dependencies:DocumentDependencies,
-      output:'document-svg'|'pdf'|RasterRequest):Promise<WorkerSuccess|TypstCompileFailure|TypstCompileCancelled> {
+      output:'document-svg'|'pdf'|RasterRequest, origin:'file'|'generated-note'='file'):Promise<WorkerSuccess|TypstCompileFailure|TypstCompileCancelled> {
     const cancelled=()=>this.disposed||signal?.aborted===true;
     if(cancelled())return {kind:'cancelled'};
-    if(!validateDocumentDependencies(dependencies))throw new TypstCompileServiceError('invalid-document-dependency','document dependency selection is invalid');
+    if (!(origin==='file' ? validateDocumentDependencies(dependencies) : isBoundedNoteAssets(dependencies))) {
+      throw new TypstCompileServiceError('invalid-document-dependency','document dependency selection is invalid');
+    }
     const snapshot=snapshotResources(dependencies);
     const verified=await verifyArtifactResources(snapshot.entries,cancelled);
     if(cancelled())return {kind:'cancelled'};
@@ -602,7 +625,21 @@ class WorkerCompileService implements TypstCompileService {
   }
 
   async compilePdf(source:string,signal?:AbortSignal,dependencies:DocumentDependencies=[]):Promise<TypstPdfResult> {
-    const outcome=await this.compileDocument(source,signal,dependencies,'pdf');
+    return this.pdfResult(await this.compileDocument(source,signal,dependencies,'pdf'));
+  }
+
+  async compileNotePdf(input:GeneratedNotePdfInput,signal?:AbortSignal):Promise<TypstPdfResult> {
+    if (this.disposed || signal?.aborted) return {kind:'cancelled'};
+    const generated = readGeneratedNotePdf(input);
+    // The image exception belongs only to our internal layout source. An
+    // ordinary file-picker request cannot enter it with arbitrary .typ or SVG.
+    if (generated===null || encoder.encode(generated.source).byteLength > protocolLimits.maxSourceBytes) {
+      throw new TypstCompileServiceError('invalid-document-dependency','note PDF source has no valid generated layout');
+    }
+    return this.pdfResult(await this.compileDocument(generated.source,signal,generated.resources,'pdf','generated-note'));
+  }
+
+  private pdfResult(outcome:WorkerSuccess|TypstCompileFailure|TypstCompileCancelled):TypstPdfResult {
     if('kind' in outcome)return outcome;
     const {artifact}=outcome;
     if(artifact.format!=='pdf'||artifact.bytes.byteLength<5||
@@ -747,4 +784,10 @@ export function createTypstDocumentCompileService(options:Omit<TypstCompileServi
   return {compilePdf:(source,signal,dependencies)=>service.compilePdf(source,signal,dependencies),
     compilePng:(source,options,signal,dependencies)=>service.compilePng(source,options,signal,dependencies),
     compileDocumentSvg:(source,signal,dependencies)=>service.compileDocumentSvg(source,signal,dependencies),dispose:()=>service.dispose()};
+}
+
+/** Isolated generated PDF layout; typeset no paths or code supplied by the note itself. */
+export function createTypstNotePdfCompileService(options:Omit<TypstCompileServiceOptions,'extraFonts'|'extraPackages'>):TypstNotePdfCompileService {
+  const service = new WorkerCompileService({...options,extraFonts:[],extraPackages:[]});
+  return {compileNotePdf:(input,signal)=>service.compileNotePdf(input,signal),dispose:()=>service.dispose()};
 }

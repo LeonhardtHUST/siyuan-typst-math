@@ -15,10 +15,10 @@ const source = readFileSync(join(repositoryRoot, 'scripts', 'publication', 'prep
 test('preparation writes nothing into the repository by default', () => {
   assert.match(source, /if \(!apply\) \{/);
   assert.match(source, /Nothing was copied into the repository/);
-  // The two documented locations only appear in the apply branch.
   const applyIndex = source.indexOf('if (!apply) {');
-  const copyIndex = source.indexOf('copyFileSync(source, destination)');
-  assert.ok(applyIndex > 0 && copyIndex > applyIndex, 'the copy happens only after the apply branch');
+  const copyIndex = source.indexOf('copyFileSync(join(workspace, name), join(repo, destination), constants.COPYFILE_EXCL)');
+  assert.ok(applyIndex > 0 && copyIndex > applyIndex, 'the non-overwriting copy happens only after the apply branch');
+  assert.match(source, /if \(apply && release\.legacy\) stop\(/, 'legacy evidence is read-only');
 });
 
 test('preparation refuses a build that did not reconcile', () => {
@@ -34,10 +34,12 @@ test('the candidate record says it grants no publication authority', () => {
 test('the records it writes are the ones readiness looks for', () => {
   assert.equal(existsSync(join(repositoryRoot, 'scripts', 'publication', 'prepare-candidate.mjs')), true);
   const readiness = readFileSync(join(repositoryRoot, 'scripts', 'publication', 'release-readiness.mjs'), 'utf8');
-  assert.match(readiness, /final-candidate\.json/);
-  assert.match(readiness, /source-offer-pair\.json/);
+  assert.match(readiness, /releaseEvidenceLayout\(pkg, plugin\)/);
+  assert.match(source, /releaseEvidenceLayout\(pkg, plugin\)/);
+  assert.match(source, /candidateEvidenceDestinations\(release\)/);
   assert.match(source, /final-candidate\.json/);
   assert.match(source, /source-offer-pair\.json/);
+  assert.match(source, /sbom\.json/);
 });
 
 test('preparation refuses to record a candidate without a staging digest', () => {
