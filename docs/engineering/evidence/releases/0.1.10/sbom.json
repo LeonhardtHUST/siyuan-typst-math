@@ -1,0 +1,114 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "name": "siyuan-typst-math candidate",
+  "dataLicense": "CC0-1.0",
+  "documentDescribes": [
+    "npm:@myriaddreamin/typst-ts-renderer@0.6.1-rc3",
+    "npm:@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3",
+    "npm:@myriaddreamin/typst.ts@0.6.1-rc3",
+    "npm:brotli-dec-wasm@2.3.2",
+    "npm:idb@7.1.1"
+  ],
+  "lockDigest": "6a8431d2d26d3972a2aa1120ec14141eeaea3ea097658b01897f01d6e0a976bd",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst-ts-renderer-0.6.1-rc3",
+      "name": "@myriaddreamin/typst-ts-renderer",
+      "versionInfo": "0.6.1-rc3",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@myriaddreamin/typst-ts-renderer@0.6.1-rc3?checksum=sha512-m4OHUXYvxDcE6yEvTIl+s7Y721RMWpVTUDXRN2o08P2ckkgxmtloVwHkdCAbrV5w19b5f/fcSaCW2xbxaw+XnA=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst-ts-web-compiler-0.6.1-rc3",
+      "name": "@myriaddreamin/typst-ts-web-compiler",
+      "versionInfo": "0.6.1-rc3",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@myriaddreamin/typst-ts-web-compiler@0.6.1-rc3?checksum=sha512-6KD2QKUI1KVcBpKxh/LQX02224NnjMWlRQy/IqtROekDKUdoCoSlf5PV7aETYyI4bA1mtNrzMkBGdCeum/4frA=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--myriaddreamin-typst.ts-0.6.1-rc3",
+      "name": "@myriaddreamin/typst.ts",
+      "versionInfo": "0.6.1-rc3",
+      "licenseDeclared": "Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@myriaddreamin/typst.ts@0.6.1-rc3?checksum=sha512-pGzaJ5SV0JjrNWn14Bicy0nPTtfD5+4kHwGUDYSebSMbfAtNHfi+Et7k4PiXqunwRm7Obkk5iZufiRM2jOlfbg=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-brotli-dec-wasm-2.3.2",
+      "name": "brotli-dec-wasm",
+      "versionInfo": "2.3.2",
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/brotli-dec-wasm@2.3.2?checksum=sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw=="
+        }
+      ],
+      "comment": "rendered stages: main-chunk, worker-chunk"
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-idb-7.1.1",
+      "name": "idb",
+      "versionInfo": "7.1.1",
+      "licenseDeclared": "ISC",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/idb@7.1.1?checksum=sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ=="
+        }
+      ],
+      "comment": "rendered stages: worker-chunk"
+    }
+  ],
+  "unresolved": [],
+  "notes": [
+    "Inventory derived from one local build capture; it is not a release SBOM and grants no clearance.",
+    "licenseDeclared is the package manifest field, not an audited conclusion.",
+    "Only packages whose rendered code entered a captured chunk are listed."
+  ],
+  "buildBinding": {
+    "releaseVersion": "0.1.10",
+    "archive": {
+      "path": "tmp/release-0110-candidate/package.zip",
+      "sha256": "5ddbc783f1ca9505bf47ba028341fdf60259b8813d09cb5502c4f163be4fb966",
+      "bytes": 28810337
+    },
+    "moduleLedgerSha256": "b416a120776d5f26736066f61158bf83f474cafef54c90a7c59f6e884ad5951a",
+    "localVerifyReceiptSha256": "0b8ffc14bbff8aa7defd62c45dce7ca8a97c837f2bd86f465000a9fae4db6627",
+    "gate": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "publish"
+      ]
+    },
+    "reconcile": {
+      "ok": true,
+      "code": null,
+      "archiveSha256": "5ddbc783f1ca9505bf47ba028341fdf60259b8813d09cb5502c4f163be4fb966",
+      "assetsStorage": "packed"
+    }
+  }
+}
