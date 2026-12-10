@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 import { indexFormulaSnapshot, type FormulaCandidate, type FormulaIndex } from './index.ts';
 import { nativeDocumentExportInput } from '../formula-export/document-export-input.ts';
 import type { EquationOutline } from '../equation-reference/outline.ts';
@@ -62,6 +63,6 @@ export function indexSavedFormulaMarkup(document: Document, documentId: string, 
 
 export async function loadSavedFormulaIndex(document: Document, documentId: string, signal: AbortSignal): Promise<SavedFormulaDocument> {
   const html = await nativeDocumentExportInput().preview(documentId,signal);
-  signal.throwIfAborted();
+  throwIfAborted(signal);
   return indexSavedFormulaMarkup(document,documentId,html);
 }

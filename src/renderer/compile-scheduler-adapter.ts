@@ -1,3 +1,4 @@
+import { abortReason } from "../libs/abort-compat.ts";
 import {
   CompileScheduler,
   type JobPriority,
@@ -279,7 +280,7 @@ export class CompileSchedulerAdapter<Result> {
     const execute = execution.execute;
     execution.execute = null;
     const relay = new AbortController();
-    const forwardAbort = () => relay.abort(signal.reason);
+    const forwardAbort = () => relay.abort(abortReason(signal));
     if (signal.aborted) {
       forwardAbort();
     } else {

@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 /**
  * E3-04 的下载层：拉取包归档并**在写入任何东西之前**完成三项校验。
  *
@@ -73,7 +74,7 @@ export const downloadPackage = async (
   try {
     const response = await deps.fetch(url, { signal: controller.signal, redirect: "error" });
     const discard=()=>{void response.body?.cancel().catch(()=>{});};
-    if (controller.signal.aborted) {discard();controller.signal.throwIfAborted();}
+    if (controller.signal.aborted) {discard();throwIfAborted(controller.signal);}
     if (response.redirected === true) {
       discard();
       return { ok: false, reason: "redirected", detail: `包地址发生了重定向（实际 ${response.url ?? "未知"}），拒绝使用` };
@@ -90,7 +91,7 @@ export const downloadPackage = async (
     if (!response.body) return {ok:false,reason:"network",detail:"下载未提供可限制的响应流"};
     const bytes = await readPackageStream(response.body,request.maxBytes,controller.signal);
     const digest = await deps.sha256(bytes);
-    controller.signal.throwIfAborted();
+    throwIfAborted(controller.signal);
     if (digest.toLowerCase() !== request.expectedSha256.toLowerCase()) {
       return { ok: false, reason: "digest-mismatch", detail: "下载内容摘要与锁文件不一致（可能已损坏或被替换）" };
     }

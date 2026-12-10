@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 import type { EquationLink, EquationOutline, EquationTarget } from './outline.ts';
 
 type Available = Extract<EquationOutline,{ok:true}>;
@@ -16,7 +17,7 @@ export async function resolveRelatedEquations(originId:string, origin:Available,
   signal:AbortSignal):Promise<RelatedEquations> {
   const documents = [...new Set(origin.references.flatMap(r=>r.targetDocumentId ? [r.targetDocumentId] : []))];
   if (documents.length>maxRelatedDocuments) return {ok:false,reason:'document-budget'};
-  if (documents.length>0) signal.throwIfAborted();
+  if (documents.length>0) throwIfAborted(signal);
   // Reject fabricated identities in the admitted scope before invoking the reader.
   for (const documentId of documents) {
     if (!/^\d{14}-[a-z0-9]{7}$/.test(documentId) || documentId === originId) throw new Error('Unexpected related document identity');
@@ -31,11 +32,11 @@ export async function resolveRelatedEquations(originId:string, origin:Available,
   }
   let unavailable = 0;
   for (const documentId of documents) {
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     let related: EquationOutline | null;
     try { related = await read(documentId,signal); }
-    catch { signal.throwIfAborted(); related = null; }
-    signal.throwIfAborted();
+    catch { throwIfAborted(signal); related = null; }
+    throwIfAborted(signal);
     const verified = related?.ok === true ? related : null;
     if (verified === null) unavailable++;
     const targets = new Map<string,EquationTarget>(verified?.targets.map(item=>[item.label,item]) ?? []);

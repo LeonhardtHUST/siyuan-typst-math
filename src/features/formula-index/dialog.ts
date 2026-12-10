@@ -7,14 +7,16 @@ import { createFormulaReadPanel } from '../agent-api/panel.ts';
 import { matchFormulaDiagnostics, type ObservedFormulaDiagnostic } from '../agent-api/diagnostics.ts';
 import { t } from '../../i18n/index.ts';
 
+import { abortReason, createAbortScope, throwIfAborted } from "../../libs/abort-compat.ts";
+
 const maxVisibleRows = 60;
 
 /** Settle the UI wait on abort even if the reader does not cooperate. */
 function readWithAbort<T>(signal: AbortSignal, read: () => Promise<T>): Promise<T> {
   let stop: (() => void) | undefined;
   return new Promise<T>((resolve, reject) => {
-    signal.throwIfAborted();
-    stop = () => reject(signal.reason);
+    throwIfAborted(signal);
+    stop = () => reject(abortReason(signal));
     signal.addEventListener('abort', stop, {once:true});
     // Start in the click handler and keep observing late rejections.
     void read().then(resolve, reject);
@@ -269,23 +271,24 @@ export function openFormulaIndexDialog(options: Readonly<{
     render();
     savedButton.disabled = resolveButton.disabled = true;
     readStatus.textContent = includeRelated ? t('dialog.formulaIndex.readingWithTargets') : t('dialog.formulaIndex.rebuilding');
-    const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]);
+    const scope = createAbortScope({ parents: [controller.signal], timeoutMs: 12_000 });
+    const { signal } = scope;
     const read = async () => {
       const next = await readSaved(document,documentId,signal);
-      signal.throwIfAborted();
+      throwIfAborted(signal);
       if (!current()) throw new Error('Formula index view changed');
       const cross = includeRelated && next.ok && next.outline.ok ? await resolveRelatedEquations(documentId,next.outline,async (id,check)=>{
         if (!current()) return null;
         const remote = await readSaved(document,id,check);
         return remote.ok ? remote.outline : null;
       },signal) : null;
-      signal.throwIfAborted();
+      throwIfAborted(signal);
       return {next,cross};
     };
     void readWithAbort(signal,read).then(({next,cross}) => {
       if (finished || pending !== controller) return;
       if (!current()) { close(); return; }
-      signal.throwIfAborted();
+      throwIfAborted(signal);
       if (next.ok === false) {
         readStatus.textContent = next.reason === 'over-budget' ? t('dialog.formulaIndex.savedOverBudget') : t('dialog.formulaIndex.savedUnclear');
         return;
@@ -307,6 +310,7 @@ export function openFormulaIndexDialog(options: Readonly<{
       if (!current()) { close(); return; }
       readStatus.textContent = t('dialog.formulaIndex.savedReadFailed');
     }).finally(() => {
+      scope.dispose();
       if (pending !== controller) return;
       pending = null;
       if (!finished) {

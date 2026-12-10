@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 import { FormulaExportFailure, runWithExportSignal } from "./document-export-job.ts";
 import { safeExportMathMl } from "./export-mathml.ts";
 
@@ -40,7 +41,7 @@ export async function prepareNativeKatexExport(document:Document, settings:strin
     return url.origin===host.location.origin && url.pathname===path;
   };
   for (const spec of fixedScripts) {
-    signal.throwIfAborted();
+    throwIfAborted(signal);
     const current=document.getElementById(spec.id);
     if (current!==null && (current.tagName!=="SCRIPT" || !matches(current as HTMLScriptElement,spec.path))) {
       throw new FormulaExportFailure("resource");

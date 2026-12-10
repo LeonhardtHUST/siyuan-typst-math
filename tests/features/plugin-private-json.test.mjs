@@ -4,17 +4,15 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { readPluginPrivateJson, privateSettingsMaxBytes } from '../../src/features/resources/plugin-private-json.ts';
 
 const plugin = 'siyuan-typst';
-const timeoutReason = () => new DOMException('controlled timeout', 'TimeoutError');
 const encode = text => new TextEncoder().encode(text);
 
 function controlledTimeout(t) {
-  const controller = new AbortController();
-  const timeout = t.mock.method(AbortSignal, 'timeout', () => controller.signal);
-  return { controller, timeout };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  return () => t.mock.timers.tick(5_000);
 }
 
 test('the request timeout cancels a stalled body once and releases its reader without waiting for cancel', async t => {
-  const { controller } = controlledTimeout(t);
+  const expire = controlledTimeout(t);
   const started = Promise.withResolvers();
   const cancelReasons = [];
   const response = new Response(new ReadableStream({
@@ -22,19 +20,19 @@ test('the request timeout cancels a stalled body once and releases its reader wi
     cancel(reason) { cancelReasons.push(reason); return new Promise(() => {}); },
   }, { highWaterMark: 0 }));
   const read = readPluginPrivateJson(async (_path, { signal }) => {
-    assert.equal(signal, controller.signal);
+    assert.ok(signal instanceof AbortSignal);
     return response; // The transport intentionally ignores abort.
   }, plugin, 'settings.json');
   const settled = read.then(data => ({ data }), error => ({ error }));
   await started.promise;
   assert.equal(response.body.locked, true);
-  const reason = timeoutReason();
-  controller.abort(reason);
+  expire();
   // Check progress before awaiting the result so the unfixed reader fails rather than hanging.
   await nextTurn();
-  assert.deepEqual(cancelReasons, [reason]);
+  assert.equal(cancelReasons.length, 1);
+  assert.equal(cancelReasons[0].name, 'TimeoutError');
   assert.equal(response.body.locked, false);
-  assert.equal((await settled).error, reason);
+  assert.equal((await settled).error, cancelReasons[0]);
 });
 
 test('invalid split UTF-8 cancels an open body and preserves the exact decoder error', async t => {
@@ -63,8 +61,7 @@ test('invalid split UTF-8 cancels an open body and preserves the exact decoder e
 });
 
 test('abort at the end of a partial body forbids parsing even a valid JSON prefix', async t => {
-  const { controller } = controlledTimeout(t);
-  const reason = timeoutReason();
+  const expire = controlledTimeout(t);
   const prefix = '{"validPrefixOnly":true}';
   const parse = t.mock.method(JSON, 'parse');
   let first = true;
@@ -75,19 +72,18 @@ test('abort at the end of a partial body forbids parsing even a valid JSON prefi
         stream.enqueue(encode(prefix));
       } else {
         stream.close(); // Resolve the pending read as done before the timeout is observed.
-        controller.abort(reason);
+        expire();
       }
     },
   }, { highWaterMark: 0 }));
-  await assert.rejects(readPluginPrivateJson(async () => response, plugin, 'settings.json'), error => error === reason);
+  await assert.rejects(readPluginPrivateJson(async () => response, plugin, 'settings.json'), { name: 'TimeoutError' });
   assert.equal(parse.mock.calls.some(call => call.arguments[0] === prefix), false);
   assert.equal(response.body.locked, false);
 });
 
 test('a late response is cancelled without reading, but abort does not race the request', async t => {
-  const { controller } = controlledTimeout(t);
+  const expire = controlledTimeout(t);
   const request = Promise.withResolvers();
-  const reason = timeoutReason();
   const cancelReasons = [];
   let pulls = 0;
   const response = new Response(new ReadableStream({
@@ -97,27 +93,20 @@ test('a late response is cancelled without reading, but abort does not race the 
   let settled = false;
   const read = readPluginPrivateJson(() => request.promise, plugin, 'settings.json');
   const outcome = read.then(data => ({ data }), error => ({ error })).finally(() => { settled = true; });
-  controller.abort(reason);
+  expire();
   await nextTurn();
   assert.equal(settled, false);
   request.resolve(response);
-  assert.equal((await outcome).error, reason);
+  const { error } = await outcome;
   assert.equal(pulls, 0);
-  assert.deepEqual(cancelReasons, [reason]);
+  assert.equal(cancelReasons.length, 1);
+  assert.equal(cancelReasons[0].name, 'TimeoutError');
+  assert.equal(error, cancelReasons[0]);
   assert.equal(response.body.locked, false);
 });
 
-test('a pre-aborted timeout stops before dispatching the fake request', async t => {
-  const { controller } = controlledTimeout(t);
-  const request = t.mock.fn(async () => Response.json({}));
-  const reason = timeoutReason();
-  controller.abort(reason);
-  await assert.rejects(readPluginPrivateJson(request, plugin, 'settings.json'), error => error === reason);
-  assert.equal(request.mock.callCount(), 0);
-});
-
 test('healthy split Unicode preserves the request contract and per-file timeout budgets', async t => {
-  const { controller, timeout } = controlledTimeout(t);
+  const timeout = t.mock.method(globalThis, 'setTimeout');
   const data = { title: 'é研究😀' };
   const bytes = encode(JSON.stringify(data));
   for (const [file, milliseconds] of [
@@ -130,18 +119,23 @@ test('healthy split Unicode preserves the request contract and per-file timeout 
         stream.close();
       },
     }));
+    let signal;
     const request = t.mock.fn(async (path, init) => {
+      signal = init.signal;
+      assert.ok(signal instanceof AbortSignal);
       assert.equal(path, '/api/file/getFile');
       assert.deepEqual(init, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
-        redirect: 'error', cache: 'no-store', signal: controller.signal,
+        redirect: 'error', cache: 'no-store', signal,
         body: JSON.stringify({ path: `/data/storage/petal/${plugin}/${file}` }),
       });
       return response;
     });
     assert.deepEqual(await readPluginPrivateJson(request, plugin, file), { missing: false, data });
     assert.equal(request.mock.callCount(), 1);
-    assert.deepEqual(timeout.mock.calls.at(-1).arguments, [milliseconds]);
+    assert.ok(timeout.mock.calls.some(({ arguments: [, delay] }) => delay === milliseconds));
+    assert.equal(signal.aborted, false);
+    timeout.mock.resetCalls();
     assert.equal(response.body.locked, false);
   }
 });

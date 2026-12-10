@@ -50,6 +50,9 @@
 **2026-12-06 真机修正**：在 Debian 13 上的隔离容器（`siyuan:v3.8.12-p8`，alpine 平台）里，`backends: ["linux"]` 会导致内核**不加载**该插件；加入 `"docker"` 后立即加载。因此兼容声明补上 `docker`——这不是放宽，而是把一个曾被实测否定的收窄改回正确值。
 
 **2026-12-10 用户指示扩展 Windows 桌面（D1 增补）**：用户要求解除 Windows 桌面版限制。在用户机器的 Microsoft Store 版思源 **3.8.12.0**（x64，Electron，`frontend=desktop`、`os=windows`、`container=std`）隔离工作区实测：`backends: ["linux","docker"]` 时 `/api/petal/loadPetals` 返回空数组（内核 `bazaar.IsIncompatiblePlugin` 以 `runtime.GOOS` 为 `windows` 拒绝）；同一构建只把清单加入 `"windows"` 后，同一入口返回该插件并加载成功，行内 2 条、块级 1 条公式均渲染为 Typst SVG，无 KaTeX 回退、无诊断。因此 `backends` 扩展为 `["linux","docker","windows"]`；这是基于实测的平台扩展，不是全平台承诺，macOS/移动端仍未验证。证据：[Windows 桌面收据](evidence/E5-07/windows-desktop-store-20261210.json)。
+
+**后续实验性扩展**：用户要求按源码适配并声明 `darwin`、`android`、`ios` 和移动前端，不做这些平台的真机测试。现状以[声明矩阵](PLATFORM-CLAIMS.json)和[平台兼容说明](PLATFORM-PLAN-MACOS-MOBILE.md)为准。
+
 ---
 
 ## D4 · 复制带编号公式到独立图像时的编号行为
@@ -77,6 +80,12 @@
 **倾向**：B，但这是发布关键路径的改动，且当前发布被策略闸门挡住，改动的验证只能靠 dry-run。**按团队与用户边界，这类改动应由你决定是否现在做**。
 
 **状态**：**已裁决（2026-12-06）＝选项 B，且已实现**。validate 作业计算并输出 `stageDigest`，publish 作业下载 artifact 后重算比对，缺值或不等即停（`refusing to publish an unbound stage` / `does not match the validated`）。
+
+---
+
+## D6 · Web PDF 的交付方式与发版范围
+
+**已裁决（2026-12-10）**：0.1.9 先发平台兼容。Web PDF 后续既要浏览器「另存为 PDF」（复用 JeffeyChou 的 MIT 打印流程），也要独立的直接下载路径（需另做结构化排版，不默认发送内容到外部服务）；两者分别验收。见 [Web PDF 计划](WEB-PDF-PLAN.md)。
 
 ---
 

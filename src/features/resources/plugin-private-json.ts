@@ -1,3 +1,5 @@
+import { abortReason, throwIfAborted, withAbortScope } from "../../libs/abort-compat.ts";
+
 export type PluginPrivateJsonRead = { readonly missing: true } | { readonly missing: false; readonly data: unknown };
 export const privatePackageRegistryMaxBytes = 64*1024*1024;
 export const privateFontRegistryMaxBytes = 48*1024*1024;
@@ -17,62 +19,63 @@ export async function readPluginPrivateJson(request: typeof fetch, pluginName: s
   if (!/^[a-zA-Z0-9_-]+$/.test(pluginName) || !Object.prototype.hasOwnProperty.call(privateJsonLimits,file)) {
     throw Error("Unknown plugin storage path");
   }
-  const signal = AbortSignal.timeout(file==="packages.json"||file==="fonts.json"?12000:5000);
-  signal.throwIfAborted();
-  const response = await request("/api/file/getFile", {
-    method: "POST", headers: {"Content-Type":"application/json"}, credentials: "same-origin",
-    redirect: "error", cache: "no-store", signal,
-    body: JSON.stringify({path:`/data/storage/petal/${pluginName}/${file}`}),
-  });
-  const cancelBestEffort = (cancel: () => Promise<void> | undefined) => {
-    // Cancellation may stall or fail; neither should replace the primary error.
-    try { void cancel()?.catch(() => {}); } catch { /* Best effort. */ }
-  };
-  if (signal.aborted) {
-    cancelBestEffort(() => response.body?.cancel(signal.reason));
-    signal.throwIfAborted();
-  }
-  const limit = privateJsonLimits[file];
-  if (Number(response.headers.get("content-length"))>limit) {
-    cancelBestEffort(() => response.body?.cancel());
-    throw Error("Private file is too large");
-  }
-  const reader = response.body?.getReader();
-  if (reader === undefined) throw Error("Missing private file response");
-  let cancelled = false;
-  const cancelReader = (reason: unknown) => {
-    if (cancelled) return;
-    cancelled = true;
-    cancelBestEffort(() => reader.cancel(reason));
-  };
-  const abortRead = () => cancelReader(signal.reason);
-  signal.addEventListener("abort", abortRead, {once:true});
-  let size = 0, text = "", failed = false;
-  try {
-    const decoder = new TextDecoder("utf-8", {fatal:true});
-    while (true) {
-      signal.throwIfAborted();
-      const {done,value} = await reader.read();
-      // Cancellation can resolve a pending read as done, not reject it.
-      signal.throwIfAborted();
-      if (done) break;
-      size += value.byteLength;
-      if (size > limit) throw Error("Private file is too large");
-      text += decoder.decode(value,{stream:true});
+  return withAbortScope({ timeoutMs: file === "packages.json" || file === "fonts.json" ? 12_000 : 5_000 }, async signal => {
+    throwIfAborted(signal);
+    const response = await request("/api/file/getFile", {
+      method: "POST", headers: {"Content-Type":"application/json"}, credentials: "same-origin",
+      redirect: "error", cache: "no-store", signal,
+      body: JSON.stringify({path:`/data/storage/petal/${pluginName}/${file}`}),
+    });
+    const cancelBestEffort = (cancel: () => Promise<void> | undefined) => {
+      // Cancellation may stall or fail; neither should replace the primary error.
+      try { void cancel()?.catch(() => {}); } catch { /* Best effort. */ }
+    };
+    if (signal.aborted) {
+      cancelBestEffort(() => response.body?.cancel(abortReason(signal)));
+      throwIfAborted(signal);
     }
-    text += decoder.decode();
-  } catch (error) {
-    failed = true;
-    cancelReader(error);
-    throw error;
-  } finally {
-    signal.removeEventListener("abort", abortRead);
-    try { reader.releaseLock(); } catch (error) { if (!failed) throw error; }
-  }
-  const body: unknown = JSON.parse(text);
-  const error = typeof body === "object" && body !== null && !Array.isArray(body) ? body as Record<string,unknown> : null;
-  const missingStatus=response.status===202||response.status===404||(response.status===200&&!contentIsFile.has(file));
-  if (missingStatus && error?.code === 404 && typeof error.msg === "string") return {missing:true};
-  if (response.status !== 200) throw Error("Private file read not confirmed");
-  return {missing:false,data:body};
+    const limit = privateJsonLimits[file];
+    if (Number(response.headers.get("content-length"))>limit) {
+      cancelBestEffort(() => response.body?.cancel());
+      throw Error("Private file is too large");
+    }
+    const reader = response.body?.getReader();
+    if (reader === undefined) throw Error("Missing private file response");
+    let cancelled = false;
+    const cancelReader = (reason: unknown) => {
+      if (cancelled) return;
+      cancelled = true;
+      cancelBestEffort(() => reader.cancel(reason));
+    };
+    const abortRead = () => cancelReader(abortReason(signal));
+    signal.addEventListener("abort", abortRead, {once:true});
+    let size = 0, text = "", failed = false;
+    try {
+      const decoder = new TextDecoder("utf-8", {fatal:true});
+      while (true) {
+        throwIfAborted(signal);
+        const {done,value} = await reader.read();
+        // Cancellation can resolve a pending read as done, not reject it.
+        throwIfAborted(signal);
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) throw Error("Private file is too large");
+        text += decoder.decode(value,{stream:true});
+      }
+      text += decoder.decode();
+    } catch (error) {
+      failed = true;
+      cancelReader(error);
+      throw error;
+    } finally {
+      signal.removeEventListener("abort", abortRead);
+      try { reader.releaseLock(); } catch (error) { if (!failed) throw error; }
+    }
+    const body: unknown = JSON.parse(text);
+    const error = typeof body === "object" && body !== null && !Array.isArray(body) ? body as Record<string,unknown> : null;
+    const missingStatus=response.status===202||response.status===404||(response.status===200&&!contentIsFile.has(file));
+    if (missingStatus && error?.code === 404 && typeof error.msg === "string") return {missing:true};
+    if (response.status !== 200) throw Error("Private file read not confirmed");
+    return {missing:false,data:body};
+  });
 }

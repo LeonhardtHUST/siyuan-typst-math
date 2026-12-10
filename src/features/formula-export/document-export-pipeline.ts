@@ -1,3 +1,4 @@
+import { createAbortScope, throwIfAborted } from "../../libs/abort-compat.ts";
 import { captureDocumentMarkup, type CapturedMarkup } from "./document-export-host.ts";
 import { createDocumentExportRunner, FormulaExportFailure, runWithExportSignal, type ExportJobOptions, type ExportProgress, type ExportResult } from "./document-export-job.ts";
 import { packageDocumentExport, type DocumentExportFormat, type PackagedDocument } from "./document-export-files.ts";
@@ -42,15 +43,17 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
       if (current !== null) throw new FormulaExportFailure("context");
       const own = new AbortController();
       current = own;
-      const combined = signal === undefined ? own.signal : AbortSignal.any([own.signal, signal]);
+      const scope = signal === undefined ? undefined : createAbortScope({ parents: [own.signal, signal] });
+      const combined = scope?.signal ?? own.signal;
       try {
         const captured = await runWithExportSignal(combined, () => input.snapshot(docId, combined));
-        combined.throwIfAborted();
+        throwIfAborted(combined);
         const markup = captureDocumentMarkup(options.document, captured.html, {docId, title});
         const engine = await runWithExportSignal(combined, () => options.createPlan(markup, captured.attrs, combined));
-        combined.throwIfAborted();
+        throwIfAborted(combined);
         return await runner.run(markup.snapshot, {signal: combined, prepare: engine.prepare, yieldToHost});
       } finally {
+        scope?.dispose();
         if (current === own) current = null;
       }
     },
@@ -66,13 +69,13 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
       try {
         report("read");
         const captured = await runWithExportSignal(signal,()=>input.snapshot(docId,signal));
-        signal.throwIfAborted();
+        throwIfAborted(signal);
         const markup = captureDocumentMarkup(options.document,captured.html,{docId,title});
         const engine = await runWithExportSignal(signal,()=>options.createPlan(markup,captured.attrs,signal));
-        signal.throwIfAborted();
+        throwIfAborted(signal);
         const rendered = await runner.run(markup.snapshot,{signal,prepare:engine.prepare,
           progress:p=>report("compile",p),yieldToHost});
-        signal.throwIfAborted();
+        throwIfAborted(signal);
         report("assemble");
         const assetVersions = new Map<string,{size:number; sha:string; mime:string}>();
         let svgFormulaIds: readonly string[] = [], rasterPaths: readonly string[] = [];
@@ -90,7 +93,7 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
           },
           onMembership(members) { ({svgFormulaIds,rasterPaths}=members); },
           yieldToHost});
-        signal.throwIfAborted();
+        throwIfAborted(signal);
         report("verify");
         const verify = engine.assertCurrent;
         if (verify) await runWithExportSignal(signal,()=>verify(signal));
@@ -100,14 +103,14 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
             const now = await runWithExportSignal(signal,()=>input.asset(path,signal,version.size));
             if (!now || now.mime !== version.mime || now.bytes.length !== version.size ||
                 await runWithExportSignal(signal,()=>sha(now.bytes)) !== version.sha) throw new FormulaExportFailure("stale");
-          } catch { signal.throwIfAborted(); throw new FormulaExportFailure("stale"); }
+          } catch { throwIfAborted(signal); throw new FormulaExportFailure("stale"); }
         }
         // Lute marshals attributes from Go maps; equal DOM can have a different
         // attribute order. Compare canonical export structure rather than bytes.
         await runWithExportSignal(signal,()=>captured.assertCurrent(signal,html=>html===captured.html ||
           JSON.stringify(captureDocumentMarkup(options.document,html,{docId,title}))===JSON.stringify(markup)));
         engine.assertPublication?.();
-        signal.throwIfAborted();
+        throwIfAborted(signal);
         if (engine.resourceVersions && svgFormulaIds.length > 0 && rasterPaths.length > 0) {
           const rasters = new Map<string,string>();
           for (const path of rasterPaths) {

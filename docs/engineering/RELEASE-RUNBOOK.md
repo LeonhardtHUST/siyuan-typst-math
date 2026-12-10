@@ -61,8 +61,8 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 1. **策略闸门**：由发布者更新 `PUBLICATION_POLICY.json`——`publicReleaseApproved: true`、`acceptedTasks + exemptedTasks` 等于 `requiredTasks`（豁免条数须等于逐项记录数）、`openObligations` 清空、`baselineReviewEvidence` 指向 `docs/engineering/evidence/**` 下一份 `conclusion` 为 `pass`、`findings` 为空、且非 `fixture` 的独立复核记录（或后续复核）、`trustedPublisherConfigured: true`。**这不是我可以代做的决定。**
 2. **动作序列**（`.github/workflows/release.yml`）
-   - 版本变更推送到 `main` → 触发 `plan`/`validate`，只校验不发布；
-   - 需要发布时用 `workflow_dispatch` 并显式 `publish=true`、`tag=v<version>`；
+   - 把包含版本变更的提交推送到 `main` 会触发 `plan`/`validate`，策略与发布门禁满足后可自动进入 `publish`。不要把该推送当成干跑；
+   - 手动触发不带 `publish=true` 只做校验；若需手动发布，先确认同版本没有活跃运行、远端 tag、Release 或 npm 版本，再用 `workflow_dispatch` 显式设置 `publish=true`、`tag=v<version>`；
    - 发布作业**只下载** `release-artifacts`，从不重建；npm 使用 `--provenance --access public`。
 3. **发布后回读**（缺一不可）
    - npm：`npm view <pkg>@<version> dist.integrity` 与暂存记录一致；
@@ -178,7 +178,8 @@ npm trust github siyuan-typst-math \
 # 1. 升版本（package.json 与 plugin.json 同步）
 # 2. 在**该提交的树**上重新生成候选与记录（会重建、刷新 SBOM、重跑配对）
 node scripts/publication/prepare-candidate.mjs \
-  --supplement /root/Projects/exports/candidate-<旧摘要>/source-supplement.tar.gz \
+  --supplement <文件名与 COMPILER-REBUILD.json 一致的本地源码包> \
+  --supplement-url <公开源码包 URL> \
   --workspace tmp/candidate-<新版本> --apply
 # 3. 重跑包级演练并绑定新候选归档
 node scripts/test/package-upgrade-drill.mjs \

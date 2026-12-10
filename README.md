@@ -15,7 +15,7 @@
 
 ### 手动安装（获取最新版本）
 
-**环境要求：** 思源 **3.8.10 或更新版本**，后端为 **Windows 桌面版**、**Linux 桌面版**或 **Docker**，前端为**桌面端**或**桌面浏览器**。macOS、移动端及其它后端未声明，思源会拒绝加载。Windows 已在 Microsoft Store 版思源 3.8.12（x64）桌面端实测（见下）。
+**环境要求：** 思源 **3.8.10 或更新版本**。已实测范围为 Windows Store、Linux 桌面及 Linux/Docker 上的桌面 Web 路径（各功能见下）。**macOS、Android 和 iOS（含 iPadOS）为实验支持，开发时未做真机测试**；移动浏览器也按实验前端开放。未声明鸿蒙独立内核或桌面独立文档窗口。
 
 1. **下载**：[最新发布](https://github.com/LeonhardtHUST/siyuan-typst-math/releases/latest) 中的 `package.zip`
 2. （可选）校验：下载插件包对应的 `SHA256SUMS`，在下载目录执行 `sha256sum -c SHA256SUMS` 应输出 `package.zip: OK`.
@@ -39,9 +39,9 @@
 
 Next 使用独立插件目录和设置命名空间。已有 `\t{}` / `\traw{}` 公式和文档属性无需重写；不会自动复制、重命名或删除旧插件设置。
 
-清单只声明实测到的范围：`minAppVersion` 3.8.10、`backends` 为 Windows、Linux 与 Docker、`frontends` 为桌面与浏览器桌面版。这不是全平台承诺。已验证三条宿主路径：原版思源 3.8.12 Linux Electron（DOM 接管）、Microsoft Store 版思源 3.8.12（x64）Windows Electron（同为 DOM 接管；插件加载与行内/块级公式渲染实测），以及锁定的思源 3.8.10 补丁版桌面 Web（数学渲染器注册表）。打包 Worker 在允许 `wasm-unsafe-eval`、禁止 JavaScript `unsafe-eval` 时已实测编译成功；不能据此推断禁止 WebAssembly 的策略、其它代理/浏览器或移动端也可用。[旧版 CSP 记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/compatibility/legacy-sdk-csp.md)仅描述历史行为。不要在敏感工作空间处理不可信 Typst 输入。
+声明、源码依据与各路径验证级别见[平台兼容说明](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/PLATFORM-PLAN-MACOS-MOBILE.md)。移动端请用思源的公式工具栏新建、点按公式编辑并由思源保存；不接管移动键盘输入、标记选区复制或桌面编辑增强。若 WebView 不满足安全上下文、WebCrypto 或 module Worker/WASM 条件，保留 KaTeX 路径。不要在敏感工作空间处理不可信 Typst 输入。
 
-**思源自带的 PDF / HTML (SiYuan)：** 正常使用文档菜单「导出 → PDF」或「导出 → HTML (SiYuan)」。插件把能匹配并编译成功的 Typst 公式嵌为 SVG 图片，保留思源的预览、导出选项和保存流程，无需修改思源。请先保存文档；匹配不到、编译失败或超出预算的公式维持原生处理。在插件「导出」设置中可关闭此功能（默认开启，切换后需重载插件或重启思源）。Windows Store 与 Linux 桌面版思源 3.8.12 均已验证 PDF 与 HTML 成品保存和读回；桌面浏览器验证了宿主生成的 HTML ZIP，未确认自动保存。详细覆盖范围见 [E5-09 实测记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md)。不承诺 HTML (Markdown)、Word 或移动端 PDF；Markdown .zip 不受接管影响，保留公式源码。实时文档打印是另一条路径，[E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-08/REPORT.md) 记录了 Windows 上的成功结果和接管前的对照。
+**思源自带的 PDF / HTML (SiYuan)：** 正常使用文档菜单「导出 → PDF」或「导出 → HTML (SiYuan)」。插件把能匹配并编译成功的 Typst 公式嵌为 SVG 图片，保留思源的预览、导出选项和保存流程，无需修改思源。请先保存文档；匹配不到、编译失败或超出预算的公式维持原生处理。在插件「导出」设置中可关闭此功能（默认开启，切换后需重载插件或重启思源）。Windows Store 与 Linux 桌面版思源 3.8.12 均已验证 PDF 与 HTML 成品保存和读回；桌面浏览器验证了宿主生成的 HTML ZIP，未确认自动保存。详细覆盖范围见 [E5-09 实测记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md)。Android/iOS 应用的「打印」也会在交给系统之前替换可用公式；没有真机打印/PDF 成品证据，手机浏览器没有这个原生打印入口。macOS 桌面复用 Electron 导出路径，未做真机测试。HTML (Markdown) 未验收，Word 和 Markdown .zip 不接管，后者保留源码。实时文档打印是另一条路径，[E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-08/REPORT.md) 记录了 Windows 上的成功结果和接管前的对照。
 
 **浏览器访问需要安全上下文。** Typst 的 Worker 资源用 WebCrypto 校验，而浏览器只在 `https://` 或 `http://localhost` 下提供它。把 Docker/内网部署以 `http://<内网IP>:6806` 打开属于非安全上下文：插件会退回 KaTeX 并给出说明。请改用 `https://`、通过 SSH 隧道访问 `localhost`，或使用桌面客户端。
 

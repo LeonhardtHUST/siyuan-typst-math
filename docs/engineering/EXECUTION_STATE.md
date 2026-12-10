@@ -5,7 +5,9 @@
 
 > **工作树状态（2026-12-07）**：成果已提交并推送（`09072d5` 起），工作树保持干净；后续改动逐次提交。
 
-**2026-12-10 Windows 桌面兼容扩展。** 按用户要求，在用户机器的 Microsoft Store 版思源 3.8.12.0（x64 Electron，`frontend=desktop`）隔离工作区完成 A/B：`backends` 不含 `windows` 时 `/api/petal/loadPetals` 返回空；同一构建只把清单加入 `windows` 后插件加载，2 条行内 + 1 条块级公式渲染为 Typst SVG，零 KaTeX 回退、零诊断。`plugin.json` 的 `backends` 扩展为 `["linux","docker","windows"]`，版本提升到 **0.1.9**，中英 README、MARKETPLACE、当前基线与验证清单同步；证据 [E5-07](evidence/E5-07/windows-desktop-store-20261210.json)。接管前的 [E5-08 对照](evidence/E5-08/REPORT.md)记录了实时文档打印 4/4、原生 PDF 预览的 KaTeX 错误、HTML 数学占位和 Markdown 源码保留。随后同版实现了插件级 PDF / HTML (SiYuan) 接管：[E5-09](evidence/E5-09/REPORT.md)验证 Windows Store 与 Linux 原版桌面 3.8.12 各自通过原生菜单和系统对话框保存、读回 PDF 和 HTML，均 4/4；浏览器确认宿主生成 ZIP，未签收自动保存。未覆盖 Windows 便携版/其它版本、IME、真实打印机、Word 成品、移动端与升级/回滚。 macOS/Android/iOS 的扩展方案（**仅计划、未执行**）见 [PLATFORM-PLAN-MACOS-MOBILE](PLATFORM-PLAN-MACOS-MOBILE.md)。
+**2026-12-10 Windows 桌面兼容扩展。** 按用户要求，在用户机器的 Microsoft Store 版思源 3.8.12.0（x64 Electron，`frontend=desktop`）隔离工作区完成 A/B：`backends` 不含 `windows` 时 `/api/petal/loadPetals` 返回空；同一构建只把清单加入 `windows` 后插件加载，2 条行内 + 1 条块级公式渲染为 Typst SVG，零 KaTeX 回退、零诊断。`plugin.json` 的 `backends` 扩展为 `["linux","docker","windows"]`，版本提升到 **0.1.9**，中英 README、MARKETPLACE、当前基线与验证清单同步；证据 [E5-07](evidence/E5-07/windows-desktop-store-20261210.json)。接管前的 [E5-08 对照](evidence/E5-08/REPORT.md)记录了实时文档打印 4/4、原生 PDF 预览的 KaTeX 错误、HTML 数学占位和 Markdown 源码保留。随后同版实现了插件级 PDF / HTML (SiYuan) 接管：[E5-09](evidence/E5-09/REPORT.md)验证 Windows Store 与 Linux 原版桌面 3.8.12 各自通过原生菜单和系统对话框保存、读回 PDF 和 HTML，均 4/4；浏览器确认宿主生成 ZIP，未签收自动保存。未覆盖 Windows 便携版/其它版本、IME、真实打印机、Word 成品、移动端与升级/回滚。
+
+**0.1.9 实验兼容扩展。** 已按思源 3.8.10 与 3.8.12 源码核对 macOS 桌面、Android/iOS 和移动浏览器选择器，保留移动原生编辑，适配移动打印内容；详见[平台兼容说明](PLATFORM-PLAN-MACOS-MOBILE.md)及[声明分层](PLATFORM-CLAIMS.json)。[Linux 移动前端逻辑收据](evidence/E5-10/stock-linux-mobile-preview.json)的试构建验证了 4/4 公式、点按后原生修改及 HTML ZIP。macOS、Android 和 iOS 未做真机测试，移动原生 Print/PDF 与保存界面未验收。
 
 
 > 计划：`TYM-2026-11` · 修订：`1.5` · 更新日期：2026-12-03（Asia/Shanghai）

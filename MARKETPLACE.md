@@ -23,7 +23,7 @@
 行内与块级公式均渲染为 Typst SVG（无 KaTeX 回退、无诊断）；证据见
 `docs/engineering/evidence/E5-07/windows-desktop-store-20261210.json`。候选提升为 `0.1.9`。
 同一候选新增 PDF / HTML (SiYuan) 原生导出接管；Windows Store 与 Linux 桌面版 3.8.12 均已保存并读回 PDF 和 HTML 成品。
-其它平台与成品读回范围见 [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md)；不新增 macOS 或移动端声明。
+桌面成品读回见 [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md)。macOS、Android 和 iOS 为实验支持，开发时未做真机测试。
 
 ## 这是新增插件，不是接管原插件
 
@@ -92,7 +92,7 @@ i18n/                 # 现有多语言资源，若构建产出则随包
 - [x] 源码、锁、素材、测试与归属材料已纳入版本控制；`.workbuddy/`、私有笔记、凭据和本地依赖未提交。
 - [x] 干净环境 CI 通过：`Validate plugin` 的 Unit 与 Locked P0（Node 24）均成功；本地 `npm test` 2696 pass / 0 fail / 12 skip。
 - [x] 实际 stock SiYuan 3.8.10（browser-desktop）完成一轮真机复核：渲染、空公式、焦点/Enter、编辑中不闪 KaTeX、导出、设置布局、zh/en、immediate/fallback、Ctrl+S、CDN 回退；证据 `docs/engineering/evidence/UX-20261209/real-host-20261209.json`。
-- [x] 平台范围按实测声明：`minAppVersion` 3.8.10、`backends` linux/docker/windows、`frontends` desktop/browser-desktop；Windows 已在 Microsoft Store 3.8.12 Electron 实测加载与行内/块级渲染，Linux Electron 与 Docker 沿用既有证据；macOS、移动端、真实 IME 未验证，不宣称支持。
+- [x] 平台分层：`minAppVersion` 3.8.10；Windows Store 3.8.12 和 Linux/Docker 已有宿主证据，`darwin`、`android`、`ios` 及 `mobile`、`browser-mobile` 为实验声明，不冒充真机验收。
 - [x] 成功 SVG 的脚本/事件属性/外链拒绝与静态预览净化已有实现与单测；不是通用 SVG 支持，仍不处理自定义样式表、链接、图片等。
 - [x] CSP 兼容性按已有记录核查；发布包不要求用户关闭浏览器安全机制。
 - [x] 许可与分发义务按 `PUBLICATION_POLICY.json` 记录：`openObligations` 为空；OBL-14 署名清单随包、OBL-15 源码补充包随 `v0.1.0` 公网可取；MPL 源码说明与 seahash 声明已随包。发布前仍由 `release-readiness --require-ready` 复核候选、SBOM、配对与宿主演练记录。
@@ -155,7 +155,7 @@ gh release view v0.1.9 --repo LeonhardtHUST/siyuan-typst-math --json tagName,ass
 ### 提交前最后一分钟预检
 
 - `plugin.json`：`name` 与仓库名一致、`version=0.1.9`、`url` 指向本仓库、`minAppVersion=3.8.10`、
-  `backends=[linux,docker,windows]`、`frontends=[desktop,browser-desktop]`、`icon/preview` 存在。
+  `backends=[linux,docker,windows,darwin,android,ios]`、`frontends=[desktop,browser-desktop,mobile,browser-mobile]`、`icon/preview` 存在。
 - `package.zip` 根目录直接有插件入口、清单、双语 README 和许可；当前候选用 `packed-assets/`、`asset-storage.json` 和 `vendor/` 承载离线字体、WASM 与解码器，不再套一层目录。
 - `icon.png` 160×160 且 <64 KiB；`preview.png` 1024×768 且 <512 KiB；README 中英双语路径存在。
 - Release 资产与 `SHA256SUMS` 一致；npm `latest` 与 Release tag 一致；仓库公开可访问。

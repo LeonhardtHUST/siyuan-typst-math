@@ -10,6 +10,7 @@ const ownedPreviewParents = new WeakMap<Node, Element>();
  * （`window.Protyle` 不存在），不恢复就会在停用插件后留下空白公式。
  */
 const displacedPreviewChildren = new WeakMap<Node, readonly Node[]>();
+const retainedPreviewAnchors = new WeakMap<Node, ReadonlyMap<Node, Node>>();
 /**
  * 恢复动作产生的一次性自有插入。用一次性集合而不是 ownedPreviewParents：
  * 恢复出来的是**宿主**节点，只应把这一次插入判为自有，之后宿主再改动同一父节点
@@ -29,6 +30,8 @@ export type RenderPreviewOptions = {
    * 只有宿主显式给出 surface === "export-bake" 时开启；其余表面仍要求活文档。
    */
   readonly allowDetached?: boolean;
+  /** Keep the live host's caret boundaries and do not make the preview a desktop keyboard button. */
+  readonly nativeCaret?: boolean;
   /** Bound to the original live native preview; never used for detached export. */
   readonly isProjectionCurrent?: () => boolean;
 };
@@ -107,9 +110,11 @@ export function clearRenderPreview(
     return false;
   }
   const displaced = displacedPreviewChildren.get(container);
+  const anchors = retainedPreviewAnchors.get(container);
   pendingOwnedRemovals.add(container);
   container.remove();
   displacedPreviewChildren.delete(container);
+  retainedPreviewAnchors.delete(container);
   // 原位恢复被接管时挤掉的宿主内容；顺序保持接管前状态。
   if (displaced !== undefined && displaced.length > 0) {
     // 恢复本身也是一次 childList 变更；登记成自有变更，否则变更观察器会把这次
@@ -117,7 +122,11 @@ export function clearRenderPreview(
     for (const node of displaced) {
       pendingOwnedAdditions.add(node);
     }
-    parent.append(...displaced);
+    if (anchors === undefined) parent.append(...displaced);
+    else for (const node of displaced) {
+      const anchor = anchors.get(node);
+      parent.insertBefore(node, anchor?.parentNode === parent ? anchor : null);
+    }
   }
   return true;
 }
@@ -126,6 +135,7 @@ function createPreviewContainer(
   element: HTMLElement,
   display: RenderPreviewDisplay,
   keyboardFocusable: boolean,
+  nativeCaret: boolean,
 ): ShadowRoot | null {
   const existing = renderPreviewRootOf(element, display);
   if (existing !== null) {
@@ -147,18 +157,35 @@ function createPreviewContainer(
   }
   if (display === "inline") {
     container.setAttribute("class", "typst-display");
+  } else if (nativeCaret) {
+    container.setAttribute("contenteditable", "false");
   }
   const shadowRoot = container.attachShadow({ mode: "open" });
   ownedPreviewParents.set(container, parent);
   // 先记住将被挤掉的宿主内容，再接管；清理时据此恢复（见 displacedPreviewChildren）。
   // 快照只收宿主内容：任何带 data-typst-preview 的节点都是本插件的容器（包括宿主
   // 克隆出来的无 shadow 陈旧副本），恢复它们只会把插件痕迹写回 DOM。
-  const displaced = Array.from(parent.childNodes).filter(
-    (node) => (node as Element).getAttribute?.(previewOwnerAttribute) === null
-      || (node as Element).getAttribute?.(previewOwnerAttribute) === undefined,
-  );
+  const children = Array.from(parent.childNodes);
+  const keep = new Set(nativeCaret ? children.filter((node) => display === "block"
+    ? node.nodeType === 1 && (node as Element).classList?.contains("protyle-cursor") === true
+    : node.nodeType === 3 && /^[\u200B\uFEFF]+$/.test(node.textContent ?? "")) : []);
+  const isPluginChild = (node: Node) => (node as Element).getAttribute?.(previewOwnerAttribute) != null;
+  const displaced = children.filter((node) => !keep.has(node) && !isPluginChild(node));
   displacedPreviewChildren.set(container, displaced);
-  parent.replaceChildren(container);
+  if (keep.size === 0) parent.replaceChildren(container);
+  else {
+    const anchors = new Map<Node, Node>();
+    let next: Node | undefined;
+    for (const node of [...children].reverse()) {
+      if (keep.has(node)) next = node;
+      else if (next !== undefined) anchors.set(node, next);
+    }
+    retainedPreviewAnchors.set(container, anchors);
+    // Never detach a retained cursor/boundary: moving it can invalidate the selection.
+    const firstContent = children.find((node) => !keep.has(node));
+    parent.insertBefore(container, firstContent ?? (display === "block" ? children[0] ?? null : null));
+    for (const node of children) if (!keep.has(node)) parent.removeChild(node);
+  }
   return shadowRoot;
 }
 
@@ -180,7 +207,8 @@ export function ensureRenderPreview(
       return null;
     }
   }
-  return createPreviewContainer(element, display, projection === undefined);
+  const nativeCaret = options?.allowDetached !== true && options?.nativeCaret === true;
+  return createPreviewContainer(element, display, projection === undefined && !nativeCaret, nativeCaret);
 }
 
 
@@ -191,9 +219,10 @@ export function ensureRenderPreview(
 export function ensureEditingPreview(
   element: HTMLElement,
   display: RenderPreviewDisplay,
+  nativeCaret = false,
 ): ShadowRoot | null {
   if (!element.isConnected) return null;
   const root = element.closest(".protyle-wysiwyg");
   if (root === null || !root.isConnected) return null;
-  return createPreviewContainer(element, display, false);
+  return createPreviewContainer(element, display, false, nativeCaret);
 }

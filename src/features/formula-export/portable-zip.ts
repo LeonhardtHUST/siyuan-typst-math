@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../../libs/abort-compat.ts";
 const MAX_BYTES = 128 * 1024 * 1024;
 const MAX_ENTRIES = 65_534;
 const MAX_NAME_BYTES = 65_535;
@@ -25,7 +26,7 @@ export function buildPortableZip(
   signal?: AbortSignal,
   deflateRaw?: (data: Uint8Array) => Uint8Array,
 ): Uint8Array<ArrayBuffer> {
-  signal?.throwIfAborted();
+  throwIfAborted(signal);
   if (entries.length > MAX_ENTRIES) throw new RangeError('Too many portable ZIP entries');
 
   const encoder = new TextEncoder();
@@ -35,7 +36,7 @@ export function buildPortableZip(
   let centralSize = 0;
   let expandedSize = 0;
   for (const { path, data } of entries) {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     checkPath(path);
     // Avoid collisions when extracting onto case-insensitive or normalization-insensitive disks.
     const key = path.normalize('NFC').toLowerCase();
@@ -55,11 +56,11 @@ export function buildPortableZip(
   // Sort with a trailing slash so descendants immediately follow their file prefix.
   const prefixes = Array.from(seen, (key) => `${key}/`).sort();
   for (let i = 1; i < prefixes.length; i++) {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     if (prefixes[i]!.startsWith(prefixes[i - 1]!)) throw new Error('Conflicting portable ZIP paths');
   }
 
-  signal?.throwIfAborted();
+  throwIfAborted(signal);
   const out = new Uint8Array(centralStart + centralSize + END_SIZE);
   const view = new DataView(out.buffer);
   const table = new Uint32Array(256);
@@ -74,11 +75,11 @@ export function buildPortableZip(
   let local = 0;
   let central = centralStart;
   for (const { name, data, payload, method } of files) {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     const dataStart = local + LOCAL_SIZE + name.length;
     let crc = 0xffffffff;
     for (let i = 0; i < data.length; i += BLOCK_SIZE) {
-      signal?.throwIfAborted();
+      throwIfAborted(signal);
       const end = Math.min(i + BLOCK_SIZE, data.length);
       if(method===0)out.set(data.subarray(i,end),dataStart+i);
       for (let j=i;j<end;j++) {
@@ -111,7 +112,7 @@ export function buildPortableZip(
     local = dataStart + payload.length;
     central += CENTRAL_SIZE + name.length;
   }
-  signal?.throwIfAborted();
+  throwIfAborted(signal);
   u32(central, 0x06054b50);
   u16(central + 8, files.length);
   u16(central + 10, files.length);

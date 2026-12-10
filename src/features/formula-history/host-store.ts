@@ -8,6 +8,7 @@
  * `pathPrefix` 由 store 传空串。
  */
 
+import { withAbortScope } from "../../libs/abort-compat.ts";
 import type { HistoryIo, HistoryReadResult } from "./store.ts";
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -36,7 +37,7 @@ export function createHostHistoryIo(options: HostHistoryIoOptions): HistoryIo {
 
   const read = async (name: string): Promise<HistoryReadResult> => {
     if (!validName(name)) return { missing: true, data: null };
-    const signal = AbortSignal.timeout(timeoutMs);
+    return withAbortScope({ timeoutMs }, async signal => {
     let response: Response;
     try {
       response = await options.fetch("/api/file/getFile", {
@@ -61,6 +62,7 @@ export function createHostHistoryIo(options: HostHistoryIoOptions): HistoryIo {
     const text = await response.text();
     if (new TextEncoder().encode(text).byteLength > maxReadBytes) throw new Error("history file too large");
     return { missing: false, data: text };
+    });
   };
 
   const write = async (name: string, text: string): Promise<boolean> => {
@@ -88,6 +90,7 @@ export function createHostHistoryIo(options: HostHistoryIoOptions): HistoryIo {
 
   const remove = async (name: string): Promise<boolean> => {
     if (!validName(name)) return false;
+    return withAbortScope({ timeoutMs }, async signal => {
     try {
       const response = await options.fetch("/api/file/removeFile", {
         method: "POST",
@@ -95,7 +98,7 @@ export function createHostHistoryIo(options: HostHistoryIoOptions): HistoryIo {
         credentials: "same-origin",
         redirect: "error",
         cache: "no-store",
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
         body: JSON.stringify({ path: privatePath(pluginName, name) }),
       });
       // 文件本来就不存在也算删除成功（幂等）。
@@ -103,6 +106,7 @@ export function createHostHistoryIo(options: HostHistoryIoOptions): HistoryIo {
     } catch {
       return false;
     }
+    });
   };
 
   return { read, write, remove };

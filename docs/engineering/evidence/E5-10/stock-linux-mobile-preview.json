@@ -1,0 +1,61 @@
+{
+  "pass": true,
+  "scope": "Linux stock SiYuan mobile frontend logic only; no native Android/iOS/macOS devices, print bridges, or native save dialogs",
+  "candidate": {
+    "version": "0.1.9",
+    "packageSha256": "7994a67be376e20c7b86c59439dfd256e36d192db04f868c46f3a171d54eaa70",
+    "indexSha256": "5871a0c2cec081a71e28aafe6681988b4b55ccad53fc46e449f15cdfddd9bc59",
+    "workerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+  },
+  "host": {
+    "version": "3.8.12",
+    "sourceTagCommit": "c901a60323f3ad22867145f16ace0cface627b5a",
+    "officialLinuxArchiveSha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "backend": "linux",
+    "route": "/stage/build/mobile/",
+    "frontend": "mobile",
+    "browser": "Linux headless Chrome 158.0.8127.107",
+    "viewport": [390, 844],
+    "emulatedTouchPoints": 5,
+    "emulation": "SiYuan Mobile user-agent marker, mobile viewport, and CDP touch input; no JSAndroid or iOS WebKit print bridge",
+    "isolation": "Loopback-only network namespace, separate PID/mount namespace, temporary home, Chrome profile and synthetic workspace"
+  },
+  "negativeControl": {
+    "sameHostWithoutPlugin": true,
+    "typstSvgCount": 0,
+    "nativeInput": "Stock Formula block sheet; CDP tap, type, Confirm and kernel plus on-disk source readback passed"
+  },
+  "render": {
+    "before": { "inline": 2, "block": 2, "visibleNonemptySvg": 4, "katexErrorNodes": 0 },
+    "after": { "inline": 2, "block": 2, "visibleNonemptySvg": 4, "katexErrorNodes": 0 },
+    "checks": "Positive dimensions, SVG viewBox, and glyph descendants path/use/text per formula; includes quoted CJK, matrix, and integral"
+  },
+  "nativeInput": {
+    "inputMethod": "CDP touch events to the rendered inline formula and stock Confirm; key selection and insertText after textarea focused",
+    "hostSheetLabel": "Inline Formula",
+    "pluginEditorOpened": false,
+    "from": "\\t{ a^2 + b^2 = c^2 }",
+    "to": "\\t{ a^2 + b^2 = c^2 + 17 }",
+    "sameBlockSourceReadback": true,
+    "onDiskSyntheticDocumentReadback": true,
+    "neighboringCjkFormulaPreserved": true
+  },
+  "nativeHtmlBrowserPackaging": {
+    "menu": ["Document menu", "Export", "HTML (SiYuan)"],
+    "http200": ["/api/export/exportHTML", "/api/export/exportBrowserHTML"],
+    "zipReadback": "Independently downloaded from the host-returned URL and integrity-checked",
+    "sha256": "25a348dc4164365758772a09892399af66148828cc50c5c0c946df0b330542b1",
+    "indexHtmlBytes": 47347,
+    "embeddedSvgDataUris": { "inline": 2, "block": 2 },
+    "remainingMathPlaceholderCount": 0,
+    "nativeSavePickerTested": false
+  },
+  "nonBlockingObservations": [
+    "Stock app logged 'Need remove unused code' in both plugin and no-plugin runs.",
+    "In a new synthetic workspace the plugin warned that presets were not an object and ignored them; no rewrite was performed.",
+    "One render-node retained the stock ft__error class even though its Typst SVG was visible and no nested .katex-error existed.",
+    "The first Chromium harness run used an overridden User-Agent without client hints; the stock browser-compatibility toast did not prevent the scripted behavior."
+  ],
+  "notVerified": ["Android/iOS OS WebViews, native Print/PDF, native save or share UI", "Older OS or WebViews, system IME, touch hardware", "HTML (Markdown) and other export formats", "Automatically completing a browser download"]
+}

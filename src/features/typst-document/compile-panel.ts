@@ -1,3 +1,4 @@
+import { createAbortScope } from "../../libs/abort-compat.ts";
 import type { TypstDocumentCompileService } from '../../typst/worker-service.ts';
 import {rasterLimits,type RasterRequest} from '../../typst/worker-protocol.ts';
 import { locateCompileDiagnostic } from '../../renderer/diagnostic-source-map.ts';
@@ -147,7 +148,9 @@ export function createDocumentCompilePanel(document:Document,edit:HTMLTextAreaEl
     clear();const range=selectedRange(),source=edit.value,deps=dependencies();
     if(!range){status.textContent=`请输入 1–${rasterLimits.pages} 内的连续页码，每次数量最多 ${documentPngBatchLimits.pages} 页。`;return;}
     if(serializeTypstDraft(source).ok===false){status.textContent='源码无效或超过 256 KiB；未编译。';return;}
-    const attempt=new AbortController(),timeout=AbortSignal.timeout(120_000),signal=AbortSignal.any([attempt.signal,timeout]);
+    const attempt=new AbortController();
+    const scope=createAbortScope({ parents:[attempt.signal], timeoutMs:120_000 });
+    const { signal } = scope;
     pending=attempt;draw();status.textContent=`正在渲染页段 ${range.first}–${range.last}…`;
     const current=()=>!closed&&pending===attempt&&!attempt.signal.aborted&&edit.value===source&&dependencies()===deps;
     void (async()=>{
@@ -156,7 +159,7 @@ export function createDocumentCompilePanel(document:Document,edit:HTMLTextAreaEl
         if(current())status.textContent=`正在渲染页段… ${done}/${total}`;
       });
       if(!current())return;
-      if(timeout.aborted||output.kind==='cancelled'){status.textContent='页段渲染已取消或超时；没有生成 ZIP。';return;}
+      if(scope.timedOut||output.kind==='cancelled'){status.textContent='页段渲染已取消或超时；没有生成 ZIP。';return;}
       if(output.kind!=='success'){
         status.textContent=output.kind==='invalid-range'?'页段超出实际文档范围；未生成部分 ZIP。':
           output.kind==='batch-budget'?'页段超出 24 MiB 总预算；请缩短页段或降低分辨率。':
@@ -168,9 +171,9 @@ export function createDocumentCompilePanel(document:Document,edit:HTMLTextAreaEl
     })().catch((error:unknown)=>{
       if(!current())return;
       const code=errorCode(error);
-      status.textContent=timeout.aborted?'页段渲染超时；没有生成 ZIP。':code==='raster-page-range'?'页段超出实际文档范围；未生成部分 ZIP。':
+      status.textContent=scope.timedOut?'页段渲染超时；没有生成 ZIP。':code==='raster-page-range'?'页段超出实际文档范围；未生成部分 ZIP。':
         code==='raster-pixel-budget'?'页段中有页超出像素预算；请降低分辨率。':'页段不可用或超限；未生成 ZIP。';
-    }).finally(()=>{if(pending===attempt){pending=null;worker.settle();draw();}});
+    }).finally(()=>{scope.dispose();if(pending===attempt){pending=null;worker.settle();draw();}});
   });
   stop.addEventListener('click',()=>{clear();status.textContent='已取消编译。';});
   release.addEventListener('click',sleep);
