@@ -114,6 +114,11 @@ export const typstSettingsStyles = `
   font-family: var(--typst-math-ui-font, var(--b3-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif));
 }
 .b3-label:has(.${typstSettingsControlClass}) { font-family: var(--typst-math-ui-font, var(--b3-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)); }
+/* 插件条目用更紧凑的上下留白，避免 section 尾部出现一块空高。 */
+.b3-label.config-item:has(.${typstSettingsControlClass}) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
 .${typstSettingsControlClass} textarea,
 .${typstSettingsControlClass} pre,
 .${typstSettingsControlClass} .typst-settings-mono {

@@ -824,6 +824,11 @@ export function createNativeMathEditorEnhancer(
     const source = editor.textarea.value;
     const dialect = resolveDialectFor(editor, source);
     const overlay = editor.overlay;
+    // 宿主重绘可能只把 overlay 的 <pre> 摘掉，textarea 和包装层仍在；
+    // 这时 textarea 仍是透明文字，必须先把 overlay 挂回原位再着色。
+    if (overlay.parentNode !== editor.wrapper) {
+      try { editor.wrapper.appendChild(overlay); } catch { /* ignore */ }
+    }
     const highlighted = overlay.getAttribute?.("data-typst-highlight") === "tokens";
     const tokensIntact = highlighted && (overlay.querySelector?.("[data-typst-token]") ?? null) !== null;
     if (editor.lastSource === source && editor.lastDialect === dialect && (tokensIntact || source.length === 0)) {
@@ -1574,8 +1579,9 @@ export function createNativeMathEditorEnhancer(
           }
           // 宿主代码编辑器有时会重绘自己的 pre 子节点；若我们的 token 标记消失，
           // 重新着色一次，避免 textarea 透明后只剩纯文本/无高亮。
-          if (editor.overlay.getAttribute?.("data-typst-highlight") === "tokens" &&
-              (editor.overlay.querySelector?.("[data-typst-token]") ?? null) === null &&
+          if ((editor.overlay.isConnected === false ||
+               (editor.overlay.getAttribute?.("data-typst-highlight") === "tokens" &&
+                (editor.overlay.querySelector?.("[data-typst-token]") ?? null) === null)) &&
               editor.textarea.value.length > 0) {
             renderOverlay(editor);
           }
