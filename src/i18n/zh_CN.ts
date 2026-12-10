@@ -712,4 +712,5 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.fonts.ui": "插件界面字体",
   "settings.editor.fonts.mono": "代码/公式编辑字体",
   "settings.editor.fonts.followSiyuan": "留空跟随思源",
+  "diagnostic.mathRenderingError": "Math Rendering Error",
 });

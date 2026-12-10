@@ -191,7 +191,8 @@ test("block stays the default and an explicit block option is byte-identical", (
     "color: var(--typst-math-error, var(--b3-theme-error, #d32f2f)); white-space: pre-wrap;",
   );
   assert.equal(defaultSvg.getAttribute(diagnosticAttribute), stalePreviewDiagnosticValue);
-  assert.deepEqual(defaultRun.documentRef.createdTags, ["div", "div", "div", "div"]);
+  assert.deepEqual(defaultRun.documentRef.createdTags, ["div", "div", "div", "div", "div"]);
+  assert.match(panel.textContent, /Math Rendering Error/);
   assert.equal((panel.textContent.match(/\[error\]/g) ?? []).length, 2, "each diagnostic keeps its [error] line");
   assert.doesNotMatch(panel.textContent, /Typst 编译失败/);
   assert.match(panel.textContent, /预览已过期/);
@@ -219,7 +220,7 @@ test("inline diagnostics keep the svg and append a single inline span marker", (
   assert.deepEqual(documentRef.createdTags, ["span"]);
   assert.equal(marker.getAttribute("title"), marker.getAttribute("aria-label"));
   assert.doesNotMatch(marker.getAttribute("title"), /Typst 编译失败|编译基础设施错误/);
-  assert.match(marker.getAttribute("title"), /\[error\] <pkg, main\.typ, 1:1-1:2>: unknown variable: x/);
+  assert.match(marker.getAttribute("title"), /^\[typst\] \[error\] <pkg, main\.typ, 1:1-1:2>: unknown variable: x/);
   assert.equal(view.textLength, marker.getAttribute("title").length);
   assert.ok(view.textLength <= maxInlineDiagnosticTextLength);
 });

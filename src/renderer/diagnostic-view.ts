@@ -16,6 +16,8 @@ export const maxDiagnosticTextLength = 4096;
 export const maxInlineDiagnosticEntries = 2;
 export const maxInlineDiagnosticTextLength = 500;
 export const inlineDiagnosticMarkerText = "⚠";
+/** Hover/aria labels name the engine that produced the diagnostic. */
+export const diagnosticRendererName = "typst";
 /** 只用行内属性，且不改变行高/折行（见 docs/engineering/PLAN-20261208-FORMULA-EDITOR-UX.md §2.1）。 */
 export const inlineErrorMarkerStyle =
   "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--typst-math-error, var(--typst-math-error, var(--b3-theme-error, #d32f2f)));";
@@ -146,8 +148,9 @@ function boundInlineDiagnosticLabel(
     consumed += line.length + 1;
     entryCount += 1;
   }
+  const text = `[${diagnosticRendererName}] ${lines.join("\n")}`;
   return {
-    text: truncateAtCodePointBoundary(lines.join("\n"), maxInlineDiagnosticTextLength),
+    text: truncateAtCodePointBoundary(text, maxInlineDiagnosticTextLength),
     entryCount,
   };
 }
@@ -250,7 +253,14 @@ export function presentCompileDiagnostic(
   const diagnostics=selectDiagnostics(outcome);
   const recovery=outcome.status==="compile-error"?missingPackageInstallHint(diagnostics):null;
   if(recovery!==null)header.push(recovery);
-  const { panel, entryCount, textLength } = makePanel(documentRef, outcome.status, diagnosticPanelStyle, header, diagnostics);
+  const { panel, entryCount, textLength } = makePanel(
+    documentRef,
+    outcome.status,
+    diagnosticPanelStyle,
+    header,
+    diagnostics,
+    t("diagnostic.mathRenderingError"),
+  );
   if (previousSvg !== null) {
     target.replaceChildren(previousSvg, panel);
   } else {
@@ -277,10 +287,24 @@ export function presentCompileWarnings(
   target.replaceChildren(previous, panel);
 }
 
-function makePanel(documentRef: Document, status: string, style: string, header: readonly string[], diagnostics: readonly CompileDiagnostic[]) {
+function makePanel(
+  documentRef: Document,
+  status: string,
+  style: string,
+  header: readonly string[],
+  diagnostics: readonly CompileDiagnostic[],
+  title?: string,
+) {
   const panel = documentRef.createElement("div");
   panel.setAttribute(diagnosticAttribute, status);
   panel.setAttribute("style", style);
+  if (title !== undefined) {
+    const heading = documentRef.createElement("div");
+    heading.setAttribute("data-typst-error-title", "1");
+    heading.setAttribute("style", "font-weight:700;font-size:13px;line-height:18px;letter-spacing:.02em;margin:0 0 4px;color:inherit;");
+    heading.textContent = title;
+    panel.append(heading);
+  }
   let remaining = maxDiagnosticTextLength;
   let textLength = 0;
   const appendLine = (text: string): boolean => {
