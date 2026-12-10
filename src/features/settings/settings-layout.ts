@@ -111,6 +111,13 @@ export const typstSettingsStyles = `
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  font-family: var(--typst-math-ui-font, var(--b3-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif));
+}
+.b3-label:has(.${typstSettingsControlClass}) { font-family: var(--typst-math-ui-font, var(--b3-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)); }
+.${typstSettingsControlClass} textarea,
+.${typstSettingsControlClass} pre,
+.${typstSettingsControlClass} .typst-settings-mono {
+  font-family: var(--typst-math-mono, var(--b3-font-family-code, "SFMono-Regular", Consolas, monospace));
 }
 .${typstSettingsControlClass} > * { min-width: 0; max-width: 100%; }
 .${typstSettingsControlClass} > .b3-button { flex: 0 0 auto; white-space: nowrap; }

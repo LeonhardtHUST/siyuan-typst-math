@@ -69,6 +69,8 @@ export type HistoryPanel = Readonly<{
 }>;
 
 const zeroWidth = /[\u200b-\u200d\ufeff]/g;
+const uiFont = 'var(--typst-math-ui-font, var(--b3-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "HarmonyOS Sans", sans-serif))';
+const monoFont = 'var(--typst-math-mono, var(--b3-font-family-code, "SFMono-Regular", Consolas, "Liberation Mono", monospace))';
 
 const clean = (text: string, limit: number): string => {
   const value = String(text ?? "").replace(zeroWidth, "").replace(/\s+/g, " ").trim();
@@ -120,7 +122,7 @@ const statusLine = (documentRef: DocumentLike, marker: string): ElementLike => {
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
   status.setAttribute("data-history-status", marker);
-  status.setAttribute("style", "margin-top:6px;font-size:12px;min-height:1em;");
+  status.setAttribute("style", `margin-top:6px;font-size:11px;min-height:1em;font-family:${uiFont};color:var(--b3-theme-on-surface, #5f6368);`);
   return status;
 };
 
@@ -154,6 +156,7 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
   if (checkpoints.length === 0) {
     const empty = documentRef.createElement("div") as ElementLike;
     empty.setAttribute("data-history-empty", "1");
+    empty.setAttribute("style", `padding:18px 8px;text-align:center;font-size:12px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};`);
     empty.textContent = options.emptyText;
     container.append(empty);
     return;
@@ -162,28 +165,34 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
   const applyMode = typeof options.onApply === "function";
   let confirmingId: string | null = null;
   let busy = false;
-  const rows = ordered.map((checkpoint) => {
+  const rows = ordered.map((checkpoint, index) => {
     const row = documentRef.createElement("div") as ElementLike;
     row.setAttribute("data-history-checkpoint", checkpoint.id);
-    row.setAttribute("style", `border-top:1px solid var(--b3-border-color,#ddd);padding:6px 0;${applyMode ? "cursor:pointer;" : ""}`);
+    row.setAttribute("style", `padding:10px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}${applyMode ? "cursor:pointer;" : ""}`);
+    row.setAttribute("data-history-row", "1");
     const time = documentRef.createElement("div") as ElementLike;
-    time.setAttribute("style", "font-size:12px;opacity:.8;");
-    time.textContent = [
-      formatTime(checkpoint.capturedAt),
-      checkpoint.display === "block" ? t("historyUi.kind.block") : t("historyUi.kind.inline", { index: (checkpoint.slot ?? 0) + 1 }),
-    ].join(" · ");
+    time.setAttribute("style", `display:flex;align-items:center;gap:6px;font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};`);
+    const date = documentRef.createElement("span") as ElementLike;
+    date.textContent = formatTime(checkpoint.capturedAt);
+    const badge = documentRef.createElement("span") as ElementLike;
+    badge.setAttribute("data-history-kind", checkpoint.display);
+    badge.setAttribute("style", `padding:1px 5px;border-radius:3px;background:var(--b3-theme-primary-lightest, rgba(53,117,240,.12));color:var(--b3-theme-primary, #3575f0);font-size:10px;line-height:15px;font-family:${uiFont};`);
+    badge.textContent = checkpoint.display === "block" ? t("historyUi.kind.block") : t("historyUi.kind.inline", { index: (checkpoint.slot ?? 0) + 1 });
+    time.append(date, badge);
     const source = documentRef.createElement("pre") as ElementLike;
     source.setAttribute("data-history-source", "1");
-    source.setAttribute("style", "margin:4px 0;white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:6em;overflow:auto;");
+    source.setAttribute("style", `margin:6px 0;padding:6px 8px;border-radius:4px;background:var(--b3-theme-surface-light, rgba(127,127,127,.08));white-space:pre-wrap;word-break:break-word;font-family:${monoFont};font-size:12px;line-height:18px;font-weight:400;max-height:54px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--b3-theme-on-background, #222);`);
     source.textContent = clean(checkpoint.source, 400);
     const context = documentRef.createElement("div") as ElementLike;
-    context.setAttribute("style", "font-size:12px;opacity:.8;");
+    context.setAttribute("style", `font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`);
     const contextParts = [clean(checkpoint.context.headingPath, 80), clean(checkpoint.context.before, 60), clean(checkpoint.context.after, 60)]
       .filter((part) => part.length > 0);
     context.textContent = contextParts.length > 0 ? contextParts.join(" · ") : t("historyUi.contextNone");
     const actions = documentRef.createElement("div") as ElementLike;
-    actions.setAttribute("style", "display:flex;gap:6px;margin-top:4px;");
+    actions.setAttribute("style", "display:flex;justify-content:flex-end;gap:6px;margin-top:6px;");
     const copy = button(documentRef, t("historyUi.copy"), { "data-history-copy": checkpoint.id });
+    copy.setAttribute("class", "b3-button b3-button--text");
+    copy.setAttribute("style", `min-height:24px;padding:0 6px;font-size:12px;font-family:${uiFont};`);
     copy.addEventListener("click", (event) => {
       try { (event as { stopPropagation?: () => void }).stopPropagation?.(); } catch { /* ignore */ }
       void (async () => {
@@ -192,6 +201,8 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
       })();
     });
     const restore = applyMode ? null : button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
+    restore?.setAttribute("class", "b3-button b3-button--text");
+    restore?.setAttribute("style", `min-height:24px;padding:0 6px;font-size:12px;font-family:${uiFont};`);
     actions.append(copy);
     if (restore !== null) actions.append(restore);
     row.append(time, source, context, actions);
@@ -282,12 +293,17 @@ export function createFormulaHistoryPanel(
   element.setAttribute("data-formula-history", "1");
   element.setAttribute("role", "dialog");
   element.setAttribute("aria-label", t("historyUi.title"));
-  element.setAttribute("style", "border:1px solid var(--b3-border-color,#ddd);border-radius:4px;padding:8px;background:var(--b3-theme-background,#fff);max-height:50vh;overflow:auto;");
+  element.setAttribute("style", `border:0;border-radius:0;padding:0;background:transparent;max-height:none;overflow:visible;font-family:${uiFont};`);
   const header = documentRef.createElement("div") as ElementLike;
-  header.setAttribute("style", "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;");
+  header.setAttribute("style", `display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 8px;border-bottom:1px solid var(--b3-border-color,#ddd);font-family:${uiFont};`);
   const title = documentRef.createElement("strong") as ElementLike;
   title.textContent = t("historyUi.panelTitle");
-  const close = button(documentRef, t("common.close"), { "data-history-close": "1" });
+  title.setAttribute("style", "font-size:13px;font-weight:600;line-height:20px;letter-spacing:.01em;");
+  const close = button(documentRef, "×", { "data-history-close": "1" });
+  close.setAttribute("class", "b3-button b3-button--text");
+  close.setAttribute("aria-label", t("common.close"));
+  close.setAttribute("title", t("common.close"));
+  close.setAttribute("style", `min-width:24px;height:24px;padding:0;font-size:18px;line-height:22px;font-family:${uiFont};`);
   close.addEventListener("click", () => options.onClose?.());
   header.append(title, close);
   const body = documentRef.createElement("div") as ElementLike;
