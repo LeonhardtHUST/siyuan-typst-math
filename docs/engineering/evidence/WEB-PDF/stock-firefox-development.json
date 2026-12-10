@@ -1,0 +1,234 @@
+{
+  "schema": "web-pdf.firefox-independent.v1",
+  "candidateSha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+  "firefoxDistribution": {
+    "officialURL": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/en-US/firefox-162.0.tar.xz",
+    "releaseVersion": "162.0",
+    "releaseArtifactSha256": "3cd015b2a42a2ae679680bfc711c3fcc1e18efc76c0c1a91e3a020b5a1747c03",
+    "signedChecksumVerified": true,
+    "officialSigningFingerprintsURL": "https://blog.mozilla.org/security/2026/08/10/updated-gpg-key-for-signing-firefox-and-thunderbird-releases/",
+    "mozillaPrimaryFingerprint": "14F26682D0916CDD81E37B6D61B7B526D98F0353",
+    "signingSubkeyFingerprint": "827E658608679618CD349F93678E455D76767AA3"
+  },
+  "scope": "Synthetic stock Linux SiYuan Web; no user profile, actual printer, external route, kiosk or browser automation PDF API; not a release or mobile claim.",
+  "rows": [
+    {
+      "run": "run-A-eaGNnpal",
+      "path": "A",
+      "language": "en",
+      "pass": true,
+      "firefox": {
+        "version": "162.0",
+        "binarySha256": "fc49b1e88dea0c87947672010b8b4f2ddcb41771f7d8f9b974e98422bd661b8c",
+        "headed": true,
+        "x11": true,
+        "kiosk": false,
+        "automaticPrintAPI": false
+      },
+      "host": {
+        "version": "3.8.12",
+        "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+        "frontend": "browser-desktop",
+        "backend": "linux"
+      },
+      "isolation": {
+        "networkNamespace": true,
+        "pidNamespace": true,
+        "mountNamespace": true,
+        "interfaces": [
+          "lo"
+        ],
+        "stockResourceReadOnly": true,
+        "temporaryProfileAndWorkspace": true,
+        "liveDescendantsAfterCleanup": 0
+      },
+      "candidate": {
+        "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+        "entryJsSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+        "typstWorkerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+      },
+      "stockBrowserWarning": [
+        "Only supported in the Chrome browser, using other browsers may encounter compatibility issues that cannot be resolved v3.8.12"
+      ],
+      "menu": {
+        "entry": "Typst Math: Export PDF (browser print)",
+        "stockTitle": true,
+        "pluginAction": true
+      },
+      "preparedFormulaCount": 4,
+      "A": {
+        "nativeUi": "chrome://global/content/print.html",
+        "browserChrome": "chrome://browser/content/browser.xhtml",
+        "destination": "Save to PDF",
+        "sheets": "8 sheets of paper",
+        "saveControl": "Save",
+        "gtkChooser": "Save As",
+        "manualSaveWritten": true,
+        "trustedPrint": true,
+        "printEvents": [
+          "click",
+          "beforeprint",
+          "afterprint"
+        ],
+        "inlineTypstBaseline": {
+          "inlineBottomDeltaCssPx": [
+            -5.633331298828125,
+            -4.633331298828125
+          ],
+          "nearTextBaseline": true,
+          "maxAbsoluteDeltaCssPx": 10
+        }
+      },
+      "pdf": {
+        "bytes": 123633,
+        "sha256": "bba2518df5efd00e2a05137139a05a96ba6460b36a3cdbd4648373184c0a014e",
+        "pages": 8,
+        "paperPt": [
+          "596×842"
+        ],
+        "firstAndLastMarkerPages": [
+          1,
+          8
+        ],
+        "missingMarkers": [],
+        "clippedWords": [],
+        "formulaSourceOrFallbackLeak": false,
+        "typstRasterInkCounts": [
+          366,
+          506,
+          269
+        ],
+        "kaTexStacked37Over19": true,
+        "rgb173x97EqualsSource": true,
+        "pdfImageObjects": 1,
+        "embeddedFonts": 10
+      },
+      "relativeEvidence": {
+        "pdfFiles": [
+          "pdf/candidate-firefox-print.pdf.pdf"
+        ],
+        "screenshots": [
+          "firefox-print-chooser.png",
+          "firefox-print-preview.png",
+          "print-verify.png"
+        ],
+        "textAndLayout": [
+          "print-pdf-evidence.json",
+          "print-geometry.json",
+          "print-text.txt"
+        ]
+      },
+      "failure": null
+    },
+    {
+      "run": "run-B-rUnKc2r3",
+      "path": "B",
+      "language": "en",
+      "pass": true,
+      "firefox": {
+        "version": "162.0",
+        "binarySha256": "fc49b1e88dea0c87947672010b8b4f2ddcb41771f7d8f9b974e98422bd661b8c",
+        "headed": true,
+        "x11": true,
+        "kiosk": false,
+        "automaticPrintAPI": false
+      },
+      "host": {
+        "version": "3.8.12",
+        "sha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+        "frontend": "browser-desktop",
+        "backend": "linux"
+      },
+      "isolation": {
+        "networkNamespace": true,
+        "pidNamespace": true,
+        "mountNamespace": true,
+        "interfaces": [
+          "lo"
+        ],
+        "stockResourceReadOnly": true,
+        "temporaryProfileAndWorkspace": true,
+        "liveDescendantsAfterCleanup": 0
+      },
+      "candidate": {
+        "sha256": "cdc056384c014c7b52938c8b7961d4d4fdcd330fd7db933d23e78da2e069b7e9",
+        "entryJsSha256": "404ba8015d4e4b11c005dc32630caa5ae0ccca6afbb803793a466579fafd1ebf",
+        "typstWorkerSha256": "3b66beefeb0d20b613f098a676b18796f41e6c4e2905573a64602ac0e3e9d005"
+      },
+      "stockBrowserWarning": [
+        "Only supported in the Chrome browser, using other browsers may encounter compatibility issues that cannot be resolved v3.8.12"
+      ],
+      "menu": {
+        "entry": "Typst Math: Download PDF (fixed layout)",
+        "stockTitle": true,
+        "pluginAction": true
+      },
+      "preparedFormulaCount": 4,
+      "B": {
+        "nativeDownload": {
+          "starts": 1,
+          "completed": true,
+          "sameOriginBlob": true,
+          "bytes": 47412
+        },
+        "trustedDownload": [
+          true
+        ],
+        "iframeCreations": 0,
+        "printEvents": [],
+        "nativePrintDialogOpens": 0,
+        "visiblePrintDialogs": 0,
+        "externalHttpWsRequestsObserved": 0,
+        "layoutNoticeCodes": [
+          "pdf-layout-attributes",
+          "pdf-table-linearized"
+        ]
+      },
+      "pdf": {
+        "bytes": 47412,
+        "sha256": "9dc4489e31f984f6c9ddf0ceff40ec4b68d4ecd2e21a5cefaf80acd6c5830ce2",
+        "pages": 5,
+        "paperPt": [
+          "595.2756×841.8898"
+        ],
+        "firstAndLastMarkerPages": [
+          1,
+          5
+        ],
+        "missingMarkers": [],
+        "clippedWords": [],
+        "formulaSourceOrFallbackLeak": false,
+        "typstRasterInkCounts": [
+          327,
+          378,
+          457
+        ],
+        "kaTexStacked37Over19": true,
+        "rgb173x97EqualsSource": true,
+        "pdfImageObjects": 1,
+        "embeddedFonts": 5,
+        "fixedLayout": {
+          "tableOrderPreserved": true,
+          "missingTableTokens": [],
+          "wideCodeFullyExtracted": true,
+          "kaTexFractionVerticalGeometry": true
+        }
+      },
+      "relativeEvidence": {
+        "pdfFiles": [
+          "pdf/Web-PDF-A-Synthetic-math.pdf"
+        ],
+        "screenshots": [
+          "download-verify.png",
+          "firefox-download-complete.png"
+        ],
+        "textAndLayout": [
+          "download-pdf-evidence.json",
+          "download-geometry.json",
+          "download-text.txt"
+        ]
+      },
+      "failure": null
+    }
+  ]
+}
