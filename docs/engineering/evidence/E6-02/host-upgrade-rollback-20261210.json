@@ -1,70 +1,166 @@
 {
   "schema": "typst-host-upgrade-rollback-drill/1",
-  "recordedAt": "2026-12-10",
+  "recordedAt": "2026-12-10T12:37:12.632118+00:00",
+  "finishedAt": "2026-12-10T12:38:01.655452+00:00",
   "passed": true,
   "environment": {
-    "host": "SiYuan 3.8.12-p8 Docker <typst-test-20261210-125928> on ts.leonhardt.tech (127.0.0.1:16992 -> 6806, image ghcr.io/leonhardthust/siyuan:v3.8.12-p8, fresh workspace /opt/typst-test-20261210-125928/workspace, browser-desktop via local same-origin)",
+    "host": "SiYuan 3.8.12-p8, Linux/amd64 Docker, browser-desktop via Playwright 1.48.0 / Chromium 130",
     "scope": "host",
-    "isolation": "dedicated throwaway container typst-test-20261210-125928 + new /opt/typst-test-20261210-125928 dir; only this container was created/restarted and it was removed after the drill; existing containers (siyuan, typst-p8-dark, hustradio-*) were never touched; no repository files modified"
+    "isolation": "Temporary labeled kernel and per-leg browser containers, blank synthetic workspace, loopback-only kernel API, and same-origin browser requests. No real workspace mounts or changes to existing containers.",
+    "hostImageId": "sha256:430c0d5bd6c2c48a424ac836f7803d39a7bb4803af3f057d2b60a2c1a8cbb488",
+    "browserImageId": "sha256:d1e54d0cbb2d6b125b0bbd32536b2ed53953ea78159c27a56f22b10058e733c4"
   },
   "artifact": {
-    "path": "tmp/release-candidate-018/package.zip",
-    "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd"
+    "path": "package.zip",
+    "sha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd",
+    "version": "0.1.9",
+    "bytes": 28802425
   },
   "previousArtifact": {
-    "path": "/tmp/prev017/package.zip",
-    "sha256": "a2ea38b48a328f7ec240141784e314957d93fe0d25ad3d7233b0798a779e8417"
+    "path": "v0.1.8/package.zip",
+    "sha256": "61dc350e92505663794bc68aa8c582c0b000efbea808e5222940722e01cfd0bd",
+    "version": "0.1.8",
+    "bytes": 28791162
   },
   "steps": [
     {
-      "id": "baseline-install-0.1.7",
+      "id": "baseline-install-0.1.8",
       "ok": true,
-      "detail": "installed the previous 0.1.7 raw-layout archive into the fresh workspace plugin dir: 73 files incl. fonts/ (23) and wasm/ (2), no asset-storage.json/packed-assets; plugin.json version 0.1.7 (archive sha256 a2ea38b4...); container restart #1; plugin enabled once for the fresh workspace via /api/petal/setPetalEnabled (restart #2); kernel ready after 3 polling attempts"
-    },
-    {
-      "id": "host-load-0.1.7",
-      "ok": true,
-      "detail": "/api/petal/loadPetals (browser-desktop) returned petals ['siyuan-typst-math:0.1.7'] with 782706 JS bytes; kernel log: loaded petals [frontend=browser-desktop, isPublish=false, isKernel=false, petals=[siyuan-typst-math]]"
-    },
-    {
-      "id": "render-0.1.7",
-      "ok": true,
-      "detail": "document 20261210125950-0r28avz rendered in 4.1s: block math SVG=1 and inline math SVG=1 inside shadow roots; plugin style injected=True; 25 raw fonts/wasm requests, all HTTP {200: 25}; packed-assets requests=0, asset-storage.json 404 (expected for raw layout); all 28 plugin responses {200: 28}; 4xx/5xx=0, pageErrors=0, requestFailures=0"
-    },
-    {
-      "id": "upgrade-to-0.1.8",
-      "ok": true,
-      "detail": "cleared the plugin directory and installed the 0.1.8 brotli candidate: 78 files incl. 25 packed-assets/*.br.bin, vendor/brotli-dec.wasm (208439 B) and 3 brotli license files, no fonts/ or wasm/ dirs; plugin.json version 0.1.8; container restart #3; kernel ready after 4 polling attempts"
+      "detail": {
+        "installedFiles": 78,
+        "fullInstalledTreeMatchesArchive": true,
+        "starts": 2,
+        "initializedBazaarTrustAndEnabledPluginOnce": true
+      }
     },
     {
       "id": "host-load-0.1.8",
       "ok": true,
-      "detail": "/api/petal/loadPetals (browser-desktop) returned petals ['siyuan-typst-math:0.1.8'] with 816285 JS bytes, incompatible=false; kernel log shows the same petal loaded"
+      "detail": {
+        "version": "0.1.8",
+        "enabled": true,
+        "incompatible": false,
+        "jsBytes": 841696,
+        "jsSha256": "1e0e923632ba8069fa5d03187f094cc40295c826dc14abae7c2796db55724d70",
+        "loadPetalsJsMatchesArchive": true
+      }
     },
     {
       "id": "render-0.1.8",
       "ok": true,
-      "detail": "same document rendered in 2.7s: block SVG=1, inline SVG=1; asset-storage.json HTTP 200 (10576 B); 25/25 .br.bin transports 200; vendor/brotli-dec.wasm HTTP 200 (208439 B); no fonts//wasm/ dir requests (0); transport sample sha256 7e59b872...d9c2 matches manifest and installed file; all 29 plugin responses {200: 29}; 4xx/5xx=0, pageErrors=0, requestFailures=0"
+      "detail": {
+        "chromium": "130.0.6723.31",
+        "playwright": "1.48.0",
+        "svgReadyMs": 8725,
+        "blockSvg": 1,
+        "inlineSvg": 1,
+        "packedPaths": 25,
+        "assetHttp": 29,
+        "candidateOnlyPathsChecked": 0,
+        "sameSyntheticDocument": true,
+        "browserAssetHashMismatches": 0,
+        "httpMismatches": 0,
+        "httpErrors": 0,
+        "pageErrors": 0,
+        "requestFailures": 0,
+        "rawAssetRequests": 0,
+        "externalRequestsBlocked": 0
+      }
     },
     {
-      "id": "rollback-to-0.1.7",
+      "id": "upgrade-to-0.1.9",
       "ok": true,
-      "detail": "cleared the brotli plugin directory and restored the 0.1.7 raw archive: 73 files, plugin.json version 0.1.7; container restart #4; loadPetals then returned ['siyuan-typst-math:0.1.7'] (782706 JS bytes); stale packed-assets/.br.bin and vendor/brotli-dec.wasm paths returned 404, so no packed residue is served"
+      "detail": {
+        "installedFiles": 78,
+        "fullInstalledTreeMatchesArchive": true,
+        "starts": 1,
+        "sameWorkspace": true
+      }
+    },
+    {
+      "id": "host-load-0.1.9",
+      "ok": true,
+      "detail": {
+        "version": "0.1.9",
+        "enabled": true,
+        "incompatible": false,
+        "jsBytes": 859362,
+        "jsSha256": "e735f84ece6b9275e80614fa127e00da96516e17f0a316d18dffb2ff266f4982",
+        "loadPetalsJsMatchesArchive": true
+      }
+    },
+    {
+      "id": "render-0.1.9",
+      "ok": true,
+      "detail": {
+        "chromium": "130.0.6723.31",
+        "playwright": "1.48.0",
+        "svgReadyMs": 6622,
+        "blockSvg": 1,
+        "inlineSvg": 1,
+        "packedPaths": 25,
+        "assetHttp": 29,
+        "candidateOnlyPathsChecked": 0,
+        "sameSyntheticDocument": true,
+        "browserAssetHashMismatches": 0,
+        "httpMismatches": 0,
+        "httpErrors": 0,
+        "pageErrors": 0,
+        "requestFailures": 0,
+        "rawAssetRequests": 0,
+        "externalRequestsBlocked": 0
+      }
+    },
+    {
+      "id": "rollback-to-0.1.8",
+      "ok": true,
+      "detail": {
+        "installedFiles": 78,
+        "fullInstalledTreeMatchesArchive": true,
+        "starts": 1,
+        "sameWorkspace": true,
+        "rollbackLoad": {
+          "version": "0.1.8",
+          "enabled": true,
+          "incompatible": false,
+          "jsBytes": 841696,
+          "jsSha256": "1e0e923632ba8069fa5d03187f094cc40295c826dc14abae7c2796db55724d70"
+        }
+      }
     },
     {
       "id": "render-after-rollback",
       "ok": true,
-      "detail": "same document rendered again in 4.1s after rollback: block SVG=1, inline SVG=1; 25 raw fonts/wasm requests all HTTP {200: 25}; packed-assets requests=0 (zero residual 404); all 28 plugin responses {200: 28}; 4xx/5xx=0, pageErrors=0, requestFailures=0"
+      "detail": {
+        "chromium": "130.0.6723.31",
+        "playwright": "1.48.0",
+        "svgReadyMs": 6702,
+        "blockSvg": 1,
+        "inlineSvg": 1,
+        "packedPaths": 25,
+        "assetHttp": 29,
+        "candidateOnlyPathsChecked": 0,
+        "sameSyntheticDocument": true,
+        "browserAssetHashMismatches": 0,
+        "httpMismatches": 0,
+        "httpErrors": 0,
+        "pageErrors": 0,
+        "requestFailures": 0,
+        "rawAssetRequests": 0,
+        "externalRequestsBlocked": 0
+      }
     }
   ],
+  "cleanup": {
+    "ownedContainersRemoved": 4,
+    "ownedContainersGone": true,
+    "temporaryWorkspaceRemoved": true,
+    "existingContainersUnchanged": true
+  },
   "limits": [
-    "one host and one browser channel: Docker SiYuan v3.8.12-p8 with browser-desktop (Playwright 1.48 Chromium 130); Electron/mobile not exercised",
-    "fresh workspace only: no pre-existing petals state; bazaar.trust=true and one /api/petal/setPetalEnabled call are environment initialization shared by all three legs, not version-specific behavior",
-    "rendering is asserted by shadow-DOM SVG presence plus full-page screenshots, not by golden-image pixel diff",
-    "container restarts are manual: 4 restarts recorded in evidence/restarts.log; docker inspect RestartCount stays 0 because manual restarts are not counted by the runtime",
-    "only the first transport and the decoder were hash-compared (manifest vs installed file); no full 78-file tree hash in this round",
-    "preset-schema downgrade, export/publish, themes and CJK glyph coverage are out of scope; a benign preset-data console warning appears on the fresh workspace",
-    "the first render attempt used a stale harness default port (16991) and failed with ERR_CONNECTION_REFUSED; it is kept as evidence/step1-017-observation-FAILED-wrong-port.json and was not a product failure; all recorded steps use the correct port 16992",
-    "evidence: /tmp/host-drill-018/ (screenshots, per-step network JSON, loadPetals JSON, restarts.log, http checks) and remote /opt/typst-test-20261210-125928/evidence/ before cleanup"
+    "One patched Docker/browser-desktop host only; Electron, stock host, and mobile not exercised.",
+    "Temporary blank workspace with one synthetic document, one-time marketplace trust and plugin enable; no production data migration.",
+    "Render check uses block/inline shadow-root SVG, asset byte hashes, and screenshots; no golden pixel comparisons.",
+    "No preset-schema downgrade, export/publish, themes, or CJK glyph checks. Upgrade and rollback replace complete archive trees while the kernel is stopped, not via Marketplace UI."
   ]
 }
