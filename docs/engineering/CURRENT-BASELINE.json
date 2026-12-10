@@ -26,12 +26,13 @@
     "bunLockWorkspaceName": "siyuan-typst-math"
   },
   "lock": {
-    "bunLockSha256": "a0d04078b0719341f7dd0c40be6fd524c5aaccda9a29ba21399b98c3d462bb09",
+    "bunLockSha256": "6a8431d2d26d3972a2aa1120ec14141eeaea3ea097658b01897f01d6e0a976bd",
     "rootDependencies": [
       "@myriaddreamin/typst-all-in-one.ts",
       "@myriaddreamin/typst-ts-renderer",
       "@myriaddreamin/typst-ts-web-compiler",
       "@myriaddreamin/typst.ts",
+      "brotli-dec-wasm",
       "typlet"
     ],
     "assetLockSha256": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232",
@@ -43,7 +44,7 @@
     "totalBytes": 56614470
   },
   "licenseTexts": {
-    "files": 31,
+    "files": 34,
     "declarativeTexts": 13,
     "declarativeNames": [
       "idb/LICENSE",

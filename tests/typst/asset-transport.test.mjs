@@ -93,3 +93,52 @@ test("manifest validation and URL helper reject unsafe values", () => {
   assert.equal(assetStorageUrl("https://cdn.test/pkg/", "1.2.3"), "https://cdn.test/pkg/asset-storage.json?v=1.2.3");
   assert.throws(() => validateAssetStorage({ schema: 1, assets: [{ ...entry, transport: { ...entry.transport, path: "x.gz.bin" } }] }, lock), /canonical/);
 });
+
+// --- brotli transport -------------------------------------------------------
+import { readFile } from "node:fs/promises";
+import { brotliCompressSync } from "node:zlib";
+import { resetBrotliDecoderForTests } from "../../src/typst/brotli-decoder.ts";
+
+const brotliRaw = arrayBuffer(Buffer.from("Brotli 传输 ∫ x² 龘 𠮷\n".repeat(600)));
+const brotliRawSha = await sha256(brotliRaw);
+const brotliTransport = arrayBuffer(brotliCompressSync(new Uint8Array(brotliRaw), {
+  params: { 1: 11 }, // BROTLI_PARAM_QUALITY = 1
+}));
+const brotliTransportSha = await sha256(brotliTransport);
+const brotliEntry = {
+  path: "fonts/Test.otf",
+  rawSize: brotliRaw.byteLength,
+  rawSha256: brotliRawSha,
+  transport: {
+    path: transportPathFor("fonts/Test.otf", brotliTransportSha, "br"),
+    codec: "br",
+    size: brotliTransport.byteLength,
+    sha256: brotliTransportSha,
+  },
+};
+const brotliLock = [{ path: "fonts/Test.otf", size: brotliRaw.byteLength, sha256: brotliRawSha }];
+const loadDecoderWasm = async () => {
+  const bytes = await readFile(new URL("../../node_modules/brotli-dec-wasm/pkg/brotli_dec_wasm_bg.wasm", import.meta.url));
+  return Uint8Array.from(bytes).buffer;
+};
+
+test("brotli transport decodes to the locked bytes", async () => {
+  resetBrotliDecoderForTests();
+  const decoded = await decodeAssetTransport(brotliTransport, brotliEntry, sha256, { brotliWasm: loadDecoderWasm });
+  assert.deepEqual(new Uint8Array(decoded), new Uint8Array(brotliRaw));
+  assert.equal(validateAssetStorage({ schema: 1, assets: [brotliEntry] }, brotliLock).assets[0].transport.codec, "br");
+});
+
+test("brotli transport requires a decoder and rejects corrupt input", async () => {
+  resetBrotliDecoderForTests();
+  await assert.rejects(decodeAssetTransport(brotliTransport, brotliEntry, sha256), /needs the Brotli decoder/);
+  const truncated = brotliTransport.slice(0, brotliTransport.byteLength - 8);
+  const shortenedEntry = {
+    ...brotliEntry,
+    transport: { ...brotliEntry.transport, size: truncated.byteLength, sha256: await sha256(truncated) },
+  };
+  await assert.rejects(
+    decodeAssetTransport(truncated, shortenedEntry, sha256, { brotliWasm: loadDecoderWasm }),
+    /decode|Brotli/,
+  );
+});

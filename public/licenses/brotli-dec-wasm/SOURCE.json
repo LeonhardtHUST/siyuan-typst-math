@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0",
+  "task": "OPT-PACKED-20261210 (Brotli transport layer: introduce brotli-dec-wasm as a runtime dependency)",
+  "component": "brotli-dec-wasm",
+  "version": "2.3.2",
+  "npmPackage": "brotli-dec-wasm",
+  "declaredSpdxLicense": "MIT OR Apache-2.0",
+  "declaredSpdxLicenseSource": "node_modules/brotli-dec-wasm/package.json \"license\" field (installed copy)",
+  "upstreamRepository": "https://github.com/ustclug-dev/brotli-dec-wasm",
+  "upstreamAuthor": "Yulong Ming <i@myl7.org> (https://myl7.org)",
+  "whyShipped": "Chromium's DecompressionStream decodes gzip but has no Brotli format, so the packed offline release decodes Brotli-compressed transport assets with this small WASM decoder (dist/vendor/brotli-dec.wasm, copied from the package's pkg/brotli_dec_wasm_bg.wasm by scripts/build-asset-storage.mjs). Decode only: the plugin never compresses with this package, and the WASM is loaded on demand only when a packed asset is actually decoded. Both published license texts ship in this directory because the package declares the disjunction MIT OR Apache-2.0.",
+  "storedFiles": {
+    "LICENSE-MIT.txt": {
+      "path": "public/licenses/brotli-dec-wasm/LICENSE-MIT.txt",
+      "bytes": 1081,
+      "sha256": "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+      "encoding": "UTF-8 (ASCII subset, no BOM)",
+      "lineEndings": "LF",
+      "lines": 9,
+      "terminatedWithNewline": true,
+      "copiedFrom": "node_modules/brotli-dec-wasm/LICENSE-MIT.txt",
+      "copyIsByteIdentical": true,
+      "content": "Verbatim MIT license text with the publisher copyright line 'Copyright (c) 2026 Yulong Ming <i@myl7.org>'. No legal text was rewritten."
+    },
+    "LICENSE-Apache.txt": {
+      "path": "public/licenses/brotli-dec-wasm/LICENSE-Apache.txt",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "encoding": "UTF-8 (ASCII subset, no BOM)",
+      "lineEndings": "LF",
+      "lines": 201,
+      "terminatedWithNewline": true,
+      "copiedFrom": "node_modules/brotli-dec-wasm/LICENSE-Apache.txt",
+      "copyIsByteIdentical": true,
+      "content": "Verbatim Apache License 2.0 text, including the unmodified APPENDIX section whose copyright line still reads 'Copyright [yyyy] [name of copyright owner]'. The publisher did not fill it in and no placeholder was filled in here."
+    }
+  },
+  "upstreamNoticeFiles": {
+    "observed": [],
+    "evidence": "A non-recursive listing of the installed package root shows only LICENSE-MIT.txt and LICENSE-Apache.txt plus README.md, index.js, index.d.ts and pkg/; there is no NOTICE, COPYING or COPYRIGHT file, so Apache-2.0 section 4(d) adds no redistributed NOTICE here.",
+    "scanScope": "recursive walk of the installed package directory (10 files: the two license texts, README.md, index.js, index.d.ts, package.json and four files under pkg/); no NOTICE, COPYING or COPYRIGHT file exists anywhere in it"
+  },
+  "runtimeBinary": {
+    "path": "node_modules/brotli-dec-wasm/pkg/brotli_dec_wasm_bg.wasm",
+    "bytes": 208439,
+    "sha256": "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f",
+    "packagedAs": "dist/vendor/brotli-dec.wasm",
+    "packagedBy": "scripts/build-asset-storage.mjs (copies the installed WASM byte for byte next to the packed asset storage)",
+    "descriptionShippedInPackageJson": "Brotli decompressor for browsers and web workers with WASM, in about 200KB",
+    "embeddedRustCratesInventoryObserved": false,
+    "note": "The installed WASM module is shipped byte for byte as the package publishes it; the Rust crates linked into it were not enumerated and no license review of the binary's contents is claimed. The package's own MIT/Apache-2.0 declaration is the only license evidence recorded here."
+  },
+  "usage": {
+    "importedBy": "src/typst/brotli-decoder.ts (subpath `brotli-dec-wasm/web`: initSync, DecompressStream, BrotliStreamResultCode)",
+    "scope": "Brotli transport decoding only. Compression during the build uses Node's zlib brotliCompressSync in scripts/build-asset-storage.mjs and never this package at runtime."
+  },
+  "installedFrom": "bun.lock (lockfileVersion 1) entry brotli-dec-wasm@2.3.2 with sha512 integrity 5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw==; node_modules/brotli-dec-wasm/package.json version 2.3.2",
+  "boundary": "Records accompaniment of the two published license texts for the bundled copy and the byte identity of the shipped WASM. It is not a legal compatibility opinion, not an audit of the Rust crates linked into the WASM, and not an upstream registry or repository authentication."
+}

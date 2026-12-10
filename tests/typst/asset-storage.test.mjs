@@ -32,6 +32,9 @@ test("transport names are canonical, deterministic and content addressed", () =>
   const name = transportPathFor("fonts/Noto.otf", "a".repeat(64));
   assert.equal(name, `packed-assets/fonts--Noto.otf.${"a".repeat(16)}.gz.bin`);
   assert.match(name, PACKED_TRANSPORT_PATH_PATTERN);
+  const brotli = transportPathFor("fonts/Noto.otf", "b".repeat(64), "br");
+  assert.equal(brotli, `packed-assets/fonts--Noto.otf.${"b".repeat(16)}.br.bin`);
+  assert.match(brotli, PACKED_TRANSPORT_PATH_PATTERN);
 });
 
 test("accepts a manifest that replays the lock identity", () => {
@@ -56,7 +59,7 @@ const rejects = [
   ["unknown logical path", { schema: 1, assets: [validEntry({ path: "fonts/Other.otf" })] }, /not a locked asset/],
   ["raw digest drift", { schema: 1, assets: [validEntry({ rawSha256: "b".repeat(64) })] }, /raw identity/],
   ["raw size drift", { schema: 1, assets: [validEntry({ rawSize: raw.length + 1 })] }, /raw identity/],
-  ["unknown codec", { schema: 1, assets: [validEntry({ transport: { ...validEntry().transport, codec: "br" } })] }, /codec/],
+  ["unknown codec", { schema: 1, assets: [validEntry({ transport: { ...validEntry().transport, codec: "zstd" } })] }, /codec/],
   ["transport path traversal", { schema: 1, assets: [validEntry({ transport: { ...validEntry().transport, path: "../x.gz.bin" } })] }, /canonical packed asset name/],
   ["transport not smaller", { schema: 1, assets: [validEntry({ transport: { ...validEntry().transport, size: raw.length } })] }, /smaller than the raw asset/],
   ["transport digest format", { schema: 1, assets: [validEntry({ transport: { ...validEntry().transport, sha256: "XYZ" } })] }, /sha256/],

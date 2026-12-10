@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 
 import {
   ASSET_STORAGE_FILE, PACKED_ASSET_DIRECTORY, validateAssetStorage,
@@ -410,6 +410,10 @@ export async function verifyAssetStorage({ root = DEFAULT_ROOT, manifest, storag
     declaredTotal: validated.declaredTotal,
     packedAssets: storageManifest.assets.length,
     rawAssets: validated.assets.length - storageManifest.assets.length,
+    codecs: {
+      gzip: storageManifest.assets.filter((entry) => entry.transport.codec === "gzip").length,
+      br: storageManifest.assets.filter((entry) => entry.transport.codec === "br").length,
+    },
     transportBytes,
     results,
     failures,
@@ -443,7 +447,10 @@ async function verifyTransport(rootRealPath, entry) {
   }
   let decoded = null;
   try {
-    decoded = gunzipSync(await readFile(candidate), { maxOutputLength: entry.rawSize });
+    const transportBytes = await readFile(candidate);
+    decoded = entry.transport.codec === "br"
+      ? brotliDecompressSync(transportBytes, { maxOutputLength: entry.rawSize })
+      : gunzipSync(transportBytes, { maxOutputLength: entry.rawSize });
   } catch (cause) {
     return { path: entry.path, status: "transport-decode-error", detail: cause.code ?? cause.message };
   }
@@ -454,7 +461,10 @@ async function verifyTransport(rootRealPath, entry) {
   if (decodedSha !== entry.rawSha256) {
     return { path: entry.path, status: "decode-hash-mismatch", expectedSha256: entry.rawSha256, actualSha256: decodedSha };
   }
-  return { path: entry.path, status: "ok", size: entry.rawSize, sha256: entry.rawSha256, transportSize: entry.transport.size };
+  return {
+    path: entry.path, status: "ok", size: entry.rawSize, sha256: entry.rawSha256,
+    transportSize: entry.transport.size, codec: entry.transport.codec,
+  };
 }
 
 /**

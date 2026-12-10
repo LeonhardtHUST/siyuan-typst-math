@@ -662,7 +662,7 @@ async function until(condition) {
   for (let attempt = 0; attempt < 400; attempt += 1) {
     const value = condition();
     if (value !== undefined && value !== false) return value;
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 2));
   }
   throw new Error("condition did not settle");
 }
@@ -786,4 +786,113 @@ test("a CDN manifest failure falls back to the direct packed tree", async () => 
   worker.result();
   await promise;
   state.client.dispose();
+});
+
+// --- packed brotli transport ------------------------------------------------
+import { brotliCompressSync } from "node:zlib";
+import { readFile } from "node:fs/promises";
+import { resetBrotliDecoderForTests } from "../../src/typst/brotli-decoder.ts";
+
+const brotliRaw = Uint8Array.from(Buffer.from("Brotli 完整中文覆盖 ∫ x² 龘 𠮷\n".repeat(400))).buffer;
+const brotliPacked = Uint8Array.from(brotliCompressSync(new Uint8Array(brotliRaw))).buffer;
+const brotliAsset = { path: "fonts/test.ttf", size: brotliRaw.byteLength, sha256: await realSha256(brotliRaw) };
+const brotliStorage = {
+  schema: 1,
+  assets: [{
+    path: brotliAsset.path,
+    rawSize: brotliAsset.size,
+    rawSha256: brotliAsset.sha256,
+    transport: {
+      path: transportPathFor(brotliAsset.path, await realSha256(brotliPacked), "br"),
+      codec: "br",
+      size: brotliPacked.byteLength,
+      sha256: await realSha256(brotliPacked),
+    },
+  }],
+};
+
+test("packed brotli mode loads the decoder from the direct base and decodes", async () => {
+  resetBrotliDecoderForTests();
+  const requests = [];
+  const decoderWasm = Uint8Array.from(await readFile(
+    new URL("../../node_modules/brotli-dec-wasm/pkg/brotli_dec_wasm_bg.wasm", import.meta.url),
+  )).buffer;
+  const state = harness({
+    assets: [brotliAsset],
+    assetStorageMode: "packed",
+    digest: realSha256,
+    fetcher: async (url) => {
+      const href = String(url);
+      requests.push(href);
+      if (href.endsWith("vendor/brotli-dec.wasm")) return { ok: true, status: 200, arrayBuffer: async () => decoderWasm };
+      if (href.includes("asset-storage.json")) {
+        return { ok: true, status: 200, arrayBuffer: async () => Uint8Array.from(Buffer.from(JSON.stringify(brotliStorage))).buffer };
+      }
+      if (href.endsWith(brotliStorage.assets[0].transport.path)) {
+        return { ok: true, status: 200, arrayBuffer: async () => brotliPacked };
+      }
+      return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
+    },
+  });
+  const promise = state.client.execute(context());
+  const worker = await until(() => state.workers[0]?.init() === undefined ? undefined : state.workers[0]);
+  assert.deepEqual([...new Uint8Array(worker.init().assets[0].payload.bytes)], [...new Uint8Array(brotliRaw)]);
+  assert.equal(requests.some((href) => href.endsWith("vendor/brotli-dec.wasm")), true);
+  worker.ready();
+  worker.result();
+  await promise;
+  state.client.dispose();
+});
+
+// --- shared decoded cache and bounded concurrency ---------------------------
+import { clearSharedDecodedAssetsForTests } from "../../src/typst/worker-client.ts";
+
+test("a second client reuses decoded bytes by digest without fetching", async () => {
+  clearSharedDecodedAssetsForTests();
+  const sharedAsset = { path: "fonts/shared.ttf", size: packedRaw.byteLength, sha256: await realSha256(packedRaw) };
+  let fetches = 0;
+  const make = () => harness({
+    assets: [sharedAsset],
+    digest: realSha256,
+    sharedDecodedAssets: true,
+    fetcher: async () => { fetches += 1; return { ok: true, arrayBuffer: async () => packedRaw }; },
+  });
+  const first = make();
+  const firstPromise = first.client.execute(context());
+  const firstWorker = await until(() => first.workers[0]?.init() === undefined ? undefined : first.workers[0]);
+  firstWorker.ready(); firstWorker.result(); await firstPromise; first.client.dispose();
+  const second = make();
+  const secondPromise = second.client.execute(context());
+  const secondWorker = await until(() => second.workers[0]?.init() === undefined ? undefined : second.workers[0]);
+  assert.equal(fetches, 1, "the second client must reuse the shared decoded buffer");
+  assert.deepEqual([...new Uint8Array(secondWorker.init().assets[0].payload.bytes)], [...new Uint8Array(packedRaw)]);
+  secondWorker.ready(); secondWorker.result(); await secondPromise; second.client.dispose();
+});
+
+test("asset loading honours the bounded concurrency limit and keeps manifest order", async () => {
+  const assets = [0, 1, 2, 3].map((index) => {
+    const bytes = Uint8Array.from(Buffer.from(`资产 ${index} `.repeat(40))).buffer;
+    return { path: `fonts/c${index}.ttf`, bytes, size: bytes.byteLength };
+  });
+  let inFlight = 0;
+  let peak = 0;
+  const seen = [];
+  const state = harness({
+    assets: await Promise.all(assets.map(async (asset) => ({ path: asset.path, size: asset.size, sha256: await realSha256(asset.bytes) }))),
+    digest: realSha256,
+    assetConcurrency: 2,
+    fetcher: async (url) => {
+      const asset = assets.find((candidate) => String(url).endsWith(candidate.path));
+      seen.push(asset.path);
+      inFlight += 1; peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return { ok: true, arrayBuffer: async () => asset.bytes };
+    },
+  });
+  const promise = state.client.execute(context());
+  const worker = await until(() => state.workers[0]?.init() === undefined ? undefined : state.workers[0]);
+  assert.ok(peak <= 2, `peak concurrency ${peak}`);
+  assert.deepEqual(worker.init().assets.map((entry) => entry.virtualPath.split("/").pop()), assets.map((asset) => asset.path.split("/").pop()));
+  worker.ready(); worker.result(); await promise; state.client.dispose();
 });

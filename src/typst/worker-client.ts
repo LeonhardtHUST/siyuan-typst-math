@@ -17,6 +17,7 @@ import {
   assetStorageEntryFor, decodeAssetTransport, fetchAssetStorage, resolveAssetStorageMode,
   type AssetStorage, type AssetStorageMode,
 } from "./asset-transport.ts";
+import { createDecodedAssetCache, mapWithConcurrency } from "./asset-decode-cache.ts";
 
 export interface WorkerPort {
   postMessage(message: MainMessage, transfer: ArrayBuffer[]): void;
@@ -67,6 +68,10 @@ export type TypstWorkerClientOptions = {
   jobTimeoutMs?: number;
   cancelGraceMs?: number;
   rotateAfter?: number;
+  /** How many pinned assets may be fetched/decoded concurrently (default 4). */
+  assetConcurrency?: number;
+  /** Test seam: use the page-wide decoded cache for a custom manifest. */
+  sharedDecodedAssets?: boolean;
   maxQueued?: number;
   maxQueuedBytes?: number;
   fetcher?: typeof fetch;
@@ -125,6 +130,17 @@ const defaultTimers: ClientTimers = {
 };
 const encoder = new TextEncoder();
 let instanceSequence = 0;
+/**
+ * One decoded copy per locked digest for the page lifetime. Multiple service
+ * clients (global + document scopes) otherwise hold and decode the same 56 MB
+ * independently; the buffers are immutable and the Worker protocol copies them
+ * before transfer, so sharing the reference is safe.
+ */
+const sharedDecodedAssets = createDecodedAssetCache({ maxBytes: 96 * 1024 * 1024 });
+/** Test-only: forget page-wide decoded bytes between fixtures. */
+export function clearSharedDecodedAssetsForTests(): void {
+  sharedDecodedAssets.clear();
+}
 
 function positive(value: number, name: string, maximum = Number.MAX_SAFE_INTEGER): number {
   if (!Number.isSafeInteger(value) || value <= 0 || value > maximum) {
@@ -163,6 +179,9 @@ export class TypstWorkerClient {
   private readonly maxQueuedBytes: number;
   private readonly onSessionEvent: ((event: WorkerSessionEvent) => void) | undefined;
   private readonly byteCache = new Map<string, ArrayBuffer>();
+  private readonly assetConcurrency: number;
+  /** Shared decoded cache applies to the built-in runtime assets only. */
+  private readonly useSharedDecodedAssets: boolean;
   private readonly fetchCounts = new Map<string, number>();
   private readonly queue: PendingJob[] = [];
   private session?: Session;
@@ -188,6 +207,8 @@ export class TypstWorkerClient {
   private readonly assetStorageMode: AssetStorageMode;
   /** One validated storage manifest per asset base (immutable for a version). */
   private readonly storageByBase = new Map<string, Promise<AssetStorage>>();
+  /** Brotli decoder WASM for this client (the module-level decoder is shared). */
+  private brotliWasmPromise: Promise<ArrayBuffer> | null = null;
 
   constructor(options: TypstWorkerClientOptions) {
     if (typeof options.workerFactory !== "function") throw new TypeError("workerFactory is required");
@@ -201,6 +222,11 @@ export class TypstWorkerClient {
     this.jobTimeoutMs = positive(options.jobTimeoutMs ?? 30000, "jobTimeoutMs", 2147483647);
     this.cancelGraceMs = positive(options.cancelGraceMs ?? 500, "cancelGraceMs", 2147483647);
     this.rotateAfter = positive(options.rotateAfter ?? 400, "rotateAfter");
+    this.assetConcurrency = positive(options.assetConcurrency ?? 4, "assetConcurrency", 8);
+    // Custom test/embedding manifests (with their own digest hook) must not
+    // populate or read the page-wide cache: their identities are fixtures.
+    this.useSharedDecodedAssets = options.sharedDecodedAssets
+      ?? (options.assets === undefined && options.digest === undefined);
     this.maxQueued = positive(options.maxQueued ?? 4096, "maxQueued", 4096);
     this.maxQueuedBytes = positive(options.maxQueuedBytes ?? 16 * 1024 * 1024, "maxQueuedBytes", 16 * 1024 * 1024);
     this.trust = {
@@ -272,6 +298,7 @@ export class TypstWorkerClient {
       cachedAssetBytes: Array.from(this.byteCache.values()).reduce((sum, bytes) => sum + bytes.byteLength, 0),
       assetFetchCounts: Object.fromEntries(this.fetchCounts),
       assetStorageMode: this.assetStorageMode,
+      sharedDecodedAssets: sharedDecodedAssets.stats(),
     };
   }
 
@@ -487,23 +514,31 @@ export class TypstWorkerClient {
     const engine = this.options.engineIdentity ?? await getRuntimeEngineIdentity();
     if (this.session !== session || this.disposed) return;
     session.engine = engine;
-    const assets: ResourceManifestEntry[] = [];
-    for (const asset of this.assets) {
-      if (this.session !== session || this.disposed) return;
-      let bytes = this.byteCache.get(asset.path);
+    // Fetch/decode up to `assetConcurrency` assets at once, but keep the
+    // pinned manifest order and the per-session abort semantics. Cached decoded
+    // bytes are shared by digest across clients (see sharedDecodedAssets).
+    const loaded = await mapWithConcurrency(this.assets, this.assetConcurrency, async (asset) => {
+      if (this.session !== session || this.disposed) return null;
+      let bytes = this.byteCache.get(asset.path)
+        ?? (this.useSharedDecodedAssets ? sharedDecodedAssets.get(asset.sha256) : undefined);
       if (bytes === undefined) {
         const fetched = await this.fetchAssetBytes(session, asset);
-        if (fetched === null || this.session !== session || this.disposed) return;
+        if (fetched === null || this.session !== session || this.disposed) return null;
         bytes = fetched;
-        this.byteCache.set(asset.path, bytes);
       }
-      if (bytes === undefined) return;
+      this.byteCache.set(asset.path, bytes);
+      if (this.useSharedDecodedAssets) sharedDecodedAssets.set(asset.sha256, bytes);
+      return { asset, bytes };
+    });
+    if (this.session !== session || this.disposed) return;
+    const assets: ResourceManifestEntry[] = [];
+    for (const item of loaded) {
+      if (item === null) return;
       assets.push({
-        virtualPath: runtimeAssetVirtualPath(asset), role: asset.path.startsWith("fonts/") ? "font" : "asset",
-        sizeBytes: asset.size, sha256: asset.sha256, payload: { type: "bytes", bytes },
+        virtualPath: runtimeAssetVirtualPath(item.asset), role: item.asset.path.startsWith("fonts/") ? "font" : "asset",
+        sizeBytes: item.asset.size, sha256: item.asset.sha256, payload: { type: "bytes", bytes: item.bytes },
       });
     }
-    if (this.session !== session || this.disposed) return;
     const raw: InitializeMessage = {
       protocolVersion: 1, kind: "initialize", workerInstanceId: session.id, generation: session.generation,
       engine, assetBaseUrl: this.options.assetBaseUrl, budgets, assets,
@@ -537,12 +572,41 @@ export class TypstWorkerClient {
     if (entry !== undefined) {
       // decodeAssetTransport verifies both the transport digest and the
       // reconstructed locked digest, so no second digest pass is needed here.
-      return decodeAssetTransport(transport, entry, this.options.digest ?? sha256Hex);
+      return decodeAssetTransport(transport, entry, this.options.digest ?? sha256Hex, {
+        brotliWasm: () => this.loadBrotliWasm(),
+      });
     }
     if (transport.byteLength !== asset.size || await (this.options.digest ?? sha256Hex)(transport) !== asset.sha256) {
       throw new Error("Asset integrity mismatch");
     }
     return transport;
+  }
+
+  /**
+   * The decoder is deliberately loaded from the direct deployment base: it is
+   * part of the plugin package, not a locked runtime asset, so a CDN asset
+   * source never needs to serve it and a CDN failure never blocks decoding.
+   */
+  private loadBrotliWasm(): Promise<ArrayBuffer> {
+    if (this.brotliWasmPromise !== null) return this.brotliWasmPromise;
+    const fetcher = this.options.fetcher ?? globalThis.fetch;
+    const url = new URL("vendor/brotli-dec.wasm", this.options.assetBaseUrl).href;
+    const pending = (async () => {
+      const response = await fetcher(url, { credentials: "same-origin", cache: "force-cache", redirect: "error" });
+      if (!response.ok) {
+        const error = new Error("Brotli decoder response failed");
+        (error as { status?: number }).status = typeof response.status === "number" ? response.status : 0;
+        throw error;
+      }
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength === 0) throw new Error("Brotli decoder bytes are empty");
+      return bytes;
+    })();
+    pending.catch(() => {
+      if (this.brotliWasmPromise === pending) this.brotliWasmPromise = null;
+    });
+    this.brotliWasmPromise = pending;
+    return pending;
   }
 
   /**
