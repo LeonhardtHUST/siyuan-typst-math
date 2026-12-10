@@ -232,7 +232,9 @@ const tokenColors: Record<MathTokenKind, string> = {
   command: "var(--b3-theme-primary, #6639ba)",
   keyword: "var(--b3-card-error-color, #cf222e)",
   symbol: "var(--b3-card-info-color, #0550ae)",
-  identifier: "var(--b3-theme-on-background, #1f2328)",
+  // 标识符与普通文本分开着色：否则像 A x_i = lambda_i x_i 这种公式
+  // 看起来“没有高亮”，用户无法确认语法层是否生效。
+  identifier: "var(--b3-card-info-color, #0550ae)",
   function: "var(--b3-card-warning-color, #953800)",
   number: "var(--b3-card-error-color, #953800)",
   bracket: "var(--b3-theme-on-surface, #57606a)",
