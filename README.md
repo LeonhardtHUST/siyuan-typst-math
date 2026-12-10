@@ -12,6 +12,7 @@
 ### 集市安装（推荐）
 
 在集市中搜索 Typst Math 即可安装。
+[思源集市](https://github.com/siyuan-note/bazaar)的索引每小时更新一次，因此集市中可用版本可能存在滞后。日常使用推荐使用集市安装，若要在索引更新前立即体验最新版特性，建议手动安装。
 
 ### 手动安装（获取最新版本）
 
@@ -25,7 +26,7 @@
 
 升级：退出思源，用新版 `package.zip` 覆盖同一目录后重新启用；插件设置存放在它自己的私有存储中，替换目录不会清除。卸载：停用插件并删除 `data/plugins/siyuan-typst-math/`。
 
-启用前请先停用原版 `clouder0/siyuan-typst-plugin`：两个包可以并存，但不能同时渲染同一文档。浏览器访问需要安全上下文（`https://` 或 `http://localhost`），以 `http://<内网IP>` 打开时会退回 KaTeX 并给出说明。
+启用前请先停用 `clouder0/siyuan-typst-plugin` 及其他数学公式渲染控制插件，多个同类插件不能同时渲染同一文档，否则会产生冲突。出于浏览器安全策略原因，浏览器访问需要安全上下文（`https://` 或 `http://localhost`），以 `http://<内网IP>` 打开时会退回 KaTeX 并给出说明。
 
 ## 0.1.1
 
