@@ -292,6 +292,9 @@ const legalTexts = {
   "licenses/typlet/Apache-2.0.txt": "Apache License 2.0 text.\n",
   "licenses/typlet/W3C-2023.txt": "W3C license text.\n",
   "licenses/typlet/SOURCE.json": "{}\n",
+  "licenses/brotli-dec-wasm/LICENSE-MIT.txt": "brotli-dec-wasm MIT license text.\n",
+  "licenses/brotli-dec-wasm/LICENSE-Apache.txt": "brotli-dec-wasm Apache-2.0 license text.\n",
+  "licenses/brotli-dec-wasm/SOURCE.json": "{}\n",
 };
 
 async function createReleaseFixture() {
@@ -453,8 +456,9 @@ test("accepts a synthetic release that satisfies every gate", async () => {
   // 35 → 38：E6-02 新增 seahash 上游 MIT 正文、CSL 署名清单及其 SOURCE.json。
   // 38 → 43：OPT-TYPLET-01 新增 typlet 的 LICENSE / THIRD_PARTY_NOTICES / Apache-2.0 /
   // W3C-2023 四份法律文本与 SOURCE.json（生产依赖，必须随包）。
-  assert.equal(report.archive.entries, 43);
-  assert.equal(report.archive.files, 43);
+  // 43 → 46：brotli-dec-wasm 新增 MIT/Apache 两份许可与 SOURCE.json。
+  assert.equal(report.archive.entries, 46);
+  assert.equal(report.archive.files, 46);
   assert.equal(
     warningMessages(report).some((message) => message.includes("disabledInPublish")),
     true,

@@ -14,6 +14,7 @@ import {
   ASSET_STORAGE_FILE, AssetStorageError, findAssetStorageEntry, parseAssetStorage,
   type AssetStorage, type AssetStorageEntry, type AssetStorageLockEntry,
 } from "./asset-storage.ts";
+import { decodeBrotliTransport } from "./brotli-decoder.ts";
 
 export type { AssetStorage, AssetStorageEntry, AssetStorageLockEntry } from "./asset-storage.ts";
 
@@ -39,6 +40,9 @@ export type AssetFetchResponse = Readonly<{
 export type AssetFetcher = (url: string, init: AssetFetchInit) => Promise<AssetFetchResponse>;
 
 export type DigestBytes = (bytes: ArrayBuffer) => Promise<string>;
+
+/** Lazily fetches the Brotli decoder WASM for one decode call. */
+export type BrotliWasmLoader = () => Promise<ArrayBuffer>;
 
 /** `undefined` means "not built by Vite": treat the tree as raw. */
 export function compiledAssetStorageMode(): AssetStorageMode | null {
@@ -119,6 +123,7 @@ export async function decodeAssetTransport(
   transport: ArrayBuffer,
   entry: AssetStorageEntry,
   digest: DigestBytes,
+  options: Readonly<{ brotliWasm?: BrotliWasmLoader }> = {},
 ): Promise<ArrayBuffer> {
   if (transport.byteLength !== entry.transport.size) {
     throw new AssetStorageError(
@@ -128,6 +133,24 @@ export async function decodeAssetTransport(
   }
   if (await digest(transport) !== entry.transport.sha256) {
     throw new AssetStorageError("transport-hash-mismatch", `packed transport for ${entry.path} does not match its digest`);
+  }
+  if (entry.transport.codec === "br") {
+    if (options.brotliWasm === undefined) {
+      throw new AssetStorageError("decode-unsupported", `packed asset ${entry.path} needs the Brotli decoder`);
+    }
+    let decoded: ArrayBuffer;
+    try {
+      decoded = await decodeBrotliTransport(transport, entry.rawSize, options.brotliWasm);
+    } catch (error) {
+      throw new AssetStorageError(
+        error instanceof Error && "code" in error ? String((error as { code: unknown }).code) : "decode-failed",
+        `cannot decode packed asset ${entry.path}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    if (await digest(decoded) !== entry.rawSha256) {
+      throw new AssetStorageError("decode-hash-mismatch", `decoded asset ${entry.path} does not match the locked digest`);
+    }
+    return decoded;
   }
   if (typeof DecompressionStream !== "function") {
     throw new AssetStorageError("decode-unsupported", "packed assets require the DecompressionStream API");

@@ -6,7 +6,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 import livereload from "rollup-plugin-livereload";
 import solidPlugin from "vite-plugin-solid";
 import { deterministicReleaseZip } from "./scripts/deterministic-release-zip";
-import { applyAssetStorageLayout, normalizeStorageMode } from "./scripts/build-asset-storage.mjs";
+import { applyAssetStorageLayout, normalizeCodecMode, normalizeStorageMode } from "./scripts/build-asset-storage.mjs";
 import fg from "fast-glob";
 
 import vitePluginYamlI18n from "./yaml-plugin";
@@ -21,6 +21,8 @@ const outputDir = env.TYPST_OUTPUT_DIR ? resolve(env.TYPST_OUTPUT_DIR) : isDev ?
 // Packed assets are a production release layout. Dev builds (and explicit
 // TYPST_ASSET_STORAGE=raw) keep the historic raw byte-for-byte tree.
 const assetStorageMode = isDev ? "raw" : normalizeStorageMode(env.TYPST_ASSET_STORAGE);
+// Per-asset codec policy: `auto` picks the smaller of gzip-9 and Brotli-11.
+const assetCodecMode = normalizeCodecMode(env.TYPST_ASSET_CODEC);
 const packageOutputDir = env.TYPST_OUTPUT_DIR ? dirname(resolve(env.TYPST_OUTPUT_DIR)) : "./";
 // Opt-in E6-02 build capture. Absent unless an authorized private build sets it;
 // the default build must produce identical output with or without this file.
@@ -153,7 +155,7 @@ export default defineConfig({
               deterministicReleaseZip(outputDir, resolve(packageOutputDir, "package.zip"), {
                 prepare: async (distDir) => {
                   await applyAssetStorageLayout({
-                    distDir, mode: assetStorageMode,
+                    distDir, mode: assetStorageMode, codec: assetCodecMode,
                     lockManifestPath: resolve(__dirname, "scripts/assets-lock.json"),
                     log: (line) => console.log(line),
                   });

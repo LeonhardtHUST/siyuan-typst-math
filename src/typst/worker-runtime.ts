@@ -364,7 +364,14 @@ async function verifyPinnedBootstrapAssets(input: WorkerBootstrapVerifierInput):
       const transport = await response.arrayBuffer();
       if (entry !== undefined) {
         try {
-          buffers.set(expected.path, await decodeAssetTransport(transport, entry, input.sha256));
+          buffers.set(expected.path, await decodeAssetTransport(transport, entry, input.sha256, {
+            brotliWasm: async () => {
+              const wasmUrl = resolveBootstrapAssetUrl(input.assetBaseUrl, input.trustedOrigin, "vendor/brotli-dec.wasm");
+              const wasmResponse = await fetchCandidate(wasmUrl, { credentials: "same-origin", cache: "no-store", redirect: "error" });
+              if (wasmResponse.ok !== true) failure("assets-load-failed", `Brotli decoder returned status ${wasmResponse.status}`);
+              return wasmResponse.arrayBuffer();
+            },
+          }));
         } catch (error) {
           failure("assets-load-failed", `bootstrap asset ${expected.path} cannot be decoded: ${describeError(error)}`);
         }

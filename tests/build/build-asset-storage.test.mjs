@@ -113,3 +113,35 @@ test("rejects unknown storage modes", async () => {
   assert.equal(normalizeStorageMode("raw"), "raw");
   assert.throws(() => normalizeStorageMode("br"), /unknown asset storage mode/);
 });
+
+test("auto codec picks Brotli when smaller and vendors the decoder WASM", async () => {
+  const state = await fixture();
+  const result = await applyAssetStorageLayout({ distDir: state.dist, lockManifestPath: state.lockPath, codec: "auto" });
+  assert.equal(result.codecs.br, 1);
+  const storage = JSON.parse(await readFile(join(state.dist, "asset-storage.json"), "utf8"));
+  assert.equal(storage.assets[0].transport.codec, "br");
+  assert.match(storage.assets[0].transport.path, /\.br\.bin$/);
+  const decoder = await stat(join(state.dist, "vendor", "brotli-dec.wasm"));
+  assert.equal(decoder.size, 208439);
+  const report = await verifyAssetStorage({ root: state.dist, manifest: await loadManifest(state.lockPath), storage });
+  assert.equal(report.ok, true, JSON.stringify(report.failures));
+  assert.equal(report.codecs.br, 1);
+});
+
+test("gzip codec mode keeps .gz.bin transports and no decoder", async () => {
+  const state = await fixture();
+  const result = await applyAssetStorageLayout({ distDir: state.dist, lockManifestPath: state.lockPath, codec: "gzip" });
+  assert.equal(result.codecs.gzip, 1);
+  const storage = JSON.parse(await readFile(join(state.dist, "asset-storage.json"), "utf8"));
+  assert.equal(storage.assets[0].transport.codec, "gzip");
+  assert.match(storage.assets[0].transport.path, /\.gz\.bin$/);
+  await assert.rejects(stat(join(state.dist, "vendor", "brotli-dec.wasm")), { code: "ENOENT" });
+});
+
+test("raw mode removes a decoder left by an earlier packed build", async () => {
+  const state = await fixture();
+  await mkdir(join(state.dist, "vendor"), { recursive: true });
+  await writeFile(join(state.dist, "vendor", "brotli-dec.wasm"), "stale decoder");
+  await applyAssetStorageLayout({ distDir: state.dist, lockManifestPath: state.lockPath, mode: "raw" });
+  await assert.rejects(stat(join(state.dist, "vendor", "brotli-dec.wasm")), { code: "ENOENT" });
+});

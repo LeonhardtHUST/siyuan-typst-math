@@ -7,7 +7,7 @@ import { networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { describeComponentMatrix, selectEngine } from '../../src/features/engine/matrix.ts';
 import { prepareMathSource } from '../../src/renderer/math-source-template.ts';
 import { createTypstWorkerRuntime } from '../../src/typst/worker-runtime.ts';
@@ -54,7 +54,7 @@ const assets = runtimeAssets.map(pin => {
     const transport = readFileSync(join(dist, ...packed.transport.path.split('/')));
     assert.equal(transport.byteLength, packed.transport.size, `${pin.path} transport size`);
     assert.equal(digest(transport), packed.transport.sha256, `${pin.path} transport sha256`);
-    bytes = gunzipSync(transport, { maxOutputLength: pin.size });
+    bytes = packed.transport.codec === 'br' ? brotliDecompressSync(transport, { maxOutputLength: pin.size }) : gunzipSync(transport, { maxOutputLength: pin.size });
     assert.equal(bytes.byteLength, packed.rawSize, `${pin.path} decoded size`);
     assert.equal(digest(bytes), packed.rawSha256, `${pin.path} decoded sha256`);
   }

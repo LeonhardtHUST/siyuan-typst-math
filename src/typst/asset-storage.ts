@@ -16,14 +16,15 @@
 export const ASSET_STORAGE_SCHEMA = 1;
 export const ASSET_STORAGE_FILE = "asset-storage.json";
 export const PACKED_ASSET_DIRECTORY = "packed-assets";
-export const ASSET_STORAGE_CODEC = "gzip";
-export const PACKED_TRANSPORT_PATH_PATTERN = /^packed-assets\/[A-Za-z0-9._-]+\.gz\.bin$/;
+export const ASSET_STORAGE_CODECS = ["gzip", "br"] as const;
+export const DEFAULT_ASSET_STORAGE_CODEC: AssetStorageCodec = "gzip";
+export const PACKED_TRANSPORT_PATH_PATTERN = /^packed-assets\/[A-Za-z0-9._-]+\.(?:gz|br)\.bin$/;
 export const MAX_STORAGE_ASSETS = 512;
 export const MAX_STORAGE_ASSET_BYTES = 64 * 1024 * 1024;
 export const MAX_STORAGE_TOTAL_BYTES = 512 * 1024 * 1024;
 const sha256Pattern = /^[0-9a-f]{64}$/;
 
-export type AssetStorageCodec = typeof ASSET_STORAGE_CODEC;
+export type AssetStorageCodec = (typeof ASSET_STORAGE_CODECS)[number];
 
 export type AssetStorageLockEntry = Readonly<{ path: string; size: number; sha256: string }>;
 
@@ -87,9 +88,14 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
   return own.length === keys.length && keys.every((key) => Object.prototype.hasOwnProperty.call(value, key));
 }
 
-export function transportPathFor(logicalPath: string, transportSha256: string): string {
+export function transportPathFor(
+  logicalPath: string,
+  transportSha256: string,
+  codec: AssetStorageCodec = DEFAULT_ASSET_STORAGE_CODEC,
+): string {
   const flattened = logicalPath.split("/").join("--");
-  return `${PACKED_ASSET_DIRECTORY}/${flattened}.${transportSha256.slice(0, 16)}.gz.bin`;
+  const suffix = codec === "br" ? "br" : "gz";
+  return `${PACKED_ASSET_DIRECTORY}/${flattened}.${transportSha256.slice(0, 16)}.${suffix}.bin`;
 }
 
 export function lockAssetIndex(lock: readonly AssetStorageLockEntry[]): ReadonlyMap<string, AssetStorageLockEntry> {
@@ -153,14 +159,16 @@ export function validateAssetStorage(value: unknown, lock: readonly AssetStorage
     const transportPath = transport.path;
     if (seenTransports.has(transportPath)) invalid(`${label} transport path is duplicated: ${transportPath}`);
     seenTransports.add(transportPath);
-    if (transport.codec !== ASSET_STORAGE_CODEC) invalid(`${label} transport codec must be ${ASSET_STORAGE_CODEC}`);
+    if (!ASSET_STORAGE_CODECS.includes(transport.codec as AssetStorageCodec)) {
+      invalid(`${label} transport codec must be one of ${ASSET_STORAGE_CODECS.join(", ")}`);
+    }
     const transportSize = transport.size;
     if (typeof transportSize !== "number" || !Number.isSafeInteger(transportSize) || transportSize <= 0 || transportSize >= declared.size) {
       invalid(`${label} transport size must be a positive integer smaller than the raw asset`);
     }
     if (transportSize > MAX_STORAGE_ASSET_BYTES) invalid(`${label} transport size exceeds the per-asset budget`);
     assertSha256(transport.sha256, `${label} transport sha256 must be 64 lowercase hex characters`);
-    const canonicalTransport = transportPathFor(path, transport.sha256);
+    const canonicalTransport = transportPathFor(path, transport.sha256, transport.codec as AssetStorageCodec);
     if (transportPath !== canonicalTransport) {
       invalid(`${label} transport path must be content addressed as ${canonicalTransport}`);
     }
@@ -172,7 +180,7 @@ export function validateAssetStorage(value: unknown, lock: readonly AssetStorage
       rawSha256: declared.sha256,
       transport: Object.freeze({
         path: transportPath,
-        codec: ASSET_STORAGE_CODEC,
+        codec: transport.codec as AssetStorageCodec,
         size: transportSize,
         sha256: transport.sha256,
       }),

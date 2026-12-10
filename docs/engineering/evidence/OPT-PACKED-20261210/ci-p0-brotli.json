@@ -1,0 +1,80 @@
+{
+  "pass": true,
+  "node": "v26.14.0",
+  "isolation": "private loopback-only network namespace",
+  "steps": [
+    {
+      "label": "strict-types",
+      "args": [
+        "--run",
+        "typecheck:strict"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 4394.506893999999,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/strict-types.log"
+    },
+    {
+      "label": "offline-build-and-abi",
+      "args": [
+        "--run",
+        "build:offline"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 12486.48271,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/offline-build-and-abi.log"
+    },
+    {
+      "label": "all-tests",
+      "args": [
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=30000",
+        "tests/**/*.test.mjs",
+        "scripts/test/fonts-ttf-real.test.mjs"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 13796.230124000002,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/all-tests.log"
+    },
+    {
+      "label": "real-compiler-smoke",
+      "args": [
+        "scripts/test/compiler-smoke.mjs",
+        "--out-dir",
+        "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/compiler-smoke"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 749.4880330000015,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/real-compiler-smoke.log"
+    },
+    {
+      "label": "real-worker-capability-matrix",
+      "args": [
+        "scripts/test/engine-capability-gate.mjs",
+        "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/dist"
+      ],
+      "status": 0,
+      "signal": null,
+      "elapsedMs": 1189.8130390000006,
+      "log": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/e108-ci-brotli/real-worker-capability-matrix.log"
+    }
+  ],
+  "tests": {
+    "passed": 2834,
+    "failed": 0,
+    "skipped": 12
+  },
+  "artifact": {
+    "archive": "b7e92f02c43ad7ca23d269d8371791e6bb422c87b2651670160863958d6aa942",
+    "entry": "07dd24457a284a711d8ac962b78c3e54766a1e5f88efff0308e177ddf4314cc3",
+    "worker": "417f112806e5e6217095f06a83280dfdedc3e7779632cc3f320a59bfe688d94d"
+  },
+  "inputs": {
+    "assetLock": "7bd00476e0c7cba49e179546391a433f4ef5b11186bb4005bbbb04da7386a232",
+    "bunLock": "6a8431d2d26d3972a2aa1120ec14141eeaea3ea097658b01897f01d6e0a976bd"
+  }
+}

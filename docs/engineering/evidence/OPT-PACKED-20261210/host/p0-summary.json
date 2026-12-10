@@ -1,0 +1,100 @@
+{
+  "timestamp": "2026-12-10T12:22:04+08:00",
+  "host": "root@ts.leonhardt.tech:2026",
+  "docker": "29.10.1",
+  "container": {
+    "name": "typst-test-20261210-122204",
+    "id": "cf9f71b5c5a704681d75bd74f389b6aacd8f702f89e8b6ed464f1b5dacbeefd7",
+    "image": "ghcr.io/leonhardthust/siyuan:v3.8.12-p8",
+    "ports": "127.0.0.1:16991->6806",
+    "workspace": "/opt/typst-test-20261210-122204/workspace",
+    "env": {
+      "SIYUAN_ACCESS_AUTH_CODE_BYPASS": "true"
+    }
+  },
+  "siyuan": {
+    "version": "3.8.12",
+    "auth": "none (accessAuthCode empty; no login page/wizard)",
+    "ready_seconds": 2
+  },
+  "package": {
+    "local_zip": "/tmp/packed-f2/package.zip",
+    "sha256": "757f71430546caf7e5610e9dc099fa93d09858428628e3716caab053f0d99d69",
+    "files": 74,
+    "installed_to_path": "data/plugins/siyuan-typst-math",
+    "plugin_version": "0.1.7",
+    "minAppVersion": "3.8.10",
+    "packed_assets": 25,
+    "fonts_dir": false,
+    "wasm_dir": false,
+    "remote_vs_local_tree_match": "74/74 hashes identical"
+  },
+  "enable": {
+    "api": "POST /api/petal/setPetalEnabled {\"packageName\":\"siyuan-typst-math\",\"enabled\":true}",
+    "petals_json_enabled": true
+  },
+  "blocker_found": {
+    "issue": "fresh workspace bazaar.trust=false -> /api/petal/loadPetals returns [] (plugin JS not delivered)",
+    "restart_alone": false,
+    "fix": "POST /api/setting/patch {\"bazaar\":{\"trust\":true}}",
+    "kernel_log_after_fix": "loaded petals [frontend=browser-desktop, isPublish=false, isKernel=false, petals=[siyuan-typst-math]]"
+  },
+  "http": {
+    "asset_storage_json": {
+      "status": 200,
+      "bytes": 10626
+    },
+    "transport": {
+      "path": "packed-assets/fonts--DejaVuSansMono-Bold.ttf.3dfcdd34d6e9e5c2.gz.bin",
+      "status": 200,
+      "bytes": 201891,
+      "sha256": "3dfcdd34d6e9e5c2259e54abc39d789068c6b1c99deba2611918ba290141d9c2",
+      "manifest_match": true,
+      "local_match": true
+    },
+    "fonts_DejaVuSansMono-Bold_ttf": 404,
+    "fonts_NewCMMath-Regular_otf": 404,
+    "wasm_typst_ts_renderer_bg_wasm": 404
+  },
+  "browser": {
+    "playwright_image": "mcr.microsoft.com/playwright:v1.48.0-noble",
+    "network": "host",
+    "chromium": "130.0.6723.31",
+    "doc_id": "20261210122349-8asyqsl",
+    "notebook_id": "20261210122325-243mw64",
+    "formulas": {
+      "block": "\\t{x^2 + 1}",
+      "inline": "\\t{e^{i\\pi}+1=0}"
+    },
+    "svg_appeared_ms": 2565,
+    "block_preview": true,
+    "block_svg": {
+      "count": 1,
+      "viewBox": "0 0 35.000 12.000",
+      "paths": 4
+    },
+    "inline_svg": {
+      "count": 1,
+      "viewBox": "0 0 74.000 22.000",
+      "paths": 9
+    },
+    "engine": "typst 0.6.1-rc3",
+    "engineDecision": "t-prefix",
+    "asset_storage_200": true,
+    "gz_bin_200": 25,
+    "gz_bin_total": 25,
+    "plugin_http_errors": [],
+    "page_errors": 0,
+    "request_failures": 0,
+    "console": [
+      "[typst] 已注册数学渲染器（KaTeX 零开销模式）",
+      "[typst] 预设数据无法识别，已忽略（不改写原数据）: 预设数据不是对象 (warning)"
+    ]
+  },
+  "untouched_containers": [
+    "siyuan",
+    "typst-p8-dark",
+    "hustradio-* (8)"
+  ],
+  "cleanup": "docker rm -f typst-test-20261210-122204 && rm -rf /opt/typst-test-20261210-122204"
+}

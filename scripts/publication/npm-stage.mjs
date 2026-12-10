@@ -44,6 +44,8 @@ export const RUNTIME_ENTRY_FILES = ['typst-worker.mjs'];
 // 不放进 assets-lock（那张表是 Worker 的字体+WASM 运行资产），但必须随包，
 // 否则开启轻量路径时拿到 404。
 export const RUNTIME_VENDOR_FILES = ['vendor/typlet-mathml.js'];
+// Vendored Brotli decoder; required exactly when a packed stage has br transports.
+export const BROTLI_DECODER_FILE = 'vendor/brotli-dec.wasm';
 // check-release.mjs requires an index.css entry even when it is empty.
 export const REQUIRED_STYLESHEETS = ['index.css'];
 // Present in the release line but not required by check-release.mjs.
@@ -72,6 +74,8 @@ export const LEGAL_TEXT_PATHS = [
   'licenses/typlet/THIRD_PARTY_NOTICES.md',
   'licenses/typlet/Apache-2.0.txt',
   'licenses/typlet/W3C-2023.txt',
+  'licenses/brotli-dec-wasm/LICENSE-MIT.txt',
+  'licenses/brotli-dec-wasm/LICENSE-Apache.txt',
 ];
 
 // Copied verbatim from scripts/check-release.mjs (LICENSE_METADATA_PATHS).
@@ -85,6 +89,7 @@ export const LICENSE_METADATA_PATHS = [
   'licenses/wasm-third-party/supplemental/SOURCE.json',
   'licenses/wasm-third-party/csl-attribution/SOURCE.json',
   'licenses/typlet/SOURCE.json',
+  'licenses/brotli-dec-wasm/SOURCE.json',
 ];
 
 // Directories copied wholesale. `licenses/` is always required; the runtime
@@ -390,6 +395,7 @@ function collectSourceFiles(distDir, plugin, readmeNames) {
   for (const relativePath of RUNTIME_ROOT_ASSETS) addFile(relativePath);
   for (const relativePath of RUNTIME_ENTRY_FILES) addFile(relativePath);
   for (const relativePath of RUNTIME_VENDOR_FILES) addFile(relativePath);
+  addFile(BROTLI_DECODER_FILE, { optional: true });
   for (const relativePath of REQUIRED_STYLESHEETS) addFile(relativePath);
   for (const relativePath of OPTIONAL_ROOT_FILES) addFile(relativePath, { optional: true });
   addFile('plugin.json');
@@ -664,6 +670,15 @@ export async function verifyNpmStage(outDir, { manifest } = {}) {
     );
   }
   assertAssetContentPassed(assetReport);
+  // The decoder is only needed for Brotli transports; shipping it in a
+  // gzip/raw tree (or omitting it from a Brotli tree) is a mixed artifact.
+  const hasBrotli = storage !== null && (assetReport.codecs?.br ?? 0) > 0;
+  if (hasBrotli && !files.has(BROTLI_DECODER_FILE)) {
+    throw new NpmStageError(`npm stage is missing the Brotli decoder: ${BROTLI_DECODER_FILE}`);
+  }
+  if (!hasBrotli && files.has(BROTLI_DECODER_FILE)) {
+    throw new NpmStageError(`npm stage ships ${BROTLI_DECODER_FILE} without any Brotli transport`);
+  }
 
   const totalBytes = [...files.values()].reduce((total, file) => total + file.size, 0);
   // A structural pass is not a content guarantee: without a digest, a stage whose
@@ -678,7 +693,11 @@ export async function verifyNpmStage(outDir, { manifest } = {}) {
     return `${fileDigest}  ${entry.mode.toString(8)}  ${relativePath}`;
   });
   const stageDigest = createHash('sha256').update(`${digests.join('\n')}\n`).digest('hex');
-  return { outDir: root, files: stagedFiles, totalBytes, stageDigest, assetStorage: storage === null ? 'raw' : 'packed' };
+  return {
+    outDir: root, files: stagedFiles, totalBytes, stageDigest,
+    assetStorage: storage === null ? 'raw' : 'packed',
+    codecs: assetReport.codecs ?? null,
+  };
 }
 
 const USAGE = [

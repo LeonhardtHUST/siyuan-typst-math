@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-10",
+  "source": {
+    "commit": "8dbab2ad321f58454764d5e09db754f8cb282641",
+    "workingTree": "brotli + cold-start changes (uncommitted at measurement time)"
+  },
+  "environment": {
+    "node": "v26.14.0",
+    "chrome": "Google Chrome 158.0.8127.107",
+    "zlib": "1.3.2.1-motley-9f9f52c",
+    "decoder": "brotli-dec-wasm@2.3.2 (MIT OR Apache-2.0), 208,439 B wasm"
+  },
+  "layouts": {
+    "raw": {
+      "bytes": 36066929,
+      "members": 76,
+      "install": 62514024,
+      "codecs": null
+    },
+    "gzip": {
+      "bytes": 36014987,
+      "members": 77,
+      "install": 40968363,
+      "storage": {
+        "files": 25,
+        "transportBytes": 35058177,
+        "codecs": {
+          "gzip": 25,
+          "br": 0
+        }
+      }
+    },
+    "brotli": {
+      "bytes": 28790366,
+      "members": 78,
+      "install": 33816520,
+      "storage": {
+        "files": 25,
+        "transportBytes": 27697945,
+        "codecs": {
+          "gzip": 0,
+          "br": 25
+        }
+      }
+    }
+  },
+  "deltas": {
+    "brotliVsRaw": {
+      "zipBytes": -7276563,
+      "installBytes": -28697504
+    },
+    "brotliVsGzip": {
+      "zipBytes": -7224621,
+      "installBytes": -7151843
+    }
+  },
+  "compression": {
+    "gzipEncode": "node:zlib gzip level 9 (deterministic, mtime=0)",
+    "brotliEncode": "node:zlib brotliCompressSync quality 11 + size hint; cached by raw sha in node_modules/.cache/typst-asset-codec",
+    "brotliTransportBytes": 27697945,
+    "gzipTransportBytes": 35058177,
+    "buildPackMs": {
+      "cold": 134551,
+      "warm": 3073
+    }
+  },
+  "decode": {
+    "method": "Chromium 130 via ego browser: pre-fetched transports, decode-only timing, SHA-256 replay each asset.",
+    "gzip": {
+      "totalMs": 427,
+      "bytes": 35058177
+    },
+    "brotli": {
+      "totalMs": 654,
+      "bytes": 27697945
+    },
+    "note": "Brotli uses the WASM decoder synchronously in 4 MiB chunks with event-loop yields; gzip uses native async DecompressionStream."
+  },
+  "coldStart": {
+    "method": "production client now fetches/decodes up to 4 assets concurrently and shares decoded buffers by digest across clients.",
+    "unitTests": "tests/typst/worker-client.test.mjs (shared cache hit, peak concurrency <= 2)",
+    "host": {
+      "environment": "SiYuan 3.8.12-p8 Docker (temporary container typst-test-20261210-122204), Chromium 130 Playwright, fresh browser context + HTTP cache disabled + kernel restart per run, 3 runs per codec interleaved",
+      "firstTypstSvgMs": {
+        "brotli": 6216.6,
+        "gzip": 6800.3,
+        "delta": -583.7,
+        "deltaPercent": -8.6,
+        "raw": [
+          6614.2,
+          6161.9,
+          6216.6,
+          6527.4,
+          6800.3,
+          6958.6
+        ]
+      },
+      "pluginAssetBytes": {
+        "brotli": 27861014,
+        "gzip": 35083599,
+        "deltaPercent": -20.6
+      },
+      "transportBytes": {
+        "brotli": 27689011,
+        "gzip": 35014084
+      },
+      "latestResponseEndMs": {
+        "brotli": 4507,
+        "gzip": 5750
+      },
+      "largestTransport": {
+        "path": "fonts/NotoSerifCJKsc-Regular.otf",
+        "brotli": {
+          "bytes": 16719297,
+          "ms": 961
+        },
+        "gzip": {
+          "bytes": 20127156,
+          "ms": 782
+        }
+      },
+      "renders": "6/6 runs rendered block+inline Typst SVG, 0 errors",
+      "upgradeRollback": "brotli->raw: 73 files, 25 raw fonts/wasm 200, packed requests 0, renders; raw->brotli: 78 files, decoder+25 br 200, renders; 0 errors"
+    }
+  },
+  "verification": {
+    "fullTests": "2834 pass / 0 fail / 12 skip (ci-p0)",
+    "ciP0": "pass: true; strict-types, offline build+ABI, all tests, compiler smoke, capability matrix 8/8; archive b7e92f02…",
+    "localVerify": "pass: true; archive b7e92f02…, gate packed 25/25, npm stage 78 files, reconcile ok, smoke 6/6",
+    "npmStageByLayout": {
+      "raw": "76 files",
+      "gzip": "77 files",
+      "br": "78 files"
+    },
+    "host": {
+      "p0Gzip": "plugin loaded; asset-storage 200; 25/25 .gz.bin 200; formulas rendered; no 4xx/5xx/page errors",
+      "brotli": "78-file plugin installed; asset-storage 200; vendor/brotli-dec.wasm 200/208439; 25/25 .br.bin 200; screenshot byte-identical to gzip run; no raw font/wasm requests",
+      "packages": {
+        "gzipSha256": "757f71430546caf7e5610e9dc099fa93d09858428628e3716caab053f0d99d69",
+        "brotliSha256": "b7e92f02c43ad7ca23d269d8371791e6bb422c87b2651670160863958d6aa942"
+      },
+      "receipts": [
+        "host/summary.json",
+        "host/summary.md",
+        "host/cold-analysis.json",
+        "host/p0-summary.json"
+      ]
+    }
+  }
+}

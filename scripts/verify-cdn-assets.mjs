@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 
 import { ASSET_STORAGE_FILE, validateAssetStorage } from "../src/typst/asset-storage.ts";
 import { ManifestError, validateManifest } from "./verify-assets.mjs";
@@ -147,7 +147,9 @@ const verifyPackedAsset = async (asset) => {
   }
   let decoded;
   try {
-    decoded = gunzipSync(transport, { maxOutputLength: entry.rawSize });
+    decoded = entry.transport.codec === "br"
+      ? brotliDecompressSync(transport, { maxOutputLength: entry.rawSize })
+      : gunzipSync(transport, { maxOutputLength: entry.rawSize });
   } catch (error) {
     failures.push(`${asset.path}: transport decode failed (${error instanceof Error ? error.message : String(error)})`);
     return false;

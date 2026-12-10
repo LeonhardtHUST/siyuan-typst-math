@@ -12,7 +12,9 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, rm, rmdir, unlink, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gzipSync, gunzipSync } from "node:zlib";
+import {
+  brotliCompressSync, brotliDecompressSync, constants, gzipSync, gunzipSync,
+} from "node:zlib";
 
 import {
   ASSET_STORAGE_FILE, PACKED_ASSET_DIRECTORY, serializeAssetStorage, transportPathFor,
@@ -21,7 +23,12 @@ import {
 import { DEFAULT_MANIFEST, loadManifest, readAssetStorage, verifyAssetStorage, verifyAssets } from "./verify-assets.mjs";
 
 export const STORAGE_MODES = ["packed", "raw"];
+export const CODEC_MODES = ["auto", "gzip", "br"];
 export const GZIP_LEVEL = 9;
+/** Quality 11 is the smallest Brotli preset; results are cached per raw digest. */
+export const BROTLI_QUALITY = 11;
+const decoderWasmRelative = "vendor/brotli-dec.wasm";
+const decoderWasmSource = "node_modules/brotli-dec-wasm/pkg/brotli_dec_wasm_bg.wasm";
 
 export class AssetStorageBuildError extends Error {
   constructor(message) {
@@ -36,6 +43,36 @@ export function normalizeStorageMode(value) {
   if (value === undefined || value === null || value === "") return "packed";
   if (value === "packed" || value === "raw") return value;
   throw new AssetStorageBuildError(`unknown asset storage mode ${JSON.stringify(value)}; use packed or raw`);
+}
+
+export function normalizeCodecMode(value) {
+  if (value === undefined || value === null || value === "") return "auto";
+  if (value === "auto" || value === "gzip" || value === "br") return value;
+  throw new AssetStorageBuildError(`unknown asset codec mode ${JSON.stringify(value)}; use auto, gzip or br`);
+}
+
+function brotliParams(rawSize) {
+  return { params: {
+    [constants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY,
+    [constants.BROTLI_PARAM_SIZE_HINT]: rawSize,
+  } };
+}
+
+async function compressBrotli(raw, rawSha256, cacheDir) {
+  const cached = join(cacheDir, `${rawSha256}.br-q${BROTLI_QUALITY}.bin`);
+  try {
+    const bytes = await readFile(cached);
+    if (brotliDecompressSync(bytes, { maxOutputLength: raw.length }).equals(raw)) return bytes;
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      // A corrupt cache entry is simply replaced; the raw digest is authoritative.
+      await rm(cached, { force: true });
+    }
+  }
+  const bytes = brotliCompressSync(raw, brotliParams(raw.length));
+  await mkdir(cacheDir, { recursive: true });
+  await writeFile(cached, bytes, { mode: 0o644 });
+  return bytes;
 }
 
 const isInside = (root, candidate) => {
@@ -59,7 +96,10 @@ async function removeIfPresent(path) {
 export async function applyAssetStorageLayout(options) {
   const started = Date.now();
   const mode = normalizeStorageMode(options.mode);
+  const codecMode = normalizeCodecMode(options.codec);
   const distDir = resolve(options.distDir);
+  const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+  const cacheDir = resolve(options.cacheDir ?? join(repoRoot, "node_modules", ".cache", "typst-asset-codec"));
   const log = options.log ?? (() => undefined);
   const distInfo = await lstat(distDir).catch((error) => {
     if (error.code === "ENOENT") throw new AssetStorageBuildError(`dist directory does not exist: ${distDir}`);
@@ -78,17 +118,21 @@ export async function applyAssetStorageLayout(options) {
 
   const storagePath = join(distDir, ASSET_STORAGE_FILE);
   const packedDir = join(distDir, PACKED_ASSET_DIRECTORY);
+  const decoderWasmPath = join(distDir, ...decoderWasmRelative.split("/"));
   await removeIfPresent(packedDir);
   await removeIfPresent(storagePath);
+  await removeIfPresent(decoderWasmPath);
 
   if (mode === "raw") {
     const result = {
       mode,
+      codec: null,
       packedAssets: 0,
       rawAssets: lock.assets.length,
       rawBytes: lock.assets.reduce((sum, asset) => sum + asset.size, 0),
       transportBytes: 0,
       savedBytes: 0,
+      codecs: { gzip: 0, br: 0 },
       manifestPath: null,
       elapsedMs: Date.now() - started,
     };
@@ -101,6 +145,7 @@ export async function applyAssetStorageLayout(options) {
   let rawBytes = 0;
   let transportBytes = 0;
   let packedAssets = 0;
+  const codecs = { gzip: 0, br: 0 };
   for (const asset of lock.assets) {
     rawBytes += asset.size;
     const rawPath = join(distDir, ...asset.path.split("/"));
@@ -108,17 +153,28 @@ export async function applyAssetStorageLayout(options) {
     if (raw.byteLength !== asset.size || sha256(raw) !== asset.sha256) {
       throw new AssetStorageBuildError(`raw asset changed while packing: ${asset.path}`);
     }
-    const transport = gzipSync(raw, { level: GZIP_LEVEL });
+    const gzip = gzipSync(raw, { level: GZIP_LEVEL });
+    let codec = "gzip";
+    let transport = gzip;
+    if (codecMode !== "gzip") {
+      const brotli = await compressBrotli(raw, asset.sha256, cacheDir);
+      if (codecMode === "br" || brotli.byteLength < gzip.byteLength) {
+        codec = "br";
+        transport = brotli;
+      }
+    }
     if (transport.byteLength === 0 || transport.byteLength >= asset.size) {
       // Keep a non-compressible asset raw; the manifest covers a subset.
       log(`[asset-storage] keep raw (incompressible): ${asset.path}`);
       continue;
     }
     const transportSha256 = sha256(transport);
-    const transportPath = transportPathFor(asset.path, transportSha256);
+    const transportPath = transportPathFor(asset.path, transportSha256, codec);
     const absolute = join(distDir, ...transportPath.split("/"));
     if (!isInside(distDir, absolute)) throw new AssetStorageBuildError(`transport path escaped dist: ${transportPath}`);
-    const decoded = gunzipSync(transport, { maxOutputLength: asset.size });
+    const decoded = codec === "br"
+      ? brotliDecompressSync(transport, { maxOutputLength: asset.size })
+      : gunzipSync(transport, { maxOutputLength: asset.size });
     if (decoded.byteLength !== asset.size || sha256(decoded) !== asset.sha256) {
       throw new AssetStorageBuildError(`packed transport does not replay the locked bytes: ${asset.path}`);
     }
@@ -127,14 +183,26 @@ export async function applyAssetStorageLayout(options) {
       path: asset.path,
       rawSize: asset.size,
       rawSha256: asset.sha256,
-      transport: { path: transportPath, codec: "gzip", size: transport.byteLength, sha256: transportSha256 },
+      transport: { path: transportPath, codec, size: transport.byteLength, sha256: transportSha256 },
     });
     transportBytes += transport.byteLength;
     packedAssets += 1;
+    codecs[codec] += 1;
   }
   if (entries.length === 0) throw new AssetStorageBuildError("no locked asset could be packed");
   const storage = validateAssetStorage({ schema: 1, assets: entries }, lock.assets);
   await writeFile(storagePath, serializeAssetStorage(storage), { mode: 0o644 });
+
+  let decoderWasm = null;
+  if (codecs.br > 0) {
+    const source = join(repoRoot, decoderWasmSource);
+    const bytes = await readFile(source).catch((error) => {
+      throw new AssetStorageBuildError(`cannot read the Brotli decoder WASM at ${source}: ${error.code ?? error.message}`);
+    });
+    await mkdir(join(distDir, "vendor"), { recursive: true });
+    await writeFile(decoderWasmPath, bytes, { mode: 0o644 });
+    decoderWasm = { path: decoderWasmRelative, size: bytes.byteLength, sha256: sha256(bytes) };
+  }
 
   for (const entry of storage.assets) {
     await unlink(join(distDir, ...entry.path.split("/")));
@@ -161,15 +229,18 @@ export async function applyAssetStorageLayout(options) {
 
   const result = {
     mode,
+    codec: codecMode,
     packedAssets,
     rawAssets: lock.assets.length - packedAssets,
     rawBytes,
     transportBytes,
     savedBytes: rawBytes - transportBytes,
+    codecs,
+    decoderWasm,
     manifestPath: storagePath,
     elapsedMs: Date.now() - started,
   };
-  log(`[asset-storage] packed layout: ${result.packedAssets}/${lock.assets.length} assets, ${rawBytes} -> ${transportBytes} bytes (${result.savedBytes} saved) in ${result.elapsedMs}ms`);
+  log(`[asset-storage] packed layout (${codecMode}): ${result.packedAssets}/${lock.assets.length} assets, ${rawBytes} -> ${transportBytes} bytes (${result.savedBytes} saved; gzip ${codecs.gzip}, br ${codecs.br}) in ${result.elapsedMs}ms`);
   return result;
 }
 
@@ -182,10 +253,11 @@ if (invokedPath === fileURLToPath(new URL(import.meta.url))) {
   };
   try {
     const distDir = value("dist");
-    if (distDir === undefined) throw new AssetStorageBuildError("usage: node scripts/build-asset-storage.mjs --dist <dir> [--mode packed|raw] [--lock <file>]");
+    if (distDir === undefined) throw new AssetStorageBuildError("usage: node scripts/build-asset-storage.mjs --dist <dir> [--mode packed|raw] [--codec auto|gzip|br] [--lock <file>]");
     const result = await applyAssetStorageLayout({
       distDir,
       mode: value("mode"),
+      codec: value("codec"),
       lockManifestPath: value("lock"),
       log: (line) => console.log(line),
     });

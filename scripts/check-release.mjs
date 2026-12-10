@@ -90,6 +90,8 @@ const LEGAL_TEXT_PATHS = [
   "licenses/typlet/THIRD_PARTY_NOTICES.md",
   "licenses/typlet/Apache-2.0.txt",
   "licenses/typlet/W3C-2023.txt",
+  "licenses/brotli-dec-wasm/LICENSE-MIT.txt",
+  "licenses/brotli-dec-wasm/LICENSE-Apache.txt",
 ];
 const LICENSE_METADATA_PATHS = [
   "licenses/SOURCES.json",
@@ -101,6 +103,7 @@ const LICENSE_METADATA_PATHS = [
   "licenses/wasm-third-party/supplemental/SOURCE.json",
   "licenses/wasm-third-party/csl-attribution/SOURCE.json",
   "licenses/typlet/SOURCE.json",
+  "licenses/brotli-dec-wasm/SOURCE.json",
 ];
 const REQUIRED_ROOT_FILES = [
   "index.js",
@@ -1334,6 +1337,13 @@ async function checkAssets(context) {
     addError(context.report, "assets", `cannot verify locked assets: ${error.message}`);
     return;
   }
+  if (storage !== null && result.codecs?.br > 0) {
+    // Brotli transports cannot be decoded without the vendored WASM decoder.
+    const decoder = await requireDistFile(context, "vendor/brotli-dec.wasm");
+    if (decoder !== null && decoder.size < 1024) {
+      addError(context.report, "assets", "vendor/brotli-dec.wasm is implausibly small");
+    }
+  }
   context.report.assets = {
     storage: storage === null ? "raw" : "packed",
     checked: result.checked,
@@ -1341,7 +1351,7 @@ async function checkAssets(context) {
     failed: result.failed,
     ...(storage === null
       ? {}
-      : { packedAssets: result.packedAssets, rawAssets: result.rawAssets, transportBytes: result.transportBytes }),
+      : { packedAssets: result.packedAssets, rawAssets: result.rawAssets, transportBytes: result.transportBytes, codecs: result.codecs }),
   };
   for (const failure of result.failures) {
     const detail =

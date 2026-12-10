@@ -184,8 +184,9 @@ dist/
 1. 非法 `asset-storage.json`（如 raw 身份被改）会抛未捕获的 `AssetStorageError`（仍 fail-closed，但 exit 2 且无结构化报告）→ 现在统一包成 `ManifestError`；
 2. raw 布局下若残留未声明的 `packed-assets/`（无 manifest），门禁原先会放行 → 现在直接报错。
 
-尚未执行：真实思源宿主回归（安装、冷启动、渲染、升级/回滚）、移动端/旧 Safari 回归、
-真实 jsDelivr 发布后的 CDN 校验、`ci-p0.mjs` 全流程（其组成步骤已分别验证）。
+后续已补做：真实思源宿主（临时 Docker 实例）安装/冷启动/渲染/升级回滚已通过，见
+[BROTLI-20261210](BROTLI-20261210.md) §2.4；`ci-p0.mjs` 全流程已通过；Brotli P1 已实现。
+仍未执行：移动端/旧 Safari、真实 jsDelivr 发布后的 CDN 校验。
 
 ---
 
@@ -242,9 +243,9 @@ python3 tmp/verify-packed.py . tmp/packed/package.zip tmp/verify.json
 
 ## 8. 后续（P1/P2）
 
-1. **Brotli P1**：`brotli-dec-wasm`（约 0.25 MB）或自建解码层，按资源择优（Brotli-11 对所有
-   25 项都优于 gzip）。预计安装 ~33.6 MB、下载 ~28.6 MB；需新增依赖许可、SBOM、CSP 与
-   解码器兼容性验证。`codec` 字段与 manifest 校验已按多 codec 设计。
+1. **Brotli P1：已实现**，见 [BROTLI-20261210](BROTLI-20261210.md)。实际安装 33,816,520 B、
+   下载 28,790,366 B（相对 raw −28.70 MB / −45.9%），随包 208 KB WASM 解码器；解码比 gzip
+   多约 0.23 s（Chromium）。
 2. **P2 冷启动**：共享解码缓存（按 rawSha 一次解码，多 client 复用）+ 受限并发解码，
    目标把 +0.57 s 压到 ~0.3 s，并降低多 Worker 场景的峰值内存。
 3. **WASM `-Oz` 对照**：必须先保持 wasm-bindgen 胶水配对与 ABI/诊断/渲染门禁；历史 WP05
