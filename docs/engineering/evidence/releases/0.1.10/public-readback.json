@@ -1,0 +1,67 @@
+{
+  "version": "0.1.10",
+  "commit": "1e8101cc2d4b45621febcb10b0d75ebd3eb8d12c",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/1",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/48605602143",
+    "conclusion": "failure",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmLatestCheckStep": "failure",
+    "laterPublicReadbackVerifiedLatest": true,
+    "readbackNote": "The publish step succeeded. The in-workflow latest check timed out while the registry processed the version; later public npm metadata, tarball, latest tag and provenance subject all matched. No publish retry was dispatched."
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.10",
+    "latestTag": "v0.1.10",
+    "releaseNotesMatchTaggedFile": true,
+    "asset": {
+      "name": "package.zip",
+      "sha256": "5ddbc783f1ca9505bf47ba028341fdf60259b8813d09cb5502c4f163be4fb966",
+      "bytes": 28810337,
+      "downloadByteMatchesLocalCandidate": true,
+      "sha256SumsVerified": true
+    },
+    "compilerSourceSupplement": {
+      "name": "source-supplement.tar.gz",
+      "bytes": 123972998,
+      "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "downloadByteMatchesPairedSource": true
+    },
+    "comparedMembers": [
+      "README.md",
+      "README.en.md",
+      "CREDITS.md",
+      "RELEASE_NOTES.md",
+      "MARKETPLACE.md",
+      "licenses/siyuan-print-pdf/LICENSE",
+      "licenses/siyuan-print-pdf/SOURCE.json"
+    ]
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.10",
+    "latest": "0.1.10",
+    "filesVerifiedAgainstStage": 81,
+    "stageDigest": "97234b620754075deb8d46d319f8ff255c49c7057d0c3c18c488f56f30c7c0df",
+    "integrity": "sha512-wFkOPsC3lEVEYoxhNabh005/8L+nr8qieVGy2t1c1LCrTUg3JnU7iJzKk49vXZHvFuVSzVH7F4GwimoF8eqrZA==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.10",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "recordedAt": "2026-12-10T17:48:09+00:00",
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.9",
+      "repoRef": "v0.1.9",
+      "packageZipSha256": "bb259d17d772c8fe348321cfbc2f03e00f0f4d9c10438ccf9cc8593b220ed3cd"
+    },
+    "currentVersionVisibleInIndex": false
+  },
+  "previousGitHubTag": {
+    "tag": "v0.1.9",
+    "commit": "1327d707c3ff2e77d7e0e9b0a8c5bd5a980d2945",
+    "unchanged": true
+  }
+}
