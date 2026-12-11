@@ -2197,7 +2197,7 @@ test("entry 的文档菜单：三态写入互斥属性、写后读回并重扫",
   const items=allItems.filter(item=>item.label.startsWith("数学渲染："));
   assert.equal(items.length, 3, "三态菜单项");
   assert.deepEqual(allItems.filter(item=>!items.includes(item)).map(item=>item.label),[
-    "便携 HTML (Provided by Typst Math)", "紧凑 ZIP (Provided by Typst Math)",
+    "便携 HTML (Typst)", "紧凑 ZIP (Typst)",
   ]);
   assert.deepEqual(items.map((item) => item.label), [
     "数学渲染：跟随全局档位",
@@ -2240,7 +2240,7 @@ test("Web PDF and HTML share a provider-owned submenu without altering peer expo
     assert.deepEqual(exports.map(x=>x.id),browser?[`${prefix}group`]:[`${prefix}portable-html`,`${prefix}compact-zip`],frontend);
     const leaves=browser?exports[0].submenu:exports;
     assert.deepEqual(leaves.map(x=>x.id),['portable-html','compact-zip',...browser?['browser-print','direct-pdf']:[]].map(x=>prefix+x),frontend);
-    assert.ok([...exports,...leaves].every(x=>x.label.endsWith(' (Provided by Typst Math)')));
+    assert.ok([...exports,...leaves].every(x=>x.label.endsWith(' (Typst)')));
     if (browser) assert.equal(exports[0].type,'submenu');
     host.plugin.onunload();
   }
