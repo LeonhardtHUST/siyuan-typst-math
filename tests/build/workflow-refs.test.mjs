@@ -19,7 +19,7 @@ const workflows = readdirSync(workflowDirectory)
   .map((name) => ({ name, text: readFileSync(join(workflowDirectory, name), 'utf8') }));
 
 const nodeInvocations = (text) => [...text.matchAll(/\bnode\s+([A-Za-z0-9_./-]+\.mjs)\b/g)].map((match) => match[1]);
-const npmInvocations = (text) => [...text.matchAll(/\b(?:npm|bun)\s+run\s+([A-Za-z0-9:_-]+)/g)].map((match) => match[1]);
+const npmInvocations = (text) => [...text.matchAll(/\b(?:(?:npm|bun)\s+run|node\s+--run)\s+([A-Za-z0-9:_-]+)/g)].map((match) => match[1]);
 const nodeTestGlobs = (text) => [...text.matchAll(/node\s+--test\s+["']?([^"'\s]+)["']?/g)].map((match) => match[1]);
 
 test('every script the workflows run exists in the tree', () => {
