@@ -27,6 +27,12 @@ Before updating, export a backup from the plugin's **Presets** settings. Quit Si
 
 Disable the original `clouder0/siyuan-typst-plugin` before enabling this one: both packages can coexist, but they must not render the same document. Browser access needs a secure context (`https://` or `http://localhost`); on `http://<lan-ip>` the plugin falls back to KaTeX and explains why.
 
+## Desktop formula editor
+
+Select `a+b` and type a full-width `（` to get `(a+b)`. Type it again to keep full-width parentheses. Quoted text stays as typed. Try `inf` for contextual completion, hover over a wavy underline for details, or right-click Format to choose spacing and line breaks.
+
+Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict.
+
 ## 0.1.1
 
 - **Two render modes**: use the top-bar button or `window.__typstNextRenderMode.set("typst-first")`. `katex-first` is the default; `custom-typstmath=1` opts a document into Typst, and `custom-katexmath=1` opts it back into KaTeX. Explicit `\t{}` / `\traw{}` content keeps its existing meaning. The legacy `<!-- typst-math -->` marker remains readable.
