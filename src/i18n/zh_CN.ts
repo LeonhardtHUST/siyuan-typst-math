@@ -306,6 +306,8 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "conversion.keptAsIs": "（保留原文，不替换）",
 
   // index.ts 设置面板文案
+  "index.setting.renderMode.katex": "katex-first（默认 KaTeX，按文档开启 Typst）",
+  "index.setting.renderMode.typst": "typst-first（默认 Typst，按文档退回 KaTeX）",
   "index.setting.renderMode.title": "数学渲染档位",
   "index.setting.renderMode.description": "katex-first：默认 KaTeX，文档加自定义属性 custom-typstmath=1 才用 Typst；typst-first：默认 Typst，文档加 custom-katexmath=1 才用 KaTeX。公式内容带反斜杠-t 前缀时始终用 Typst。",
   "index.setting.lightMath.title": "轻量数学渲染（实验）",
