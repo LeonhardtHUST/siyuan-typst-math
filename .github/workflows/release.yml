@@ -219,6 +219,9 @@ jobs:
       - name: Type-check
         run: bunx tsc --noEmit
 
+      - name: Check strict TypeScript settings
+        run: node --run typecheck:strict
+
       - name: Build production package
         run: bun run build
 

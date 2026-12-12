@@ -87,6 +87,7 @@ test('the validate job runs every release gate before uploading artifacts', () =
     'bun install --frozen-lockfile',
     'node --test "tests/**/*.test.mjs"',
     'bunx tsc --noEmit',
+    'node --run typecheck:strict',
     'bun run build',
     'node scripts/check-abi.mjs',
     'node scripts/check-release.mjs',

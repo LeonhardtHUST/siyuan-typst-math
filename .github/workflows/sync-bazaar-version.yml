@@ -22,7 +22,7 @@ concurrency:
 jobs:
   sync:
     name: Sync MARKETPLACE.md version
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,20 +39,24 @@ jobs:
           node-version: "24"
 
       - name: Verify the corresponding release exists
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
-          if ! gh release view "v${version}" --repo "${GITHUB_REPOSITORY}" --json tagName,isDraft,isPrerelease >/dev/null; then
+          if [[ "$(gh release view "v${version}" --repo "${GITHUB_REPOSITORY}" --json isDraft,isPrerelease --jq '(.isDraft or .isPrerelease) | not')" != true ]]; then
             echo "No published release v${version}; skipping marketplace declaration sync."
             exit 0
           fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
       - name: Update the bazaar version declaration
+        if: steps.release.outputs.published == 'true'
         run: node scripts/publication/sync-marketplace-version.mjs
 
       - name: Detect a no-op
+        if: steps.release.outputs.published == 'true'
         id: diff
         run: |
           if git diff --quiet -- MARKETPLACE.md; then
@@ -74,6 +78,7 @@ jobs:
           git checkout -B "$branch"
           git add MARKETPLACE.md
           git commit -m "chore: sync bazaar declaration to v${version}"
+          gh auth setup-git --hostname github.com
           git push origin "HEAD:${branch}"
           pr_url="$(gh pr create \
             --repo "${GITHUB_REPOSITORY}" \
