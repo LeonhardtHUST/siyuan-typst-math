@@ -1483,7 +1483,13 @@ export function createNativeMathEditorEnhancer(
       setStyle(overlay, "word-break", "normal");
       setStyle(overlay, "color", "var(--b3-theme-on-background, #1f2328)");
       originalParent.insertBefore(wrapper, textarea);
-      wrapper.appendChild(textarea);
+      // 普通 appendChild 会让宿主刚 select() 的输入框失焦，事后 focus 无法撤销 blur。
+      const movable = wrapper as HTMLElement & { moveBefore?: (node: Node, before: Node | null) => void };
+      if (hadFocus && typeof movable.moveBefore === "function") {
+        movable.moveBefore(textarea, null);
+      } else {
+        wrapper.appendChild(textarea);
+      }
       wrapper.appendChild(overlay);
       writeTrackedStyle(editor, textarea, "width", "100%");
       writeTrackedStyle(editor, textarea, "box-sizing", "border-box");
@@ -1499,7 +1505,8 @@ export function createNativeMathEditorEnhancer(
       syncOverlayLayout(editor);
       // 恢复焦点；全选（宿主 select()）折叠到末尾，避免用户随手一点清空整条公式。
       try {
-        if (hadFocus || textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length) {
+        if (ownerDocument.activeElement !== textarea &&
+            (hadFocus || textarea.selectionStart === 0 && textarea.selectionEnd === textarea.value.length)) {
           textarea.focus?.({ preventScroll: true } as FocusOptions);
         }
       } catch {
@@ -1721,7 +1728,7 @@ export function createNativeMathEditorEnhancer(
     if (existing) {
       if (!isEditorAlive(existing)) {
         disposeEditor(existing);
-      } else if (existing.textarea === textarea) {
+      } else if (existing.textarea === textarea && existing.renderElement === renderElement) {
         return false;
       } else {
         disposeEditor(existing);
