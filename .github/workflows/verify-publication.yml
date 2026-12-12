@@ -1,0 +1,39 @@
+name: Verify publication (read only)
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Original Release run containing publication-readback receipt
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v4
+        with:
+          name: publication-readback
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Read public registry without republishing
+        run: |
+          rm -f publication-report.json
+          node scripts/publication/verify-publication.mjs --expected npm-expected.json --report publication-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-publication-readback
+          path: |
+            npm-expected.json
+            publication-report.json
+          if-no-files-found: error
