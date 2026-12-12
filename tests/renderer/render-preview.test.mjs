@@ -618,6 +618,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       showMessage: (...args) => notices.push(args),
       fetchPost,
     },
+    "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-editor.ts": {
       createNativeMathEditorEnhancer: (options) => {
         editor.factoryCalls += 1;
