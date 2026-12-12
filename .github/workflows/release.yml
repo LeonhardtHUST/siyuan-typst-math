@@ -468,27 +468,36 @@ jobs:
               --generate-notes
           fi
 
+      - name: Bind expected npm tarball before publishing
+        run: |
+          npm pack ./npm-stage --ignore-scripts --json > npm-pack.json
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const [pack] = JSON.parse(readFileSync('npm-pack.json', 'utf8'));
+          const { name, version } = JSON.parse(readFileSync('npm-stage/package.json', 'utf8'));
+          if (pack.name !== name || pack.version !== version || !pack.integrity) throw new Error('pack identity mismatch');
+          writeFileSync('npm-expected.json', JSON.stringify({ name, version, integrity: pack.integrity, commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }, null, 2));
+          copyFileSync(pack.filename, 'npm-candidate.tgz');
+          NODE
+
       # Trusted publishing: the npm CLI exchanges the GitHub OIDC token from
       # this job's id-token permission. No long-lived npm token is stored.
       - name: Publish to npm with provenance
         working-directory: npm-stage
         # `--tag latest` is explicit on purpose: a release must move the `latest`
         # dist-tag, and a stale default would leave users on the previous version.
-        run: npm publish --provenance --access public --tag latest
+        run: npm publish --provenance --access public --tag latest ../npm-candidate.tgz
 
-      - name: Verify the latest dist-tag points at this version
-        env:
-          RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 30); do
-            actual="$(npm view "siyuan-typst-math" dist-tags.latest 2>/dev/null)" || actual=""
-            if [ "$actual" = "${RELEASE_VERSION}" ]; then
-              echo "latest -> ${actual}"
-              exit 0
-            fi
-            echo "attempt ${attempt}: latest is '${actual}', waiting for the registry"
-            sleep 10
-          done
-          echo "error: latest dist-tag does not point at ${RELEASE_VERSION}" >&2
-          exit 1
+      - name: Verify published npm bytes and latest
+        run: node scripts/publication/verify-publication.mjs --expected npm-expected.json --report publication-report.json
+
+      - name: Preserve post-publication evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publication-readback
+          path: |
+            npm-expected.json
+            publication-report.json
+          if-no-files-found: error

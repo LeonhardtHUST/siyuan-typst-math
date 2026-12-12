@@ -13,9 +13,9 @@ test('publishing moves the latest dist-tag and proves it moved', () => {
   const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
   assert.match(workflow, /npm publish --provenance --access public --tag latest/);
   const publishAt = workflow.indexOf('npm publish --provenance');
-  const verifyAt = workflow.indexOf('Verify the latest dist-tag points at this version');
+  const verifyAt = workflow.indexOf('Verify published npm bytes and latest');
   assert.ok(publishAt !== -1 && verifyAt > publishAt, 'the dist-tag check must follow the publish');
-  assert.match(workflow, /latest dist-tag does not point at/);
+  assert.match(workflow, /verify-publication\.mjs --expected npm-expected\.json/);
 });
 
 test('the publish job quotes the stage verification command exactly once', () => {
@@ -45,7 +45,7 @@ test('every release carries the corresponding source offer', () => {
 
 test('the dist-tag check gives the registry a real window', () => {
   const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
-  // A 60 s window failed on 0.1.4 even though the publish succeeded.
-  assert.match(workflow, /for attempt in \$\(seq 1 30\)/);
-  assert.match(workflow, /sleep 10/);
+  assert.match(workflow, /verify-publication\.mjs/);
+  const checker = readFileSync(join(repositoryRoot, 'scripts/publication/verify-publication.mjs'), 'utf8');
+  assert.match(checker, /attempts = 60, interval = 10000/);
 });
