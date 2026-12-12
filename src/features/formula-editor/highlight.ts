@@ -1,3 +1,4 @@
+import { editorMetrics, type AppearanceSource } from "../../editor/appearance.ts";
 import { tokenizeMathSource, type MathDialect, type MathToken } from "../../editor/math-language.ts";
 import { findMatchingBracket } from "./brackets.ts";
 import { installIndentGuides, normalizeIndentOptions, type IndentOptions } from "../editor-indent/index.ts";
@@ -9,6 +10,7 @@ const maxTokens = 2_048;
 export type DraftHighlightIndent = Readonly<{
   options: () => Partial<IndentOptions>;
   guides: () => boolean;
+  appearance?: AppearanceSource;
 }>;
 
 /** A visual aid only. The native textarea remains the only editing surface. */
@@ -129,6 +131,7 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
     container: ink,
     getSource: () => field.value,
     getOptions: () => indent.options(),
+    offset: () => indent.appearance?.read().guideOffset ?? 4,
     enabled: () => { try { return !mirror.hidden && indent.guides() === true; } catch { return false; } },
   }) : undefined;
 
@@ -196,7 +199,7 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
       brackets = new Map();
       const tokens = (options?.tokenize ?? draftHighlightTokens)(source, dialect);
       drawable = tokens !== null;
-      ink.replaceChildren();
+      ink.replaceChildren(...(guides ? [guides.element] : []));
       if (tokens !== null) {
         const children = doc.createDocumentFragment();
         for (const token of tokens) {
@@ -224,6 +227,27 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
     guides?.requestRefresh();
   };
 
+  const appearance = indent?.appearance;
+  let automaticHeight = field.style.height;
+  const applyAppearance = () => {
+    if (!appearance || disposed) return;
+    const settings = appearance.read();
+    const m = editorMetrics(settings);
+    for (const element of [field, ink]) {
+      element.style.fontSize = m.size + "px";
+      element.style.lineHeight = m.line + "px";
+      element.style.fontFamily = settings.monoFont || "var(--b3-font-family-editor-code,var(--b3-font-family-code,monospace))";
+      element.style.padding = m.vertical + "px " + m.horizontal + "px";
+    }
+    ink.style.paddingInlineEnd = "0";
+    // Keep a height the user has chosen by dragging the resize handle.
+    if (field.style.height === automaticHeight) {
+      automaticHeight = (m.line * 5 + m.vertical * 2 + 2) + "px";
+      field.style.height = automaticHeight;
+    }
+  };
+  applyAppearance();
+  const unsubscribe = appearance?.subscribe(() => { applyAppearance(); refresh(); });
   field.addEventListener("scroll", sync, { passive: true });
   for (const kind of ["select", "click", "keyup", "focus"]) field.addEventListener(kind, markPair);
   const observer = new view.ResizeObserver(refresh);
@@ -237,6 +261,7 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
     dispose() {
       if (disposed) return;
       disposed = true;
+      unsubscribe?.();
       observer.disconnect();
       guides?.dispose();
       if (previousTabSize !== null) {

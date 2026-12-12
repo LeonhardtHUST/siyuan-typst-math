@@ -76,6 +76,7 @@ export type IndentGuidesOptions = Readonly<{
   getSource: () => string;
   getOptions: () => Partial<IndentOptions>;
   enabled: () => boolean;
+  offset?: () => number;
   /** 镜像层末尾可能附加、但源码里没有的占位字符（默认零宽空格），量取时跳过。 */
   sentinel?: string;
 }>;
@@ -255,9 +256,12 @@ export function installIndentGuides(
       return;
     }
     let source = "";
+    let offset = 4;
     let indentOptions: Partial<IndentOptions> | null | undefined;
     try {
       source = options.getSource();
+      const requested = options.offset?.();
+      if (requested !== undefined && Number.isFinite(requested)) offset = Math.min(6, Math.max(2, requested));
       indentOptions = options.getOptions();
     } catch {
       layerStyle?.setProperty("display", "none");
@@ -323,7 +327,7 @@ export function installIndentGuides(
       barStyle?.setProperty("position", "absolute");
       barStyle?.setProperty(
         "left",
-        `${rect.left - containerRect.left - clientLeft + scrollLeft - 4}px`,
+        `${rect.left - containerRect.left - clientLeft + scrollLeft - offset}px`,
       );
       barStyle?.setProperty(
         "top",

@@ -2331,3 +2331,33 @@ test("a reused textarea switches its panel binding to the new formula", () => {
   assert.deepEqual(events, [host.detail.renderElement, "cleanup", next.detail.renderElement]);
   enhancer.dispose();
 });
+
+test("layout updates remeasure wrapped lines, keep the source and restore host styles on dispose", () => {
+  const { detail, textarea, gutter, row } = createHost({ source: "    alpha + beta" });
+  row.querySelector = selector => selector === ".protyle-linenumber__rows" ? gutter : null;
+  let calls = 0;
+  detail.toolbar.subElementResizeCB = () => { calls++; };
+  const prefs = { editorFontSize: 0, editorPadding: 8, editorLineHeight: 1.6, guideOffset: 4, monoFont: "" };
+  let refresh;
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    appearance: {
+      read: () => prefs,
+      subscribe(fn) { refresh = fn; return () => { refresh = null; }; },
+    },
+  });
+  assert.equal(enhancer.enhance(detail), true);
+  assert.equal(textarea.style.getPropertyValue("font-size"), "15px");
+  assert.equal(gutter.style.getPropertyValue("line-height"), "24px");
+  prefs.editorFontSize = 20;
+  prefs.editorPadding = 12;
+  refresh();
+  assert.equal(calls, 2);
+  assert.equal(textarea.style.getPropertyValue("line-height"), "32px");
+  assert.equal(gutter.style.getPropertyValue("padding-block"), "12px");
+  assert.equal(textarea.value, "    alpha + beta");
+  enhancer.dispose();
+  assert.equal(refresh, null);
+  assert.equal(gutter.style.getPropertyValue("padding-block"), "");
+  assert.equal(textarea.style.getPropertyValue("font-size"), "");
+});

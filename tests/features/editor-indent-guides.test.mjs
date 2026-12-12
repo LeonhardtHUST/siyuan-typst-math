@@ -190,10 +190,11 @@ test("guides follow the scroll container and the configured width, and re-render
     getSource: () => "\t\tx\n\t\t\t",
     getOptions: () => tab,
     enabled: () => enabled,
+    offset: () => 6,
   });
   guides.refresh();
   // 第 1 行是纯空白行：不画。第 0 行的两条线在偏移 1、2 的制表符左缘。
-  const expected = (offset) => metrics.left + offset * metrics.width - 40 - 2 + 7 - 4;
+  const expected = (offset) => metrics.left + offset * metrics.width - 40 - 2 + 7 - 6;
   assert.equal(bars(guides.element).length, 2);
   assert.deepEqual(bars(guides.element).map(leftOf), [1, 2].map(expected));
   assert.equal(bars(guides.element)[0].style.getPropertyValue("top"), `${metrics.top - 20 - 3 + 11}px`);
