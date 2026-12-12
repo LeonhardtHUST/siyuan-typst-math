@@ -323,7 +323,7 @@ export function installIndentGuides(
       barStyle?.setProperty("position", "absolute");
       barStyle?.setProperty(
         "left",
-        `${rect.left - containerRect.left - clientLeft + scrollLeft}px`,
+        `${rect.left - containerRect.left - clientLeft + scrollLeft - 4}px`,
       );
       barStyle?.setProperty(
         "top",

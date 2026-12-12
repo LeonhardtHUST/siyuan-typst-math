@@ -2,6 +2,18 @@
  * English messages. Keys must match zh_CN exactly; see tests/i18n/i18n.test.mjs.
  */
 export const en_US: Readonly<Record<string, string>> = Object.freeze({
+  "assist.autoCorrect": "Convert full-width punctuation",
+  "assist.repeatUndo": "Repeat to keep full-width punctuation",
+  "assist.checkSyntax": "Check syntax and suggest fixes",
+  "assist.rainbow": "Color matching brackets by depth",
+  "assist.hoverTips": "Show syntax on hover",
+  "assist.ctrlHover": "Require Ctrl to trigger help",
+  "assist.releaseHide": "Hide Ctrl-triggered help on key release",
+  "assist.ctrlDocs": "Ctrl + click opens the official docs",
+  "assist.title": "Typst editing assistance",
+  "assist.description": "Automatic correction skips quoted text. On Mac, ⌘ also works for help.",
+  "assist.usage": "Typst notation",
+  "assist.usageDescription": "Choose notation for completions or scan your notes first.",
   "common.saving": "Saving…",
   "common.saved": "Saved",
   "common.saveFailed": "Save failed: {reason}",

@@ -1710,7 +1710,7 @@ test("indent guides are drawn inside the overlay from measured character rects a
   assert.equal(overlay.textContent, source + "\u200b", "the layer adds no text");
   const bars = () => layer.childNodes;
   assert.equal(bars().length, 2, "two tab stops; the blank line and the two-space line have none");
-  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("left")), ["40px", "40px"]);
+  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("left")), ["36px", "36px"]);
   assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("top")), ["0px", "22px"]);
   assert.equal(bars()[0].style.getPropertyValue("width"), "1px");
   type("\talpha\n\t\tbeta\n\n  x\n");
@@ -1723,7 +1723,7 @@ test("indent guides are drawn inside the overlay from measured character rects a
   state.guides = true;
   type("\t\talpha\n\t\tbeta\n\n  x\n");
   assert.equal(bars().length, 4);
-  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("left")), ["40px", "72px", "40px", "72px"]);
+  assert.deepEqual(bars().map((bar) => bar.style.getPropertyValue("left")), ["36px", "68px", "36px", "68px"]);
   enhancer.dispose();
   assert.equal(overlayOf(host), undefined);
   assert.equal(descendants(host.panel).filter((node) => node.tagName === "PRE").length, 0);

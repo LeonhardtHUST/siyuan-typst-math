@@ -30,7 +30,19 @@ export type EnterTarget = "nextLineStart" | "nextLineEnd" | "newLine";
 /** 编译失败时的行为：立即呈现 / 编辑期间保留上次成功结果（变灰）/ 回退 KaTeX。 */
 export type RenderFailurePolicy = "immediate" | "ghost" | "fallback";
 
-export type EditorSettings = Readonly<{
+const assistDefaults = {
+  autoCorrect: true,
+  repeatUndo: true,
+  checkSyntax: true,
+  rainbow: true,
+  hoverTips: true,
+  ctrlHover: false,
+  releaseHide: true,
+  ctrlDocs: true,
+};
+type AssistSettings = typeof assistDefaults;
+
+export type EditorSettings = Readonly<AssistSettings & {
   /** 正文里连续输入 $$ 或 ￥￥ 时建立行内公式（R2）。 */
   readonly autoInlineMath: boolean;
   /** 空公式的 Backspace / Ctrl+Z 回退到原符号（R3）。 */
@@ -74,6 +86,7 @@ export type EditorSettings = Readonly<{
 }>;
 
 export const defaultEditorSettings: EditorSettings = Object.freeze({
+  ...assistDefaults,
   autoInlineMath: true,
   restoreSymbols: true,
   indentMode: "tab",
@@ -172,6 +185,12 @@ export function parseEditorSettings(
     return defaultEditorSettings;
   }
   const invalid: string[] = [];
+  const assist = { ...assistDefaults };
+  for (const key of Object.keys(assist) as (keyof AssistSettings)[]) {
+    const result = readBoolean(raw[key], assist[key]);
+    if (result.invalid) invalid.push(key);
+    assist[key] = result.value;
+  }
   const auto = readBoolean(raw.autoInlineMath, defaultEditorSettings.autoInlineMath);
   const restore = readBoolean(raw.restoreSymbols, defaultEditorSettings.restoreSymbols);
   const mode = readIndentMode(raw.indentMode, defaultEditorSettings.indentMode);
@@ -227,6 +246,7 @@ export function parseEditorSettings(
     }
   }
   return {
+    ...assist,
     autoInlineMath: auto.value,
     restoreSymbols: restore.value,
     indentMode: mode.value,
@@ -282,28 +302,10 @@ export function createEditorSettingsStore(
   let queue: Promise<unknown> = Promise.resolve();
   const update = (patch: Partial<EditorSettings>): Promise<EditorSettingsWriteResult> => {
     const run = async (): Promise<EditorSettingsWriteResult> => {
-      const next: EditorSettings = {
-        autoInlineMath: patch.autoInlineMath ?? current.autoInlineMath,
-        restoreSymbols: patch.restoreSymbols ?? current.restoreSymbols,
-        indentMode: patch.indentMode ?? current.indentMode,
-        indentWidth: patch.indentWidth ?? current.indentWidth,
-        indentGuides: patch.indentGuides ?? current.indentGuides,
-        enterAction: patch.enterAction ?? current.enterAction,
-        swapEnterShiftEnter: patch.swapEnterShiftEnter ?? current.swapEnterShiftEnter,
-        enterTarget: patch.enterTarget ?? current.enterTarget,
-        renderFailure: patch.renderFailure ?? current.renderFailure,
-        inlineMarginEnabled: patch.inlineMarginEnabled ?? current.inlineMarginEnabled,
-        inlineMarginLeft: patch.inlineMarginLeft ?? current.inlineMarginLeft,
-        inlineMarginRight: patch.inlineMarginRight ?? current.inlineMarginRight,
-        inlineMarginMode: patch.inlineMarginMode ?? current.inlineMarginMode,
-        shortcutExportImage: patch.shortcutExportImage ?? current.shortcutExportImage,
-        shortcutPin: patch.shortcutPin ?? current.shortcutPin,
-        shortcutClose: patch.shortcutClose ?? current.shortcutClose,
-        blurCloseEnabled: patch.blurCloseEnabled ?? current.blurCloseEnabled,
-        autoSaveEnabled: patch.autoSaveEnabled ?? current.autoSaveEnabled,
-        uiFont: patch.uiFont ?? current.uiFont,
-        monoFont: patch.monoFont ?? current.monoFont,
-      };
+      const next = { ...current };
+      for (const key of Object.keys(current) as (keyof EditorSettings)[]) {
+        if (typeof patch[key] === typeof current[key]) Object.assign(next, { [key]: patch[key] });
+      }
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
         await write(editorSettingsPatch(next) as unknown as Record<string, unknown>);
@@ -814,5 +816,23 @@ export function buildEditorSettingsItems(
     });
   }
 
+  const assistance = documentRef.createElement("div");
+  assistance.setAttribute("style", "display:grid; gap:6px; justify-items:start");
+  for (const key of Object.keys(assistDefaults) as (keyof AssistSettings)[]) {
+    const label = settingLabel(documentRef, t("assist." + key));
+    const input = documentRef.createElement("input");
+    input.setAttribute("type", "checkbox");
+    input.setAttribute("data-editor-setting", key);
+    input.checked = store.get()[key];
+    label.append(input);
+    assistance.append(label);
+    const status = attachStatus(documentRef, assistance);
+    const update = createUpdateBinding(status, () => { input.checked = store.get()[key]; });
+    input.addEventListener("change", () => {
+      const checked = input.checked;
+      update(() => store.update({ [key]: checked }));
+    });
+  }
+  items.push({ title: t("assist.title"), description: t("assist.description"), element: assistance });
   return items;
 }
