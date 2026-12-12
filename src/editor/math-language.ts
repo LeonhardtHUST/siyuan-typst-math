@@ -1,3 +1,5 @@
+import { doubleStruck, englishDetails, extraHelp, greek, operators, referencePage } from "./typst-terms.ts";
+
 export type MathDialect = "katex" | "typst";
 
 export type MathTokenKind =
@@ -29,6 +31,8 @@ export type MathCompletionRequest = Readonly<{
   explicit?: boolean;
   composing?: boolean;
   maxResults?: number;
+  lang?: string;
+  preferred?: (word: string) => string;
 }>;
 
 export type MathCompletion = Readonly<{
@@ -118,13 +122,13 @@ const identifierContinueAt = (source: string, index: number): boolean => {
   return unicodeIdentifierContinue.test(source.slice(index, index + width));
 };
 
-const scanIdentifier = (source: string, start: number): number => {
+const scanIdentifier = (source: string, start: number, math = false): number => {
   const length = source.length;
   let index = start + widthAt(source, start);
   while (index < length) {
     const code = source.charCodeAt(index);
     if (code < 0x80) {
-      if (!asciiIdentifierContinue(code)) {
+      if ((math && code === 95) || !asciiIdentifierContinue(code)) {
         break;
       }
       index += 1;
@@ -285,6 +289,7 @@ const typstFunctions = new Set([
   "class",
   "display",
   "dot",
+  "hat",
   "floor",
   "frac",
   "frak",
@@ -321,6 +326,13 @@ const typstFunctions = new Set([
 ]);
 
 const typstSymbols = new Set([
+  ...Object.keys(greek),
+  ...Object.keys(operators),
+  ...doubleStruck.keys(),
+  "infinity",
+  "gradient",
+  "mapsto",
+  "dif",
   "alpha",
   "approx",
   "beta",
@@ -446,8 +458,8 @@ export function tokenizeMathSource(
       index = end;
       continue;
     }
-    if (identifierStartAt(source, index)) {
-      const end = scanIdentifier(source, index);
+    if (identifierStartAt(source, index) && !(dialect === "typst" && code === 95)) {
+      const end = scanIdentifier(source, index, dialect === "typst");
       push(
         index,
         end,
@@ -541,17 +553,17 @@ const curatedMathCompletions: readonly CuratedEntry[] = [
   makeSymbol("sigma", "\\sigma", "希腊字母 σ"),
   makeSymbol("phi", "\\phi", "希腊字母 φ"),
   makeSymbol("omega", "\\omega", "希腊字母 ω"),
-  makeSymbol("nabla", "\\nabla", "向量微分算子 ∇"),
-  makeSymbol("partial", "\\partial", "偏导数符号 ∂"),
-  makeSymbol("oo", "\\infty", "无穷大 ∞", ["infinity", "inf"]),
-  makeSymbol("sum", "\\sum", "求和运算符 ∑", ["summation"]),
-  makeSymbol("product", "\\prod", "连乘运算符 ∏", ["prod"]),
-  makeSymbol("integral", "\\int", "积分运算符 ∫", ["int"]),
-  makeSymbol("times", "\\times", "乘号 ×"),
-  makeSymbol("in", "\\in", "属于关系 ∈"),
-  makeSymbol("subset", "\\subset", "子集关系 ⊂"),
-  makeSymbol("approx", "\\approx", "约等于关系 ≈"),
-  makeSymbol("equiv", "\\equiv", "恒等关系 ≡"),
+  makeSymbol("nabla", "\\nabla", "∇ 向量微分算子"),
+  makeSymbol("partial", "\\partial", "∂ 偏导数"),
+  makeSymbol("oo", "\\infty", "∞ 无穷大", ["infinity", "inf"]),
+  makeSymbol("sum", "\\sum", "∑ 求和", ["summation"]),
+  makeSymbol("product", "\\prod", "∏ 连乘", ["prod"]),
+  makeSymbol("integral", "\\int", "∫ 积分", ["int"]),
+  makeSymbol("times", "\\times", "× 乘号"),
+  makeSymbol("in", "\\in", "∈ 属于"),
+  makeSymbol("subset", "\\subset", "⊂ 子集"),
+  makeSymbol("approx", "\\approx", "≈ 约等于"),
+  makeSymbol("equiv", "\\equiv", "≡ 恒等于"),
   makeEntry(
     [],
     makeSide("sqrt", "function", "平方根", "sqrt(x)", "sqrt(radicand)", [5, 6]),
@@ -559,12 +571,12 @@ const curatedMathCompletions: readonly CuratedEntry[] = [
   ),
   makeEntry(
     [],
-    makeSide("root", "function", "n 次根", "root(3, x)", "root(index, radicand)", [5, 6]),
+    makeSide("root", "function", "n 次根", "root(3, x)", "root(n, x)", [5, 6]),
     makeSide("\\sqrt[n]", "function", "n 次根", "\\sqrt[3]{x}", "\\sqrt[index]{radicand}", [6, 7]),
   ),
   makeEntry(
     [],
-    makeSide("frac", "function", "分数", "frac(a, b)", "frac(numerator, denominator)", [5, 6]),
+    makeSide("frac", "function", "分数", "frac(a, b)", "frac(a, b)", [5, 6]),
     makeSide("\\frac", "function", "分数", "\\frac{a}{b}", "\\frac{numerator}{denominator}", [6, 7]),
   ),
   makeEntry(
@@ -574,62 +586,62 @@ const curatedMathCompletions: readonly CuratedEntry[] = [
   ),
   makeEntry(
     [],
-    makeSide("mat", "function", "矩阵，先行后列用分号分行", "mat(1, 2; 3, 4)", "mat(..cells; delim: auto)", [4, 5]),
+    makeSide("mat", "function", "矩阵，逗号分列，分号换行", "mat(1, 2; 3, 4)", "mat(a, b; c, d)", [4, 5]),
     makeSide("\\begin{pmatrix}", "function", "矩阵", "\\begin{pmatrix}1 & 2\\\\3 & 4\\end{pmatrix}", "\\begin{pmatrix} ... \\end{pmatrix}", [15, 16]),
   ),
   makeEntry(
     [],
-    makeSide("cases", "function", "分段函数", "cases(x & \"if\" x > 0, -x & \"otherwise\")", "cases(..branches; delim: auto)", [6, 7]),
+    makeSide("cases", "function", "分段函数，用 & 对齐条件", "cases(x & \"if\" x > 0, -x & \"otherwise\")", "cases(x, y)", [6, 7]),
     makeSide("\\begin{cases}", "function", "分段函数", "\\begin{cases}x & \\text{if } x > 0\\\\-x & \\text{otherwise}\\end{cases}", "\\begin{cases} ... \\end{cases}", [13, 14]),
   ),
   makeEntry(
     [],
-    makeSide("vec", "function", "列向量", "vec(1, 2, 3)", "vec(..elements; delim: auto)", [4, 5]),
+    makeSide("vec", "function", "列向量", "vec(1, 2, 3)", "vec(x, y, z)", [4, 5]),
     makeSide("\\vec", "function", "列向量", "\\vec{x}", "\\vec{vector}", [5, 6]),
   ),
   makeEntry(
     [],
-    makeSide("lr", "function", "自动缩放的定界符", "lr((x + 1))", "lr(body; size: 100%)", [4, 5]),
-    makeSide("\\left", "function", "自动缩放的定界符", "\\left(x\\right)", "\\left(content\\right)", [6, 7]),
+    makeSide("lr", "function", "括号随内容缩放", "lr((x + 1))", "lr((x + y))", [4, 5]),
+    makeSide("\\left", "function", "括号随内容缩放", "\\left(x\\right)", "\\left(content\\right)", [6, 7]),
   ),
   makeEntry(
     [],
-    makeSide("abs", "function", "绝对值", "abs(x)", "abs(body; size: auto)", [4, 5]),
+    makeSide("abs", "function", "绝对值", "abs(x)", "abs(x)", [4, 5]),
     makeSide("\\left|", "function", "绝对值", "\\left| x \\right|", "\\left| content \\right|", [7, 8]),
   ),
   makeEntry(
     [],
-    makeSide("norm", "function", "范数", "norm(x)", "norm(body; size: auto)", [5, 6]),
+    makeSide("norm", "function", "范数", "norm(x)", "norm(x)", [5, 6]),
     makeSide("\\left\\|", "function", "范数", "\\left\\| x \\right\\|", "\\left\\| content \\right\\|", [8, 9]),
   ),
   makeEntry(
     [],
-    makeSide("floor", "function", "向下取整", "floor(x)", "floor(body; size: auto)", [6, 7]),
+    makeSide("floor", "function", "向下取整", "floor(x)", "floor(x)", [6, 7]),
     makeSide("\\left\\lfloor", "function", "向下取整", "\\left\\lfloor x \\right\\rfloor", "\\left\\lfloor content \\right\\rfloor", [13, 14]),
   ),
   makeEntry(
     [],
-    makeSide("ceil", "function", "向上取整", "ceil(x)", "ceil(body; size: auto)", [5, 6]),
+    makeSide("ceil", "function", "向上取整", "ceil(x)", "ceil(x)", [5, 6]),
     makeSide("\\left\\lceil", "function", "向上取整", "\\left\\lceil x \\right\\rceil", "\\left\\lceil content \\right\\rceil", [12, 13]),
   ),
   makeEntry(
     [],
-    makeSide("round", "function", "四舍五入", "round(x)", "round(body; size: auto)", [6, 7]),
+    makeSide("round", "function", "四舍五入", "round(x)", "round(x)", [6, 7]),
     makeSide("\\operatorname{round}", "function", "四舍五入", "\\operatorname{round}(x)", "\\operatorname{round}(content)", [21, 22]),
   ),
   makeEntry(
     [],
-    makeSide("op", "function", "文本运算符", "op(\"lim\", limits: #true)", "op(text; limits: auto)", [4, 7]),
-    makeSide("\\operatorname", "function", "文本运算符", "\\operatorname{lim}", "\\operatorname{text}", [14, 17]),
+    makeSide("op", "function", "自定义运算符", "op(\"lim\", limits: #true)", "op(\"lim\", limits: #true)", [4, 7]),
+    makeSide("\\operatorname", "function", "自定义运算符", "\\operatorname{lim}", "\\operatorname{text}", [14, 17]),
   ),
   makeEntry(
     [],
-    makeSide("text", "function", "公式中的正体文本", "text(\"x\")", "text(content; fill: none)", [6, 7]),
+    makeSide("text", "function", "公式中的正体文本", "text(\"x\")", "text(\"x\")", [6, 7]),
     makeSide("\\text", "function", "公式中的正体文本", "\\text{x}", "\\text{content}", [6, 7]),
   ),
   makeEntry(
     [],
-    makeSide("color", "fragment", "用内联代码给文字上色", "#text(fill: red)[x]", "#text(fill: color)[content]", [12, 15]),
+    makeSide("color", "fragment", "文字颜色", "#text(fill: red)[x]", "#text(fill: color)[content]", [12, 15]),
     makeSide("\\textcolor", "function", "给文字上色", "\\textcolor{red}{x}", "\\textcolor{color}{content}", [11, 14]),
   ),
   makeEntry(
@@ -649,13 +661,13 @@ const curatedMathCompletions: readonly CuratedEntry[] = [
   ),
   makeEntry(
     [],
-    makeSide("cal", "function", "花体字母", "cal(x)", "cal(body)", [4, 5]),
-    makeSide("\\mathcal", "function", "花体字母", "\\mathcal{x}", "\\mathcal{content}", [9, 10]),
+    makeSide("cal", "function", "书法体", "cal(x)", "cal(body)", [4, 5]),
+    makeSide("\\mathcal", "function", "书法体", "\\mathcal{x}", "\\mathcal{content}", [9, 10]),
   ),
   makeEntry(
     [],
-    makeSide("bb", "function", "黑板粗体字母", "bb(x)", "bb(body)", [3, 4]),
-    makeSide("\\mathbb", "function", "黑板粗体字母", "\\mathbb{x}", "\\mathbb{content}", [8, 9]),
+    makeSide("bb", "function", "双线体", "bb(x)", "bb(body)", [3, 4]),
+    makeSide("\\mathbb", "function", "双线体", "\\mathbb{x}", "\\mathbb{content}", [8, 9]),
   ),
   makeEntry(
     [],
@@ -674,18 +686,18 @@ const curatedMathCompletions: readonly CuratedEntry[] = [
   ),
   makeEntry(
     [],
-    makeSide("dot", "function", "点重音", "dot(x)", "dot(base; size: 100%)", [4, 5]),
-    makeSide("\\dot", "function", "点重音", "\\dot{x}", "\\dot{base}", [5, 6]),
+    makeSide("dot", "function", "字母上方加点", "dot(x)", "dot(base; size: 100%)", [4, 5]),
+    makeSide("\\dot", "function", "字母上方加点", "\\dot{x}", "\\dot{base}", [5, 6]),
   ),
   makeEntry(
     [],
-    makeSide("hat", "function", "帽子重音", "hat(x)", "hat(base; size: 100%)", [4, 5]),
-    makeSide("\\hat", "function", "帽子重音", "\\hat{x}", "\\hat{base}", [5, 6]),
+    makeSide("hat", "function", "字母上方加尖角", "hat(x)", "hat(base; size: 100%)", [4, 5]),
+    makeSide("\\hat", "function", "字母上方加尖角", "\\hat{x}", "\\hat{base}", [5, 6]),
   ),
   makeEntry(
     [],
-    makeSide("tilde", "function", "波浪重音", "tilde(x)", "tilde(base; size: 100%)", [6, 7]),
-    makeSide("\\tilde", "function", "波浪重音", "\\tilde{x}", "\\tilde{base}", [7, 8]),
+    makeSide("tilde", "function", "字母上方加波浪线", "tilde(x)", "tilde(base; size: 100%)", [6, 7]),
+    makeSide("\\tilde", "function", "字母上方加波浪线", "\\tilde{x}", "\\tilde{base}", [7, 8]),
   ),
   makeEntry(
     ["bar"],
@@ -694,8 +706,8 @@ const curatedMathCompletions: readonly CuratedEntry[] = [
   ),
   makeEntry(
     [],
-    makeSide("macron", "function", "横线重音", "macron(x)", "macron(base; size: 100%)", [7, 8]),
-    makeSide("\\bar", "function", "横线重音", "\\bar{x}", "\\bar{base}", [5, 6]),
+    makeSide("macron", "function", "字母上方加短横线", "macron(x)", "macron(base; size: 100%)", [7, 8]),
+    makeSide("\\bar", "function", "字母上方加短横线", "\\bar{x}", "\\bar{base}", [5, 6]),
   ),
   makeEntry(
     [],
@@ -735,8 +747,8 @@ const clamp = (value: number, maximum: number): number =>
   Math.max(0, Math.min(value, maximum));
 
 const compileSide = (
-  entry: CuratedEntry,
   side: CuratedSide,
+  aliases: readonly string[],
   dialect: MathDialect,
 ): CompiledCompletion => {
   const maximum = side.insertText.length;
@@ -745,7 +757,7 @@ const compileSide = (
   return {
     label: side.label,
     matchName: dialect === "katex" ? side.label.slice(1) : side.label,
-    aliases: entry.aliases,
+    aliases,
     kind: side.kind,
     signature: side.signature,
     detail: side.detail,
@@ -755,12 +767,55 @@ const compileSide = (
   };
 };
 
-const typstCompletions = curatedMathCompletions.map((entry) =>
-  compileSide(entry, entry.typst, "typst"),
-);
+const typstSymbol = (name: string, detail: string): CompiledCompletion =>
+  compileSide(makeSide(name, "symbol", detail, name), [], "typst");
+
+const typstCompletions = [
+  ...curatedMathCompletions.map((entry) => compileSide(entry.typst, entry.aliases, "typst")),
+  typstSymbol("infinity", "∞ 无穷大"),
+  typstSymbol("gradient", "∇ 梯度"),
+  typstSymbol("mapsto", "↦ 映射到"),
+  typstSymbol("mapsto.long", "⟼ 映射到（长箭头）"),
+  typstSymbol("dif", "微分符号 d"),
+  ...Object.entries(greek).map(([name, glyph]) => typstSymbol(name, `希腊字母 ${glyph}`)),
+  ...Object.entries(operators).map(([name, [zh]]) => typstSymbol(name, zh)),
+  ...Array.from(doubleStruck, ([name, glyph]) => typstSymbol(name, `${glyph} 双线体`)),
+];
 const katexCompletions = curatedMathCompletions.map((entry) =>
-  compileSide(entry, entry.katex, "katex"),
+  compileSide(entry.katex, entry.aliases, "katex"),
 );
+
+const byLabel = new Map(typstCompletions.map(entry => [entry.label, entry]));
+
+const chinese = (lang: string) => /^zh(?:[-_]|$)/i.test(lang);
+const detailFor = (entry: CompiledCompletion, lang: string): string => {
+  if (chinese(lang)) return entry.detail;
+  const name = entry.label;
+  if (doubleStruck.has(name)) return `${doubleStruck.get(name)} Double-struck`;
+  if (entry.detail.startsWith("希腊字母 ")) return entry.detail.replace("希腊字母", "Greek letter");
+  return operators[name]?.[1] ?? englishDetails[name] ?? name;
+};
+
+export function lookupMathHelp(
+  keyword: string,
+  lang: string,
+): { description: string; url: string } | null {
+  const name = keyword.replace(/^#/, "");
+  const entry = byLabel.get(name);
+  const url = referencePage(name);
+  if (!entry) {
+    if (!Object.prototype.hasOwnProperty.call(extraHelp, name)) return null;
+    return { description: extraHelp[name][chinese(lang) ? 0 : 1], url };
+  }
+  let example = entry.insertText;
+  if (doubleStruck.has(name)) example += ` = bb(${name[0]})`;
+  if (name === "oo" || name === "infinity") example = "infinity = oo";
+  if (name === "inf") example = "inf_(x in A) f(x)";
+  if (name === "lim") example = "lim_(x -> 0) f(x)";
+  if (name === "sum") example = "sum_(i=1)^n i";
+  if (name === "integral" || name === "dif") example = "integral_0^1 x dif x";
+  return { description: `${example} · ${detailFor(entry, lang)}`, url };
+}
 
 const scoreName = (name: string, query: string, offset: number): number => {
   if (name === query) {
@@ -781,6 +836,50 @@ const scoreCompletion = (entry: CompiledCompletion, query: string): number => {
     best = Math.min(best, scoreName(alias, query, 3));
   }
   return best;
+};
+
+// Lower scores win. Keep prefix/substring/alias tiers apart, then rank within
+// each tier by nearby uses, argument position and how much typing is left.
+const contextualScore = (
+  tokens: readonly MathToken[],
+  from: number,
+  query: string,
+  original: string,
+  callFollows: boolean,
+) => {
+  const recent = new Map<string, number>();
+  let last = "";
+  let fromOfLast = -1;
+  let arrow = false;
+  let count = 0;
+  for (let i = tokens.length - 1; i >= 0 && count < 48; i--) {
+    const token = tokens[i];
+    if (token.to > from || token.kind === "comment" || !token.text.trim()) continue;
+    if (count === 1 && last === ">" && token.text === "-" && token.to === fromOfLast) arrow = true;
+    if (count === 0) {
+      last = token.text;
+      fromOfLast = token.from;
+    }
+    if (byLabel.has(token.text)) {
+      recent.set(token.text, (recent.get(token.text) ?? 0) + 1 / (1 + count / 8));
+    }
+    count++;
+  }
+  return (entry: CompiledCompletion, base: number): number => {
+    const label = entry.label;
+    // "inf" is also a valid infimum operator. Keep it accessible just below ∞.
+    if (query === "inf" && label === "infinity") return -1;
+    if (query === "in" && arrow && label === "infinity") return -0.5;
+    if (base === 0) return label === original ? 0 : 0.1;
+    let score = base + Math.min(0.12, (label.length - query.length) * 0.01);
+    score -= Math.min(0.34, Math.log1p(recent.get(label) ?? 0) * 0.32);
+    if (callFollows && entry.kind === "function") score -= 0.25;
+    if ((last === "^" || last === "_") && entry.kind === "symbol") score -= 0.14;
+    if (arrow && label === "infinity") score -= 0.25;
+    if (recent.has("integral") && (label === "infinity" || label === "dif")) score -= 0.14;
+    if (recent.has("mat") && (label === "det" || label === "dim")) score -= 0.18;
+    return score;
+  };
 };
 
 const compareText = (left: string, right: string): number => {
@@ -811,7 +910,7 @@ const findCompletionPrefix = (
   dialect: MathDialect,
   explicit: boolean,
 ): CompletionPrefix | null => {
-  if (identifierContinueAt(source, position)) {
+  if (identifierContinueAt(source, position) && !(dialect === "typst" && source[position] === "_")) {
     return null;
   }
   if (dialect === "katex") {
@@ -835,7 +934,7 @@ const findCompletionPrefix = (
     return { from: start - 1, query };
   }
   let start = position;
-  while (start > 0 && asciiIdentifierContinue(source.charCodeAt(start - 1))) {
+  while (start > 0 && source[start - 1] !== "_" && asciiIdentifierContinue(source.charCodeAt(start - 1))) {
     start -= 1;
   }
   const query = source.slice(start, position).toLowerCase();
@@ -856,10 +955,10 @@ const findCompletionPrefix = (
 
 const isInsideCommentOrString = (
   source: string,
-  dialect: MathDialect,
+  tokens: readonly MathToken[],
   position: number,
 ): boolean => {
-  for (const token of tokenizeMathSource(source, dialect)) {
+  for (const token of tokens) {
     if (token.to < position) {
       continue;
     }
@@ -907,9 +1006,6 @@ export function getMathCompletions(
   if (dialect !== "katex" && dialect !== "typst") {
     return [];
   }
-  if (isInsideCommentOrString(source, dialect, position)) {
-    return [];
-  }
   const prefix = findCompletionPrefix(
     source,
     position,
@@ -919,12 +1015,24 @@ export function getMathCompletions(
   if (prefix === null) {
     return [];
   }
+  const tokens = tokenizeMathSource(source, dialect);
+  if (isInsideCommentOrString(source, tokens, position)) return [];
+  // A # switches to code, where bare math names are not in scope.
+  if (dialect === "typst" && source[prefix.from - 1] === "#") return [];
+  const original = source.slice(prefix.from, position);
+  const callFollows = source[position] === "(";
+  const rank = dialect === "typst" && prefix.query
+    ? contextualScore(tokens, prefix.from, prefix.query, original, callFollows)
+    : null;
   const candidates = dialect === "katex" ? katexCompletions : typstCompletions;
   const scored: Array<{ entry: CompiledCompletion; score: number }> = [];
   for (const entry of candidates) {
-    const score = scoreCompletion(entry, prefix.query);
+    // Repeated capitals are case-sensitive. Lowercase "bb" names a function.
+    const score = doubleStruck.has(entry.label)
+      ? scoreName(entry.label, original, 0)
+      : scoreCompletion(entry, prefix.query);
     if (Number.isFinite(score)) {
-      scored.push({ entry, score });
+      scored.push({ entry, score: rank ? rank(entry, score) : score });
     }
   }
   scored.sort(
@@ -935,18 +1043,28 @@ export function getMathCompletions(
   );
   const limit = resolveLimit(request.maxResults);
   const results: MathCompletion[] = [];
-  for (const item of scored.slice(0, limit)) {
-    const entry = item.entry;
+  const seen = new Set<string>();
+  for (const { entry } of scored) {
+    if (results.length >= limit) break;
+    const typst = dialect === "typst";
+    const preferred = typst && entry.kind === "symbol" && request.preferred
+      ? request.preferred(entry.label)
+      : entry.label;
+    const nameOnly = typst && callFollows && entry.kind === "function";
+    const insertText = nameOnly || preferred !== entry.label ? preferred : entry.insertText;
+    if (seen.has(insertText)) continue;
+    seen.add(insertText);
+    const changed = insertText !== entry.insertText;
     results.push({
-      label: entry.label,
+      label: preferred,
       kind: entry.kind,
       signature: entry.signature,
-      detail: entry.detail,
+      detail: typst ? detailFor(entry, request.lang ?? "zh") : entry.detail,
       from: prefix.from,
       to: position,
-      insertText: entry.insertText,
-      selectionStart: prefix.from + entry.placeholderStart,
-      selectionEnd: prefix.from + entry.placeholderEnd,
+      insertText,
+      selectionStart: prefix.from + (changed ? insertText.length : entry.placeholderStart),
+      selectionEnd: prefix.from + (changed ? insertText.length : entry.placeholderEnd),
     });
   }
   return results;
