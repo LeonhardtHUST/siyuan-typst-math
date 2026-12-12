@@ -170,10 +170,18 @@ export function installAssistance(
     collapsed.clear();
     foldButton.setAttribute("aria-pressed", "false");
   }
+  function syncLayout() {
+    const style = win.getComputedStyle(box);
+    folded.style.font = style.font;
+    folded.style.lineHeight = style.lineHeight;
+    folded.style.letterSpacing = style.letterSpacing;
+    folded.style.tabSize = style.tabSize;
+    folded.style.padding = style.padding;
+  }
   function drawFolded() {
     folded.replaceChildren();
     folded.hidden = false;
-    folded.style.font = win.getComputedStyle(box).font;
+    syncLayout();
     foldButton.setAttribute("aria-pressed", "true");
     for (let i = 0; i < source.length;) {
       const pair = pairs.get(i);
@@ -501,6 +509,7 @@ export function installAssistance(
   }
   return {
     render,
+    syncLayout,
     diagnostics,
     dispose() {
       cancelCheck();

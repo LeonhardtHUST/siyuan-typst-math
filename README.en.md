@@ -31,6 +31,8 @@ Disable the original `clouder0/siyuan-typst-plugin` before enabling this one: bo
 
 Select `a+b` and type a full-width `（` to get `(a+b)`. Type it again to keep full-width parentheses. Quoted text stays as typed. Try `inf` for contextual completion, hover over a wavy underline for details, or right-click Format to choose spacing and line breaks.
 
+Open **Editor appearance** to preview font size, line height, padding and indent guide spacing. Search across categories in the sidebar. In narrow windows, search and categories move to the top.
+
 Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict.
 
 ## 0.1.1

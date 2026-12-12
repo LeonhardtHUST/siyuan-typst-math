@@ -1,3 +1,4 @@
+import { editorMetrics, type AppearanceSource } from "./appearance.ts";
 import { installAssistance, type AssistanceOptions } from "./assistance.ts";
 import { isMathText } from "./correction.ts";
 import { currentLocale } from "../i18n/index.ts";
@@ -88,6 +89,7 @@ export type NativeMathEditorEnterOptions = Readonly<{
 
 export type NativeMathEditorEnhancerOptions = Readonly<{
   assistance?: AssistanceOptions;
+  appearance?: AppearanceSource;
   resolveDialect: (context: NativeMathEditorContext) => MathDialect;
   onNotice?: (reason: string) => void;
   /** 缺省时保持改动前的 Tab 行为（交给宿主）与固定 `tab-size: 4`。 */
@@ -185,6 +187,7 @@ type NativeMathEditor = {
   listeners: ListenerRecord[];
   attributes: Map<string, AttributeField>;
   assist?: ReturnType<typeof installAssistance>;
+  stopAppearance?: () => void;
   wrapping: SelectionWrappingController;
   mutationObserver: MutationObserver | null;
   resizeObserver: ResizeObserverLike | null;
@@ -1424,6 +1427,7 @@ export function createNativeMathEditorEnhancer(
     blockElement: HTMLElement | null,
     protyle: unknown,
     textarea: HTMLTextAreaElement,
+    toolbar: unknown,
   ): NativeMathEditor | null => {
     const ownerDocument = textarea.ownerDocument;
     if (!ownerDocument || typeof ownerDocument.createElement !== "function") {
@@ -1518,7 +1522,46 @@ export function createNativeMathEditorEnhancer(
         "-webkit-text-fill-color",
         "transparent",
       );
-      syncOverlayLayout(editor);
+      const appearance = options.appearance;
+      if (appearance) {
+        const gutter = originalParent.querySelector<HTMLElement>(".protyle-linenumber__rows");
+        const size = parseFloat(readComputedStyle(textarea)?.getPropertyValue("font-size") ?? "") || 14;
+        const family = textarea.style.getPropertyValue("font-family");
+        const remeasure = () => {
+          const host = asRecord(toolbar);
+          if (!gutter || host?.subElement !== panel || typeof host.subElementResizeCB !== "function") return;
+          try { host.subElementResizeCB(); } catch { /* Older hosts may have already dismissed the panel. */ }
+        };
+        const applyAppearance = () => {
+          if (!isEditorAlive(editor)) return;
+          const settings = appearance.read();
+          const m = editorMetrics(settings, size);
+          writeTrackedStyle(editor, textarea, "font-family", settings.monoFont || family);
+          writeTrackedStyle(editor, textarea, "font-size", m.size + "px");
+          writeTrackedStyle(editor, textarea, "line-height", m.line + "px");
+          // Keep SiYuan's measurement mirror and the editable content equally wide.
+          // The extra horizontal space goes outside the field, within the flex row.
+          writeTrackedStyle(editor, textarea, "padding-block", m.vertical + "px");
+          writeTrackedStyle(editor, textarea, "padding-inline", "8px");
+          setStyle(wrapper, "margin-inline", (m.horizontal - 8) + "px");
+          if (gutter) {
+            writeTrackedStyle(editor, gutter, "line-height", m.line + "px");
+            writeTrackedStyle(editor, gutter, "padding-block", m.vertical + "px");
+          }
+          syncOverlayLayout(editor);
+          remeasure();
+          editor.assist?.syncLayout();
+        };
+        applyAppearance();
+        const unsubscribe = appearance.subscribe(applyAppearance);
+        editor.stopAppearance = () => {
+          unsubscribe();
+          if (panel.contains(textarea) && gutter?.isConnected) {
+            setStyle(wrapper, "margin-inline", "0");
+            remeasure();
+          }
+        };
+      } else syncOverlayLayout(editor);
       // 恢复焦点；全选（宿主 select()）折叠到末尾，避免用户随手一点清空整条公式。
       try {
         if (ownerDocument.activeElement !== textarea &&
@@ -1546,6 +1589,7 @@ export function createNativeMathEditorEnhancer(
           getSource: () => textarea.value,
           getOptions: () => readIndentOptions() ?? defaultIndentOptions,
           enabled: indentGuidesEnabled,
+          offset: () => options.appearance?.read().guideOffset ?? 4,
           sentinel: "\u200b",
         }) ?? null;
       }
@@ -1699,6 +1743,7 @@ export function createNativeMathEditorEnhancer(
       editor.resizeObserver = null;
     }
     restoreTrackedStyles(editor);
+    editor.stopAppearance?.();
     restoreOwnAttributes(editor);
     restoreRefreshLabel(editor);
     const wrapper = editor.wrapper;
@@ -1765,6 +1810,7 @@ export function createNativeMathEditorEnhancer(
       blockElement,
       detail.protyle,
       textarea,
+      detail.toolbar,
     );
     if (!editor) {
       return false;

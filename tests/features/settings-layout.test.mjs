@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createSettingsNavigation,
+  matchesSetting,
   prepareSettingsActionElement,
   typstSettingsControlClass,
   typstSettingsNativeClass,
@@ -81,4 +83,104 @@ test("styles cover wrapping, long content and the 720px stack breakpoint", () =>
   assert.match(typstSettingsStyles, /@media \(max-width: 720px\)/);
   assert.match(typstSettingsStyles, /flex-direction: column/);
   assert.match(typstSettingsStyles, /:has\(> \.typst-settings-control\)/, "host row is widened only for our items");
+});
+
+test("settings search ignores case and character width and requires every query term", () => {
+  assert.equal(matchesSetting("  ＣＴＲＬ   悬停 ", "输入辅助 仅按住 Ctrl 时触发悬停帮助"), true);
+  assert.equal(matchesSetting("spacing font", "Font size and line spacing"), true);
+  assert.equal(matchesSetting("spacing color", "Font size and line spacing"), false);
+  assert.equal(matchesSetting("   ", "Editor"), true);
+});
+
+function navigationFixture() {
+  const doc = {
+    createElement(tag) {
+      const element = createElement(tag);
+      element.classList.remove = name => element.classList.values.delete(name);
+      element.classList.toggle = (name, on) => on ? element.classList.add(name) : element.classList.remove(name);
+      element.value = "";
+      element.remove = () => {
+        const siblings = element.parentElement?.children;
+        if (siblings) siblings.splice(siblings.indexOf(element), 1);
+        element.parentElement = null;
+      };
+      element.append = (...nodes) => {
+        for (const node of nodes) {
+          if (typeof node === "string") { element.textContent = node; continue; }
+          node.remove();
+          element.children.push(node);
+          node.parentElement = element;
+        }
+        Object.defineProperty(element,"childElementCount", { configurable: true, get: () => element.children.length });
+      };
+      element.contains = node => node === element || element.children.some(child => child.contains(node));
+      return element;
+    },
+  };
+  const content = doc.createElement("div");
+  const nav = createSettingsNavigation(doc);
+  const rows = [];
+  for (const [group, title, label] of [["Editor","Shortcuts","Ctrl"], ["Editor","Spacing","Margin"], ["Export","Copy","Clipboard"]]) {
+    const row = doc.createElement("div");
+    const control = doc.createElement("div");
+    const nested = doc.createElement("label");
+    nested.textContent = label;
+    control.querySelectorAll = () => [nested];
+    control.closest = selector => selector === ".b3-dialog__content" ? content : row;
+    row.append(control);
+    rows.push(row);
+    content.append(row);
+    nav.register(control,group,title,"");
+  }
+  return { content, nav, rows, doc };
+}
+
+test("category navigation preserves live controls, filters nested labels and survives reopening", () => {
+  const { content, nav, rows } = navigationFixture();
+  const control = rows[0].children[0];
+  nav.mount();
+  const [rail, pane] = content.children[0].children;
+  const [search, buttons, select] = rail.children;
+  const [empty, editor, exports] = pane.children;
+  assert.equal(select.value, "Editor");
+  assert.equal(editor.hidden, false);
+  assert.equal(exports.hidden, true);
+  control.value = "unsaved";
+  buttons.children[2].onclick();
+  assert.equal(select.value, "Export");
+  assert.equal(exports.hidden, false);
+  search.value = "ctrl";
+  search.oninput();
+  assert.equal(select.value, "");
+  assert.equal(buttons.children[2].disabled, true);
+  assert.equal(editor.hidden, false);
+  assert.equal(rows[0].classList.contains("typst-settings-filtered"), false);
+  assert.equal(rows[1].classList.contains("typst-settings-filtered"), true);
+  search.value = "unsaved";
+  search.oninput();
+  assert.equal(empty.hidden, false, "user-entered values are excluded from the search");
+  search.onkeydown({key:"Escape",preventDefault(){},stopPropagation(){}});
+  assert.equal(search.value, "");
+  assert.equal(empty.hidden, true);
+  select.value = "Export";
+  select.onchange();
+  assert.equal(buttons.children[2].getAttribute("aria-pressed"), "true");
+  nav.dispose();
+  nav.dispose();
+  assert.deepEqual(content.children,rows);
+  assert.equal(rows[0].children[0],control);
+  assert.equal(control.value, "unsaved");
+  assert.ok(rows.every(row => !row.classList.contains("typst-settings-filtered")));
+  nav.mount();
+  assert.equal(content.children.length,1);
+  assert.equal(content.contains(control),true);
+});
+
+test("navigation leaves an unfamiliar host layout untouched", () => {
+  const { content, nav, rows, doc } = navigationFixture();
+  const foreign = doc.createElement("aside");
+  content.append(foreign);
+  nav.mount();
+  assert.deepEqual(content.children,[...rows,foreign]);
+  assert.equal(content.classList.contains("typst-settings-host"),false);
 });

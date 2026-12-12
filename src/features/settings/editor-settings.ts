@@ -1,3 +1,7 @@
+import {
+  appearanceChoices, appearanceKeys, defaultAppearance, editorMetrics, parseAppearance,
+  type AppearanceKey, type EditorAppearance,
+} from "../../editor/appearance.ts";
 import { t } from "../../i18n/index.ts";
 import {
   maxInlineMarginPx,
@@ -18,7 +22,7 @@ import {
  * - 解析是逐字段的：未知/非法值回落到默认并只 warn 一次，绝不因一个新字段丢掉旧设置；
  * - 写入只产出 `{ editor: {...} }` 补丁，由宿主 `write_settings_patch` 合并写；
  * - store 只在写成功（含读回确认）后提交内存值，避免界面显示"已保存"而磁盘没有；
- * - 面板用纯 DOM，不依赖 Solid，也不读取全局设置；控件变更立即尝试保存，失败原因可见。
+ * - 面板用纯 DOM，不依赖 Solid，也不读取全局设置；宿主设置页先更新草稿，点击保存后写入。
  */
 
 export type IndentMode = "tab" | "spaces";
@@ -42,7 +46,7 @@ const assistDefaults = {
 };
 type AssistSettings = typeof assistDefaults;
 
-export type EditorSettings = Readonly<AssistSettings & {
+export type EditorSettings = Readonly<EditorAppearance & AssistSettings & {
   /** 正文里连续输入 $$ 或 ￥￥ 时建立行内公式（R2）。 */
   readonly autoInlineMath: boolean;
   /** 空公式的 Backspace / Ctrl+Z 回退到原符号（R3）。 */
@@ -86,6 +90,7 @@ export type EditorSettings = Readonly<AssistSettings & {
 }>;
 
 export const defaultEditorSettings: EditorSettings = Object.freeze({
+  ...defaultAppearance,
   ...assistDefaults,
   autoInlineMath: true,
   restoreSymbols: true,
@@ -185,6 +190,7 @@ export function parseEditorSettings(
     return defaultEditorSettings;
   }
   const invalid: string[] = [];
+  const appearance = parseAppearance(raw, invalid);
   const assist = { ...assistDefaults };
   for (const key of Object.keys(assist) as (keyof AssistSettings)[]) {
     const result = readBoolean(raw[key], assist[key]);
@@ -246,6 +252,7 @@ export function parseEditorSettings(
     }
   }
   return {
+    ...appearance,
     ...assist,
     autoInlineMath: auto.value,
     restoreSymbols: restore.value,
@@ -285,7 +292,7 @@ export function editorSettingsPatch(next: EditorSettings): { editor: EditorSetti
 }
 
 export type EditorSettingsWriteResult =
-  | { readonly ok: true; readonly value: EditorSettings }
+  | { readonly ok: true; readonly value: EditorSettings; readonly draft?: boolean }
   | { readonly ok: false; readonly reason: string };
 
 export type EditorSettingsStore = Readonly<{
@@ -306,6 +313,7 @@ export function createEditorSettingsStore(
       for (const key of Object.keys(current) as (keyof EditorSettings)[]) {
         if (typeof patch[key] === typeof current[key]) Object.assign(next, { [key]: patch[key] });
       }
+      Object.assign(next, parseAppearance(next));
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
         await write(editorSettingsPatch(next) as unknown as Record<string, unknown>);
@@ -326,6 +334,8 @@ export function createEditorSettingsStore(
 }
 
 export type EditorSettingsItem = Readonly<{
+  section: "editing" | "appearance" | "rendering" | "assistance";
+  syncPreview?: () => void;
   title: string;
   description: string;
   element: HTMLElement;
@@ -391,7 +401,7 @@ const createUpdateBinding = (status: HTMLElement, sync: () => void) => {
       }))
       .then((result) => {
         state.inflight -= 1;
-        state.outcome = result.ok ? t("common.saved") : describeWriteFailure(result);
+        state.outcome = result.ok ? (result.draft ? "" : t("common.saved")) : describeWriteFailure(result);
         // 仍有更新排队时先不动控件也不改状态：否则会把更新的意图回滚成旧值，或提前写"已保存"。
         if (state.inflight === 0) {
           status.textContent = state.outcome;
@@ -401,11 +411,6 @@ const createUpdateBinding = (status: HTMLElement, sync: () => void) => {
   };
 };
 
-/**
- * 八个设置条目（顺序即面板顺序）：自动建式、符号回退、缩进方式、缩进宽度、对齐线、
- * Enter 动作/交换修饰键/完成后焦点、编译失败策略、行内公式左右 margin 组。
- * 最后一个条目把启用开关、左右 px 输入与模式下拉放在同一行，共用其后的状态行。
- */
 export function buildEditorSettingsItems(
   documentRef: Pick<Document, "createElement">,
   store: EditorSettingsStore,
@@ -429,6 +434,7 @@ export function buildEditorSettingsItems(
       update(() => store.update({ autoInlineMath: value }));
     });
     items.push({
+      section: "editing",
       title: t("settings.editor.autoInline.title"),
       description: t("settings.editor.autoInline.description"),
       element: autoBox,
@@ -451,6 +457,7 @@ export function buildEditorSettingsItems(
       update(() => store.update({ restoreSymbols: value }));
     });
     items.push({
+      section: "editing",
       title: t("settings.editor.restoreSymbols.title"),
       description: t("settings.editor.restoreSymbols.description"),
       element: restoreBox,
@@ -479,6 +486,7 @@ export function buildEditorSettingsItems(
       update(() => store.update({ indentMode: value }));
     });
     items.push({
+      section: "editing",
       title: t("settings.editor.indentMode.title"),
       description: t("settings.editor.indentMode.description"),
       element: indentModeBox,
@@ -501,13 +509,14 @@ export function buildEditorSettingsItems(
     label.append(select);
     indentWidthBox.append(label);
     const status = attachStatus(documentRef, indentWidthBox);
-    const update = createUpdateBinding(status, () => { select.value = String(store.get().indentWidth); });
+    const update = createUpdateBinding(status, () => { select.value = String(store.get().indentWidth); syncPreview(); });
     select.addEventListener("change", () => {
       const value = Number(select.value);
       const width = Number.isFinite(value) ? Math.min(maxEditorIndentWidth, Math.max(minEditorIndentWidth, Math.trunc(value))) : store.get().indentWidth;
       update(() => store.update({ indentWidth: width }));
     });
     items.push({
+      section: "editing",
       title: t("settings.editor.indentWidth.title"),
       description: t("settings.editor.indentWidth.description"),
       element: indentWidthBox,
@@ -516,7 +525,7 @@ export function buildEditorSettingsItems(
 
   const guidesBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.indentGuides.title"));
+    const label = settingLabel(documentRef, t("appearance.showGuides"));
     const input = documentRef.createElement("input");
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-editor-setting", "indentGuides");
@@ -524,12 +533,13 @@ export function buildEditorSettingsItems(
     label.append(input);
     guidesBox.append(label);
     const status = attachStatus(documentRef, guidesBox);
-    const update = createUpdateBinding(status, () => { input.checked = store.get().indentGuides; });
+    const update = createUpdateBinding(status, () => { input.checked = store.get().indentGuides; syncPreview(); });
     input.addEventListener("change", () => {
       const value = input.checked;
       update(() => store.update({ indentGuides: value }));
     });
     items.push({
+      section: "appearance",
       title: t("settings.editor.indentGuides.title"),
       description: t("settings.editor.indentGuides.description"),
       element: guidesBox,
@@ -562,6 +572,7 @@ export function buildEditorSettingsItems(
       update(() => store.update({ enterAction: value, swapEnterShiftEnter: false }));
     });
     items.push({
+      section: "editing",
       title: t("settings.editor.enterAction.title"),
       description: t("settings.editor.enterAction.description"),
       element: enterActionBox,
@@ -596,6 +607,7 @@ export function buildEditorSettingsItems(
       update(() => store.update({ renderFailure: value }));
     });
     items.push({
+      section: "rendering",
       title: t("settings.editor.renderFailure.title"),
       description: t("settings.editor.renderFailure.description"),
       element: failureBox,
@@ -689,6 +701,7 @@ export function buildEditorSettingsItems(
       update(() => store.update({ inlineMarginMode: value }));
     });
     items.push({
+      section: "rendering",
       title: t("settings.editor.inlineMargin.title"),
       description: t("settings.editor.inlineMargin.description"),
       element: inlineMarginBox,
@@ -728,11 +741,13 @@ export function buildEditorSettingsItems(
     const update = createUpdateBinding(status, () => {
       uiInput.value = store.get().uiFont;
       monoInput.value = store.get().monoFont;
+      syncPreview();
     });
     for (const [input, key] of [[uiInput, "uiFont"], [monoInput, "monoFont"]] as const) {
       input.addEventListener("change", () => update(() => store.update({ [key]: input.value.trim() })));
     }
     items.push({
+      section: "appearance",
       title: t("settings.editor.fonts.title"),
       description: t("settings.editor.fonts.description"),
       element: fontBox,
@@ -810,12 +825,75 @@ export function buildEditorSettingsItems(
     const update = createUpdateBinding(status, sync);
     blurInput.addEventListener("change", () => update(() => store.update({ blurCloseEnabled: blurInput.checked })));
     items.push({
+      section: "editing",
       title: t("settings.editor.shortcut.title"),
       description: t("settings.editor.shortcut.description"),
       element: shortcutBox,
     });
   }
 
+  const appearance = documentRef.createElement("div");
+  appearance.setAttribute("data-typst-settings-stack", "");
+  const fields = documentRef.createElement("div");
+  fields.setAttribute("style", "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:12px;width:100%");
+  const preview = documentRef.createElement("pre");
+  preview.setAttribute("aria-label", t("appearance.preview"));
+  const sample = documentRef.createElement("span");
+  sample.textContent = "mat(1, 2; 3, 4)";
+  const line = documentRef.createElement("span");
+  const guide = documentRef.createElement("span");
+  guide.setAttribute("aria-hidden", "true");
+  line.setAttribute("style", "position:relative");
+  line.append(guide, sample);
+  const prefix = documentRef.createElement("span");
+  const suffix = documentRef.createElement("span");
+  suffix.textContent = "\n)";
+  preview.append(prefix, line, suffix);
+  const reset = documentRef.createElement("button");
+  reset.setAttribute("type", "button");
+  reset.textContent = t("appearance.reset");
+  appearance.append(fields, preview, reset);
+  const status = attachStatus(documentRef, appearance);
+  const selectors = new Map<AppearanceKey, HTMLSelectElement>();
+  const syncPreview = () => {
+    const settings = store.get();
+    const appearance = parseAppearance(settings);
+    for (const [key, field] of selectors) field.value = String(appearance[key]);
+    const m = editorMetrics(appearance);
+    prefix.textContent = "det(\n" + " ".repeat(settings.indentWidth);
+    preview.setAttribute("style", `width:100%;box-sizing:border-box;overflow:auto;margin:4px 0;white-space:pre;
+      border:1px solid var(--b3-border-color);border-radius:6px;background:var(--b3-theme-surface);
+      font-size:${m.size}px;line-height:${m.line}px;padding:${m.vertical}px ${m.horizontal}px`);
+    if (preview.style) preview.style.fontFamily = settings.monoFont || "var(--b3-font-family-editor-code,var(--b3-font-family-code,monospace))";
+    guide.setAttribute("style", `position:absolute;left:-${appearance.guideOffset}px;top:0;bottom:0;
+      border-left:1px solid currentColor;opacity:${settings.indentGuides ? 0.4 : 0}`);
+  };
+  const update = createUpdateBinding(status, syncPreview);
+  for (const key of appearanceKeys) {
+    const label = settingLabel(documentRef, t("appearance." + key));
+    label.setAttribute("style", "display:grid;gap:4px;min-width:0");
+    const field = documentRef.createElement("select");
+    field.setAttribute("class", "b3-select");
+    field.setAttribute("data-editor-setting", key);
+    for (const value of appearanceChoices[key]) {
+      const option = documentRef.createElement("option");
+      option.setAttribute("value", String(value));
+      option.textContent = !value ? t("appearance.follow") : key === "editorLineHeight" ? value + " ×"
+        : key === "editorPadding" ? value + " / " + (value + 4) + " px" : value + " px";
+      field.append(option);
+    }
+    selectors.set(key, field);
+    field.addEventListener("change", () => {
+      const value = Number(field.value);
+      update(() => store.update({ [key]: value }));
+    });
+    label.append(field);
+    fields.append(label);
+  }
+  reset.addEventListener("click", () => update(() => store.update(defaultAppearance)));
+  syncPreview();
+  items.push({ section: "appearance", title: t("appearance.title"), description: t("appearance.description"),
+    element: appearance, syncPreview });
   const assistance = documentRef.createElement("div");
   assistance.setAttribute("style", "display:grid; gap:6px; justify-items:start");
   for (const key of Object.keys(assistDefaults) as (keyof AssistSettings)[]) {
@@ -833,6 +911,6 @@ export function buildEditorSettingsItems(
       update(() => store.update({ [key]: checked }));
     });
   }
-  items.push({ title: t("assist.title"), description: t("assist.description"), element: assistance });
+  items.push({ section: "assistance", title: t("assist.title"), description: t("assist.description"), element: assistance });
   return items;
 }

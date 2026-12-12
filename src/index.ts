@@ -46,7 +46,7 @@ import {
   parseAssetSettings,
   type AssetSource,
 } from "./features/settings/asset-settings.ts";
-import { prepareSettingsActionElement, typstSettingsStyles } from "./features/settings/settings-layout.ts";
+import { createSettingsNavigation, prepareSettingsActionElement, typstSettingsStyles } from "./features/settings/settings-layout.ts";
 import { fullwidthPunctuationBlankSide, normalizeInlineMarginSettings, punctuationAdjacentToFormulaBlank, resolveInlineMarginPlan } from "./features/inline-margin.ts";
 import { matchesShortcut, shortcutHint } from "./features/settings/shortcut-settings.ts";
 import {
@@ -1307,6 +1307,7 @@ export default class TypstPlugin extends Plugin {
     let stop_scan_admission = () => {};
     let style: HTMLStyleElement | null = null;
     let render_mode_api: RenderModeApi | null = null;
+    let disposeSettingsNavigation: (() => void) | undefined;
     let stop_native_editor: (() => void) | null = null;
     /** 公式输入快捷建式/符号回退的监听器（document 捕获阶段，卸载时必须移除）。 */
     let stop_editor_input: (() => void) | null = null;
@@ -1451,6 +1452,7 @@ export default class TypstPlugin extends Plugin {
       } catch (error) {
         console.warn("[typst] 编译服务释放失败:", error);
       }
+      disposeSettingsNavigation?.();
       const stop_editor = stop_native_editor;
       stop_native_editor = null;
       if (stop_editor !== null) {
@@ -1914,6 +1916,14 @@ export default class TypstPlugin extends Plugin {
       typstFirst: () => render_mode === "typst-first",
       active: () => !stopped,
     });
+    const appearanceListeners = new Set<() => void>();
+    const editorAppearance = {
+      read: () => editor_settings,
+      subscribe: (listener: () => void) => {
+        appearanceListeners.add(listener);
+        return () => { appearanceListeners.delete(listener); };
+      },
+    };
     const editor_settings_store = createEditorSettingsStore(editor_settings, async (patch) => {
       await write_settings_patch(patch);
       const next = (patch as { editor?: typeof editor_settings }).editor;
@@ -1921,6 +1931,9 @@ export default class TypstPlugin extends Plugin {
         editor_settings = next;
         apply_inline_margin_settings(next);
         apply_plugin_fonts(next);
+        for (const refresh of appearanceListeners) {
+          try { refresh(); } catch (error) { console.warn("[typst] 更新公式框排版失败", error); }
+        }
       }
     });
     const export_settings_store = createExportSettingsStore(export_settings, async (patch) => {
@@ -2511,7 +2524,7 @@ export default class TypstPlugin extends Plugin {
       // 模式选择只改控件；由宿主“保存”按钮统一提交，避免取消后仍生效。
       type DraftSettingsStore<T extends object> = Readonly<{
         get(): T;
-        update(patch: Partial<T>): Promise<{ ok: true; value: T }>;
+        update(patch: Partial<T>): Promise<{ ok: true; value: T; draft: true }>;
         flush(): Promise<{ ok: true } | { ok: false; reason: string }>;
         reset(): void;
       }>;
@@ -2523,7 +2536,7 @@ export default class TypstPlugin extends Plugin {
           update: async (patch) => {
             draft = { ...draft, ...patch } as T;
             dirty = true;
-            return { ok: true as const, value: draft };
+            return { ok: true as const, value: draft, draft: true };
           },
           flush: async () => {
             if (!dirty) return { ok: true as const };
@@ -2548,10 +2561,15 @@ export default class TypstPlugin extends Plugin {
       const colorSchemeDraft = createDraftSettingsStore(color_scheme_store);
       const historySettingsDraft = createDraftSettingsStore(history_settings_store);
       const draftStores = [editorSettingsDraft, exportSettingsDraft, assetSettingsDraft, colorSchemeDraft, historySettingsDraft];
+      const navigation = createSettingsNavigation(document);
+      disposeSettingsNavigation = navigation.dispose;
+      const editorItems = buildEditorSettingsItems(document, editorSettingsDraft);
       let settingsSaving = false;
       let settingsSnapshot: Array<{ element: HTMLInputElement | HTMLSelectElement; value: string; checked: boolean }> = [];
       const captureSettingsSnapshot = (): void => {
-        const elements = Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+        const content = mode_select.closest?.(".b3-dialog__content");
+        if (!content) return;
+        const elements = Array.from(content.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
           "[data-editor-setting], [data-export-format], [data-export-copy], [data-export-shortcut-mode], [data-export-preferred-format], [data-asset-source], [data-color-scheme], [data-history-setting]",
         ));
         settingsSnapshot = elements.map((element) => ({ element, value: element.value, checked: element.type === "checkbox" ? element.checked : false }));
@@ -2565,6 +2583,8 @@ export default class TypstPlugin extends Plugin {
       const resetDraftSettings = (): void => {
         for (const store of draftStores) store.reset();
         restoreSettingsSnapshot();
+        mode_select.value = render_mode;
+        for (const item of editorItems) item.syncPreview?.();
       };
       const flushDraftSettings = async (): Promise<{ ok: boolean; reason?: string }> => {
         for (const store of draftStores) {
@@ -2574,41 +2594,38 @@ export default class TypstPlugin extends Plugin {
         captureSettingsSnapshot();
         return { ok: true };
       };
-      const onSettingsActionClick = (event: Event): void => {
-        const target = event.target as HTMLElement | null;
-        const action = target?.closest?.(".b3-dialog__action");
-        if (action === null || action === undefined) return;
-        if (typeof document.querySelector !== "function" || document.querySelector("#typst-font-stack") === null) return;
-        const button = target?.closest?.("button");
-        if (button?.classList?.contains("b3-button--cancel") === true) {
-          settingsSaving = false;
-          resetDraftSettings();
-        }
-      };
-      document.addEventListener("click", onSettingsActionClick, true);
       const setting = new Setting({
+        width: "min(960px, 94vw)",
         destroyCallback: () => {
+          navigation.dispose();
           if (!settingsSaving) resetDraftSettings();
         },
-        confirmCallback: () => {
+        confirmCallback: async () => {
           settingsSaving = true;
-          void (async () => {
-            // 控件只改草稿；宿主“保存”才真正落盘。失败时保留草稿并提示，
-            // 下次打开设置仍从磁盘值开始，不会假装成功。
+          try {
             const flushed = await flushDraftSettings();
             if (flushed.ok === false) {
-              settingsSaving = false;
               showMessage(t("index.settingsDraftSaveFailed", { reason: flushed.reason ?? "write-failed" }), 6000, "error");
               return;
             }
             await set_render_mode(mode_select.value as RenderMode);
             await save_presets_from_form();
+          } finally {
             settingsSaving = false;
-          })();
+          }
         },
       });
+      if (typeof setting.open === "function") {
+        const open = setting.open.bind(setting);
+        setting.open = name => {
+          open(name);
+          captureSettingsSnapshot();
+          navigation.mount();
+        };
+      }
+      type SettingsGroup = "rendering" | "editing" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
       // #8：所有条目共用同一套布局/控件归一；就地处理，不改变 actionElement 引用。
-      const add_setting_item = (item: { title: string; description: string; actionElement: HTMLElement }) => {
+      const add_setting_item = (group: SettingsGroup, item: { title: string; description: string; actionElement: HTMLElement }) => {
         // 长说明/显式标记的条目不再挤在标签列：标题、控件、说明各占整行。
         if (item.description.length > 80 || item.actionElement.hasAttribute("data-typst-settings-stack")) {
           const stack = document.createElement("div");
@@ -2624,10 +2641,12 @@ export default class TypstPlugin extends Plugin {
           description.textContent = item.description;
           stack.append(title, control, description);
           prepareSettingsActionElement(item.actionElement);
+          navigation.register(stack, t("group." + group), item.title, item.description);
           setting.addItem({ ...item, title: "", description: "", direction: "column", actionElement: stack });
           return;
         }
         prepareSettingsActionElement(item.actionElement);
+        navigation.register(item.actionElement, t("group." + group), item.title, item.description);
         setting.addItem(item);
       };
       // 预设迁移 banner：只在设置面板出现，不再用启动 toast；迁移成功即 dismiss。
@@ -2678,19 +2697,19 @@ export default class TypstPlugin extends Plugin {
       });
       render_preset_banner();
       if (preset_load_issue !== null) {
-        add_setting_item({
+        add_setting_item("rendering", {
           title: t("index.presetBanner.title"),
           description: "",
           actionElement: preset_banner,
         });
       }
-      add_setting_item({
+      add_setting_item("rendering", {
         title: t("index.setting.renderMode.title"),
         description: t("index.setting.renderMode.description"),
         actionElement: mode_select,
       });
       for (const item of buildColorSchemeItems(document, colorSchemeDraft)) {
-        add_setting_item({
+        add_setting_item("rendering", {
           title: item.title,
           description: item.description,
           actionElement: item.element,
@@ -2708,11 +2727,19 @@ export default class TypstPlugin extends Plugin {
       light_math_select.addEventListener("change", () => {
         void set_light_math(light_math_select.value as LightMathMode);
       });
-      add_setting_item({
+      add_setting_item("rendering", {
         title: t("index.setting.lightMath.title"),
         description: t("index.setting.lightMath.description"),
         actionElement: light_math_select,
       });
+      for (const group of ["rendering", "editing", "appearance", "assistance"] as const) {
+        for (const item of editorItems.filter(item => item.section === group)) {
+          add_setting_item(group, { title: item.title, description: item.description, actionElement: item.element });
+        }
+      }
+      const usageBox = document.createElement("div");
+      usage.mount(usageBox);
+      add_setting_item("assistance", { title: t("assist.usage"), description: t("assist.usageDescription"), actionElement: usageBox });
       // 预设（E3-01）：只编辑 global 层，其它层保持不动——保存时读回原状态再替换 global。
       const preset_preamble_area = document.createElement("textarea");
       preset_preamble_area.id = "typst-preset-preamble";
@@ -2726,12 +2753,12 @@ export default class TypstPlugin extends Plugin {
       preset_macros_area.value = Object.entries(preset_global_macros)
         .map(([name, value]) => `${name} = ${value}`)
         .join("\n");
-      add_setting_item({
+      add_setting_item("presets", {
         title: t("index.setting.presetPreamble.title"),
         description: t("index.setting.presetPreamble.description"),
         actionElement: preset_preamble_area,
       });
-      add_setting_item({
+      add_setting_item("presets", {
         title: t("index.setting.presetMacros.title"),
         description: t("index.setting.presetMacros.description"),
         actionElement: preset_macros_area,
@@ -2742,7 +2769,7 @@ export default class TypstPlugin extends Plugin {
       preset_processor_field.id = "typst-preset-processor";
       preset_processor_field.maxLength = 64;
       preset_processor_field.value = preset_global_processor === null ? "-" : preset_global_processor ?? "";
-      add_setting_item({
+      add_setting_item("presets", {
         title:t("index.formula-processor"),
         description:t("index.name-a-typst-function-defined-in-the-preamble"),
         actionElement:preset_processor_field,
@@ -2780,7 +2807,7 @@ export default class TypstPlugin extends Plugin {
       preset_backup_status.setAttribute("role", "status");
       preset_backup_status.setAttribute("style", "margin-top:6px;font-size:12px;");
       preset_backup_box.append(preset_backup_export, preset_backup_import, preset_backup_input, preset_backup_status);
-      add_setting_item({
+      add_setting_item("presets", {
         title: t("index.preset-backup-and-restore"),
         description: t("index.the-backup-is-presets-json-itself-restoring-replaces"),
         actionElement: preset_backup_box,
@@ -2973,7 +3000,7 @@ export default class TypstPlugin extends Plugin {
           + (budget.missingLicense.length > 0 ? t("index.fontBudgetMissingLicense", { names: budget.missingLicense.join(", ") }) : "");
       };
       render_imported_list();
-      add_setting_item({
+      add_setting_item("resources", {
         title: t("index.setting.fontImport.title"),
         description: t("index.setting.fontImport.description"),
         actionElement: font_import_box,
@@ -3032,7 +3059,7 @@ export default class TypstPlugin extends Plugin {
       });
       render_stack_status();
       stack_box.append(stack_input, stack_save, stack_status);
-      add_setting_item({
+      add_setting_item("resources", {
         title: t("index.setting.fontStack.title"),
         description: t("index.setting.fontStack.description"),
         actionElement: stack_box,
@@ -3243,23 +3270,17 @@ export default class TypstPlugin extends Plugin {
       });
       pkg_box.append(pkg_name,pkg_version,pkg_url,pkg_sha,scopeLabel,targetDoc,pkg_button,localArchive,localInstall,pkg_status,installed_list,approval);
       render_installed();
-      add_setting_item({
+      add_setting_item("resources", {
         title: t("index.setting.packageInstall.title"),
         description: t("index.setting.packageInstall.description"),
         actionElement: pkg_box,
       });
 
-      for (const item of buildEditorSettingsItems(document, editorSettingsDraft)) {
-        add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
-      }
-      const usageBox = document.createElement("div");
-      usage.mount(usageBox);
-      add_setting_item({ title: t("assist.usage"), description: t("assist.usageDescription"), actionElement: usageBox });
       for (const item of buildExportSettingsItems(document, exportSettingsDraft)) {
-        add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
+        add_setting_item("export", { title: item.title, description: item.description, actionElement: item.element });
       }
       for (const item of buildAssetSettingsItems(document, assetSettingsDraft)) {
-        add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
+        add_setting_item("resources", { title: item.title, description: item.description, actionElement: item.element });
       }
       void refresh_history_usage(true);
       for (const item of buildHistorySettingsItems(document, historySettingsDraft, {
@@ -3271,9 +3292,8 @@ export default class TypstPlugin extends Plugin {
         },
         stats: () => history_usage,
       })) {
-        add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
+        add_setting_item("history", { title: item.title, description: item.description, actionElement: item.element });
       }
-      captureSettingsSnapshot();
       this.setting = setting;
     } catch (e) {
       console.warn("[typst] 设置面板创建失败", e);
@@ -3756,6 +3776,7 @@ export default class TypstPlugin extends Plugin {
       }, 450);
     };
     const native_editor = createNativeMathEditorEnhancer({
+      appearance: editorAppearance,
       assistance: {
         read: () => editor_settings_store.get(),
         preferred: word => usage.preferred(word),
@@ -3806,10 +3827,10 @@ export default class TypstPlugin extends Plugin {
       // 缩进设定运行中可改：每次按键/布局都重新读取，不缓存旧值。
       indent: {
         options: () => {
-          const value = editor_settings_store.get();
+          const value = editor_settings;
           return { mode: value.indentMode, width: value.indentWidth };
         },
-        guides: () => editor_settings_store.get().indentGuides,
+        guides: () => editor_settings.indentGuides,
       },
       // #3：Enter 语义完全由设置决定；swap 时 Enter 与 Shift+Enter 互换。
       enter: {
@@ -3843,15 +3864,6 @@ export default class TypstPlugin extends Plugin {
               { opacity: 1, transform: "translateY(0) scale(1)" },
             ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
           } catch { /* animation is enhancement */ }
-        }
-        const configuredMono = editor_settings_store.get().monoFont.trim();
-        if (configuredMono.length > 0) {
-          const editorText = panel.querySelector("textarea") as HTMLTextAreaElement | null;
-          const editorOverlay = panel.querySelector("pre") as HTMLElement | null;
-          try {
-            if (editorText !== null) editorText.style.fontFamily = configuredMono;
-            if (editorOverlay !== null) editorOverlay.style.fontFamily = configuredMono;
-          } catch { /* font override is best-effort */ }
         }
         const runExport = async (format: ExportFormat) => {
           const result = format === "svg"
@@ -7867,11 +7879,12 @@ export default class TypstPlugin extends Plugin {
       const dialog = createFormulaEditorDialog(document as unknown as Parameters<typeof createFormulaEditorDialog>[0], model, {
         snippetPreferenceStore: snippet_preference_store,
         indentOptions: {
+          appearance: editorAppearance,
           options: () => {
-            const value = editor_settings_store.get();
+            const value = editor_settings;
             return { mode: value.indentMode, width: value.indentWidth };
           },
-          guides: () => editor_settings_store.get().indentGuides,
+          guides: () => editor_settings.indentGuides,
         },
         onHistory: (host: EditorElementLike) => {
           const protyleRoot = mathElement.closest<HTMLElement>(".protyle");

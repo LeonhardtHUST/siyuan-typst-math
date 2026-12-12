@@ -66,7 +66,7 @@ const inlineMarginGroup = (items) => {
   return group;
 };
 
-test("defaults preserve the pre-change behaviour: tab indentation, everything else on", () => {
+test("default editor preferences include host font size and relaxed line spacing", () => {
   assert.deepEqual(defaultEditorSettings, {
     autoInlineMath: true,
     restoreSymbols: true,
@@ -86,6 +86,10 @@ test("defaults preserve the pre-change behaviour: tab indentation, everything el
     shortcutClose: "Escape",
     blurCloseEnabled: false,
     autoSaveEnabled: false,
+    editorFontSize: 0,
+    editorLineHeight: 1.6,
+    editorPadding: 8,
+    guideOffset: 4,
     autoCorrect: true,
     repeatUndo: true,
     checkSyntax: true,
@@ -209,6 +213,10 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     shortcutClose: "Escape",
     blurCloseEnabled: false,
     autoSaveEnabled: false,
+    editorFontSize: 0,
+    editorLineHeight: 1.6,
+    editorPadding: 8,
+    guideOffset: 4,
     autoCorrect: true,
     repeatUndo: true,
     checkSyntax: true,
@@ -301,7 +309,7 @@ test("panel renders eight items and the Enter combo plus inline-margin group per
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 11);
+  assert.equal(items.length, 12);
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");
@@ -560,4 +568,35 @@ test("Typst assistance switches persist independently and reject malformed setti
   assert.equal(writes[0].editor.ctrlHover, true);
   assert.equal(store.get().releaseHide, false);
   assert.equal(store.get().autoCorrect, false);
+});
+
+test("appearance preview follows saved values, reverts failed changes and resets only layout", async () => {
+  const store = createEditorSettingsStore({ ...defaultEditorSettings, monoFont: "Test" }, async ({ editor }) => {
+    if (editor.editorFontSize === 24) throw new Error("write failed");
+  });
+  const items = buildEditorSettingsItems(createFakeDocument(), store);
+  const group = items.find(item => bySetting([item], "editorFontSize"));
+  assert.equal(group.section, "appearance");
+  const [, preview, reset] = group.element.children;
+  const size = bySetting(items, "editorFontSize");
+  for (const value of ["20", "24"]) {
+    size.value = value;
+    size.fire("change");
+    await new Promise(setImmediate);
+    assert.equal(size.value, "20");
+    assert.match(preview.getAttribute("style"), /font-size:20px;line-height:32px/);
+  }
+  reset.fire("click");
+  await new Promise(setImmediate);
+  assert.equal(size.value, "0");
+  assert.equal(store.get().monoFont, "Test");
+  assert.match(preview.getAttribute("style"), /padding:8px 12px/);
+});
+
+test("appearance ignores invalid values independently", () => {
+  const parsed = parseEditorSettings({ editorFontSize: 28, editorLineHeight: -1, editorPadding: "12", guideOffset: 6 }, () => {});
+  assert.equal(parsed.editorFontSize, 28);
+  assert.equal(parsed.editorLineHeight, 1.6);
+  assert.equal(parsed.editorPadding, 8);
+  assert.equal(parsed.guideOffset, 6);
 });
