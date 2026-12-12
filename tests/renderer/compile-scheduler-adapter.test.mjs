@@ -305,6 +305,39 @@ test("dispose settles pending subscriptions, aborts the active execution and ref
   assert.equal(adapter.counts.active, 0);
 });
 
+test("released temporary targets do not accumulate scheduler records or ID markers", async () => {
+  const adapter = createAdapter();
+  for (let i = 0; i < 1_000; i++) {
+    const target = {};
+    const result = await adapter.compile(request(target, { execute: () => envelope("image") }));
+    assert.equal(result.status, "success");
+    assert.equal(adapter.releaseConsumer(target), true);
+  }
+  assert.equal(adapter.scheduler.consumers.size, 0);
+  assert.equal(adapter.scheduler.releasedConsumers.size, 0);
+  assert.equal(adapter.counts.subscriptions, 0);
+});
+
+test("a synchronous release during supersession cannot queue a request for the retired target ID", async () => {
+  const adapter = createAdapter();
+  const target = {};
+  const first = adapter.compile(request(target, {
+    execute(signal) {
+      return new Promise(resolve => signal.addEventListener("abort", () => {
+        adapter.releaseConsumer(target);
+        resolve(envelope("late"));
+      }, { once: true }));
+    },
+  }));
+  await flushMicrotasks();
+  const second = await adapter.compile(request(target, { revision: 2, execute: () => envelope("unexpected") }));
+  assert.equal((await first).status, "superseded");
+  assert.equal(second.status, "superseded");
+  assert.equal(second.reason, "consumer-released");
+  assert.equal(adapter.counts.queued, 0);
+  assert.equal(adapter.scheduler.releasedConsumers.size, 0);
+});
+
 test("releaseConsumer cancels only that node and assigns it a fresh consumer afterwards", async () => {
   const backend = createManualExecutor();
   const adapter = createAdapter();

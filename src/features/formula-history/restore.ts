@@ -3,7 +3,7 @@
  *
  * 这里不假装有 CAS：先读当前内容、再写入、最后读回校验。写前不阻止"当前源与
  * 检查点不同"（否则最主要的使用场景——公式被改坏后恢复——永远不成立），
- * 但会把"结构不符/槽位数量变化/写后不一致"当作硬失败，绝不覆盖或猜测。
+ * 结构变化时拒绝写入。写后校验失败仍有可能已经写入，需提醒用户核对。
  */
 
 import {
@@ -14,7 +14,7 @@ import {
   createHostMarkdownDeps,
 } from "../conversion/host-writeback.ts";
 import { findInlineMathSpans, replaceInlineMathSpan } from "../formula-editor/inline-writeback.ts";
-import type { FormulaCheckpoint } from "./types.ts";
+import { inlineSiblingSnapshot, type FormulaCheckpoint } from "./types.ts";
 
 export type RestoreFailureReason =
   | "invalid-checkpoint"
@@ -23,6 +23,7 @@ export type RestoreFailureReason =
   | "not-math-block"
   | "slot-missing"
   | "slot-count-changed"
+  | "slot-unverified"
   | "replace-refused"
   | "write-failed"
   | "readback-failed"
@@ -61,6 +62,38 @@ export function validateRestoreTarget(checkpoint: FormulaCheckpoint): RestoreFai
   return null;
 }
 
+export type InlineInspection =
+  | { readonly ok: true; readonly before: string; readonly previousSource: string; readonly count: number }
+  | Extract<RestoreResult, { ok: false }>;
+
+/** 确认前展示当前源码。写前重复同一检查，另核对用户确认过的整块快照。 */
+export async function inspectInlineRestore(
+  checkpoint: FormulaCheckpoint, deps: RestoreDeps,
+): Promise<InlineInspection> {
+  const invalid = validateRestoreTarget(checkpoint);
+  if (invalid !== null || checkpoint.slot === null || checkpoint.display !== "inline") {
+    return { ok: false, reason: invalid ?? "invalid-checkpoint" };
+  }
+  const siblings = checkpoint.context.inlineSiblings;
+  if (siblings === undefined) return { ok: false, reason: "slot-unverified" };
+  const markdown = resolveMarkdownDeps(deps);
+  if (markdown === null) return { ok: false, reason: "write-failed", detail: "no host markdown adapter" };
+  let before: string;
+  try {
+    before = await markdown.readMarkdown(checkpoint.blockId);
+  } catch (error) {
+    return { ok: false, reason: "block-missing", detail: describeError(error) };
+  }
+  const sources = findInlineMathSpans(before).map(span => span.content);
+  const slot = checkpoint.slot;
+  if (slot >= sources.length) return { ok: false, reason: "slot-missing" };
+  if (inlineSiblingSnapshot(sources, slot) !== siblings ||
+      sources.some((source, index) => index !== slot && source === checkpoint.source)) {
+    return { ok: false, reason: "slot-unverified" };
+  }
+  return { ok: true, before, previousSource: sources[slot], count: sources.length };
+}
+
 /**
  * 把一条检查点写回它原来的公式槽位。
  *
@@ -70,6 +103,7 @@ export function validateRestoreTarget(checkpoint: FormulaCheckpoint): RestoreFai
 export async function restoreCheckpoint(
   checkpoint: FormulaCheckpoint,
   deps: RestoreDeps,
+  expectedMarkdown?: string,
 ): Promise<RestoreResult> {
   const invalid = validateRestoreTarget(checkpoint);
   if (invalid !== null) return { ok: false, reason: invalid };
@@ -122,15 +156,10 @@ export async function restoreCheckpoint(
 
   // 行内：父块 kramdown → 第 N 条 $…$ → 只替换该片段 → 写回 → 读回校验。
   const slot = checkpoint.slot as number;
-  let before: string;
-  try {
-    before = await markdown.readMarkdown(checkpoint.blockId);
-  } catch (error) {
-    return { ok: false, reason: "block-missing", detail: describeError(error) };
-  }
-  const spans = findInlineMathSpans(before);
-  if (slot >= spans.length) return { ok: false, reason: "slot-missing" };
-  const previousSource = spans[slot].content;
+  const current = await inspectInlineRestore(checkpoint, { markdown });
+  if (current.ok === false) return current;
+  const { before, previousSource, count } = current;
+  if (expectedMarkdown !== undefined && before !== expectedMarkdown) return { ok: false, reason: "slot-unverified" };
   const next = replaceInlineMathSpan(before, slot, previousSource, checkpoint.source);
   if (next === null) return { ok: false, reason: "replace-refused" };
   try {
@@ -145,10 +174,10 @@ export async function restoreCheckpoint(
     return { ok: false, reason: "readback-failed", detail: describeError(error) };
   }
   const afterSpans = findInlineMathSpans(after);
-  if (afterSpans.length !== spans.length) {
-    return { ok: false, reason: "slot-count-changed", detail: `${spans.length} → ${afterSpans.length}` };
+  if (afterSpans.length !== count) {
+    return { ok: false, reason: "slot-count-changed", detail: `${count} → ${afterSpans.length}` };
   }
-  if (afterSpans[slot].content !== checkpoint.source) {
+  if (after !== next || afterSpans[slot].content !== checkpoint.source) {
     return { ok: false, reason: "readback-mismatch" };
   }
   return { ok: true, previousSource, restoredSource: afterSpans[slot].content };

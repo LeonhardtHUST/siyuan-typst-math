@@ -21,7 +21,7 @@
 2. （可选）校验：下载插件包对应的 `SHA256SUMS`，在下载目录执行 `sha256sum -c SHA256SUMS` 应输出 `package.zip: OK`.
 3. **解压**到 `{工作空间}/data/plugins/siyuan-typst-math/`，让 `plugin.json` 与 `index.js` 直接位于该目录下，不要再套一层文件夹。
 4. **重启思源**，打开**设置 → 集市 → 已下载**，启用 **Typst Math**。新建工作区首次打开集市会要求信任第三方插件，必须接受：`bazaar.trust` 为 false 时内核不加载任何插件，该列表会一直为空。
-5. **试着渲染**：在笔记里写行内 `$\t{a^2 + b^2 = c^2}$`，或在数学块中写 `\t{...}`。显式 `\t{}` 按 Typst 渲染，不受文档默认引擎影响；要让所有公式都走 Typst，把顶栏按钮切到 `typst-first`。
+5. **试着渲染**：在笔记里写行内 `$\t{a^2 + b^2 = c^2}$`，或在数学块中写 `\t{...}`。显式 `\t{}` 按 Typst 渲染，不受文档默认引擎影响。把顶栏按钮切到 `typst-first` 后，未显式指定渲染器的公式默认使用 Typst。公式块和文档的设置仍然优先。
 
 升级：先在插件「预设」设置中导出预设备份。退出思源后替换插件安装目录，再重启并确认插件已启用；插件私有设置不在安装目录内。若要回滚，先备份当前设置，尽量避免在验证新版本前改动预设，再按相同方式安装旧包。卸载：停用插件并删除 `data/plugins/siyuan-typst-math/`。
 
@@ -33,7 +33,7 @@
 
 在插件设置的「编辑器外观」中，可以预览字号、行高、内边距和缩进线位置。找不到某一项时，直接在左侧搜索。窄窗口的分类和搜索在顶部。
 
-在插件设置里可以调整「Typst 输入辅助」，也可以扫描笔记，选择 `oo` 或 `infinity` 等惯用写法。批量替换前请先看[编辑、备份和恢复说明](./docs/USAGE.md#2c-在思源原生公式框里写-typst)。
+在插件设置里可以调整「Typst 输入辅助」，也可以扫描笔记，选择 `oo` 或 `infinity` 等惯用写法。批量替换前，请关闭相关文档、暂停同步，逐项核对预览。每个工作空间只能保留一批本机备份（上限 16 MiB），核对结果前请保留它。恢复仅处理有写入回执且内容仍匹配的块。详见[统一公式写法、备份与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.12/docs/USAGE.md#2d-统一公式写法)。
 
 ## 0.1.1
 
@@ -104,7 +104,7 @@ integral _1 ^n 1 / x "d" x  = ln n
 ## Current Limitations
 
 - 插件的离线文档导出与上文的原生导出接管是两条独立路径；两者都不保证保留交互内容。
-- 导入 Typst 包的功能尚未经过测试，可能无法正常工作。
+- [离线导入测试](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.12/docs/engineering/evidence/E3-07/locked-universe-examples-r222.json)核验了 6 个 Typst Universe 包归档，7 个用例通过。测试覆盖 CeTZ 0.3.4、Fletcher 0.5.8 和 Lilaq 0.3.0 等指定版本。其他包或版本可能与内置编译器不兼容。
 
 ## Caveats
 

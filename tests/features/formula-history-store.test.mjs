@@ -197,3 +197,52 @@ test("clearAll removes shards and index contents; stats then report zero", async
   assert.equal(stats.documents, 0);
   assert.equal(stats.checkpoints, 0);
 });
+
+test("independent stores serialize changes and reread the latest index and shards after clear", async () => {
+  const io = memoryIo();
+  let time = 5_000;
+  const make = () => createFormulaHistoryStore({ io, codec: gzipCodec, sha256, clock: () => time });
+  const a = make();
+  const b = make();
+  const append = (store, id, offeredAt = ++time, docId = "doc-1") =>
+    store.appendCheckpoint(checkpoint({ id, source: id, capturedAt: ++time, docId }), offeredAt);
+  const read = async () => (await make().loadDocument("doc-1")).document.checkpoints.map(cp => cp.source);
+  assert.equal((await append(a, "a1")).ok, true);
+  assert.deepEqual(await read(), ["a1"]);
+  assert.equal((await append(b, "b1")).ok, true);
+  assert.deepEqual(await read(), ["a1", "b1"]);
+  assert.equal((await append(a, "a2")).ok, true);
+  assert.deepEqual(await read(), ["a1", "b1", "a2"]);
+  const pendingAt = time++;
+  assert.equal((await a.clearAll()).ok, true);
+  assert.deepEqual(await read(), []);
+  assert.equal((await b.stats()).documents, 0);
+  assert.equal((await append(b, "b2")).ok, true);
+  assert.equal((await append(a, "queued-before-clear", pendingAt)).reason, "cleared");
+  assert.deepEqual(await read(), ["b2"]);
+  const results = await Promise.all([append(a, "a3"), append(b, "b3"), append(a, "other", ++time, "doc-2")]);
+  assert.ok(results.every(result => result.ok));
+  assert.deepEqual(await read(), ["b2", "a3", "b3"]);
+  const stats = await make().stats();
+  assert.equal(stats.documents, 2);
+  assert.equal(stats.checkpoints, 4);
+});
+
+test("inline snapshots survive codec round-trips without deduping against old or changed siblings", async () => {
+  const io = memoryIo();
+  const make = () => createFormulaHistoryStore({ io, codec: gzipCodec, sha256, clock: () => 5_000 });
+  const store = make();
+  const snapshots = [undefined, '["a"]', '["b"]'];
+  for (const inlineSiblings of ["bad-json", '["draft"]', "[]"]) {
+    const parsed = parseCheckpoint(checkpoint({ display: "inline", slot: 1, source: "draft",
+      context: { ...checkpoint().context, inlineSiblings } }), defaultHistoryLimits);
+    assert.equal(parsed.checkpoint.context.inlineSiblings, undefined);
+  }
+  for (const [index, inlineSiblings] of snapshots.entries()) {
+    const cp = checkpoint({ id: String(index), display: "inline", slot: 1, capturedAt: index + 1,
+      context: { ...checkpoint().context, inlineSiblings } });
+    assert.equal((await store.appendCheckpoint(cp)).appended, true);
+  }
+  const loaded = await make().loadDocument("doc-1");
+  assert.deepEqual(loaded.document.checkpoints.map(cp => cp.context.inlineSiblings), snapshots);
+});

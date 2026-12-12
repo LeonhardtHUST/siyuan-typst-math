@@ -732,7 +732,7 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   // 默认和文档私有包集在同一个 dispatch 调用点分流。
   assert.equal(count(/compile_service\.compileSvg\(/g), 1);
   assert.equal(count(/scoped_worker_pool\.compileSvg\(route,request,signal\)/g), 1);
-  assert.equal(count(/run_compile\(/g), 4, "块级/行内/编辑器预览/文档导出都走 run_compile");
+  assert.equal(count(/run_compile\(/g), 5, "块级/行内/编辑器预览/轻量公式导出/文档导出都走 run_compile");
   assert.equal(count(/compile_service\.dispose\(\)/g), 1);
   assert.equal(count(/new StringLruCache\(/g), 1);
   assert.match(source, /maxEntries: 1024/);

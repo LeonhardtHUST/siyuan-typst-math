@@ -41,3 +41,12 @@ test('only presets.json carries a schema version', () => {
     assert.equal(/schemaVersion|version\s*:\s*\d/.test(source), false, `${file} must not gain a version field without updating the document`);
   }
 });
+
+test('the documented rollback pair and host scope match the recorded drill', () => {
+  const drill = JSON.parse(readFileSync(join(repositoryRoot, 'docs/engineering/evidence/releases/0.1.12/host-upgrade-rollback.json'), 'utf8'));
+  assert.ok(doc.includes(drill.artifact.version));
+  assert.ok(doc.includes(drill.previousArtifact.version));
+  assert.match(drill.environment.host, /Linux.*browser-desktop/);
+  assert.match(doc, /Linux.*浏览器桌面端/);
+  assert.doesNotMatch(doc, /手工删掉 `version`/);
+});

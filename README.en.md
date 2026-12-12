@@ -21,7 +21,7 @@ Search for Typst Math in the marketplace. If it is not listed or the marketplace
 2. (Optional) Verify it with the matching `SHA256SUMS`: run `sha256sum -c SHA256SUMS`; it should print `package.zip: OK`.
 3. **Extract** it into `{workspace}/data/plugins/siyuan-typst-math/` so that `plugin.json` and `index.js` sit directly in that folder — do not add another directory level.
 4. **Restart SiYuan**, then open **Settings → Marketplace → Downloaded** and enable **Typst Math**. A new workspace first asks you to trust third-party packages: accept it, because while `bazaar.trust` is false the kernel loads no plugins and that list stays empty.
-5. **Render something**: write inline `$\t{a^2 + b^2 = c^2}$`, or a math block containing `\t{...}`. An explicit `\t{}` renders with Typst regardless of the document's default engine; to send every formula to Typst, switch the top-bar button to `typst-first`.
+5. **Render something**: write inline `$\t{a^2 + b^2 = c^2}$`, or a math block containing `\t{...}`. An explicit `\t{}` renders with Typst regardless of the document's default engine. Switch the top-bar button to `typst-first` to use Typst by default. Explicit formula, block and document settings still take precedence.
 
 Before updating, export a backup from the plugin's **Presets** settings. Quit SiYuan, replace the plugin's installation folder, then restart and make sure the plugin is enabled. Private settings live outside the installation folder. Before rolling back, back up your current settings; avoid editing presets until you've verified the update, then install the older package the same way if needed. To uninstall, disable the plugin and delete `data/plugins/siyuan-typst-math/`.
 
@@ -33,7 +33,7 @@ Select `a+b` and type a full-width `（` to get `(a+b)`. Type it again to keep f
 
 Open **Editor appearance** to preview font size, line height, padding and indent guide spacing. Search across categories in the sidebar. In narrow windows, search and categories move to the top.
 
-Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict.
+Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict. See the [backup and restore instructions in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.12/docs/USAGE.md#2d-统一公式写法).
 
 ## 0.1.1
 
@@ -101,7 +101,9 @@ This should be limited to Block Level Math. Though it's possible to use in Inlin
 
 ## Caveats
 
-Typst use Inline Style for inline math, sometimes it may look to small for complex expressions.
+[Offline package tests](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.12/docs/engineering/evidence/E3-07/locked-universe-examples-r222.json) verified six Typst Universe archives and passed seven cases, including CeTZ 0.3.4, Fletcher 0.5.8 and Lilaq 0.3.0. Other packages or versions may be incompatible with the bundled compiler.
+
+Typst uses inline style for inline math. Complex expressions can look too small.
 
 You can use `display()` function to wrap your typst content to display block.
 

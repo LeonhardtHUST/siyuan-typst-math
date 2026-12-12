@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { colorSchemePresets, colorSchemeVariables, parseColorScheme } from "../../src/features/settings/color-scheme-settings.ts";
+import { applyBlockPresentationTheme } from "../../src/renderer/block-presentation.ts";
 import {
   buildExportSvg,
   exportFileName,
@@ -25,6 +27,36 @@ test("透明导出：默认不加背景，颜色变量已解析", () => {
   assert.match(svg, /fill="#3b3b3b"/);
   assert.match(svg, /width="120px"/);
   assert.match(svg, /height="40px"/);
+});
+
+test("生产呈现样式可按深色和自定义配色独立导出，二次缩放保持颜色", () => {
+  const style = {
+    tagName: "STYLE", getAttribute: () => null, setAttribute() {},
+    textContent: ".outline_glyph{fill:var(--glyph_fill);stroke:var(--glyph_stroke)}",
+  };
+  applyBlockPresentationTheme({ firstElementChild: style });
+  assert.match(style.textContent, /var\(--glyph_fill,var\(--typst-math-fill,currentColor\)\)/);
+  const input = `<svg viewBox="0 0 20 20"><style>${style.textContent}</style></svg>`;
+  const custom = parseColorScheme({ preset: "custom", fill: "#aabbcc", stroke: "rgb(3, 4, 5)" });
+  for (const scheme of [colorSchemePresets.dark, custom]) {
+    const tokens = colorSchemeVariables(scheme);
+    const colorMap = readThemeColors(name => tokens[name]);
+    const svg = buildExportSvg(input, { colorMap });
+    for (const serialized of [svg, buildExportSvg(svg, { scale: 3 })]) {
+      assert.doesNotMatch(serialized, /var\(|currentColor/i);
+      assert.ok(serialized.includes(`fill:${scheme.fill}!important`));
+      assert.ok(serialized.includes(`stroke:${scheme.stroke}!important`));
+    }
+  }
+});
+
+test("解析嵌套回退时优先取外层有效值，支持主题引用与函数颜色，循环引用报错", () => {
+  const vars = { ...colorSchemeVariables(colorSchemePresets.auto), "--b3-theme-on-background": "#123456", "--glyph_stroke": "#abcdef" };
+  const map = readThemeColors(name => vars[name]);
+  assert.equal(resolveCssVariables("var(--glyph_fill,var(--typst-math-fill,currentColor))", map), "#123456");
+  assert.equal(resolveCssVariables("var(--glyph_stroke,var(--absent))", map), "#abcdef");
+  assert.equal(resolveCssVariables("var(--a,var(--b, rgb(1, 2, 3)))", {}), "rgb(1, 2, 3)");
+  assert.throws(() => resolveCssVariables("var(--a)", { "--a": "var(--a)" }), { code: "unresolved-variable" });
 });
 
 test("背景导出：插入最底层矩形且放在根元素之后", () => {
