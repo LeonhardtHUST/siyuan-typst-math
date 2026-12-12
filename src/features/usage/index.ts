@@ -21,8 +21,8 @@ export function createUsageController(options: Options) {
     rows.setAttribute("style","max-height:15rem;overflow:auto;margin:8px 0");
     const hint = doc.createElement("p");
     hint.textContent = tr(
-      "选择补全时使用的写法。扫描会统计已打开笔记本中的公式。某组写法出现至少 20 次、且多数优势达到 95% 置信水平时，自动填入尚未设置的偏好。扫描不会改动笔记。",
-      "Choose how completions are inserted. Scan counts formulas in open notebooks and fills unset preferences after 20 observations with a majority at 95% confidence. Scanning leaves notes unchanged.");
+      "偏好选好后立即保存。扫描只统计已打开笔记本里的公式，不改笔记。每组至少出现 20 次且多数写法的 95% 置信区间下限超过一半时，才会自动填入空白项。",
+      "Preferences save immediately. Scan counts formulas in open notebooks and fills unset preferences after 20 observations with a majority at 95% confidence. Scanning leaves notes unchanged.");
     const selected = new Set<string>();
     let counts: Counts = {};
     const button = (label: string, parent: HTMLElement, run: () => Promise<void>) => {

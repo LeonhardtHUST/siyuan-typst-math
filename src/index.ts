@@ -9,6 +9,7 @@
 import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
 import * as siyuanApi from "siyuan";
 import type { IEventBusMap } from "siyuan";
+import { createUsageController } from "./features/usage/index.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathEditorEnhancer, type NativeMathEditorEnterTarget } from "./editor/native-math-editor.ts";
 import { t } from "./i18n/index.ts";
@@ -1643,6 +1644,7 @@ export default class TypstPlugin extends Plugin {
     const light_math_cache = new Map<string, string>();
     const light_math_cache_limit = 256;
     /** 公式编辑体验设置（editor.*）；解析失败逐字段回落，绝不阻止插件加载。 */
+    let initialUsage: unknown;
     let editor_settings = defaultEditorSettings;
     /** 公式历史设置（history.*）；默认开启但保守，用户可在设置里收窄或关闭。 */
     let history_settings = defaultHistorySettings;
@@ -1655,6 +1657,7 @@ export default class TypstPlugin extends Plugin {
     try {
       const saved = await this.loadData("settings.json");
       if (saved !== null && saved !== undefined && typeof saved === "object") {
+        initialUsage = saved.usage;
         editor_settings = parseEditorSettings((saved as Record<string, unknown>).editor);
         history_settings = parseHistorySettings((saved as Record<string, unknown>).history);
         export_settings = parseExportSettings((saved as Record<string, unknown>).export);
@@ -1904,6 +1907,13 @@ export default class TypstPlugin extends Plugin {
     };
     apply_inline_margin_settings(editor_settings);
     apply_plugin_fonts(editor_settings);
+    const usage = createUsageController({
+      initial: initialUsage,
+      preset: context => resolvePresets(selectLayersForContext(preset_all_layers, context)),
+      save: value => write_settings_patch({ usage: value }),
+      typstFirst: () => render_mode === "typst-first",
+      active: () => !stopped,
+    });
     const editor_settings_store = createEditorSettingsStore(editor_settings, async (patch) => {
       await write_settings_patch(patch);
       const next = (patch as { editor?: typeof editor_settings }).editor;
@@ -3242,6 +3252,9 @@ export default class TypstPlugin extends Plugin {
       for (const item of buildEditorSettingsItems(document, editorSettingsDraft)) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
+      const usageBox = document.createElement("div");
+      usage.mount(usageBox);
+      add_setting_item({ title: t("assist.usage"), description: t("assist.usageDescription"), actionElement: usageBox });
       for (const item of buildExportSettingsItems(document, exportSettingsDraft)) {
         add_setting_item({ title: item.title, description: item.description, actionElement: item.element });
       }
@@ -3743,6 +3756,11 @@ export default class TypstPlugin extends Plugin {
       }, 450);
     };
     const native_editor = createNativeMathEditorEnhancer({
+      assistance: {
+        read: () => editor_settings_store.get(),
+        preferred: word => usage.preferred(word),
+        validate: (element, body, signal) => validate_native_draft(element, body, signal),
+      },
       resolveDialect: (context) => {
         if (
           context.source.startsWith("\\t{") ||
@@ -3750,6 +3768,11 @@ export default class TypstPlugin extends Plugin {
         ) {
           return "typst";
         }
+        const { override } = readBlockOverride({
+          [documentModeAttributes.typst]: context.renderElement.getAttribute(documentModeAttributes.typst),
+          [documentModeAttributes.katex]: context.renderElement.getAttribute(documentModeAttributes.katex),
+        });
+        if (override) return override;
         const root = context.renderElement.closest(".protyle-wysiwyg") as HTMLElement | null;
         return is_typst_doc_root(root) ? "typst" : "katex";
       },
@@ -4117,6 +4140,11 @@ export default class TypstPlugin extends Plugin {
         }
       },
     });
+    const editor_warnings = (element: HTMLElement, body: string, warnings: readonly CompileDiagnostic[], context: UserSourceContext) => {
+      const located = warnings.map(item => locateCompileDiagnostic(item, context));
+      native_editor.diagnostics?.(element, body, located);
+      return located;
+    };
     const on_native_editor_open = (event: CustomEvent) => {
       if (!stopped) {
         native_editor.enhance(event.detail);
@@ -4936,6 +4964,45 @@ export default class TypstPlugin extends Plugin {
         : build();
     };
     type MathRenderPlan = Awaited<ReturnType<typeof prepare_render_plan>>;
+    const compile_editor_source = (
+      target: object, revision: number, key: string, source: string, display: "inline" | "block",
+      raw: boolean, snapshot: { resources: FormulaResources } | undefined, packageRoute: PackageRoute,
+    ) => compile_scheduler.compile({
+      target, revision, source, priority: "edit",
+      key: snapshot === undefined ? key : resource_render_key(key, snapshot.resources),
+      execute: signal => run_compile(source, display, false, raw ? "raw" : "math", signal, snapshot?.resources,packageRoute),
+    });
+
+    // Check the uncommitted native textarea even when SiYuan auto-refresh is off.
+    // Use the same document scope, resources and scheduler as the preview dialog.
+    const validate_native_draft = async (element: HTMLElement, body: string, signal: AbortSignal) => {
+      const display = math_display_of(element);
+      const current = () => !stopped && !signal.aborted && element.isConnected && editor_settings_store.get().checkSyntax;
+      if (!current()) return null;
+      const plan = await prepare_render_plan(element, display, {
+        content: body, raw: false, decision: "t-prefix", explicit: true,
+      }, {}, { surface: "editor-preview", maxWidth: false }, signal);
+      if (!current() || !plan.packageScopeCurrent()) return null;
+      const snapshot = plan.refs.length
+        ? await read_render_resources(plan.refs, plan.docId, plan.location, signal, true)
+        : undefined;
+      if (!current() || !plan.packageScopeCurrent()) return null;
+      const target = {};
+      const release = () => compile_scheduler.releaseConsumer(target);
+      signal.addEventListener("abort", release, { once: true });
+      try {
+        const outcome = await compile_editor_source(target, 1, plan.key, plan.prepared.source, display, false, snapshot, plan.packageRoute);
+        if (!current() || !plan.packageScopeCurrent() || outcome.status !== "success") return null;
+        const result = outcome.result;
+        if (result.kind === "cancelled") return null;
+        const items = result.kind === "compile-error" ? result.outcome.diagnostics : result.diagnostics ?? [];
+        const context = { composedSource: plan.prepared.source, userOffset: plan.prepared.userOffset, userLength: body.length };
+        return items.map(item => locateCompileDiagnostic(item, context));
+      } finally {
+        signal.removeEventListener("abort", release);
+        if (!signal.aborted) release();
+      }
+    };
     let unkeyed_render_sequence = 0;
     const start_formula_render = (
       element: HTMLElement,
@@ -5263,7 +5330,7 @@ export default class TypstPlugin extends Plugin {
             mountSanitizedSvg(shadowRoot, cached_svg);
             const cachedWarnings = warning_cache.get(render_key);
             if (cachedWarnings !== undefined) {
-              presentCompileWarnings(shadowRoot, cachedWarnings.map((item) => locateCompileDiagnostic(item, display_math_context)));
+              presentCompileWarnings(shadowRoot, editor_warnings(element, typst_content, cachedWarnings, display_math_context));
             }
             clearGhost(element);
             const presentation = finalizeBlockPresentation(
@@ -5306,6 +5373,7 @@ export default class TypstPlugin extends Plugin {
           return abandonedAttempt("cancelled");
         }
         if (compiled.kind === "compile-error") {
+          native_editor.diagnostics?.(element, typst_content, compiled.outcome.diagnostics);
           // #4 失败三态：fallback 允许显式 Typst 也回退；ghost 只在编辑中且确有
           // last-good 时保留旧图；其余一律立即呈现诊断。
           const failure_decision = decideCompileFailure({
@@ -5375,7 +5443,7 @@ export default class TypstPlugin extends Plugin {
           if (compiled.diagnostics?.length) {
             // This cache stores SVG only. Keep warnings in the raw artifact
             // cache and re-map them for each consumer rather than discarding them.
-            presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, display_math_context)));
+            presentCompileWarnings(commit_shadow_root, editor_warnings(element, typst_content, compiled.diagnostics, display_math_context));
           }
           // 警告结果同样是可见的 last-good；必须缓存，否则宿主 repaint 后无法恢复余辉。
           cache_presented_svg(render_key, svgElem, compiled.diagnostics ?? []);
@@ -5541,7 +5609,7 @@ export default class TypstPlugin extends Plugin {
             const svg = mountSanitizedSvg(shadowRoot, cached_svg);
             const cachedWarnings = warning_cache.get(render_key);
             if (cachedWarnings !== undefined) {
-              presentCompileWarnings(shadowRoot, cachedWarnings.map((item) => locateCompileDiagnostic(item, inline_math_context)), { display: "inline" });
+              presentCompileWarnings(shadowRoot, editor_warnings(element, typst_content, cachedWarnings, inline_math_context), { display: "inline" });
             }
             clearGhost(element);
             present_inline_svg_theme(shadowRoot);
@@ -5575,6 +5643,7 @@ export default class TypstPlugin extends Plugin {
           return abandonedAttempt("cancelled");
         }
         if (compiled.kind === "compile-error") {
+          native_editor.diagnostics?.(element, typst_content, compiled.outcome.diagnostics);
           const failure_decision = decideCompileFailure({
             policy: editor_settings_store.get().renderFailure,
             hasLastGood: has_last_good_svg(element, "inline") || has_cached_last_good(element),
@@ -5634,7 +5703,7 @@ export default class TypstPlugin extends Plugin {
         if (request.isCurrent()) {
           inline_svg_keys.set(svgElem, render_key);
           if (compiled.diagnostics?.length) {
-            presentCompileWarnings(commit_shadow_root, compiled.diagnostics.map((item) => locateCompileDiagnostic(item, inline_math_context)), { display: "inline" });
+            presentCompileWarnings(commit_shadow_root, editor_warnings(element, typst_content, compiled.diagnostics, inline_math_context), { display: "inline" });
           }
           cache_presented_svg(render_key, svgElem, compiled.diagnostics ?? []);
           remember_last_good(element, render_key);
@@ -7953,14 +8022,7 @@ export default class TypstPlugin extends Plugin {
           const submit = (snapshot?: Awaited<ReturnType<typeof read_render_resources>>) => {
             if (stopped || revision !== preview_revision || !packageScopeCurrent()) return;
             if (snapshot !== undefined) note_render_resources(snapshot);
-            return compile_scheduler.compile({
-              target: preview_token,
-              revision,
-              key: snapshot === undefined ? key : resource_render_key(key, snapshot.resources),
-              source: prepared.source,
-              priority: "edit",
-              execute: (signal: AbortSignal) => run_compile(prepared.source, display, false, parsed.raw ? "raw" : "math", signal, snapshot?.resources,packageRoute),
-            });
+            return compile_editor_source(preview_token, revision, key, prepared.source, display, parsed.raw, snapshot, packageRoute);
           };
           const pending = refs.length === 0 ? submit() : read_render_resources(refs, docId, location,controller.signal,true).then(submit);
           return pending?.then((outcome) => {

@@ -1,3 +1,7 @@
+import { installAssistance, type AssistanceOptions } from "./assistance.ts";
+import { isMathText } from "./correction.ts";
+import { currentLocale } from "../i18n/index.ts";
+import type { CompileDiagnostic } from "../renderer/compile-outcome.ts";
 import {
   getMathCompletions,
   tokenizeMathSource,
@@ -83,6 +87,7 @@ export type NativeMathEditorEnterOptions = Readonly<{
 }>;
 
 export type NativeMathEditorEnhancerOptions = Readonly<{
+  assistance?: AssistanceOptions;
   resolveDialect: (context: NativeMathEditorContext) => MathDialect;
   onNotice?: (reason: string) => void;
   /** 缺省时保持改动前的 Tab 行为（交给宿主）与固定 `tab-size: 4`。 */
@@ -108,6 +113,7 @@ export type NativeMathEditorEnhancerOptions = Readonly<{
 }>;
 
 export type NativeMathEditorEnhancer = Readonly<{
+  diagnostics: (target: HTMLElement, body: string, items: readonly CompileDiagnostic[]) => void;
   enhance: (detail: unknown) => boolean;
   dispose: () => void;
 }>;
@@ -178,6 +184,7 @@ type NativeMathEditor = {
   styleFields: StyleField[];
   listeners: ListenerRecord[];
   attributes: Map<string, AttributeField>;
+  assist?: ReturnType<typeof installAssistance>;
   wrapping: SelectionWrappingController;
   mutationObserver: MutationObserver | null;
   resizeObserver: ResizeObserverLike | null;
@@ -864,6 +871,7 @@ export function createNativeMathEditorEnhancer(
     if (/[\r\n]$/.test(source)) {
       overlay.appendChild(editor.document.createTextNode("\u200b"));
     }
+    editor.assist?.render(tokens.length > maxHighlightTokens ? [] : tokens);
     syncScroll(editor);
     editor.guides?.requestRefresh();
   };
@@ -1049,7 +1057,13 @@ export function createNativeMathEditorEnhancer(
     }
     const source = textarea.value;
     const dialect = resolveDialectFor(editor, source);
+    if (dialect === "typst" && (source.startsWith("\\traw{") || isMathText(source, start))) {
+      closeSuggestions(editor);
+      return;
+    }
     const entries = getMathCompletions({
+      lang: currentLocale(),
+      preferred: options.assistance?.preferred,
       source,
       position: start,
       dialect,
@@ -1442,6 +1456,8 @@ export function createNativeMathEditorEnhancer(
       listeners: [],
       attributes: new Map(),
       wrapping: installSelectionWrapping(textarea, {
+        skip: () => resolveDialectFor(editor, textarea.value) === "typst" &&
+          (isMathText(textarea.value, textarea.selectionStart) || isMathText(textarea.value, textarea.selectionEnd)),
         onFailure: (failure) => {
           notify(editor, `wrap-failed:${failure.reason}`);
         },
@@ -1622,6 +1638,11 @@ export function createNativeMathEditorEnhancer(
         observer.observe(wrapper);
         editor.resizeObserver = observer;
       }
+      if (options.assistance && view && typeof ownerDocument.elementFromPoint === "function") {
+        editor.assist = installAssistance(textarea, overlay, panel, options.assistance,
+          () => resolveDialectFor(editor, textarea.value) === "typst", () => closeSuggestions(editor),
+          renderElement, () => { editor.lastSource = null; renderOverlay(editor); });
+      }
       renderOverlay(editor);
       applyRefreshLabel(editor);
       if (typeof options.onPanelReady === "function") {
@@ -1664,6 +1685,7 @@ export function createNativeMathEditorEnhancer(
       try { panelDispose(); } catch { /* 面板增强清理失败不影响编辑 */ }
     }
     closeSuggestions(editor);
+    editor.assist?.dispose();
     editor.guides?.dispose();
     editor.guides = null;
     removeTrackedListeners(editor.listeners);
@@ -1758,5 +1780,14 @@ export function createNativeMathEditorEnhancer(
     editors.clear();
   };
 
-  return { enhance, dispose };
+  const diagnostics: NativeMathEditorEnhancer["diagnostics"] = (target, body, items) => {
+    for (const editor of editors.values()) {
+      if (editor.renderElement !== target || editor.disposed || editor.composing) continue;
+      if (editor.assist?.diagnostics(body, items)) {
+        editor.lastSource = null;
+        renderOverlay(editor);
+      }
+    }
+  };
+  return { enhance, diagnostics, dispose };
 }

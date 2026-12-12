@@ -69,6 +69,7 @@ export function rewrite(source: string, typst: boolean, choices: Choices, counts
       continue;
     }
     if (['"', "#", "`", "$"].includes(word) || word.startsWith("\\")) return null;
+    if (word === "text" && (body[tokens.lastIndex] === "[" || body[tokens.lastIndex] === "(")) return null;
     if (!group.has(word)) continue;
     const end = index + word.length;
     if (/[\p{L}\p{N}\p{M}.]/u.test(body[index-1] ?? "") ||
