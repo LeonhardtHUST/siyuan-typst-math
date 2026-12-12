@@ -1,0 +1,516 @@
+import { currentLocale } from "../i18n/index.ts";
+import { resolveDiagnosticTargets } from "../features/formula-editor/diagnostics.ts";
+import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
+import type { EditorSettings } from "../features/settings/editor-settings.ts";
+import type { CompileDiagnostic } from "../renderer/compile-outcome.ts";
+import { beautifyMath, checkMath, installCorrection, isMathText, type MathIssue } from "./correction.ts";
+import { lookupMathHelp, mathScanBudget, suggestMathSpelling, type MathToken } from "./math-language.ts";
+
+export type AssistanceOptions = {
+  read: () => EditorSettings;
+  preferred: (word: string) => string;
+  validate?: (element: HTMLElement, body: string, signal: AbortSignal) => Promise<readonly CompileDiagnostic[] | null>;
+};
+
+const severityColor = {
+  info: "var(--b3-theme-primary, #4285cc)",
+  warning: "var(--b3-theme-warning, #d18b16)",
+  error: "var(--b3-theme-error, #e25555)",
+};
+const palette = ["#9b67d6", "#168e91", "#d18722", "#507ddb", "#cb5786"];
+
+export function compilerIssues(body: string, offset: number, diagnostics: readonly CompileDiagnostic[]): MathIssue[] {
+  return diagnostics.filter(d => d.origin === "user" && d.userRange).slice(0, 100).map(d => {
+    const [{ from, to }] = resolveDiagnosticTargets(body, [{ message: d.message, range: d.userRange! }]);
+    const next = from + (body.codePointAt(from)! > 0xffff ? 2 : 1);
+    const fix = d.severity === "error" && /unknown variable/i.test(d.message) && !isMathText(body, from)
+      ? suggestMathSpelling(body.slice(from, to)) : undefined;
+    return { fix, start: from + offset, end: Math.min(body.length, Math.max(next, to)) + offset,
+      severity: d.severity, message: d.message };
+  });
+}
+
+export function bracketPairs(tokens: readonly MathToken[]) {
+  const pairs = new Map<number, { end: number; depth: number }>();
+  const stack: MathToken[] = [];
+  for (const token of tokens) {
+    if (token.kind !== "bracket") continue;
+    if ("([{".includes(token.text)) stack.push(token);
+    else {
+      const open = stack.pop();
+      if (open && "([{".indexOf(open.text) === ")]}".indexOf(token.text)) {
+        pairs.set(open.from, { end: token.from, depth: stack.length });
+      }
+    }
+  }
+  return pairs;
+}
+
+export function installAssistance(
+  box: HTMLTextAreaElement, overlay: HTMLElement, panel: Element,
+  options: AssistanceOptions, isTypst: () => boolean, closeSuggestions: () => void,
+  element: HTMLElement, refresh: () => void,
+) {
+  const doc = box.ownerDocument;
+  const win = doc.defaultView!;
+  const controller = new win.AbortController();
+  const signal = controller.signal;
+  const read = options.read;
+  const zh = currentLocale() === "zh_CN";
+  const label = (cn: string, en: string) => zh ? cn : en;
+  const level = { error: label("错误", "Error"), warning: label("警告", "Warning"), info: label("提示", "Info") };
+  const math = () => isTypst() && !box.value.startsWith("\\traw{");
+  const stopCorrection = installCorrection(box, () => ({
+    autoCorrect: math() && read().autoCorrect, repeatUndo: read().repeatUndo,
+  }));
+  const anchor = panel.querySelector('[data-type="export"]') ?? panel.querySelector('[data-type="refresh"]');
+  const toolbar = anchor?.parentElement ?? panel;
+  const controls = doc.createElement("span");
+  controls.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-inline-end:6px";
+  toolbar.insertBefore(controls, anchor);
+  const popup = doc.createElement("div");
+  popup.className = "typst-assist-popup";
+  popup.style.cssText = "position:fixed;z-index:10001;background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#333);box-shadow:var(--b3-dialog-shadow,0 3px 18px #0003);padding:6px;border-radius:7px;max-width:min(380px,90vw);max-height:45vh;overflow:auto;line-height:1.55;font-size:13px;white-space:normal;overflow-wrap:anywhere";
+  popup.hidden = true;
+  panel.appendChild(popup);
+  let mode = "";
+  let timer = 0;
+  let hovered: HTMLElement | null = null;
+  let modified = false;
+  let triggered = false;
+  let composing = false;
+  let issues: MathIssue[] = [];
+  let source = "";
+  let pairs = bracketPairs([]);
+  const rules = { spaces: true, lines: true };
+  const folded = doc.createElement("div");
+  folded.hidden = true;
+  folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--b3-theme-background,#fff);padding:8px;cursor:text";
+  box.parentElement!.appendChild(folded);
+
+  function hide() {
+    win.clearTimeout(timer);
+    mode = "";
+    popup.hidden = true;
+    popup.replaceChildren();
+  }
+  function resetHover() {
+    if (hovered) hovered.style.borderBottom = "";
+    hovered = null;
+    win.clearTimeout(timer);
+    if (mode === "help") hide();
+  }
+  function show(kind: string, x: number, y: number) {
+    mode = kind;
+    popup.hidden = false;
+    popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
+    popup.style.left = Math.max(4, Math.min(x, win.innerWidth - popup.offsetWidth - 8)) + "px";
+    popup.style.top = Math.max(4, Math.min(y, win.innerHeight - popup.offsetHeight - 8)) + "px";
+  }
+  function button(host: HTMLElement, title: string, action: () => void, icon?: string) {
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.className = icon ? "block__icon" : "b3-menu__item";
+    b.style.cssText = icon ? "flex:none;gap:3px;width:auto" : "text-align:start;white-space:normal;height:auto;min-height:28px;width:100%;line-height:1.5";
+    if (icon && doc.getElementById(icon)) {
+      const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = doc.createElementNS(svg.namespaceURI!, "use");
+      use.setAttribute("href", "#" + icon);
+      svg.appendChild(use);
+      svg.setAttribute("width", "16");
+      svg.setAttribute("height", "16");
+      b.append(svg);
+    } else b.textContent = title;
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); action(); };
+    host.append(b);
+    return b;
+  }
+  function replace(from: number, to: number, text: string) {
+    hide();
+    if (signal.aborted || composing || box.disabled || box.readOnly || !box.isConnected || box.value !== source) return;
+    box.focus();
+    if (source !== box.value || doc.activeElement !== box) return;
+    box.setSelectionRange(from, to);
+    const before = source;
+    if (!doc.execCommand?.(text ? "insertText" : "delete", false, text) && box.value === before) {
+      box.setRangeText(text, from, to, "end");
+      box.dispatchEvent(new win.Event("input", { bubbles: true }));
+    }
+    closeSuggestions();
+  }
+  function format() {
+    if (!math()) return;
+    const next = beautifyMath(source, rules);
+    if (next !== source) replace(0, source.length, next);
+    else hide();
+  }
+  const formatTitle = label("美化公式", "Format formula");
+  const formatButton = button(controls, formatTitle, format, "iconCode");
+  formatButton.title += label("（右键选择规则）", " (right-click for rules)");
+  function formatRules(x: number, y: number) {
+    hide();
+    for (const [key, title] of [
+      ["spaces", label("调整运算符和分隔符间距", "Space operators and separators")],
+      ["lines", label("在显式换行符后另起一行", "Break after explicit line breaks")],
+    ] as const) {
+      const item = button(popup, title, () => { rules[key] = !rules[key]; formatRules(x, y); });
+      item.setAttribute("aria-pressed", String(rules[key]));
+      item.textContent = (rules[key] ? "✓  " : "　  ") + title;
+    }
+    show("rules", x, y);
+  }
+
+  const collapsed = new Set<number>();
+  function unfold() {
+    folded.hidden = true;
+    folded.replaceChildren();
+    collapsed.clear();
+    foldButton.setAttribute("aria-pressed", "false");
+  }
+  function drawFolded() {
+    folded.replaceChildren();
+    folded.hidden = false;
+    folded.style.font = win.getComputedStyle(box).font;
+    foldButton.setAttribute("aria-pressed", "true");
+    for (let i = 0; i < source.length;) {
+      const pair = pairs.get(i);
+      if (pair && pair.end > i + 1) {
+        const start = i;
+        const toggle = button(folded, collapsed.has(i) ? source[i] + "…" + source[pair.end] : "−", () => {
+          if (collapsed.has(start)) collapsed.delete(start);
+          else collapsed.add(start);
+          drawFolded();
+        });
+        toggle.style.cssText = "display:inline;padding:0 4px;background:var(--b3-theme-surface,#eee);color:var(--b3-theme-primary);border:0;border-radius:3px;cursor:pointer;font:inherit";
+        if (collapsed.has(i)) { i = pair.end + 1; continue; }
+      }
+      const start = i++;
+      while (i < source.length && !pairs.has(i)) i++;
+      const part = doc.createElement("span");
+      part.textContent = source.slice(start, i);
+      part.onclick = () => {
+        const selection = doc.getSelection();
+        const position = start + (selection?.anchorNode === part.firstChild ? selection.anchorOffset : 0);
+        unfold();
+        box.focus();
+        box.setSelectionRange(position, position);
+      };
+      folded.append(part);
+    }
+  }
+  function toggleFold() {
+    hide();
+    closeSuggestions();
+    if (!folded.hidden) { unfold(); box.focus(); return; }
+    for (const [i, pair] of pairs) if (pair.end > i + 1) collapsed.add(i);
+    if (collapsed.size) drawFolded();
+  }
+  const foldTitle = label("折叠或展开括号内的内容", "Fold or expand bracket contents");
+  const foldButton = button(controls, foldTitle, toggleFold, "iconContract");
+  const issueTitle = label("语法检查", "Problems");
+  function listIssues() {
+    if (mode === "issues") { hide(); return; }
+    hide();
+    closeSuggestions();
+    if (!issues.length) popup.textContent = label("暂未发现问题", "No problems found");
+    for (const item of issues) {
+      const line = source.slice(0, item.start).split("\n").length;
+      const row = doc.createElement("div");
+      row.style.borderInlineStart = "3px solid " + severityColor[item.severity];
+      popup.append(row);
+      button(row, level[item.severity] + " · " + line + "  " + item.message, () => {
+        hide();
+        unfold();
+        box.focus();
+        box.setSelectionRange(item.start, item.end);
+        const mark = overlay.querySelector<HTMLElement>('[data-issue="' + issues.indexOf(item) + '"]');
+        if (mark) box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 2);
+      });
+      const fix = item.fix;
+      if (fix !== undefined) {
+        const title = fix && fix.length <= 24 ? label("替换为 ", "Replace with ") + fix : label("应用修复", "Apply fix");
+        const apply = button(row, title, () => replace(item.start, item.end, fix));
+        apply.style.color = "var(--b3-theme-primary)";
+      }
+    }
+    const r = issueButton.getBoundingClientRect();
+    show("issues", r.left, r.bottom + 4);
+  }
+  const issueButton = button(controls, issueTitle, listIssues, "iconInfo");
+  const count = doc.createElement("span");
+  issueButton.append(count);
+  function menu(e: MouseEvent) {
+    if (composing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    resetHover();
+    closeSuggestions();
+    hide();
+    if (formatButton.contains(e.target as Node)) { formatRules(e.clientX, e.clientY); return; }
+    if (e.target === box || folded.contains(e.target as Node)) {
+      for (const [command, title] of [
+        ["undo", label("撤销", "Undo")], ["redo", label("重做", "Redo")],
+        ["cut", label("剪切", "Cut")], ["copy", label("复制", "Copy")],
+        ["paste", label("粘贴", "Paste")], ["selectAll", label("全选", "Select all")],
+      ]) {
+        button(popup, title, async () => {
+          hide();
+          unfold();
+          box.focus();
+          if (command === "selectAll") { box.select(); return; }
+          if (command !== "paste") { doc.execCommand(command); return; }
+          const before = source, from = box.selectionStart, to = box.selectionEnd;
+          try {
+            const text = await win.navigator.clipboard.readText();
+            if (text && source === before && box.selectionStart === from && box.selectionEnd === to && doc.activeElement === box) replace(from, to, text);
+          } catch {
+            popup.textContent = label("无法读取剪贴板，请用 Ctrl + V 粘贴。", "Use Ctrl + V to paste.");
+            show("notice", e.clientX, e.clientY);
+          }
+        });
+      }
+    }
+    if (math()) {
+      button(popup, formatTitle, format);
+      button(popup, label("美化规则", "Formatting rules"), () => formatRules(e.clientX, e.clientY));
+      if (read().checkSyntax) button(popup, issueTitle, listIssues);
+    }
+    if (!foldButton.disabled) button(popup, foldTitle, toggleFold);
+    if (!popup.childElementCount) button(popup, label("全选", "Select all"), () => { hide(); box.select(); });
+    show("menu", e.clientX, e.clientY);
+  }
+
+  function hit(e: MouseEvent): HTMLElement | null {
+    // Only hit-test the mirror during the query. Selection and IME stay on the textarea.
+    overlay.style.pointerEvents = "auto";
+    try {
+      const node = doc.elementFromPoint(e.clientX, e.clientY);
+      return node?.parentNode === overlay && node.hasAttribute("data-typst-token") ? node as HTMLElement : null;
+    } finally { overlay.style.pointerEvents = "none"; }
+  }
+  function helpFor(node: HTMLElement) {
+    if (!math() || !node.dataset.word || isMathText(source, Number(node.dataset.start))) return null;
+    return lookupMathHelp(node.dataset.word, currentLocale());
+  }
+  function updateHover(node: HTMLElement | null, ctrl: boolean) {
+    if (mode && mode !== "help") return;
+    if (node === hovered && ctrl === modified) return;
+    const retain = node === hovered && mode === "help" && !ctrl && triggered && !read().releaseHide;
+    modified = ctrl;
+    if (retain) {
+      if (node) node.style.borderBottom = "";
+      return;
+    }
+    resetHover();
+    hovered = node;
+    if (!node) return;
+    const help = helpFor(node);
+    if (ctrl && help && read().ctrlDocs) node.style.borderBottom = "1px solid currentColor";
+    const issue = issues[Number(node.dataset.issue)];
+    const tips = help && read().hoverTips && (!read().ctrlHover || ctrl);
+    if (!issue && !tips) return;
+    timer = win.setTimeout(() => {
+      timer = 0;
+      if (!node.isConnected || node !== hovered || mode) return;
+      triggered = ctrl;
+      if (issue) {
+        const description = doc.createElement("div");
+        description.textContent = level[issue.severity] + " · " + issue.message;
+        description.style.color = severityColor[issue.severity];
+        popup.append(description);
+      }
+      if (help && tips) {
+        const link = doc.createElement("a");
+        link.href = help.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = label("查看官方文档", "Official documentation");
+        popup.append(help.description, doc.createElement("br"), link);
+      }
+      const rect = node.getBoundingClientRect();
+      show("help", rect.left, rect.bottom);
+    }, ctrl ? 120 : 420);
+  }
+  function key(e: KeyboardEvent) {
+    if (!panel.contains(e.target as Node) && !hovered) return;
+    if (e.key === "Escape" && (mode || !folded.hidden)) {
+      e.preventDefault();
+      e.stopPropagation();
+      hide();
+      unfold();
+      box.focus();
+    } else if (e.key === "Control" || e.key === "Meta") {
+      updateHover(hovered, e.ctrlKey || e.metaKey);
+    } else if (e.type === "keydown") {
+      resetHover();
+      hide();
+      if (!folded.hidden) unfold();
+    }
+  }
+  doc.addEventListener("keydown", key, { signal, capture: true });
+  doc.addEventListener("keyup", key, { signal, capture: true });
+  doc.addEventListener("pointerdown", e => {
+    if (!popup.contains(e.target as Node) && !controls.contains(e.target as Node)) { resetHover(); hide(); }
+    if (!panel.contains(e.target as Node) && !folded.hidden) unfold();
+  }, { signal, capture: true });
+  box.addEventListener("mousemove", e => {
+    if (!composing && !e.buttons) updateHover(hit(e), e.ctrlKey || e.metaKey);
+  }, { signal });
+  box.addEventListener("mouseleave", e => {
+    if (!(e.relatedTarget instanceof win.Node && popup.contains(e.relatedTarget))) resetHover();
+  }, { signal });
+  popup.onmouseleave = () => { if (mode === "help") resetHover(); };
+  box.addEventListener("click", e => {
+    if ((!e.ctrlKey && !e.metaKey) || !read().ctrlDocs) return;
+    const node = hit(e);
+    const help = node && helpFor(node);
+    if (help) { e.preventDefault(); win.open(help.url, "_blank", "noopener,noreferrer"); }
+  }, { signal });
+  panel.addEventListener("contextmenu", e => {
+    const node = e.target as Node;
+    if (node === box || folded.contains(node) || toolbar.contains(node)) menu(e as MouseEvent);
+  }, { signal, capture: true });
+  box.addEventListener("scroll", resetHover, { signal });
+  box.addEventListener("compositionstart", () => {
+    composing = true;
+    resetHover();
+    hide();
+    unfold();
+    overlay.style.visibility = "hidden";
+    box.style.webkitTextFillColor = "currentColor";
+  }, { signal });
+  box.addEventListener("compositionend", () => {
+    composing = false;
+    overlay.style.visibility = "";
+    box.style.webkitTextFillColor = "transparent";
+  }, { signal });
+  let compiled: MathIssue[] = [];
+  let checkedSource: string | null = null;
+  let validation: AbortController | null = null;
+  let debounce = 0;
+  function cancelCheck() {
+    win.clearTimeout(debounce);
+    validation?.abort();
+    validation = null;
+  }
+  // A host render for this revision can satisfy the check before the timer fires.
+  function scheduleCheck() {
+    cancelCheck();
+    const draft = resolveEditorTypstDraft(source, "typst");
+    const validate = options.validate;
+    if (!validate || !draft || draft.raw || !draft.content.trim() || source.length > mathScanBudget) return;
+    const pending = new win.AbortController();
+    validation = pending;
+    debounce = win.setTimeout(async () => {
+      try {
+        if (composing || !box.isConnected || !box.getClientRects().length) return;
+        const items = await validate(element, draft.content, pending.signal);
+        if (items && !pending.signal.aborted && diagnostics(draft.content, items)) refresh();
+      } catch {
+        // Keep local diagnostics when the compiler is busy or unavailable.
+      } finally {
+        if (validation === pending) validation = null;
+      }
+    }, 400);
+  }
+  function diagnostics(body: string, items: readonly CompileDiagnostic[]) {
+    const draft = resolveEditorTypstDraft(box.value, "typst");
+    if (composing || !math() || !draft || draft.content !== body || box.value !== source || !read().checkSyntax) return false;
+    cancelCheck();
+    checkedSource = source;
+    const next = compilerIssues(body, draft.offset, items);
+    if (next.length === compiled.length && next.every((item, i) =>
+      item.start === compiled[i].start && item.end === compiled[i].end &&
+      item.message === compiled[i].message && item.severity === compiled[i].severity)) return false;
+    compiled = next;
+    return true;
+  }
+  function render(tokens: readonly MathToken[]) {
+    const reopen = mode === "issues";
+    const hoverStart = source === box.value ? hovered?.dataset.start : undefined;
+    resetHover();
+    if (reopen || source !== box.value) hide();
+    if (source !== box.value) {
+      unfold();
+      compiled = [];
+      checkedSource = null;
+      cancelCheck();
+    }
+    source = box.value;
+    const settings = read();
+    const enabled = math();
+    formatButton.hidden = !enabled;
+    issueButton.hidden = !enabled || !settings.checkSyntax;
+    if (!issueButton.hidden && checkedSource !== source) scheduleCheck();
+    issues = issueButton.hidden ? [] : [...checkMath(source), ...compiled];
+    const priority = { error: 0, warning: 1, info: 2 };
+    issues.sort((a,b) => priority[a.severity] - priority[b.severity] || a.start - b.start);
+    count.textContent = " " + issues.length;
+    issueButton.style.color = issues.some(i => i.severity === "error") ? severityColor.error
+      : issues.some(i => i.severity === "warning") ? severityColor.warning : "";
+    pairs = bracketPairs(tokens);
+    foldButton.disabled = !Array.from(pairs).some(([i,p]) => p.end > i + 1);
+    const colors = new Map<number,string>();
+    if (settings.rainbow && enabled) {
+      for (const [start, { end, depth }] of pairs) {
+        colors.set(start, palette[depth % palette.length]);
+        colors.set(end, palette[depth % palette.length]);
+      }
+    }
+    // Split at diagnostic boundaries so a single bad character can be marked
+    // even when the tokenizer combined it with neighbouring punctuation.
+    const spans = overlay.querySelectorAll<HTMLElement>("[data-typst-token]");
+    spans.forEach((span, index) => {
+      const token = tokens[index];
+      if (!token) return;
+      const color = colors.get(token.from);
+      if (color) span.style.color = color;
+      if (enabled && /^(function|identifier|symbol|keyword|command)$/.test(token.kind)) {
+        span.dataset.word = token.text;
+        span.dataset.start = String(token.from);
+      }
+      const matches = issues.filter(i => i.end > token.from && i.start < token.to);
+      if (!matches.length) return;
+      const cuts = new Set([token.from, token.to]);
+      for (const i of matches) {
+        cuts.add(Math.max(token.from, i.start));
+        cuts.add(Math.min(token.to, i.end));
+      }
+      const points = [...cuts].sort((a,b) => a-b);
+      for (let n = 1; n < points.length; n++) {
+        const part = span.cloneNode(false) as HTMLElement;
+        const start = points[n-1];
+        part.textContent = source.slice(start, points[n]);
+        const issue = matches.find(i => i.start <= start && start < i.end);
+        if (issue) {
+          part.dataset.issue = String(issues.indexOf(issue));
+          part.style.textDecoration = "underline wavy " + severityColor[issue.severity];
+          part.style.textUnderlineOffset = "3px";
+        }
+        span.before(part);
+      }
+      span.remove();
+    });
+    if (reopen && !issueButton.hidden) listIssues();
+    else if (hoverStart !== undefined) {
+      updateHover(overlay.querySelector<HTMLElement>('[data-start="' + hoverStart + '"]'), modified);
+    }
+  }
+  return {
+    render,
+    diagnostics,
+    dispose() {
+      cancelCheck();
+      controller.abort();
+      stopCorrection();
+      hide();
+      if (composing) box.style.webkitTextFillColor = "transparent";
+      folded.remove();
+      popup.remove();
+      controls.remove();
+    },
+  };
+}

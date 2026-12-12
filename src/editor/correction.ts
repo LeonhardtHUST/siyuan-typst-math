@@ -191,7 +191,7 @@ export function installCorrection(
     const before = pending;
     pending = undefined;
     if (before && event.inputType === "insertText") apply(before, event.data ?? "");
-    else previous = undefined;
+    else if (previous?.after.value !== box.value) previous = undefined; // Chromium may queue execCommand input after beforeinput.
   };
   const begin = () => { composition = snapshot(box); pending = undefined; };
   const finish = (event: CompositionEvent) => {
@@ -201,17 +201,17 @@ export function installCorrection(
   };
   const reset = () => { composition = pending = previous = undefined; };
   const clearRepeat = () => { previous = undefined; };
-  box.addEventListener("beforeinput", beforeInput, true);
-  box.addEventListener("input", input as EventListener, true);
-  box.addEventListener("compositionstart", begin, true);
-  box.addEventListener("compositionend", finish, true);
+  box.addEventListener("beforeinput", beforeInput, { capture: true });
+  box.addEventListener("input", input as EventListener, { capture: true });
+  box.addEventListener("compositionstart", begin, { capture: true });
+  box.addEventListener("compositionend", finish, { capture: true });
   box.addEventListener("blur", reset);
   box.addEventListener("pointerdown", clearRepeat);
   return () => {
-    box.removeEventListener("beforeinput", beforeInput, true);
-    box.removeEventListener("input", input as EventListener, true);
-    box.removeEventListener("compositionstart", begin, true);
-    box.removeEventListener("compositionend", finish, true);
+    box.removeEventListener("beforeinput", beforeInput, { capture: true });
+    box.removeEventListener("input", input as EventListener, { capture: true });
+    box.removeEventListener("compositionstart", begin, { capture: true });
+    box.removeEventListener("compositionend", finish, { capture: true });
     box.removeEventListener("blur", reset);
     box.removeEventListener("pointerdown", clearRepeat);
     reset();

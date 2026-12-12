@@ -69,3 +69,11 @@ test("skip formulas affected by a macro, preset binding, import or custom proces
   assert.equal(customBindings({...common,processor:"rewrite"}),true);
   assert.equal(customBindings({...common,preamble:"#let mymath = 0"}),false);
 });
+
+test("usage analysis skips text content and does not count it", () => {
+  const counts = {};
+  for (const value of ["text[oo]", "text(oo)", "#text[oo]", '#text(fill: red)[infinity]']) {
+    assert.equal(rewrite(value,true,{infinity:"oo"},counts),null);
+  }
+  assert.deepEqual(counts, {});
+});

@@ -47,6 +47,7 @@ export type SelectionWrapFailure = {
 };
 
 export type SelectionWrappingOptions = {
+  skip?: () => boolean;
   onFailure?: (failure: SelectionWrapFailure) => void;
   insertText?: (textarea: HTMLTextAreaElement, text: string) => boolean;
   pairs?: SelectionWrapPairs;
@@ -180,6 +181,7 @@ export const installSelectionWrapping = (
   const onKeyDown = (event: KeyboardEvent): void => {
     if (disposed) return;
     if (event.defaultPrevented === true) return;
+    if (textarea.selectionStart !== textarea.selectionEnd && options.skip?.()) return;
     const target = textarea;
     const before = target.value;
     const plan = planSelectionWrap({

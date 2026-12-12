@@ -998,11 +998,13 @@ test("index wiring maps diagnostics before presenting and keeps the pinned call 
   assert.equal(count(/locateCompileOutcome\(compiled_result\.outcome, display_math_context\)/g), 1);
   assert.equal(count(/locateCompileOutcome\(compiled_result\.outcome, inline_math_context\)/g), 1);
   assert.equal(count(/const compiled_result = await compile_through_scheduler\(/g), 2);
+  assert.match(source, /warnings\.map\(item => locateCompileDiagnostic\(item, context\)\);\s*native_editor\.diagnostics\?\.\(element, body, located\);/);
+  assert.equal(count(/native_editor\.diagnostics\?\.\(element, typst_content, compiled\.outcome\.diagnostics\)/g), 2);
   // 错误定位保留原分支；成功 warning 只映射诊断，不改 SVG。
   assert.equal(count(/compiled_result\.kind === "compile-error"/g), 2);
-  assert.equal(count(/presentCompileWarnings\(commit_shadow_root, compiled\.diagnostics\.map\(\(item\) => locateCompileDiagnostic\(item, (?:display|inline)_math_context\)\)(?:, \{ display: "inline" \})?\)/g), 2);
+  assert.equal(count(/presentCompileWarnings\(commit_shadow_root, editor_warnings\(element, typst_content, compiled\.diagnostics, (?:display|inline)_math_context\)(?:, \{ display: "inline" \})?\)/g), 2);
   // 行内必须显式声明 inline 呈现，否则块级面板会再次把行内公式撑成整行。
-  assert.equal(count(/presentCompileWarnings\(commit_shadow_root, compiled\.diagnostics\.map\(\(item\) => locateCompileDiagnostic\(item, inline_math_context\)\), \{ display: "inline" \}\)/g), 1);
+  assert.equal(count(/presentCompileWarnings\(commit_shadow_root, editor_warnings\(element, typst_content, compiled\.diagnostics, inline_math_context\), \{ display: "inline" \}\)/g), 1);
   // 既有呈现调用点与参数形状不变；E3-01 起诊断先经 annotate_preset_diagnostics 加工
   // （剔除内部 job 路径 + 命中预设时追加"哪一层第几行"），所以断言放宽到"仍调用 presentCompileDiagnostic
   // 且传入的是加工后的 outcome"。

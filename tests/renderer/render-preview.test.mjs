@@ -1,3 +1,4 @@
+import * as usageModule from "../../src/features/usage/index.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -652,6 +653,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-editor/diagnostics.ts": formulaEditorDiagnostics,
     "./features/formula-editor/highlight.ts": formulaEditorHighlight,
     "./features/snippets/preferences.ts": snippetPreferences,
+    "./features/usage/index.ts": usageModule,
     "./features/settings/editor-settings.ts": editorSettingsModule,
     "./features/settings/export-settings.ts": exportSettingsModule,
     "./features/native-export/native-export-hooks.ts": nativeExportHooks,
@@ -1111,6 +1113,9 @@ test("entry editor dialect follows the working source and current document/globa
   assert.equal(dialect("\\t{sq"), "typst");
   assert.equal(dialect("\\traw{hello"), "typst");
   assert.equal(dialect("a+b"), "katex", "stale Typst data-content must not override the working source");
+  host.element.setAttribute("custom-typstmath", "1");
+  assert.equal(dialect("a+b"), "typst");
+  host.element.removeAttribute("custom-typstmath");
   host.root.setAttribute("custom-typstmath", "1");
   assert.equal(dialect("a+b"), "typst");
   host.root.setAttribute("custom-katexmath", "1");
@@ -7757,4 +7762,30 @@ test("fallback policy still falls back for non-explicit sources that may be LaTe
   assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
   assert.equal(host.rerenders.length, 1);
   host.plugin.onunload();
+});
+
+test("native syntax check compiles the uncommitted draft and drops aborted work", async () => {
+  const host = await createHost("block", false, false, { content: "a+b" });
+  try {
+    const check = host.editor.options.assistance.validate;
+    const controller = new AbortController();
+    const pending = check(host.element, "𝛼 + missing", controller.signal);
+    await waitForJob(host);
+    const source = host.jobs[0].options.source;
+    assert.ok(source.includes("𝛼 + missing"));
+    const lines = source.slice(0, source.indexOf("missing")).split("\n");
+    const row = lines.length - 1, col = Array.from(lines.at(-1)).length;
+    await settleJob(host, 0, { kind: "compile-error", outcome: {
+      status: "compile-error", errorCount: 1, diagnostics: [{
+        severity:"error", message:"unknown variable: missing", path:"/project/.jobs/job-0.typ",
+        package:null, range:`${row}:${col}-${row}:${col + 7}`,
+      }],
+    }});
+    assert.equal((await pending)[0].userRange, "1:5-1:12");
+    const superseded = check(host.element, "other", controller.signal);
+    controller.abort();
+    assert.equal(await superseded, null);
+    assert.equal(host.jobs.length, 1);
+    assert.equal(host.element.getAttribute("data-content"), "a+b");
+  } finally { host.plugin.onunload(); }
 });

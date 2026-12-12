@@ -48,7 +48,14 @@ async function documentTypst(doc: string, options: Options) {
   if (options.typstFirst()) return true;
   const head = await post('/api/block/getChildBlocks',{id:doc});
   if (!Array.isArray(head)) throw Error('Missing document head');
-  const first = head.slice(0,5).map(row => (row.markdown ?? "").replace(/[\u200b-\u200d\ufeff]/g,"").trim()).find(Boolean);
+  // Child blocks carry IDs in document order. Read Markdown separately on
+  // kernels that omit it from the child list.
+  const children = head.slice(0, 5);
+  const missing = children.filter(row => typeof row.markdown !== "string").map(row => ensureId(row.id));
+  const rows = missing.length ? await sql("SELECT id,markdown FROM blocks WHERE id IN (" +
+    missing.map(id => "'" + id + "'").join(",") + ")") : [];
+  const byId = new Map(rows.map(row => [row.id,row.markdown]));
+  const first = children.map(row => (row.markdown ?? byId.get(row.id)).replace(/[\u200b-\u200d\ufeff]/g,"").trim()).find(Boolean);
   return /^<!--\s*typst-math\s*-->$/.test(first ?? "");
 }
 

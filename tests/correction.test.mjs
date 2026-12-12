@@ -156,3 +156,16 @@ test("opening a text literal through correction still permits repeat-to-revert",
   type("“");
   assert.equal(box.value, "“");
 });
+
+test("Chromium may deliver insertText from execCommand after beforeinput returns", () => {
+  const { box, type, dispatch } = fixture("xy", 0, 2);
+  box.ownerDocument.activeElement = box;
+  box.ownerDocument.execCommand = (_, __, text) => {
+    box.setRangeText(text, box.selectionStart, box.selectionEnd);
+    return true;
+  };
+  type("（");
+  dispatch("input", { inputType: "insertText", data: "(xy)" });
+  type("（");
+  assert.equal(box.value, "（xy）");
+});

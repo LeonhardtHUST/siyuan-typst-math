@@ -7,7 +7,7 @@
  * （`white-space: pre-wrap` 对应宿主原生编辑器覆盖层，`white-space: pre` 对应草稿对话框
  * 的 __ink），断言：
  *   1. Tab / Shift+Tab 纯逻辑的列数与结果文本正确；
- *   2. 每条对齐线的 x 与「同一缩进列上字符的左缘」误差 <= 1px（独立标尺元素测量，
+ *   2. 每条对齐线的 x 与「同一缩进列上字符左侧 4px」误差 <= 1px（独立标尺元素测量，
  *      不用被测的 Range 路径自证）；辅助层不改变文本布局；
  *   3. 设置关闭时不渲染（0 条、display:none），dispose 后辅助层移除。
  *
@@ -176,14 +176,14 @@ ${inlineModule()}
         const lineStart = source.lastIndexOf("\\n", guide.offset - 1) + 1;
         const ruler = charRect(container, guide.offset);
         const barRect = bar.getBoundingClientRect();
-        const dx = Math.abs(barRect.left - ruler.left);
+        const dx = Math.abs(barRect.left + 4 - ruler.left);
         const dy = Math.abs(barRect.top - ruler.top);
         rows.push({ line: guide.line, column: guide.column, offset: guide.offset, barLeft: barRect.left, charLeft: ruler.left, dx, dy,
           barTop: barRect.top, charTop: ruler.top, barHeight: barRect.height, charHeight: ruler.height });
-        check("layout(" + whiteSpace + "): guide " + index + " x within 1px of the indent-column character", dx <= 1, rows.at(-1));
-        check("layout(" + whiteSpace + "): guide " + index + " " + guide.column + " columns from the text origin",
-          Math.abs((barRect.left - containerRect.left) - (8 + guide.column * 8.4)) < 1.5,
-          { offsetFromContainer: barRect.left - containerRect.left, expected: 8 + guide.column * 8.4 });
+        check("layout(" + whiteSpace + "): guide " + index + " x within 1px of the 4px inset", dx <= 1, rows.at(-1));
+        check("layout(" + whiteSpace + "): guide " + index + " " + guide.column + " columns from the text origin minus 4px",
+          Math.abs((barRect.left - containerRect.left) - (8 + guide.column * 8.4 - 4)) < 1.5,
+          { offsetFromContainer: barRect.left - containerRect.left, expected: 8 + guide.column * 8.4 - 4 });
       });
       const after = { last: charRect(container, source.length - 1), height: container.scrollHeight, text: container.textContent };
       check("layout(" + whiteSpace + "): layer does not change text layout or content",

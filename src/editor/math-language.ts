@@ -787,6 +787,28 @@ const katexCompletions = curatedMathCompletions.map((entry) =>
 
 const byLabel = new Map(typstCompletions.map(entry => [entry.label, entry]));
 
+// Unique edit-distance-one correction. Adjacent transpositions also count
+// as one edit. Only offer this for a compiler-reported unknown identifier.
+export function suggestMathSpelling(word: string): string | undefined {
+  if (!/^[a-zA-Z]{4,24}$/.test(word) || byLabel.has(word)) return;
+  let found: string | undefined;
+  for (const name of byLabel.keys()) {
+    if (Math.abs(name.length - word.length) > 1) continue;
+    let i = 0;
+    while (i < name.length && name[i] === word[i]) i++;
+    const matches = name.length === word.length
+      ? name.slice(i + 1) === word.slice(i + 1) ||
+        (name[i] === word[i + 1] && name[i + 1] === word[i] && name.slice(i + 2) === word.slice(i + 2))
+      : name.length > word.length
+        ? name.slice(i + 1) === word.slice(i)
+        : name.slice(i) === word.slice(i + 1);
+    if (!matches) continue;
+    if (found) return;
+    found = name;
+  }
+  return found;
+}
+
 const chinese = (lang: string) => /^zh(?:[-_]|$)/i.test(lang);
 const detailFor = (entry: CompiledCompletion, lang: string): string => {
   if (chinese(lang)) return entry.detail;
