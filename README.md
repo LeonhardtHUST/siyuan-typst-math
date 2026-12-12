@@ -27,6 +27,12 @@
 
 启用前请先停用 `clouder0/siyuan-typst-plugin` 及其他数学公式渲染控制插件，多个同类插件不能同时渲染同一文档，否则会产生冲突。出于浏览器安全策略原因，浏览器访问需要安全上下文（`https://` 或 `http://localhost`），以 `http://<内网IP>` 打开时会退回 KaTeX 并给出说明。
 
+## 桌面公式编辑
+
+选中 `a+b` 后键入全角 `（`，插件会包成 `(a+b)`。再按一次可恢复全角。双引号里的中文标点保留原样。输入 `inf` 试试补全，悬停在波浪线上看报错，右键点击美化按钮选择排版规则。
+
+在插件设置里可以调整「Typst 输入辅助」，也可以扫描笔记，选择 `oo` 或 `infinity` 等惯用写法。批量替换前请先看[编辑、备份和恢复说明](./docs/USAGE.md#2c-在思源原生公式框里写-typst)。
+
 ## 0.1.1
 
 - **两个渲染档位**：通过顶栏按钮或 `window.__typstNextRenderMode.set("typst-first")` 切换。默认 `katex-first`；`custom-typstmath=1` 让文档使用 Typst，`custom-katexmath=1` 让文档回到 KaTeX。显式 `\t{}` / `\traw{}` 的原有语义保持不变；继续兼容旧的 `<!-- typst-math -->` 标记。
