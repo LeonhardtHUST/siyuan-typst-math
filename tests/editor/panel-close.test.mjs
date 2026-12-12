@@ -8,7 +8,13 @@ for (const scenario of ["normal", "fallback", "replaced", "disposed", "queued"])
     let clicks = 0;
     let current = true;
     const animation = { cancel() {} };
-    const button = new EventTarget();
+    // Node 24 ignores a boolean capture flag on removal. Model the browser overload.
+    class Button extends EventTarget {
+      removeEventListener(type, listener, options) {
+        super.removeEventListener(type, listener, typeof options === "boolean" ? { capture: options } : options);
+      }
+    }
+    const button = new Button();
     button.click = () => {
       if (button.dispatchEvent(new Event("click", { cancelable: true }))) clicks++;
     };
