@@ -93,7 +93,7 @@ test('the validate job runs every release gate before uploading artifacts', () =
     'node scripts/check-release.mjs',
     'node scripts/publication/npm-stage.mjs --dist dist --out npm-stage',
     'node scripts/publication/npm-stage.mjs --verify npm-stage',
-    'actions/upload-artifact@v4',
+    'actions/upload-artifact@v6',
     'sha256sum package.zip > SHA256SUMS',
   ]) {
     assert.equal(validate.includes(command), true, command);
@@ -117,7 +117,7 @@ test('the publish job is gated on canPublish and validates the remote state firs
   assert.ok(remoteQuery !== -1 && remoteQuery < tagCreation);
   assert.ok(tagCreation < releaseCreation && releaseCreation < npmPublish);
 
-  assert.match(publish, /actions\/download-artifact@v4/);
+  assert.match(publish, /actions\/download-artifact@v7/);
   assert.match(publish, /sha256sum --check SHA256SUMS/);
   assert.match(publish, /TAG_COMMIT/);
   assert.match(publish, /BUILT_COMMIT/);
