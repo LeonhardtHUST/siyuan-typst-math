@@ -1,0 +1,54 @@
+{
+  "schema": "typst-final-candidate/1",
+  "releaseVersion": "0.1.11",
+  "preparedAt": "2026-12-12T12:32:57.995Z",
+  "archive": {
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-0111-reviewed/package.zip",
+    "sha256": "9d3c34a1a97b315f8363d112ae8cbe61815677224f23ddf2d24bc8ea46aaba21",
+    "bytes": 28810488,
+    "files": 80
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish"
+    ]
+  },
+  "npmStage": {
+    "files": 80,
+    "bytes": 33872648,
+    "assets": "packed"
+  },
+  "npmStageDigest": "40f1605e6af1eaa2365fcf8652d70881d3ef0f8a3c06a63ce8a2bab5b9dc7e87",
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "9d3c34a1a97b315f8363d112ae8cbe61815677224f23ddf2d24bc8ea46aaba21",
+    "assetsStorage": "packed"
+  },
+  "sbom": {
+    "path": "docs/engineering/evidence/releases/0.1.11/sbom.json",
+    "sha256": "aaea34d44f8962f6c16c06dfaae5db186146acf4333865016c13074c399dc15f",
+    "packages": 5
+  },
+  "localVerify": {
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-0111-reviewed/local-verify.json",
+    "sha256": "c93e56540d57d048a83ce2a1a3d90c4a67713db324e82f67da51e28a287106e1"
+  },
+  "preparedBy": "scripts/publication/prepare-candidate.mjs",
+  "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
+  "commit": "c679ee3d75ffec1b0ea03ef8487bac6b7dca9f21"
+}
