@@ -1,0 +1,55 @@
+{
+  "schema": "typst-source-offer-pair/1",
+  "releaseVersion": "0.1.12",
+  "preparedAt": "2026-12-12T14:04:07.117Z",
+  "candidate": {
+    "archive": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-0112-reviewed/package.zip",
+    "sha256": "06e00ad6ed3f82266a86d91f6faaa1aac83413db00f2bacbdcdf61eff96e6740"
+  },
+  "supplement": {
+    "publicUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.0/source-supplement.tar.gz",
+    "path": "/root/Projects/GitHub/siyuan-typst-plugin/tmp/release-019/source/e105-rc3-warning-source.tar.gz",
+    "name": "e105-rc3-warning-source.tar.gz",
+    "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f"
+  },
+  "verifier": {
+    "archiveEntries": {
+      "nested": 34389,
+      "supplement": 16
+    },
+    "cargoLockSha256": "37534dbca0d1d08e8fa4662678047e1fd94316d463b7fa7a00e30935568ea0c9",
+    "checkedSourceMembers": {
+      "patches/typst-ts-web-compiler-0.6.1-rc3-success-warnings.patch": "c87f76df06b9ca0dbb7f2d54cc76c998d6f2f6eb2335875cdc9689a04f11c06c",
+      "patches/typst_ts_web_compiler.mjs": "13873a6012252c5363ad2dacf1790d0b542eec3d2752917cc9e4ff8b4859fb25",
+      "supplemental/hyph-sk.tex": "a3d18dada329f0893c55d56b456877472234304ce9c63480325dfe9ce211e257",
+      "typst.ts-6b489ea8-corresponding-source.tar.gz": "f98ecc24faff4a80f165df3924e98744ffe9d29c0436a8ee5f972307326c75e0"
+    },
+    "csl": {
+      "locales": 56,
+      "styles": 81
+    },
+    "mplCrateArchiveSha256": {
+      "archery-1.2.1": "eae2ed21cd55021f05707a807a5fc85695dafb98832921f6cfa06db67ca5b869",
+      "option-ext-0.2.0": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d",
+      "resvg-0.43.0": "c7314563c59c7ce31c18e23ad3dd092c37b928a0fa4e1c0a1a6504351ab411d1",
+      "rpds-1.1.1": "a7f89f654d51fffdd6026289d07d1fd523244d46ae0a8bc22caa6dd7f9e8cb0b",
+      "usvg-0.43.0": "6803057b5cbb426e9fb8ce2216f3a9b4ca1dd2c705ba3cbebc13006e437735fd"
+    },
+    "packageSha256": "06e00ad6ed3f82266a86d91f6faaa1aac83413db00f2bacbdcdf61eff96e6740",
+    "pass": true,
+    "publicAvailabilityVerified": false,
+    "rebuildPerformed": false,
+    "supplementSha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+    "verifiedMplFiles": {
+      "archery-1.2.1": 17,
+      "option-ext-0.2.0": 7,
+      "resvg-0.43.0": 31,
+      "rpds-1.1.1": 46,
+      "usvg-0.43.0": 38
+    },
+    "wasm": {
+      "wasm/typst_ts_renderer_bg.wasm": "7b0ec2183bb6a68d830b169d71febf8c501c320d5a4d90944211b309ec224aa2",
+      "wasm/typst_ts_web_compiler_bg.wasm": "4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295"
+    }
+  }
+}
