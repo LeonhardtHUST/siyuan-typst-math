@@ -6,8 +6,8 @@
 | 显示名称 | Typst Math |
 | 维护者 | LeonhardtHUST |
 | 目标仓库 | https://github.com/LeonhardtHUST/siyuan-typst-math |
-| 候选版本 | `0.1.11`，与 `package.json`、`plugin.json` 保持一致 |
-| 发布 tag | `v0.1.11`（由 `release.yml` 的 publish job 创建） |
+| 候选版本 | `0.1.12`，与 `package.json`、`plugin.json` 保持一致 |
+| 发布 tag | `v0.1.12`（由 `release.yml` 的 publish job 创建） |
 | 许可证 | GPL-3.0-only；保留原作者与所有第三方独立条款 |
 | 集市登记行 | `LeonhardtHUST/siyuan-typst-math`（[官方 Bazaar #2663](https://github.com/siyuan-note/bazaar/pull/2663) 已合入） |
 | 原项目 | https://github.com/Clouder0/siyuan-typst-plugin |

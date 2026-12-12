@@ -1,6 +1,6 @@
 {
   "name": "siyuan-typst-math",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "type": "module",
   "description": "Typst math rendering for SiYuan: a maintained experimental continuation of siyuan-typst-plugin.",
   "repository": "https://github.com/LeonhardtHUST/siyuan-typst-math",

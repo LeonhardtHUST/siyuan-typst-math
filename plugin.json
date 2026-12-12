@@ -2,7 +2,7 @@
   "name": "siyuan-typst-math",
   "author": "LeonhardtHUST",
   "url": "https://github.com/LeonhardtHUST/siyuan-typst-math",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "minAppVersion": "3.8.10",
   "disabledInPublish": true,
   "backends": [
