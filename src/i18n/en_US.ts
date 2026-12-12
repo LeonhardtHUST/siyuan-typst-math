@@ -299,6 +299,8 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "conversion.keptAsIs": "(kept as-is, not replaced)",
 
   // index.ts settings panel strings
+  "index.setting.renderMode.katex": "katex-first (KaTeX by default)",
+  "index.setting.renderMode.typst": "typst-first (Typst by default)",
   "index.setting.renderMode.title": "Math render mode",
   "index.setting.renderMode.description": "katex-first: KaTeX by default; a document opts into Typst with the custom attribute custom-typstmath=1. typst-first: Typst by default; add custom-katexmath=1 to a document to use KaTeX. A formula whose source starts with the backslash-t prefix always uses Typst.",
   "index.setting.lightMath.title": "Lightweight math rendering (experimental)",

@@ -2074,7 +2074,8 @@ export default class TypstPlugin extends Plugin {
     // 载入失败一律当作"没有预设"，不阻塞渲染，也不静默清空用户数据。
     try {
       const saved_presets = await this.loadData("presets.json");
-      if (saved_presets !== null && saved_presets !== undefined) {
+      // SiYuan returns an empty string when a new workspace has no presets file.
+      if (saved_presets !== null && saved_presets !== undefined && saved_presets !== "") {
         const raw_json = typeof saved_presets === "string" ? saved_presets : JSON.stringify(saved_presets);
         const layers = readPresetLayers(raw_json);
         if (layers !== null) {
@@ -2517,8 +2518,8 @@ export default class TypstPlugin extends Plugin {
       mode_select.id = "typst-mode-select";
       mode_select.className = "b3-select fn__flex-1";
       mode_select.innerHTML = [
-        '<option value="katex-first">katex-first（默认 KaTeX，按文档开启 Typst）</option>',
-        '<option value="typst-first">typst-first（默认 Typst，按文档退回 KaTeX）</option>',
+        '<option value="katex-first">' + t("index.setting.renderMode.katex") + "</option>",
+        '<option value="typst-first">' + t("index.setting.renderMode.typst") + "</option>",
       ].join("");
       mode_select.value = render_mode;
       // 模式选择只改控件；由宿主“保存”按钮统一提交，避免取消后仍生效。
@@ -3859,9 +3860,10 @@ export default class TypstPlugin extends Plugin {
             }
           } catch { /* ignore */ }
           try {
+            // Scaling here distorts the character rectangles measured on the first frame.
             panel.animate([
-              { opacity: 0, transform: "translateY(6px) scale(.985)" },
-              { opacity: 1, transform: "translateY(0) scale(1)" },
+              { opacity: 0, transform: "translateY(6px)" },
+              { opacity: 1, transform: "translateY(0)" },
             ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
           } catch { /* animation is enhancement */ }
         }
@@ -8874,6 +8876,9 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
   background: var(--b3-theme-surface, #f5f5f5); border-radius: 4px; font-family: inherit;
 }
 .typst-conversion-diff__note { margin: 4px 0 0; font-size: 12px; color: var(--b3-theme-on-surface, #666); }
+/* Folded previews reflow source lines. Reserve the gutter width without stale numbers. */
+.protyle-util__scroll:has(.typst-assist-folded:not([hidden])) .protyle-linenumber__rows { visibility: hidden; }
+.typst-assist-controls > button[hidden] { display: none !important; }
 /* Keep focus in the native textarea; show which completion arrows/Enter will accept. */
 .typst-formula-editor__suggestions[hidden] { display: none !important; }
 .typst-formula-editor__suggestion { padding: 3px 8px; cursor: pointer; }

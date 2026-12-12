@@ -364,6 +364,8 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 .typst-settings-pages .config-item > .fn__space,
 .typst-settings-pages .config-item > .fn__flex-1:has(.config-name:empty):not(:has(.b3-label__text)),
 .typst-settings-pages [role=status]:empty,
+/* SiYuan gives section an explicit display value, overriding the UA [hidden] rule. */
+.typst-settings-pages > section[hidden],
 .typst-settings-pages .typst-settings-filtered { display: none !important; }
 .typst-settings-pages .config-item > :is(.fn__block, .fn__flex-1, .fn__size200) { min-width: 0; max-width: 100%; }
 .typst-settings-pages .config-item > .fn__size200:not(.typst-settings-leaf) { flex: 1 1 100%; width: 100% !important; }

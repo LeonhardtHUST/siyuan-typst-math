@@ -5082,6 +5082,13 @@ test("a preset document from a newer version is ignored at startup and never ove
   assert.equal(host.notices.some(([message]) => String(message).includes("未覆盖") || String(message).includes("not overwritten")), true);
 });
 
+test("a new workspace with SiYuan's empty loadData result needs no preset migration", async (t) => {
+  const host = await createHost("block", false, false, { dataStore: { "presets.json": "" } });
+  t.after(() => host.plugin.onunload());
+  assert.equal(host.plugin.setting.items.some(({ actionElement }) => actionElement.getAttribute("data-typst-preset-banner") === "1"), false);
+  assert.equal(host.dataWrites().some(([key]) => key === "presets.json"), false);
+});
+
 test("force migration backs up unrecognized presets and dismisses the settings banner", async (t) => {
   const future = '{"version":99,"layers":{"global":{"preamble":"#let future = 1"}}}';
   const host = await createHost("block", false, false, { dataStore: { "presets.json": future } });

@@ -66,6 +66,7 @@ export function installAssistance(
   const anchor = panel.querySelector('[data-type="export"]') ?? panel.querySelector('[data-type="refresh"]');
   const toolbar = anchor?.parentElement ?? panel;
   const controls = doc.createElement("span");
+  controls.className = "typst-assist-controls";
   controls.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-inline-end:6px";
   toolbar.insertBefore(controls, anchor);
   const popup = doc.createElement("div");
@@ -84,6 +85,7 @@ export function installAssistance(
   let pairs = bracketPairs([]);
   const rules = { spaces: true, lines: true };
   const folded = doc.createElement("div");
+  folded.className = "typst-assist-folded";
   folded.hidden = true;
   folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--b3-theme-background,#fff);padding:8px;cursor:text";
   box.parentElement!.appendChild(folded);
@@ -112,7 +114,8 @@ export function installAssistance(
     b.type = "button";
     b.title = title;
     b.setAttribute("aria-label", title);
-    b.className = icon ? "block__icon" : "b3-menu__item";
+    if (icon) b.className = "block__icon block__icon--show";
+    else if (host !== folded) b.className = "b3-menu__item";
     b.style.cssText = icon ? "flex:none;gap:3px;width:auto" : "text-align:start;white-space:normal;height:auto;min-height:28px;width:100%;line-height:1.5";
     if (icon && doc.getElementById(icon)) {
       const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
