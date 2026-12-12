@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   getMathCompletions,
+  lookupMathHelp,
   mathCompletionLimit,
   mathCompletionSelectionBase,
   mathScanBudget,
@@ -586,6 +587,52 @@ const completeQuery = (query, dialect) =>
   });
 
 const expectedTypstPlaceholders = {
+  dif: "",
+  gradient: "",
+  mapsto: "",
+  "mapsto.long": "",
+  arccos: "",
+  arcsin: "",
+  arctan: "",
+  arg: "",
+  chi: "",
+  cos: "",
+  cosh: "",
+  cot: "",
+  coth: "",
+  csc: "",
+  det: "",
+  dim: "",
+  eta: "",
+  exp: "",
+  gcd: "",
+  inf: "",
+  infinity: "",
+  iota: "",
+  kappa: "",
+  ker: "",
+  lim: "",
+  liminf: "",
+  limsup: "",
+  ln: "",
+  log: "",
+  max: "",
+  min: "",
+  mod: "",
+  nu: "",
+  omicron: "",
+  psi: "",
+  rho: "",
+  sec: "",
+  sin: "",
+  sinh: "",
+  sup: "",
+  tan: "",
+  tanh: "",
+  tau: "",
+  upsilon: "",
+  xi: "",
+  zeta: "",
   alpha: "",
   beta: "",
   gamma: "",
@@ -866,4 +913,69 @@ test("词法边界：嵌套注释未闭合时吞到末尾，闭合后不吞后�
     balanced.map((token) => [token.kind, token.text]),
     [["comment", "/* a /* b */ */"], ["plain", " "], ["identifier", "x"]],
   );
+});
+
+test("Typst ranking uses local syntax and recent names without learning from quoted examples", () => {
+  const best = source => typst(source, source.length)[0].label;
+  assert.equal(best("inf"), "infinity");
+  assert.equal(typst("inf", 3)[1].detail, "下确界");
+  assert.equal(best("in"), "in");
+  assert.equal(best("x > in"), "in");
+  assert.equal(best("integral x di"), "dif");
+  assert.equal(best("mat(x, y) di"), "dim");
+  assert.equal(best("lim_(x -> in"), "infinity");
+  assert.equal(best("fr"), "frac");
+  assert.equal(best("frak(x) + fr"), "frak");
+  assert.equal(best('/* frak */ "frak" fr'), "frac");
+  assert.equal(best("x_ma"), "max");
+  assert.equal(best("ma"), "mat");
+  assert.equal(best("limsup + li"), "limsup");
+  assert.equal(best("limsup + lim"), "lim");
+  assert.equal(typst("ma(x)", 2)[0].insertText, "mat");
+  assert.deepEqual(typst("#col", 4), []);
+});
+
+test("Typst subscript completion preserves the base and existing function arguments", () => {
+  const source = "x_sq(y)";
+  const sqrt = typst(source, 4)[0];
+  assert.equal(applyCompletion(source, sqrt), "x_sqrt(y)");
+  assert.equal(sqrt.selectionStart, 6);
+  assert.equal(sqrt.selectionEnd, 6);
+  assert.deepEqual(tokenizeMathSource("x_alpha", "typst").map(t => t.text), ["x", "_", "alpha"]);
+  assert.equal(tokenizeMathSource("#a_b", "typst")[0].text, "#a_b");
+});
+
+test("preferred spellings control the displayed candidate, insertion and final cursor", () => {
+  const preferred = word => word === "infinity" ? "oo" : word;
+  const entries = typst("x^inf", 5, { preferred, lang: "en" });
+  assert.equal(entries[0].label, "oo");
+  assert.equal(entries[0].detail, "∞ Infinity");
+  assert.equal(entries[0].selectionStart, 4);
+  assert.equal(entries[0].selectionEnd, 4);
+  assert.equal(applyCompletion("x^inf", entries[0]), "x^oo");
+  assert.equal(entries.filter(e => e.label === "oo").length, 1);
+  for (const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+    const name = letter.repeat(2);
+    const replacement = `bb(${letter})`;
+    const entry = typst(name, 2, {preferred: word => word === name ? replacement : word})[0];
+    assert.equal(entry.label, replacement);
+    assert.equal(entry.insertText, replacement);
+    assert.equal(entry.selectionEnd, replacement.length);
+  }
+  assert.equal(typst("bb", 2)[0].insertText, "bb(x)");
+});
+
+test("math help uses localized examples and trusted Typst reference pages", () => {
+  assert.deepEqual(lookupMathHelp("sqrt", "zh-CN"), {
+    description: "sqrt(x) · 平方根",
+    url: "https://typst.app/docs/reference/math/roots/",
+  });
+  assert.match(lookupMathHelp("sqrt", "ja").description, /Square root/);
+  assert.match(lookupMathHelp("inf", "zh").description, /下确界/);
+  assert.match(lookupMathHelp("FF", "en").description, /bb\(F\)/);
+  assert.match(lookupMathHelp("#let", "zh").url, /reference\/scripting\/$/);
+  assert.match(lookupMathHelp("infinity", "en").url, /symbols\/sym\/$/);
+  for (const word of ["custom", "constructor", "__proto__", "https://example.org"]) {
+    assert.equal(lookupMathHelp(word, "en"), null);
+  }
 });
