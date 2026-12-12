@@ -3,6 +3,18 @@
  * 规则：单语、可直接读；不要在这里拼接其它语言。
  */
 export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
+  "assist.autoCorrect": "全角标点自动更正",
+  "assist.repeatUndo": "再按一次恢复全角",
+  "assist.checkSyntax": "检查语法并显示修复建议",
+  "assist.rainbow": "按嵌套层级为括号着色",
+  "assist.hoverTips": "悬停显示语法帮助",
+  "assist.ctrlHover": "仅按住 Ctrl 时触发帮助",
+  "assist.releaseHide": "松开 Ctrl 时关闭按键触发的帮助",
+  "assist.ctrlDocs": "Ctrl + 单击打开官方文档",
+  "assist.title": "Typst 输入辅助",
+  "assist.description": "自动更正会保留引号内的文字。Mac 上也可用 ⌘ 查看帮助。",
+  "assist.usage": "Typst 公式写法",
+  "assist.usageDescription": "设置补全时采用的写法，或扫描笔记后再决定。",
   // 通用状态
   "common.saving": "保存中…",
   "common.saved": "已保存",

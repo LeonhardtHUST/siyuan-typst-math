@@ -133,7 +133,7 @@ const fill = (doc, container, parts) => {
 const bars = (layer) => layer.childNodes;
 const leftOf = (bar) => Number.parseFloat(bar.style.getPropertyValue("left"));
 
-test("guides are drawn at the measured left edge of the indent-column character", () => {
+test("guides are drawn 4px before the measured left edge of the indent-column character", () => {
   const doc = createDoc();
   const container = fill(doc, doc.createElement("pre"), ["  x\n  ", "  y\n", "\t\tz"]);
   const metrics = layout(doc, container);
@@ -153,12 +153,12 @@ test("guides are drawn at the measured left edge of the indent-column character"
   assert.equal(layer.style.getPropertyValue("display"), "none", "nothing drawn before refresh");
   guides.requestRefresh();
   // 源码 "  x\n    y\n\t\tz"：第 0 行只到列 2（不成停靠点）；第 1 行列 4 → 偏移 8；
-  // 第 2 行列 4、8 → 偏移 11、12。对齐线左缘 = 该偏移字符的左缘。
+  // 第 2 行列 4、8 → 偏移 11、12。对齐线在该字符左侧 4px。
   assert.equal(bars(layer).length, 3);
   assert.deepEqual(bars(layer).map(leftOf), [
-    metrics.left + 8 * metrics.width - container.rect.left,
-    metrics.left + 11 * metrics.width - container.rect.left,
-    metrics.left + 12 * metrics.width - container.rect.left,
+    metrics.left + 8 * metrics.width - container.rect.left - 4,
+    metrics.left + 11 * metrics.width - container.rect.left - 4,
+    metrics.left + 12 * metrics.width - container.rect.left - 4,
   ]);
   assert.deepEqual(bars(layer).map((bar) => bar.getAttribute("data-typst-indent-guide")), ["4", "4", "8"]);
   for (const bar of bars(layer)) {
@@ -193,7 +193,7 @@ test("guides follow the scroll container and the configured width, and re-render
   });
   guides.refresh();
   // 第 1 行是纯空白行：不画。第 0 行的两条线在偏移 1、2 的制表符左缘。
-  const expected = (offset) => metrics.left + offset * metrics.width - 40 - 2 + 7;
+  const expected = (offset) => metrics.left + offset * metrics.width - 40 - 2 + 7 - 4;
   assert.equal(bars(guides.element).length, 2);
   assert.deepEqual(bars(guides.element).map(leftOf), [1, 2].map(expected));
   assert.equal(bars(guides.element)[0].style.getPropertyValue("top"), `${metrics.top - 20 - 3 + 11}px`);
@@ -266,6 +266,6 @@ test("sentinel text nodes and offsets beyond the source are never measured", () 
   guides.refresh();
   assert.equal(bars(guides.element).length, 1);
   assert.equal(measured, 1);
-  assert.equal(leftOf(bars(guides.element)[0]), 110, "the left edge of the character after the tab");
+  assert.equal(leftOf(bars(guides.element)[0]), 106, "4px before the left edge of the character after the tab");
   guides.dispose();
 });

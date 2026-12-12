@@ -86,6 +86,14 @@ test("defaults preserve the pre-change behaviour: tab indentation, everything el
     shortcutClose: "Escape",
     blurCloseEnabled: false,
     autoSaveEnabled: false,
+    autoCorrect: true,
+    repeatUndo: true,
+    checkSyntax: true,
+    rainbow: true,
+    hoverTips: true,
+    ctrlHover: false,
+    releaseHide: true,
+    ctrlDocs: true,
     uiFont: "",
     monoFont: "",
   });
@@ -201,6 +209,14 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     shortcutClose: "Escape",
     blurCloseEnabled: false,
     autoSaveEnabled: false,
+    autoCorrect: true,
+    repeatUndo: true,
+    checkSyntax: true,
+    rainbow: true,
+    hoverTips: true,
+    ctrlHover: false,
+    releaseHide: true,
+    ctrlDocs: true,
     uiFont: "",
     monoFont: "",
   });
@@ -285,7 +301,7 @@ test("panel renders eight items and the Enter combo plus inline-margin group per
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 10);
+  assert.equal(items.length, 11);
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");
@@ -532,4 +548,16 @@ test("each item keeps its save status below the control (not before the label)",
     const last = children[children.length - 1];
     assert.equal(last.getAttribute("data-editor-settings-status"), "1", `${item.title}: status must be the last child`);
   }
+});
+
+test("Typst assistance switches persist independently and reject malformed settings", async () => {
+  const initial = parseEditorSettings({ autoCorrect: false, repeatUndo: "false" }, () => {});
+  assert.equal(initial.autoCorrect, false);
+  assert.equal(initial.repeatUndo, true);
+  const writes = [];
+  const store = createEditorSettingsStore(initial, async patch => { writes.push(patch); });
+  await store.update({ ctrlHover: true, releaseHide: false });
+  assert.equal(writes[0].editor.ctrlHover, true);
+  assert.equal(store.get().releaseHide, false);
+  assert.equal(store.get().autoCorrect, false);
 });
