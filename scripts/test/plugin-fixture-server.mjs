@@ -4,6 +4,8 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { ASSET_STORAGE_FILE, parseAssetStorage } from "../../src/typst/asset-storage.ts";
+
 export const PLUGIN_NAME = "siyuan-typst-math";
 export const WORKER_BUNDLE_NAME = "typst-worker.mjs";
 export const MAX_WORKER_BUNDLE_BYTES = 32 * 1024 * 1024;
@@ -17,7 +19,8 @@ export const helpText = [
   "--host-mode selects the fixed mock host shape: legacy (default), stock or registry.",
   "TYPST_OUTPUT_DIR overrides the directory holding the built index.js and typst-worker.mjs.",
   "Routes: /, /bundle.js, /metrics, /plugins/siyuan-typst-math/typst-worker.mjs (when built),",
-  "and /plugins/siyuan-typst-math/{fonts,wasm}/<locked>.",
+  "and locked raw or packed files under /plugins/siyuan-typst-math/.",
+  "Packed builds also serve asset-storage.json and, for Brotli, vendor/brotli-dec.wasm.",
 ].join("\n");
 
 const cspWarnings = {
@@ -41,7 +44,10 @@ export function activeServerCount() {
 }
 
 export function loadLockedAssets(lockPath) {
-  const document = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+  return validateLockedAssets(JSON.parse(fs.readFileSync(lockPath, "utf8")));
+}
+
+function validateLockedAssets(document) {
   if (!document || !Array.isArray(document.assets)) {
     throw new Error("asset lock must expose an assets array");
   }
@@ -209,34 +215,58 @@ export function createFixtureServer(options = {}) {
   const lockPath = path.resolve(options.lockPath ?? path.join(repositoryRoot, "scripts", "assets-lock.json"));
   const publicDirectory = path.resolve(options.publicDirectory ?? path.join(repositoryRoot, "public"));
   const bundlePath = path.resolve(options.bundlePath ?? defaultBundlePath);
-  const lockedAssets = loadLockedAssets(lockPath);
-  const realPublicDirectory = fs.realpathSync(publicDirectory);
+  const lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+  const lockedAssets = validateLockedAssets(lock);
   const realBundlePath = fs.realpathSync(bundlePath);
   if (!fs.statSync(realBundlePath).isFile()) {
     throw new Error(`bundle must be a regular file: ${bundlePath}`);
   }
+  const dist = path.dirname(realBundlePath);
+  const packed = fs.existsSync(path.join(dist, ASSET_STORAGE_FILE));
+  // Older, bundle-only fixtures keep their raw assets under public/.
+  const builtAssets = packed || ["fonts", "wasm"].some((directory) => fs.existsSync(path.join(dist, directory)));
+  const assetRoot = builtAssets ? dist : fs.realpathSync(publicDirectory);
   const assetRoutes = new Map();
-  for (const [relativePath, declaredSize] of lockedAssets) {
-    const absolutePath = path.join(realPublicDirectory, relativePath);
+  const registerAsset = (relativePath, contentType, declaredSize, sha256) => {
+    const absolutePath = path.join(assetRoot, relativePath);
     if (!fs.existsSync(absolutePath)) {
       throw new Error(`locked asset is missing: ${relativePath}`);
     }
     const realAssetPath = fs.realpathSync(absolutePath);
-    if (realAssetPath !== path.join(realPublicDirectory, relativePath) && !realAssetPath.startsWith(realPublicDirectory + path.sep)) {
-      throw new Error(`locked asset escapes the public directory: ${relativePath}`);
+    if (!realAssetPath.startsWith(assetRoot + path.sep)) {
+      throw new Error(`locked asset escapes the ${builtAssets ? "dist" : "public"} directory: ${relativePath}`);
     }
     const stat = fs.statSync(realAssetPath);
     if (!stat.isFile()) {
       throw new Error(`locked asset is not a regular file: ${relativePath}`);
     }
-    if (stat.size !== declaredSize) {
+    if (stat.size === 0 || (declaredSize !== undefined && stat.size !== declaredSize)) {
       throw new Error(`locked asset size mismatch: ${relativePath}`);
     }
-    assetRoutes.set(`/plugins/${PLUGIN_NAME}/${relativePath}`, {
-      path: realAssetPath,
-      size: stat.size,
-      contentType: relativePath.startsWith("wasm/") ? "application/wasm" : "application/octet-stream",
-    });
+    if (sha256 && createHash("sha256").update(fs.readFileSync(realAssetPath)).digest("hex") !== sha256) {
+      throw new Error(`locked asset digest mismatch: ${relativePath}`);
+    }
+    assetRoutes.set(`/plugins/${PLUGIN_NAME}/${relativePath}`, { path: realAssetPath, size: stat.size, contentType });
+    return realAssetPath;
+  };
+  const transports = new Map();
+  if (packed) {
+    const manifest = registerAsset(ASSET_STORAGE_FILE, "application/json");
+    const storage = parseAssetStorage(fs.readFileSync(manifest, "utf8"), lock.assets);
+    for (const entry of storage.assets) transports.set(entry.path, entry.transport);
+    if (storage.assets.some((entry) => entry.transport.codec === "br")) {
+      registerAsset("vendor/brotli-dec.wasm", "application/wasm");
+    }
+  }
+  const storageRoutes = Array.from(assetRoutes.keys());
+  for (const [relativePath, declaredSize] of lockedAssets) {
+    const transport = transports.get(relativePath);
+    if (transport) {
+      registerAsset(transport.path, "application/octet-stream", transport.size, transport.sha256);
+    } else {
+      const type = relativePath.startsWith("wasm/") ? "application/wasm" : "application/octet-stream";
+      registerAsset(relativePath, type, declaredSize);
+    }
   }
   const bundleStat = fs.statSync(realBundlePath);
   const workerBundle = findWorkerBundle(path.dirname(realBundlePath));
@@ -350,7 +380,8 @@ export function createFixtureServer(options = {}) {
 
   return {
     server,
-    assetCount: assetRoutes.size,
+    assetCount: lockedAssets.size,
+    storageRoutes,
     routes: workerBundle === null
       ? Array.from(assetRoutes.keys())
       : [...assetRoutes.keys(), workerBundle.route],

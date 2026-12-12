@@ -209,7 +209,8 @@ export class CompileSchedulerAdapter<Result> {
       return false;
     }
     this.consumerIds.delete(target);
-    this.scheduler.releaseConsumer(consumerId);
+    // consumerIdFor never reissues this ID, even for the same target.
+    this.scheduler.releaseConsumer(consumerId, "single-use");
     return true;
   }
 

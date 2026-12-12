@@ -163,10 +163,10 @@ export class CompileScheduler<Result> {
       // settleSubscriber 可能同步中止活动任务，AbortSignal 监听器由执行器注册、可同步重入
       // request/releaseConsumer/dispose。这里按重入后的最新状态重新判定，不放行更旧 revision。
       if (this.disposed) return this.immediate({ status: "infrastructure-error", code: "disposed", message: "scheduler is disposed" });
-      if (this.releasedConsumers.has(request.consumerId)) return this.immediate({ status: "superseded", reason: "consumer-released" });
+      // The adapter uses single-use IDs. Their records disappear on release
+      // even when there is no permanent released-ID entry.
+      if (this.consumers.get(request.consumerId) !== consumer) return this.immediate({ status: "superseded", reason: "consumer-released" });
       if (request.generation !== undefined && request.generation !== this.generation) return this.immediate({ status: "superseded", reason: "generation" });
-      const refreshed = this.consumers.get(request.consumerId);
-      if (refreshed !== undefined) consumer = refreshed;
       if (request.revision < consumer.lastRevision) return this.immediate({ status: "superseded", reason: "revision" });
     }
     if (request.revision === consumer.lastRevision && consumer.acceptedKey !== null) {
@@ -238,11 +238,12 @@ export class CompileScheduler<Result> {
     this.consumers.clear();
     this.releasedConsumers.clear();
   }
-  releaseConsumer(consumerId: string): void {
+  /** External IDs stay retired. Only a caller issuing fresh IDs may opt out. */
+  releaseConsumer(consumerId: string, policy: "remember" | "single-use" = "remember"): void {
     if (typeof consumerId !== "string" || consumerId.length === 0) throw new TypeError("consumerId must be a non-empty string");
     // dispose 已清空 consumer 与已释放标记；此后调用 releaseConsumer 不得重新写入标记。
     if (this.disposed) return;
-    this.releasedConsumers.add(consumerId);
+    if (policy !== "single-use") this.releasedConsumers.add(consumerId);
     const consumer = this.consumers.get(consumerId);
     if (consumer === undefined) return;
     this.consumers.delete(consumerId);

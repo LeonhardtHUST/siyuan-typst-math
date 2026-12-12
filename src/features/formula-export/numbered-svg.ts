@@ -94,17 +94,21 @@ export function withEquationNumber(svg: string, number: string): NumberedSvgResu
  * letterboxed to the formula width. When the ratio cannot be derived the caller
  * gets `null` (no width hint) instead of a value known to be wrong.
  *
- * @param screenWidth Width of the rendered SVG on screen, or null when unknown.
+ * @param screenWidth Width of the SVG or MathML on screen, or null when unknown.
  * @param numberedWidth Width of the numbered export (its viewBox width).
- * @param unnumberedViewBox `viewBox` attribute of the on-screen SVG.
+ * @param unnumberedViewBox Original SVG viewBox or its parsed width for MathML previews.
  */
 export function numberedDisplayWidth(
   screenWidth: number | null,
   numberedWidth: number,
-  unnumberedViewBox: string,
+  unnumberedViewBox: string | number,
 ): number | null {
   if (screenWidth === null || !Number.isFinite(screenWidth) || screenWidth <= 0) return null;
   if (!Number.isFinite(numberedWidth) || numberedWidth <= 0) return null;
+  if (typeof unnumberedViewBox === "number") {
+    if (!Number.isFinite(unnumberedViewBox) || unnumberedViewBox <= 0) return null;
+    return Math.max(1, Math.round((screenWidth * numberedWidth) / unnumberedViewBox));
+  }
   const parts = String(unnumberedViewBox ?? "").trim().split(/[\s,]+/).map(Number);
   if (parts.length !== 4 || parts.some((value) => !Number.isFinite(value)) || !(parts[2] > 0)) return null;
   return Math.max(1, Math.round((screenWidth * numberedWidth) / parts[2]));

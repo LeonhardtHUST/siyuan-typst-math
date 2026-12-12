@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Evidence is only usable if the reader can reach it. Historical reports under
@@ -24,11 +24,11 @@ const skippedTarget = (target) =>
   target.startsWith('http://') ||
   target.startsWith('https://') ||
   target.startsWith('mailto:') ||
+  target.startsWith('file:///') ||
   target.startsWith('#') ||
   target.startsWith('<') ||
   target.startsWith('node_modules/') ||
-  target.includes('node_modules/') ||
-  target.startsWith('../../../');
+  target.includes('node_modules/');
 
 const links = (text) => [...text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)].map((match) => match[1]);
 const decode = (target) => {
@@ -41,19 +41,19 @@ const decode = (target) => {
 };
 const isScratch = (path) => path === 'tmp' || path.startsWith('tmp/') || path.includes('/tmp/');
 
-test('actively maintained engineering and license documents link to files that exist', () => {
-  const directories = [join(repositoryRoot, 'docs', 'engineering'), join(repositoryRoot, 'docs', 'licenses')];
+test('maintained documents link to files that exist, including nested engineering reports', () => {
+  const directory = join(repositoryRoot, 'docs');
   const broken = [];
-  for (const directory of directories) {
-    for (const name of readdirSync(directory)) {
-      if (!name.endsWith('.md')) continue;
-      const file = join(directory, name);
-      for (const target of links(readFileSync(file, 'utf8'))) {
-        if (skippedTarget(target)) continue;
-        const path = decode(target);
-        if (path.length === 0 || isScratch(path)) continue;
-        if (!existsSync(resolve(dirname(file), path))) broken.push(`${name} -> ${target}`);
-      }
+  for (const name of readdirSync(directory, { recursive: true })) {
+    if (!name.endsWith('.md') || name.startsWith(join('engineering', 'evidence') + sep)) continue;
+    const file = join(directory, name);
+    for (const target of links(readFileSync(file, 'utf8'))) {
+      if (skippedTarget(target)) continue;
+      const path = decode(target);
+      if (path.length === 0 || isScratch(path)) continue;
+      const resolved = resolve(dirname(file), path);
+      if (!resolved.startsWith(repositoryRoot)) continue; // external sibling checkout
+      if (!existsSync(resolved)) broken.push(`${name} -> ${target}`);
     }
   }
   assert.deepEqual(broken, []);
@@ -75,10 +75,12 @@ test('documents that ship resolve against the package layout', () => {
       if (skippedTarget(target)) continue;
       const path = decode(target).replace(/^\.\//, '');
       if (path.length === 0 || isScratch(path)) continue;
-      // `dist` is the repository root with `public/` merged in.
-      const fromRoot = existsSync(join(repositoryRoot, path));
+      // README links must work from an installed ZIP. CREDITS also cites source records.
+      const readme = name.startsWith('README');
+      const rootEntry = shipped.includes(path) || ['LICENSE', 'icon.png', 'preview.png', 'plugin.json'].includes(path) || path.startsWith('asset/');
+      const fromRoot = (!readme || rootEntry) && existsSync(join(repositoryRoot, path));
       const fromPublic = existsSync(join(repositoryRoot, 'public', path));
-      const fromLock = path.startsWith('public/') && pinned.has(path.slice('public/'.length));
+      const fromLock = !readme && path.startsWith('public/') && pinned.has(path.slice('public/'.length));
       if (!fromRoot && !fromPublic && !fromLock) broken.push(`${name} -> ${target}`);
     }
   }

@@ -4,7 +4,7 @@
  * 三条验收要求在这里落地：
  *   - 「透明/背景」：默认透明；要求背景时插入最底层 `<rect>`，颜色由调用方给（主题色）。
  *   - 「倍率/分辨率」：`scale` 同时放大 `width`/`height`，`viewBox` 保持不变（矢量放大不失真）。
- *   - 「主题颜色正确」：渲染出的 SVG 用 CSS 变量（`--b3-graph-doc-point` 等）着色，
+ *   - 「主题颜色正确」：渲染出的 SVG 用 CSS 变量（`--typst-math-fill` 等）着色，
  *     外部打开时没有这些变量 → 会变黑/消失。因此导出前必须把 `var(--x)` 解析成具体颜色。
  *
  * 安全：导出结果**不得**引用任何外部资源。带 `href`/`xlink:href`/`url(...)` 指向外部的元素
@@ -32,16 +32,38 @@ export class ExportError extends Error {
   }
 }
 
-const varPattern = /var\(\s*(--[A-Za-z0-9-_]+)\s*(?:,\s*([^)]*))?\)/g;
+// The generated styles use a single color or var() at each level. Follow only
+// the selected branch: an absent fallback variable is harmless if the first
+// choice is defined. Bound chains supplied by a theme, including cycles.
+function resolveColor(expression: string, colorMap: ExportColorMap): string {
+  let color = expression;
+  for (let i = 0; i < 16; i++) {
+    const variable = /^var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)$/.exec(color);
+    if (!variable) {
+      if (/^(?:#[a-f\d]{3,8}|[a-z]+|(?:rgba?|hsla?|hwb|(?:ok)?l(?:ab|ch)|color)\([\w.,%/+\s-]+\))$/i.test(color)) return color;
+      break;
+    }
+    color = colorMap[variable[1]]?.trim() || variable[2]?.trim() || "";
+  }
+  throw new ExportError("unresolved-variable", `无法解析 CSS 变量 ${expression}（导出后颜色会丢失）`);
+}
 
-/** 把 `var(--x)` / `var(--x, #fff)` 解析成具体颜色；未知变量用 fallback，没有 fallback 就报错。 */
+/** Find the matching ')' of each outer var(), including nested color functions. */
 export const resolveCssVariables = (value: string, colorMap: ExportColorMap): string => {
-  return value.replace(varPattern, (_match, name: string, fallback: string | undefined) => {
-    const resolved = colorMap[name];
-    if (typeof resolved === "string" && resolved.length > 0) return resolved;
-    if (typeof fallback === "string" && fallback.trim().length > 0) return fallback.trim();
-    throw new ExportError("unresolved-variable", `无法解析 CSS 变量 ${name}（导出后颜色会丢失）`);
-  });
+  const start = /\bvar\(\s*--/g;
+  let cursor = 0, result = "";
+  for (let match; (match = start.exec(value)) !== null;) {
+    let end = start.lastIndex, depth = 1;
+    while (end < value.length && depth > 0) {
+      if (value[end] === "(") depth++;
+      if (value[end] === ")") depth--;
+      end++;
+    }
+    if (depth !== 0) throw new ExportError("unresolved-variable", "CSS 变量缺少右括号");
+    result += value.slice(cursor, match.index) + resolveColor(value.slice(match.index, end), colorMap);
+    cursor = start.lastIndex = end;
+  }
+  return result + value.slice(cursor);
 };
 
 const readLength = (value: string | null): number | null => {
@@ -131,10 +153,13 @@ export const exportFileName = (svg: string, extension: "svg" | "png" | "webp"): 
 };
 
 /**
- * 从宿主读取主题色：只取导出真正需要的两个变量，取不到就返回空表（调用方决定是否降级）。
+ * 读取当前呈现层的覆盖色、插件配色和旧缓存使用的宿主变量。
  */
 export const readThemeColors = (read: (name: string) => string | null): ExportColorMap => {
-  const names = ["--b3-graph-doc-point", "--b3-border-color"];
+  const names = [
+    "--glyph_fill", "--glyph_stroke", "--typst-math-fill", "--typst-math-stroke",
+    "--b3-theme-on-background", "--b3-graph-doc-point", "--b3-border-color",
+  ];
   const map: Record<string, string> = {};
   for (const name of names) {
     const value = read(name);

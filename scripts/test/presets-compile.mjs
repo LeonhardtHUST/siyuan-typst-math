@@ -14,6 +14,7 @@ import { prepareMathSource } from "../../src/renderer/math-source-template.ts";
 import { locatePreambleLine, resolvePresets } from "../../src/features/presets/presets.ts";
 import { formatPresetMacroDefinitions, preparePresetMacros } from "../../src/features/presets/invalidation.ts";
 import { describePresetLocation, mapPreparedPreset } from "../../src/features/presets/diagnostic-hint.ts";
+import { t } from "../../src/i18n/index.ts";
 import { createHash } from "node:crypto";
 
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
@@ -150,16 +151,20 @@ for(const [label,display,raw,source] of [
 }
 
 for (const [label,layers,required] of [
-  ['transitive macro diagnostic',[{scope:'global',macros:{Outer:'Inner + 2',Inner:'MissingName'}}],/Preset macro Inner/],
+  ['transitive macro diagnostic',[{scope:'global',macros:{Outer:'Inner + 2',Inner:'MissingName'}}],t("presets.diagnostic.macro", { macro: "Inner" })],
   ['scoped preamble diagnostic after inserted macro',[{scope:'global',macros:{Outer:'2'}},
-    {scope:'document',preamble:'#let probe = Outer\n#let broken = MissingName'}],/document 层第 2 行/],
+    {scope:'document',preamble:'#let probe = Outer\n#let broken = MissingName'}],'（预设 document 层第 2 行）'],
 ]) {
   const state=resolvePresets(layers),content='Outer + 1';
   const macros=preparePresetMacros(`${state.preamble}\n${content}`,state.macros);
   const prepared=prepareMathSource({display:'block',raw:false,content,preamble:`${formatPresetMacroDefinitions(macros)}${state.preamble}`});
   const result=await compile(prepared.source), first=result.errors[0];
   const mapped=first && describePresetLocation(mapPreparedPreset(prepared.source,state,macros),first.range);
-  if (!mapped || !required.test(mapped) || !/unknown variable/.test(first.message)) {
+  const span = /^(\d+):(\d+)-(\d+):(\d+)$/.exec(first?.range ?? "");
+  const token = span && span[1] === span[3]
+    ? prepared.source.split("\n")[Number(span[1])]?.slice(Number(span[2]), Number(span[4]))
+    : null;
+  if (token !== "MissingName" || mapped !== required || !/unknown variable/.test(first.message)) {
     console.log(`FAIL  ${label}: ${JSON.stringify({result,mapped})}`);failures++;
   } else console.log(`OK    ${label}: ${mapped}; ${first.range}`);
 }

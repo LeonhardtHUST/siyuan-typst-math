@@ -1,26 +1,31 @@
 # 发布执行手册（RELEASE RUNBOOK）
 
-> 本文件把「获准发布时要做什么」写成一个**可照做、可核对、失败即停**的顺序清单。它不是发布许可：许可是 `docs/engineering/PUBLICATION_POLICY.json` 里的状态，只有发布者能改。任何一步的可核对结论为否，就停在那一步并记录，不要跳到下一步。
+> 先用就绪报告查看缺项，再按 A 段准备候选。只有发布者能修改 `docs/engineering/PUBLICATION_POLICY.json` 中的发布授权。发布前必须完成候选、配对、演练和严格校验。
 
-## 0. 每次开工前先看它
+## 0. 查看当前缺项
 
 ```sh
 node scripts/publication/release-readiness.mjs
 ```
 
-十五项前置逐条判定。**只有全部 ok 才进入 A 段**；`--require-ready` 会在未就绪时以 exit 1 结束，可用于脚本前置。
+无参命令只用于查看缺项。0.1.10 起，候选核验要求用 `--stage-digest` 传入本次实算的 npm 暂存树摘要。即使其他项目都已通过，无参检查也无法满足这一项。先按 A 段制备候选，完成配对和演练后，再按「每次发版的顺序」执行严格检查。
 
 0.1.10 起，每版证据保存在 `docs/engineering/evidence/releases/<version>/`，由两个 manifest 一致的版本选择，不回退到 E6-02 的旧候选。历史 [source-offer 干跑收据](evidence/E6-02/source-offer-pair-dryrun-20261206.json)**不能**当作最终配对，也不能把旧版通过记录传给新版。
 
 ## A 段：准备候选（不发布，可反复）
 
-准备候选现在是一条命令（内部依次做构建、门禁、npm 暂存、冒烟、捕获、对账、SBOM、源码配对）：
+先读取 [COMPILER-REBUILD.json](../../public/licenses/typst-sdk/COMPILER-REBUILD.json) 的 `sourceSupplement`。从 `retrievableAt` 下载源码补充包，核对文件大小和 SHA-256。0.1.12 使用的 SHA-256 为 `68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f`。如换用新包，请同步更新 URL 和摘要。
+
+以下命令以这份补充包为例。在仓库根目录将 `SUPPLEMENT` 指向已核验的本机文件，将 `WORKSPACE` 设为 `tmp/` 下尚不存在的候选目录。
 
 ```sh
 node scripts/publication/prepare-candidate.mjs \
-  --supplement <source-supplement.tar.gz> \
-  --workspace tmp/release-candidate-<stamp>
+  --supplement "$SUPPLEMENT" \
+  --supplement-url https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.0/source-supplement.tar.gz \
+  --workspace "$WORKSPACE"
 ```
+
+发布候选需要在 `source-offer-pair.json` 里记录 `supplement.publicUrl`。省略 `--supplement-url` 只会记录本机路径，CI 无法从该路径取包。请在没有该本机文件的环境中用下文的 `--allow-download --verify-pairing` 命令复验。
 
 默认不写任何受版本控制的文件。`final-candidate.json`、`source-offer-pair.json` 和 `sbom.json` 先落在临时目录，审阅后才能登记到对应版本的证据目录。任一步不通过即停；不要覆盖已经公开的旧版证据。
 
@@ -55,7 +60,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
    ```
    通过后把 `source-offer-pair.json` 登记到当前版本的证据目录。`COMPILER-REBUILD.json` 里的 `sourceSupplement.sha256` 必须与所用源码包一致，验证器会核对。
 
-> A 段结束时应达到：就绪报告除策略与演练外全部 ok。**仍未发布任何东西。**
+> A 段结束后核对候选归档、暂存树、SBOM 和源码配对收据。接下来完成下文列出的演练和严格检查，达到 READY (15/15) 后方可进入发布流程。
 
 ## B 段：发布（需要明确的发布授权）
 
@@ -68,11 +73,11 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
    - npm：`npm view <pkg>@<version> dist.integrity` 与暂存记录一致；
    - GitHub Release：资产字节与候选归档一致；
    - 源码要约：公开 URL 可下载，且与 `COMPILER-REBUILD.json` 记录的摘要一致；
-   - 把上述回读写成一份收据，附在 `docs/engineering/evidence/E6-02/`。
+   - 把上述回读写成一份收据，附在 `docs/engineering/evidence/releases/<version>/`。
 
 ## 升级与回滚的数据影响
 
-发版前请读 [`ROLLBACK-COMPATIBILITY.md`](ROLLBACK-COMPATIBILITY.md)：用户一旦在新版本里保存过预设，`presets.json` 会变成 v4，而旧版本会以「未知的更高版本」**拒绝**读取。因此升级说明里必须包含「升级前导出预设备份」，回滚步骤里必须包含「先备份、尽量少编辑」。
+升级说明中请提醒用户先导出预设备份，回滚前另存当前设置。0.1.11 与 0.1.12 都能读取 v4 预设。若目标版本只支持更早的格式，优先恢复升级前兼容的原始备份。具体步骤和演练范围见[回滚兼容性](ROLLBACK-COMPATIBILITY.md)。
 
 ## 暂存树的字节绑定
 
@@ -80,7 +85,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 ```sh
 node scripts/publication/npm-stage.mjs --verify <candidate>/npm-stage
-# npm stage verified: 67 files, ... bytes, stageDigest <64 hex>
+# npm stage verified: <文件数> files, ... bytes, stageDigest <64 hex>
 ```
 
 `prepare-candidate.mjs` 已把该值写进候选收据。**发布作业现在会比对**：validate 把它作为作业输出，publish 下载 artifact 后重算，缺值或不等即停。
@@ -103,7 +108,7 @@ curl -sS -X POST http://localhost:<port>/api/setting/setBazaar -H "Content-Type:
 
 ```sh
 bun install --frozen-lockfile
-node scripts/fetch-assets.mjs      # 取回 25 项锁定资产（约 33 MB）
+node scripts/fetch-assets.mjs      # 取回 25 项锁定资产（原始文件共 56,614,470 字节）
 node scripts/test/local-verify.mjs # 再跑一键验证
 ```
 
@@ -111,7 +116,7 @@ CI 的两个作业已经按这个顺序做（见 `.github/workflows/test.yml` �
 
 ### 发布包不是仓库根
 
-可发布的包是 `npm-stage` 生成的**暂存树**（`index.js`、`typst-worker.mjs`、`fonts/`、`wasm/` 等 67 项）。在仓库根执行 `npm publish` 会把整棵源码树发出去——0.1.0 就这样错过了正确内容。现在 `prepublishOnly` 会直接拒绝：
+可发布的包是 `npm-stage` 生成的**暂存树**（0.1.12 的 packed 候选包含 `index.js`、`typst-worker.mjs`、`asset-storage.json`、`packed-assets/` 等 80 项）。在仓库根执行 `npm publish` 会把整棵源码树发出去——0.1.0 就这样错过了正确内容。现在 `prepublishOnly` 会直接拒绝：
 
 ```sh
 node scripts/publication/npm-stage.mjs --verify <candidate>/npm-stage

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { restoreCheckpoint, validateRestoreTarget } from "../../src/features/formula-history/restore.ts";
+import { inspectInlineRestore, restoreCheckpoint, validateRestoreTarget } from "../../src/features/formula-history/restore.ts";
 
 const blockCheckpoint = (overrides = {}) => ({
   id: "cp-1",
@@ -19,6 +19,7 @@ const inlineCheckpoint = (overrides = {}) => ({
   ...blockCheckpoint(),
   display: "inline",
   slot: 1,
+  context: { ...blockCheckpoint().context, inlineSiblings: JSON.stringify(["\\t{a}", "\\t{d}"]) },
   source: "\\t{c}",
   ...overrides,
 });
@@ -90,7 +91,7 @@ test("inline restore refuses a missing slot and a slot-count change", async () =
     readMarkdown: async (id) => shifting.state.get(id),
   };
   shifting.state = new Map([["parent", "a $\\t{old}$ b"]]);
-  const result = await restoreCheckpoint(inlineCheckpoint({ blockId: "parent", slot: 0 }), { markdown: shifting });
+  const result = await restoreCheckpoint(inlineCheckpoint({ blockId: "parent", slot: 0, context: { ...blockCheckpoint().context, inlineSiblings: "[]" } }), { markdown: shifting });
   assert.equal(result.ok, false);
   assert.equal(result.reason, "slot-count-changed");
 });
@@ -125,4 +126,36 @@ test("write failure is surfaced with its detail and does not fake success", asyn
   assert.equal(result.ok, false);
   assert.equal(result.reason, "write-failed");
   assert.match(result.detail, /readonly/);
+});
+
+test("inline restoration refuses legacy, ambiguous, inserted, removed or reordered slots before writing", async () => {
+  const context = { ...blockCheckpoint().context, inlineSiblings: JSON.stringify(["a", "d"]) };
+  const current = inlineCheckpoint({ source: "b", context });
+  for (const [cp, before] of [
+    [inlineCheckpoint({ context: blockCheckpoint().context }), "$a$ $b_new$ $d$"],
+    [current, "$z$ $a$ $b_new$ $d$"],
+    [current, "$b_new$ $d$"],
+    [current, "$d$ $b_new$ $a$"],
+    [current, "$b_new$ $a$ $d$"],
+    [current, "$a$ $a$ $d$"],
+    [inlineCheckpoint({ source: "a", context }), "$a$ $b_new$ $d$"],
+  ]) {
+    const markdown = memoryMarkdown({ blk: before });
+    assert.equal((await inspectInlineRestore(cp, { markdown })).reason, "slot-unverified");
+    assert.equal((await restoreCheckpoint(cp, { markdown })).reason, "slot-unverified");
+    assert.deepEqual(markdown.writes, []);
+  }
+});
+
+test("inline restoration rechecks the preview and detects sibling changes on readback", async () => {
+  const cp = inlineCheckpoint({ source: "b", context: { ...blockCheckpoint().context, inlineSiblings: '["a"]' } });
+  const markdown = memoryMarkdown({ blk: "$a$ $b_new$" });
+  const preview = await inspectInlineRestore(cp, { markdown });
+  assert.equal(preview.previousSource, "b_new");
+  markdown.state.set("blk", "$a$ $user_edit$");
+  assert.equal((await restoreCheckpoint(cp, { markdown }, preview.before)).reason, "slot-unverified");
+  assert.deepEqual(markdown.writes, []);
+  markdown.state.set("blk", preview.before);
+  markdown.writeMarkdown = async (id, text) => markdown.state.set(id, text.replace("$a$", "$c$"));
+  assert.equal((await restoreCheckpoint(cp, { markdown }, preview.before)).reason, "readback-mismatch");
 });

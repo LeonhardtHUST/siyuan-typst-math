@@ -57,7 +57,7 @@ test("entry composes one global service and one bounded scoped factory", () => {
 test("entry routes block and inline rendering through the service", () => {
   // 编译收敛成单一漏斗：块级/行内/预览都经 run_compile 调 compileSvg。
   assert.equal(count(/compile_service\.compileSvg\(/g), 1);
-  assert.equal(count(/run_compile\(/g), 4);
+  assert.equal(count(/run_compile\(/g), 5);
   assert.match(source, /priority:"export",\s*execute:ownedSignal=>run_compile\(prepared\.source,display,display==='inline'&&!resolved\.raw,resolved\.raw\?'raw':'math',ownedSignal,resources,packageRoute\)/);
   assert.match(source, /run_compile\(displayMathTemplate, "block", false, is_raw_typst \? "raw" : "math", signal, snapshot\?\.resources,packageRoute\)/);
   assert.match(source, /run_compile\(template, "inline", !is_raw_typst, is_raw_typst \? "raw" : "math", signal, snapshot\?\.resources,packageRoute\)/);

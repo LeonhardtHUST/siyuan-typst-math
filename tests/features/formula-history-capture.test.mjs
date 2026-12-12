@@ -195,3 +195,89 @@ test("pending queue is bounded and drops the oldest formula", async () => {
   assert.ok(saved.length <= 32);
   capture.dispose();
 });
+
+test("reverting a pending edit cancels its timer, and disabling or resetting cancels queued drafts", async () => {
+  const clock = fakeClock();
+  const saved = [];
+  let enabled = true;
+  const capture = createHistoryCapture(
+    () => ({ enabled, intervalSec: 5 }),
+    { ...clock, sink: { appendCheckpoint: async (cp) => { saved.push(cp.source); return { ok: true }; } } },
+  );
+  capture.offer(request({ source: "A" }));
+  await capture.flush();
+  capture.offer(request({ source: "B" }));
+  capture.offer(request({ source: "A" }));
+  assert.equal(clock.pendingTimers(), 0);
+  capture.offer(request({ source: "B" }));
+  capture.offer(request({ source: "" }));
+  assert.equal(clock.pendingTimers(), 0);
+  capture.offer(request({ source: "pending" }));
+  enabled = false;
+  clock.advance(5_000);
+  await capture.flush();
+  assert.equal(capture.stats().skippedDisabled, 1);
+  enabled = true;
+  capture.offer(request({ source: "stale" }));
+  capture.reset();
+  clock.advance(5_000);
+  capture.offer(request({ source: "A" }));
+  await capture.flush();
+  assert.deepEqual(saved, ["A", "A"]);
+});
+
+test("immediate drafts and flush wait for in-flight writes and retain only the latest draft", async () => {
+  const clock = fakeClock();
+  const saved = [];
+  const hold = Promise.withResolvers();
+  const capture = createHistoryCapture(
+    () => ({ enabled: true, intervalSec: 5 }),
+    { ...clock, sink: { appendCheckpoint: async (cp) => {
+      saved.push(cp.source);
+      if (saved.length === 1) await hold.promise;
+      return { ok: true };
+    } } },
+  );
+  capture.offer(request({ source: "first" }), { immediate: true });
+  capture.offer(request({ source: "intermediate" }));
+  clock.advance(5_000);
+  capture.offer(request({ source: "final" }), { immediate: true });
+  let finished = false;
+  const flushing = capture.flush().then(() => { finished = true; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(finished, false);
+  assert.deepEqual(saved, ["first"]);
+  capture.offer(request({ blockId: "other", source: "another" }));
+  hold.resolve();
+  await flushing;
+  assert.deepEqual(saved, ["first", "final", "another"]);
+  assert.equal(capture.stats().saved, 3);
+  assert.equal(clock.pendingTimers(), 0);
+});
+
+test("reset invalidates a queued successor and ignores the result of a previous generation", async () => {
+  const clock = fakeClock();
+  const saved = [];
+  const hold = Promise.withResolvers();
+  const capture = createHistoryCapture(
+    () => ({ enabled: true, intervalSec: 5 }),
+    { ...clock, sink: { appendCheckpoint: async (cp, offeredAt) => {
+      saved.push([cp.source, cp.context.inlineSiblings, offeredAt]);
+      await hold.promise;
+      return { ok: true };
+    } } },
+  );
+  const draft = request({ display: "inline", slot: 0, source: "A", context: context({ inlineSiblings: '["b  c"]' }) });
+  capture.offer(draft, { immediate: true });
+  capture.offer({ ...draft, source: "B" }, { immediate: true });
+  capture.reset();
+  clock.advance(10);
+  capture.offer({ ...draft, source: "C" });
+  clock.advance(10);
+  capture.offer(draft);
+  clock.advance(5_000);
+  hold.resolve();
+  await capture.flush();
+  assert.deepEqual(saved, [["A", '["b  c"]', 1_000_000], ["A", '["b  c"]', 1_000_020]]);
+  assert.equal(capture.stats().saved, 1);
+});
