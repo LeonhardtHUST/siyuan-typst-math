@@ -2292,3 +2292,42 @@ test("manager dispose restores refresh labels for every enhanced panel", () => {
   assert.equal(firstButton.getAttribute("data-typst-auto-refresh-label"), null);
   assert.equal(secondButton.getAttribute("data-typst-auto-refresh-label"), null);
 });
+
+test("a focused native textarea moves without a blur/focus cycle", () => {
+  const host = createHost({ source: "x" });
+  host.document.activeElement = host.textarea;
+  const create = host.document.createElement.bind(host.document);
+  let moves = 0;
+  host.document.createElement = tag => {
+    const node = create(tag);
+    node.moveBefore = (child, before) => {
+      assert.equal(child, host.textarea);
+      assert.equal(before, null);
+      moves++;
+      node.appendChild(child);
+    };
+    return node;
+  };
+  const enhancer = createEnhancer([]);
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(moves, 1);
+  assert.equal(host.textarea.focusCalls, 0);
+  enhancer.dispose();
+});
+
+test("a reused textarea switches its panel binding to the new formula", () => {
+  const host = createHost({ source: "x" });
+  const next = createHost({ source: "y" });
+  const events = [];
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onPanelReady: (_, element) => {
+      events.push(element);
+      return () => events.push("cleanup");
+    },
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  assert.equal(enhancer.enhance({ ...host.detail, renderElement: next.detail.renderElement }), true);
+  assert.deepEqual(events, [host.detail.renderElement, "cleanup", next.detail.renderElement]);
+  enhancer.dispose();
+});
