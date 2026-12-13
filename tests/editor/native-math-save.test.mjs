@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createNativeMathSave } from "../../src/editor/native-math-save.ts";
+import { createNativeMathSave, DetachedFormulaError } from "../../src/editor/native-math-save.ts";
 
 function fixture() {
   const calls = [];
@@ -42,6 +42,26 @@ test("manual save cancels the pending debounce", async t => {
   t.mock.timers.tick(500);
   assert.deepEqual(calls, ["alpha", [1, 3, "backward"], "flush"]);
   assert.deepEqual(failures, []);
+});
+
+test("an orphaned formula never calls the native commit or flush, including pending autosave", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { calls, failures, input } = fixture();
+  input.renderElement = { isConnected: true };
+  input.protyle.wysiwyg.element = { contains: element => element === input.renderElement };
+  const controller = createNativeMathSave(() => true, error => failures.push(error));
+  controller.schedule(input);
+  input.renderElement.isConnected = false;
+  t.mock.timers.tick(450);
+  await Promise.resolve();
+  assert.equal(failures.length, 1);
+  input.renderElement.isConnected = true;
+  input.protyle.wysiwyg.element = { contains: () => false };
+  await controller.save(input);
+  assert.equal(failures.length, 2);
+  assert.ok(failures.every(error => error instanceof DetachedFormulaError));
+  assert.deepEqual(calls, []);
+  assert.equal(input.textarea.value, "alpha");
 });
 
 test("missing commit, host exceptions and rejected flushes each report one failure", async () => {

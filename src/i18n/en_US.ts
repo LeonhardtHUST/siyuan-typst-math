@@ -412,6 +412,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "index.packageRegistryUnreadable": "The package registry is unreadable; loading and overwriting stopped. Check packages.json and reload.",
   "index.packageRegistryUnconfirmed": "Cannot verify the package registry; loading and overwriting stopped. Reload the plugin and try again.",
   "index.formulaSaveFailed": "Failed to save the formula. Please try again.",
+  "index.formulaBlockReplaced": "The formula block was replaced. This editor can no longer save changes. Copy your draft before reopening the formula.",
   "index.longFormulaPlain": "The formula is long; the editor is showing plain text for now",
   "index.dialectFallback": "Could not detect the formula dialect; using Typst suggestions for now",
   "index.editorActionFailed": "The formula editing action did not complete; try again",

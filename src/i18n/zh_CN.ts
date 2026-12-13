@@ -419,6 +419,7 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "index.packageRegistryUnreadable": "包注册表无法识别，已停止载入和覆盖；请检查 packages.json 后重新加载。",
   "index.packageRegistryUnconfirmed": "无法确认包注册表，已停止载入和覆盖；请重新加载插件后再试。",
   "index.formulaSaveFailed": "公式保存失败，请重试。",
+  "index.formulaBlockReplaced": "公式块已被替换，当前编辑框无法保存。请先复制草稿，再重新打开公式核对。",
   "index.longFormulaPlain": "公式较长，编辑器暂以纯文本显示",
   "index.dialectFallback": "无法识别编辑语法，暂使用 Typst 提示",
   "index.editorActionFailed": "公式编辑操作未完成，请重试",

@@ -11,7 +11,7 @@ import * as siyuanApi from "siyuan";
 import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
-import { createNativeMathSave } from "./editor/native-math-save.ts";
+import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
 import { createNativeMathEditorEnhancer, type NativeMathEditorEnterTarget } from "./editor/native-math-editor.ts";
 import { t } from "./i18n/index.ts";
 import type { ConversionDirection } from "./features/conversion/plan.ts";
@@ -3805,7 +3805,8 @@ export default class TypstPlugin extends Plugin {
       () => editor_settings_store.get().autoSaveEnabled,
       (error) => {
         console.warn("[typst] 公式保存失败", error);
-        if (!stopped) showMessage(t("index.formulaSaveFailed"), 5000, "error");
+        if (!stopped) showMessage(t(error instanceof DetachedFormulaError
+          ? "index.formulaBlockReplaced" : "index.formulaSaveFailed"), 5000, "error");
       },
     );
     const native_editor = createNativeMathEditorEnhancer({
@@ -3866,6 +3867,10 @@ export default class TypstPlugin extends Plugin {
       onEditingChange: on_formula_editing_change,
       onSourceChange: (input) => {
         const { source, composing, renderElement } = input;
+        if (!renderElement.isConnected) {
+          formulaSave.cancel(input.textarea);
+          return;
+        }
         formulaSave.schedule(input);
         if (composing || source.trim().length === 0) return;
         try {
@@ -4114,7 +4119,9 @@ export default class TypstPlugin extends Plugin {
         if (stopped) {
           return;
         }
-        if (reason === "highlight-plain") {
+        if (reason === "block-replaced") {
+          showMessage(t("index.formulaBlockReplaced"), 9000, "error");
+        } else if (reason === "highlight-plain") {
           showMessage(t("index.longFormulaPlain"), 4000);
         } else if (reason === "dialect-fallback") {
           showMessage(t("index.dialectFallback"), 5000, "error");
@@ -7067,6 +7074,8 @@ export default class TypstPlugin extends Plugin {
         if (stopped || protyle_observer_map.get(p) !== observer || is_retired_scan_root(p.wysiwyg?.element ?? p.contentElement)) {
           return;
         }
+        // Check the unmodified clone before numbering or preview rendering touches it.
+        native_editor.reconcileReplacements(p, mutations);
         if (mutations.some(affectsEquationDisplay)) refresh_numbers(p.wysiwyg?.element);
         mutations = mutations.filter(m => m.type !== "characterData" && m.attributeName !== "data-id");
         if (!mutations.length) return;

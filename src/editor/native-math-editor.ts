@@ -40,6 +40,7 @@ export type NativeMathEditorContext = Readonly<{
 }>;
 
 export type NativeMathEditorNoticeReason =
+  | "block-replaced"
   | "dialect-fallback"
   | "highlight-plain"
   | "completion-stale"
@@ -119,6 +120,7 @@ export type NativeMathEditorEnhancerOptions = Readonly<{
 }>;
 
 export type NativeMathEditorEnhancer = Readonly<{
+  reconcileReplacements: (protyle: unknown, records: readonly MutationRecord[]) => void;
   diagnostics: (target: HTMLElement, body: string, items: readonly CompileDiagnostic[]) => void;
   enhance: (detail: unknown) => boolean;
   dispose: () => void;
@@ -177,6 +179,7 @@ type ResizeObserverConstructor = new (
 ) => ResizeObserverLike;
 
 type NativeMathEditor = {
+  binding?: ReturnType<typeof captureBlockBinding>;
   panel: Element;
   renderElement: HTMLElement;
   blockElement: HTMLElement | null;
@@ -508,6 +511,49 @@ const isEditorAlive = (editor: NativeMathEditor): boolean => {
   }
   return true;
 };
+
+// SiYuan's input and commit callbacks close over the original block. Updating
+// the plugin's renderElement alone would leave both callbacks pointing at it.
+function captureBlockBinding(editor: NativeMathEditor, toolbar: unknown) {
+  const { renderElement: block, panel } = editor;
+  if (editor.blockElement !== block || block.getAttribute("data-type") !== "NodeMathBlock") return;
+  const host = editor.protyle as {
+    block?: { rootID?: string };
+    wysiwyg?: { element?: HTMLElement };
+    toolbar?: { subElement?: Element; subElementCloseCB?: unknown };
+    disabled?: boolean;
+  } | null;
+  const root = host?.wysiwyg?.element;
+  const docId = host?.block?.rootID;
+  const parent = block.parentElement;
+  const id = block.getAttribute("data-node-id");
+  const commit = host?.toolbar?.subElementCloseCB;
+  if (!root || !docId || !parent || !id || !root.contains(block) || host.toolbar !== toolbar ||
+      host.toolbar?.subElement !== panel || typeof commit !== "function") return;
+  return { host, root, docId, parent, id, toolbar: host.toolbar, commit };
+}
+
+function restoreBlockIdentity(editor: NativeMathEditor, record: MutationRecord): boolean {
+  const { binding, renderElement: block } = editor;
+  if (!binding || block.parentNode || record.removedNodes.length !== 1 || record.addedNodes.length !== 1) return false;
+  const { host, root, docId, parent, id } = binding;
+  const clone = record.addedNodes[0];
+  if (host.disabled || host.block?.rootID !== docId || host.wysiwyg?.element !== root ||
+      record.target !== parent || clone.parentNode !== parent || !root.contains(clone) ||
+      clone.previousSibling !== record.previousSibling || clone.nextSibling !== record.nextSibling ||
+      block.getAttribute("data-node-id") !== id || block.getAttribute("data-editing") !== "true" ||
+      block.getAttribute("data-render-typst") === null || !isMathRenderElement(block) ||
+      !block.isEqualNode(clone)) return false;
+  // isEqualNode compares attributes and light DOM, deliberately ignoring the
+  // shadow preview. Don't displace a new owner or a second projection of this ID.
+  const replacement = clone as HTMLElement;
+  if (replacement.querySelector("[data-typst-preview]")?.shadowRoot) return false;
+  for (const other of root.querySelectorAll("[data-node-id]")) {
+    if (other !== clone && other.getAttribute("data-node-id") === id) return false;
+  }
+  replacement.replaceWith(block);
+  return true;
+}
 
 export function createNativeMathEditorEnhancer(
   options: NativeMathEditorEnhancerOptions,
@@ -1753,6 +1799,7 @@ export function createNativeMathEditorEnhancer(
           // 面板增强失败不能阻止公式编辑。
         }
       }
+      editor.binding = captureBlockBinding(editor, toolbar);
       notifyEditingChange(editor, true);
     } catch {
       disposeEditor(editor);
@@ -1892,5 +1939,18 @@ export function createNativeMathEditorEnhancer(
       }
     }
   };
-  return { enhance, diagnostics, dispose };
+  const reconcileReplacements: NativeMathEditorEnhancer["reconcileReplacements"] = (protyle, records) => {
+    for (const editor of editors.values()) {
+      const { binding, renderElement, panel, textarea } = editor;
+      if (!binding || protyle !== editor.protyle || renderElement.isConnected || !editor.editingActive) continue;
+      const removal = records.find(record => record.type === "childList" &&
+        Array.from(record.removedNodes).includes(renderElement));
+      if (!removal || !isEditorAlive(editor) || textarea.disabled || textarea.readOnly ||
+          binding.host.toolbar !== binding.toolbar || binding.toolbar.subElement !== panel ||
+          binding.toolbar.subElementCloseCB !== binding.commit || panel.classList?.contains("fn__none") ||
+          editor.document.defaultView?.getComputedStyle(panel).display === "none") continue;
+      if (!restoreBlockIdentity(editor, removal)) notify(editor, "block-replaced");
+    }
+  };
+  return { enhance, diagnostics, dispose, reconcileReplacements };
 }

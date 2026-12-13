@@ -2,8 +2,10 @@ import type { NativeMathEditorSourceInput } from "./native-math-editor.ts";
 
 type Host = {
   toolbar?: { subElementCloseCB?: () => unknown };
-  wysiwyg?: { flushPendingInput?: () => unknown };
+  wysiwyg?: { element?: HTMLElement; flushPendingInput?: () => unknown };
 };
+
+export class DetachedFormulaError extends Error {}
 
 // SiYuan's focusBlock calls genRenderFrame when it cannot find its caret.
 // That replaces the entire block preview before the editor regains focus.
@@ -24,6 +26,9 @@ function provideBlockCaret(element: HTMLElement): HTMLElement | null {
 async function commitFormula({ protyle, textarea, renderElement }: NativeMathEditorSourceInput): Promise<void> {
   const host = protyle as Host | null;
   const toolbar = host?.toolbar;
+  if (renderElement?.isConnected === false || host?.wysiwyg?.element?.contains(renderElement) === false) {
+    throw new DetachedFormulaError("Formula is no longer in its editor");
+  }
   if (typeof toolbar?.subElementCloseCB !== "function") throw new Error("Missing formula commit callback");
   const focused = textarea.ownerDocument.activeElement === textarea;
   const { selectionStart, selectionEnd, selectionDirection } = textarea;
