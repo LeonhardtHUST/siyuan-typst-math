@@ -1,0 +1,80 @@
+{
+  "schema": "typst-publication-readback/1",
+  "releaseVersion": "0.1.14",
+  "recordedAt": "2026-12-13T06:47:12.632154+00:00",
+  "passed": true,
+  "publicArtifactBytesVerified": true,
+  "commit": "1bd4f534396b25f81014a2e48eded2a36373dcac",
+  "workflow": {
+    "runId": 49077232458,
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49077232458",
+    "status": "completed",
+    "conclusion": "success",
+    "completedSuccessfully": true,
+    "publicationReportStatus": "verified"
+  },
+  "github": {
+    "release": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.14",
+    "tag": "v0.1.14",
+    "tagCommit": "1bd4f534396b25f81014a2e48eded2a36373dcac",
+    "draft": false,
+    "prerelease": false,
+    "assets": {
+      "package.zip": {
+        "sha256": "c16c490b9744bb69b42b096b5c49499c06841e6da4703beac54c41e257218066",
+        "bytes": 28850081,
+        "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.14/package.zip",
+        "githubDigest": "sha256:c16c490b9744bb69b42b096b5c49499c06841e6da4703beac54c41e257218066"
+      },
+      "source-supplement.tar.gz": {
+        "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+        "bytes": 123972998,
+        "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.14/source-supplement.tar.gz",
+        "githubDigest": "sha256:68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f"
+      },
+      "SHA256SUMS": {
+        "sha256": "ed9eea4ce5c386d62016366fb9ba2c3884f5d75a6f3681f06a7b44392ae4aea1",
+        "bytes": 78,
+        "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/download/v0.1.14/SHA256SUMS",
+        "githubDigest": "sha256:ed9eea4ce5c386d62016366fb9ba2c3884f5d75a6f3681f06a7b44392ae4aea1"
+      }
+    },
+    "archiveFiles": 80
+  },
+  "npm": {
+    "package": "siyuan-typst-math",
+    "version": "0.1.14",
+    "latest": "0.1.14",
+    "tarball": "https://registry.npmjs.org/siyuan-typst-math/-/siyuan-typst-math-0.1.14.tgz",
+    "integrity": "sha512-t9kfR0ppP0rO4HXztKh/fJoxa8Dz4sSkWOJb10D9R+5BkjEX2kZNnsag7jw7pV7zMhZxLVKS9cdvz4eSdUtCzA==",
+    "expectedIntegrity": "sha512-t9kfR0ppP0rO4HXztKh/fJoxa8Dz4sSkWOJb10D9R+5BkjEX2kZNnsag7jw7pV7zMhZxLVKS9cdvz4eSdUtCzA==",
+    "expectedIntegritySource": "trusted-publishing workflow npm-expected.json",
+    "download": {
+      "requestedUrl": "https://registry.npmjs.org/siyuan-typst-math/-/siyuan-typst-math-0.1.14.tgz?readback=0114",
+      "status": 200,
+      "bytes": 28820071,
+      "cache": "HIT"
+    },
+    "ordinaryTarballUrl": {
+      "url": "https://registry.npmjs.org/siyuan-typst-math/-/siyuan-typst-math-0.1.14.tgz",
+      "status": 200,
+      "recordedAt": "2026-12-13T06:46:54.489Z",
+      "age": null,
+      "cache-control": "public, immutable, max-age=31557600"
+    },
+    "sha1": "5decbf21fb3762467228f78a4a24e6b724d929a7",
+    "files": 81,
+    "allFilesByteEqualToLocalStage": true,
+    "localStageDigest": "e0011824b6243e96efc3696cf9492b8a87f90ea64de9d54f4ad79ec42bf3a453",
+    "provenance": {
+      "matchingStatements": 1,
+      "subjectSha512": "b7d91f474a693f4acee075f3b4a87f7c9a316bc0f3e2c4a458e25bd740fd47ee41923117da464d9ec6a0ee3c3ba55ef33216712d5292f5c76fcf8792754b42cc",
+      "gitCommit": "1bd4f534396b25f81014a2e48eded2a36373dcac",
+      "signatureChainIndependentlyVerified": false
+    }
+  },
+  "limits": [
+    "The provenance statement subject and resolved Git commit were checked; its signature chain was not independently verified.",
+    "This is read-only public-release and npm acceptance, not a production-host installation receipt."
+  ]
+}
