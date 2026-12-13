@@ -16,7 +16,7 @@ node scripts/publication/release-readiness.mjs
 
 先读取 [COMPILER-REBUILD.json](../../public/licenses/typst-sdk/COMPILER-REBUILD.json) 的 `sourceSupplement`。从 `retrievableAt` 下载源码补充包，核对文件大小和 SHA-256。0.1.13 使用的 SHA-256 为 `68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f`。如换用新包，请同步更新 URL 和摘要。
 
-以下命令以这份补充包为例。在仓库根目录将 `SUPPLEMENT` 指向已核验的本机文件，将 `WORKSPACE` 设为 `tmp/` 下尚不存在的候选目录。
+公开附件名为 `source-supplement.tar.gz`。下载时请按清单的 `filename` 将它保存为 `e105-rc3-warning-source.tar.gz`，否则即使摘要正确，配对脚本也会报告 `unrecognized supplement`。将 `SUPPLEMENT` 指向核验过的本机文件，`WORKSPACE` 设为 `tmp/` 下尚不存在的候选目录。请先提交构建输入，确保工作区干净。
 
 ```sh
 node scripts/publication/prepare-candidate.mjs \
@@ -35,7 +35,7 @@ node scripts/publication/prepare-candidate.mjs \
 node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 ```
 
-产出：`dist/`、`package.zip`、`npm-stage/`、`capture.json`、`capture.json.modules.json`、`local-verify.json`（含每步退出码、归档摘要、门禁结果、冒烟汇总、对账结果）。**必须** `pass: true` 且 `reconcile.ok: true` 才能继续。
+产出：`dist/`、`package.zip`、`npm-stage/`、`capture.json`、`capture.json.modules.json`、`local-verify.json`（含每步退出码、归档摘要、门禁结果、冒烟汇总、对账结果）。逐项确认 `steps` 非空且所有步骤的 `status` 均为 0，并核对 `gate.ok`、`smoke.ok` 和 `reconcile.ok` 均为 `true`。
 
 > 校验外置候选时，`--root` 指**候选的 dist**，源码侧用 `--source-root` 指仓库根：
 >

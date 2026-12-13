@@ -55,6 +55,7 @@ test('the candidate example records the public supplement and verifies staging b
   const example = runbook.split('node scripts/publication/prepare-candidate.mjs')[1].split('```')[0];
   assert.ok(example.includes(`--supplement-url ${source.retrievableAt}`));
   assert.ok(runbook.includes(source.sha256));
+  assert.ok(runbook.includes(source.filename), "local pairing requires the exact manifest filename");
   assert.match(runbook, /--require-ready --allow-download --verify-pairing --artifact \S+ --stage-digest/);
   assert.doesNotMatch(runbook.split('## A 段')[0], /只有全部 ok/);
 });
