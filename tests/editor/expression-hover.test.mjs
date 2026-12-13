@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { expressionAt } from "../../src/editor/expression-range.ts";
-import { markedExpression, locatePaint, locateMathMl } from "../../src/editor/expression-hover.ts";
+import { markedExpression, locatePaint, locateMathMl, paintBounds } from "../../src/editor/expression-hover.ts";
 
 function hovered(text, pos) {
   const range = expressionAt(text, pos);
@@ -50,4 +50,48 @@ test("MathML follows an atom to the corresponding fraction subtree", () => {
   const x = { localName: "mi", textContent: "x", children: [] };
   assert.equal(locateMathMl(row(x, number), row(x, fraction)), fraction);
   assert.equal(locateMathMl(row(x, number), row(x)), null);
+});
+
+test("fraction probes keep grouping parentheses outside the mark, including nested operands", () => {
+  const marker = part => '#text(fill: rgb("#1a7bc3"), $' + part + '$)';
+  const top = "e^(-x v)(cos x + v sin x)";
+  const bottom = "x(v^2+1) + 2v";
+  for (const slash of ["/", " / "]) {
+    const source = "lim_(v arrow +infinity) -(" + top + ")" + slash + "(" + bottom + ")";
+    for (const operand of [top, bottom]) {
+      const group = "(" + operand + ")";
+      const start = source.indexOf(group);
+      const range = expressionAt(source, start);
+      assert.equal(source.slice(range.from, range.to), group);
+      assert.equal(markedExpression(source, range.from, range.to), source.replace(group, "(" + marker(operand) + ")"));
+    }
+    const fraction = "(" + top + ")" + slash + "(" + bottom + ")";
+    const range = expressionAt(source, source.indexOf("/"));
+    assert.equal(markedExpression(source, range.from, range.to), source.replace(fraction, marker(fraction)));
+  }
+  assert.equal(markedExpression("(a+b) + c", 0, 5), marker("(a+b)") + " + c");
+});
+
+test("an adjacent parenthesis or bracket cannot call the probe's text result", () => {
+  for (const [atom, rest] of [["I_2", "(v, x)"], ["e^(-x v)", "(cos x + v sin x)"], ["2", "[v]"]]) {
+    assert.equal(markedExpression(atom + rest, 0, atom.length), markedExpression(atom, 0, atom.length) + " " + rest);
+  }
+});
+
+test("an outline-free space uses its neighbors without spanning different rows", t => {
+  const previous = globalThis.DOMRect;
+  t.after(() => {
+    if (previous) globalThis.DOMRect = previous;
+    else delete globalThis.DOMRect;
+  });
+  globalThis.DOMRect = class {
+    constructor(x, y, width, height) { Object.assign(this, { x, y, width, height }); }
+  };
+  const glyph = (left, top, width) => ({
+    getBoundingClientRect: () => ({ left, top, right: left + width, bottom: top + 10, height: 10, width }),
+  });
+  const space = glyph(0, 0, 0);
+  const row = right => ({ querySelectorAll: () => [glyph(5, 20, 9), space, right] });
+  assert.deepEqual(paintBounds(row(glyph(19, 20, 8)), [space], "space"), [new DOMRect(14, 20, 5, 10)]);
+  assert.deepEqual(paintBounds(row(glyph(19, 45, 8)), [space], "space"), []);
 });
