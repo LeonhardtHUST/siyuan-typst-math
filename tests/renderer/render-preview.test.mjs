@@ -8076,3 +8076,20 @@ test("startup rescan of unchanged MathML does not cancel its in-flight image exp
   await settleJob(host, 0);
   assert.equal((await pending)?.width, 22);
 });
+
+test("native hover matches decoded multiline alignment only against the current preview", async t => {
+  const text = "2I_2 \\\\\narrow.r.double I_2 &= integral x dif x";
+  const host = await createHost("block", false, false, {
+    mode: "typst-first", content: text.replace("&", "&amp;").replace("\n", "\r\n"),
+  });
+  t.after(() => host.plugin.onunload());
+  await settleJob(host, 0);
+  const hover = host.editor.options.hover(host.element);
+  const output = host.shadow().firstElementChild;
+  assert.equal(output.tagName, "SVG");
+  assert.equal(hover.previewHost, host.shadow());
+  assert.equal(hover.preview(text), output);
+  assert.equal(hover.preview(text + " + 1"), null);
+  host.element.setAttribute("data-typst-ghost", "1");
+  assert.equal(hover.preview(text), null);
+});

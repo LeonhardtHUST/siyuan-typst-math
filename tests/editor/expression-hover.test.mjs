@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { expressionAt, markedExpression, locatePaint, locateMathMl } from "../../src/editor/expression-hover.ts";
+import { expressionAt } from "../../src/editor/expression-range.ts";
+import { markedExpression, locatePaint, locateMathMl } from "../../src/editor/expression-hover.ts";
 
 function hovered(text, pos) {
   const range = expressionAt(text, pos);
@@ -36,9 +37,9 @@ test("paint mapping includes fraction bars and repeated symbols, rejects diverge
   assert.deepEqual(locatePaint(probe, svg(...actual.reverse())), []);
 });
 
-test("base hover includes attached scripts while inner atoms stay precise", () => {
+test("base hover includes attached scripts from both the base and script", () => {
   assert.equal(hovered("x_1^(a+b) + y", 0), "x_1^(a+b)");
-  assert.equal(hovered("x_1^(a+b) + y", 5), "a");
+  assert.equal(hovered("x_1^(a+b) + y", 5), "x_1^(a+b)");
   assert.equal(hovered("sqrt(x)^2 + y", 0), "sqrt(x)^2");
 });
 

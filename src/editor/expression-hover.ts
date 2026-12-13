@@ -1,69 +1,15 @@
-import { tokenizeMathSource } from "./math-language.ts";
+import { expressionAt } from "./expression-range.ts";
 import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
-import { findMatchingBracket } from "../features/formula-editor/brackets.ts";
 
 export type HoverProbe = (body: string, raw: boolean, signal: AbortSignal) => Promise<SVGSVGElement | null>;
 export type ExpressionHover = {
   preview: (source: string) => Element | null;
   probe: HoverProbe;
   mathml?: (body: string) => Element | null;
-  previewHost?: HTMLElement;
+  previewHost?: HTMLElement | ShadowRoot;
 };
 
 const marker = "#1a7bc3";
-
-// Work in UTF-16 offsets, as used by both the textarea and syntax mirror.
-export function expressionAt(source: string, offset: number) {
-  const tokens = tokenizeMathSource(source, "typst");
-  const index = tokens.findIndex(t => t.from <= offset && offset < t.to);
-  const token = tokens[index];
-  if (!token || token.kind === "comment" || !token.text.trim()) return null;
-  let { from, to } = token;
-  if (token.kind === "bracket" || tokens[index + 1]?.text === "(" && /^(function|identifier|keyword|symbol)$/.test(token.kind)) {
-    const pair = findMatchingBracket(source, token.kind === "bracket" ? to : to + 1);
-    if (!pair.matched) return null;
-    const open = tokens.findIndex(t => t.from === pair.from);
-    const fn = tokens[open - 1];
-    from = fn && /^(function|identifier|keyword|symbol)$/.test(fn.kind) && source[pair.from] === "(" ? fn.from : pair.from;
-    to = pair.to + 1;
-  } else if (token.kind === "operator") {
-    if (/^[,;]$/.test(token.text)) return null;
-    // Stop at the enclosing argument boundaries, skipping nested calls.
-    const edge = (step: number) => {
-      let depth = 0;
-      let end = step < 0 ? from : to;
-      for (let i = index + step; tokens[i]; i += step) {
-        const t = tokens[i];
-        if (t.kind === "bracket") depth += "([{".includes(t.text) ? step : -step;
-        if (depth < 0 || !depth && (/^[,;]$/.test(t.text) || t.kind === "comment" ||
-            (/^[_^/]$/.test(token.text) && /^[+=<>-]$/.test(t.text)))) break;
-        if (t.text.trim()) end = step < 0 ? t.from : t.to;
-      }
-      return end;
-    };
-    from = edge(-1);
-    to = edge(1);
-  }
-  // A base owns its attachments. Hovering inside a script still selects the inner atom.
-  let next = tokens.findIndex(t => t.from === to);
-  while (next >= 0 && /^[_^]$/.test(tokens[next]?.text)) {
-    let arg = next + 1;
-    while (tokens[arg]?.kind === "plain" && !tokens[arg].text.trim()) arg++;
-    const atom = tokens[arg];
-    if (!atom || atom.kind === "comment" || atom.kind === "operator") break;
-    const open = atom.kind === "bracket" ? atom : tokens[arg + 1]?.text === "(" ? tokens[arg + 1] : null;
-    if (open) {
-      const pair = findMatchingBracket(source, open.to);
-      if (!pair.matched || pair.from !== open.from) break;
-      to = pair.to + 1;
-      next = tokens.findIndex(t => t.from === to);
-    } else {
-      to = atom.to;
-      next = arg + 1;
-    }
-  }
-  return { from, to };
-}
 
 export function markedExpression(body: string, from: number, to: number) {
   if (body.toLowerCase().includes(marker.slice(1))) return null;
@@ -169,14 +115,22 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
       if (field.value !== source || !node.isConnected) return;
       const svg = options.preview(source);
       if (!svg) {
-        // The dialog debounces its render. Resume a stationary hover on mount.
-        if (options.previewHost) {
+        // A native preview may acquire its shadow root after the hover
+        // starts. Follow the host until the matching output is committed.
+        let root = options.previewHost;
+        if (root) {
           const observer = new win.MutationObserver(() => {
+            const current = options.previewHost;
+            if (current && current !== root) {
+              observer.disconnect();
+              observer.observe(current, { childList: true });
+              root = current;
+            }
             if (!options.preview(source)) return;
             observer.disconnect();
             if (target === node) void paint().catch(() => {});
           });
-          observer.observe(options.previewHost, { childList: true });
+          observer.observe(root, { childList: true });
           remove.push(() => observer.disconnect());
         }
         return;
