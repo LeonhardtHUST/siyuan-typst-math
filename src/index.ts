@@ -3831,12 +3831,18 @@ export default class TypstPlugin extends Plugin {
           const mounted = mountLightMathMl(element.ownerDocument.createElement("div"), output.markup);
           return mounted.kind === "mounted" ? mounted.math : null;
         },
+        get previewHost() {
+          return renderPreviewRootOf(element, math_display_of(element)) ?? element;
+        },
         preview: source => {
-          const svg = renderPreviewOutputOf(element, math_display_of(element));
+          const output = renderPreviewOutputOf(element, math_display_of(element));
+          if (!output || element.hasAttribute("data-typst-ghost")) return null;
           const light = light_outputs.get(element);
-          if (light && light.math === svg && light.content?.trim() === source.trim()) return light.math;
-          return svg && svg === last_good_outputs.get(element) && last_good_sources.get(element) === source.trim()
-            && !element.hasAttribute("data-typst-ghost") ? svg : null;
+          const saved = light?.math === output ? light.content :
+            output === last_good_outputs.get(element) ? last_good_sources.get(element) : null;
+          // Match the decoded text used by resolve_typst, including alignment
+          // markers. A native textarea also normalizes CRLF to LF.
+          return saved != null && decode(saved).replace(/\r\n?/g, "\n").trim() === source.trim() ? output : null;
         },
       }),
       appearance: editorAppearance,
