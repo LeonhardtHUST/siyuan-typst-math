@@ -95,9 +95,10 @@ test("default editor preferences include host font size and relaxed line spacing
     checkSyntax: true,
     rainbow: true,
     hoverTips: true,
-    ctrlHover: false,
+    ctrlHover: true,
     releaseHide: true,
     ctrlDocs: true,
+    docsTrigger: "ctrlClick",
     uiFont: "",
     monoFont: "",
   });
@@ -222,9 +223,10 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     checkSyntax: true,
     rainbow: true,
     hoverTips: true,
-    ctrlHover: false,
+    ctrlHover: true,
     releaseHide: true,
     ctrlDocs: true,
+    docsTrigger: "ctrlClick",
     uiFont: "",
     monoFont: "",
   });
@@ -599,4 +601,51 @@ test("appearance ignores invalid values independently", () => {
   assert.equal(parsed.editorLineHeight, 1.6);
   assert.equal(parsed.editorPadding, 8);
   assert.equal(parsed.guideOffset, 6);
+});
+
+test("documentation preview defaults require Ctrl while saved plain hover remains compatible", () => {
+  assert.equal(parseEditorSettings({}).ctrlHover, true);
+  assert.equal(parseEditorSettings({ ctrlHover: false }).ctrlHover, false);
+  assert.equal(parseEditorSettings({ ctrlHover: false }).docsTrigger, "ctrlClick");
+  for (const docsTrigger of ["click", "ctrlClick", "altClick", "shiftClick", "metaClick"]) {
+    assert.equal(parseEditorSettings({ docsTrigger }).docsTrigger, docsTrigger);
+  }
+  const warnings = [];
+  const parsed = parseEditorSettings({ docsTrigger: "hover", ctrlDocs: false }, message => warnings.push(message));
+  assert.equal(parsed.docsTrigger, "ctrlClick");
+  assert.equal(parsed.ctrlDocs, false);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /docsTrigger/);
+});
+
+test("documentation trigger saves confirmed values and restores the previous value on failure", async () => {
+  const writes = [];
+  let confirm;
+  const pending = new Promise(resolve => { confirm = resolve; });
+  const store = createEditorSettingsStore(defaultEditorSettings, async ({ editor }) => {
+    writes.push(editor);
+    if (editor.docsTrigger === "altClick") await pending;
+    if (editor.docsTrigger === "shiftClick") throw new Error("read-back mismatch");
+  });
+  const items = buildEditorSettingsItems(createFakeDocument(), store);
+  const trigger = bySetting(items, "docsTrigger");
+  assert.equal(trigger.value, "ctrlClick");
+  assert.equal(trigger.children.length, 5);
+  trigger.value = "altClick";
+  trigger.fire("change");
+  await new Promise(setImmediate);
+  assert.equal(store.get().docsTrigger, "ctrlClick", "unconfirmed writes must not change active behavior");
+  confirm();
+  await new Promise(setImmediate);
+  assert.equal(store.get().docsTrigger, "altClick");
+  assert.equal(trigger.value, "altClick");
+  assert.equal(parseEditorSettings(writes[0]).docsTrigger, "altClick", "persisted value survives reload");
+  trigger.value = "shiftClick";
+  trigger.fire("change");
+  await new Promise(setImmediate);
+  assert.equal(store.get().docsTrigger, "altClick");
+  assert.equal(trigger.value, "altClick");
+  assert.equal(store.get().ctrlDocs, true);
+  const group = items.find(item => bySetting([item], "docsTrigger"));
+  assert.match(group.element.children.at(-1).textContent, /read-back mismatch/);
 });
