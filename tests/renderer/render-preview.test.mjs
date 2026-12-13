@@ -2557,6 +2557,39 @@ test("entry editor notices never interpolate source-bearing failure payloads", a
 });
 
 for (const display of ["block", "inline"]) {
+  test(`${display} preview projects selectable Markdown once and refreshes it on reuse`, async t => {
+    const host = await createHost(display);
+    t.after(() => host.plugin.onunload());
+    const { element, document } = host;
+    const request = { isCurrent: () => true, signal: { aborted: false } };
+    const parent = display === "block" ? element.firstElementChild : element;
+    const markdown = source => display === "block" ? `\n$$\n${source}\n$$\n` : `$${source}$`;
+    element.setAttribute("data-content", "g_T(u)");
+    const root = preview.ensureRenderPreview(element, display, request);
+    const svg = document.createElement("svg");
+    preview.replacePreviewOutput(root, svg);
+    assert.equal(parent.textContent, markdown("g_T(u)"));
+    assert.equal(root.firstElementChild, svg);
+    assert.equal(root.children.at(-1).tagName, "SLOT");
+
+    element.setAttribute("data-content", "a < b & c");
+    assert.equal(preview.ensureEditingPreview(element, display), root);
+    preview.replacePreviewOutput(root, svg, document.createElement("span"));
+    assert.equal(root.children.filter(child => child.tagName === "SLOT").length, 1);
+    assert.equal(parent.textContent, markdown("a < b & c"));
+    assert.equal(parent.querySelector("[data-typst-source]").children.length, 0);
+    preview.clearRenderPreview(element, display);
+    assert.equal(parent.querySelector("[data-typst-source]"), null);
+
+    for (const options of [{ allowDetached: true }, { isProjectionCurrent: () => true }]) {
+      const other = preview.ensureRenderPreview(element, display, request, options);
+      preview.replacePreviewOutput(other, svg);
+      assert.equal(other.children.length, 1);
+      assert.equal(parent.querySelector("[data-typst-source]"), null);
+      preview.clearRenderPreview(element, display);
+    }
+  });
+
   test(`${display} takeover saves displaced host content and clearRenderPreview restores it in place`, async () => {
     const host = await createHost(display);
     const element = host.element;
@@ -8030,7 +8063,7 @@ test("ghost policy keeps the last good SVG while editing and presents the error 
   await host.flush();
   assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "last-good is marked as ghost");
   assert.equal(host.shadow().firstElementChild, lastGood, "the previous SVG is kept");
-  assert.equal(host.shadow().children.at(-1), lastGood, "no diagnostic panel replaces the formula");
+  assert.equal(host.shadow().querySelector("[data-typst-diagnostic]"), null, "no diagnostic panel replaces the formula");
   assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "ghost never falls back to KaTeX");
 
   // 关闭编辑器：清余辉、重扫最终源，错误按 immediate 呈现。
@@ -8042,7 +8075,7 @@ test("ghost policy keeps the last good SVG while editing and presents the error 
   await host.jobs[2].promise;
   await host.flush();
   assert.equal(host.element.getAttribute("data-typst-ghost"), null, "closing the editor clears the ghost mark");
-  assert.equal(host.shadow().children.at(-1).getAttribute("data-typst-diagnostic"), "compile-error");
+  assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
   host.plugin.onunload();
 });
 
@@ -8056,7 +8089,7 @@ test("ghost policy without a last good rendering presents the error immediately"
   await host.jobs[0].promise;
   await host.flush();
   assert.equal(host.element.getAttribute("data-typst-ghost"), null, "there is nothing to keep grey");
-  assert.equal(host.shadow().children.at(-1).getAttribute("data-typst-diagnostic"), "compile-error");
+  assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
   host.plugin.onunload();
 });
 
@@ -8072,7 +8105,7 @@ test("fallback policy does not mask explicit Typst errors behind KaTeX parse err
   await host.jobs[0].promise;
   await host.flush();
   assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "explicit Typst keeps its diagnostic");
-  assert.equal(host.shadow().children.at(-1).getAttribute("data-typst-diagnostic"), "compile-error");
+  assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
   host.plugin.onunload();
 });
 

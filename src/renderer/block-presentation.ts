@@ -1,3 +1,4 @@
+import { replacePreviewOutput } from "./render-preview.ts";
 import {
   defaultSvgLayoutUnitsPerEm,
   layoutBlockMathSvg,
@@ -208,7 +209,7 @@ export function guardBlockPresentationPreview(
     return;
   }
   if (isSafeBlockPreviewNode(previousPreview)) {
-    previewRoot.replaceChildren(previousPreview);
+    replacePreviewOutput(previewRoot, previousPreview);
   } else {
     previewRoot.replaceChildren();
   }

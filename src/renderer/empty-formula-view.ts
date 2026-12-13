@@ -1,3 +1,4 @@
+import { replacePreviewOutput } from "./render-preview.ts";
 /**
  * 空公式/空渲染输出的占位视图（用户问题 #5）。
  *
@@ -66,7 +67,7 @@ export function presentEmptyFormula(
     hint.textContent = labels.hint;
     wrap.append(hint);
   }
-  target.replaceChildren(wrap);
+  replacePreviewOutput(target, wrap);
 }
 
 export function isEmptyFormulaView(node: Element | null | undefined): boolean {
