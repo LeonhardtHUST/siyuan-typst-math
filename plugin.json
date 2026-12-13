@@ -2,7 +2,7 @@
   "name": "siyuan-typst-math",
   "author": "LeonhardtHUST",
   "url": "https://github.com/LeonhardtHUST/siyuan-typst-math",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "minAppVersion": "3.8.10",
   "disabledInPublish": true,
   "backends": [
@@ -24,9 +24,9 @@
     "zh-CN": "Typst Math"
   },
   "description": {
-    "default": "为思源提供 Typst 数学公式渲染与中文字体。macOS、Android 和 iOS 为实验支持，未做真机测试。",
-    "en-GB": "Typst math rendering for SiYuan with CJK fonts. macOS, Android and iOS support is experimental and untested on devices.",
-    "en": "Typst math rendering for SiYuan with CJK fonts. macOS, Android and iOS support is experimental and untested on devices."
+    "default": "为思源提供 Typst 数学公式渲染与中文字体。macOS、Android 和 iOS 为实验支持。",
+    "en-GB": "Typst math rendering for SiYuan with CJK fonts. macOS, Android and iOS support is experimental.",
+    "en": "Typst math rendering for SiYuan with CJK fonts. macOS, Android and iOS support is experimental."
   },
   "readme": {
     "default": "README.md",
