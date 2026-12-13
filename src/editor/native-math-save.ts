@@ -6,12 +6,14 @@ type Host = {
 };
 
 /** Flushing the block alone does not commit the formula panel's textarea. */
-async function commitFormula({ protyle, textarea }: NativeMathEditorSourceInput): Promise<void> {
+async function commitFormula({ protyle, textarea, renderElement }: NativeMathEditorSourceInput): Promise<void> {
   const host = protyle as Host | null;
   const toolbar = host?.toolbar;
   if (typeof toolbar?.subElementCloseCB !== "function") throw new Error("Missing formula commit callback");
   const focused = textarea.ownerDocument.activeElement === textarea;
   const { selectionStart, selectionEnd, selectionDirection } = textarea;
+  const pane = focused ? renderElement?.closest<HTMLElement>(".protyle-content") : null;
+  const scrollTop = pane?.scrollTop;
   let result: unknown;
   try {
     result = toolbar.subElementCloseCB();
@@ -22,6 +24,17 @@ async function commitFormula({ protyle, textarea }: NativeMathEditorSourceInput)
         textarea.focus({ preventScroll: true });
         textarea.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
       } catch { /* Focus restoration is independent of the write. */ }
+
+      // focusBlock rebuilds the render frame and can clamp scrollTop while the
+      // SVG is missing. Wait for the preview mutation observer before restoring.
+      if (pane && scrollTop !== undefined && pane.scrollTop !== scrollTop) {
+        const clamped = pane.scrollTop;
+        queueMicrotask(() => {
+          if (textarea.ownerDocument.activeElement !== textarea || !pane.contains(renderElement) ||
+              pane.scrollTop !== clamped) return;
+          pane.scrollTo({ top: scrollTop, behavior: "instant" });
+        });
+      }
     }
   }
   if (await result === false || await host?.wysiwyg?.flushPendingInput?.() === false) {
