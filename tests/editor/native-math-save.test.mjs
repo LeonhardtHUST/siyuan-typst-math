@@ -94,3 +94,57 @@ test("a save never reverses a subsequent scroll or focus change", async () => {
     assert.equal(pane.scrollTop, action === "scroll" ? 1300 : 1559);
   }
 });
+
+function blockPreview(existingCaret = null) {
+  const host = fixture();
+  const preview = { shadowRoot: {}, getAttribute: name => name === "data-typst-preview" ? "block" : null };
+  const frame = {
+    firstElementChild: preview, caret: existingCaret,
+    append(node) { this.caret = node; },
+  };
+  host.input.renderElement = {
+    firstElementChild: frame,
+    getAttribute: name => name === "data-type" ? "NodeMathBlock" : null,
+    querySelector: selector => selector === ".protyle-cursor" ? frame.caret : null,
+    closest: () => null,
+    ownerDocument: { createElement: () => ({ remove() { frame.caret = null; } }) },
+  };
+  const controller = createNativeMathSave(() => true, error => host.failures.push(error));
+  return { ...host, controller, frame, preview };
+}
+
+test("a mid-document save keeps the preview mounted before browser scroll anchoring runs", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { input, controller, frame, preview, failures } = blockPreview();
+  let commits = 0;
+  input.protyle.toolbar.subElementCloseCB = () => {
+    commits++;
+    // SiYuan focusBlock calls genRenderFrame unless a native caret already exists.
+    if (frame.caret?.className !== "protyle-cursor") frame.firstElementChild = null;
+    assert.equal(frame.firstElementChild, preview);
+    assert.equal(frame.caret.textContent, "\u200B");
+  };
+  controller.schedule(input);
+  t.mock.timers.tick(450);
+  assert.equal(frame.caret, null);
+  await controller.save(input);
+  assert.equal(commits, 2);
+  assert.equal(frame.firstElementChild, preview);
+  assert.equal(frame.caret, null);
+  assert.deepEqual(failures, []);
+});
+
+test("failed commits remove only the caret provided by the plugin", async () => {
+  for (const original of [null, { className: "protyle-cursor" }]) {
+    const { input, controller, frame, failures } = blockPreview(original);
+    const error = new Error("commit failed");
+    input.protyle.toolbar.subElementCloseCB = () => {
+      assert.ok(frame.caret);
+      if (original) assert.equal(frame.caret, original);
+      throw error;
+    };
+    await controller.save(input);
+    assert.deepEqual(failures, [error]);
+    assert.equal(frame.caret, original);
+  }
+});

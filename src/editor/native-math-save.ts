@@ -5,6 +5,21 @@ type Host = {
   wysiwyg?: { flushPendingInput?: () => unknown };
 };
 
+// SiYuan's focusBlock calls genRenderFrame when it cannot find its caret.
+// That replaces the entire block preview before the editor regains focus.
+// Supply the same zero-width caret for the synchronous commit only.
+function provideBlockCaret(element: HTMLElement): HTMLElement | null {
+  const frame = element?.firstElementChild;
+  const preview = frame?.firstElementChild;
+  if (!frame || !preview?.shadowRoot || preview.getAttribute("data-typst-preview") !== "block" ||
+      element.getAttribute("data-type") !== "NodeMathBlock" || element.querySelector(".protyle-cursor")) return null;
+  const caret = element.ownerDocument.createElement("span");
+  caret.className = "protyle-cursor";
+  caret.textContent = "\u200B";
+  frame.append(caret);
+  return caret;
+}
+
 /** Flushing the block alone does not commit the formula panel's textarea. */
 async function commitFormula({ protyle, textarea, renderElement }: NativeMathEditorSourceInput): Promise<void> {
   const host = protyle as Host | null;
@@ -14,6 +29,7 @@ async function commitFormula({ protyle, textarea, renderElement }: NativeMathEdi
   const { selectionStart, selectionEnd, selectionDirection } = textarea;
   const pane = focused ? renderElement?.closest<HTMLElement>(".protyle-content") : null;
   const scrollTop = pane?.scrollTop;
+  const caret = focused ? provideBlockCaret(renderElement) : null;
   let result: unknown;
   try {
     result = toolbar.subElementCloseCB();
@@ -25,8 +41,7 @@ async function commitFormula({ protyle, textarea, renderElement }: NativeMathEdi
         textarea.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
       } catch { /* Focus restoration is independent of the write. */ }
 
-      // focusBlock rebuilds the render frame and can clamp scrollTop while the
-      // SVG is missing. Wait for the preview mutation observer before restoring.
+      // Older hosts can still scroll on focus. Preserve any subsequent user scroll.
       if (pane && scrollTop !== undefined && pane.scrollTop !== scrollTop) {
         const clamped = pane.scrollTop;
         queueMicrotask(() => {
@@ -36,6 +51,7 @@ async function commitFormula({ protyle, textarea, renderElement }: NativeMathEdi
         });
       }
     }
+    caret?.remove();
   }
   if (await result === false || await host?.wysiwyg?.flushPendingInput?.() === false) {
     throw new Error("Host rejected formula save");
