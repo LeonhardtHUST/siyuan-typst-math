@@ -33,7 +33,13 @@ Select `a+b` and type a full-width `（` to get `(a+b)`. Type it again to keep f
 
 Open **Editor appearance** to preview font size, line height, padding and indent guide spacing. Search across categories in the sidebar. In narrow windows, search and categories move to the top.
 
-Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict. See the [backup and restore instructions in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.12/docs/USAGE.md#2d-统一公式写法).
+Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict. See the [backup and restore instructions in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/USAGE.md#2d-统一公式写法).
+
+## Formula history and image export in 0.1.13
+
+When restoring an inline formula from a draft or the plugin settings, compare the current source with the saved version before confirming. If you added, removed or moved formulas in the same paragraph, the plugin may no longer be able to identify the original formula. In that case, or for older entries without location data, choose **Copy source**, check the target and paste manually. In SiYuan's native editor, selecting a restorable entry replaces the input immediately. Press `Ctrl/Cmd + Z` to undo it. See the [formula history guide in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/USAGE.md#3d-公式历史记录检查点).
+
+With experimental lightweight math rendering enabled, simple formulas can use MathML for previews. SVG, PNG and WebP exports use the full Typst compiler, so the layout may differ from the preview. You cannot export an empty formula's placeholder or an old preview left on screen after a compilation error.
 
 ## 0.1.1
 
@@ -47,9 +53,9 @@ Under **Typst notation**, choose how to write symbols such as `oo` and `infinity
 
 Next uses a different plugin directory and settings namespace from the original plugin. Existing `\t{}` / `\traw{}` formulas and document attributes do not require rewriting; old plugin settings are not automatically copied, renamed or deleted.
 
-See the [platform compatibility notes](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/PLATFORM-PLAN-MACOS-MOBILE.md) for the selectors, source evidence, and verification levels. On mobile, use SiYuan’s math toolbar to insert formulas and tap a formula to edit and save it in SiYuan. Desktop-only keyboard, clipboard, and formula-editor enhancements are not enabled on mobile. The plugin keeps the KaTeX path when secure-context, WebCrypto or module Worker/WASM requirements are not met. Do not use untrusted Typst input in a sensitive workspace.
+See the [platform compatibility notes](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/engineering/PLATFORM-PLAN-MACOS-MOBILE.md) for the selectors, source evidence, and verification levels. On mobile, use SiYuan’s math toolbar to insert formulas and tap a formula to edit and save it in SiYuan. Desktop-only keyboard, clipboard, and formula-editor enhancements are not enabled on mobile. The plugin keeps the KaTeX path when secure-context, WebCrypto or module Worker/WASM requirements are not met. Do not use untrusted Typst input in a sensitive workspace.
 
-**SiYuan's native PDF / HTML (SiYuan):** Use the regular document menu, *Export → PDF* or *Export → HTML (SiYuan)*. The plugin embeds matched, successfully compiled Typst formulas as SVG images without changing SiYuan or replacing its preview, export options, or save flow. Save your document first; unmatched formulas, compile failures, and items above the export budget are left to SiYuan. The switch is on by default under the plugin's export settings; reload the plugin or restart SiYuan after toggling. Native PDF and HTML were saved and inspected on both the Windows Store and Linux desktop builds of SiYuan 3.8.12. On desktop Chrome the host-generated HTML ZIP was read back; automatic browser saving was not verified. See [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md) for saved-artifact and platform coverage. Android and iOS apps also prepare Typst images before handing the document to native Print; no device printout or PDF was tested. Mobile browsers have no native SiYuan Print entry. macOS shares the Electron export path and was not tested on a device. HTML (Markdown) is not verified; Word and Markdown ZIP are unchanged, and Markdown ZIP retains the source. Live-document printing is separate: [E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-08/REPORT.md) records the successful Windows print and the pre-takeover comparison.
+**SiYuan's native PDF / HTML (SiYuan):** Use the regular document menu, *Export → PDF* or *Export → HTML (SiYuan)*. The plugin embeds matched, successfully compiled Typst formulas as SVG images without changing SiYuan or replacing its preview, export options, or save flow. Save your document first; unmatched formulas, compile failures, and items above the export budget are left to SiYuan. The switch is on by default under the plugin's export settings; reload the plugin or restart SiYuan after toggling. Native PDF and HTML were saved and inspected on both the Windows Store and Linux desktop builds of SiYuan 3.8.12. On desktop Chrome the host-generated HTML ZIP was read back; automatic browser saving was not verified. See [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/engineering/evidence/E5-09/REPORT.md) for saved-artifact and platform coverage. Android and iOS apps also prepare Typst images before handing the document to native Print; no device printout or PDF was tested. Mobile browsers have no native SiYuan Print entry. macOS shares the Electron export path and was not tested on a device. HTML (Markdown) is not verified; Word and Markdown ZIP are unchanged, and Markdown ZIP retains the source. Live-document printing is separate: [E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/engineering/evidence/E5-08/REPORT.md) records the successful Windows print and the pre-takeover comparison.
 
 **Preset backup and restore:** settings → presets has *Export preset backup* and *Restore from backup…*. The backup file is this plugin's `presets.json` itself, so a restore replaces every preset layer, including document- and formula-scoped ones. A restore reports success only after SiYuan acknowledges the save **and** the normalized readback matches the backup; otherwise the current rendering is left untouched. The symbol library is derived from those presets and has no separate backup. Read/write and scoping were checked against a real kernel; this was not an end-to-end settings UI test.
 
@@ -59,7 +65,7 @@ See the [platform compatibility notes](https://github.com/LeonhardtHUST/siyuan-t
 
 ## Usage
 
-> See the [usage guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/USAGE.md) (in Chinese) for render modes, editor shortcuts, conversion, presets, and troubleshooting.
+> See the [usage guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/USAGE.md) (in Chinese) for render modes, editor shortcuts, conversion, presets, and troubleshooting.
 
 Just write using normal Math Block, but wrap it with `\t{typst content}`, for example:
 
@@ -101,7 +107,7 @@ This should be limited to Block Level Math. Though it's possible to use in Inlin
 
 ## Caveats
 
-[Offline package tests](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.12/docs/engineering/evidence/E3-07/locked-universe-examples-r222.json) verified six Typst Universe archives and passed seven cases, including CeTZ 0.3.4, Fletcher 0.5.8 and Lilaq 0.3.0. Other packages or versions may be incompatible with the bundled compiler.
+[Offline package tests](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.13/docs/engineering/evidence/E3-07/locked-universe-examples-r222.json) verified six Typst Universe archives and passed seven cases, including CeTZ 0.3.4, Fletcher 0.5.8 and Lilaq 0.3.0. Other packages or versions may be incompatible with the bundled compiler.
 
 Typst uses inline style for inline math. Complex expressions can look too small.
 
