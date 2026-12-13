@@ -1,0 +1,260 @@
+{
+  "passed": true,
+  "stock": "3.8.12",
+  "locale": "zh-CN",
+  "chrome": "Chrome/158.0.8127.107",
+  "isolation": {
+    "loopbackOnly": true,
+    "distinctNamespaces": true,
+    "livePidsAfterCleanup": 0
+  },
+  "candidate": {
+    "version": "0.1.18",
+    "sha256": "2071c37968a530af235ef9dfaac9050fa6cc61a7bbebe6aa8f3b4e5f01d7eb20"
+  },
+  "native": {
+    "stockMenuUnchanged": true,
+    "html": [
+      {
+        "id": "exportHTML_SiYuan",
+        "label": "HTML (SiYuan)",
+        "path": [
+          "export",
+          "exportHTML_SiYuan"
+        ],
+        "disabled": false
+      },
+      {
+        "id": "exportHTML_Markdown",
+        "label": "HTML (Markdown)",
+        "path": [
+          "export",
+          "exportHTML_Markdown"
+        ],
+        "disabled": false
+      }
+    ],
+    "nativeResponses": [
+      {
+        "url": "/api/export/exportHTML",
+        "status": 200
+      },
+      {
+        "url": "/api/export/exportBrowserHTML",
+        "status": 200
+      }
+    ],
+    "supplementalNativeHtmlRequests": [
+      {
+        "url": "/api/export/preview",
+        "status": 200
+      },
+      {
+        "url": "/api/export/preview",
+        "status": 200
+      }
+    ],
+    "completedNativeZip": true
+  },
+  "menu": {
+    "candidateGroup": {
+      "id": "siyuan-typst-math-document-export-group",
+      "label": "文档导出 (Typst)",
+      "path": [
+        "plugin",
+        "siyuan-typst-math-document-export-group"
+      ],
+      "visible": true,
+      "hit": true,
+      "disabled": false
+    },
+    "leaves": [
+      {
+        "id": "siyuan-typst-math-document-export-portable-html",
+        "label": "便携 HTML (Typst)",
+        "path": [
+          "plugin",
+          "siyuan-typst-math-document-export-group",
+          "siyuan-typst-math-document-export-portable-html"
+        ]
+      },
+      {
+        "id": "siyuan-typst-math-document-export-compact-zip",
+        "label": "紧凑 ZIP (Typst)",
+        "path": [
+          "plugin",
+          "siyuan-typst-math-document-export-group",
+          "siyuan-typst-math-document-export-compact-zip"
+        ]
+      },
+      {
+        "id": "siyuan-typst-math-document-export-browser-print",
+        "label": "导出 PDF（浏览器打印） (Typst)",
+        "path": [
+          "plugin",
+          "siyuan-typst-math-document-export-group",
+          "siyuan-typst-math-document-export-browser-print"
+        ]
+      },
+      {
+        "id": "siyuan-typst-math-document-export-direct-pdf",
+        "label": "直接下载 PDF（固定排版） (Typst)",
+        "path": [
+          "plugin",
+          "siyuan-typst-math-document-export-group",
+          "siyuan-typst-math-document-export-direct-pdf"
+        ]
+      }
+    ],
+    "trusted": [
+      {
+        "id": "exportHTML_SiYuan",
+        "trusted": true
+      },
+      {
+        "id": "gate-peer-pdf-export-direct-pdf",
+        "trusted": true
+      },
+      {
+        "id": "siyuan-typst-math-document-export-browser-print",
+        "trusted": true
+      },
+      {
+        "id": "siyuan-typst-math-document-export-direct-pdf",
+        "trusted": true
+      }
+    ]
+  },
+  "coexistence": {
+    "samePage": true,
+    "exactDuplicateLabel": "直接下载 PDF（固定排版） (Typst)",
+    "independentSubmenus": true,
+    "peerInvocations": 1,
+    "peerConfirmations": 1,
+    "peerCountUnchangedByCandidateAB": true,
+    "nativeOriginalDispatched": true,
+    "peer": {
+      "kind": "synthetic-local-petal",
+      "name": "gate-peer-pdf-export",
+      "index": "bf9c47be9e30ee881a77fb43ad3de361aa98f64612a63effbe83924abe9b45cd",
+      "notJeffeyChouRelease": true
+    },
+    "peerMarker": "PEER_EXPORT_INDEPENDENT_754"
+  },
+  "print": {
+    "realChromePreview": true,
+    "realChooser": true,
+    "afterPrint": [
+      [
+        "click",
+        true
+      ],
+      [
+        "beforeprint"
+      ],
+      [
+        "afterprint"
+      ]
+    ],
+    "layout": {
+      "inlineBottomDeltaCssPx": [
+        -5.625,
+        -5.625
+      ],
+      "nearTextBaseline": true,
+      "maxAbsoluteDeltaCssPx": 10
+    },
+    "pdf": {
+      "sha256": "7d46520e0f38fa5a5abc51cad61742782857860d3e5d0aef772fc702a9ead2ba",
+      "bytes": 51584,
+      "pages": 8,
+      "pageSizePt": [
+        594.95996,
+        841.91998
+      ],
+      "fullDocument": true,
+      "clippedWords": [],
+      "fonts": 5,
+      "rasterRGBEqual": true,
+      "checks": {
+        "wideCodeFullyExtracted": true,
+        "kaTexFractionVerticalGeometry": true,
+        "typstInk": [
+          {
+            "darkPixels": 222,
+            "pixels": 5805
+          },
+          {
+            "darkPixels": 347,
+            "pixels": 4320
+          },
+          {
+            "darkPixels": 165,
+            "pixels": 11690
+          }
+        ]
+      },
+      "blockers": []
+    }
+  },
+  "direct": {
+    "realDownload": "completed",
+    "printTargets": 0,
+    "printFrames": 0,
+    "externalRequests": 0,
+    "issues": [
+      "pdf-layout-attributes",
+      "pdf-table-linearized"
+    ],
+    "pdf": {
+      "sha256": "cf3dbacaad1a4739e494db89ab50e960acdd23598caa590b818a1d2d22e41647",
+      "bytes": 47412,
+      "pages": 5,
+      "pageSizePt": [
+        595.2756,
+        841.8898
+      ],
+      "fullDocument": true,
+      "clippedWords": [],
+      "fonts": 5,
+      "rasterRGBEqual": true,
+      "checks": {
+        "wideCodeFullyExtracted": true,
+        "kaTexFractionVerticalGeometry": true,
+        "tableOrderPreserved": true,
+        "missingTableTokens": [],
+        "typstInk": [
+          {
+            "darkPixels": 202,
+            "pixels": 4830
+          },
+          {
+            "darkPixels": 316,
+            "pixels": 3654
+          },
+          {
+            "darkPixels": 306,
+            "pixels": 13612
+          }
+        ]
+      },
+      "blockers": []
+    }
+  },
+  "files": {
+    "control": "run-sd7A67In/report.json",
+    "report": "run-lvVW1rPG/report.json",
+    "nativeHTML": "run-lvVW1rPG/native/stock-native-html.zip",
+    "submenuA": "run-lvVW1rPG/candidateMenuA.png",
+    "submenuB": "run-lvVW1rPG/candidateMenuB.png",
+    "peerSubmenu": "run-lvVW1rPG/peerMenu.png",
+    "stockHTMLMenu": "run-lvVW1rPG/native-export-menu.png",
+    "preview": "run-lvVW1rPG/candidate-chromium-preview.png",
+    "chooser": "run-lvVW1rPG/candidate-chromium-chooser.png",
+    "printPDF": "run-lvVW1rPG/A-print/candidate-print.pdf",
+    "directPDF": "run-lvVW1rPG/B-direct/download/candidate-download.pdf",
+    "peerPDF": "run-lvVW1rPG/peer/peer-independent.pdf",
+    "printPoppler": "run-lvVW1rPG/A-print/print-pdf-evidence.json",
+    "directPoppler": "run-lvVW1rPG/B-direct/download-pdf-evidence.json"
+  }
+}

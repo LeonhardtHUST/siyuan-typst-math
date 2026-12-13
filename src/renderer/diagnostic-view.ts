@@ -1,3 +1,4 @@
+import { replacePreviewOutput } from "./render-preview.ts";
 import type { CompileDiagnostic, CompileOutcome } from "./compile-outcome.ts";
 import {packageNameLimit,packageVersionLimit} from "../features/packages/limits.ts";
 import { t } from "../i18n/index.ts";
@@ -196,9 +197,9 @@ function presentInlineDiagnostic(
     label.text,
   );
   if (previousSvg !== null) {
-    target.replaceChildren(previousSvg, marker);
+    replacePreviewOutput(target, previousSvg, marker);
   } else {
-    target.replaceChildren(marker);
+    replacePreviewOutput(target, marker);
   }
   return { stalePreview: previousSvg !== null, entryCount: label.entryCount, textLength: label.text.length };
 }
@@ -225,9 +226,9 @@ function presentInlineWarnings(
     label.text,
   );
   if (previousSvg !== null) {
-    target.replaceChildren(previousSvg, marker);
+    replacePreviewOutput(target, previousSvg, marker);
   } else {
-    target.replaceChildren(marker);
+    replacePreviewOutput(target, marker);
   }
 }
 
@@ -262,9 +263,9 @@ export function presentCompileDiagnostic(
     t("diagnostic.mathRenderingError"),
   );
   if (previousSvg !== null) {
-    target.replaceChildren(previousSvg, panel);
+    replacePreviewOutput(target, previousSvg, panel);
   } else {
-    target.replaceChildren(panel);
+    replacePreviewOutput(target, panel);
   }
   return { stalePreview: previousSvg !== null, entryCount, textLength };
 }
@@ -284,7 +285,7 @@ export function presentCompileWarnings(
   const warnings = diagnostics.filter(({ severity }) => severity === "warning" || severity === "info").slice(0, maxDiagnosticEntries);
   if (warnings.length === 0) return;
   const { panel } = makePanel(target.ownerDocument, warningDiagnosticValue, warningPanelStyle, [t("diagnostic.warningsHeader")], warnings);
-  target.replaceChildren(previous, panel);
+  replacePreviewOutput(target, previous, panel);
 }
 
 function makePanel(

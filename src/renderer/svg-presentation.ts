@@ -1,3 +1,4 @@
+import { replacePreviewOutput } from "./render-preview.ts";
 import { sanitizeSvg, type SvgSanitizeResult } from "./svg-sanitizer.ts";
 
 export const svgPresentationPolicyVersion = "static-v2";
@@ -196,7 +197,7 @@ export function mountSanitizedSvg(
   }
   validatePresentedSvgGeometry(imported);
   try {
-    target.replaceChildren(imported);
+    replacePreviewOutput(target, imported);
   } catch (error) {
     throw new SvgPresentationError("mount-failed", describeFailure(error));
   }

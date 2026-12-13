@@ -9,7 +9,7 @@
  * document.
  *
  * Security: the only caller-provided string that reaches the output is the
- * number, and it must match a strict digit pattern, so no markup, entities or
+ * number, and it must match a bounded numbering pattern, so no markup, entities or
  * CSS can be injected through it.
  */
 
@@ -26,6 +26,7 @@ export type NumberedSvgResult =
 
 // Either bare ("2.3") or parenthesised as a whole ("(2.3)"); never half-parenthesised.
 const NUMBER_PATTERN = /^(?:\(\d{1,4}(?:\.\d{1,4}){0,5}\)|\d{1,4}(?:\.\d{1,4}){0,5})$/;
+const TYPST_NUMBER = /^\(T-(?:\d{1,4}(?:\.\d{1,4}){0,6}|C\d{1,4}\.\d{1,4}|N\d{1,4}|[A-Z]{1,3}|R\.[IVXLCDM]{1,16})\)$/;
 const NUMBER_ATTRIBUTE = "data-export-equation-number";
 const MAX_INPUT_BYTES = 8 * 1024 * 1024;
 const GAP = 12; // space between the formula and the number column
@@ -48,7 +49,7 @@ const escapeAttribute = (value: string) => value.replace(/[&<>"']/g, (char) => {
 export function withEquationNumber(svg: string, number: string): NumberedSvgResult {
   if (typeof svg !== "string" || typeof number !== "string") return { ok: false, reason: "invalid-svg" };
   if (svg.length === 0 || svg.length > MAX_INPUT_BYTES) return { ok: false, reason: "too-large" };
-  if (!NUMBER_PATTERN.test(number)) return { ok: false, reason: "invalid-number" };
+  if (!NUMBER_PATTERN.test(number) && !TYPST_NUMBER.test(number)) return { ok: false, reason: "invalid-number" };
   if (svg.includes(NUMBER_ATTRIBUTE)) return { ok: false, reason: "already-numbered" };
   if (!/^\s*<svg[\s>]/i.test(svg)) return { ok: false, reason: "invalid-svg" };
   const closing = svg.lastIndexOf("</svg>");
@@ -66,9 +67,10 @@ export function withEquationNumber(svg: string, number: string): NumberedSvgResu
   if (!(width > 0) || !(height > 0)) return { ok: false, reason: "unsupported-viewbox" };
 
   const fontSize = Math.max(6, Math.min(height * 0.45, COLUMN * 0.6));
-  const textX = x + width + GAP + COLUMN / 2;
+  const column = TYPST_NUMBER.test(number) ? Math.max(COLUMN, Math.ceil(fontSize * number.length)) : COLUMN;
+  const textX = x + width + GAP + column / 2;
   const textY = y + height / 2;
-  const nextViewBox = `${x} ${y} ${width + GAP + COLUMN} ${height}`;
+  const nextViewBox = `${x} ${y} ${width + GAP + column} ${height}`;
 
   const nextOpening = openingTag[0].replace(/\bviewBox\s*=\s*"[^"]*"/i, `viewBox="${nextViewBox}"`);
   const body = svg.slice(openingTag.index + openingTag[0].length, closing);
@@ -81,7 +83,7 @@ export function withEquationNumber(svg: string, number: string): NumberedSvgResu
   return {
     ok: true,
     svg: `${head}${nextOpening}${body}${text}</svg>`,
-    viewBox: { x, y, width: width + GAP + COLUMN, height },
+    viewBox: { x, y, width: width + GAP + column, height },
   };
 }
 
