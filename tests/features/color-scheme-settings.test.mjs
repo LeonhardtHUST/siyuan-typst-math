@@ -57,3 +57,19 @@ test("store commits only after a confirmed save and serializes writes", async ()
   assert.equal(store.get().fill, "#222222");
   assert.equal(saved.length, 2);
 });
+
+test("hover accent follows presets and supports legacy and custom schemes", () => {
+  for (const scheme of Object.values(colorSchemePresets)) {
+    const resolved = parseColorScheme({ preset: scheme.preset, hover: "#abcdef" });
+    assert.ok(scheme.hover);
+    assert.equal(colorSchemeVariables(resolved)["--typst-math-hover"], scheme.hover);
+  }
+  const legacy = parseColorScheme({ preset: "custom" });
+  assert.equal(legacy.hover, colorSchemePresets.light.hover);
+  const custom = parseColorScheme({ preset: "custom", hover: "#abcd12" });
+  assert.equal(colorSchemeVariables(custom)["--typst-math-hover"], "#abcd12");
+  const warnings = [];
+  const invalid = parseColorScheme({ preset: "custom", hover: "url(evil)" }, warning => warnings.push(warning));
+  assert.equal(invalid.hover, legacy.hover);
+  assert.match(warnings[0], /hover/);
+});

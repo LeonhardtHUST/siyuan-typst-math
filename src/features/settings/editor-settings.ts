@@ -33,6 +33,9 @@ export type EnterAction = "newline" | "finish";
 export type EnterTarget = "nextLineStart" | "nextLineEnd" | "newLine";
 /** 编译失败时的行为：立即呈现 / 编辑期间保留上次成功结果（变灰）/ 回退 KaTeX。 */
 export type RenderFailurePolicy = "immediate" | "ghost" | "fallback";
+/** 查看关键词文档所需的单击动作。 */
+export type DocsTrigger = "click" | "ctrlClick" | "altClick" | "shiftClick" | "metaClick";
+export const docsTriggers: readonly DocsTrigger[] = ["ctrlClick", "click", "altClick", "shiftClick", "metaClick"];
 
 const assistDefaults = {
   autoCorrect: true,
@@ -40,13 +43,15 @@ const assistDefaults = {
   checkSyntax: true,
   rainbow: true,
   hoverTips: true,
-  ctrlHover: false,
+  // 文档速览默认 Ctrl + hover；已保存的普通悬停偏好仍可显式关闭此项。
+  ctrlHover: true,
   releaseHide: true,
   ctrlDocs: true,
 };
 type AssistSettings = typeof assistDefaults;
 
 export type EditorSettings = Readonly<EditorAppearance & AssistSettings & {
+  readonly docsTrigger: DocsTrigger;
   /** 正文里连续输入 $$ 或 ￥￥ 时建立行内公式（R2）。 */
   readonly autoInlineMath: boolean;
   /** 空公式的 Backspace / Ctrl+Z 回退到原符号（R3）。 */
@@ -92,6 +97,7 @@ export type EditorSettings = Readonly<EditorAppearance & AssistSettings & {
 export const defaultEditorSettings: EditorSettings = Object.freeze({
   ...defaultAppearance,
   ...assistDefaults,
+  docsTrigger: "ctrlClick",
   autoInlineMath: true,
   restoreSymbols: true,
   indentMode: "tab",
@@ -197,6 +203,8 @@ export function parseEditorSettings(
     if (result.invalid) invalid.push(key);
     assist[key] = result.value;
   }
+  const docsTrigger = readChoice(raw.docsTrigger, defaultEditorSettings.docsTrigger, docsTriggers);
+  if (docsTrigger.invalid) invalid.push("docsTrigger");
   const auto = readBoolean(raw.autoInlineMath, defaultEditorSettings.autoInlineMath);
   const restore = readBoolean(raw.restoreSymbols, defaultEditorSettings.restoreSymbols);
   const mode = readIndentMode(raw.indentMode, defaultEditorSettings.indentMode);
@@ -254,6 +262,7 @@ export function parseEditorSettings(
   return {
     ...appearance,
     ...assist,
+    docsTrigger: docsTrigger.value,
     autoInlineMath: auto.value,
     restoreSymbols: restore.value,
     indentMode: mode.value,
@@ -911,6 +920,26 @@ export function buildEditorSettingsItems(
       update(() => store.update({ [key]: checked }));
     });
   }
+  const docsLabel = settingLabel(documentRef, t("assist.docsTrigger"));
+  const docsSelect = documentRef.createElement("select");
+  docsSelect.setAttribute("class", "b3-select");
+  docsSelect.setAttribute("data-editor-setting", "docsTrigger");
+  docsSelect.setAttribute("aria-label", t("assist.docsTrigger"));
+  for (const value of docsTriggers) {
+    const option = documentRef.createElement("option");
+    option.setAttribute("value", value);
+    option.textContent = t("assist.docsTrigger." + value);
+    docsSelect.append(option);
+  }
+  docsSelect.value = store.get().docsTrigger;
+  docsLabel.append(docsSelect);
+  assistance.append(docsLabel);
+  const docsStatus = attachStatus(documentRef, assistance);
+  const updateDocs = createUpdateBinding(docsStatus, () => { docsSelect.value = store.get().docsTrigger; });
+  docsSelect.addEventListener("change", () => {
+    const value = docsSelect.value as DocsTrigger;
+    if (docsTriggers.includes(value)) updateDocs(() => store.update({ docsTrigger: value }));
+  });
   items.push({ section: "assistance", title: t("assist.title"), description: t("assist.description"), element: assistance });
   return items;
 }

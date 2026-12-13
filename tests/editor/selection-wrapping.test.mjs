@@ -113,7 +113,7 @@ function createNativeDocument(textarea) {
         value,
         focusCallsAtCall: textarea.focusCalls,
       });
-      if (command !== "insertText") return false;
+      if (command !== "insertText" && command !== "delete") return false;
       replaceSelection(textarea, value);
       textarea.dispatchEvent({ type: "input" });
       return true;
@@ -957,4 +957,66 @@ test("repeat keydowns keep one wrap per event", () => {
   assert.equal(inserts, 1);
   assert.equal(textarea.value, "(ab)cd");
   controller.dispose();
+});
+
+test("nested brackets insert once and matching closers advance without extra inputs", () => {
+  const box = createTextarea("frac");
+  box.ownerDocument = createNativeDocument(box);
+  select(box, 4, 4);
+  installSelectionWrapping(box);
+  for (const key of ["(", "[", "{"]) assert.equal(pressKey(box, key).defaultPrevented, true);
+  assert.equal(box.value, "frac([{}])");
+  assert.equal(box.selectionStart, 7);
+  replaceSelection(box, "x");
+  for (const key of ["}", "]", ")"]) assert.equal(pressKey(box, key).defaultPrevented, true);
+  assert.equal(box.value, "frac([{x}])");
+  assert.equal(box.selectionStart, box.value.length);
+  assert.equal(box.inputEvents.length, 3);
+  assert.equal(box.ownerDocument.commandCalls.length, 3);
+});
+
+test("Backspace and Delete erase just the surrounding empty pair in one native edit", () => {
+  for (const key of ["Backspace", "Delete"]) {
+    const box = createTextarea("f([{}])");
+    box.ownerDocument = createNativeDocument(box);
+    select(box, 4, 4);
+    installSelectionWrapping(box);
+    for (const expected of ["f([])", "f()", "f"]) {
+      assert.equal(pressKey(box, key).defaultPrevented, true);
+      assert.equal(box.value, expected);
+      assert.equal(box.selectionStart, (expected.length + 1) / 2);
+      assert.equal(box.selectionStart, box.selectionEnd);
+    }
+    assert.equal(box.inputEvents.length, 3);
+    assert.deepEqual(box.ownerDocument.commandCalls.map(c => c.command), ["delete", "delete", "delete"]);
+  }
+});
+
+test("pairing respects literal input, identifiers, modifiers and protected positions", () => {
+  for (const [value, at, key, init, skip] of [
+    ["abc", 1, "("], ["x", 1, "<"], ["", 0, "|"], ["\\", 1, "("],
+    ["\\()", 2, "Backspace"], ["(x)", 1, "Delete"], ["(]", 1, "Backspace"],
+    ["())", 2, ")"], ["()", 1, "Backspace", { ctrlKey: true }],
+    ["", 0, "{", { isComposing: true }], ["", 0, "(", { keyCode: 229 }],
+    ["", 0, "(", {}, () => true],
+  ]) {
+    const box = createTextarea(value);
+    box.ownerDocument = createNativeDocument(box);
+    select(box, at, at);
+    installSelectionWrapping(box, { skip });
+    assert.equal(pressKey(box, key, init).defaultPrevented, false, value + key);
+    assert.equal(box.value, value);
+    assert.equal(box.selectionStart, at);
+    assert.equal(box.ownerDocument.commandCalls.length, 0);
+  }
+});
+
+test("rejected deletion restores the caret and leaves default editing available", () => {
+  const box = createTextarea("()");
+  box.ownerDocument = { execCommand: () => false };
+  select(box, 1, 1);
+  installSelectionWrapping(box);
+  assert.equal(pressKey(box, "Backspace").defaultPrevented, false);
+  assert.deepEqual([box.selectionStart, box.selectionEnd], [1, 1]);
+  assert.equal(box.value, "()");
 });

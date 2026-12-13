@@ -965,11 +965,13 @@ test("preferred spellings control the displayed candidate, insertion and final c
   assert.equal(typst("bb", 2)[0].insertText, "bb(x)");
 });
 
-test("math help uses localized examples and trusted Typst reference pages", () => {
-  assert.deepEqual(lookupMathHelp("sqrt", "zh-CN"), {
-    description: "sqrt(x) · 平方根",
-    url: "https://typst.app/docs/reference/math/roots/",
-  });
+test("math help separates localized description, examples and usage notes", () => {
+  const root = lookupMathHelp("sqrt", "zh-CN");
+  assert.equal(root.title, "sqrt");
+  assert.equal(root.detail, "平方根");
+  assert.equal(root.url, "https://typst.app/docs/reference/math/roots/");
+  assert.deepEqual(root.examples, [{source: "sqrt(x)", math: true}, {source: "sqrt(x^2 + y^2)", math: true}]);
+  assert.ok(root.notes.length);
   assert.match(lookupMathHelp("sqrt", "ja").description, /Square root/);
   assert.match(lookupMathHelp("inf", "zh").description, /下确界/);
   assert.match(lookupMathHelp("FF", "en").description, /bb\(F\)/);
@@ -977,5 +979,58 @@ test("math help uses localized examples and trusted Typst reference pages", () =
   assert.match(lookupMathHelp("infinity", "en").url, /symbols\/sym\/$/);
   for (const word of ["custom", "constructor", "__proto__", "https://example.org"]) {
     assert.equal(lookupMathHelp(word, "en"), null);
+    assert.equal(lookupMathHelp(word, "en", "katex"), null);
+  }
+});
+
+test("each curated help entry has native-dialect examples without inline separators", () => {
+  for (const dialect of ["typst", "katex"]) {
+    const labels = new Set();
+    for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+      for (const entry of completeQuery(letter, dialect)) labels.add(entry.label);
+    }
+    for (const word of labels) for (const lang of ["en", "zh_CN"]) {
+      const help = lookupMathHelp(word, lang, dialect);
+      assert.ok(help, `${dialect}:${word}`);
+      assert.equal(help.dialect, dialect);
+      assert.ok(help.examples.length > 0);
+      assert.ok(help.examples.every(example => example.source && example.math));
+      assert.equal([help.detail, help.description, ...help.notes].some(text => text.includes("·")), false);
+      assert.match(help.url, dialect === "typst" ? /^https:\/\/typst.app\/docs\/reference\// : /^https:\/\/katex.org\/docs\//);
+    }
+  }
+});
+
+test("KaTeX commands resolve their own syntax and reference rather than Typst identifiers", () => {
+  const integral = lookupMathHelp("\\int", "en", "katex");
+  assert.equal(integral.examples[0].source, String.raw`\int_0^1 x\,\mathrm{d}x`);
+  assert.equal(integral.url, "https://katex.org/docs/supported.html");
+  assert.equal(integral.examples.some(e => e.source.includes("dif")), false);
+  assert.equal(lookupMathHelp("integral", "en", "katex"), null);
+  assert.equal(lookupMathHelp("\\int", "en", "typst"), null);
+  assert.match(lookupMathHelp("\\vec", "en", "katex").detail, /Vector arrow/);
+  assert.equal(lookupMathHelp("\\vec", "en", "katex").examples[0].source, String.raw`\vec{x}`);
+  assert.match(lookupMathHelp("vec", "en").detail, /Column vector/);
+  assert.equal(lookupMathHelp("\\sin", "en", "katex").examples[0].source, String.raw`\sin(x)`);
+  assert.equal(lookupMathHelp("\\limits", "en", "katex").examples[0].source, String.raw`\sum\limits_{i=1}^{n}i`);
+  assert.ok(lookupMathHelp("\\begin", "en", "katex").examples[0].source.includes("pmatrix"));
+  assert.ok(lookupMathHelp("\\begin", "en", "katex").examples.some(example => example.source.includes("cases")));
+  assert.ok(lookupMathHelp("\\sqrt", "en", "katex").examples.some(example => example.source.includes("[3]")));
+  assert.equal(lookupMathHelp("\\unknown", "en", "katex"), null);
+  assert.match(lookupMathHelp("\\epsilon", "en", "katex").detail, /ϵ/);
+  assert.match(lookupMathHelp("epsilon", "en", "typst").detail, /ε/);
+});
+
+test("Typst scripting examples are shown as code instead of math", () => {
+  for (const word of ["#let", "#set", "#show", "#if", "#else", "#for", "#while", "#import", "#include", "#return", "#break", "#continue", "and", "or", "not", "none", "auto", "true", "false"]) {
+    const help = lookupMathHelp(word, "en");
+    assert.ok(help, word);
+    assert.ok(help.examples.every(example => example.math === false), word);
+    assert.ok(help.notes.length, word);
+  }
+  for (const word of ["integral", "sum", "product", "frac", "sqrt", "root", "mat", "cases", "limits", "bb", "bold"]) {
+    const help = lookupMathHelp(word, "zh_CN");
+    assert.ok(help.examples.length >= 2, word);
+    assert.ok(help.notes.length > 0, word);
   }
 });

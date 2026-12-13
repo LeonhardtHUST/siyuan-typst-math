@@ -1,3 +1,4 @@
+import { docsActionHint, fillHelpCard, matchesDocsTrigger, type HelpRenderer } from "./help-card.ts";
 import { currentLocale } from "../i18n/index.ts";
 import { resolveDiagnosticTargets } from "../features/formula-editor/diagnostics.ts";
 import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
@@ -9,6 +10,7 @@ import { lookupMathHelp, mathScanBudget, suggestMathSpelling, type MathToken } f
 export type AssistanceOptions = {
   read: () => EditorSettings;
   preferred: (word: string) => string;
+  renderExample?: HelpRenderer;
   validate?: (element: HTMLElement, body: string, signal: AbortSignal) => Promise<readonly CompileDiagnostic[] | null>;
 };
 
@@ -78,6 +80,14 @@ export function installAssistance(
   let timer = 0;
   let hovered: HTMLElement | null = null;
   let modified = false;
+  let modifiers = { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
+  let hoverSettings = "";
+  let helpRender: AbortController | undefined;
+  let entrance: Animation | undefined;
+  let departure: Animation | undefined;
+  let departing: HTMLElement | undefined;
+  let departureTimer = 0;
+  const originalCursor = box.style.cursor;
   let triggered = false;
   let composing = false;
   let issues: MathIssue[] = [];
@@ -90,24 +100,76 @@ export function installAssistance(
   folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--b3-theme-background,#fff);padding:8px;cursor:text";
   box.parentElement!.appendChild(folded);
 
+  const motionEnabled = () => !win.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    && typeof popup.animate === "function";
+  function clearMotion() {
+    win.clearTimeout(departureTimer);
+    entrance?.cancel();
+    entrance = undefined;
+    if (departure) {
+      departure.onfinish = null;
+      departure.cancel();
+      departure = undefined;
+    }
+    departing?.remove();
+    departing = undefined;
+  }
   function hide() {
     win.clearTimeout(timer);
+    if (mode === "help" && !popup.hidden && !signal.aborted && motionEnabled()) {
+      // Keep only an inert visual copy for the exit. The live card closes and
+      // cancels compilation immediately, just like the editor closes its input.
+      const style = win.getComputedStyle(popup);
+      const start = { opacity: style.opacity, transform: style.transform };
+      clearMotion();
+      departing = popup.cloneNode(true) as HTMLElement;
+      departing.className = "typst-assist-exit";
+      departing.setAttribute("aria-hidden", "true");
+      departing.inert = true;
+      departing.style.pointerEvents = "none";
+      departing.style.boxSizing = "border-box";
+      departing.style.width = popup.offsetWidth + "px";
+      panel.appendChild(departing);
+      departing.scrollTop = popup.scrollTop;
+      try {
+        departure = departing.animate([
+          start,
+          { opacity: 0, transform: "translateY(4px) scale(.985)" },
+        ], { duration: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+        departure.id = "typst-help-close";
+        departure.onfinish = clearMotion;
+        departureTimer = win.setTimeout(clearMotion, 220);
+      } catch { clearMotion(); }
+    }
     mode = "";
+    helpRender?.abort();
+    helpRender = undefined;
     popup.hidden = true;
     popup.replaceChildren();
   }
   function resetHover() {
-    if (hovered) hovered.style.borderBottom = "";
+    box.style.cursor = originalCursor;
     hovered = null;
     win.clearTimeout(timer);
     if (mode === "help") hide();
   }
   function show(kind: string, x: number, y: number) {
+    const opening = mode !== kind || popup.hidden;
+    if (opening) clearMotion();
     mode = kind;
     popup.hidden = false;
     popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
     popup.style.left = Math.max(4, Math.min(x, win.innerWidth - popup.offsetWidth - 8)) + "px";
     popup.style.top = Math.max(4, Math.min(y, win.innerHeight - popup.offsetHeight - 8)) + "px";
+    if (opening && kind === "help" && motionEnabled()) {
+      try {
+        entrance = popup.animate([
+          { opacity: 0, transform: "translateY(6px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+        entrance.id = "typst-help-open";
+      } catch { /* Motion is optional; the card remains usable. */ }
+    }
   }
   function button(host: HTMLElement, title: string, action: () => void, icon?: string) {
     const b = doc.createElement("button");
@@ -232,7 +294,7 @@ export function installAssistance(
       const row = doc.createElement("div");
       row.style.borderInlineStart = "3px solid " + severityColor[item.severity];
       popup.append(row);
-      button(row, level[item.severity] + " · " + line + "  " + item.message, () => {
+      button(row, level[item.severity] + "（" + line + "） " + item.message, () => {
         hide();
         unfold();
         box.focus();
@@ -303,46 +365,54 @@ export function installAssistance(
     } finally { overlay.style.pointerEvents = "none"; }
   }
   function helpFor(node: HTMLElement) {
-    if (!math() || !node.dataset.word || isMathText(source, Number(node.dataset.start))) return null;
-    return lookupMathHelp(node.dataset.word, currentLocale());
+    if (!node.dataset.word || box.value !== source || box.value.startsWith("\\traw{")) return null;
+    if (isTypst() && isMathText(source, Number(node.dataset.start))) return null;
+    return lookupMathHelp(node.dataset.word, currentLocale(), isTypst() ? "typst" : "katex");
   }
-  function updateHover(node: HTMLElement | null, ctrl: boolean) {
+  function updateHover(node: HTMLElement | null, ctrl: boolean, force = false) {
     if (mode && mode !== "help") return;
-    if (node === hovered && ctrl === modified) return;
-    const retain = node === hovered && mode === "help" && !ctrl && triggered && !read().releaseHide;
+    const settings = read();
+    const signature = JSON.stringify([settings.hoverTips, settings.ctrlHover, settings.releaseHide,
+      settings.ctrlDocs, settings.docsTrigger, modifiers]);
+    if (!force && node === hovered && ctrl === modified && signature === hoverSettings) return;
+    const retain = !force && node === hovered && mode === "help" && !ctrl && triggered && !settings.releaseHide
+      && settings.hoverTips;
     modified = ctrl;
+    hoverSettings = signature;
+    const help = node && helpFor(node);
+    const tips = help && settings.hoverTips && (!settings.ctrlHover || ctrl);
+    const clickable = help && settings.ctrlDocs && matchesDocsTrigger(modifiers, settings.docsTrigger);
     if (retain) {
-      if (node) node.style.borderBottom = "";
+      box.style.cursor = clickable ? "pointer" : originalCursor;
       return;
     }
     resetHover();
     hovered = node;
+    box.style.cursor = tips || clickable ? "pointer" : originalCursor;
     if (!node) return;
-    const help = helpFor(node);
-    if (ctrl && help && read().ctrlDocs) node.style.borderBottom = "1px solid currentColor";
     const issue = issues[Number(node.dataset.issue)];
-    const tips = help && read().hoverTips && (!read().ctrlHover || ctrl);
     if (!issue && !tips) return;
     timer = win.setTimeout(() => {
       timer = 0;
-      if (!node.isConnected || node !== hovered || mode) return;
+      if (composing || !node.isConnected || node !== hovered || box.value !== source || mode) return;
       triggered = ctrl;
       if (issue) {
         const description = doc.createElement("div");
-        description.textContent = level[issue.severity] + " · " + issue.message;
+        description.textContent = level[issue.severity] + "：" + issue.message;
         description.style.color = severityColor[issue.severity];
         popup.append(description);
       }
+      const position = () => {
+        if (mode && mode !== "help") return;
+        const rect = node.getBoundingClientRect();
+        show("help", rect.left, rect.bottom);
+      };
       if (help && tips) {
-        const link = doc.createElement("a");
-        link.href = help.url;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = label("查看官方文档", "Official documentation");
-        popup.append(help.description, doc.createElement("br"), link);
+        helpRender = new win.AbortController();
+        fillHelpCard(popup, help, docsActionHint(read(), zh), zh, element,
+          options.renderExample, helpRender.signal, position);
       }
-      const rect = node.getBoundingClientRect();
-      show("help", rect.left, rect.bottom);
+      position();
     }, ctrl ? 120 : 420);
   }
   function key(e: KeyboardEvent) {
@@ -350,10 +420,12 @@ export function installAssistance(
     if (e.key === "Escape" && (mode || !folded.hidden)) {
       e.preventDefault();
       e.stopPropagation();
+      resetHover();
       hide();
       unfold();
       box.focus();
-    } else if (e.key === "Control" || e.key === "Meta") {
+    } else if (["Control", "Meta", "Alt", "Shift"].includes(e.key)) {
+      modifiers = { ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey };
       updateHover(hovered, e.ctrlKey || e.metaKey);
     } else if (e.type === "keydown") {
       resetHover();
@@ -368,23 +440,31 @@ export function installAssistance(
     if (!panel.contains(e.target as Node) && !folded.hidden) unfold();
   }, { signal, capture: true });
   box.addEventListener("mousemove", e => {
-    if (!composing && !e.buttons) updateHover(hit(e), e.ctrlKey || e.metaKey);
+    if (!composing && !e.buttons) {
+      modifiers = { ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey };
+      updateHover(hit(e), e.ctrlKey || e.metaKey);
+    } else resetHover();
   }, { signal });
   box.addEventListener("mouseleave", e => {
     if (!(e.relatedTarget instanceof win.Node && popup.contains(e.relatedTarget))) resetHover();
   }, { signal });
   popup.onmouseleave = () => { if (mode === "help") resetHover(); };
   box.addEventListener("click", e => {
-    if ((!e.ctrlKey && !e.metaKey) || !read().ctrlDocs) return;
+    if (composing || !read().ctrlDocs || !matchesDocsTrigger(e, read().docsTrigger)) return;
     const node = hit(e);
     const help = node && helpFor(node);
-    if (help) { e.preventDefault(); win.open(help.url, "_blank", "noopener,noreferrer"); }
+    if (help) { e.preventDefault(); e.stopPropagation(); win.open(help.url, "_blank", "noopener,noreferrer"); }
   }, { signal });
   panel.addEventListener("contextmenu", e => {
     const node = e.target as Node;
     if (node === box || folded.contains(node) || toolbar.contains(node)) menu(e as MouseEvent);
   }, { signal, capture: true });
   box.addEventListener("scroll", resetHover, { signal });
+  win.addEventListener("blur", resetHover, { signal });
+  win.addEventListener("resize", resetHover, { signal });
+  win.addEventListener("scroll", e => {
+    if (!(e.target instanceof win.Node && popup.contains(e.target))) resetHover();
+  }, { signal, capture: true });
   box.addEventListener("compositionstart", () => {
     composing = true;
     resetHover();
@@ -479,7 +559,7 @@ export function installAssistance(
       if (!token) return;
       const color = colors.get(token.from);
       if (color) span.style.color = color;
-      if (enabled && /^(function|identifier|symbol|keyword|command)$/.test(token.kind)) {
+      if ((enabled || !isTypst()) && /^(function|identifier|symbol|keyword|command)$/.test(token.kind)) {
         span.dataset.word = token.text;
         span.dataset.start = String(token.from);
       }
@@ -512,12 +592,17 @@ export function installAssistance(
   }
   return {
     render,
-    syncLayout,
+    syncLayout() {
+      syncLayout();
+      if (hovered) updateHover(hovered, modified, true);
+    },
     diagnostics,
     dispose() {
       cancelCheck();
       controller.abort();
+      clearMotion();
       stopCorrection();
+      resetHover();
       hide();
       if (composing) box.style.webkitTextFillColor = "transparent";
       folded.remove();

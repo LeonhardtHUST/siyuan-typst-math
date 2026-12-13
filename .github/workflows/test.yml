@@ -51,7 +51,9 @@ jobs:
       - name: Run unit tests
         # Explicit tests/** glob keeps shared fixtures (e.g. scripts/test/fixtures.mjs)
         # out of the run, unlike bare `node --test`.
-        run: node --test "tests/**/*.test.mjs"
+        # Match the P0 per-test limit so leaked timers or pending hover renders
+        # fail with a test name instead of consuming the entire job timeout.
+        run: node --test-timeout=30000 --test "tests/**/*.test.mjs"
 
       - name: Compile presets with English diagnostics
         # The isolated P0 job checks the default Chinese locale.
@@ -61,6 +63,9 @@ jobs:
           setLocaleForTesting('en_US');
           await import('./scripts/test/presets-compile.mjs');
           NODE
+
+      - name: Compile documentation preview examples
+        run: node scripts/test/math-help-compile.mjs
 
   p0:
     name: Locked P0 build and runtime (Node 24)
@@ -95,6 +100,7 @@ jobs:
           sudo unshare --net -- bash -c '
             set -euo pipefail
             ip link set lo up
+            runuser --user "$1" -- env PATH="$2" "$3" tests/editor/assistance.browser-verify.mjs
             runuser --user "$1" -- env PATH="$2" "$3" scripts/test/ci-p0.mjs tmp/e108-ci-hosted
             exec runuser --user "$1" -- env PATH="$2" "$3" tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs
           ' bash "$(id -un)" "$PATH" "$(command -v node)"

@@ -1,0 +1,285 @@
+// Real browser DOM and lifecycle checks for documentation preview. This auxiliary
+// script is deliberately outside *.test.mjs; it needs local esbuild and Chrome.
+// It supplies namespaced preview nodes to exercise the renderer integration,
+// rather than claiming to validate the Typst compiler or the host KaTeX engine.
+// Run: node tests/editor/assistance.browser-verify.mjs
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const esbuild = path.join(root, "node_modules/.bin/esbuild");
+const chrome = ["/usr/bin/google-chrome-stable", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"]
+  .find(candidate => existsSync(candidate));
+if (!existsSync(esbuild) || !chrome) {
+  console.error("[assistance-browser] Missing local esbuild or Chromium");
+  process.exit(2);
+}
+const dir = await mkdtemp(path.join(tmpdir(), "assistance-browser-"));
+const entry = String.raw`
+import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/assistance.ts"))};
+import { defaultEditorSettings } from ${JSON.stringify(path.join(root, "src/features/settings/editor-settings.ts"))};
+import { tokenizeMathSource } from ${JSON.stringify(path.join(root, "src/editor/math-language.ts"))};
+import { setLocaleForTesting } from ${JSON.stringify(path.join(root, "src/i18n/index.ts"))};
+setLocaleForTesting("zh_CN");
+const results = [];
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function assert(value, message) { if (!value) throw new Error(message); }
+async function attempt(id, fn) {
+  try { await fn(); results.push({ id, ok: true }); }
+  catch (error) { results.push({ id, ok: false, error: error.stack || String(error) }); }
+}
+function preview(dialect, text = "x") {
+  if (dialect === "typst") {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 80 24");
+    svg.setAttribute("width", "80"); svg.setAttribute("height", "24");
+    const glyph = document.createElementNS(svg.namespaceURI, "text");
+    glyph.setAttribute("y", "18"); glyph.textContent = text; svg.append(glyph);
+    return svg;
+  }
+  const math = document.createElementNS("http://www.w3.org/1998/Math/MathML", "math");
+  const fraction = document.createElementNS(math.namespaceURI, "mfrac");
+  for (const value of ["a", "b"]) {
+    const atom = document.createElementNS(math.namespaceURI, "mi");
+    atom.textContent = value; fraction.append(atom);
+  }
+  math.append(fraction); return math;
+}
+function fixture(dialect = "typst", text = "integral + frac(a, b)", overrides = {}, deferred = false) {
+  let settings = { ...defaultEditorSettings, ...overrides };
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:relative;width:700px;height:160px;margin:20px";
+  const toolbar = document.createElement("div"); panel.append(toolbar);
+  const exportButton = document.createElement("button"); exportButton.dataset.type = "export"; toolbar.append(exportButton);
+  const surface = document.createElement("div"); surface.style.cssText = "position:relative;height:90px";
+  const box = document.createElement("textarea"); box.value = text;
+  box.style.cssText = "position:absolute;inset:0;width:650px;height:80px;font:18px monospace;padding:0;border:0;cursor:text";
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:absolute;inset:0;z-index:2;pointer-events:none;font:18px monospace;white-space:pre";
+  const tokens = tokenizeMathSource(text, dialect);
+  for (const token of tokens) {
+    const span = document.createElement("span");
+    span.dataset.typstToken = token.kind; span.textContent = token.text; overlay.append(span);
+  }
+  surface.append(box, overlay); panel.append(surface); document.body.append(panel);
+  const calls = [], pending = [], opened = [];
+  const originalOpen = window.open;
+  window.open = (...args) => { opened.push(args); return null; };
+  const api = installAssistance(box, overlay, panel, {
+    read: () => settings, preferred: word => word,
+    renderExample: (element, source, engine, signal) => {
+      const call = { element, source, dialect: engine, signal }; calls.push(call);
+      if (deferred) return new Promise(resolve => pending.push({ ...call, resolve }));
+      return Promise.resolve(preview(engine));
+    },
+  }, () => dialect === "typst", () => {}, surface, () => {});
+  api.render(tokens);
+  function coords(word) {
+    const span = [...overlay.children].find(node => node.dataset.word === word);
+    assert(span, "missing lexical token " + word);
+    const rect = span.getBoundingClientRect();
+    return { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+  }
+  return {
+    box, overlay, panel, api, calls, pending, opened, tokens,
+    popup: () => panel.querySelector(".typst-assist-popup"),
+    settings: patch => { settings = { ...settings, ...patch }; },
+    move(word, modifiers = {}) { box.dispatchEvent(new MouseEvent("mousemove", { ...coords(word), ...modifiers, bubbles: true })); },
+    click(word, modifiers = {}) { box.dispatchEvent(new MouseEvent("click", { ...coords(word), ...modifiers, bubbles: true, cancelable: true })); },
+    leave() { box.dispatchEvent(new MouseEvent("mouseleave", { relatedTarget: document.body })); },
+    release() { box.dispatchEvent(new KeyboardEvent("keyup", { key: "Control", bubbles: true })); },
+    dispose() { api.dispose(); window.open = originalOpen; panel.remove(); },
+  };
+}
+async function withFixture(fn, ...args) { const f = fixture(...args); try { await fn(f); } finally { f.dispose(); } }
+async function main() {
+  await attempt("default Ctrl hover, structured card, SVG renderer and pointer", () => withFixture(async f => {
+    f.move("integral"); await wait(470);
+    assert(f.popup().hidden, "default hover must require Ctrl");
+    assert(f.box.style.cursor === "text", "unmodified hover changed cursor");
+    f.move("integral", { ctrlKey: true });
+    assert(getComputedStyle(f.box).cursor === "pointer", "Ctrl hover did not set pointer");
+    await wait(160);
+    const popup = f.popup();
+    assert(!popup.hidden && popup.getAttribute("role") === "tooltip", "card not shown");
+    for (const part of ["heading", "title", "engine", "detail", "examples", "notes", "footer", "action"])
+      assert(popup.querySelector(".typst-help-" + part), "missing card section " + part);
+    assert(popup.querySelectorAll(".typst-help-example").length >= 2, "missing additional usage examples");
+    assert(!popup.textContent.includes("·"), "card contains middle-dot separator");
+    assert(popup.querySelector(".typst-help-engine").textContent === "Typst", "wrong engine badge");
+    assert(popup.querySelector(".typst-help-action").textContent === "按住 Ctrl 单击以查看文档", "wrong default action hint");
+    const link = popup.querySelector("a");
+    assert(link.textContent === "查看文档", "unexpected documentation label");
+    assert(getComputedStyle(link).textDecorationLine === "none", "documentation link is underlined");
+    assert(!f.overlay.querySelector('[data-word="integral"]').style.borderBottom, "keyword gained underline");
+    assert(f.calls.length >= 2 && f.calls.every(c => c.dialect === "typst"), "Typst renderer not called per example");
+    assert(popup.querySelectorAll("svg").length === f.calls.length, "SVG results not mounted");
+    assert(popup.querySelector("svg").getBoundingClientRect().height > 0, "SVG has no layout");
+  }));
+  await attempt("card motion matches the editor and cancels safely on reopen", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    const popup = f.popup();
+    const open = popup.getAnimations().find(animation => animation.id === "typst-help-open");
+    assert(open, "missing entrance animation");
+    const timing = open.effect.getTiming();
+    assert(timing.duration === 180 && timing.easing === "cubic-bezier(0.2, 0, 0, 1)", "entrance differs from editor");
+    const frames = open.effect.getKeyframes();
+    assert(frames[0].transform === "translateY(6px)" && Number(frames[0].opacity) === 0, "entrance keyframes differ from editor");
+    for (const pending of f.pending) pending.resolve(preview("typst"));
+    await wait(0);
+    assert(popup.getAnimations().includes(open), "formula mount restarted entrance");
+    open.finish();
+    f.leave();
+    const ghost = f.panel.querySelector(".typst-assist-exit");
+    assert(popup.hidden && ghost && ghost.inert && ghost.getAttribute("aria-hidden") === "true", "exit did not immediately deactivate the real card");
+    assert(getComputedStyle(ghost).pointerEvents === "none", "exit blocks input");
+    const close = ghost.getAnimations().find(animation => animation.id === "typst-help-close");
+    assert(close?.effect.getTiming().duration === 140, "exit differs from editor");
+    assert(close.effect.getKeyframes().at(-1).transform === "translateY(4px) scale(0.985)", "exit keyframes differ from editor");
+    f.move("frac", { ctrlKey: true }); await wait(160);
+    assert(!ghost.isConnected && !f.popup().hidden, "reopen retained stale exit copy");
+    close.onfinish?.();
+    assert(!f.popup().hidden && f.popup().querySelector(".typst-help-title").textContent === "frac", "old exit closed new card");
+    f.leave();
+    assert(f.panel.querySelector(".typst-assist-exit"), "exit was not started");
+    await wait(240);
+    assert(!f.panel.querySelector(".typst-assist-exit"), "exit snapshot leaked after completion");
+    f.move("integral", { ctrlKey: true }); await wait(160); f.leave();
+    f.api.dispose();
+    assert(!f.panel.querySelector(".typst-assist-exit"), "dispose leaked exit snapshot");
+  }, "typst", "integral + frac(a, b)", {}, true));
+  await attempt("reduced motion and unavailable animations preserve direct show and hide", async () => {
+    const matchMedia = window.matchMedia;
+    try {
+      window.matchMedia = query => query === "(prefers-reduced-motion: reduce)" ? { matches: true } : matchMedia.call(window, query);
+      await withFixture(async f => {
+        f.move("integral", { ctrlKey: true }); await wait(160);
+        assert(!f.popup().hidden && !f.popup().getAnimations().length, "reduced motion still animates");
+        f.leave();
+        assert(f.popup().hidden && !f.panel.querySelector(".typst-assist-exit"), "reduced motion exit is delayed");
+      });
+    } finally { window.matchMedia = matchMedia; }
+    await withFixture(async f => {
+      f.popup().animate = () => { throw new Error("animation unavailable"); };
+      f.move("integral", { ctrlKey: true }); await wait(160);
+      assert(!f.popup().hidden, "failed animation prevented card display");
+      f.leave(); await wait(240);
+      assert(f.popup().hidden && !f.panel.querySelector(".typst-assist-exit"), "failed animation prevented cleanup");
+    });
+  });
+  await attempt("KaTeX lexical command routes native TeX examples to MathML", () => withFixture(async f => {
+    f.move("\\frac", { ctrlKey: true }); await wait(160);
+    const popup = f.popup();
+    assert(!popup.hidden, "KaTeX command card not shown");
+    assert(popup.querySelector(".typst-help-engine").textContent === "KaTeX", "KaTeX badge missing");
+    assert(f.calls.length >= 2 && f.calls.every(c => c.dialect === "katex" && c.source.startsWith("\\frac{")), "wrong dialect or examples passed to renderer");
+    const math = popup.querySelector("math");
+    assert(math?.namespaceURI === "http://www.w3.org/1998/Math/MathML", "native MathML not mounted");
+    assert(math.getBoundingClientRect().height > 0 && math.querySelector("mfrac"), "fraction MathML not laid out");
+  }, "katex", "\\frac{a}{b}"));
+  await attempt("live docs trigger updates hint and exact click matching", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    f.click("integral", { ctrlKey: true });
+    assert(f.opened.length === 1, "default Ctrl click did not open documentation");
+    f.settings({ docsTrigger: "altClick" }); f.api.syncLayout(); await wait(160);
+    assert(f.popup().querySelector(".typst-help-action").textContent === "按住 Alt 单击以查看文档", "syncLayout retained stale action hint");
+    f.click("integral", { ctrlKey: true });
+    assert(f.opened.length === 1, "obsolete Ctrl trigger still opens documentation");
+    f.move("integral", { altKey: true });
+    assert(f.box.style.cursor === "pointer", "Alt click action lacks pointer");
+    f.click("integral", { altKey: true, shiftKey: true });
+    assert(f.opened.length === 1, "unexpected modifier chord opens documentation");
+    f.click("integral", { altKey: true });
+    assert(f.opened.length === 2, "configured Alt click did not open documentation");
+    f.settings({ docsTrigger: "click", ctrlHover: false }); f.api.render(f.tokens);
+    f.move("integral"); await wait(470);
+    assert(f.popup().querySelector(".typst-help-action").textContent === "单击以查看文档", "render retained stale action hint");
+    f.click("integral"); assert(f.opened.length === 3, "plain click trigger failed");
+  }));
+  await attempt("releaseHide closes or retains the card according to settings", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160); f.release();
+    assert(f.popup().hidden && f.box.style.cursor === "text", "key release did not close default card and restore cursor");
+    f.settings({ releaseHide: false });
+    f.move("integral", { ctrlKey: true }); await wait(160); f.release();
+    assert(!f.popup().hidden, "releaseHide=false did not retain card");
+    f.leave(); assert(f.popup().hidden, "retained card did not close on leave");
+  }));
+  await attempt("hoverTips and ctrlDocs disable independently and update live", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    f.settings({ ctrlDocs: false }); f.api.syncLayout(); await wait(160);
+    assert(f.popup().querySelector(".typst-help-action").textContent === "点击下方链接以查看文档", "disabled action has stale modifier hint");
+    assert(f.popup().querySelector("a").href.startsWith("https://"), "card lost direct documentation link");
+    f.click("integral", { ctrlKey: true }); assert(f.opened.length === 0, "disabled click action opened documentation");
+    f.settings({ hoverTips: false }); f.api.syncLayout(); await wait(160);
+    assert(f.popup().hidden && f.box.style.cursor === "text", "disabled help remained visible or pointer remained");
+    f.settings({ ctrlDocs: true }); f.api.syncLayout();
+    assert(f.box.style.cursor === "pointer", "documentation action should remain available with help disabled");
+    f.click("integral", { ctrlKey: true }); assert(f.opened.length === 1, "documentation action disabled together with help");
+  }));
+  await attempt("late async results cannot replace another keyword or reopen closed card", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    const old = [...f.pending]; assert(old.length >= 2, "missing deferred integral renders");
+    f.move("frac", { ctrlKey: true }); await wait(160);
+    const next = f.pending.slice(old.length); assert(next.length >= 2, "missing deferred fraction renders");
+    assert(old.every(p => p.signal.aborted), "switching tokens did not abort old render signals");
+    for (const pending of old) pending.resolve(preview("typst", "STALE"));
+    await wait(0);
+    assert(f.popup().querySelector(".typst-help-title").textContent === "frac", "late result replaced current card");
+    assert(!f.popup().textContent.includes("STALE"), "late old preview inserted into new card");
+    const detachedCard = f.popup().querySelector(".typst-help-card");
+    f.leave();
+    assert(next.every(p => p.signal.aborted), "closing card did not abort pending renders");
+    for (const pending of next) pending.resolve(preview("typst", "LATE"));
+    await wait(0);
+    assert(f.popup().hidden && !f.popup().childElementCount, "late results reopened card");
+    assert(!detachedCard.querySelector("svg"), "late results mounted into detached card");
+  }, "typst", "integral + frac(a, b)", {}, true));
+  await attempt("dispose restores cursor, removes controls and aborts async work", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    const calls = f.pending.length;
+    f.api.dispose();
+    assert(f.box.style.cursor === "text", "dispose did not restore original cursor");
+    assert(!f.panel.querySelector(".typst-assist-popup,.typst-assist-controls,.typst-assist-folded"), "dispose left assistance DOM");
+    assert(f.pending.every(p => p.signal.aborted), "dispose did not abort render signals");
+    for (const pending of f.pending) pending.resolve(preview("typst", "DISPOSED"));
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    assert(f.pending.length === calls && f.box.style.cursor === "text", "listeners remained after dispose");
+  }, "typst", "integral + frac(a, b)", {}, true));
+}
+main().catch(error => results.push({ id: "runner", ok: false, error: error.stack || String(error) })).finally(() => {
+  const output = document.createElement("pre"); output.id = "assistance-results";
+  output.textContent = encodeURIComponent(JSON.stringify({ userAgent: navigator.userAgent, results }));
+  document.body.append(output);
+});
+`;
+
+let exitCode = 1;
+try {
+  const entryPath = path.join(dir, "entry.mjs"), bundlePath = path.join(dir, "bundle.js"), htmlPath = path.join(dir, "verify.html");
+  await writeFile(entryPath, entry);
+  await run(esbuild, [entryPath, "--bundle", "--format=iife", "--platform=browser", "--target=chrome120", "--outfile=" + bundlePath]);
+  const bundle = await readFile(bundlePath, "utf8");
+  await writeFile(htmlPath, '<!doctype html><meta charset="utf-8"><title>Assistance browser verification</title><body><script>' + bundle.replace(/<\/script/gi, "<\\/script") + "</script>");
+  const { stdout } = await run(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
+  const output = /<pre id="assistance-results">([^<]+)<\/pre>/.exec(stdout);
+  if (!output) throw new Error("Browser produced no test report: " + stdout.slice(-3000));
+  const payload = JSON.parse(decodeURIComponent(output[1]));
+  console.log("[assistance-browser] " + payload.userAgent);
+  for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
+  const passed = payload.results.filter(result => result.ok).length;
+  console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
+  exitCode = payload.results.length === 9 && passed === 9 ? 0 : 1;
+} catch (error) {
+  console.error("[assistance-browser] " + (error.stack || String(error)));
+} finally {
+  // execFile waits for Chromium to exit and kills it on timeout. Its unique
+  // profile and generated bundle are always removed, including on failures.
+  await rm(dir, { recursive: true, force: true }).catch(error => console.error("[assistance-browser] cleanup: " + error.message));
+}
+process.exitCode = exitCode;

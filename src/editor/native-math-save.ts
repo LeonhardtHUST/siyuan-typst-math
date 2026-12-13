@@ -1,0 +1,53 @@
+import type { NativeMathEditorSourceInput } from "./native-math-editor.ts";
+
+type Host = {
+  toolbar?: { subElementCloseCB?: () => unknown };
+  wysiwyg?: { flushPendingInput?: () => unknown };
+};
+
+/** Flushing the block alone does not commit the formula panel's textarea. */
+async function commitFormula({ protyle, textarea }: NativeMathEditorSourceInput): Promise<void> {
+  const host = protyle as Host | null;
+  const toolbar = host?.toolbar;
+  if (typeof toolbar?.subElementCloseCB !== "function") throw new Error("Missing formula commit callback");
+  const focused = textarea.ownerDocument.activeElement === textarea;
+  const { selectionStart, selectionEnd, selectionDirection } = textarea;
+  let result: unknown;
+  try {
+    result = toolbar.subElementCloseCB();
+  } finally {
+    // The host can synchronously focus the block. Restore before yielding to another edit.
+    if (focused && textarea.isConnected) {
+      try {
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+      } catch { /* Focus restoration is independent of the write. */ }
+    }
+  }
+  if (await result === false || await host?.wysiwyg?.flushPendingInput?.() === false) {
+    throw new Error("Host rejected formula save");
+  }
+}
+
+export function createNativeMathSave(autoEnabled: () => boolean, onFailure: (error: unknown) => void) {
+  const pending = new WeakMap<HTMLTextAreaElement, ReturnType<typeof setTimeout>>();
+  function cancel(textarea: HTMLTextAreaElement) {
+    const timer = pending.get(textarea);
+    if (timer !== undefined) clearTimeout(timer);
+    pending.delete(textarea);
+  }
+  function save(input: NativeMathEditorSourceInput) {
+    cancel(input.textarea);
+    return commitFormula(input).catch(onFailure);
+  }
+  function schedule(input: NativeMathEditorSourceInput) {
+    const { textarea, source } = input;
+    cancel(textarea);
+    if (input.composing || !source.trim() || !autoEnabled()) return;
+    pending.set(textarea, setTimeout(() => {
+      pending.delete(textarea);
+      if (textarea.isConnected && textarea.value === source && autoEnabled()) void save(input);
+    }, 450));
+  }
+  return { save, schedule, cancel };
+}
