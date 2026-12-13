@@ -616,6 +616,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
   const modules = {
     siyuan: {
       Plugin,
+      getAllEditor: options.listOpenEditors ? () => views.map(({ protyle }) => ({ protyle })) : undefined,
       ProtyleMethod: hostMathApi,
       Setting: class {
         items = [];
@@ -940,7 +941,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     events.get("destroy-protyle")({ detail: { protyle: views[index].protyle } });
   };
   const scan = () => scanView(0);
-  if (!options.emptyView) {
+  if (!options.emptyView && !options.missedStaticLoad) {
     if (events.has("loaded-protyle-static")) scan();
   }
   const shadow = () => (display === "block" ? element.firstElementChild?.firstElementChild : element.firstElementChild)?.shadowRoot ?? null;
@@ -1110,6 +1111,53 @@ test("entry forwards the native math editor hook and removes it on stop", async 
   host.plugin.onunload();
   assert.equal(host.editor.disposals, 1);
 });
+
+test("startup observes already open editors before any tab or edit event", async (t) => {
+  const host = await createHost("block", false, false, { missedStaticLoad: true, listOpenEditors: true });
+  t.after(() => host.plugin.onunload());
+  await settleJob(host, 0);
+  const clone = host.element.cloneNode(true);
+  clone.setAttribute("data-render", "true");
+  host.root.replaceChildren(clone);
+  await host.flush();
+  assert.equal(preview.renderPreviewOutputOf(clone, "block")?.tagName, "SVG");
+  host.scan();
+  assert.equal(host.observers.filter(observer => observer.target === host.root).length, 1);
+  host.destroyView(0);
+  assert.ok(host.observers.find(observer => observer.target === host.root).disconnected);
+});
+
+for (const event of ["open-noneditableblock", "loaded-protyle-dynamic"]) {
+  test(`${event} recovers a restored tab that missed static load and observes subsequent edits`, async (t) => {
+    const host = await createHost("block", false, false, {
+      missedStaticLoad: true, mode: "typst-first", content: "integral x dif x\n&= x^2 / 2",
+    });
+    t.after(() => host.plugin.onunload());
+    await settleJob(host, 0);
+    assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
+    const clone = host.element.cloneNode(true);
+    clone.setAttribute("data-render", "true");
+    clone.setAttribute("data-editing", "true");
+    assert.equal(clone.getAttribute("data-typst-layout"), "measured");
+    host.root.replaceChildren(clone);
+    await host.flush();
+    assert.equal(preview.renderPreviewOutputOf(clone, "block"), null);
+    const detail = { protyle: host.protyle, renderElement: clone, toolbar: {} };
+    host.events.get(event)({ detail });
+    if (event === "open-noneditableblock") host.editor.options.onEditingChange(true, clone);
+    await host.flush();
+    assert.equal(preview.renderPreviewOutputOf(clone, "block")?.tagName, "SVG");
+    assert.equal(host.jobs.length, 1);
+    assert.equal(clone.getAttribute("data-editing"), "true");
+    assert.equal(clone.getAttribute("data-content"), host.element.getAttribute("data-content"));
+    clone.setAttribute("data-content", "x+1");
+    host.document.mutations.push({ type: "attributes", target: clone, attributeName: "data-content" });
+    await host.flush();
+    assert.equal(host.jobs.length, 2);
+    await settleJob(host, 1);
+    assert.equal(preview.renderPreviewOutputOf(clone, "block")?.tagName, "SVG");
+  });
+}
 
 test("entry editor dialect follows the working source and current document/global mode", async () => {
   const host = await createHost();
@@ -2433,6 +2481,35 @@ for (const display of ["block", "inline"]) {
     await host.jobs[1].promise;
     await host.flush();
     assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
+  });
+
+  test(`${display} nested HTML replacements recover marked clones without another edit`, async (t) => {
+    const host = await createHost(display);
+    t.after(() => host.plugin.onunload());
+    await settleJob(host, 0, success);
+    const original = host.element;
+    original.setAttribute("data-render", "true");
+    original.setAttribute("data-editing", "true");
+    const item = host.document.createElement("div");
+    item.setAttribute("data-type", "NodeListItem");
+    host.root.append(item);
+    item.append(original);
+    const clone = original.cloneNode(true);
+    assert.ok(clone.hasAttribute("data-render-typst"));
+    assert.equal(preview.renderPreviewOutputOf(clone, display), null);
+    item.replaceChildren(clone);
+    await host.flush();
+    assert.equal(preview.renderPreviewOutputOf(clone, display)?.tagName, "SVG");
+
+    const subtree = item.cloneNode(true);
+    const list = host.document.createElement("div");
+    host.root.append(list);
+    list.replaceChildren(subtree);
+    await host.flush();
+    const restored = subtree.firstElementChild;
+    assert.equal(preview.renderPreviewOutputOf(restored, display)?.tagName, "SVG");
+    assert.equal(restored.getAttribute("data-content"), original.getAttribute("data-content"));
+    assert.equal(host.jobs.length, 1, "both clones use the cached output");
   });
 
   test(`${display} host rebuild of the owned preview subtree restores the formula`, async (t) => {

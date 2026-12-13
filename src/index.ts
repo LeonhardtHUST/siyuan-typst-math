@@ -8,7 +8,7 @@
  */
 import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
 import * as siyuanApi from "siyuan";
-import type { IEventBusMap } from "siyuan";
+import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave } from "./editor/native-math-save.ts";
@@ -1272,13 +1272,20 @@ export default class TypstPlugin extends Plugin {
       if (stopped) return;
       explicit_editing_state.set(renderElement, open);
       if (open) {
+        const root = scan_root_of(renderElement);
         queueMicrotask(() => {
-          if (stopped || !renderElement.isConnected) return;
-          // 首次点击刚打开面板时，宿主还没有稳定下来；这时替换公式 DOM
-          // 会让面板闪一下后被宿主的重绘关闭。面板可见时先不恢复预览，
-          // 由输入/重绘路径的 heal 继续兜底。
+          if (stopped || !renderElement.isConnected || !explicit_editing_state.get(renderElement) ||
+              root === null || scan_root_of(renderElement) !== root || is_retired_scan_root(root)) return;
+          const display = math_display_of(renderElement);
+          // 已打开的页签可能在挂观察器之前就复制了预览壳。仅在输出丢失时补扫，
+          // 不替换正常的公式或宿主正在定位面板的 KaTeX 节点。
+          if (renderElement.hasAttribute("data-render-typst") && renderElement.querySelector("[data-typst-preview]") &&
+              renderPreviewOutputOf(renderElement, display) === null && !active_render_requests.has(renderElement)) {
+            enqueue_scan(renderElement, display, "mutation");
+            return;
+          }
           if (host_formula_editor_visible()) return;
-          restore_editing_preview(renderElement, math_display_of(renderElement));
+          restore_editing_preview(renderElement, display);
         });
         return;
       }
@@ -4210,6 +4217,8 @@ export default class TypstPlugin extends Plugin {
     };
     const on_native_editor_open = (event: CustomEvent) => {
       if (!stopped) {
+        // 恢复的页签可能早于插件加载，未收到 loaded-protyle-static。
+        attach_observer(event.detail?.protyle);
         native_editor.enhance(event.detail);
       }
     };
@@ -7000,30 +7009,23 @@ export default class TypstPlugin extends Plugin {
       const mut_elems = mutations.filter(
         (m) => m.target.nodeType === Node.ELEMENT_NODE,
       );
-      // paste operation
-      const added_elems = mut_elems
-        .filter((m) =>
-          (m.target as HTMLElement).classList.contains("protyle-wysiwyg"),
-        )
-        .map((m) => Array.from(m.addedNodes.values()))
-        .flat()
-        .filter((n) => n.nodeType === Node.ELEMENT_NODE)
-        .map((n) => n as HTMLElement);
-      const added_inline_elems = added_elems
-        .map((e) =>
-          Array.from(
-            e.querySelectorAll<HTMLElement>(inline_selector).values(),
-          ),
-        )
-        .flat() as HTMLElement[];
-
-      const added_block_elems = added_elems
-        .map((e) =>
-          Array.from(e.querySelectorAll<HTMLElement>(block_selector).values()).concat(
-            e.matches(block_selector) ? [e] : [],
-          ),
-        )
-        .flat() as HTMLElement[];
+      // 移动块、撤销或粘贴都可能在列表等嵌套容器中克隆公式。克隆保留
+      // data-render 和预览按钮，但不复制 ShadowRoot。只检查新增子树及其自身。
+      const added_inline_elems: HTMLElement[] = [];
+      const added_block_elems: HTMLElement[] = [];
+      for (const mutation of mut_elems) {
+        if (mutation.type !== "childList") continue;
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType !== Node.ELEMENT_NODE || !node.isConnected) continue;
+          const added = node as HTMLElement;
+          if (added.matches(inline_selector)) added_inline_elems.push(added);
+          if (added.matches(block_selector)) added_block_elems.push(added);
+          if (!added.firstElementChild) continue;
+          for (const formula of added.querySelectorAll<HTMLElement>(`${inline_selector}, ${block_selector}`)) {
+            (is_inline_math_element(formula) ? added_inline_elems : added_block_elems).push(formula);
+          }
+        }
+      }
       const elements = Array.from(
         new Set(
           mutations
@@ -7458,6 +7460,7 @@ export default class TypstPlugin extends Plugin {
         remember_protyle_root(p);
         remember_doc_root(p);
         sync_typst_math_flag_of_protyle(p);
+        attach_observer(p);
         scan_element(p.wysiwyg.element);
       }
     };
@@ -8933,6 +8936,19 @@ export default class TypstPlugin extends Plugin {
     const scan_all_protyle = () => {
       if (stopped) {
         return;
+      }
+      // 在已打开文档里启用插件时，不会重发 static 事件。首扫时也要监听
+      // 这些页签，否则之后一次 HTML 重建就会丢失已挂载的 ShadowRoot。
+      try {
+        const { getAllEditor } = siyuanApi as { getAllEditor?: () => Array<{ protyle?: IProtyle }> };
+        for (const editor of getAllEditor?.() ?? []) {
+          const p = editor?.protyle;
+          if (p?.wysiwyg?.element?.isConnected && p.contentElement?.contains(p.wysiwyg.element)) {
+            attach_observer(p);
+          }
+        }
+      } catch (error) {
+        console.warn("[typst] 无法枚举已打开的编辑器，继续扫描文档:", error);
       }
       document
         .querySelectorAll<HTMLElement>(".protyle-wysiwyg")
