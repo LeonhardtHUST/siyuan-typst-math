@@ -637,6 +637,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
         editor.options = options;
         return {
           enhance: (detail) => { editor.enhanced.push(detail); return true; },
+          reconcileReplacements() {},
           dispose: () => { editor.disposals += 1; },
         };
       },
