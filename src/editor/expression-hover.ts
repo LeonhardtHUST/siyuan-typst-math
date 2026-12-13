@@ -1,3 +1,4 @@
+import { findMatchingBracket } from "../features/formula-editor/brackets.ts";
 import { expressionAt } from "./expression-range.ts";
 import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
 
@@ -13,7 +14,20 @@ const marker = "#1a7bc3";
 
 export function markedExpression(body: string, from: number, to: number) {
   if (body.toLowerCase().includes(marker.slice(1))) return null;
-  return body.slice(0, from) + '#text(fill: rgb("' + marker + '"), $' + body.slice(from, to) + '$)' + body.slice(to);
+  // Typst consumes a fraction operand's outer parentheses. Keep them
+  // outside #text so the probe doesn't turn them into two extra glyphs.
+  if (body[from] === "(" && body[to - 1] === ")" &&
+      (body.slice(0, from).trimEnd().endsWith("/") || body.slice(to).trimStart().startsWith("/"))) {
+    const pair = findMatchingBracket(body, from + 1);
+    if (pair.matched && pair.to === to - 1) {
+      from++;
+      to--;
+    }
+  }
+  // End the embedded code before an adjacent argument list or content block.
+  // Otherwise Typst reads e.g. #text(...)(v, x) as a second function call.
+  const separator = body[to] === "(" || body[to] === "[" ? " " : "";
+  return body.slice(0, from) + '#text(fill: rgb("' + marker + '"), $' + body.slice(from, to) + '$)' + separator + body.slice(to);
 }
 
 // The renderer emits one use per glyph and separate paths for rules and radicals.
@@ -32,6 +46,21 @@ export function locatePaint(probe: Element, preview: Element) {
         paint?.getAttribute("stroke")?.toLowerCase() === marker) result.push(actual[i]);
   }
   return result;
+}
+
+// A space has an advance but no outline. Use the gap between the adjacent
+// glyphs only when their vertical extents overlap on the same line.
+export function paintBounds(preview: Element, elements: Element[], expression: string) {
+  const rects = elements.map(el => el.getBoundingClientRect());
+  if (expression !== "space" || rects.length !== 1 || rects[0].width > 0) return rects;
+  const glyphs = [...preview.querySelectorAll(".typst-text use")];
+  const index = glyphs.indexOf(elements[0]);
+  const left = glyphs[index - 1]?.getBoundingClientRect();
+  const right = glyphs[index + 1]?.getBoundingClientRect();
+  if (!left || !right || left.right >= right.left ||
+      left.bottom <= right.top || right.bottom <= left.top ||
+      right.left - left.right > Math.max(left.height, right.height) * 2) return [];
+  return [new DOMRect(left.right, left.top, right.left - left.right, left.height)];
 }
 
 const placeholder = "918273645";
@@ -136,7 +165,8 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
         return;
       }
       let elements = [svg];
-      if (parsed.content.slice(range.from, range.to).trim() !== parsed.content.trim()) {
+      const expression = parsed.content.slice(range.from, range.to).trim();
+      if (expression !== parsed.content.trim()) {
         if (svg.localName === "math") {
           if (parsed.content.includes(placeholder)) return;
           const math = options.mathml?.(parsed.content.slice(0, range.from) + placeholder + parsed.content.slice(range.to));
@@ -151,7 +181,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
         if (!probe || controller.signal.aborted || field.value !== source || options.preview(source) !== svg) return;
         elements = locatePaint(probe, svg);
       }
-      remove.push(backdrop(doc, elements.map(el => el.getBoundingClientRect())));
+      remove.push(backdrop(doc, paintBounds(svg, elements, expression)));
     };
     await paint();
   }
