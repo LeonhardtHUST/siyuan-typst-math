@@ -1616,6 +1616,16 @@ export function createNativeMathEditorEnhancer(
       addTrackedListener(editor, wrapper, "keydown", (event) => {
         onKeyDownCapture(editor, event as KeyboardEvent);
       }, true);
+      // Keep the existing selection while the host moves the panel. Never
+      // redirect a later document key or paste into a previously active editor.
+      const dragHandle = panel.querySelector(".resize__move");
+      if (dragHandle) {
+        addTrackedListener(editor, dragHandle, "mousedown", event => {
+          if ((event as MouseEvent).button === 0 && ownerDocument.activeElement === textarea) {
+            event.preventDefault();
+          }
+        }, false);
+      }
       addTrackedListener(editor, textarea, "input", (event) => {
         onInput(editor, event);
       }, false);
@@ -1664,8 +1674,12 @@ export function createNativeMathEditorEnhancer(
           // 宿主通过隐藏面板结束编辑时，不一定移除 data-editing；显式通知一次关闭。
           try {
             const view = ownerDocument.defaultView;
-            if (view && view.getComputedStyle(panel).display === "none") {
-              notifyEditingChange(editor, false);
+            if (panel.classList?.contains("fn__none") || view?.getComputedStyle(panel).display === "none") {
+              // Enter finishes moving the caret in a microtask after synthetic
+              // Escape. Let it complete before tearing down the hidden editor.
+              if (editor.enterPending) queueMicrotask(() => disposeEditor(editor));
+              else disposeEditor(editor);
+              return;
             }
           } catch {
             // 面板在宿主销毁中不可测量时忽略。

@@ -2418,3 +2418,66 @@ test("typing reveals only the focused preview after layout and subsequent resize
   await Promise.resolve();
   assert.deepEqual(moves, [40, 30]);
 });
+
+test("a hidden but connected formula panel releases its session and can reopen", () => {
+  const host = createHost({ source: "alpha" });
+  const changes = [];
+  let cleanups = 0;
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onEditingChange: open => changes.push(open),
+    onPanelReady: () => () => cleanups++,
+  });
+  enhancer.enhance(host.detail);
+  host.panel.classList = { contains: name => name === "fn__none" };
+  host.window.mutationObservers[0].trigger();
+  assert.equal(cleanups, 1);
+  assert.equal(host.textarea.listenerCount("input"), 0);
+  assert.equal(host.textarea.parentElement, host.row);
+  host.panel.classList = { contains: () => false };
+  assert.equal(enhancer.enhance(host.detail), true);
+  enhancer.dispose();
+  assert.equal(cleanups, 2);
+  assert.deepEqual(changes, [true, false, true, false]);
+});
+
+test("hiding on synthetic Escape allows the Enter focus move before cleanup", async () => {
+  const host = createHost({ source: "alpha" });
+  const moves = [];
+  const enhancer = enterEnhancer({ enter: finishEnterOptions([], "nextLineEnd", moves) });
+  enhancer.enhance(host.detail);
+  host.textarea.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    host.panel.classList = { contains: name => name === "fn__none" };
+    queueMicrotask(() => host.window.mutationObservers[0].trigger());
+  });
+  pressKey(host, "Enter");
+  await flushMicrotasks();
+  assert.deepEqual(moves, ["nextLineEnd"]);
+  assert.equal(host.textarea.parentElement, host.row);
+  enhancer.dispose();
+});
+
+test("only dragging the title with an active textarea preserves formula focus", () => {
+  const host = createHost({ source: "alpha" });
+  const handle = host.document.createElement("span");
+  const after = host.document.createElement("button");
+  host.panel.appendChild(handle);
+  host.panel.appendChild(after);
+  const query = host.panel.querySelector.bind(host.panel);
+  host.panel.querySelector = selector => selector === ".resize__move" ? handle : query(selector);
+  const enhancer = createEnhancer([]);
+  enhancer.enhance(host.detail);
+  const down = node => {
+    const e = new FakeEvent("mousedown", { button: 0 });
+    node.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  host.textarea.focus();
+  assert.equal(down(handle), true);
+  assert.equal(down(after), false);
+  host.document.activeElement = null;
+  assert.equal(down(handle), false);
+  enhancer.dispose();
+  assert.equal(handle.listenerCount("mousedown"), 0);
+});

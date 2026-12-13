@@ -521,3 +521,13 @@ test("data-editing 残留但公式面板不可见时解除冻结", () => {
   assert.match(section, /display\\s\*:\\s\*none/);
   assert.match(section, /isEditingFormula\(element\)/);
 });
+
+test("formula toolbar hints preserve host pin state and leave document typing to SiYuan", () => {
+  const start = source.indexOf("onPanelReady: (panel, renderElement) =>");
+  const panel = source.slice(start, source.indexOf("onNotice: (reason) =>", start));
+  assert.ok(panel.includes("applyShortcutHints()"));
+  const hints = panel.slice(panel.indexOf("const applyHoverHint"), panel.indexOf("applyShortcutHints();"));
+  assert.ok(hints.includes("applyHoverHint(pinButton"));
+  assert.doesNotMatch(hints, /(?:set|remove)Attribute\(["']aria-label["']/);
+  assert.doesNotMatch(panel, /document\.addEventListener\(["'](?:keydown|paste)["']/);
+});
