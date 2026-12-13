@@ -1,4 +1,4 @@
-import { buildEquationOutline, equationLabelAttribute, equationRefAttribute, type EquationOutline, type EquationOutlineEvent } from './outline.ts';
+import { buildEquationOutline, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute, type EquationOutline, type EquationOutlineEvent } from './outline.ts';
 
 const nativeId = /^\d{14}-[a-z0-9]{7}$/;
 const maxEvents = 4096;
@@ -30,14 +30,14 @@ export function createSavedEquationCollector(documentId:string) {
       if (!overBudget) {
         owners.set(blockId,element);
         if (heading) events.push({kind:'heading',blockId,level:Number(heading[1])});
-        if (label!==null) events.push({kind:'equation',blockId,label});
+        if (label!==null) events.push({kind:'equation',blockId,label,style:equationStyle(element.getAttribute(equationStyleAttribute))});
         if (reference!==null) events.push({kind:'reference',blockId,label:reference});
         overBudget = events.length > maxEvents;
       }
       return {blockId,target:label!==null,reference:reference!==null};
     },
-    finish(): EquationOutline {
-      if (!hasAnnotations) return buildEquationOutline([]);
+    finish(includeHeadings = false): EquationOutline {
+      if (!hasAnnotations && !includeHeadings) return buildEquationOutline([]);
       if (overBudget) return {ok:false,reason:'over-budget'};
       if (invalidIdentity) return {ok:false,reason:'ambiguous-block'};
       return buildEquationOutline(events,documentId);

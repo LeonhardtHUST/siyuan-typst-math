@@ -76,3 +76,14 @@ test('an unusable width hint is dropped rather than guessed', () => {
     assert.equal(numberedDisplayWidth(screen, numbered, viewBox), null, `${screen}/${numbered}/${viewBox}`);
   }
 });
+
+test('Typst prefixes survive PNG preparation with adequate space and bounded input', () => {
+  for (const number of ['(T-1.2.3.4.5.6.7)', '(T-C0.1)', '(T-N22)', '(T-AA)', '(T-R.MMMDCCCLXXXVIII)']) {
+    const rendered = withEquationNumber(svg, number);
+    assert.ok(rendered.ok && rendered.svg.includes('>' + number + '</text>'));
+    assert.ok(rendered.viewBox.width >= 132 + 18 * number.length);
+  }
+  for (const bad of ['(T-<a>)','(T-10000)','(T-1" onload=)','(T-R.XXXXXZ)']) {
+    assert.equal(withEquationNumber(svg, bad).ok, false);
+  }
+});
