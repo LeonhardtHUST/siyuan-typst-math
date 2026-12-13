@@ -3,8 +3,8 @@
 - 状态：**已实现并本地验证**（未发布、未改版本、未提交）
 - 基线：`098a051`（v0.1.7）+ 本轮工作树改动
 - 决策依据：独立审核报告《siyuan-typst-math 离线资源瘦身研究》P0 路线
-- 实测数据：[packed-assets-measure.json](../evidence/OPT-PACKED-20261210/packed-assets-measure.json)
-- 独立归档复核：[packed-candidate-verification.json](../evidence/OPT-PACKED-20261210/packed-candidate-verification.json)
+- 实测数据：[packed-assets-measure.json](../../evidence/OPT-PACKED-20261210/packed-assets-measure.json)
+- 独立归档复核：[packed-candidate-verification.json](../../evidence/OPT-PACKED-20261210/packed-candidate-verification.json)
 
 ---
 
@@ -26,7 +26,7 @@
 
 ## 1. 为什么是 gzip，不是 Brotli
 
-对**真实锁定文件**的实测（[measure JSON](../evidence/OPT-PACKED-20261210/packed-assets-measure.json)）：
+对**真实锁定文件**的实测（[measure JSON](../../evidence/OPT-PACKED-20261210/packed-assets-measure.json)）：
 
 | 方案 | 资源传输字节 | 相对原始 |
 |---|---:|---:|

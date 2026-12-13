@@ -54,6 +54,7 @@ test('the insert width follows the number column instead of the formula width', 
   // column plus a 12 gap). The inserted width must grow by the same ratio.
   assert.equal(numberedDisplayWidth(120, 180, '0 0 120 40'), 180);
   assert.equal(numberedDisplayWidth(200, 180, '0 0 120 40'), 300);
+  assert.equal(numberedDisplayWidth(200, 180, 120), 300, "MathML uses the unnumbered export width");
   // A non-zero origin is irrelevant; only the width participates.
   assert.equal(numberedDisplayWidth(120, 180, '10 20 120 40'), 180);
 });
@@ -65,6 +66,8 @@ test('an unusable width hint is dropped rather than guessed', () => {
     [-5, 180, '0 0 120 40'],
     [120, 0, '0 0 120 40'],
     [120, Number.NaN, '0 0 120 40'],
+    [120, 180, 0],
+    [120, 180, Number.NaN],
     [120, 180, ''],
     [120, 180, '0 0 0 40'],
     [120, 180, 'a b c d'],

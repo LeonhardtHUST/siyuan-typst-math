@@ -1,13 +1,17 @@
 # 测试与校验入口（TESTING）
 
-本文件记录本仓库**实际可运行**的测试/校验命令、前提与已知基线；规划性描述不写在这里。
-
 ## 1. 运行环境
 
-- Node.js **≥ 24**：使用内置 `node:test`、`--test` 原生 glob 与原生 TypeScript 类型擦除（测试可直接 `import` 仓库内 `.ts`），不引入 vitest/jest/ts-node。
-- CI 固定 Node 24；已在 Linux/WSL2 用官方 **24.22.3** 实跑无依赖环境及带资产环境，见 [Node 24 证据](engineering/evidence/M1-20261125/node24-ci-equivalent.json)。保留此前 26.13.1 的历史证据；未验证 Node 22.x 及更低版本。
-- 单元测试不要求安装项目依赖、不访问公网；使用 Node 内置模块与仓库文件。部分夹具测试会在回环地址启动临时 HTTP 服务、创建独占临时目录，并在测试结束后清理。已安装包/真实资源的对照项可按 §4 单独 skip。
-- 本机 `.vite-plus` 的 `bun`/`npm` shim 可能触网解析依赖，优先直接调用 `node`；`node --run <script>` 也不经过 npm。
+使用 Node.js **≥ 24** 和 Bun **1.3.2**。CI 使用 Node 24。首次运行完整单元测试或 P0 前，在仓库根目录准备依赖和锁定资产。这一步可能需要联网。
+
+```sh
+bun install --frozen-lockfile
+node scripts/fetch-assets.mjs
+```
+
+部分测试会直接读取 `node_modules` 中的许可原件和 `public/` 下的字体、WASM。准备好这些文件后，测试本身无需访问公网。请允许夹具在回环地址启动临时 HTTP 服务，并在临时目录写入测试文件。
+
+Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直接调用 `node` 或 `node --run` 可避免本机包管理器在运行脚本时重新解析依赖。早期环境记录见 [Node 24 证据](engineering/evidence/M1-20261125/node24-ci-equivalent.json)。
 
 ## 2. 命令（均在仓库根目录执行）
 
@@ -28,35 +32,38 @@
 | 在线补齐资源后构建 | `node --run build` | 先锁摘要验证，再类型检查、Vite、ABI；缺资源时可联网 |
 | 离线构建 | `node --run build:offline` | 禁止资源下载；缺失/不符直接失败，然后执行相同验证、类型、Vite、ABI |
 | 本地全量验证（一条命令） | `node scripts/test/local-verify.mjs` | 依次跑严格类型、资产校验、隔离离线构建、ABI、全量测试、真实编译器冒烟、发布门禁、npm 暂存与带捕获重建；产物落在 `tmp/local-verify-*/`，不触碰仓库 `dist/` 与 `package.zip`；收据见该目录 `local-verify.json` |
+| 真实预设编译与诊断 | `node scripts/test/presets-compile.mjs` | 编译预设样例，检查宏依赖、处理器、宏名及分层行号。P0 也执行此项 |
+| MathML 浏览器验证 | `node tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs` | 依赖本机 Chrome 或 Chromium 及 `node_modules/.bin/esbuild`。检查公式的 DOM 结构、净化与布局 |
 | 真实引擎诊断坐标 | `node scripts/test/engine-diagnostic-range.mjs` | Node 内真实 WASM（无 DOM/宿主），把引擎原始 range 直接喂给生产映射函数；需 `public/wasm`+`public/fonts` 就位，缺资源会失败而不是跳过；`--json` 出机器可读报告 |
 
 ## 3. 测试发现规则（重要）
 
 - `test`/`test:unit` 只匹配 `tests/**/*.test.mjs`。**不要**改用裸 `node --test`：Node 的默认发现还会执行 `**/test/**/*.js`，会把 `scripts/test/fixtures.mjs` 这类共享夹具当测试执行。本机已在临时夹具目录复现（在同名位置放一个顶层抛错的夹具：裸 `node --test` 会执行它并以失败退出；`node --test "tests/**/*.test.mjs"` 只运行 `tests/` 下的测试，嵌套与根层测试都会被匹配）。
-- 无依赖单元测试放 `tests/**`，文件名以 `.test.mjs` 结尾；helper/夹具不要使用该后缀。必须读取下载资产的独立门禁显式运行，不纳入无依赖发现范围。
-- `test` 与 `test:unit` 使用同一条发现命令；`test:unit` 是与 CI 对齐的稳定名字。合成字体测试在 CI 中实际执行，不从 CI 读取下载字体。真实字体及安装包许可对照须按上面的独立命令实际验证，不能用单元测试结果抵扣。
+- 单元测试放在 `tests/**`，文件名以 `.test.mjs` 结尾。共享夹具不要使用该后缀。`scripts/test/` 下的独立检查需要显式运行。
+- `test` 与 `test:unit` 使用同一条发现命令。P0 还会运行真实字体解析、严格的安装包许可对照与编译检查。
 - 测试可只读仓库内文件（例如 `tests/build/licenses.test.mjs` 读取 `public/licenses/**`，该目录需随仓库提交），不访问公网、不修改仓库源码或真实用户数据；合成文件写入测试独占的临时目录。
 
 ## 4. skip 的含义
 
 - 未执行 `fetch-assets`/`build` 的新克隆没有 `public/fonts/`、`public/wasm/`（二者被 `.gitignore` 忽略），`tests/build/verify-assets.test.mjs` 的 “validates the repository's real assets offline” 会 **skip**。
 - skip 只说明该断言未执行，**不等于通过**；Node 报告会单独统计 skipped，不能据此声称离线/ABI/全平台已验证。
-- 当前工作区具备真实资产：`public/fonts` 23 个 + `public/wasm` 2 个 = **25 个文件、56,668,895 字节**，与 `scripts/assets-lock.json` 一致。2026-11-16 离线候选快照为 **250/250 通过、0 skip**；Next 改名快照为 **412/412、0 skip**；随后框架验证的 [509 项历史快照](engineering/evidence/M0-20261116/verification.json) 已被保留；净化边界和时钟修复后的新快照为 **525/525、0 skip、tsc 0**，精确命令、UTC 日期、HEAD/tree 与84项源/test/build输入哈希见 [修复后 M0 验证](engineering/evidence/M0-20261116/verification-after-boundary-fix.json)。其 HEAD 为 `7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f`，选择性工作树 SHA-256 为 `57332f1d2a03823c5c94fddc2f38758d81c04e7135a6839956bf43b9555bdf74`，task-92 独立重算84/84一致。HEAD/tree 是未改写的祖先身份，不表示 HEAD 原样已通过；未列举的既有转换/ABI脚本当时 tracked-clean，经该 HEAD 绑定。后续接线或源码变更须重新验证，单测也不等于原生浏览器、实际宿主或通用SVG安全签收。
+- `scripts/assets-lock.json` 锁定了 23 个字体和 2 个 WASM，共 **25 个文件、56,614,470 字节**。2026-11-16 离线候选快照为 **250/250 通过、0 skip**；Next 改名快照为 **412/412、0 skip**；随后框架验证的 [509 项历史快照](engineering/evidence/M0-20261116/verification.json) 已被保留；净化边界和时钟修复后的新快照为 **525/525、0 skip、tsc 0**，精确命令、UTC 日期、HEAD/tree 与84项源/test/build输入哈希见 [修复后 M0 验证](engineering/evidence/M0-20261116/verification-after-boundary-fix.json)。其 HEAD 为 `7082c6cbba3b751c5c8dd1cd01e9f9a69b01051f`，选择性工作树 SHA-256 为 `57332f1d2a03823c5c94fddc2f38758d81c04e7135a6839956bf43b9555bdf74`，task-92 独立重算84/84一致。HEAD/tree 是未改写的祖先身份，不表示 HEAD 原样已通过；未列举的既有转换/ABI脚本当时 tracked-clean，经该 HEAD 绑定。后续接线或源码变更须重新验证，单测也不等于原生浏览器、实际宿主或通用SVG安全签收。
 - Noto 随附测试始终运行法律正文/GPL/元数据检查，只有本地字体字节与 name 表对比缺文件时才跳过（3 个顶层测试与 1 个子测试）。字体存在但损坏必须失败。SDK 文本测试同理：只有本地 npm 包对比一项可跳过，其余随附文本检查始终运行。
 
 ## 5. 类型门禁
 
-- `node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit` 于 2026-11-16 在当前工作树已通过，退出码 0。
+- `node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit` 于 2026-11-16 在当时的工作树已通过，退出码 0。
 - 历史 `Response(Uint8Array<ArrayBufferLike>)` 的 TS2345 已由字体缓存保留 `fetch().arrayBuffer()` 的实际 `ArrayBuffer` 修复，23 字体回读字节不变；未降低 TypeScript、跳过检查或添加不安全类型断言。
-- `typecheck` 已进入 `build` 与 `build:offline`。无依赖单测任务不跑 TypeScript；独立 P0 任务则要求严格类型检查、离线构建与真实引擎门禁全部通过。
+- `typecheck` 已进入 `build` 与 `build:offline`。单测任务不单独运行类型检查。独立 P0 任务要求严格类型检查、离线构建与真实引擎门禁全部通过。
 
 ## 6. 测试分层
 
 | 类型 | 是否在 `.github/workflows/test.yml` 中 | 运行方式 / 依赖 |
 |---|---|---|
-| 单元测试（合成夹具/仓库内只读文件） | 是 | `node --test "tests/**/*.test.mjs"`；无需安装依赖、不联网 |
+| 单元测试 | 是 | `node --test "tests/**/*.test.mjs"`，先按第 1 节准备依赖和资产 |
 | 真实资产校验 | 锁定 P0 | `node --run verify:assets`；只读、不联网、**不执行 WASM** |
-| 含真实编译的离线构建 | 锁定 P0 | `scripts/test/ci-p0.mjs`：严格类型、离线构建/ABI、零跳过测试、真实 compile/render 与本地包校验。行内 query 另由精确 Worker 浏览器门禁验证 |
+| 含真实编译的离线构建 | 锁定 P0 | `scripts/test/ci-p0.mjs`：严格类型、离线构建/ABI、测试与跳过原因核验、真实编译、渲染与本地包校验。行内 query 另由精确 Worker 浏览器门禁验证 |
+| MathML 浏览器验证 | 锁定 P0 | 工作流在 `ci-p0.mjs` 成功后单独启动无头 Chrome。缺少浏览器或 esbuild 会导致任务失败 |
 | 真实浏览器 large-unique | 否 | 隔离 Chrome 装载精确归档内生产入口与 Worker，逐条关联请求、产物和诊断，不替代原生思源 |
 | 原版／补丁版思源集成 | 否 | 隔离真实宿主，按各 gate 参数显式运行 |
 
@@ -64,8 +71,12 @@
 
 - 文件：`.github/workflows/test.yml`；触发：`push` 到 `main` 与 `pull_request`。
 - 托管环境：GitHub 托管 `ubuntu-latest`（不使用 self-hosted）。
-- 权限：`permissions: contents: read`；`actions/checkout@v4` 且 `persist-credentials: false`。
-- 快速任务不安装依赖，运行 `node --test "tests/**/*.test.mjs"`，保留 skip。锁定 P0 任务用 Bun 1.3.2 `--frozen-lockfile` 和锁定资产作前置准备，再用只启用回环地址的网络命名空间，以普通用户执行 `node scripts/test/ci-p0.mjs tmp/e108-ci-NEW`。P0 对测试失败或任何 skip 一律失败。
+- 权限：`permissions: contents: read`；`actions/checkout@v6` 且 `persist-credentials: false`。
+- 两个任务都按第 1 节安装依赖并准备资产。单元测试运行 `node --test "tests/**/*.test.mjs"`，单独报告跳过数。
+- P0 用默认中文运行真实预设编译。单元测试任务还会在独立的 Node 进程中调用 `setLocaleForTesting('en_US')`，然后载入 `scripts/test/presets-compile.mjs`，核对英文宏诊断。
+- P0 在只启用回环地址的网络命名空间中以普通用户执行 `node scripts/test/ci-p0.mjs tmp/e108-ci-NEW`。运行前须将 `NEW` 换成小写字母、数字或连字符组成的新标识，确保输出目录尚不存在。
+- P0 要求至少一项通过，无失败、无 TODO。最多允许跳过 20 项，每项必须注明原因，且原因须匹配浏览器 DOM 环境或可选的 Temml 后端。其他跳过会使 P0 失败。
+- MathML 浏览器验证在同一回环网络中以普通用户运行。结果单列在 Actions 日志中，不计入 Node 测试总数或 `ci-p0.json`。本地复验需另跑第 2 节的浏览器命令。
 - 两个任务均不读取 secrets，不发布、不部署、不上传产物；原生宿主门禁不触发远端运行。
 - 已本地复演 P0 的断网命令；本地复演不是 GitHub Actions 实跑。原生思源/跨端证据也不可用这两个任务替代。
 
@@ -84,14 +95,14 @@ PowerShell 示例（在仓库根目录执行；为本次构建选择全新输出
 
 ```powershell
 $env:TYPST_OUTPUT_DIR = Join-Path $PWD 'tmp\my-new-adapter-check\dist'
-npm run build:offline
+node --run build:offline
 node scripts/test/host-adapter-smoke.mjs --run --bundle-dir $env:TYPST_OUTPUT_DIR
 ```
 
 - 无参数、`--help` 或仅 import 模块不会启动服务器/浏览器，也不读取构建产物。只有显式 `--run --bundle-dir <绝对目录>` 才执行；参数错误 exit 2，运行失败 exit 1，通过 exit 0。
 - 结果写入新建的 `tmp/host-adapter-smoke-<随机值>/`，含 `result.json`、命令日志、源码产物摘要，以及 stock/registry 各自的初始和编辑后截图。不要覆盖旧失败报告。
 - stock 模式不暴露注册 API，运行真实构建插件的 DOM/MutationObserver 路径。registry 模式主动调用插件注册的 `canRender` 和 `render`，核对纯探测不获取资产、8 个节点回调和行内边界处理，并在编辑后再次调用。
-- 两种模式都在固定回环 mock 中运行真实 Worker/WASM。初始 7 个 SVG 加 1 个编译错误诊断；编辑后错误块恢复为 SVG。25 项锁内资产和 Worker 应各请求一次，无额外路径。
+- 两种模式都在固定回环 mock 中运行真实 Worker/WASM。初始 7 个 SVG 加 1 个编译错误诊断；编辑后错误块恢复为 SVG。Worker 和 25 项锁内资产各请求一次。默认 packed 构建按 `asset-storage.json` 选择传输文件，清单本身请求一次。含 Brotli 时还会请求一次 `vendor/brotli-dec.wasm`。若在构建前设置 `TYPST_ASSET_STORAGE=raw`，夹具直接提供字体和 WASM，不请求清单或解码器。
 - registry 使用 1600ms 时间门槛避开启动兜底扫描，但这不是“兜底扫描已完成”的独立信号，不能证明真实宿主里两条适配路径互斥。`mockHost:true` 只覆盖本地夹具，不是 stock/patched 思源兼容性验收。
 - 清理只关闭本次脚本自己的浏览器会话和 HTTP 服务器，不调用夹具 `unload()`，不能视为插件卸载或完整 dispose 验收。
 

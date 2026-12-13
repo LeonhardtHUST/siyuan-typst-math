@@ -55,7 +55,7 @@ test("渲染键带引擎身份：与同一 base key 的 SVG 结果绝不同键",
 
 test("幂等判定：只有本模块标记齐全且确有子树时才跳过", () => {
   const key = lightMathRenderKey("k");
-  const root = { firstElementChild: {} };
+  const root = { firstElementChild: { tagName: "math" } };
 
   const fresh = fakeElement();
   assert.equal(shouldSkipLightMath(fresh, key, root), false, "没有标记不得跳过");
@@ -65,6 +65,7 @@ test("幂等判定：只有本模块标记齐全且确有子树时才跳过", ()
     [lightMathEngineAttribute]: lightMathEngineValue,
   });
   assert.equal(shouldSkipLightMath(rendered, key, root), true);
+  assert.equal(shouldSkipLightMath(rendered, key, { firstElementChild: { tagName: "svg" } }), false);
   assert.equal(shouldSkipLightMath(rendered, lightMathRenderKey("other"), root), false, "换键必须重渲染");
   assert.equal(shouldSkipLightMath(rendered, key, { firstElementChild: null }), false, "空子树必须重渲染");
   assert.equal(shouldSkipLightMath(rendered, key, null), false, "没有 shadow root 必须重渲染");

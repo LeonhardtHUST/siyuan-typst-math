@@ -250,3 +250,68 @@ test("native panel apply mode sends the checkpoint to the caller without restori
   assert.deepEqual(applied, ["\\t{restored}"]);
   assert.deepEqual(restored, [], "native apply must not call the document writer");
 });
+
+test("inline preview must be verified before confirmation, and readback errors warn about possible writes", async () => {
+  const calls = [];
+  let verified = false;
+  const filter = { docId: "doc-1", blockId: "block-1", display: "inline", slot: 0 };
+  const cp = checkpoint("i", { ...filter, source: "A", context: { ...checkpoint("i").context, inlineSiblings: "[]" } });
+  const panel = createFormulaHistoryPanel(fakeDocument(), {
+    filter,
+    port: {
+      document: async () => ({ ok: true, value: documentOf([cp]) }),
+      inspectInline: async () => verified
+        ? { ok: true, before: "text $B$", previousSource: "B", count: 1 }
+        : { ok: false, reason: "slot-unverified" },
+      restore: async (target, before) => {
+        calls.push([target.id, before]);
+        return { ok: false, reason: "readback-mismatch" };
+      },
+    },
+  });
+  await panel.refresh();
+  const find = (attr, value = "i") => findBy(panel.element, node => node.getAttribute?.("data-history-" + attr) === value)[0];
+  const status = find("status", "panel");
+  find("restore").fire("click");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(status.textContent, /复制/);
+  assert.equal(find("confirm").hidden, true);
+  assert.equal(find("restore").hidden, true);
+  find("confirm-yes").fire("click");
+  assert.deepEqual(calls, []);
+  verified = true;
+  await panel.refresh();
+  find("restore").fire("click");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(find("confirm").hidden, false);
+  assert.equal(findBy(find("confirm"), node => node.tagName === "PRE")[0].textContent, "− B\n+ A");
+  find("confirm-yes").fire("click");
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, [["i", "text $B$"]]);
+  assert.match(find("status", "panel").textContent, /写入可能已经生效/);
+  panel.dispose();
+});
+
+test("legacy inline checkpoints offer copy alone in the browser and native editor", async () => {
+  for (const applyMode of [false, true]) {
+    const calls = [];
+    const filter = { docId: "doc-1", blockId: "block-1", display: "inline", slot: 0 };
+    const panel = createFormulaHistoryPanel(fakeDocument(), {
+      filter,
+      onApply: applyMode ? () => calls.push("apply") : undefined,
+      port: {
+        document: async () => ({ ok: true, value: documentOf([checkpoint("i", { ...filter, source: "legacy" })]) }),
+        copy: async source => { calls.push(source); return true; },
+        inspectInline: async () => { calls.push("inspect"); return { ok: false }; },
+      },
+    });
+    await panel.refresh();
+    const find = attr => findBy(panel.element, node => node.getAttribute?.("data-history-" + attr) === "i")[0];
+    assert.equal(find("restore"), undefined);
+    assert.equal(find("confirm-yes"), undefined);
+    find("checkpoint").fire("click");
+    find("copy").fire("click");
+    assert.deepEqual(calls, ["legacy"]);
+    panel.dispose();
+  }
+});

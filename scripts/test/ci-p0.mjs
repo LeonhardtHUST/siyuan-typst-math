@@ -51,6 +51,7 @@ try {
   report.tests={passed,failed:0,skipped};
   const smokeDir=join(out,'compiler-smoke');
   run('real-compiler-smoke',['scripts/test/compiler-smoke.mjs','--out-dir',smokeDir]);
+  run('real-compiler-presets',['scripts/test/presets-compile.mjs']);
   run('real-worker-capability-matrix',['scripts/test/engine-capability-gate.mjs',dist]);
   const release=await validateRelease({root:dist,sourceRoot:repo,archivePath});
   writeFileSync(join(out,'local-package-validation.json'),JSON.stringify(release,null,2)+'\n',{flag:'wx'});

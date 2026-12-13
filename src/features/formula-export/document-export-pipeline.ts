@@ -29,6 +29,23 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
   let current: AbortController | null = null;
   let disposed = false;
   const abort = () => current?.abort(new DOMException("Document export cancelled", "AbortError"));
+  const verifySnapshot = async (
+    signal: AbortSignal,
+    engine: EnginePlan,
+    captured: Awaited<ReturnType<Input["snapshot"]>>,
+    markup: CapturedMarkup,
+    verifyRasters?: () => Promise<void>,
+  ) => {
+    throwIfAborted(signal);
+    const verify = engine.assertCurrent;
+    if (verify) await runWithExportSignal(signal, () => verify(signal));
+    if (verifyRasters) await verifyRasters();
+    // Lute marshals attributes from Go maps; equal DOM can have a different
+    // attribute order. Compare canonical export structure rather than bytes.
+    const { docId, title } = markup.snapshot;
+    await runWithExportSignal(signal, () => captured.assertCurrent(signal, html => html === captured.html ||
+      JSON.stringify(captureDocumentMarkup(options.document, html, {docId, title})) === JSON.stringify(markup)));
+  };
   return {
     get active() { return current !== null; },
     cancel: abort,
@@ -51,7 +68,11 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
         const markup = captureDocumentMarkup(options.document, captured.html, {docId, title});
         const engine = await runWithExportSignal(combined, () => options.createPlan(markup, captured.attrs, combined));
         throwIfAborted(combined);
-        return await runner.run(markup.snapshot, {signal: combined, prepare: engine.prepare, yieldToHost});
+        const rendered = await runner.run(markup.snapshot, {signal: combined, prepare: engine.prepare, yieldToHost});
+        await verifySnapshot(combined, engine, captured, markup);
+        engine.assertPublication?.();
+        throwIfAborted(combined);
+        return rendered;
       } finally {
         scope?.dispose();
         if (current === own) current = null;
@@ -95,20 +116,16 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
           yieldToHost});
         throwIfAborted(signal);
         report("verify");
-        const verify = engine.assertCurrent;
-        if (verify) await runWithExportSignal(signal,()=>verify(signal));
-        // Verification never reads more than the captured bounded aggregate.
-        for (const [path,version] of assetVersions) {
-          try {
-            const now = await runWithExportSignal(signal,()=>input.asset(path,signal,version.size));
-            if (!now || now.mime !== version.mime || now.bytes.length !== version.size ||
-                await runWithExportSignal(signal,()=>sha(now.bytes)) !== version.sha) throw new FormulaExportFailure("stale");
-          } catch { throwIfAborted(signal); throw new FormulaExportFailure("stale"); }
-        }
-        // Lute marshals attributes from Go maps; equal DOM can have a different
-        // attribute order. Compare canonical export structure rather than bytes.
-        await runWithExportSignal(signal,()=>captured.assertCurrent(signal,html=>html===captured.html ||
-          JSON.stringify(captureDocumentMarkup(options.document,html,{docId,title}))===JSON.stringify(markup)));
+        await verifySnapshot(signal, engine, captured, markup, async () => {
+          // Verification never reads more than the captured bounded aggregate.
+          for (const [path,version] of assetVersions) {
+            try {
+              const now = await runWithExportSignal(signal,()=>input.asset(path,signal,version.size));
+              if (!now || now.mime !== version.mime || now.bytes.length !== version.size ||
+                  await runWithExportSignal(signal,()=>sha(now.bytes)) !== version.sha) throw new FormulaExportFailure("stale");
+            } catch { throwIfAborted(signal); throw new FormulaExportFailure("stale"); }
+          }
+        });
         engine.assertPublication?.();
         throwIfAborted(signal);
         if (engine.resourceVersions && svgFormulaIds.length > 0 && rasterPaths.length > 0) {

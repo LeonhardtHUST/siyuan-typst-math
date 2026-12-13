@@ -65,7 +65,8 @@
 - 字体字节的本地 SHA-256 锁在 [assets-lock.json](scripts/assets-lock.json)；除 Noto 有一个官方 SPDX 清单哈希匹配外，本地哈希只证明本地文件身份，不等于上游来源认证。
 - Noto 的 `noto-cjk/LICENSE` 是**通用 OFL 1.1 正文**（从 typst-assets NOTICE 的原字节范围提取），不是 Noto 官方 LICENSE 原件；[COPYRIGHT](public/licenses/noto-cjk/COPYRIGHT) 转录自字体自身 name 表。不要把 dev-assets 的 Noto 子集声明套到这份全量 CJK 字体上。
 - 2026-11-17 起另随附 Noto 上游原文件 [noto-cjk/upstream/LICENSE](public/licenses/noto-cjk/upstream/LICENSE)：取自 `notofonts/noto-cjk` 固定提交 `f8d15753…` 的 `Serif/LICENSE`，逐字节复制。它与上面的通用正文条款相同，只多了 5 行前言，换行位置也不同；来源记录见 [noto-cjk/SOURCE.json](public/licenses/noto-cjk/SOURCE.json) 的 `upstreamOriginalLicenseFile`。
-- 25 项运行时资产已逐项与上游字节比对，全部一致：23 个字体按 commit 固定的 URL 下载，2 个 WASM 通过 npm registry 的 integrity 与发布签名校验，证据见 [upstream-identity.json](docs/engineering/evidence/E0-04/upstream-identity.json)。这只证明与上游发布的字节相同，不是法律结论，也不能证明 tag 历史上从未移动。
+- 2026-11-17 的[上游字节比对](docs/engineering/evidence/E0-04/upstream-identity.json)以当时的资产锁（SHA-256 `5e136008…`）为准。23 个字体和 2 个 WASM 当时均与上游发布文件一致。
+- 当前插件使用带编译警告补丁的编译器 WASM。npm 上游原件的 SHA-256 以 `5343822b` 开头，当前锁定的重建文件为 `4c99d98b4dbee8b924811c0ee6acc8dc9e1199881d412c2890eb7fa2ab8b2295`。补丁及配套胶接代码见 [COMPILER-REBUILD.json](public/licenses/typst-sdk/COMPILER-REBUILD.json)。渲染器 WASM 仍采用锁定的上游版本。
 - 字体声明覆盖的是上游 NOTICE 所声明的组件/路径；本插件实际只分发 `pluginBundle[]` 中列出的 23 个字体文件。未分发的 IBM Plex、PT Sans、Ubuntu、Fira Math、Twitter Color Emoji、ICC、syntaxes/theme 等见 `explicitExclusions[]`。
 
 ## 6. 随附法律文本与路径

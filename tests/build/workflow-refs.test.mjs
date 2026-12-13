@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { load } from 'js-yaml';
 import { hasCode } from './source-assertions.mjs';
 
 // A workflow only fails after a push, and a broken reference there can block a
@@ -48,6 +49,17 @@ test('the test globs the workflows use are the ones the repository actually runs
   for (const glob of globs) {
     assert.ok(glob.startsWith('tests/') || glob.startsWith('scripts/'), `unexpected test target: ${glob}`);
   }
+});
+
+test('plugin CI compiles presets in both locales and runs the DOM checks offline', () => {
+  const { jobs } = load(workflows.find(({ name }) => name === 'test.yml').text);
+  const english = jobs.unit.steps.find(step => step.run?.includes('presets-compile.mjs'));
+  assert.ok(english && !english.if && !english['continue-on-error']);
+  assert.match(english.run, /setLocaleForTesting\('en_US'\);\s+await import\('\.\/scripts\/test\/presets-compile\.mjs'\)/);
+  const isolated = jobs.p0.steps.find(step => step.run?.includes('unshare --net'));
+  assert.ok(isolated && !isolated.if && !isolated['continue-on-error']);
+  assert.match(isolated.run, /set -euo pipefail/);
+  assert.match(isolated.run, /\n\s*runuser --user .* scripts\/test\/ci-p0\.mjs .*\n\s*exec runuser --user .* tests\/renderer\/fastpath\/mathml-sanitizer\.browser-verify\.mjs\n/);
 });
 
 test('the release workflow still gates on the checks this repository strengthened', () => {

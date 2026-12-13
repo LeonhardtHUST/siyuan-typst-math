@@ -154,7 +154,7 @@ export function shouldSkipLightMath(
   if (element.getAttribute(lightMathEngineAttribute) !== lightMathEngineValue) {
     return false;
   }
-  return root.firstElementChild !== null;
+  return root.firstElementChild?.tagName.toLowerCase() === "math";
 }
 
 /** 切回完整 Worker 或换引擎时的清理：只清本模块写的标记，不动物主的内容。 */
