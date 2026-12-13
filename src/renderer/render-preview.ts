@@ -131,15 +131,38 @@ export function clearRenderPreview(
   return true;
 }
 
+// Selection.toString() only sees rendered text. Keep the Markdown in the light
+// DOM for Range/cloneContents and project it after the visual output so that
+// firstElementChild remains the SVG, MathML or diagnostic.
+const selectionSlots = new WeakMap<object, HTMLSlotElement>();
+
+export function replacePreviewOutput(
+  target: { replaceChildren(...nodes: Node[]): void },
+  ...nodes: Node[]
+): void {
+  const slot = selectionSlots.get(target);
+  if (slot && nodes.length) nodes.push(slot);
+  target.replaceChildren(...nodes);
+}
+
+function syncSelectionSource(element: HTMLElement, container: Element, display: RenderPreviewDisplay): void {
+  const source = element.getAttribute("data-content") ?? "";
+  const text = display === "inline" ? `$${source}$` : `\n$$\n${source}\n$$\n`;
+  const span = container.firstElementChild;
+  if (span?.hasAttribute("data-typst-source") && span.textContent !== text) span.textContent = text;
+}
+
 function createPreviewContainer(
   element: HTMLElement,
   display: RenderPreviewDisplay,
   keyboardFocusable: boolean,
   nativeCaret: boolean,
+  selectable: boolean,
 ): ShadowRoot | null {
-  const existing = renderPreviewRootOf(element, display);
-  if (existing !== null) {
-    return existing;
+  const existing = findPreviewContainer(element, display);
+  if (existing?.shadowRoot) {
+    if (selectable) syncSelectionSource(element, existing, display);
+    return existing.shadowRoot;
   }
   const parent = display === "block" ? element.firstElementChild : element;
   if (parent === null) {
@@ -161,6 +184,15 @@ function createPreviewContainer(
     container.setAttribute("contenteditable", "false");
   }
   const shadowRoot = container.attachShadow({ mode: "open" });
+  if (selectable) {
+    const span = element.ownerDocument.createElement("span");
+    span.setAttribute("data-typst-source", "");
+    span.setAttribute("aria-hidden", "true");
+    container.append(span);
+    if (display === "block") container.setAttribute("contenteditable", "false");
+    syncSelectionSource(element, container, display);
+    selectionSlots.set(shadowRoot, element.ownerDocument.createElement("slot"));
+  }
   ownedPreviewParents.set(container, parent);
   // 先记住将被挤掉的宿主内容，再接管；清理时据此恢复（见 displacedPreviewChildren）。
   // 快照只收宿主内容：任何带 data-typst-preview 的节点都是本插件的容器（包括宿主
@@ -208,7 +240,8 @@ export function ensureRenderPreview(
     }
   }
   const nativeCaret = options?.allowDetached !== true && options?.nativeCaret === true;
-  return createPreviewContainer(element, display, projection === undefined && !nativeCaret, nativeCaret);
+  return createPreviewContainer(element, display, projection === undefined && !nativeCaret, nativeCaret,
+    projection === undefined && options?.allowDetached !== true);
 }
 
 
@@ -224,5 +257,5 @@ export function ensureEditingPreview(
   if (!element.isConnected) return null;
   const root = element.closest(".protyle-wysiwyg");
   if (root === null || !root.isConnected) return null;
-  return createPreviewContainer(element, display, false, nativeCaret);
+  return createPreviewContainer(element, display, false, nativeCaret, true);
 }

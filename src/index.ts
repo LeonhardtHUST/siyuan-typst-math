@@ -1169,7 +1169,6 @@ export default class TypstPlugin extends Plugin {
     let typst_block_click_handler: ((event: Event) => void) | null = null;
     /** 键盘入口监听器（document 级）。 */
     let keydown_listener: ((event: KeyboardEvent) => void) | null = null;
-    let copy_listener: ((event: ClipboardEvent) => void) | null = null;
     /** 文档 id → 视图根；跨标签同步时用它定位要重扫的视图（DOM 里拿不到可靠的 doc id 选择器）。 */
     const doc_root_map = new Map<string, Set<HTMLElement>>();
     const root_doc_ids = new WeakMap<HTMLElement, string>();
@@ -1587,10 +1586,6 @@ export default class TypstPlugin extends Plugin {
         if (keydown_listener !== null) {
           document.removeEventListener("keydown", keydown_listener, true);
           keydown_listener = null;
-        }
-        if (copy_listener !== null) {
-          document.removeEventListener("copy", copy_listener, true);
-          copy_listener = null;
         }
       } catch (error) {
         console.warn("[typst] 移除键盘入口监听失败:", error);
@@ -4313,7 +4308,7 @@ export default class TypstPlugin extends Plugin {
 
     const observed_formula_errors = new WeakMap<HTMLElement,{panel:Element;source:string;documentId:string;diagnostic:ObservedFormulaDiagnostic}>();
     const remember_formula_error = (element:HTMLElement,shadow:ShadowRoot,source:string|null,documentId:string|null,outcome:CompileOutcome) => {
-      const panel=shadow.lastElementChild;
+      const panel=Array.from(shadow.querySelectorAll('[data-typst-diagnostic]')).pop() ?? null;
       const diagnostic=summarizeFormulaCompileError(outcome);
       const panelValue=panel?.getAttribute('data-typst-diagnostic');
       // 行内公式的失败只在 shadow 里留行内标记（inline-error），不能要求块级
@@ -7859,7 +7854,7 @@ export default class TypstPlugin extends Plugin {
                   if (!seen || seen.source!==locator.source || seen.documentId!==doc_id ||
                       active_render_requests.has(element) || !mounted_package_scope_current(element)) return;
                   const shadow=locator.kind==='block'?block_shadow_root_of(element):inline_shadow_root_of(element);
-                  if (shadow?.lastElementChild===seen.panel) return seen.diagnostic;
+                  if (shadow && seen.panel.parentNode===shadow) return seen.diagnostic;
                 },
                 openConcept:blockId=>{
                   if (!current() || !/^\d{14}-[a-z0-9]{7}$/.test(blockId)) return false;
@@ -8923,39 +8918,6 @@ export default class TypstPlugin extends Plugin {
       keydown_listener = on_math_keydown;
     }
 
-    // 行内公式是 contenteditable=false 的渲染节点，宿主默认复制会把它从纯文本里丢掉。
-    // 选区里含行内公式时，把公式源以 $...$ 形式补回纯文本剪贴板。
-    const on_copy_inline_formula = (event: ClipboardEvent): void => {
-      try {
-        const active = document.activeElement as HTMLElement | null;
-        if (active !== null && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
-        const selection = document.getSelection?.();
-        if (selection === null || selection === undefined || selection.rangeCount === 0) return;
-        const range = selection.getRangeAt(0);
-        const formulas = Array.from(document.querySelectorAll<HTMLElement>(inline_selector))
-          .filter((element) => range.intersectsNode(element));
-        if (formulas.length === 0) return;
-        const cloned = range.cloneContents();
-        const holder = document.createElement("div");
-        holder.append(cloned);
-        for (const formula of Array.from(holder.querySelectorAll<HTMLElement>(inline_selector))) {
-          const source = formula.getAttribute("data-content") ?? "";
-          formula.replaceWith(document.createTextNode(`$${source}$`));
-        }
-        const clipboard = event.clipboardData;
-        if (clipboard === null) return;
-        clipboard.setData("text/plain", holder.textContent ?? "");
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      } catch {
-        // Clipboard is best-effort; never break host copy.
-      }
-    };
-    if (!mobile_frontend) {
-      document.addEventListener("copy", on_copy_inline_formula, true);
-      copy_listener = on_copy_inline_formula;
-    }
-
     // 跨标签同步：收到同 origin 的档位信号后，**重新向内核读取属性**再重扫（信号不承载真相）。
     const on_document_mode_storage = (event: StorageEvent) => {
       if (stopped || event.key !== documentModeSignalKey) {
@@ -9071,6 +9033,13 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 /* 公式容器：背景/焦点均由插件变量控制；去掉浏览器默认的黑色 focus ring。 */
 [data-typst-preview] { background: var(--typst-math-background, transparent); border-radius: 3px; }
 [data-typst-preview="block"] { display: block; width: 100%; box-sizing: border-box; }
+[data-typst-preview]:has(> [data-typst-source]) { position: relative; user-select: all; }
+[data-typst-preview] > [data-typst-source] {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  color: transparent !important; white-space: pre; user-select: all;
+}
+[data-typst-preview="block"] > [data-typst-source] { display: flex; align-items: center; justify-content: center; }
+[data-typst-source]::selection { color: transparent; background: var(--b3-theme-primary-light, Highlight); }
 [data-typst-preview]:focus { outline: none; }
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
 ${equationLinksCss}

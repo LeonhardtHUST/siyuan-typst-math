@@ -1,3 +1,4 @@
+import { replacePreviewOutput } from "./render-preview.ts";
 /**
  * OPT-WIRE-01：轻量 Typst 数学路径的**呈现层**（与 fastpath 生成层分开）。
  *
@@ -108,7 +109,7 @@ export function mountLightMathMl(
   const imported = ownerDocument.importNode(source, true);
   // 对齐 Typst 模板的 em 基准；这是本模块自己的常量，不含任何源文内容。
   imported.style.fontSize = lightMathFontSize;
-  root.replaceChildren(imported);
+  replacePreviewOutput(root, imported);
   return { kind: "mounted", math: imported };
 }
 
