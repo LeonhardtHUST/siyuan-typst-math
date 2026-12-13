@@ -6,6 +6,7 @@ import type { HoverProbe } from "../../editor/expression-hover.ts";
  * 校验时机（防抖、编译）和写回都由调用方负责，这样 VM 里可以确定性地测交互，不必等真实编译。
  */
 import { buttonState, describeEditorStatus, type FormulaEditorModel } from "./editor.ts";
+import { planIndentedNewline } from "../editor-indent/newline.ts";
 import { planBracketEdit } from "../../editor/selection-wrapping.ts";
 import { isMathText } from "../../editor/correction.ts";
 import { findMatchingBracket, wrapSelection } from "./brackets.ts";
@@ -84,7 +85,7 @@ export type FormulaEditorCallbacks = {
   readonly onCopy: () => void;
   /** 输入法组合开始/结束：组合期间不应触发校验或保存。 */
   readonly onComposition: (composing: boolean) => void;
-  /** 缩进设定（以闭包注入）：对话框只借它画缩进对齐线，Tab 的候选/占位符/移焦语义不变。 */
+  /** 缩进设定（以闭包注入）：对话框用它处理换行缩进、绘制缩进对齐线，Tab 的候选/占位符/移焦语义不变。 */
   readonly indentOptions?: DraftHighlightIndent;
   /** 打开公式历史面板（由调用方注入存储/恢复；对话框只提供右上角入口与挂载点）。 */
   readonly onHistory?: (host: EditorElementLike) => void;
@@ -827,6 +828,25 @@ export const createFormulaEditorDialog = (
         } else if (!applySuggestion(activeIndex)) return;
         event.preventDefault();
         event.stopPropagation();
+        return;
+      }
+    }
+    if (event.key === "Enter" && !withModifier && !event.altKey && !textarea.disabled && callbacks.indentOptions) {
+      const { text, start, end } = selection();
+      let options;
+      try {
+        options = callbacks.indentOptions.options();
+      } catch {
+        return; // 读取设置失败时保留浏览器换行。
+      }
+      const edit = planIndentedNewline(text, start, end, options, dialect());
+      if (edit) {
+        event.preventDefault();
+        event.stopPropagation();
+        rememberCursor();
+        textarea.value = text.slice(0, edit.from) + edit.insert + text.slice(edit.to);
+        selectRange(edit.selectionFrom, edit.selectionTo);
+        commitInput(textarea.value);
         return;
       }
     }

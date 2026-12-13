@@ -1,6 +1,6 @@
 import { collectFormulaCandidates, formulaIndexSelector, indexFormulaSnapshot, locateIndexedFormula, type FormulaIndex, type FormulaIndexRow, type FormulaLocator } from './index.ts';
 import { loadSavedFormulaIndex } from './saved.ts';
-import { equationLabelAttribute, equationOutlineSelector, equationRefAttribute, readLoadedEquationOutline, type EquationOutline } from '../equation-reference/outline.ts';
+import { formatEquationNumber, type EquationTarget, equationStyleAttribute, equationLabelAttribute, equationOutlineSelector, equationRefAttribute, readLoadedEquationOutline, type EquationOutline } from '../equation-reference/outline.ts';
 import { resolveRelatedEquations, type RelatedEquations } from '../equation-reference/related.ts';
 import { searchLibrarySymbols, type SymbolLibrary } from '../symbol-library/library.ts';
 import { createFormulaReadPanel } from '../agent-api/panel.ts';
@@ -35,6 +35,11 @@ export function openFormulaIndexDialog(options: Readonly<{
   library?: () => SymbolLibrary;
   observedDiagnostic?: (node:HTMLElement,locator:FormulaLocator)=>ObservedFormulaDiagnostic|undefined;
   openConcept?: (blockId:string) => boolean;
+  equationView?: {
+    read: () => EquationOutline | null;
+    subscribe: (listener: () => void) => () => void;
+    openBlock: (id: string) => boolean;
+  };
   closed: () => void;
 }>, readSaved:typeof loadSavedFormulaIndex=loadSavedFormulaIndex): () => void {
   const {document, root, documentId, current, admit, closed} = options;
@@ -79,7 +84,7 @@ export function openFormulaIndexDialog(options: Readonly<{
   const equations = document.createElement('details');
   equations.setAttribute('data-index-equations','1');
   const equationTitle = document.createElement('summary');
-  const loadedTitle = t('dialog.formulaIndex.equationsTitle.loaded');
+  const loadedTitle = t(options.equationView ? 'equation.index' : 'dialog.formulaIndex.equationsTitle.loaded');
   const savedTitle = t('dialog.formulaIndex.equationsTitle.saved');
   equationTitle.textContent = loadedTitle;
   const equationResults = document.createElement('ul');
@@ -112,9 +117,11 @@ export function openFormulaIndexDialog(options: Readonly<{
   let saved: { formulas:FormulaIndex<null>; outline:EquationOutline } | null = null;
   let pending: AbortController | null = null;
   let related: Extract<RelatedEquations,{ok:true}> | null = null;
+  const unsubscribe = options.equationView?.subscribe(() => { if (!saved && equations.open) schedule(); });
   const close = () => {
     if (finished) return;
     finished = true;
+    unsubscribe?.();
     clearTimeout(timer);
     pending?.abort();
     agentPanel.close();
@@ -136,33 +143,75 @@ export function openFormulaIndexDialog(options: Readonly<{
   function renderEquations(text:string) {
     if (!equations.open) return;
     equationResults.replaceChildren();
-    const outline = saved?.outline ?? readLoadedEquationOutline(root,admit,documentId);
-    const add = (value:string) => {
+    const outline = saved?.outline ?? (options.equationView ? options.equationView.read() : readLoadedEquationOutline(root,admit,documentId));
+    const add = (value:string, target?:EquationTarget, external=false) => {
       const item = document.createElement('li');
-      item.textContent = value;
+      if (target?.state === 'unique') {
+        const link = document.createElement('a');
+        link.href = `siyuan://blocks/${target.blockId}`;
+        link.textContent = formatEquationNumber(target.number);
+        link.onclick = event => {
+          event.preventDefault();
+          if (finished || !current() || !item.isConnected) return;
+          if (!external) {
+            if (!saved && options.equationView) {
+              const now = options.equationView.read();
+              if (!now?.ok || !now.targets.some(row => row.state === 'unique' && row.blockId === target.blockId &&
+                  row.number === target.number && row.label === target.label)) {
+                status.textContent = t('dialog.formulaIndex.stale');
+                return;
+              }
+            }
+            const live = readLoadedEquationOutline(root,admit,documentId);
+            const row = live.ok ? live.targets.find(entry => entry.blockId === target.blockId) : undefined;
+            if (row?.state === 'unique' && row.label === target.label && (saved || options.equationView || row.number === target.number)) {
+              const node = [...root.querySelectorAll<HTMLElement>(`[${equationLabelAttribute}]`)].find(node =>
+                node.closest('.protyle-wysiwyg') === root && admit(node) && node.getAttribute('data-node-id') === target.blockId);
+              if (node) {
+                close();
+                node.scrollIntoView({block:'center',inline:'nearest'});
+                return;
+              }
+            }
+            if ((!saved && !options.equationView) || !live.ok || row) { status.textContent = t('dialog.formulaIndex.stale'); return; }
+          }
+          if ((options.equationView?.openBlock ?? options.openConcept)?.(target.blockId)) close();
+          else status.textContent = t('dialog.formulaIndex.stale');
+        };
+        const description = document.createElement('span');
+        description.textContent = ' ' + value;
+        item.append(link, description);
+      } else item.textContent = value;
       equationResults.append(item);
     };
+    if (!outline) { add(t('equation.unavailable')); return; }
     if (outline.ok === false) { add(t('dialog.formulaIndex.outlineUnverified')); return; }
-    const matches = (label:string,id:string) => !text || label.toLowerCase().includes(text) || id.includes(text);
-    const display: string[] = [];
+    const matches = (label:string,id:string, target?:EquationTarget) => !text || label.toLowerCase().includes(text) ||
+      id.includes(text) || (target && formatEquationNumber(target.number).toLowerCase().includes(text));
+    const display: Parameters<typeof add>[] = [];
     for (const equation of outline.targets) {
-      if (!matches(equation.label,equation.blockId)) continue;
+      if (!matches(equation.label,equation.blockId,equation)) continue;
       const backlinks = outline.backlinks.get(equation.blockId) ?? [];
-      display.push([`(${equation.number}) ${equation.label}`,equation.blockId,equation.state==='conflict' ? t('dialog.formulaIndex.conflictDuplicate') : t('dialog.formulaIndex.backlinks',{count:backlinks.length})].join(' · '));
+      const details = equation.state==='conflict' ? t('dialog.formulaIndex.conflictDuplicate') :
+        t('dialog.formulaIndex.backlinks',{count:backlinks.length});
+      display.push([`${equation.label} · ${equation.blockId} · ${details}`, equation]);
       for (const link of related?.incoming.get(equation.blockId) ?? []) {
-        display.push(`${link.documentId} / ${link.source.blockId} → ${equation.label} · (${equation.number}) ${equation.blockId}`);
+        display.push([`${link.documentId} / ${link.source.blockId} → ${equation.label} · ${equation.blockId}`, equation]);
       }
     }
-    for (const ref of outline.references) if (matches(ref.label,ref.blockId)) {
+    for (const ref of outline.references) if (matches(ref.label,ref.blockId,ref.target)) {
       if (ref.targetDocumentId) {
         const result = related?.outgoing.get(ref.blockId);
-        const detail = result?.state==='resolved' ? `(${result.target.number}) ${result.target.blockId}` : result?.state==='conflict' ? t('dialog.formulaIndex.refConflict') :
+        const detail = result?.state==='resolved' ? result.target.blockId : result?.state==='conflict' ? t('dialog.formulaIndex.refConflict') :
           result?.state==='missing' ? t('dialog.formulaIndex.refMissing') : result?.state==='unavailable' ? t('dialog.formulaIndex.refUnavailable') : t('dialog.formulaIndex.refUnchecked');
-        display.push(`${ref.blockId} → ${ref.label} · ${ref.targetDocumentId} · ${detail}`);
-      } else display.push(`${ref.blockId} → ${ref.label} · ${ref.target ? `(${ref.target.number}) ${ref.target.blockId}` : ref.resolution==='conflict' ? t('dialog.formulaIndex.localConflict') : t('dialog.formulaIndex.localMissing')}`);
+        display.push([`${ref.blockId} → ${ref.label} · ${ref.targetDocumentId} · ${detail}`, result?.state==='resolved' ? result.target : undefined, true]);
+      } else display.push([`${ref.blockId} → ${ref.label} · ${ref.target ? ref.target.blockId : ref.resolution==='conflict' ? t('dialog.formulaIndex.localConflict') : t('dialog.formulaIndex.localMissing')}`,ref.target]);
     }
-    for (const invalid of outline.invalid) if (matches(invalid.label,invalid.blockId)) display.push([invalid.blockId,t('dialog.formulaIndex.invalidLabel',{label:invalid.label.slice(0,80)})].join(' · '));
-    for (const value of display.slice(0,maxVisibleRows)) add(value);
+    for (const invalid of outline.invalid) if (matches(invalid.label,invalid.blockId)) {
+      const detail = t('dialog.formulaIndex.invalidLabel',{label:invalid.label.slice(0,80)});
+      display.push([`${invalid.blockId} · ${detail}`]);
+    }
+    for (const row of display.slice(0,maxVisibleRows)) add(...row);
     if (display.length===0) add(t('dialog.formulaIndex.emptyEquations'));
     if (display.length>maxVisibleRows) add(t('dialog.formulaIndex.showingFirst',{count:maxVisibleRows}));
   }
@@ -339,7 +388,7 @@ export function openFormulaIndexDialog(options: Readonly<{
   document.body.append(dialog);
   try {
     dialog.showModal();
-    observer.observe(root, { subtree:true, childList:true, attributes:true, attributeFilter:['data-content','data-node-id','data-type','data-subtype',equationLabelAttribute,equationRefAttribute] });
+    observer.observe(root, { subtree:true, childList:true, attributes:true, attributeFilter:['data-content','data-node-id','data-type','data-subtype',equationLabelAttribute,equationRefAttribute,equationStyleAttribute] });
     render();
     query.focus();
   } catch (error) { close(); throw error; }

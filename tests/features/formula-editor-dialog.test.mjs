@@ -847,3 +847,29 @@ test("dialog bracket editing preserves undo, selection and literal Typst content
   assert.equal(key(")"), true);
   assert.equal(input.value, "text()");
 });
+
+test("草稿换行自动缩进，撤销时恢复括号内原始选区", () => {
+  const { document } = createFakeDocument();
+  const model = createFormulaEditorModel({ ...target, source: "mat(x)" });
+  const changes = [];
+  const dialog = createFormulaEditorDialog(document, model, {
+    indentOptions: { options: () => ({ mode: "tab", width: 4 }), guides: () => false },
+    onInput: value => changes.push(value), onSave() {}, onCancel() {}, onCopy() {}, onComposition() {},
+  });
+  dialog.update(model);
+  const input = findIn(dialog.element, node => node.tagName === "TEXTAREA")[0];
+  input.selectionStart = 4;
+  input.selectionEnd = 5;
+  const press = (key, props = {}) => {
+    let prevented = false;
+    input.fire("keydown", { key, preventDefault() { prevented = true; }, stopPropagation() {}, ...props });
+    return prevented;
+  };
+  assert.equal(press("Enter", { isComposing: true }), false);
+  assert.equal(press("Enter"), true);
+  assert.equal(input.value, "mat(\n\t\n)");
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [6, 6]);
+  assert.equal(press("z", { ctrlKey: true }), true);
+  assert.deepEqual(changes, ["mat(\n\t\n)", "mat(x)"]);
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [4, 5]);
+});

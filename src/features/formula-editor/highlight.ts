@@ -7,7 +7,7 @@ import { installIndentGuides, normalizeIndentOptions, type IndentOptions } from 
 const maxSource = 16_384;
 const maxTokens = 2_048;
 
-/** 缩进设定以闭包注入（PLAN-20261208 §3.1）；对话框只用它画对齐线，不改变 Tab 语义。 */
+/** 缩进设定以闭包注入（PLAN-20261208 §3.1）；对话框用它处理换行缩进和画对齐线，不改变 Tab 语义。 */
 export type DraftHighlightIndent = Readonly<{
   options: () => Partial<IndentOptions>;
   guides: () => boolean;

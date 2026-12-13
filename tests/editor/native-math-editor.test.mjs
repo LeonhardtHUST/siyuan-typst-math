@@ -1764,7 +1764,7 @@ test("module source avoids unsafe DOM, global listeners, timers and fallback wri
   }
   // Enter 换行必须用原生 setRangeText 替换选区（不写 value、不丢撤销/宿主监听）；
   // 只允许这一种调用形态。
-  assert.match(moduleSource, /setRangeText\("\\n", start, end, "end"\)/);
+  assert.match(moduleSource, /setRangeText\(insert, start, end, "end"\)/);
   assert.match(moduleSource, /queueMicrotask\(/);
   assert.match(moduleSource, /export function createNativeMathEditorEnhancer/);
 });
@@ -2480,4 +2480,23 @@ test("only dragging the title with an active textarea preserves formula focus", 
   assert.equal(down(handle), false);
   enhancer.dispose();
   assert.equal(handle.listenerCount("mousedown"), 0);
+});
+
+test("Shift+Enter auto-indents using live settings and reports one native edit", () => {
+  const host = createHost({ source: "  mat()" });
+  const { indent, state } = indentSettings();
+  const enhancer = enterEnhancer({ enter: newlineEnterOptions([]) }, { indent });
+  assert.equal(enhancer.enhance(host.detail), true);
+  state.mode = "spaces";
+  state.width = 2;
+  host.textarea.setSelectionRange(6, 6);
+  const inputsBefore = host.textarea.inputEvents.length;
+  pressKey(host, "Enter", { shiftKey: true });
+  assert.deepEqual(host.textarea.rangeTextCalls, [["\n    \n  ", 6, 6, "end"]]);
+  assert.equal(host.textarea.value, "  mat(\n    \n  )");
+  assert.equal(host.textarea.valueWrites.length, 0);
+  assert.deepEqual([host.textarea.selectionStart, host.textarea.selectionEnd], [11, 11]);
+  assert.equal(host.textarea.inputEvents.length, inputsBefore + 1);
+  assert.equal(host.textarea.inputEvents.at(-1).data, "\n    \n  ");
+  enhancer.dispose();
 });

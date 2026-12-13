@@ -159,12 +159,12 @@ function inspectHtml(html, chapter) {
   const images = [...main.matchAll(/<div class="formula--block" data-formula-id="([^"]+)"><img src="([^"]+)" width="(\d+)" height="(\d+)"[^>]*><\/div>/g)];
   assert.deepEqual(images.map(([, formulaId, , w, h]) => [formulaId, Number(w), Number(h)]),
     vectorIndices.map((index, i) => [formulaIds[i], vectors[index].width, vectors[index].height]));
-  const annotation = (n, ordinal, label) => `<span class="equation-number" id="${equationAnchor(n)}">(${chapter}.${ordinal}) ${label}</span>`;
+  const annotation = (n, ordinal, label) => `<span class="equation-number" id="${equationAnchor(n)}">(T-${chapter}.${ordinal}) ${label}</span>`;
   assert.ok(main.includes(images[0][0] + annotation(2, 1, 'eq:first')));
   assert.ok(main.includes(images[1][0] + annotation(3, 2, 'eq:second')));
   assert.deepEqual([...main.matchAll(/id="(typst-equation-[^"]+)"/g)].map(m => m[1]), [equationAnchor(2), equationAnchor(3)]);
   assert.deepEqual([...main.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [`#${equationAnchor(3)}`]);
-  assert.ok(main.includes(`<a href="#${equationAnchor(3)}">(${chapter}.2) eq:second</a>`));
+  assert.ok(main.includes(`<a href="#${equationAnchor(3)}">(T-${chapter}.2) eq:second</a>`));
   assert.ok(main.includes('Ambiguous reference.</p><span class="equation-unavailable">[Unresolved equation reference: eq:dup]</span>'));
   return images.map(m => m[2]);
 }

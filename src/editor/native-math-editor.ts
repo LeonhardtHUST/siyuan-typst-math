@@ -28,6 +28,7 @@ import {
   installIndentGuides,
   type IndentGuides,
 } from "../features/editor-indent/indent-guides.ts";
+import { planIndentedNewline } from "../features/editor-indent/newline.ts";
 import { commitIndentEdit } from "../features/editor-indent/textarea-indent.ts";
 
 export type NativeMathEditorContext = Readonly<{
@@ -384,7 +385,7 @@ const createSyntheticEscape = (view: Window | null): Event | null => {
 };
 
 /** 合成 input：让现有 onInput（高亮、历史、候选）与宿主刷新都感知换行插入。 */
-const createSyntheticInput = (view: Window | null): Event | null => {
+const createSyntheticInput = (view: Window | null, data: string): Event | null => {
   const inputConstructor = readEventConstructor<InputEventConstructor>(
     view,
     "InputEvent",
@@ -394,7 +395,7 @@ const createSyntheticInput = (view: Window | null): Event | null => {
       return new inputConstructor("input", {
         bubbles: true,
         inputType: "insertLineBreak",
-        data: "\n",
+        data,
       });
     } catch {
       // 浏览器拒绝 InputEvent 构造时退回 Event。
@@ -1260,15 +1261,27 @@ export function createNativeMathEditorEnhancer(
     const end = textarea.selectionEnd;
     const scrollTop = textarea.scrollTop;
     const scrollLeft = textarea.scrollLeft;
+    const indent = readIndentOptions();
+    const edit = indent && planIndentedNewline(
+      textarea.value, start, end, indent, editor.lastDialect ?? "typst",
+    );
+    const insert = edit?.insert ?? "\n";
     try {
-      textarea.setRangeText("\n", start, end, "end");
+      textarea.setRangeText(insert, start, end, "end");
     } catch {
       return;
+    }
+    if (edit && edit.selectionFrom !== start + insert.length) {
+      try {
+        textarea.setSelectionRange(edit.selectionFrom, edit.selectionTo);
+      } catch {
+        // 文本已经写入，即使无法移动光标也要继续通知宿主。
+      }
     }
     // 原生替换可能把滚动位置带向插入点，恢复用户原来的滚动视口。
     textarea.scrollTop = scrollTop;
     textarea.scrollLeft = scrollLeft;
-    const inputEvent = createSyntheticInput(resolveView(textarea));
+    const inputEvent = createSyntheticInput(resolveView(textarea), insert);
     if (!inputEvent) {
       return;
     }

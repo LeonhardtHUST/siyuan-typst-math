@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { planIndentedNewline } from "../../src/features/editor-indent/newline.ts";
 import {
   applyShiftTab,
   applyTab,
@@ -228,4 +229,27 @@ test("commitIndentEdit writes the value, selection, focus and one bubbling input
   assert.equal(events[0].bubbles, true);
   assert.equal(commitIndentEdit(textarea, { from: 99, to: 100, insert: "", selectionFrom: 0, selectionTo: 0 }), false);
   assert.equal(textarea.value, "alpha  ");
+});
+
+test("换行保留原有缩进，在左括号后按设定加深一级，匹配的右括号独占一行", () => {
+  for (const [before, after, options, expected, dialect = "typst"] of [
+    ["a\n \tx", "y", spaces(2), "\n \t|"],
+    ["    ", "x", tab, "\n    |"],
+    ["\tmat(", ")", spaces(2), "\n\t  |\n\t"],
+    ["\\t{", "}", tab, "\n\t|\n"],
+    ["  [", "x]", tab, "\n  \t|"],
+    ["#let x = {", "", spaces(3), "\n   |"],
+    ["  // (", ")", tab, "\n  |"],
+    ['  "(', ')"', tab, "\n  |"],
+    ["  \\{", "}", tab, "\n  |"],
+    ["  % (", ")", tab, "\n  |", "katex"],
+  ]) {
+    const source = before + "old" + after;
+    const edit = planIndentedNewline(source, before.length, before.length + 3, options, dialect);
+    assert.equal(applyEdit(source, edit).next, before + expected.replace("|", "") + after);
+    assert.equal(edit.selectionFrom, before.length + expected.indexOf("|"));
+    assert.equal(edit.selectionTo, edit.selectionFrom);
+  }
+  assert.equal(planIndentedNewline("x", 1, 1, tab, "typst"), null);
+  assert.equal(planIndentedNewline("  x", 0, 0, tab, "typst"), null);
 });

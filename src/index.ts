@@ -130,7 +130,10 @@ import { copyFormulaPng, readFormulaPngOptions, uploadedFormulaPngPath } from ".
 import { installFormulaPanelExport } from "./features/formula-export/export-menu.ts";
 import { numberedDisplayWidth, withEquationNumber } from "./features/formula-export/numbered-svg.ts";
 import { resolveEquationNumber } from "./features/equation-reference/caption.ts";
-import { readLoadedEquationOutline } from "./features/equation-reference/outline.ts";
+import { createEquationSession } from "./features/equation-reference/session.ts";
+import { equationLinksCss, affectsEquationDisplay, clearEquationDisplay } from "./features/equation-reference/display.ts";
+import { openLabelDialog, saveEquationLabel, saveEquationReference } from "./features/equation-reference/label.ts";
+import { formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
 import { createPortableDocumentExporter } from "./features/formula-export/document-export-pipeline.ts";
 import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
@@ -1451,6 +1454,8 @@ export default class TypstPlugin extends Plugin {
     };
     let stop_document_export: (() => void) | null = null;
     let close_formula_editor: (() => void) | null = null;
+    let equationSession: ReturnType<typeof createEquationSession> | undefined;
+    let close_equation_label: (() => void) | null = null;
     let close_formula_png_options: (() => void) | null = null;
     let close_scoped_presets: (() => void) | null = null;
     let close_conversion_preview: (() => void) | null = null;
@@ -1471,6 +1476,8 @@ export default class TypstPlugin extends Plugin {
         try { restore?.(); } catch (error) { console.warn("[typst] 清理主题或行内间距失败:", error); }
       }
       close_formula_editor?.();
+      equationSession?.dispose();
+      close_equation_label?.();
       close_formula_png_options?.();
       close_scoped_presets?.();
       close_conversion_preview?.();
@@ -1557,6 +1564,7 @@ export default class TypstPlugin extends Plugin {
         observer.disconnect();
       }
       protyle_observer_map.clear();
+      clearEquationDisplay(document.body);
       for (const timer of pending_timers) {
         clearTimeout(timer);
       }
@@ -7035,6 +7043,27 @@ export default class TypstPlugin extends Plugin {
       }
     };
 
+    const admitOutlineNode = (node: HTMLElement): boolean => !is_unclaimable_surface(node) && queryEmbedResultOf(node) === null;
+    const openEquationBlock = (id: string): boolean => {
+      if (stopped || !/^\d{14}-[a-z0-9]{7}$/.test(id)) return false;
+      try {
+        const host = window as unknown as {openFileByURL?: (uri:string)=>boolean};
+        if (host.openFileByURL?.(`siyuan://blocks/${id}`) === true) return true;
+        if (mobile_frontend && typeof siyuanApi.openMobileFileById === "function") {
+          siyuanApi.openMobileFileById(this.app, id, ["cb-get-context", "cb-get-hl"]);
+          return true;
+        }
+        if (!mobile_frontend && typeof siyuanApi.openTab === "function") {
+          void siyuanApi.openTab({app:this.app, doc:{id, action:["cb-get-context","cb-get-hl"]}})
+            .catch(() => { if (!stopped) showMessage(t("dialog.formulaIndex.stale"), 4000); });
+          return true;
+        }
+      } catch { return false; }
+      return false;
+    };
+    const refresh_numbers = (root?: HTMLElement) => {
+      if (root?.querySelectorAll && !is_retired_scan_root(root)) equationSession?.refresh(root);
+    };
     const attach_observer = (p: any) => {
       if (stopped || !p?.contentElement || is_retired_scan_root(p.wysiwyg?.element ?? p.contentElement) || protyle_observer_map.has(p)) {
         return;
@@ -7043,6 +7072,9 @@ export default class TypstPlugin extends Plugin {
         if (stopped || protyle_observer_map.get(p) !== observer || is_retired_scan_root(p.wysiwyg?.element ?? p.contentElement)) {
           return;
         }
+        if (mutations.some(affectsEquationDisplay)) refresh_numbers(p.wysiwyg?.element);
+        mutations = mutations.filter(m => m.type !== "characterData" && m.attributeName !== "data-id");
+        if (!mutations.length) return;
         // 标记段落可能被编辑（增删开关），每批变更同步一次开关状态
         sync_typst_math_flag_of_protyle(p);
         // E3-06：代码块内容可能被编辑 → 标记并让"处于预览且源码变了"的块重编译。
@@ -7063,7 +7095,9 @@ export default class TypstPlugin extends Plugin {
           }
           if(invalidated)scan_element(p.wysiwyg?.element??p.contentElement);
         }
-        process_mutations(mutations);
+        const renderChanges = mutations.filter(m => m.attributeName !== equationLabelAttribute &&
+          m.attributeName !== equationStyleAttribute && m.attributeName !== equationRefAttribute && m.attributeName !== "data-type" && m.attributeName !== "data-subtype");
+        if (renderChanges.length) process_mutations(renderChanges);
         // 编辑器关闭时宿主移除 data-editing：清余辉并重扫一次，让最终源渲染/错误呈现。
         if (mutations.some((m) => m.type === "attributes" && m.attributeName === "data-editing")) {
           const root = p.wysiwyg?.element ?? p.contentElement;
@@ -7087,14 +7121,17 @@ export default class TypstPlugin extends Plugin {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-content", "data-node-id", "data-editing", documentModeAttributes.typst, documentModeAttributes.katex,
-          "data-typst-block-page-height","data-doc-id","data-root-id"],
+        characterData: true,
+        attributeFilter: ["data-id", "data-content", "data-node-id", "data-editing", documentModeAttributes.typst, documentModeAttributes.katex,
+          "data-typst-block-page-height","data-doc-id","data-root-id", "data-type", "data-subtype",
+          equationStyleAttribute, equationLabelAttribute, equationRefAttribute],
       });
       const outer=p.contentElement.closest?.(".protyle");
       if(outer&&outer!==p.contentElement){
         observer.observe(outer,{attributes:true,attributeFilter:["data-node-id","data-doc-id"]});
       }
       protyle_observer_map.set(p, observer);
+      refresh_numbers(p.wysiwyg?.element);
     };
 
     // ---- 数学渲染器注册表适配（patched SiYuan，见 siyuan-patch 的 math-renderer-registry）----
@@ -7391,6 +7428,7 @@ export default class TypstPlugin extends Plugin {
       remember_doc_root(p);
       sync_typst_math_flag_of_protyle(p);
       attach_observer(p);
+      refresh_numbers(p.wysiwyg?.element);
       if (p.wysiwyg?.element instanceof HTMLElement) restore_switched_registry_claims(p.wysiwyg.element);
       scan_element(p.wysiwyg?.element ?? p.contentElement);
     };
@@ -7431,6 +7469,14 @@ export default class TypstPlugin extends Plugin {
       const root = element.closest<HTMLElement>(".protyle-wysiwyg");
       return docIdOf(element) ?? (root === null ? null : root_doc_ids.get(root) ?? null);
     };
+
+    const equations = createEquationSession({document, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
+    equationSession = equations;
+    const onEquationTransaction = (event: CustomEvent) => equations.transaction(event.detail);
+    this.eventBus.on("ws-main", onEquationTransaction);
+    track_event_unsubscribe("ws-main", onEquationTransaction);
+    this.eventBus.on("sync-end", equations.sync);
+    track_event_unsubscribe("sync-end", equations.sync);
 
     const editable_mode_node = (element: HTMLElement): boolean => {
       const surface = resolveRenderSurface(null,element);
@@ -7803,6 +7849,10 @@ export default class TypstPlugin extends Plugin {
             try {
               dismissFormulaIndex = openFormulaIndexDialog({document,root:indexRoot,documentId:doc_id,current,
                 admit:node=>!is_unclaimable_surface(node) && queryEmbedResultOf(node) === null,
+                equationView: {
+                  read: () => { void equations.ensure(indexRoot); return equations.current(indexRoot); },
+                  subscribe: equations.subscribe, openBlock: openEquationBlock,
+                },
                 library:symbolLibraryFor(doc_id),
                 observedDiagnostic:(element,locator)=>{
                   const seen=observed_formula_errors.get(element);
@@ -8314,6 +8364,60 @@ export default class TypstPlugin extends Plugin {
         click: () => open_formula_editor(target),
       });
       if (is_block_math_element(target) && editable_mode_node(target)) {
+        const blockId = target.getAttribute("data-node-id");
+        const docId = mode_document_id(target);
+        if (blockId && docId && /^\d{14}-[a-z0-9]{7}$/.test(blockId)) {
+          menu.addItem({label:t("equation.menu"), click: () => {
+            const current = (node: HTMLElement) => editable_mode_node(node) && is_block_math_element(node) &&
+              mode_document_id(node) === docId && node.getAttribute("data-node-id") === blockId;
+            if (close_equation_label || !current(target)) return;
+            const root = target.closest<HTMLElement>(".protyle-wysiwyg");
+            if (!root) return;
+            void equations.ensure(root);
+            const previous = target.getAttribute(equationLabelAttribute);
+            const previousStyle = target.getAttribute(equationStyleAttribute);
+            const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
+            try {
+              const dismiss = openLabelDialog(document, previous ?? `eq:b${blockId}`, async (label, style) => {
+                if (label && label !== previous) {
+                  await equations.ensure(root);
+                  const snapshot = equations.current(root);
+                  if (!snapshot?.ok || snapshot.targets.some(row => row.label === label && row.blockId !== blockId)) {
+                    throw new Error("Unconfirmed equation label");
+                  }
+                }
+                await saveEquationLabel(post, blockId, previous, label, () =>
+                  close_equation_label === dismiss && current(target) && target.getAttribute(equationLabelAttribute) === previous &&
+                  target.getAttribute(equationStyleAttribute) === previousStyle, previousStyle, style);
+                if (stopped) return;
+                equations.invalidate(docId);
+                for (const node of new Set([target, ...mode_block_targets(docId, blockId)])) {
+                  if (!current(node)) continue;
+                  if (label === null) node.removeAttribute(equationLabelAttribute);
+                  else node.setAttribute(equationLabelAttribute, label);
+                  if (!label || style === "section") node.removeAttribute(equationStyleAttribute);
+                  else node.setAttribute(equationStyleAttribute, style);
+                  refresh_numbers(scan_root_of(node) as HTMLElement);
+                }
+              }, label => {
+                const outline = equations.current(root);
+                return !!outline?.ok && outline.targets.some(row => row.label === label && row.blockId !== blockId);
+              }, () => { close_equation_label = null; }, equationStyle(previousStyle));
+              close_equation_label = dismiss;
+            } catch {
+              showMessage(t("equation.failed"), 5000);
+            }
+          }});
+        }
+        if (blockId && /^\d{14}-[a-z0-9]{7}$/.test(blockId) && target.hasAttribute(equationLabelAttribute)) {
+          menu.addItem({label:t("equation.copy"),click:async () => {
+            if (!editable_mode_node(target) || target.getAttribute("data-node-id") !== blockId) return;
+            try {
+              await navigator.clipboard.writeText(`((${blockId} "Typst"))`);
+              showMessage(t("equation.copied"), 2500);
+            } catch { showMessage(t("equation.copyFailed"), 4000); }
+          }});
+        }
         menu.addItem({label:t("index.edit-scoped-presets"),click:()=>void open_scoped_presets(target)});
         menu.addItem({label:t("index.preview-formula-conversion"),click:()=>open_conversion_preview(target,
           /^\s*\\t\{/.test(target.getAttribute("data-content") ?? "") ? "typst-to-latex" : "latex-to-typst")});
@@ -8437,17 +8541,17 @@ export default class TypstPlugin extends Plugin {
       ]);
       background.value = "transparent";
       // E2-06 / E4-02: opt-in equation number. The number is resolved from the
-      // current view's outline when the dialog opens and re-resolved before every
+      // whole-document index when the dialog opens and re-resolved before every
       // export; a revision mismatch disables the action instead of drawing a
       // stale number. Default is off.
       const outlineRoot = scan_root_of(target);
-      const outlineDocumentId = docIdOf(target);
+      const outlineDocumentId = mode_document_id(target);
       const numberBlockId = target.getAttribute("data-node-id");
-      const admitOutlineNode = (node: HTMLElement): boolean => !is_unclaimable_surface(node) && queryEmbedResultOf(node) === null;
       const currentNumber = () => {
         if (outlineRoot === null || outlineDocumentId === null || numberBlockId === null) return null;
         try {
-          return resolveEquationNumber(readLoadedEquationOutline(outlineRoot as unknown as HTMLElement, admitOutlineNode, outlineDocumentId), numberBlockId);
+          const outline = equations.current(outlineRoot as HTMLElement);
+          return outline?.ok ? resolveEquationNumber(outline, numberBlockId) : null;
         } catch {
           return null;
         }
@@ -8461,7 +8565,7 @@ export default class TypstPlugin extends Plugin {
       numberField.disabled = numberAtOpen?.ok !== true;
       const numberText = document.createElement("span");
       numberText.textContent = numberAtOpen?.ok === true
-        ? t("index.includeNumber", { number: numberAtOpen.number })
+        ? t("index.includeNumber", { number: formatEquationNumber(numberAtOpen.number).slice(1,-1) })
         : t("index.numberUnavailable");
       numberLabel.append(numberField, numberText);
       if (numberAtOpen?.ok !== true) {
@@ -8508,7 +8612,7 @@ export default class TypstPlugin extends Plugin {
         if (!numberField.checked) return null;
         const now = currentNumber();
         if (now === null || now.ok !== true || numberAtOpen?.ok !== true || now.revision !== numberAtOpen.revision) return "stale";
-        return { number: now.number };
+        return { number: formatEquationNumber(now.number) };
       };
       const run = (action: (options: {scale:number;background:string|null;equationNumber:{number:string}|null}) => Promise<string>) => {
         if (busy || !alive) return;
@@ -8649,6 +8753,55 @@ export default class TypstPlugin extends Plugin {
       return true;
     };
 
+    const add_reference_menu = (menu: { addItem(item: { label: string; click(): void }): void }, source: HTMLElement) => {
+      const id = source.getAttribute("data-node-id");
+      const root = source.closest<HTMLElement>(".protyle-wysiwyg");
+      const docId = mode_document_id(source);
+      if (!id || !/^\d{14}-[a-z0-9]{7}$/.test(id) || !root || !docId || !editable_mode_node(source)) return;
+      const current = (node: HTMLElement) => editable_mode_node(node) && mode_document_id(node) === docId &&
+        node.getAttribute("data-node-id") === id && node.getAttribute("data-type") === "NodeParagraph";
+      menu.addItem({label:t("equation.reference"), click: async () => {
+        if (close_equation_label || !current(source) || scan_root_of(source) !== root) return;
+        const previous = source.getAttribute(equationRefAttribute);
+        await equations.ensure(root);
+        if (close_equation_label || !current(source) || scan_root_of(source) !== root) return;
+        const outline = equations.current(root);
+        if (!outline?.ok) { showMessage(t("equation.unavailable"), 4000); return; }
+        const choices = outline.targets.filter(row => row.state === "unique");
+        if (!previous && !choices.length) {
+          showMessage(t("equation.noTargets"), 4000);
+          return;
+        }
+        try {
+          const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
+          const dismiss = openLabelDialog(document, previous ?? "", async label => {
+            if (label === previous) return;
+            const target = choices.find(row => row.label === label);
+            await saveEquationReference(post, id, previous, label, () => {
+              if (close_equation_label !== dismiss || !current(source) || scan_root_of(source) !== root ||
+                  source.getAttribute(equationRefAttribute) !== previous) return false;
+              if (!label) return true;
+              const now = equations.current(root);
+              return !!now?.ok && now.targets.some(row => row.state === "unique" && row.label === label &&
+                row.blockId === target?.blockId && row.number === target.number);
+            });
+            if (stopped) return;
+            for (const view of new Set([root, ...document_mode_roots(docId)])) {
+              for (const node of view.querySelectorAll<HTMLElement>(`[data-node-id="${id}"]`)) {
+                if (!current(node) || scan_root_of(node) !== view) continue;
+                if (label) node.setAttribute(equationRefAttribute, label);
+                else node.removeAttribute(equationRefAttribute);
+              }
+              refresh_numbers(view);
+            }
+          }, () => false, () => { close_equation_label = null; }, "section", choices);
+          close_equation_label = dismiss;
+        } catch {
+          showMessage(t("equation.failed"), 5000);
+        }
+      }});
+    };
+
     const on_block_icon_menu = (event: any) => {
       if (stopped) {
         return;
@@ -8656,6 +8809,10 @@ export default class TypstPlugin extends Plugin {
       const menu = event?.detail?.menu;
       const elements: HTMLElement[] = event?.detail?.blockElements ?? [];
       if (!menu || typeof menu.addItem !== "function") {
+        return;
+      }
+      if (elements.length === 1 && elements[0].getAttribute("data-type") === "NodeParagraph") {
+        add_reference_menu(menu, elements[0]);
         return;
       }
       // E3-06：typst 代码块先走自己的菜单（与数学菜单互不干扰）。
@@ -8820,7 +8977,10 @@ export default class TypstPlugin extends Plugin {
       }
       const p = event.detail.protyle;
       if (p?.wysiwyg?.element === indexedFormulaRoot && indexedFormulaRoot !== null) dismissFormulaIndex?.();
-      if (p?.wysiwyg?.element instanceof HTMLElement) forget_doc_root(p.wysiwyg.element);
+      if (p?.wysiwyg?.element instanceof HTMLElement) {
+        equations.forget(p.wysiwyg.element);
+        forget_doc_root(p.wysiwyg.element);
+      }
       const observer = protyle_observer_map.get(p);
       if (observer) {
         observer.disconnect();
@@ -8913,6 +9073,22 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-preview="block"] { display: block; width: 100%; box-sizing: border-box; }
 [data-typst-preview]:focus { outline: none; }
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
+${equationLinksCss}
+/* Reserve matching gutters so the formula remains centered. */
+.protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .6em;
+}
+[data-typst-equation-number] > [data-typst-preview="block"] { overflow-x: auto; }
+[data-typst-equation-number]:has(> [data-typst-preview="block"])::before,
+[data-typst-equation-number]:has(> [data-typst-preview="block"])::after {
+  content: attr(data-typst-equation-number);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+[data-typst-equation-number]::before { visibility: hidden; }
 /* 转换结果的双栏 diff 模态（E3-02）：自建、不依赖宿主 Dialog。 */
 .typst-conversion-modal {
   position: fixed; inset: 0; z-index: 9999;

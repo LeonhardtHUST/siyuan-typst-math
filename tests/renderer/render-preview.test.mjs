@@ -94,6 +94,9 @@ import * as formulaPngOptions from "../../src/features/formula-export/single-for
 import * as numberedSvg from "../../src/features/formula-export/numbered-svg.ts";
 import * as formulaExportMenu from "../../src/features/formula-export/export-menu.ts";
 import * as equationCaption from "../../src/features/equation-reference/caption.ts";
+import * as equationSession from "../../src/features/equation-reference/session.ts";
+import * as equationDisplay from "../../src/features/equation-reference/display.ts";
+import * as equationLabel from "../../src/features/equation-reference/label.ts";
 import * as equationOutline from "../../src/features/equation-reference/outline.ts";
 import * as documentExporter from "../../src/features/formula-export/document-export-pipeline.ts";
 import * as documentExportJob from "../../src/features/formula-export/document-export-job.ts";
@@ -754,6 +757,14 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-export/numbered-svg.ts": numberedSvg,
     "./features/formula-export/export-menu.ts": formulaExportMenu,
     "./features/equation-reference/caption.ts": equationCaption,
+    "./features/equation-reference/session.ts": {
+      createEquationSession: config => equationSession.createEquationSession({
+        ...config, debounceMs: 0, load: options.equationLoad ?? (async () =>
+          equationOutline.readLoadedEquationOutline(root, () => true, options.docId)),
+      }),
+    },
+    "./features/equation-reference/display.ts": equationDisplay,
+    "./features/equation-reference/label.ts": equationLabel,
     "./features/equation-reference/outline.ts": equationOutline,
     "./features/formula-export/document-export-pipeline.ts": {
       ...documentExporter,
@@ -1477,6 +1488,222 @@ test("E1-03: active formula dialog draft overtakes a queued passive visible rend
   host.plugin.onunload();
 });
 
+test("whole document numbers survive lazy pages, split panes and committed structure changes", async t => {
+  const docId = "20261129182053-doc0001";
+  const block = "20261129182053-eq00001";
+  const other = "20261129182053-eq00002";
+  const first = {kind:"equation", blockId:other, label:"eq:first"};
+  const last = {kind:"equation", blockId:block, label:"eq:last"};
+  let saved = [first, last], reads = 0;
+  const host = await createHost("block",false,false,{
+    views:2, docId, initializeFormula(node) {
+      node.setAttribute("data-node-id",block);
+      node.setAttribute(equationOutline.equationLabelAttribute,last.label);
+    },
+    equationLoad:async () => { reads++; return equationOutline.buildEquationOutline(saved, docId); },
+  });
+  t.after(() => host.plugin.onunload());
+  host.scanView(1);
+  await new Promise(setImmediate);
+  const value = i => host.views[i].element.firstElementChild.getAttribute(equationDisplay.displayAttribute);
+  assert.deepEqual([value(0),value(1),reads],["(T-2)","(T-2)",1]);
+  const ws = (rootID,operation) => host.events.get("ws-main")({detail:{cmd:"transactions",code:0,
+    context:rootID ? {rootIDs:[rootID]} : {},data:[{doOperations:[operation]}]}});
+  ws(docId,{action:"foldHeading"});
+  ws("20261129182053-doc0002",{action:"move"});
+  ws(null,{action:"updateAttrs",rootID:docId,data:{old:{},new:{foo:"unrelated"}}});
+  for(let i=0;i<4;i++) host.events.get("loaded-protyle-dynamic")({detail:{protyle:host.protyle}});
+  await new Promise(setImmediate);
+  assert.equal(reads,1);
+  saved=[last,first];
+  ws(docId,{action:"move",id:block});
+  assert.equal(value(0),null,"no stale number while the read is pending");
+  await new Promise(setImmediate);
+  assert.deepEqual([value(0),value(1),reads],["(T-1)","(T-1)",2]);
+  host.destroyView(0);
+  saved=[first,last];
+  ws(null,{action:"updateAttrs",rootID:docId,data:{old:{},new:{"custom-typst-equation-label":"eq:first"}}});
+  await new Promise(setImmediate);
+  assert.deepEqual([value(0),value(1),reads],[null,"(T-2)",3]);
+  host.destroyView(1);
+  ws(docId,{action:"move"});
+  await new Promise(setImmediate);
+  assert.equal(reads,3);
+});
+
+test("only a reference is mounted, and clicking opens the native block by its saved ID",async t=>{
+  const docId="20261129182053-doc0001", targetId="20261129182053-eq00001";
+  let reads=0;
+  const host=await createHost("block",false,false,{docId,
+    equationLoad:async()=>{reads++;return equationOutline.buildEquationOutline([
+      {kind:"equation",blockId:targetId,label:"eq:target",style:"roman"}],docId);}});
+  t.after(()=>host.plugin.onunload());
+  await new Promise(setImmediate);
+  assert.equal(reads,0);
+  const para = host.document.createElement("div");
+  para.setAttribute("data-node-id","20261129182053-par0001");
+  para.setAttribute("data-type","NodeParagraph");
+  para.setAttribute(equationOutline.equationRefAttribute,"eq:target");
+  host.root.append(para);
+  host.document.mutations.push({type:"childList", target:host.root, addedNodes:[para]});
+  await host.flush();
+  await new Promise(setImmediate);
+  const link=para.querySelector("[data-typst-equation-link]");
+  assert.equal(link.getAttribute("data-typst-equation-link"),"(T-R.I)");
+  const jumps=[];
+  host.runtimeWindow.openFileByURL=uri=>{jumps.push(uri);return true;};
+  link.onclick(new Event("click"));
+  assert.deepEqual(jumps,["siyuan://blocks/"+targetId]);
+  assert.equal(reads,1);
+});
+
+test("a failed saved read does not fall back to a visible first equation",async t=>{
+  let reads=0;
+  const host=await createHost("block",false,false,{docId:"20261129182053-doc0001",initializeFormula(node){
+    node.setAttribute("data-node-id","20261129182053-eq00001");
+    node.setAttribute(equationOutline.equationLabelAttribute,"eq:first");
+  },equationLoad:async()=>{reads++;throw new Error("offline");}});
+  t.after(()=>host.plugin.onunload());
+  await host.flush();
+  assert.equal(reads,1);
+  assert.equal(host.element.firstElementChild.getAttribute(equationDisplay.displayAttribute),null);
+});
+
+test("equation numbering saves only the label, mirrors a confirmed change and clears it", async t => {
+  const host = await conversionHost("x", { docId: "20261129182053-doc0001" });
+  t.after(() => host.plugin.onunload());
+  const id = "20261129182053-eq00001";
+  host.element.setAttribute("data-node-id", id);
+  host.kernelAttrs.set(id, { "custom-other": "keep" });
+  const { equationLabelAttribute: label } = equationOutline;
+  const number = () => host.element.firstElementChild.getAttribute(equationDisplay.displayAttribute);
+  const create = host.document.createElement;
+  host.document.createElement = tag => {
+    const node = create(tag);
+    node.select = () => {};
+    return node;
+  };
+  const open = () => {
+    const items = [];
+    host.events.get("click-blockicon")({ detail: { menu: { addItem: item => items.push(item) }, blockElements: [host.element] } });
+    items.find(item => item.label === "公式编号…").click();
+    const modal = host.document.body.querySelector("dialog");
+    return { input: modal.querySelector("input"), style: modal.querySelector("select"), save: modal.querySelector("button") };
+  };
+  const first = open();
+  assert.equal(first.input.value, "eq:b" + id);
+  first.input.value = "eq:UPPER";
+  await first.save.onclick();
+  assert.equal(number(), null);
+  first.input.value = "eq:dft";
+  await first.save.onclick();
+  await new Promise(setImmediate);
+  assert.equal(host.element.getAttribute(label), "eq:dft");
+  assert.equal(number(), "(T-1)");
+  const change = open();
+  change.style.value = "roman";
+  await change.save.onclick();
+  await new Promise(setImmediate);
+  assert.equal(number(), "(T-R.I)");
+  const next = open();
+  assert.equal(next.style.value, "roman");
+  assert.equal(next.input.value, "eq:dft");
+  next.input.value = "";
+  await next.save.onclick();
+  assert.equal(host.element.getAttribute(label), null);
+  assert.equal(number(), null);
+  assert.deepEqual(host.fetchPostCalls().filter(([path]) => path === "/api/attr/setBlockAttrs").map(([,body]) => body.attrs),
+    [{ [label]: "eq:dft" }, { [equationOutline.equationStyleAttribute]: "roman" },
+     { [label]: null, [equationOutline.equationStyleAttribute]: null }]);
+});
+
+test("paragraph reference menu adds and removes a clickable number without changing native links", async t => {
+  const host = await conversionHost("x", {docId:"20261129182053-doc0001"});
+  t.after(() => host.plugin.onunload());
+  const root = host.element.closest(".protyle-wysiwyg");
+  const paragraph = host.document.createElement("div");
+  const id = "20261129182053-par0001";
+  paragraph.setAttribute("data-node-id", id);
+  paragraph.setAttribute("data-type", "NodeParagraph");
+  const native = host.document.createElement("a");
+  native.setAttribute("href", "siyuan://blocks/20261129182053-other01");
+  paragraph.append(native);
+  root.append(paragraph);
+  host.element.setAttribute("data-node-id", "20261129182053-eq00001");
+  host.element.setAttribute(equationOutline.equationLabelAttribute, "eq:dft");
+  host.element.setAttribute(equationOutline.equationStyleAttribute, "decimal");
+  host.kernelAttrs.set(id, {});
+  const choose = async value => {
+    const items = [];
+    host.events.get("click-blockicon")({ detail: {menu: {addItem:item => items.push(item)},blockElements:[paragraph]} });
+    await items.find(row => row.label === "引用 Typst 公式…").click();
+    const dialog = host.document.body.querySelector("dialog");
+    dialog.querySelector("select").value = value;
+    await dialog.querySelector("button").onclick();
+  };
+  await choose("eq:dft");
+  const link = paragraph.querySelector("[data-typst-equation-link]");
+  assert.equal(link.getAttribute("data-typst-equation-link"), "(T-N1)");
+  let jumps = 0;
+  host.element.scrollIntoView = () => jumps++;
+  link.onclick(new Event("click"));
+  assert.equal(jumps, 1);
+  await choose("");
+  assert.equal(paragraph.getAttribute(equationOutline.equationRefAttribute), null);
+  assert.equal(link.isConnected, false);
+  assert.equal(native.getAttribute("href"), "siyuan://blocks/20261129182053-other01");
+});
+
+test("a stale label or changed block prevents writes, and failed readback is reported", async () => {
+  const id = "20261129182053-eq00001";
+  let writes = 0;
+  const post = async path => {
+    if (path.endsWith("setBlockAttrs")) writes++;
+    return { code: 0, data: { [equationOutline.equationLabelAttribute]: "eq:old" } };
+  };
+  await assert.rejects(equationLabel.saveEquationLabel(post, id, null, "eq:new", () => true));
+  let checks = 0;
+  await assert.rejects(equationLabel.saveEquationLabel(post, id, "eq:old", "eq:new", () => ++checks === 1));
+  assert.equal(writes, 0);
+  await assert.rejects(equationLabel.saveEquationLabel(post, id, "eq:old", null, () => true));
+  assert.equal(writes, 1);
+});
+
+test("display follows loaded heading and block order, drops conflicts and cleans up", async t => {
+  const host = await createHost("block");
+  t.after(() => host.plugin.onunload());
+  const root = host.element.closest(".protyle-wysiwyg");
+  const { equationLabelAttribute: label } = equationOutline;
+  const { displayAttribute: attr, refreshEquationDisplay, clearEquationDisplay } = equationDisplay;
+  const refresh = () => refreshEquationDisplay(root, () => true);
+  const append = (suffix, value) => {
+    const node = host.document.createElement("div");
+    node.setAttribute("data-node-id", "20261129182053-" + suffix);
+    node.setAttribute("data-type", value ? "NodeMathBlock" : "NodeHeading");
+    if (value) node.setAttribute(label, value);
+    else node.setAttribute("data-subtype", "h1");
+    node.append(host.document.createElement("div"));
+    root.append(node);
+    return node;
+  };
+  append("heading");
+  const a = append("aaaaaaa", "eq:a"), b = append("bbbbbbb", "eq:b");
+  const numbers = () => [a,b].map(block => block.firstElementChild.getAttribute(attr));
+  refresh();
+  assert.deepEqual(numbers(), ["(T-1.1)", "(T-1.2)"]);
+  root.append(a);
+  refresh();
+  assert.deepEqual(numbers(), ["(T-1.2)", "(T-1.1)"]);
+  a.setAttribute(label, "eq:b");
+  refresh();
+  assert.deepEqual(numbers(), [null, null]);
+  a.removeAttribute(label);
+  refresh();
+  assert.deepEqual(numbers(), [null, "(T-1.1)"]);
+  clearEquationDisplay(root);
+  assert.deepEqual(numbers(), [null, null]);
+});
+
 test("entry 的单公式覆盖菜单：点『本公式强制 KaTeX』写出块属性并镜像到 DOM", async () => {
   const host = await createHost("block",false,false,{docId:"fixture-doc"});
   const listener = host.events.get("click-blockicon");
@@ -1668,8 +1895,20 @@ test('loaded index title menu shows only its own view and refuses changed rows b
   input('synced');assert.equal(list.querySelectorAll('button').length,1);
   list.querySelector('button').click();assert.equal(jumps,1);
   assert.equal(host.document.body.querySelector('[data-typst-formula-index]'),null);
+  one.element.setAttribute(equationOutline.equationLabelAttribute, 'eq:test');
+  one.element.setAttribute(equationOutline.equationStyleAttribute, 'alphabetic');
+  entry.click();
+  const details = host.document.body.querySelector('[data-index-equations]');
+  details.open = true;
+  details.listeners.find(i=>i.type==='toggle').listener({});
+  await new Promise(resolve=>setTimeout(resolve,65));
+  const link = details.querySelector('a');
+  assert.equal(link.textContent, '(T-A)');
+  assert.equal(link.href, 'siyuan://blocks/20261202200000-math001');
+  link.onclick(new Event('click'));
+  assert.equal(jumps,2);
   titleMenu().find(x=>x.label.includes('检索已加载公式')).click();host.destroyView(0);
-  assert.equal(disconnected,2);
+  assert.equal(disconnected,3);
   assert.equal(host.document.body.querySelector('[data-typst-formula-index]'),null);
   assert.ok(!host.fetchPostCalls().some(([path])=>path.includes('setBlock')||path.includes('putFile')));
 });
