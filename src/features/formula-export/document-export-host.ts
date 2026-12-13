@@ -1,3 +1,4 @@
+import { formatEquationNumber } from "../equation-reference/outline.ts";
 import { captureExportSnapshot, FormulaExportFailure, type ExportFormula, type ExportSnapshot } from "./document-export-job.ts";
 import { createSavedEquationCollector, savedOutlineProjectedTypes } from "../equation-reference/saved-outline.ts";
 
@@ -351,14 +352,14 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
           annotation='<span class="equation-unavailable">[Invalid equation label]</span>';
         } else if (target.state==='conflict') {
           addIssue(part.issueId,'conflicting-equation-label');
-          annotation=`<span class="equation-unavailable">(${htmlEscape(target.number)}) ${htmlEscape(target.label)} [Duplicate equation label]</span>`;
+          annotation=`<span class="equation-unavailable">${htmlEscape(formatEquationNumber(target.number))} ${htmlEscape(target.label)} [Duplicate equation label]</span>`;
         } else {
-          annotation=`<span class="equation-number" id="${equationAnchor(target.blockId)}">(${htmlEscape(target.number)}) ${htmlEscape(target.label)}</span>`;
+          annotation=`<span class="equation-number" id="${equationAnchor(target.blockId)}">${htmlEscape(formatEquationNumber(target.number))} ${htmlEscape(target.label)}</span>`;
         }
       } else {
         const ref = references.get(part.blockId);
         if (ref?.target) {
-          annotation=`<span class="equation-reference"><a href="#${equationAnchor(ref.target.blockId)}">(${htmlEscape(ref.target.number)}) ${htmlEscape(ref.label)}</a></span>`;
+          annotation=`<span class="equation-reference"><a href="#${equationAnchor(ref.target.blockId)}">${htmlEscape(formatEquationNumber(ref.target.number))} ${htmlEscape(ref.label)}</a></span>`;
         } else {
           addIssue(part.issueId,ref ? `equation-reference-${ref.resolution}` : 'invalid-equation-reference');
           annotation=`<span class="equation-unavailable">[Unresolved equation reference${ref ? `: ${htmlEscape(ref.label)}` : ''}]</span>`;

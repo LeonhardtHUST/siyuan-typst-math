@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildEquationOutline,readLoadedEquationOutline,equationLabelAttribute,equationRefAttribute,parseEquationReference} from '../../src/features/equation-reference/outline.ts';
+import {formatEquationNumber,buildEquationOutline,readLoadedEquationOutline,equationLabelAttribute,equationRefAttribute,parseEquationReference} from '../../src/features/equation-reference/outline.ts';
 import {resolveRelatedEquations} from '../../src/features/equation-reference/related.ts';
 const id=n=>`20261202200000-${String(n).padStart(7,'0')}`;
 const h=(i,level)=>({blockId:id(i),kind:'heading',level});
@@ -75,4 +75,21 @@ test('loaded outline excludes non-formula labels and projected views; native blo
   assert.deepEqual(actual.targets.map(x=>[x.blockId,x.state]),[[id(2),'unique']]);
   assert.equal(actual.references[0].target.blockId,id(2));
   assert.equal(included[2].getAttribute('data-id'),id(99));
+});
+
+test('mixed series count independently and cannot collide with native or sibling numbers', () => {
+  const styled = (i, style) => ({...e(i, 'eq:f' + i), style});
+  const events = [styled(1,'chapter'), styled(2,'section'), h(3,1), styled(4,'chapter'), styled(5,'section'),
+    styled(6,'decimal'), h(7,2), styled(8,'section'), styled(9,'chapter'), h(10,1), styled(11,'chapter'),
+    styled(12,'decimal'), r(13,'eq:f11')];
+  for (let i=0;i<27;i++) events.push(styled(14+i,'alphabetic'),styled(41+i,'roman'));
+  const outline = buildEquationOutline(events);
+  const numbers = outline.targets.map(row => formatEquationNumber(row.number));
+  assert.deepEqual(numbers.slice(0,11), ['(T-C0.1)','(T-1)','(T-C1.1)','(T-1.1)','(T-N1)','(T-1.1.1)',
+    '(T-C1.2)','(T-C2.1)','(T-N2)','(T-A)','(T-R.I)']);
+  assert.equal(numbers.at(-2), '(T-AA)');
+  assert.equal(numbers.at(-1), '(T-R.XXVII)');
+  assert.equal(new Set(numbers).size,numbers.length);
+  assert.equal(outline.references[0].target.blockId,id(11));
+  assert.equal(outline.references[0].target.number,'C2.1');
 });
