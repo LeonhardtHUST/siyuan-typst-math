@@ -41,6 +41,10 @@ if (typeof version === "number" && version > presetSchemaVersion) {
 
 ## 4. 已验证的范围
 
+[0.1.13 原版宿主演练](evidence/releases/0.1.13/host-upgrade-rollback.json)和[安装包演练](evidence/releases/0.1.13/package-upgrade-rollback.json)覆盖全新安装、从 0.1.12 升级到 0.1.13，以及回滚到 0.1.12。Linux x86_64 上的思源 3.8.12 浏览器桌面端在每一步都能渲染行内和块级公式，合成笔记、设置和预设的字节保持一致。这次演练未涵盖旧版写入新版公式历史的情况。
+
+[0.1.13 导出菜单实测](evidence/releases/0.1.13/browser-menu-3.8.12-zh-CN.json)在同一版思源的中文浏览器桌面端完成。原生 HTML 菜单与未装插件时一致。测试文档通过浏览器打印得到 8 页 PDF，通过固定排版下载得到 5 页 PDF。固定排版提示部分布局属性无法保留、复杂表格按阅读顺序展开。
+
 [0.1.12 升级与回滚演练](evidence/releases/0.1.12/host-upgrade-rollback.json)使用 Linux x86_64 上的思源 3.8.12 和 Chrome 无头浏览器桌面端。在隔离的合成工作空间中，0.1.11 升到 0.1.12 再回到 0.1.11 后，笔记、设置和预设的字节保持一致，依赖预设的公式正常渲染。该记录只覆盖这组版本和环境。
 
 `tests/build/rollback-compatibility.test.mjs` 核对当前预设版本、未知高版本的拒绝分支和私有文件名。其他平台、版本组合和升级中断场景仍需分别验证。

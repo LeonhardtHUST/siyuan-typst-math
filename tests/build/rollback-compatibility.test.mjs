@@ -43,7 +43,7 @@ test('only presets.json carries a schema version', () => {
 });
 
 test('the documented rollback pair and host scope match the recorded drill', () => {
-  const drill = JSON.parse(readFileSync(join(repositoryRoot, 'docs/engineering/evidence/releases/0.1.12/host-upgrade-rollback.json'), 'utf8'));
+  const drill = JSON.parse(readFileSync(join(repositoryRoot, 'docs/engineering/evidence/releases/0.1.13/host-upgrade-rollback.json'), 'utf8'));
   assert.ok(doc.includes(drill.artifact.version));
   assert.ok(doc.includes(drill.previousArtifact.version));
   assert.match(drill.environment.host, /Linux.*browser-desktop/);
