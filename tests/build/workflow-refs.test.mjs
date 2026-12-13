@@ -62,6 +62,15 @@ test('plugin CI compiles presets in both locales and runs the DOM checks offline
   assert.match(isolated.run, /\n\s*runuser --user .* scripts\/test\/ci-p0\.mjs .*\n\s*exec runuser --user .* tests\/renderer\/fastpath\/mathml-sanitizer\.browser-verify\.mjs\n/);
 });
 
+test('documentation previews keep real compilation and browser interaction gates in CI', () => {
+  const { jobs } = load(workflows.find(({ name }) => name === 'test.yml').text);
+  const examples = jobs.unit.steps.find(step => step.run === 'node scripts/test/math-help-compile.mjs');
+  assert.ok(examples && !examples.if && !examples['continue-on-error']);
+  const offline = jobs.p0.steps.find(step => step.run?.includes('unshare --net'));
+  assert.ok(offline && !offline.if && !offline['continue-on-error']);
+  assert.match(offline.run, /runuser --user .* tests\/editor\/assistance\.browser-verify\.mjs/);
+});
+
 test('the release workflow still gates on the checks this repository strengthened', () => {
   const release = workflows.find(({ name }) => name === 'release.yml');
   assert.ok(release, 'release.yml must exist');

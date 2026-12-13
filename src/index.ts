@@ -3834,7 +3834,15 @@ export default class TypstPlugin extends Plugin {
       }),
       appearance: editorAppearance,
       assistance: {
-        read: () => editor_settings_store.get(),
+        read: () => editor_settings,
+        renderExample: async (element, source, dialect, signal) => {
+          if (dialect === "typst") return probe_expression(element, source, false, signal);
+          const renderer = await prepareNativeKatexExport(element.ownerDocument, readExportKatexSettings(window), signal);
+          if (signal.aborted) return null;
+          const template = element.ownerDocument.createElement("template");
+          template.innerHTML = renderer.render(source, true).mathml;
+          return template.content.querySelector("math");
+        },
         preferred: word => usage.preferred(word),
         validate: (element, body, signal) => validate_native_draft(element, body, signal),
       },
