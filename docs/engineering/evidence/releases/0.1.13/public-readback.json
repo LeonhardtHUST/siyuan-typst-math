@@ -1,0 +1,55 @@
+{
+  "version": "0.1.13",
+  "commit": "8e795749f0f76a5c6f665f194483b5b207c8b60e",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/3",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49047134745",
+    "conclusion": "success",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmLatestCheckStep": "success"
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.13",
+    "latestTag": "v0.1.13",
+    "releaseNotesMatchTaggedFile": true,
+    "asset": {
+      "name": "package.zip",
+      "sha256": "8fc4475672ba376e6348f7333ab8462af901b540f087d64eaf39100a10f9affe",
+      "bytes": 28840697,
+      "downloadByteMatchesLocalCandidate": true,
+      "sha256SumsVerified": true
+    },
+    "compilerSourceSupplement": {
+      "name": "source-supplement.tar.gz",
+      "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "bytes": 123972998
+    }
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.13",
+    "latest": "0.1.13",
+    "filesVerifiedAgainstStage": 81,
+    "stageDigest": "1fcde9122a3695b5bf24fcc8688123c1fdbc4c478a76efdba512e87236a08195",
+    "integrity": "sha512-y0/IAf0LKionOkyuj0oAoDIzWQLSzXq4px/Fkq6URnSrveJBmHY1zx2Dxal8jTh615rpDAuf3peFor1vszgn5A==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.13",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "recordedAt": "2026-12-13T00:51:33.302Z",
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.12",
+      "repoRef": "v0.1.12",
+      "packageZipSha256": "06e00ad6ed3f82266a86d91f6faaa1aac83413db00f2bacbdcdf61eff96e6740"
+    },
+    "currentVersionVisibleInIndex": false
+  },
+  "previousGitHubTag": {
+    "tag": "v0.1.12",
+    "commit": "8bf3c3c87b3a468c106d4909413a737c6f07d8bd",
+    "unchanged": true
+  }
+}
