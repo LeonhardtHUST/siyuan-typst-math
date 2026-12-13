@@ -27,6 +27,8 @@ export type FormulaContext = Readonly<{
   before: string;
   after: string;
   blockText: string;
+  /** 其余行内公式按原顺序组成的 JSON 数组。旧记录、重名或超限时仅可复制。 */
+  inlineSiblings?: string;
 }>;
 
 /** 一条检查点（§9.2）。所有字段在写入前都经 `codec.ts` 的校验，超限整体拒绝。 */
@@ -142,6 +144,8 @@ export type DocumentSummary = Readonly<{
 /** `formula-history/index.json` 的内容（明文 JSON，最后写入）。 */
 export type HistoryIndex = Readonly<{
   version: typeof historyIndexVersion;
+  /** 使其他窗口在清空前排队的旧草稿失效。旧索引无此字段。 */
+  clearedAt?: number;
   /** 写入索引时生效的策略快照。 */
   policy: RetentionPolicy;
   documents: readonly DocumentSummary[];
@@ -167,9 +171,28 @@ export const formulaKeyOf = (checkpoint: FormulaCheckpoint): string =>
 export const sortCheckpoints = (checkpoints: readonly FormulaCheckpoint[]): FormulaCheckpoint[] =>
   [...checkpoints].sort((left, right) => left.capturedAt - right.capturedAt || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 
-/** 去重摘要的输入：上下文五个字段按固定顺序序列化，摘要由 `store` 注入的 sha256 计算。 */
+/** 不截断或归一化源码，避免相似段落被错认。空数组表示原段落仅此一条。 */
+export const inlineSiblingSnapshot = (
+  sources: readonly (string | null)[], slot: number,
+): string | undefined => {
+  const limit = defaultHistoryLimits.maxContextChars;
+  if (slot < 0 || slot >= sources.length || sources.length > limit) return undefined;
+  const siblings: string[] = [];
+  let length = 0;
+  for (const [i, value] of sources.entries()) {
+    if (value === null || !value.length) return undefined;
+    if (i === slot) continue;
+    length += value.length;
+    if (length > limit || value === sources[slot]) return undefined;
+    siblings.push(value);
+  }
+  const snapshot = JSON.stringify(siblings);
+  return snapshot.length <= limit ? snapshot : undefined;
+};
+
+/** 去重时也要区分不同的行内上下文。 */
 export const contextDigestInput = (context: FormulaContext): string =>
-  JSON.stringify([context.title, context.headingPath, context.before, context.after, context.blockText]);
+  JSON.stringify([context.title, context.headingPath, context.before, context.after, context.blockText, context.inlineSiblings]);
 
 /**
  * 判别 `{ok:true|false}` 结果的失败分支。本仓库基础 tsconfig 关着 `strict`，`!result.ok` 不能按

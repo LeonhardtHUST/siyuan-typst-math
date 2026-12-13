@@ -49,3 +49,13 @@ test('the runbook only names flags the tools actually accept', () => {
   assert.match(runbook, /local-verify\.mjs --out/);
   assert.match(runbook, /sbom\.mjs/);
 });
+
+test('the candidate example records the public supplement and verifies staging before publication', () => {
+  const source = JSON.parse(readFileSync(join(repositoryRoot, 'public/licenses/typst-sdk/COMPILER-REBUILD.json'), 'utf8')).sourceSupplement;
+  const example = runbook.split('node scripts/publication/prepare-candidate.mjs')[1].split('```')[0];
+  assert.ok(example.includes(`--supplement-url ${source.retrievableAt}`));
+  assert.ok(runbook.includes(source.sha256));
+  assert.ok(runbook.includes(source.filename), "local pairing requires the exact manifest filename");
+  assert.match(runbook, /--require-ready --allow-download --verify-pairing --artifact \S+ --stage-digest/);
+  assert.doesNotMatch(runbook.split('## A 段')[0], /只有全部 ok/);
+});

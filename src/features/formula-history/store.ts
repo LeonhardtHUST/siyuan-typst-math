@@ -10,7 +10,7 @@
  *   - 写流程固定为「读旧分片 → 裁剪 → 编码 → 写 → 回读校验 → 成功后才更新内存索引 → 写索引」；
  *     任何一步失败都不更新索引（不半写），失败一律返回 `{ok:false, reason}`，`reason` 是固定字符串。
  *   - 索引与分片不一致时**以分片为准**修复索引：分片缺失则删摘要；分片存在而摘要缺失/不符则按分片重写摘要。
- *   - 去重：同一公式内 `source + contextDigest` 相同 → 不新增，只更新时间（保留原 id）。
+ *   - 去重：同一公式内 `source + context` 相同 → 不新增，只更新时间（保留原 id）。
  *   - 每次追加后都执行全局预算：先按「最久未更新文档」整片淘汰（删分片 + 更新索引），
  *     仍超总量时再在文档内按「每公式最旧」裁剪；每公式最新一条永远保留。
  *
@@ -89,7 +89,7 @@ export type AppendResult =
     evicted: readonly string[];
     overBudget: boolean;
   }>
-  | Failure<"io-error" | "index-corrupt" | "index-too-large" | "write-failed" | "readback-mismatch" | "shard-corrupt" | "shard-doc-mismatch" | "invalid-checkpoint" | "document-too-large" | "budget-exceeded", { detail?: string }>;
+  | Failure<"io-error" | "index-corrupt" | "index-too-large" | "write-failed" | "readback-mismatch" | "shard-corrupt" | "shard-doc-mismatch" | "invalid-checkpoint" | "cleared" | "document-too-large" | "budget-exceeded", { detail?: string }>;
 export type BudgetResult =
   | Readonly<{ ok: true; evicted: readonly string[]; trimmed: readonly string[]; failed: readonly string[]; totalBytes: number; overBudget: boolean }>
   | Failure<"io-error" | "index-corrupt" | "index-too-large" | "write-failed" | "readback-mismatch" | "shard-corrupt" | "shard-doc-mismatch", { evicted?: readonly string[]; detail?: string }>;
@@ -99,14 +99,14 @@ export type StatsResult =
   | Failure<"io-error" | "index-corrupt", { lastError: string | null; detail?: string }>;
 
 export type FormulaHistoryStore = Readonly<{
-  /** 重新读取（或首次读取）索引；之后的操作都以内存索引为准。 */
+  /** 重新读取索引。缓存只在一次独占操作内有效。 */
   loadIndex(): Promise<LoadIndexResult>;
-  /** 把内存索引写盘（先校验 ≤ 64 KiB，写后回读校验）。 */
+  /** 重读、校验并写回当前索引。 */
   saveIndex(): Promise<SaveIndexResult>;
   /** 加载一个文档分片（LRU=1）；缺分片视为空文档；索引不一致时以分片为准修复并写回索引。 */
   loadDocument(docId: string): Promise<LoadDocumentResult>;
   /** 追加一条检查点：读取 → 去重 → 裁剪 → 编码 → 写 → 回读 → 更新索引 → 全局预算。 */
-  appendCheckpoint(checkpoint: FormulaCheckpoint): Promise<AppendResult>;
+  appendCheckpoint(checkpoint: FormulaCheckpoint, offeredAt?: number): Promise<AppendResult>;
   /** 执行全局预算：淘汰最久未更新的文档（删分片 + 更新索引），仍超总量则裁剪文档内最旧检查点。 */
   enforceGlobalBudget(): Promise<BudgetResult>;
   /** 删除所有分片并写回空索引；任何分片删不掉就不清空它对应的摘要。 */
@@ -117,7 +117,7 @@ export type FormulaHistoryStore = Readonly<{
   setPolicy(policy: Partial<RetentionPolicy>): void;
 }>;
 
-type CacheEntry = { docId: string; document: HistoryDocument; payloadBytes: number; digests: Map<string, string> };
+type CacheEntry = { docId: string; document: HistoryDocument; payloadBytes: number };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -127,7 +127,8 @@ const emptyDocument = (docId: string, policy: RetentionPolicy): HistoryDocument 
 
 const compareDocId = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
-const rebuildIndex = (documents: readonly DocumentSummary[], policy: RetentionPolicy, updatedAt: number): HistoryIndex => ({
+const rebuildIndex = (documents: readonly DocumentSummary[], policy: RetentionPolicy, updatedAt: number, clearedAt?: number): HistoryIndex => ({
+  ...(clearedAt === undefined ? {} : { clearedAt }),
   version: historyIndexVersion,
   policy,
   documents: [...documents].sort((left, right) => compareDocId(left.docId, right.docId)),
@@ -141,10 +142,9 @@ const titleOf = (document: HistoryDocument, limits: HistoryLimits): string => {
   return latest === null ? "" : truncateChars(latest.context.title, limits.maxTitleChars);
 };
 
-/**
- * 建立一个公式历史存储实例。实例内部用一条 promise 链把所有操作串行化，
- * 所以调用方并发调用也不会交叉写同一个分片。
- */
+// 同源窗口通过 Web Locks 串行。没有此 API 的宿主仍在同一加载上下文内串行。
+let localHistoryQueue: Promise<unknown> = Promise.resolve();
+
 export const createFormulaHistoryStore = (options: HistoryStoreOptions): FormulaHistoryStore => {
   const io = options.io;
   const codec = options.codec;
@@ -158,12 +158,24 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
   let cache: CacheEntry | null = null;
   let lastError: string | null = null;
   let policySource: Partial<RetentionPolicy> = options.policy ?? {};
-  let chain: Promise<unknown> = Promise.resolve();
 
-  const exclusive = <T>(task: () => Promise<T>): Promise<T> => {
-    const run = chain.then(task, task);
-    chain = run.catch(() => undefined);
-    return run;
+  // loadDocument 也可能修复索引。所有入口都在拿到锁之后重读，不能用另一窗口修改前的缓存。
+  const exclusive = async <T>(task: () => Promise<T>): Promise<T | Failure<"io-error", { lastError: string }>> => {
+    const fresh = () => {
+      index = null;
+      cache = null;
+      return task();
+    };
+    try {
+      const locks = globalThis.navigator?.locks;
+      if (locks) return await locks.request("siyuan-typst-math-formula-history", fresh);
+      const run = localHistoryQueue.then(fresh, fresh);
+      localHistoryQueue = run.catch(() => undefined);
+      return await run;
+    } catch {
+      // 已有锁 API 但申请失败时不能在锁外重试写入。
+      return fail("io-error", { lastError: "io-error" });
+    }
   };
 
   const fail = <Reason extends string, Extra extends object>(reason: Reason, extra: Extra = {} as Extra): Failure<Reason, Extra> => {
@@ -248,7 +260,12 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
         updatedAt: Math.floor(item.updatedAt),
       });
     }
-    return { ok: true, index: rebuildIndex(documents, normalizeRetentionPolicy(parsed.policy as RetentionPolicy, limits), now()) };
+    const clearedAt = parsed.clearedAt;
+    if (clearedAt !== undefined && (typeof clearedAt !== "number" || !Number.isFinite(clearedAt) || clearedAt < 0)) {
+      return fail("index-corrupt", { detail: "invalid clear timestamp" });
+    }
+    return { ok: true, index: rebuildIndex(documents, normalizeRetentionPolicy(parsed.policy as RetentionPolicy, limits), now(),
+      typeof clearedAt === "number" ? clearedAt : undefined) };
   };
 
   const loadIndexInternal = async (): Promise<LoadIndexResult> => {
@@ -282,18 +299,6 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
     return failed(written) ? written : { ok: true, bytes };
   };
 
-  const digestOf = async (entry: CacheEntry, checkpoint: FormulaCheckpoint): Promise<string | null> => {
-    const cached = entry.digests.get(checkpoint.id);
-    if (cached !== undefined) return cached;
-    try {
-      const digest = await sha256(new TextEncoder().encode(contextDigestInput(checkpoint.context)));
-      entry.digests.set(checkpoint.id, digest);
-      return digest;
-    } catch {
-      return null;
-    }
-  };
-
   const summarize = (docId: string, entry: CacheEntry): DocumentSummary => {
     const previous = index?.documents.find((summary) => summary.docId === docId);
     const newest = Math.max(now(), ...(index?.documents.map((summary) => summary.updatedAt + 1) ?? [0]));
@@ -310,7 +315,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
     if (index === null) return;
     const byDocId = new Map(index.documents.map((summary) => [summary.docId, summary]));
     for (const summary of summaries) byDocId.set(summary.docId, summary);
-    index = rebuildIndex([...byDocId.values()], index.policy, now());
+    index = rebuildIndex([...byDocId.values()], index.policy, now(), index.clearedAt);
   };
 
   type LoadedDocument = { entry: CacheEntry; missing: boolean; cached: boolean; repaired: IndexRepair | null };
@@ -328,7 +333,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
     let missing = false;
     if (read.missing || read.text === null) {
       missing = true;
-      entry = { docId, document: emptyDocument(docId, ensured.index.policy), payloadBytes: 0, digests: new Map() };
+      entry = { docId, document: emptyDocument(docId, ensured.index.policy), payloadBytes: 0 };
     } else {
       let host: unknown;
       try {
@@ -340,7 +345,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
       const decoded = await decodeDocument(host.data, { codec, sha256, limits });
       if (failed(decoded)) return fail("shard-corrupt", { detail: decoded.reason });
       if (decoded.document.docId !== docId) return fail("shard-doc-mismatch");
-      entry = { docId, document: decoded.document, payloadBytes: decoded.payloadBytes, digests: new Map() };
+      entry = { docId, document: decoded.document, payloadBytes: decoded.payloadBytes };
     }
     cache = entry;
     const existing = ensured.index.documents.find((summary) => summary.docId === docId);
@@ -352,7 +357,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
     if (repaired === null) return { ok: true, loaded: { entry, missing, cached: false, repaired: null } };
     upsertIndex([]);
     if (repaired === "entry-removed") {
-      if (index !== null) index = rebuildIndex(index.documents.filter((summary) => summary.docId !== docId), index.policy, index.updatedAt);
+      if (index !== null) index = rebuildIndex(index.documents.filter((summary) => summary.docId !== docId), index.policy, index.updatedAt, index.clearedAt);
     } else {
       upsertIndex([summarize(docId, entry)]);
     }
@@ -372,7 +377,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
     if (name === null) return fail("io-error");
     const written = await writeVerified(name, shardHostJson(encoded.base64));
     if (failed(written)) return written;
-    const entry: CacheEntry = { docId, document: { version: historyDocumentVersion, docId, policy: index.policy, checkpoints: sortCheckpoints(checkpoints) }, payloadBytes: encoded.payloadBytes, digests: cache?.docId === docId ? cache.digests : new Map() };
+    const entry: CacheEntry = { docId, document: { version: historyDocumentVersion, docId, policy: index.policy, checkpoints: sortCheckpoints(checkpoints) }, payloadBytes: encoded.payloadBytes };
     cache = entry;
     return { ok: true, entry, base64: encoded.base64, digest: encoded.digest };
   };
@@ -422,7 +427,7 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
         else failedRemovals.push(summary.docId);
       }
       const evictedSet = new Set(evicted);
-      index = rebuildIndex(ensured.index.documents.filter((summary) => !evictedSet.has(summary.docId)), policy, now());
+      index = rebuildIndex(ensured.index.documents.filter((summary) => !evictedSet.has(summary.docId)), policy, now(), ensured.index.clearedAt);
       if (cache !== null && evictedSet.has(cache.docId)) cache = null;
       const saved = await saveIndexInternal();
       if (failed(saved)) return { ...saved, evicted };
@@ -475,12 +480,15 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
       const { entry, missing, cached, repaired } = loaded.loaded;
       return { ok: true, document: entry.document, cached, missing, payloadBytes: entry.payloadBytes, repaired };
     }),
-    appendCheckpoint: (checkpoint) => exclusive(async (): Promise<AppendResult> => {
+    appendCheckpoint: (checkpoint, offeredAt) => exclusive(async (): Promise<AppendResult> => {
       const parsed = parseCheckpoint(checkpoint, limits);
       if (failed(parsed)) return fail("invalid-checkpoint", { detail: parsed.detail });
       const incoming = parsed.checkpoint;
       const ensured = await ensureIndexInternal();
       if (failed(ensured)) return ensured;
+      if (offeredAt !== undefined && ensured.index.clearedAt !== undefined && offeredAt <= ensured.index.clearedAt) {
+        return fail("cleared");
+      }
       const policy = livePolicy();
       const known = ensured.index.documents.some((summary) => summary.docId === incoming.docId);
       if (!known && ensured.index.documents.length >= policy.maxDocuments && typeof io.remove !== "function") return fail("budget-exceeded");
@@ -488,13 +496,12 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
       const loaded = await loadDocumentInternal(incoming.docId, false);
       if (failed(loaded)) return loaded;
       const entry = loaded.loaded.entry;
-      const incomingDigest = await digestOf(entry, incoming);
-      if (incomingDigest === null) return fail("io-error");
+      const context = contextDigestInput(incoming.context);
       const key = formulaKeyOf(incoming);
       let duplicate: FormulaCheckpoint | null = null;
       for (const existing of entry.document.checkpoints) {
         if (formulaKeyOf(existing) !== key || existing.source !== incoming.source) continue;
-        if ((await digestOf(entry, existing)) === incomingDigest) {
+        if (contextDigestInput(existing.context) === context) {
           duplicate = existing;
           break;
         }
@@ -506,7 +513,6 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
         target = incoming;
       } else {
         target = { ...duplicate, capturedAt: incoming.capturedAt };
-        merged = entry.document.checkpoints.map((existing) => (existing === duplicate ? existing : existing));
         merged = entry.document.checkpoints.map((existing) => (existing === duplicate ? target : existing));
       }
       const retained = applyCheckpointRetention(merged, policy, now(), limits);
@@ -546,7 +552,9 @@ export const createFormulaHistoryStore = (options: HistoryStoreOptions): Formula
         if (await removeShard(summary.docId)) removed += 1;
         else failedRemovals.push(summary.docId);
       }
-      index = rebuildIndex(ensured.index.documents.filter((summary) => failedRemovals.includes(summary.docId)), ensured.index.policy, now());
+      const clearedAt = now();
+      index = rebuildIndex(ensured.index.documents.filter((summary) => failedRemovals.includes(summary.docId)),
+        ensured.index.policy, clearedAt, clearedAt);
       cache = null;
       const saved = await saveIndexInternal();
       if (failed(saved)) return saved;

@@ -68,3 +68,14 @@ test('TESTING.md points readers at the one-command local verification', () => {
   assert.equal(testing.includes('ci-p0.mjs'), true);
   assert.equal(testing.includes('engine-capability-gate.mjs'), true);
 });
+
+test('the full test instructions prepare locked inputs before discovery and cover real preset compilation', () => {
+  const testing = documents.find((document) => document.relative === 'docs/TESTING.md').text;
+  const setup = testing.split('node --test')[0];
+  assert.match(setup, /bun install --frozen-lockfile\s+node scripts\/fetch-assets\.mjs/);
+  const p0 = readFileSync(join(repositoryRoot, 'scripts/test/ci-p0.mjs'), 'utf8');
+  assert.ok(p0.includes('scripts/test/presets-compile.mjs'));
+  assert.ok(testing.includes('scripts/test/presets-compile.mjs'));
+  const budget = /skipped\s*<=\s*(\d+)/.exec(p0)?.[1];
+  assert.ok(budget && testing.includes(`最多允许跳过 ${budget} 项`));
+});

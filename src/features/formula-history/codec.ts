@@ -348,6 +348,21 @@ export const parseCheckpoint = (value: unknown, limits: HistoryLimits): Checkpoi
     if (failed(read)) return failCheckpoint(read.detail);
     fields[field] = read.value;
   }
+  let inlineSiblings = context.inlineSiblings;
+  if (inlineSiblings !== undefined && (display !== "inline" || typeof inlineSiblings !== "string" ||
+      inlineSiblings.length > limits.maxContextChars)) return failCheckpoint("invalid inline siblings");
+  if (typeof inlineSiblings === "string") {
+    // 输入框草稿可能与 DOM 里的原公式不同。与兄弟公式重名时保留历史，仅允许复制。
+    try {
+      const sources: unknown = JSON.parse(inlineSiblings);
+      if (!Array.isArray(sources) || sources.length < (value.slot as number) ||
+          sources.some(source => typeof source !== "string" || !source || source === value.source)) {
+        inlineSiblings = undefined;
+      }
+    } catch {
+      inlineSiblings = undefined;
+    }
+  }
   const checkpoint: FormulaCheckpoint = {
     id: id.value,
     capturedAt: Math.floor(value.capturedAt),
@@ -363,6 +378,7 @@ export const parseCheckpoint = (value: unknown, limits: HistoryLimits): Checkpoi
       before: fields.before ?? "",
       after: fields.after ?? "",
       blockText: fields.blockText ?? "",
+      ...(typeof inlineSiblings === "string" ? { inlineSiblings } : {}),
     },
   };
   return { ok: true, checkpoint };

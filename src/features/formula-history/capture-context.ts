@@ -6,7 +6,7 @@
  * 交给调用方跳过这次捕获，绝不写一条身份错误的检查点。
  */
 
-import type { FormulaContext } from "./types.ts";
+import { inlineSiblingSnapshot, type FormulaContext } from "./types.ts";
 import type { HistoryCaptureRequest } from "./capture.ts";
 
 type AttributeReader = { getAttribute(name: string): string | null };
@@ -62,13 +62,15 @@ const documentIdOf = (element: ElementLike): string => {
   return "";
 };
 
-/** 行内公式在父块内的序号（只数本块直接拥有的行内公式）；找不到返回 null。 */
-const inlineSlotOf = (element: ElementLike, block: ElementLike): number | null => {
+/** 只数本块直接拥有的公式，避免混入子块的槽位。 */
+const inlinePosition = (element: ElementLike, block: ElementLike) => {
   const candidates = block.querySelectorAll?.('span[data-type~="inline-math"]');
   if (!candidates) return null;
   const direct = Array.from(candidates).filter((candidate) => blockOf(candidate) === block);
-  const index = direct.indexOf(element);
-  return index >= 0 ? index : null;
+  const slot = direct.indexOf(element);
+  if (slot < 0) return null;
+  const inlineSiblings = inlineSiblingSnapshot(direct.map(node => node.getAttribute("data-content")), slot);
+  return { slot, inlineSiblings };
 };
 
 const headingPathOf = (block: ElementLike): string => {
@@ -99,11 +101,16 @@ const blockTextOf = (block: ElementLike): string => {
   return clampText(textOf(editable ?? block), 160);
 };
 
-const titleOf = (documentRef: DocumentLike): string => {
-  const title = documentRef.querySelector?.(".protyle-title__input, .protyle-title, .protyle-title__title");
-  const text = clampText(textOf(title ?? null), 64);
-  if (text.length > 0) return text;
-  return clampText(String(documentRef.title ?? ""), 64);
+const titleOf = (element: ElementLike, docId: string): string => {
+  let cursor: ElementLike | null = element;
+  for (let depth = 0; cursor !== null && depth < 64; depth++, cursor = cursor.parentElement ?? null) {
+    if (!(cursor.getAttribute("class") ?? "").split(/\s+/).includes("protyle")) continue;
+    const owner = cursor.getAttribute("data-doc-id") ?? cursor.getAttribute("data-node-id");
+    if (owner && owner !== docId) break;
+    const title = cursor.querySelectorAll?.(".protyle-title__input, .protyle-title, .protyle-title__title")[0];
+    return clampText(textOf(title) || docId, 64);
+  }
+  return clampText(docId, 64);
 };
 
 export type CaptureReadOptions = Readonly<{
@@ -116,7 +123,7 @@ export type CaptureReadOptions = Readonly<{
 /** 读取失败（缺 ID/槽位/空源）返回 null；不抛异常。 */
 export function readFormulaCapture(
   element: ElementLike,
-  documentRef: DocumentLike,
+  _documentRef: DocumentLike,
   options: CaptureReadOptions = {},
 ): HistoryCaptureRequest | null {
   const source = element.getAttribute("data-content") ?? "";
@@ -128,12 +135,14 @@ export function readFormulaCapture(
   if (blockId.length === 0) return null;
   const docId = options.docId ?? documentIdOf(element);
   if (typeof docId !== "string" || docId.length === 0) return null;
-  const slot = display === "inline" ? (options.slot ?? inlineSlotOf(element, block)) : null;
-  if (display === "inline" && (slot === null || slot < 0)) return null;
+  const position = display === "inline" ? inlinePosition(element, block) : null;
+  const slot = position?.slot ?? null;
+  if (display === "inline" && (slot === null || (options.slot != null && options.slot !== slot))) return null;
   const mode = options.mode ??
     (element.getAttribute("data-render-typst") !== null || /^\s*\\t(?:raw)?\{/.test(source) ? "typst" : "katex");
   const context: FormulaContext = {
-    title: titleOf(documentRef),
+    title: titleOf(element, docId),
+    ...(position?.inlineSiblings === undefined ? {} : { inlineSiblings: position.inlineSiblings }),
     headingPath: headingPathOf(block),
     before: siblingText(element, "previousElementSibling"),
     after: siblingText(element, "nextElementSibling"),

@@ -6,6 +6,9 @@ import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
 import { createHash } from "node:crypto";
+import { brotliCompressSync, gzipSync } from "node:zlib";
+import { transportPathFor } from "../../src/typst/asset-storage.ts";
+import { evaluateHttpMetrics, summarizeRequestPaths } from "../../scripts/test/host-adapter-smoke.mjs";
 import {
   activeServerCount,
   contentSecurityPolicy,
@@ -543,6 +546,72 @@ test("locked fonts and wasm are served with explicit content types", async () =>
     assert.deepEqual(wasm.body, fixtureRoot.wasm);
   });
 });
+
+for (const codec of ["raw", "gzip", "br"]) {
+  test(`built ${codec} fixture serves each logical asset and storage dependency exactly once`, async (t) => {
+    const { root, wasm, lockPath, assets } = createFixtureRoot();
+    t.after(() => removeFixtureRoot(root));
+    writeWorkerBundle(root, "export {};");
+    const dist = path.join(root, "dist");
+    const write = (file, bytes) => {
+      fs.mkdirSync(path.dirname(path.join(dist, file)), { recursive: true });
+      fs.writeFileSync(path.join(dist, file), bytes);
+    };
+    const prefix = `/plugins/${PLUGIN_NAME}/`;
+    const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+    const font = Buffer.alloc(512, 66);
+    const raw = { path: assets[0].path, size: font.length, sha256: digest(font) };
+    fs.writeFileSync(lockPath, JSON.stringify({ assets: [raw, { ...assets[1], sha256: digest(wasm) }] }));
+    write(assets[1].path, wasm);
+    const expected = new Map([[assets[1].path, wasm]]);
+    const storage = [];
+    if (codec === "raw") {
+      expected.set(raw.path, font);
+    } else {
+      const bytes = codec === "br" ? brotliCompressSync(font) : gzipSync(font);
+      const sha256 = digest(bytes);
+      const transport = { path: transportPathFor(raw.path, sha256, codec), codec, sha256, size: bytes.length };
+      const manifest = { schema: 1, assets: [{ path: raw.path, rawSize: raw.size, rawSha256: raw.sha256, transport }] };
+      expected.set(transport.path, bytes);
+      expected.set("asset-storage.json", Buffer.from(JSON.stringify(manifest)));
+      storage.push(prefix + "asset-storage.json");
+      if (codec === "br") {
+        storage.push(prefix + "vendor/brotli-dec.wasm");
+        expected.set("vendor/brotli-dec.wasm", wasm);
+      }
+      write("asset-storage.json", expected.get("asset-storage.json"));
+      write(transport.path, Buffer.alloc(bytes.length));
+      if (codec === "br") {
+        assert.throws(() => createFixtureServer({ repositoryRoot: root }), /missing: vendor\/brotli-dec/);
+        write("vendor/brotli-dec.wasm", wasm);
+      }
+      assert.throws(() => createFixtureServer({ repositoryRoot: root }), /digest mismatch/);
+    }
+    for (const [file, bytes] of expected) write(file, bytes);
+    const fixture = createFixtureServer({ repositoryRoot: root });
+    t.after(() => fixture.close());
+    const address = await fixture.listen();
+    const inventory = summarizeRequestPaths(fixture);
+    assert.equal(inventory.assetCount, 2);
+    assert.deepEqual(inventory.storageRoutes, storage);
+    assert.deepEqual(inventory.assetPaths.sort(), [...expected.keys()].map((file) => prefix + file).sort());
+    const metrics = (phase) => evaluateHttpMetrics({ ...inventory, phase, rows: fixture.metrics() });
+    for (const file of ["/", "/bundle.js"]) assert.equal((await request(address, { path: file })).status, 200);
+    assert.deepEqual(metrics("idle").failures, []);
+    await request(address, { path: fixture.workerRoute });
+    for (const [file, bytes] of expected) {
+      const response = await request(address, { path: prefix + file + "?v=fixture" });
+      assert.deepEqual(response.body, bytes);
+      if (file.endsWith(".wasm")) assert.equal(response.headers["content-type"], "application/wasm");
+      if (file.endsWith(".json")) assert.equal(response.headers["content-type"], "application/json");
+    }
+    const unused = codec === "raw" ? "asset-storage.json" : raw.path;
+    assert.equal((await request(address, { path: prefix + unused })).status, 404);
+    assert.deepEqual(metrics("rendered").failures, []);
+    await request(address, { path: inventory.assetPaths[0] });
+    assert.equal(metrics("rendered").ok, false);
+  });
+}
 
 test("built ESM worker is served only at its normalized plugin route", async () => {
   const fixtureRoot = createFixtureRoot();

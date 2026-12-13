@@ -15,6 +15,7 @@ import {
   type HistoryDocument,
   type HistoryIndex,
 } from "./types.ts";
+import type { InlineInspection } from "./restore.ts";
 import { t } from "../../i18n/index.ts";
 
 export type HistoryUiResult<T> =
@@ -37,7 +38,8 @@ export type HistoryRestoreOutcome = Readonly<{
 export type HistoryUiPort = Readonly<{
   index: () => Promise<HistoryUiResult<HistoryIndex>>;
   document: (docId: string) => Promise<HistoryUiResult<HistoryDocument>>;
-  restore: (checkpoint: FormulaCheckpoint) => Promise<HistoryRestoreOutcome>;
+  inspectInline?: (checkpoint: FormulaCheckpoint) => Promise<InlineInspection>;
+  restore: (checkpoint: FormulaCheckpoint, expectedMarkdown?: string) => Promise<HistoryRestoreOutcome>;
   clearAll: () => Promise<{ ok: boolean; reason?: string }>;
   stats: () => Promise<HistoryUiResult<HistoryUsage>>;
   copy?: (text: string) => Promise<boolean>;
@@ -163,12 +165,14 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
   }
   const ordered = [...checkpoints].sort((left, right) => right.capturedAt - left.capturedAt);
   const applyMode = typeof options.onApply === "function";
-  let confirmingId: string | null = null;
+  let dismissConfirmation: (() => void) | undefined;
   let busy = false;
   const rows = ordered.map((checkpoint, index) => {
+    const copyOnly = checkpoint.display === "inline" &&
+      (checkpoint.context.inlineSiblings === undefined || (!applyMode && !port.inspectInline));
     const row = documentRef.createElement("div") as ElementLike;
     row.setAttribute("data-history-checkpoint", checkpoint.id);
-    row.setAttribute("style", `padding:10px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}${applyMode ? "cursor:pointer;" : ""}`);
+    row.setAttribute("style", `padding:10px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}${applyMode && !copyOnly ? "cursor:pointer;" : ""}`);
     row.setAttribute("data-history-row", "1");
     const time = documentRef.createElement("div") as ElementLike;
     time.setAttribute("style", `display:flex;align-items:center;gap:6px;font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};`);
@@ -200,12 +204,19 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
         status.textContent = ok ? t("historyUi.copied") : t("historyUi.copyFailed");
       })();
     });
-    const restore = applyMode ? null : button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
+    const restore = applyMode || copyOnly ? null : button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
     restore?.setAttribute("class", "b3-button b3-button--text");
     restore?.setAttribute("style", `min-height:24px;padding:0 6px;font-size:12px;font-family:${uiFont};`);
     actions.append(copy);
     if (restore !== null) actions.append(restore);
     row.append(time, source, context, actions);
+    if (copyOnly) {
+      const note = documentRef.createElement("div") as ElementLike;
+      note.textContent = t("historyUi.inlineUnverified");
+      row.append(note);
+      container.append(row);
+      return row;
+    }
     if (applyMode) {
       row.setAttribute("role", "button");
       row.setAttribute("tabindex", "0");
@@ -226,6 +237,8 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
         (event as { preventDefault?: () => void }).preventDefault?.();
         apply();
       });
+      container.append(row);
+      return row;
     }
 
     const confirmBox = documentRef.createElement("div") as ElementLike;
@@ -235,37 +248,80 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     warning.textContent = t("historyUi.restoreWarning");
     const yes = button(documentRef, t("historyUi.restoreConfirm"), { "data-history-confirm-yes": checkpoint.id });
     const no = button(documentRef, t("common.cancel"), { "data-history-confirm-no": checkpoint.id });
-    confirmBox.append(warning, yes, no);
+    const change = documentRef.createElement("pre") as ElementLike;
+    change.setAttribute("style", "white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto");
+    confirmBox.append(warning, change, yes, no);
     row.append(confirmBox);
 
+    let expectedMarkdown: string | undefined;
     const setConfirm = (visible: boolean) => {
-      confirmingId = visible ? checkpoint.id : null;
+      if (!visible) expectedMarkdown = undefined;
+      dismissConfirmation = visible ? () => setConfirm(false) : undefined;
       confirmBox.setAttribute("style", `margin-top:4px;font-size:12px;display:${visible ? "block" : "none"};`);
-      (confirmBox as { hidden?: boolean }).hidden = !visible;
-      if (restore !== null) (restore as { disabled?: boolean }).disabled = visible;
+      confirmBox.hidden = !visible;
+      if (restore !== null) restore.disabled = visible;
+    };
+    const markUnverified = () => {
+      if (restore !== null) restore.hidden = true;
+      status.textContent = t("historyUi.inlineUnverified");
     };
     setConfirm(false);
     restore?.addEventListener("click", (event) => {
       try { (event as { stopPropagation?: () => void }).stopPropagation?.(); } catch { /* ignore */ }
-      if (busy) return;
-      setConfirm(confirmingId !== checkpoint.id);
+      if (busy || restore.hidden) return;
+      dismissConfirmation?.();
       status.textContent = t("historyUi.restoreRecheck");
+      if (checkpoint.display === "block") {
+        setConfirm(true);
+        return;
+      }
+      busy = true;
+      void (async () => {
+        try {
+          const inspected = await port.inspectInline?.(checkpoint);
+          if (inspected?.ok !== true) {
+            markUnverified();
+            return;
+          }
+          expectedMarkdown = inspected.before;
+          change.textContent = `− ${inspected.previousSource}\n+ ${checkpoint.source}`;
+          setConfirm(true);
+        } catch {
+          markUnverified();
+        } finally {
+          busy = false;
+        }
+      })();
     });
     yes.addEventListener("click", () => {
-      if (busy) return;
+      if (busy || confirmBox.hidden || (checkpoint.display === "inline" && expectedMarkdown === undefined)) return;
       busy = true;
       status.textContent = t("historyUi.restoring");
       void (async () => {
-        const result = await port.restore(checkpoint);
-        busy = false;
+        let result: HistoryRestoreOutcome;
+        try {
+          result = await port.restore(checkpoint, expectedMarkdown);
+        } catch (error) {
+          result = { ok: false, reason: "write-failed", detail: String(error) };
+        } finally {
+          setConfirm(false);
+          busy = false;
+        }
         if (result.ok) {
           status.textContent = result.previousSource !== undefined ? t("historyUi.restoredReplaced") : t("historyUi.restored");
           options.onChanged?.();
           return;
         }
+        if (result.reason === "slot-unverified" || result.reason === "slot-missing") {
+          markUnverified();
+          return;
+        }
         status.textContent = result.detail === undefined
           ? t("historyUi.restoreFailed", { reason: result.reason ?? "unknown" })
           : t("historyUi.restoreFailedDetail", { reason: result.reason ?? "unknown", detail: result.detail });
+        if (result.reason === "readback-failed" || result.reason === "readback-mismatch" || result.reason === "slot-count-changed") {
+          status.textContent += " " + t("historyUi.checkNote");
+        }
       })();
     });
     no.addEventListener("click", () => setConfirm(false));

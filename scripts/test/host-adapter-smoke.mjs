@@ -1063,10 +1063,11 @@ function expectedHashes(summary) {
   return result;
 }
 
-function summarizeRequestPaths(fixture) {
+export function summarizeRequestPaths(fixture) {
   const assetPaths = fixture.routes.filter((route) => route !== fixture.workerRoute);
   return {
     assetPaths,
+    storageRoutes: fixture.storageRoutes,
     workerRoute: fixture.workerRoute,
     assetCount: fixture.assetCount,
   };
@@ -1117,9 +1118,12 @@ async function runMode({ mode, artifacts, resultDirectory, browser }) {
       assetCount: fixture.assetCount,
       workerRoute: fixture.workerRoute,
     };
+    const expectedPaths = 25 + inventory.storageRoutes.length;
+    const inventoryOk = inventory.assetCount === 25 && inventory.assetPaths.length === expectedPaths;
     modeResult.checks.assetInventory = {
-      ok: inventory.assetCount === 25 && inventory.assetPaths.length === 25,
-      failures: inventory.assetCount === 25 && inventory.assetPaths.length === 25 ? [] : [`expected 25 locked assets, fixture reported ${inventory.assetCount} routes (${inventory.assetPaths.length} asset paths)`],
+      ok: inventoryOk,
+      failures: inventoryOk ? [] : [`expected 25 locked assets with ${expectedPaths} paths, fixture reported ${inventory.assetCount} assets (${inventory.assetPaths.length} paths)`],
+      storageRoutes: inventory.storageRoutes,
       assetCount: inventory.assetCount,
       assetPaths: inventory.assetPaths,
     };

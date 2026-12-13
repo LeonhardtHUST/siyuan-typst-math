@@ -159,3 +159,26 @@ test("context text is clamped and zero-width/whitespace normalised", () => {
   assert.ok(request.context.headingPath.length <= 64);
   assert.doesNotMatch(request.context.headingPath, /\u200b/);
 });
+
+test("split editors keep each formula's own title and fall back to its document ID", () => {
+  const a = new FakeElement("div", { class: "protyle", "data-doc-id": "A" })
+    .append(new FakeElement("div", { class: "protyle-title__input" }, "Title A"));
+  const second = inlineMath("b");
+  const b = new FakeElement("div", { class: "protyle", "data-doc-id": "B" })
+    .append(paragraph([inlineMath("a"), second, inlineMath("c")]));
+  const doc = makeDocument([a, b]);
+  assert.equal(readFormulaCapture(second, doc).context.title, "B");
+  b.append(new FakeElement("div", { class: "protyle-title__input" }, "Title B"));
+  const { context } = readFormulaCapture(second, doc);
+  assert.equal(context.title, "Title B");
+  assert.equal(context.inlineSiblings, '["a","c"]');
+});
+
+test("ambiguous or oversized inline contexts are copy-only", () => {
+  for (const sibling of ["b", "", "a".repeat(300)]) {
+    const second = inlineMath("b");
+    const b = new FakeElement("div", { class: "protyle", "data-doc-id": "B" })
+      .append(paragraph([inlineMath(sibling), second]));
+    assert.equal(readFormulaCapture(second, makeDocument([b])).context.inlineSiblings, undefined);
+  }
+});

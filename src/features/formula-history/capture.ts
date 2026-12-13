@@ -8,7 +8,7 @@
  * - 有界：最多保留 32 个待写公式，超出丢最旧；单公式最多一个在途写。
  */
 
-import { defaultHistoryLimits, type FormulaCheckpoint, type FormulaContext } from "./types.ts";
+import { contextDigestInput, defaultHistoryLimits, type FormulaCheckpoint, type FormulaContext } from "./types.ts";
 
 export type HistoryCaptureRequest = Readonly<{
   docId: string;
@@ -28,7 +28,7 @@ export type HistoryCaptureSettings = Readonly<{
 export type HistoryAppendResult = { readonly ok: boolean; readonly reason?: string; readonly deduped?: boolean };
 
 export type HistoryCaptureSink = {
-  appendCheckpoint(checkpoint: FormulaCheckpoint): Promise<HistoryAppendResult>;
+  appendCheckpoint(checkpoint: FormulaCheckpoint, offeredAt?: number): Promise<HistoryAppendResult>;
 };
 
 export type HistoryCaptureDeps = Readonly<{
@@ -52,6 +52,7 @@ export type HistoryCaptureStats = Readonly<{
 export type HistoryCapture = Readonly<{
   offer(request: HistoryCaptureRequest, options?: { immediate?: boolean }): void;
   flush(): Promise<void>;
+  reset(): void;
   dispose(): void;
   stats(): HistoryCaptureStats;
 }>;
@@ -73,7 +74,7 @@ export const captureKey = (request: Pick<HistoryCaptureRequest, "docId" | "block
 
 /** 去重签名：源 + 上下文；上下文变化（例如前后文被编辑）也算一次新检查点。 */
 export const captureSignature = (request: HistoryCaptureRequest): string =>
-  digestText(`${request.source}\u0000${request.context.headingPath}\u0000${request.context.blockText}`);
+  digestText(JSON.stringify([request.source, contextDigestInput(request.context)]));
 
 const clampContext = (value: string, limit: number): string => {
   const text = String(value ?? "").replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
@@ -81,6 +82,7 @@ const clampContext = (value: string, limit: number): string => {
 };
 
 const normalizeContext = (context: FormulaContext): FormulaContext => ({
+  ...(context.inlineSiblings === undefined ? {} : { inlineSiblings: context.inlineSiblings }),
   title: clampContext(context.title, defaultHistoryLimits.maxTitleChars),
   headingPath: clampContext(context.headingPath, defaultHistoryLimits.maxContextChars),
   before: clampContext(context.before, defaultHistoryLimits.maxContextChars),
@@ -116,7 +118,7 @@ type Pending = {
   signature: string;
   readonly queuedAt: number;
   timer: unknown;
-  readonly handle: symbol;
+  offeredAt: number;
 };
 
 export function createHistoryCapture(
@@ -129,9 +131,9 @@ export function createHistoryCapture(
   const clearTimer = deps.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
   const pending = new Map<string, Pending>();
   const lastSaved = new Map<string, string>();
-  const inflight = new Set<string>();
+  const inflight = new Map<string, Promise<void>>();
   let disposed = false;
-  let sequence = 0;
+  let epoch = 0;
   const counters = { queued: 0, saved: 0, deduped: 0, skippedDisabled: 0, errors: 0, lastError: null as string | null };
 
   const reportError = (reason: string) => {
@@ -158,44 +160,55 @@ export function createHistoryCapture(
     pending.delete(key);
   };
 
-  const save = async (key: string, item: Pending): Promise<void> => {
-    if (disposed || inflight.has(key)) return;
-    inflight.add(key);
-    const checkpoint: FormulaCheckpoint = Object.freeze({
-      id: makeId(),
-      capturedAt: now(),
-      docId: item.request.docId,
-      blockId: item.request.blockId,
-      display: item.request.display,
-      slot: item.request.slot,
-      source: item.request.source,
-      mode: item.request.mode,
-      context: normalizeContext(item.request.context),
-    });
+  const save = async (key: string, item: Pending, generation: number): Promise<void> => {
     try {
-      const result = await deps.sink.appendCheckpoint(checkpoint);
-      if (result.ok === true) {
+      const checkpoint: FormulaCheckpoint = Object.freeze({
+        ...item.request,
+        id: makeId(),
+        capturedAt: now(),
+        context: normalizeContext(item.request.context),
+      });
+      const result = await deps.sink.appendCheckpoint(checkpoint, item.offeredAt);
+      if (generation !== epoch) return;
+      if (result.ok) {
         counters.saved += 1;
         lastSaved.set(key, item.signature);
         if (result.deduped === true) counters.deduped += 1;
+      } else if (result.reason === "cleared") {
+        lastSaved.clear();
       } else {
         reportError(result.reason ?? "append-failed");
       }
     } catch (error) {
-      reportError(error instanceof Error ? error.message : String(error));
-    } finally {
-      inflight.delete(key);
+      if (generation === epoch) reportError(error instanceof Error ? error.message : String(error));
     }
+  };
+
+  // 到期、立即保存或 flush 都将 timer 设为 null。上一次写完后再取该公式的最新请求。
+  const start = (key: string) => {
+    const item = pending.get(key);
+    if (!item || item.timer !== null || inflight.has(key)) return;
+    pending.delete(key);
+    if (!settings().enabled) {
+      counters.skippedDisabled += 1;
+      return;
+    }
+    if (lastSaved.get(key) === item.signature) {
+      counters.deduped += 1;
+      return;
+    }
+    inflight.set(key, save(key, item, epoch).finally(() => {
+      inflight.delete(key);
+      start(key);
+    }));
   };
 
   const schedule = (key: string, item: Pending) => {
     const delay = Math.max(0, item.queuedAt + intervalMs() - now());
     item.timer = setTimer(() => {
-      if (disposed) return;
-      const current = pending.get(key);
-      if (!current || current.handle !== item.handle) return;
-      dropPending(key);
-      void save(key, current);
+      if (pending.get(key) !== item) return;
+      item.timer = null;
+      start(key);
     }, delay);
   };
 
@@ -203,17 +216,20 @@ export function createHistoryCapture(
     if (disposed) return;
     const config = settings();
     if (!config.enabled) {
+      reset();
       counters.skippedDisabled += 1;
       return;
     }
     const invalid = validateCaptureRequest(request);
     if (invalid !== null) {
+      dropPending(captureKey(request));
       if (invalid !== "empty-source") reportError(invalid);
       return;
     }
     const key = captureKey(request);
     const signature = captureSignature(request);
-    if (lastSaved.get(key) === signature) {
+    if (!inflight.has(key) && lastSaved.get(key) === signature) {
+      dropPending(key);
       counters.deduped += 1;
       return;
     }
@@ -222,12 +238,10 @@ export function createHistoryCapture(
       // 保持第一次入队的时间：持续输入时仍按 interval 落一次检查点，而不是无限推迟。
       existing.request = request;
       existing.signature = signature;
+      existing.offeredAt = now();
       return;
     }
-    if (existing) {
-      if (existing.timer !== null && existing.timer !== undefined) clearTimer(existing.timer);
-      pending.delete(key);
-    }
+    if (existing) dropPending(key);
     // 有界：超过上限时丢掉最旧的一条（先按入队时间，再按顺序）。
     if (pending.size >= maxPending) {
       let oldestKey: string | null = null;
@@ -240,29 +254,35 @@ export function createHistoryCapture(
       }
       if (oldestKey !== null) dropPending(oldestKey);
     }
-    const handle = Symbol(`capture-${++sequence}`);
-    const item: Pending = { request, signature, queuedAt: now(), timer: null, handle };
+    const queuedAt = now();
+    const item: Pending = { request, signature, queuedAt, offeredAt: queuedAt, timer: null };
     counters.queued += 1;
     pending.set(key, item);
-    if (options?.immediate === true) {
-      dropPending(key);
-      void save(key, item);
-      return;
-    }
-    schedule(key, item);
+    if (options?.immediate === true) start(key);
+    else schedule(key, item);
   };
 
   const flush: HistoryCapture["flush"] = async () => {
     if (disposed) return;
-    const entries = [...pending.entries()];
-    for (const [key] of entries) dropPending(key);
-    await Promise.all(entries.map(([key, item]) => save(key, item)));
+    while (pending.size > 0 || inflight.size > 0) {
+      for (const [key, item] of pending) {
+        if (item.timer !== null && item.timer !== undefined) clearTimer(item.timer);
+        item.timer = null;
+        start(key);
+      }
+      await Promise.all(inflight.values());
+    }
+  };
+
+  const reset = () => {
+    epoch += 1;
+    for (const key of pending.keys()) dropPending(key);
+    lastSaved.clear();
   };
 
   const dispose = () => {
-    if (disposed) return;
     disposed = true;
-    for (const key of [...pending.keys()]) dropPending(key);
+    reset();
   };
 
   const stats: HistoryCapture["stats"] = () => Object.freeze({
@@ -274,5 +294,5 @@ export function createHistoryCapture(
     lastError: counters.lastError,
   });
 
-  return { offer, flush, dispose, stats };
+  return { offer, flush, reset, dispose, stats };
 }

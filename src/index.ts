@@ -69,7 +69,7 @@ import { createHistoryCapture } from "./features/formula-history/capture.ts";
 import { readFormulaCapture } from "./features/formula-history/capture-context.ts";
 import { createFormulaHistoryStore } from "./features/formula-history/store.ts";
 import { createHostHistoryIo } from "./features/formula-history/host-store.ts";
-import { restoreCheckpoint } from "./features/formula-history/restore.ts";
+import { inspectInlineRestore, restoreCheckpoint } from "./features/formula-history/restore.ts";
 import { createFormulaHistoryPanel, createHistoryBrowser } from "./features/formula-history/ui.ts";
 import { failed, type FormulaCheckpoint } from "./features/formula-history/types.ts";
 import { privateFontRegistryMaxBytes, privatePackageRegistryMaxBytes, privateSettingsMaxBytes, readPluginPrivateJson } from "./features/resources/plugin-private-json.ts";
@@ -164,6 +164,7 @@ import { createCompileContextKey, StringLruCache } from "./renderer/cache.ts";
 import { createCompileSchedulerAdapter } from "./renderer/compile-scheduler-adapter.ts";
 import { classifyMathSource, createLightMathBackend } from "./renderer/fastpath/index.ts";
 import {
+  clearLightMathMarkers,
   lightMathRenderKey,
   markLightMathEngine,
   mountLightMathMl,
@@ -354,10 +355,6 @@ const math_display_of = (
   return tagName === "DIV" ? "block" : "inline";
 };
 
-let restore_color_scheme_vars: (() => void) | null = null;
-let restore_inline_margins: (() => void) | null = null;
-let restore_color_theme_observer: (() => void) | null = null;
-
 const explicitDecisions: ReadonlySet<TypstEngineDecision> = new Set<TypstEngineDecision>([
   "raw-prefix",
   "t-prefix",
@@ -370,6 +367,7 @@ export default class TypstPlugin extends Plugin {
   private runtimeStop: (() => void) | null = null;
   private nativeExportStop: (() => void) | null = null;
   private disposed = false;
+  private loadEpoch = 0;
 
   async onload() {
     const previous_stop = this.runtimeStop;
@@ -385,6 +383,8 @@ export default class TypstPlugin extends Plugin {
       }
     }
     this.disposed = false;
+    const epoch = ++this.loadEpoch;
+    const loadCurrent = () => !this.disposed && this.loadEpoch === epoch;
     const host_frontend = () => readHostFrontend(document.documentElement, siyuanApi.getFrontend);
     const mobile_frontend = isMobileFrontend(host_frontend()) || hasNativeMobilePrint(window);
     const ensureRenderPreview: typeof mountRenderPreview = (element, display, request, options) =>
@@ -458,9 +458,7 @@ export default class TypstPlugin extends Plugin {
         error,
       );
     }
-    if (this.disposed) {
-      return;
-    }
+    if (!loadCurrent()) return;
 
     const RENDER_TEMPLATE_VERSION = "template-v1";
     const RENDER_POSTPROCESS_VERSION = "svg-ink-v1-static-safe";
@@ -710,6 +708,7 @@ export default class TypstPlugin extends Plugin {
       return { entries, failed, active, contentDigests: entries.map(({manifest})=>manifest.sha256) };
     };
     const imported_fonts = await load_imported_fonts();
+    if (!loadCurrent()) return;
     if (imported_fonts.failed.length > 0) {
       console.warn("[typst] 以下导入字体无法读取，已跳过:", imported_fonts.failed.join("、"));
     }
@@ -996,6 +995,7 @@ export default class TypstPlugin extends Plugin {
       // Plugin.loadData can return its cached empty string or a stale record
       // on errors. Only the private file response can prove absence at startup.
       const startup=await readPluginPrivateJson(fetch,this.name,"packages.json");
+      if (!loadCurrent()) return;
       const savedPackages=startup.missing===true?{packages:[]}:startup.data;
       if (savedPackages!==null&&typeof savedPackages==="object"&&!Array.isArray(savedPackages)&&Array.isArray((savedPackages as {packages?:unknown}).packages)) {
         // 加载侧也用同一套校验：手改或旧版本留下的坏条目会让**每次** initialize 失败，
@@ -1035,6 +1035,7 @@ export default class TypstPlugin extends Plugin {
             }))
             : [];
           const integrity = await verifyStoredPackageIntegrity({...record,name,version,files},digestPackageBytes);
+          if (!loadCurrent()) return;
           if (integrity.ok === true) {
             verified.push(item);
             bootstrapVerifiedPackages.push(item);
@@ -1072,6 +1073,7 @@ export default class TypstPlugin extends Plugin {
         notify_user(t("index.packageRegistryUnreadable"), 12000);
       }
     } catch {
+      if (!loadCurrent()) return;
       installed_packages_state = { packages: [] };
       bootstrapVerifiedPackages.length=0;
       packageRegistryWritable=false;
@@ -1120,6 +1122,7 @@ export default class TypstPlugin extends Plugin {
     } catch (error) {
       console.warn("[typst] 读取静态资产源设置失败，本次使用服务器资产:", error);
     }
+    if (!loadCurrent()) return;
     const compile_options = {
       pluginName: this.name,
       assetBaseUrl: asset_base_url,
@@ -1197,7 +1200,29 @@ export default class TypstPlugin extends Plugin {
     const last_good_sources = new WeakMap<HTMLElement, string>();
     /** 开始新编译前节点上的旧 key；失败时保留它，避免在途新 key 把 last-good 缓存查丢。 */
     const previous_render_keys = new WeakMap<HTMLElement, string>();
+    const last_good_outputs = new WeakMap<HTMLElement, Element>();
+    const light_outputs = new WeakMap<HTMLElement, {
+      math: Element; key: string; content: string | null; display: "block" | "inline";
+      source: string; packageRoute: PackageRoute;
+    }>();
+    const forget_light_output = (element: HTMLElement) => {
+      if (light_outputs.delete(element)) clearLightMathMarkers(element);
+    };
+    const forget_preview_history = (element: HTMLElement) => {
+      forget_light_output(element);
+      last_good_keys.delete(element);
+      last_good_sources.delete(element);
+      last_good_outputs.delete(element);
+      previous_render_keys.delete(element);
+      latest_render_keys.delete(element);
+      element.removeAttribute("data-typst-empty-output");
+      clearGhost(element);
+    };
     const remember_last_good = (element: HTMLElement, key: string): void => {
+      const output = renderPreviewOutputOf(element, math_display_of(element));
+      if (output?.tagName.toLowerCase() !== "svg") return;
+      last_good_outputs.set(element, output);
+      element.removeAttribute("data-typst-empty-output");
       last_good_keys.set(element, key);
       last_good_sources.set(element, (element.getAttribute("data-content") ?? "").trim());
     };
@@ -1304,6 +1329,16 @@ export default class TypstPlugin extends Plugin {
       }
       return false;
     };
+    let restore_color_scheme_vars: (() => void) | null = null;
+    let restore_inline_margins: (() => void) | null = null;
+    let restore_color_theme_observer: (() => void) | null = null;
+    let stop_light_load: (() => void) | undefined;
+    let stop_history_capture: (() => void) | undefined;
+    const window_apis = new Map<string, object>();
+    const publish_window_api = (name: string, api: object) => {
+      window_apis.set(name, api);
+      (window as any)[name] = api;
+    };
     let stop_scan_admission = () => {};
     let style: HTMLStyleElement | null = null;
     let render_mode_api: RenderModeApi | null = null;
@@ -1354,7 +1389,7 @@ export default class TypstPlugin extends Plugin {
     const active_render_keys = new Map<
       HTMLElement,
       { readonly key: string; readonly allowDetached: boolean; readonly isScanCurrent?: () => boolean;
-        readonly isProjectionCurrent?: () => boolean }
+        readonly isProjectionCurrent?: () => boolean; readonly isScopeCurrent?: () => boolean }
     >();
     // 同一个渲染键也可能被"释放后重扫"重复使用；用当前在途 request 区分新旧 run。
     const active_render_requests = new Map<HTMLElement, RenderRequest>();
@@ -1419,6 +1454,14 @@ export default class TypstPlugin extends Plugin {
       }
       stopped = true;
       this.disposed = true;
+      for (const [name, api] of window_apis) {
+        if ((window as any)[name] === api) delete (window as any)[name];
+      }
+      window_apis.clear();
+      stop_light_load?.();
+      for (const restore of [restore_color_theme_observer, restore_color_scheme_vars, restore_inline_margins]) {
+        try { restore?.(); } catch (error) { console.warn("[typst] 清理主题或行内间距失败:", error); }
+      }
       close_formula_editor?.();
       close_formula_png_options?.();
       close_scoped_presets?.();
@@ -1478,8 +1521,7 @@ export default class TypstPlugin extends Plugin {
         console.warn("[typst] 公式历史面板关闭失败");
       }
       try {
-        void history_capture.flush();
-        history_capture.dispose();
+        stop_history_capture?.();
       } catch {
         console.warn("[typst] 公式历史捕获释放失败");
       }
@@ -1658,6 +1700,7 @@ export default class TypstPlugin extends Plugin {
     let color_scheme = defaultColorScheme;
     try {
       const saved = await this.loadData("settings.json");
+      if (!loadCurrent()) return;
       if (saved !== null && saved !== undefined && typeof saved === "object") {
         initialUsage = saved.usage;
         editor_settings = parseEditorSettings((saved as Record<string, unknown>).editor);
@@ -1796,8 +1839,14 @@ export default class TypstPlugin extends Plugin {
       if (!stopped && color_scheme.preset === "auto") apply_color_scheme(color_scheme);
     };
     if (document.readyState === "complete") reapply_auto_colors();
-    else if (typeof window.addEventListener === "function") window.addEventListener("load", reapply_auto_colors, { once: true });
-    if (typeof window.setTimeout === "function") window.setTimeout(reapply_auto_colors, 120);
+    else if (typeof window.addEventListener === "function") {
+      window.addEventListener("load", reapply_auto_colors, { once: true });
+      stop_event_subscriptions.add(() => window.removeEventListener("load", reapply_auto_colors));
+    }
+    if (typeof window.setTimeout === "function") {
+      const timer = window.setTimeout(reapply_auto_colors, 120);
+      stop_event_subscriptions.add(() => window.clearTimeout(timer));
+    }
     if (typeof MutationObserver === "function" && typeof document.defaultView?.getComputedStyle === "function" && document.body !== null && document.body !== undefined) {
       let queued = false;
       const observer = new MutationObserver(() => {
@@ -1956,7 +2005,10 @@ export default class TypstPlugin extends Plugin {
     const history_settings_store = createHistorySettingsStore(history_settings, async (patch) => {
       await write_settings_patch(patch);
       const next = (patch as { history?: typeof history_settings }).history;
-      if (next !== undefined) history_store.setPolicy(retentionPolicyFromSettings(next));
+      if (next !== undefined) {
+        if (!next.enabled) history_capture.reset();
+        history_store.setPolicy(retentionPolicyFromSettings(next));
+      }
     });
     let history_usage = { documents: 0, checkpoints: 0, compressedBytes: 0, lastError: null as string | null };
     let history_usage_at = 0;
@@ -1981,8 +2033,8 @@ export default class TypstPlugin extends Plugin {
       {
         now: () => Date.now(),
         sink: {
-          appendCheckpoint: async (checkpoint: FormulaCheckpoint) => {
-            const result = await history_store.appendCheckpoint(checkpoint);
+          appendCheckpoint: async (checkpoint: FormulaCheckpoint, offeredAt?: number) => {
+            const result = await history_store.appendCheckpoint(checkpoint, offeredAt);
             if (failed(result)) return { ok: false, reason: result.reason };
             await refresh_history_usage();
             return { ok: true, deduped: !result.appended };
@@ -1991,6 +2043,12 @@ export default class TypstPlugin extends Plugin {
         onError: (reason) => console.warn("[typst] 公式历史捕获失败:", reason),
       },
     );
+    stop_history_capture = () => {
+      void history_capture.flush().finally(() => history_capture.dispose());
+    };
+    const history_markdown = {
+      post: createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]),
+    };
     const history_ui_port = {
       index: async () => {
         const result = await history_store.loadIndex();
@@ -2000,10 +2058,9 @@ export default class TypstPlugin extends Plugin {
         const result = await history_store.loadDocument(docId);
         return failed(result) ? { ok: false as const, reason: result.reason } : { ok: true as const, value: result.document };
       },
-      restore: async (checkpoint: FormulaCheckpoint) => {
-        const result = await restoreCheckpoint(checkpoint, {
-          post: createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]),
-        });
+      inspectInline: (checkpoint: FormulaCheckpoint) => inspectInlineRestore(checkpoint, history_markdown),
+      restore: async (checkpoint: FormulaCheckpoint, expectedMarkdown?: string) => {
+        const result = await restoreCheckpoint(checkpoint, history_markdown, expectedMarkdown);
         if (!failed(result)) {
           // 让宿主/观察器按新源重渲染；这里不直接改 DOM，避免与内核写入竞争。
           const root = document.querySelector<HTMLElement>(".protyle-wysiwyg");
@@ -2013,6 +2070,7 @@ export default class TypstPlugin extends Plugin {
         return { ok: false, reason: result.reason, detail: result.detail };
       },
       clearAll: async () => {
+        history_capture.reset();
         const result = await history_store.clearAll();
         await refresh_history_usage(true);
         return failed(result) ? { ok: false, reason: result.reason } : { ok: true };
@@ -2074,6 +2132,7 @@ export default class TypstPlugin extends Plugin {
     // 载入失败一律当作"没有预设"，不阻塞渲染，也不静默清空用户数据。
     try {
       const saved_presets = await this.loadData("presets.json");
+      if (!loadCurrent()) return;
       // SiYuan returns an empty string when a new workspace has no presets file.
       if (saved_presets !== null && saved_presets !== undefined && saved_presets !== "") {
         const raw_json = typeof saved_presets === "string" ? saved_presets : JSON.stringify(saved_presets);
@@ -2110,6 +2169,8 @@ export default class TypstPlugin extends Plugin {
     } catch (error) {
       console.warn("[typst] 读取预设失败，按无预设处理:", error);
     }
+
+    if (!loadCurrent()) return;
 
     let preset_save_pending = false;
     const read_fresh_presets = async () => {
@@ -2252,7 +2313,7 @@ export default class TypstPlugin extends Plugin {
       }else if(context?.surface!=="export-bake"||source===null||!/^[0-9]{14}-[a-z0-9]{7}$/.test(source))return null;
       return routeForDocument(source);
     };
-    const mountedPackageRoutes=new WeakMap<Element,{key:string|null;current:()=>boolean}>();
+    const mountedPackageRoutes=new WeakMap<Element,{key:string|null;docId:string|null;current:()=>boolean}>();
     const mounted_package_scope_current=(element:Element):boolean=>
       mountedPackageRoutes.get(element)?.current()??package_route_of(element)===null;
 
@@ -3286,11 +3347,7 @@ export default class TypstPlugin extends Plugin {
       void refresh_history_usage(true);
       for (const item of buildHistorySettingsItems(document, historySettingsDraft, {
         openBrowser: open_history_browser,
-        clearAll: async () => {
-          const result = await history_store.clearAll();
-          await refresh_history_usage(true);
-          return failed(result) ? { ok: false, reason: result.reason } : { ok: true };
-        },
+        clearAll: history_ui_port.clearAll,
         stats: () => history_usage,
       })) {
         add_setting_item("history", { title: item.title, description: item.description, actionElement: item.element });
@@ -3675,6 +3732,15 @@ export default class TypstPlugin extends Plugin {
       let closed = false;
       function applyNativeCheckpoint(checkpoint: NativeHistoryCheckpoint): void {
         if (closed) return;
+        if (display === "inline") {
+          const target = readFormulaCapture(renderElement, document);
+          if (!target || target.slot !== checkpoint.slot || target.blockId !== checkpoint.blockId ||
+              target.docId !== checkpoint.docId || target.context.inlineSiblings === undefined ||
+              target.context.inlineSiblings !== checkpoint.context.inlineSiblings) {
+            showMessage(t("historyUi.inlineUnverified"), 5000);
+            return;
+          }
+        }
         const previous = {
           value: textareaInput.value,
           start: textareaInput.selectionStart,
@@ -3869,7 +3935,7 @@ export default class TypstPlugin extends Plugin {
         }
         const runExport = async (format: ExportFormat) => {
           const result = format === "svg"
-            ? download_export_svg(renderElement)
+            ? await download_export_svg(renderElement)
             : await download_export_png(renderElement, format === "webp" ? { mime: "image/webp" } : {});
           if (!result.ok) return { ok: false as const, reason: result.reason ?? "export-failed" };
           if (export_settings_store.get().copyToClipboard) {
@@ -4270,7 +4336,7 @@ export default class TypstPlugin extends Plugin {
       return svg;
     };
     const restore_editing_preview = (element: HTMLElement, display: "block" | "inline"): void => {
-      if (!claimed_elements.has(element) || !is_formula_editing(element)) return;
+      if (!mounted_package_scope_current(element) || !claimed_elements.has(element) || !is_formula_editing(element)) return;
       if (renderPreviewOutputOf(element, display) !== null) return;
       const key = last_good_keys.get(element) ?? previous_render_keys.get(element) ??
         element.getAttribute("data-render-typst");
@@ -4279,7 +4345,7 @@ export default class TypstPlugin extends Plugin {
       if (shadow === null) return;
       if (cached !== undefined) {
         try {
-          mount_cached_svg_with_theme(shadow, cached);
+          last_good_outputs.set(element, mount_cached_svg_with_theme(shadow, cached));
           return;
         } catch {
           // 缓存损坏时交给宿主内容，下一次关闭编辑器再完整重渲。
@@ -4312,6 +4378,7 @@ export default class TypstPlugin extends Plugin {
       element: HTMLElement,
       display: "block" | "inline",
     ): PreserveEmptyResult => {
+      if (!mounted_package_scope_current(element)) return "unavailable";
       const shadow = ensureEditingPreview(element, display);
       if (shadow === null) return "unavailable";
       if (has_last_good_svg(element, display)) {
@@ -4480,6 +4547,7 @@ export default class TypstPlugin extends Plugin {
         registry_claims.delete(element);
         return;
       }
+      forget_light_output(element);
       clearRenderPreview(element, display);
       if (display === "block") {
         clearBlockPresentation(element);
@@ -4963,7 +5031,10 @@ export default class TypstPlugin extends Plugin {
     ) => {
       const docId = renderDocumentId(element, options.context);
       const packageRoute=package_route_of(element,options.context);
-      const packageScopeCurrent=()=>package_route_of(element,options.context)?.key===packageRoute?.key;
+      const liveDocId = docIdOf(element);
+      const packageScopeCurrent = () => docIdOf(element) === liveDocId &&
+        renderDocumentId(element, options.context) === docId &&
+        package_route_of(element,options.context)?.key === packageRoute?.key;
       const build = (location?: DocLocation) => {
         throwIfAborted(privateSignal);
         const preset = presetForElement(element, resolved.content, presetContextOf(element, docId, location));
@@ -5047,7 +5118,7 @@ export default class TypstPlugin extends Plugin {
         : synchronous.key;
       const existing = active_render_keys.get(element);
       if (options.scan === undefined && existing?.key === gateKey &&
-          (existing.isScanCurrent?.() === false || existing.isProjectionCurrent?.() === false ||
+          (existing.isScopeCurrent?.() === false || existing.isScanCurrent?.() === false || existing.isProjectionCurrent?.() === false ||
             (existing.isProjectionCurrent === undefined) !== (options.isProjectionCurrent === undefined)) &&
           render_gate.pendingKey(element) === gateKey) {
         // A host claim can stay in the same presentation bucket after a move.
@@ -5056,6 +5127,7 @@ export default class TypstPlugin extends Plugin {
       }
       return render_gate.run(element, gateKey, (request) => {
         const active = { key: gateKey, allowDetached: options.allowDetached === true,
+          isScopeCurrent: synchronous?.packageScopeCurrent,
           isScanCurrent: options.scan?.isCurrent, isProjectionCurrent: options.isProjectionCurrent };
         active_render_keys.set(element, active);
         active_render_requests.set(element, request);
@@ -5069,15 +5141,24 @@ export default class TypstPlugin extends Plugin {
         if (options.scan?.signal.aborted) abortScan();
         const execute = (ready: MathRenderPlan) => {
           if (stopped || !request.isCurrent() || !ready.packageScopeCurrent()) return abandonedAttempt("cancelled");
-          const priorScope=mountedPackageRoutes.get(element)?.key??null;
+          const priorScope = mountedPackageRoutes.get(element);
           const nextScope=ready.packageRoute?.key??null;
-          if(priorScope!==nextScope){
+          if ((priorScope?.key ?? null) !== nextScope ||
+              (priorScope && (priorScope.docId !== ready.docId || !priorScope.current()))) {
+            forget_preview_history(element);
             // Never leave a preview from another document's package world in place.
             clearRenderPreview(element,display);
             if(display==="block")clearBlockPresentation(element);
             element.removeAttribute("data-render-typst");
           }
-          mountedPackageRoutes.set(element,{key:nextScope,current:ready.packageScopeCurrent});
+          // A delayed startup scan can revisit the exact MathML while an export is
+          // compiling. Keep its ownership token until the source, scope or node changes.
+          const light = light_outputs.get(element);
+          if (!priorScope || !light || light.key !== lightMathRenderKey(ready.key) ||
+              light.content !== element.getAttribute("data-content") ||
+              light.math !== renderPreviewOutputOf(element, display)) {
+            mountedPackageRoutes.set(element, { key: nextScope, docId: ready.docId, current: ready.packageScopeCurrent });
+          }
           const registryCall = latest_registry_render.get(element);
           if (registryCall !== undefined && registryCall.context === options.context) {
             registryCall.presentationKey = ready.key;
@@ -5173,19 +5254,32 @@ export default class TypstPlugin extends Plugin {
     const light_math_backend = createLightMathBackend({
       load: () => import(/* @vite-ignore */ `${asset_base_url}vendor/typlet-mathml.js`),
     });
-    const light_math_render = (
+    // Share a single bounded cold start. A late import can still serve later requests.
+    let light_load: Promise<void> | undefined;
+    const wait_for_light_math = () => light_load ??= new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        stop_light_load = undefined;
+        resolve();
+      };
+      const timer = setTimeout(finish, 1800);
+      stop_light_load = finish;
+      void light_math_backend.preload().then(finish, finish);
+    });
+    const light_math_render = async (
       element: HTMLElement,
       display: "block" | "inline",
       resolved: ResolvedTypstSource,
       plan: MathRenderPlan,
       request: RenderRequest,
       options: RenderOnceOptions,
-    ): RenderAttempt | null => {
+    ): Promise<RenderAttempt | null> => {
       if (light_math_mode !== "on" || stopped || !request.isCurrent()) {
         return null;
       }
-      // raw 块是"故意裁切"的完整 Typst 内容，轻量引擎只有数学子集。
-      if (resolved.raw) {
+      // Typlet 只处理数学正文，无法执行模板中的前导代码、宏和处理器。
+      if (resolved.raw || resolveRenderSurface(options.context ?? null, element).startsWith("export-") ||
+          plan.preset.processor || plan.preset.macros.length || plan.preset.preamble.trim()) {
         return null;
       }
       // 依赖附件/模块的公式要读资源图，轻量路径没有 VFS：直接升级。
@@ -5196,12 +5290,22 @@ export default class TypstPlugin extends Plugin {
       if (classifyMathSource(resolved.content).kind !== "plain") {
         return null;
       }
+      const content = element.getAttribute("data-content");
+      if (light_math_backend.loadState !== "ready") {
+        await wait_for_light_math();
+        if (stopped || !request.isCurrent() || !plan.packageScopeCurrent() ||
+            element.getAttribute("data-content") !== content || light_math_mode !== "on") {
+          return abandonedAttempt("cancelled");
+        }
+      }
       const light_key = lightMathRenderKey(plan.key);
       const shadowRoot = ensureRenderPreview(element, display, request, options);
       if (shadowRoot === null) {
         return null;
       }
-      if (shouldSkipLightMath(element, light_key, shadowRoot)) {
+      const previous = light_outputs.get(element);
+      if (previous && previous.math === shadowRoot.firstElementChild && previous.content === content &&
+          shouldSkipLightMath(element, light_key, shadowRoot)) {
         return committedAttempt;
       }
       let markup = light_math_cache.get(light_key);
@@ -5236,7 +5340,14 @@ export default class TypstPlugin extends Plugin {
       if (display === "block") {
         presentLightBlockMath(element, shadowRoot);
       }
+      last_good_keys.delete(element);
+      last_good_sources.delete(element);
+      last_good_outputs.delete(element);
+      previous_render_keys.delete(element);
       clearGhost(element);
+      element.removeAttribute("data-typst-empty-output");
+      light_outputs.set(element, { math: mounted.math, key: light_key, content, display,
+        source: plan.prepared.source, packageRoute: plan.packageRoute });
       element.setAttribute("data-render-typst", light_key);
       element.classList.remove("ft__error");
       markLightMathEngine(element);
@@ -5269,6 +5380,7 @@ export default class TypstPlugin extends Plugin {
         if (!is_raw_typst && typst_content.trim().length === 0) {
           const shadow = ensureRenderPreview(element, "block", request, options);
           if (shadow !== null && request.isCurrent()) {
+            forget_light_output(element);
             presentEmptyFormula(shadow, "block", { hint: empty_formula_hint() });
             element.setAttribute("data-render-typst", plan.key);
             element.setAttribute("data-typst-empty-output", "1");
@@ -5295,10 +5407,12 @@ export default class TypstPlugin extends Plugin {
           }
         }
         // 缺字检查不阻塞渲染：只提示，不影响编译。
-        const light_attempt = light_math_render(element, "block", resolved, plan, request, options);
-        if (light_attempt !== null) {
-          return light_attempt;
+        if (light_math_mode === "on") {
+          const light_attempt = await light_math_render(element, "block", resolved, plan, request, options);
+          if (light_attempt !== null) return light_attempt;
+          if (stopped || !request.isCurrent() || !packageScopeCurrent()) return abandonedAttempt("cancelled");
         }
+        forget_light_output(element);
         void check_missing_glyphs(typst_content);
         const block_shadow_root = block_shadow_root_of(element);
         if (
@@ -5560,6 +5674,7 @@ export default class TypstPlugin extends Plugin {
         if (!is_raw_typst && typst_content.trim().length === 0) {
           const shadow = ensureRenderPreview(element, "inline", request, options);
           if (shadow !== null && request.isCurrent()) {
+            forget_light_output(element);
             presentEmptyFormula(shadow, "inline", { hint: empty_formula_hint() });
             element.setAttribute("data-render-typst", plan.key);
             element.setAttribute("data-typst-empty-output", "1");
@@ -5583,10 +5698,12 @@ export default class TypstPlugin extends Plugin {
             return abandonedAttempt("katex-fallback");
           }
         }
-        const light_attempt = light_math_render(element, "inline", resolved, plan, request, options);
-        if (light_attempt !== null) {
-          return light_attempt;
+        if (light_math_mode === "on") {
+          const light_attempt = await light_math_render(element, "inline", resolved, plan, request, options);
+          if (light_attempt !== null) return light_attempt;
+          if (stopped || !request.isCurrent() || !packageScopeCurrent()) return abandonedAttempt("cancelled");
         }
+        forget_light_output(element);
         void check_missing_glyphs(typst_content);
         const visible_svg = inline_shadow_root_of(element)?.firstElementChild;
         if (
@@ -5809,6 +5926,12 @@ export default class TypstPlugin extends Plugin {
       if (output === null) {
         return false;
       }
+      if (output.tagName.toLowerCase() === "math") {
+        const light = light_outputs.get(element);
+        return light?.math === output && light.key === key && light.display === display &&
+          element.getAttribute("data-content") === light.content &&
+          shouldSkipLightMath(element, key, renderPreviewRootOf(element, display));
+      }
       if (output.tagName.toLowerCase() === "svg" && (display === "block" || inline_svg_keys.get(output) === key)) {
         return true;
       }
@@ -5840,10 +5963,8 @@ export default class TypstPlugin extends Plugin {
       registry_claims.delete(element);
       registry_refresh_pending.delete(element);
       latest_registry_render.delete(element);
-      last_good_keys.delete(element);
-      last_good_sources.delete(element);
-      previous_render_keys.delete(element);
-      latest_render_keys.delete(element);
+      forget_preview_history(element);
+      mountedPackageRoutes.delete(element);
       claimed_protyle_roots.delete(element);
       forget_active_render_key(element);
       active_render_requests.delete(element);
@@ -6314,7 +6435,7 @@ export default class TypstPlugin extends Plugin {
     // 调试分发：按标签触发**真实菜单处理器**（只在 ?typst-debug=1 下）。上一次功能回退就出在处理器这层，
     // 但宿主菜单不可脚本化，所以这里复用 build_block_menu_items 构造同一批处理函数。
     if (typeof location !== "undefined" && new URLSearchParams(location.search).get("typst-debug") === "1") {
-      (window as any).__typstNextPackages = {
+      publish_window_api("__typstNextPackages", {
         installed: () => (installed_packages_state.packages as (PackageIdentity & {sha256?:string})[]).map((item) => `${item.name ?? "?"}@${item.version ?? "?"}`),
         /** 某文档实际可见的包（文档级覆盖全局；冲突会明确报告）。 */
         visibleFor: (documentId: string | null) => {
@@ -6330,8 +6451,8 @@ export default class TypstPlugin extends Plugin {
         /** 安装：与设置面板同一路径（下载→解包→entrypoint→落盘）。 */
         install: (input: { namespace?: string; name: string; version: string; url: string; sha256: string; maxBytes?: number; documentId?:string }) =>
           install_selected_package(input),
-      };
-      (window as any).__typstNextFonts = {
+      });
+      publish_window_api("__typstNextFonts", {
         families: () => [...font_families],
         imported: () => imported_font_state.fonts.map((font) => font.family ?? font.fileName),
         /** 导入：base64 + 文件名（与设置面板同一套校验）；返回结果，不静默。 */
@@ -6387,9 +6508,9 @@ export default class TypstPlugin extends Plugin {
             missing: missingGlyphsWithImported(text, font_families, font_coverage_index, imported_fonts.active).map((m) => m.char),
           };
         },
-      };
-      (window as any).__typstErrors = typst_render_errors;
-      (window as any).__typstNextTypstBlock = {
+      });
+      publish_window_api("__typstErrors", typst_render_errors);
+      publish_window_api("__typstNextTypstBlock", {
         lastStage: () => last_typst_block_stage,
         stats: () => ({ ...typst_block_refresh_stats }),
         exportSvg: (block: HTMLElement) => export_typst_block(block, "svg"),
@@ -6399,20 +6520,20 @@ export default class TypstPlugin extends Plugin {
         }),
         previewIds: () => [...preview_typst_block_ids],
         render: (block: Element) => render_typst_block_preview(block,true),
-      };
-      (window as any).__typstNextResources = {
+      });
+      publish_window_api("__typstNextResources", {
         lastMissing: () => last_missing_resources,
         /** 调试：最近一次解析出的文档目录与当前候选（验证文档相对解析）。 */
         lastDocDir: () => last_resource_doc_dir,
         docDirOf: (docId: string) => resolve_doc_dir(docId),
         lastCheck: () => last_resource_check,
-      };
-      (window as any).__typstNextSettings = {
+      });
+      publish_window_api("__typstNextSettings", {
         /** 用与设置面板完全相同的保存路径写入 presets.json（调试参数下可用）。 */
         savePresets: (preamble: string, macros: string) => save_presets(preamble, macros),
         state: () => ({ preamble: preset_global_preamble, macros: preset_global_macros }),
-      };
-      (window as any).__typstNextMenu = {
+      });
+      publish_window_api("__typstNextMenu", {
         labels: () => {
           const captured: { label: string; click: () => void }[] = [];
           return { captured };
@@ -6436,10 +6557,10 @@ export default class TypstPlugin extends Plugin {
           build_block_menu_items({ addItem: (item) => items.push(item) }, element);
           return items.map((item) => item.label);
         },
-      };
+      });
     }
 
-    (window as any).__typstNextPresets = {
+    publish_window_api("__typstNextPresets", {
       reload: () => reload_presets(),
       state: () => ({ fingerprint: preset_fingerprint, macros: preset_macro_names, preamble: preset_preamble }),
       /** 调试：立即预热某元素的文档位置（与事件处理器同一条路径），返回解析结果。 */
@@ -6459,29 +6580,27 @@ export default class TypstPlugin extends Plugin {
           selected: selected.map((layer) => ({ scope: layer.scope, target: layer.target ?? null })),
         };
       },
-    };
+    });
 
-    /**
-     * 读取某个已渲染公式的导出内容（E2-06）。菜单与调试入口共用同一条路径，
-     * 保证"导出的就是屏幕上看到的那份"，而不是另一条序列化分支。
-     */
+    /** 只导出当前预览持有的公式。MathML 用已提交的同一份源代码编译图片。 */
     let capture_code_preview: (element:Element)=> Readonly<{host:HTMLElement;current:()=>boolean}>|null = ()=>null;
     const codePreviewSelector = "[data-typst-block-preview]";
-    const read_export_svg = (
-      element: HTMLElement,
-      /** 预览容器选择器：数学用 `[data-typst-preview]`，代码块用 `[data-typst-block-preview]`。 */
-      containerSelector: string = "[data-typst-preview]",
-    ): { svg: string; width: number; height: number } | null => {
-      if(containerSelector==="[data-typst-preview]"&&!mounted_package_scope_current(element))return null;
-      const code=containerSelector===codePreviewSelector?capture_code_preview(element):undefined;
-      if(code===null)return null;
-      // For code blocks use exactly the committed owned container, never a matching unowned node.
-      const shadow=code!==undefined?code.host.shadowRoot:
-        element.querySelector?.(containerSelector)?.shadowRoot ??
-        (element as unknown as { shadowRoot?: ShadowRoot | null }).shadowRoot ??
-        renderPreviewRootOf(element,"block") ?? renderPreviewRootOf(element,"inline") ?? null;
-      const svg = shadow?.querySelector?.("svg") ?? null;
-      if (svg === null) return null;
+    const current_math_output = (element: HTMLElement): Element | null => {
+      if (!element.isConnected || !is_claim_rendered(element) || element.hasAttribute("data-typst-ghost") ||
+          element.hasAttribute("data-typst-empty-output")) return null;
+      const output = renderPreviewOutputOf(element, math_display_of(element));
+      if (output === light_outputs.get(element)?.math) return output;
+      return output === last_good_outputs.get(element) &&
+        last_good_keys.get(element) === element.getAttribute("data-render-typst") &&
+        last_good_sources.get(element) === (element.getAttribute("data-content") ?? "").trim() ? output : null;
+    };
+    const read_export_svg = (element: HTMLElement, containerSelector = "[data-typst-preview]") => {
+      const svg = containerSelector === codePreviewSelector
+        ? capture_code_preview(element)?.host.shadowRoot?.querySelector("svg")
+        : current_math_output(element);
+      return svg?.tagName.toLowerCase() === "svg" ? serialize_export_svg(element, svg) : null;
+    };
+    const serialize_export_svg = (element: HTMLElement, svg: Element) => {
       const serialized = new XMLSerializer().serializeToString(svg);
       const viewBox = svg.getAttribute("viewBox") ?? "";
       const parts = viewBox.trim().split(/[\s,]+/).map(Number);
@@ -6500,6 +6619,31 @@ export default class TypstPlugin extends Plugin {
       });
       return { svg: buildExportSvg(serialized, { colorMap: themeColors }), width, height };
     };
+    // MathML has no SVG subtree. Compile its committed source in an isolated export
+    // consumer, then sanitize off-screen so the visible preview never changes.
+    const compile_light_export = async (element: HTMLElement) => {
+      const light = light_outputs.get(element);
+      const owner = mountedPackageRoutes.get(element);
+      if (!light || !owner || current_math_output(element) !== light.math) return null;
+      const { source, display, packageRoute } = light;
+      const target = {};
+      try {
+        const outcome = await compile_scheduler.compile({
+          target, revision: 1, priority: "export", key: "export-svg:" + light.key, source,
+          execute: signal => run_compile(source, display, display === "inline", "math", signal, undefined, packageRoute),
+        });
+        if (outcome.status !== "success" || outcome.generation !== compile_scheduler.generation ||
+            outcome.result.kind !== "success" || owner !== mountedPackageRoutes.get(element) ||
+            current_math_output(element) !== light.math) return null;
+        const root = document.createElement("div").attachShadow({ mode: "open" });
+        const svg = mount_cached_svg_with_theme(root, outcome.result.svg);
+        return serialize_export_svg(element, svg);
+      } finally {
+        compile_scheduler.releaseConsumer(target);
+      }
+    };
+    const prepare_export_svg = (element: HTMLElement) =>
+      light_outputs.has(element) ? compile_light_export(element) : read_export_svg(element);
     /** 生成 PNG（3x、透明）。失败返回 null，调用方据此降级到 SVG。 */
     const render_export_png = async (
       element: HTMLElement,
@@ -6510,12 +6654,14 @@ export default class TypstPlugin extends Plugin {
         /** #7：PNG 或 WebP；不支持时 rasterizePng 返回 null，由调用方明确提示。 */
         readonly mime?: "image/png" | "image/webp";
       } = {},
-    ): Promise<{ png: Blob; svg: string; width: number; height: number } | null> => {
+    ): Promise<{ png: Blob; svg: string; width: number; height: number; originalWidth: number } | null> => {
       const usesMathPreview=options.containerSelector===undefined||options.containerSelector==="[data-typst-preview]";
       const provenance=mountedPackageRoutes.get(element);
       const codeCurrent=options.containerSelector===codePreviewSelector?capture_code_preview(element):undefined;
       if(codeCurrent===null)return null;
-      const exported = read_export_svg(element, options.containerSelector ?? "[data-typst-preview]");
+      const output = usesMathPreview ? current_math_output(element) : null;
+      const exported = usesMathPreview && light_outputs.has(element)
+        ? await compile_light_export(element) : read_export_svg(element, options.containerSelector);
       if (exported === null || exported.width <= 0 || exported.height <= 0) return null;
       // The number is added to this copy only: the cached SVG and the on-screen
       // preview keep their original geometry.
@@ -6540,8 +6686,8 @@ export default class TypstPlugin extends Plugin {
         },
       );
       if (codeCurrent?.current()===false ||
-        (usesMathPreview && (provenance!==mountedPackageRoutes.get(element)||!mounted_package_scope_current(element))))return null;
-      return png === null ? null : { png, svg, width, height };
+        (usesMathPreview && (provenance !== mountedPackageRoutes.get(element) || current_math_output(element) !== output)))return null;
+      return png === null ? null : { png, svg, width, height, originalWidth: exported.width };
     };
 
     /** 生成并下载 PNG（3x，可选背景）。菜单与调试入口共用，**不依赖调试开关**。 */
@@ -6572,8 +6718,8 @@ export default class TypstPlugin extends Plugin {
     };
 
     /** #7：面板“导出”菜单的 SVG 分支；与块菜单共用同一条序列化路径。 */
-    const download_export_svg = (element: HTMLElement): { ok: boolean; fileName?: string; reason?: string; blob?: Blob } => {
-      const exported = read_export_svg(element);
+    const download_export_svg = async (element: HTMLElement): Promise<{ ok: boolean; fileName?: string; reason?: string; blob?: Blob }> => {
+      const exported = light_outputs.has(element) ? await compile_light_export(element) : read_export_svg(element);
       if (exported === null) return { ok: false, reason: "no-render" };
       const blob = new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" });
       return { ...triggerDownload(blob, exportFileName(exported.svg, "svg"), {
@@ -6628,19 +6774,15 @@ export default class TypstPlugin extends Plugin {
         return;
       }
       if (!live()) { showMessage(t("index.formula-changed-no-image-uploaded"), 6000); return; }
-      // 公式在屏幕上的实际宽度：要取**预览容器**的宽度（块元素是整行，会得到 894px）。
-      // PNG 是 3 倍图，不写宽度会显示成 3 倍大（复核 C10）。
-      // 宽度要取**渲染出来的 SVG 自己**的 CSS 宽度（块与容器都是整行，会得到 800+ px）。
-      const host = element.querySelector?.("[data-typst-preview]") ?? null;
-      const svg_node = host?.shadowRoot?.querySelector?.("svg") ?? null;
-      const rect = svg_node?.getBoundingClientRect?.() ?? null;
+      // Measure the committed SVG or MathML itself. The block holder spans the full line.
+      const rect = current_math_output(element)?.getBoundingClientRect?.();
       let display_width = rect && Number.isFinite(rect.width) && rect.width > 0 ? Math.round(rect.width) : null;
       // A numbered export is wider than the on-screen formula by the number
       // column. Keep the formula's visual scale by scaling the width with the
       // viewBox ratio instead of writing the un-numbered width, which would
       // letterbox the image.
       if (options.equationNumber) {
-        display_width = numberedDisplayWidth(display_width, rendered.width, svg_node?.getAttribute?.("viewBox") ?? "");
+        display_width = numberedDisplayWidth(display_width, rendered.width, rendered.originalWidth);
       }
       const outcome = await savePngToAssets(
         { fileName: exportFileName(rendered.svg, "png"), png: rendered.png, blockId: block_id, displayWidth: display_width },
@@ -6684,30 +6826,31 @@ export default class TypstPlugin extends Plugin {
 
     // 调试入口只在显式打开调试参数时安装（生产默认不暴露写路径，复核 C8）。
     if (new URLSearchParams(location.search).get("typst-debug") === "1") {
-    (window as any).__typstNextExport = {
-      read: (element: HTMLElement) => read_export_svg(element),
-      /** 下载路径复用同一份内容，返回值仅用于测试/诊断。 */
-      downloadPng: (element: HTMLElement, options: { scale?: number; background?: string | null } = {}) => download_export_png(element, options),
-      saveToAssets: (element: HTMLElement) => save_png_to_assets(element),
-      /** 导出参数：供测试与菜单共用，证明"透明/背景、倍率"确实生效。 */
-      downloadPngWith: (element: HTMLElement, options: { scale?: number; background?: string | null; equationNumber?: { number: string } | null }) => render_export_png(element, options).then((rendered) => {
-        if (rendered === null) return { ok: false as const, reason: "png-unavailable" };
-        return { ok: true as const, bytes: rendered.png.size, type: rendered.png.type, width: rendered.width, height: rendered.height };
-      }),
-      download: (element: HTMLElement, format: "svg" | "png") => {
-        const exported = read_export_svg(element);
-        if (exported === null) return { ok: false as const, reason: "no-render" };
-        if (format === "svg") {
-          return triggerDownload(new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }), exportFileName(exported.svg, "svg"), {
-            createObjectUrl: (blob) => URL.createObjectURL(blob),
-            revokeObjectUrl: (url) => URL.revokeObjectURL(url),
-            createAnchor: () => document.createElement("a"),
-            appendToBody: (node) => { document.body.append(node as unknown as Node); },
-          });
-        }
-        return { ok: false as const, reason: "png-needs-async" };
-      },
-    };
+      publish_window_api("__typstNextExport", {
+        read: (element: HTMLElement) => prepare_export_svg(element),
+        /** 下载路径复用同一份内容，返回值仅用于测试/诊断。 */
+        downloadPng: (element: HTMLElement, options: { scale?: number; background?: string | null } = {}) => download_export_png(element, options),
+        saveToAssets: (element: HTMLElement) => save_png_to_assets(element),
+        /** 导出参数：供测试与菜单共用，证明"透明/背景、倍率"确实生效。 */
+        downloadPngWith: (element: HTMLElement, options: { scale?: number; background?: string | null; equationNumber?: { number: string } | null }) => render_export_png(element, options).then((rendered) => {
+          if (rendered === null) return { ok: false as const, reason: "png-unavailable" };
+          return { ok: true as const, bytes: rendered.png.size, type: rendered.png.type, width: rendered.width, height: rendered.height };
+        }),
+        download: (element: HTMLElement, format: "svg" | "png") => {
+          if (format === "svg" && light_outputs.has(element)) return download_export_svg(element);
+          const exported = read_export_svg(element);
+          if (exported === null) return { ok: false as const, reason: "no-render" };
+          if (format === "svg") {
+            return triggerDownload(new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }), exportFileName(exported.svg, "svg"), {
+              createObjectUrl: (blob) => URL.createObjectURL(blob),
+              revokeObjectUrl: (url) => URL.revokeObjectURL(url),
+              createAnchor: () => document.createElement("a"),
+              appendToBody: (node) => { document.body.append(node as unknown as Node); },
+            });
+          }
+          return { ok: false as const, reason: "png-needs-async" };
+        },
+      });
     }
 
     type MathScan = { readonly display: "inline" | "block"; ownerRoot: Element; readonly via: "scan" | "mutation" };
@@ -6819,7 +6962,7 @@ export default class TypstPlugin extends Plugin {
       const source = (element.getAttribute("data-content") ?? "").trim();
       // 焦点从下一个块按 ↑ 进入公式块时，宿主也会把预览换成 KaTeX 占位；
       // 此时 data-editing 可能为 null。只要当前源仍等于最后一次成功源，就安全挂回 last-good。
-      if (last_good_sources.get(element) === source) {
+      if (mounted_package_scope_current(element) && last_good_sources.get(element) === source) {
         const key = last_good_keys.get(element) ?? previous_render_keys.get(element) ??
           element.getAttribute("data-render-typst");
         const cached = key === null ? undefined : lru_cache.get(key);
@@ -6827,7 +6970,9 @@ export default class TypstPlugin extends Plugin {
           const shadow = ensureEditingPreview(element, display);
           if (shadow !== null) {
             try {
-              mount_cached_svg_with_theme(shadow, cached);
+              const svg = mount_cached_svg_with_theme(shadow, cached);
+              last_good_outputs.set(element, svg);
+              if (display === "inline") inline_svg_keys.set(svg, key);
               clearGhost(element);
               element.removeAttribute("data-typst-empty-output");
               element.setAttribute("data-render-typst", key);
@@ -8267,9 +8412,9 @@ export default class TypstPlugin extends Plugin {
           /^\s*\\t\{/.test(target.getAttribute("data-content") ?? "") ? "typst-to-latex" : "latex-to-typst")});
       }
 
-      const safe_export = <T,>(label: string, action: () => T): void => {
+      const safe_export = async (label: string, action: () => Promise<void>): Promise<void> => {
         try {
-          action();
+          await action();
         } catch (error) {
           showMessage(`${label}失败：${error instanceof Error ? error.message : String(error)}`, 7000);
         }
@@ -8289,8 +8434,8 @@ export default class TypstPlugin extends Plugin {
       // E2-06 导出：全部走内部函数，**不得**依赖调试钩子（生产会被开关切断）。
       menu.addItem({
         label: t("index.copy-svg"),
-        click: () => safe_export(t("index.copySvgAction"), () => {
-          const exported = read_export_svg(target);
+        click: () => safe_export(t("index.copySvgAction"), async () => {
+          const exported = await prepare_export_svg(target);
           if (exported === null) {
             showMessage(t("index.noExportOutput"), 4000);
             return;
@@ -8309,18 +8454,12 @@ export default class TypstPlugin extends Plugin {
       });
       menu.addItem({
         label: t("index.download-svg"),
-        click: () => safe_export(t("index.downloadSvgAction"), () => {
-          const exported = read_export_svg(target);
-          if (exported === null) {
+        click: () => safe_export(t("index.downloadSvgAction"), async () => {
+          const result = await download_export_svg(target);
+          if (result.reason === "no-render") {
             showMessage(t("index.noExportOutput"), 4000);
             return;
           }
-          const result = triggerDownload(new Blob([exported.svg], { type: "image/svg+xml;charset=utf-8" }), exportFileName(exported.svg, "svg"), {
-            createObjectUrl: (blob) => URL.createObjectURL(blob),
-            revokeObjectUrl: (url) => URL.revokeObjectURL(url),
-            createAnchor: () => document.createElement("a"),
-            appendToBody: (node) => { document.body.append(node as unknown as Node); },
-          });
           showMessage(result.ok ? `已下载 ${result.fileName}` : `下载失败：${result.ok === false ? result.reason : "unknown"}`, 5000);
         }),
       });
@@ -8914,12 +9053,6 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
       return;
     }
     this.disposed = true;
-    restore_color_scheme_vars?.();
-    restore_color_scheme_vars = null;
-    restore_inline_margins?.();
-    restore_inline_margins = null;
-    restore_color_theme_observer?.();
-    restore_color_theme_observer = null;
     const stop_native_export = this.nativeExportStop;
     this.nativeExportStop = null;
     if (stop_native_export !== null) {

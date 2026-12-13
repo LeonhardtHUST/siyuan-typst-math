@@ -1,3 +1,5 @@
+import * as fastpath from "../../src/renderer/fastpath/index.ts";
+import * as lightPresentation from "../../src/renderer/light-math-presentation.ts";
 import * as usageModule from "../../src/features/usage/index.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -572,8 +574,11 @@ async function createHost(display = "block", raw = false, registry = false, opti
       },
     };
     // 行为测试需要观测"真的写了什么"：记录 saveData 的 (文件名, 内容)。
-    loadData = async (name) => name==='packages.json'&&Object.hasOwn(options,'cachedPackageValue')
-      ? options.cachedPackageValue : readStored(name);
+    loadData = async (name) => {
+      options.observeLoadData?.(name);
+      return name==='packages.json'&&Object.hasOwn(options,'cachedPackageValue')
+        ? options.cachedPackageValue : readStored(name);
+    };
     saveData = async (name, value) => {
       dataWrites.push([name, value]);
       const fault=name==='presets.json'?options.presetFault:name==='packages.json'?options.packageFault:name==='fonts.json'?options.fontFault:name==='settings.json'?options.settingsFault:null;
@@ -820,6 +825,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       mountSanitizedSvg: (target, svg) => {
         assert.equal(svg, "safe-svg");
         const node = document.createElement("svg");
+        if (!node.hasAttribute("viewBox")) node.setAttribute("viewBox", "0 0 22 22");
         node.setAttribute("data-width", "22");
         node.setAttribute("data-height", "22");
         target.replaceChildren(node);
@@ -827,25 +833,21 @@ async function createHost(display = "block", raw = false, registry = false, opti
       },
       serializePresentedSvg: () => "safe-svg",
     },
-    // OPT-WIRE-01：轻量 Typst 数学路径（默认 off）。这些宿主级用例不测轻量路径，
-    // 所以只提供"永不接管"的桩：分类恒 uncertain、后端恒 unavailable，渲染分支永不进入。
     "./renderer/fastpath/index.ts": {
-      classifyMathSource: () => ({ kind: "uncertain", reason: "harness: light path disabled", constructs: [] }),
-      createLightMathBackend: () => ({
-        id: "typlet",
-        version: "0.2.0",
-        outputKinds: ["mathml"],
-        loadState: "idle",
-        preload: async () => ({ ok: false }),
-        render: () => ({ kind: "needs-full-compiler", reason: "unavailable", detail: "harness", diagnostics: [] }),
+      ...fastpath,
+      createLightMathBackend: () => fastpath.createLightMathBackend({
+        load: options.lightLoader ?? (() => import("typlet/mathml")),
       }),
     },
     "./renderer/light-math-presentation.ts": {
-      lightMathRenderKey: (key) => `${key}|typlet@0.2.0|mathml`,
-      mountLightMathMl: () => ({ kind: "failed", reason: "no-math", detail: "harness" }),
-      presentLightBlockMath: () => {},
-      markLightMathEngine: () => {},
-      shouldSkipLightMath: () => false,
+      ...lightPresentation,
+      // This fake DOM cannot parse templates. The browser suite exercises the real sanitizer.
+      mountLightMathMl: (root, markup) => {
+        assert.match(markup, /<math\b/);
+        const math = document.createElement("math");
+        root.replaceChildren(math);
+        return { kind: "mounted", math };
+      },
     },
     "./typst/worker-url.ts": { getTypstWorkerUrl: (base) => `${base}typst-worker.mjs` },
     "./typst/plugin-asset-base.ts": pluginAssetBase,
@@ -923,6 +925,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     console: { log() {}, warn() {}, error() {} },
   });
   const plugin = new exports.default();
+  options.beforeLoad?.(plugin);
   await plugin.onload();
   if (options.mode) await runtimeWindow.__typstNextRenderMode.set(options.mode);
   const scanView = (index) => {
@@ -7795,4 +7798,202 @@ test("native syntax check compiles the uncommitted draft and drops aborted work"
     assert.equal(host.jobs.length, 1);
     assert.equal(host.element.getAttribute("data-content"), "a+b");
   } finally { host.plugin.onunload(); }
+});
+
+for (const phase of ["fonts", "packages", "settings.json", "presets.json"]) {
+  test("unloading during startup cancels registration at " + phase, async () => {
+    let plugin, interrupted = false;
+    const interrupt = name => {
+      if (phase !== name) return;
+      interrupted = true;
+      plugin.onunload();
+    };
+    const host = await createHost("block", false, true, {
+      emptyView: true, beforeLoad: value => { plugin = value; },
+      observePrivateRead: interrupt, observeLoadData: interrupt,
+    });
+    assert.ok(interrupted);
+    plugin.onunload();
+    assert.equal(host.events.size, 0);
+    assert.equal(host.styleCount(), 0);
+    assert.equal(host.storageListenerCount(), 0);
+    assert.ok(!host.registry());
+    assert.ok(host.compileServiceOptions === undefined || host.disposed());
+    assert.equal(host.runtimeWindow.__typstNextPresets, undefined);
+  });
+}
+
+test("unload removes owned debug APIs and preserves replacements", async () => {
+  const host = await createHost("block", false, true, { debug: true, emptyView: true });
+  const win = host.runtimeWindow;
+  const keys = Object.keys(win).filter(name => name.startsWith("__typstNext") || name === "__typstErrors");
+  assert.ok(keys.includes("__typstNextExport") && keys.includes("__typstNextPresets"));
+  const replacement = {};
+  win.__typstNextFonts = replacement;
+  host.plugin.onunload();
+  for (const name of keys) assert.equal(win[name], name === "__typstNextFonts" ? replacement : undefined, name);
+});
+
+const exportGlobals = {
+  URL, getComputedStyle: () => ({ getPropertyValue: () => "" }),
+  XMLSerializer: class {
+    serializeToString(svg) {
+      assert.equal(svg.tagName, "SVG");
+      return '<svg viewBox="' + svg.getAttribute("viewBox") + '"></svg>';
+    }
+  },
+};
+
+for (const display of ["block", "inline"]) {
+  test(display + " cannot revive a prior document's SVG on empty output", async t => {
+    const docA = "20261129182053-file001", docB = "20261129182053-file002";
+    const packages = await Promise.all([docA, docB].map((documentId, i) => {
+      const files = [{ path: "lib.typ", base64: Buffer.from("#let mark = " + i).toString("base64") }];
+      return boundRecord({ namespace: "preview", name: "samepkg", version: "1.0.0",
+        archiveSha256: sha256Of(Buffer.from(documentId)), documentId }, files);
+    }));
+    const host = await createHost(display, false, true, { debug: true, docId: docA, exportGlobals,
+      content: '\\traw{#import "@preview/samepkg:1.0.0": mark\n#mark}', dataStore: { "packages.json": { packages } } });
+    t.after(() => host.plugin.onunload());
+    const first = host.registryRender({ rootID: docA });
+    await new Promise(setImmediate);
+    await settleJob(host, 0);
+    assert.equal(await first, true);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    host.root.parentElement.setAttribute("data-doc-id", docB);
+    const second = host.registryRender({ rootID: docB });
+    await new Promise(setImmediate);
+    host.jobs[1].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose positive point sizes"));
+    assert.equal(await second, true);
+    assert.equal(host.element.getAttribute("data-typst-ghost"), null);
+    assert.notEqual(host.shadow().firstElementChild.tagName, "SVG");
+    assert.equal(host.runtimeWindow.__typstNextExport.read(host.element), null);
+  });
+
+  test(display + " cold light preview is recognized and exported without replacing MathML", async t => {
+    const host = await createHost(display, false, true, { debug: true, exportGlobals,
+      dataStore: { "settings.json": { lightMath: "on" } } });
+    t.after(() => host.plugin.onunload());
+    assert.equal(await host.registryRender(), true);
+    assert.equal(host.jobs.length, 0);
+    const math = host.shadow().firstElementChild;
+    assert.equal(math.tagName, "MATH");
+    assert.equal(host.registry().isRendered(host.element), true);
+    const api = host.runtimeWindow.__typstNextExport;
+    const exported = api.read(host.element);
+    await new Promise(setImmediate);
+    assert.equal(host.jobs.length, 1);
+    await settleJob(host, 0);
+    assert.equal((await exported).width, 22);
+    assert.equal(host.shadow().firstElementChild, math);
+    const stale = api.read(host.element);
+    host.element.setAttribute("data-content", "\\t{y}");
+    await new Promise(setImmediate);
+    if (host.jobs.length === 2) await settleJob(host, 1);
+    assert.equal(await stale, null, "an edit during export invalidates the result");
+    assert.equal(await api.read(host.element), null);
+    host.registry().release(host.element);
+    assert.equal(host.element.getAttribute("data-typst-engine"), null);
+  });
+
+  test(display + " empty formula glyph cannot be exported", async t => {
+    const host = await createHost(display, false, true, { content: "\\t{}", debug: true, exportGlobals });
+    t.after(() => host.plugin.onunload());
+    await host.registryRender();
+    assert.equal(host.jobs.length, 0);
+    assert.equal(host.runtimeWindow.__typstNextExport.read(host.element), null);
+    assert.equal((await host.runtimeWindow.__typstNextExport.downloadPng(host.element)).ok, false);
+  });
+}
+
+test("light rendering preserves custom preset semantics on cold and repeated requests", async t => {
+  let loads = 0;
+  const host = await createHost("block", false, true, {
+    lightLoader: () => { ++loads; return import("typlet/mathml"); },
+    dataStore: { "settings.json": { lightMath: "on" }, "presets.json": { version: 4,
+      layers: { global: { preamble: "#let decorate-eq(eq) = [YYY]", processor: "decorate-eq" } } } },
+  });
+  t.after(() => host.plugin.onunload());
+  const render = host.registryRender();
+  await new Promise(setImmediate);
+  assert.match(host.jobs[0].options.source, /decorate-eq/);
+  await settleJob(host, 0);
+  assert.equal(await render, true);
+  assert.equal(await host.registryRender(), true);
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  assert.equal(loads, 0);
+});
+
+test("a stalled light module only delays the first eligible render until timeout", async t => {
+  const host = await createHost("block", false, true, { lightLoader: () => new Promise(() => {}),
+    dataStore: { "settings.json": { lightMath: "on" } } });
+  t.after(() => host.plugin.onunload());
+  const render = host.registryRender();
+  await new Promise(setImmediate);
+  assert.equal(host.jobs.length, 0);
+  host.fireTimerWithDelay(1800);
+  await new Promise(setImmediate);
+  await settleJob(host, 0);
+  assert.equal(await render, true);
+  host.plugin.onunload();
+  assert.equal(host.pendingTimerCount(), 0);
+});
+
+test("a new load supersedes startup while the first font read is pending", async t => {
+  let plugin, replacement;
+  const host = await createHost("block", false, true, {
+    emptyView: true, beforeLoad: value => { plugin = value; },
+    observePrivateRead: name => {
+      if (name === "fonts" && !replacement) {
+        plugin.onunload();
+        replacement = plugin.onload();
+      }
+    },
+  });
+  t.after(() => host.plugin.onunload());
+  assert.ok(replacement);
+  await replacement;
+  assert.equal(host.storageListenerCount(), 1);
+  assert.equal(host.styleCount(), 1);
+  assert.equal(host.listenerCount("loaded-protyle-static"), 1);
+  assert.ok(host.registry());
+  host.plugin.onunload();
+  assert.equal(host.storageListenerCount(), 0);
+  assert.equal(host.styleCount(), 0);
+  assert.equal(host.events.size, 0);
+});
+
+test("a late light module cannot register a preview after unload", async () => {
+  let resolve;
+  const loading = new Promise(done => { resolve = done; });
+  const host = await createHost("block", false, true, { lightLoader: () => loading,
+    dataStore: { "settings.json": { lightMath: "on" } } });
+  const render = host.registryRender();
+  await new Promise(setImmediate);
+  host.plugin.onunload();
+  assert.equal(await render, false);
+  resolve(await import("typlet/mathml"));
+  await new Promise(setImmediate);
+  assert.equal(host.pendingTimerCount(), 0);
+  assert.equal(host.jobs.length, 0);
+  assert.equal(host.element.getAttribute("data-typst-engine"), null);
+});
+
+test("startup rescan of unchanged MathML does not cancel its in-flight image export", async t => {
+  const host = await createHost("block", false, false, { debug: true, exportGlobals,
+    lightLoader: async () => import("typlet/mathml"),
+    dataStore: { "settings.json": { lightMath: "on" } } });
+  t.after(() => host.plugin.onunload());
+  await import("typlet/mathml");
+  await host.flush();
+  const math = host.shadow().firstElementChild;
+  assert.equal(math.tagName, "MATH");
+  const pending = host.runtimeWindow.__typstNextExport.read(host.element);
+  await new Promise(setImmediate);
+  assert.equal(host.jobs.length, 1);
+  host.fireTimerWithDelay(1500);
+  await host.flush();
+  assert.equal(host.shadow().firstElementChild, math);
+  await settleJob(host, 0);
+  assert.equal((await pending)?.width, 22);
 });
