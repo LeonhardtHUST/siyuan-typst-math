@@ -3798,21 +3798,6 @@ export default class TypstPlugin extends Plugin {
       };
       void panel.refresh().finally(() => { if (!closed) place(); });
     };
-    /** 公式编辑框输入时，如果目标公式已经滚出视口，把它拉回视口中心。 */
-    const ensure_formula_visible = (element: HTMLElement): void => {
-      try {
-        if (typeof element.getBoundingClientRect !== "function" || typeof element.scrollIntoView !== "function") return;
-        const viewportHeight = typeof window?.innerHeight === "number" ? window.innerHeight : document.documentElement?.clientHeight ?? 0;
-        if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return;
-        const rect = element.getBoundingClientRect();
-        const margin = 32;
-        if (rect.bottom < margin || rect.top > viewportHeight - margin) {
-          element.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
-        }
-      } catch {
-        // Scrolling is a convenience; never break input.
-      }
-    };
     const formulaSave = createNativeMathSave(
       () => editor_settings_store.get().autoSaveEnabled,
       (error) => {
@@ -3878,7 +3863,6 @@ export default class TypstPlugin extends Plugin {
       onEditingChange: on_formula_editing_change,
       onSourceChange: (input) => {
         const { source, composing, renderElement } = input;
-        if (!composing) ensure_formula_visible(renderElement);
         formulaSave.schedule(input);
         if (composing || source.trim().length === 0) return;
         try {
@@ -8076,7 +8060,6 @@ export default class TypstPlugin extends Plugin {
         readSymbolSource:()=>libraryCompletionSource(readEditorSymbols()),
         onInput: (draft: string) => {
           if (closed || model.status === "saving") return;
-          ensure_formula_visible(mathElement);
           if (!model.composing && draft.trim().length > 0) {
             try {
               const base = readFormulaCapture(mathElement, document);

@@ -55,3 +55,42 @@ test("missing commit, host exceptions and rejected flushes each report one failu
   }
   assert.equal(failures.length, 4);
 });
+
+function longFormula() {
+  const { input, failures } = fixture();
+  const pane = {
+    scrollTop: 2136,
+    contains: node => node === input.renderElement,
+    scrollTo({ top }) { this.scrollTop = top; },
+  };
+  input.renderElement = { closest: selector => selector === ".protyle-content" ? pane : null };
+  input.protyle.toolbar.subElementCloseCB = () => {
+    // SiYuan temporarily replaces the tall SVG with its cursor during commit.
+    input.textarea.ownerDocument.activeElement = null;
+    pane.scrollTop = 1559;
+  };
+  const controller = createNativeMathSave(() => true, error => failures.push(error));
+  return { input, failures, pane, controller };
+}
+
+test("autosave restores the pane after the host collapses a long formula near document end", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { controller, input, pane, failures } = longFormula();
+  controller.schedule(input);
+  t.mock.timers.tick(450);
+  assert.equal(pane.scrollTop, 1559);
+  await Promise.resolve();
+  assert.equal(pane.scrollTop, 2136);
+  assert.deepEqual(failures, []);
+});
+
+test("a save never reverses a subsequent scroll or focus change", async () => {
+  for (const action of ["scroll", "blur"]) {
+    const { controller, input, pane } = longFormula();
+    const saved = controller.save(input);
+    if (action === "scroll") pane.scrollTop = 1300;
+    else input.textarea.ownerDocument.activeElement = null;
+    await saved;
+    assert.equal(pane.scrollTop, action === "scroll" ? 1300 : 1559);
+  }
+});

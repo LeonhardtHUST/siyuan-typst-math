@@ -2378,3 +2378,43 @@ test("Cmd+S during IME commits the finalized value once", () => {
   assert.deepEqual(calls, ["alpha 甲"]);
   enhancer.dispose();
 });
+
+test("typing reveals only the focused preview after layout and subsequent resizes", async () => {
+  const host = createHost({ source: "x" });
+  const enhancer = createEnhancer([]);
+  host.document.body.appendChild(host.renderElement);
+  const rect = (top, bottom) => ({ top, bottom, left: 0, right: 500 });
+  Object.assign(host.window, { innerHeight: 800, innerWidth: 600 });
+  const moves = [];
+  const pane = {
+    clientTop: 0, clientLeft: 0, clientHeight: 400, clientWidth: 500,
+    scrollTop: 200, scrollHeight: 1200,
+    getBoundingClientRect: () => rect(80, 480),
+    scrollBy({ top, behavior }) {
+      assert.equal(behavior, "instant");
+      this.scrollTop += top;
+      moves.push(top);
+    },
+  };
+  let height = 20;
+  host.renderElement.closest = selector => selector === ".protyle-content" ? pane : null;
+  host.renderElement.getBoundingClientRect = () => rect(620 - pane.scrollTop, 620 + height - pane.scrollTop);
+  host.panel.getClientRects = () => [host.panel.getBoundingClientRect()];
+  host.panel.getBoundingClientRect = () => rect(450, 700);
+  assert.equal(enhancer.enhance(host.detail), true);
+  host.textarea.focus();
+  typeSource(host, "xy");
+  typeSource(host, "xyz");
+  host.panel.getBoundingClientRect = () => rect(400, 700);
+  await Promise.resolve();
+  assert.deepEqual(moves, [40]);
+  height = 50;
+  host.window.resizeObservers[0].trigger();
+  await Promise.resolve();
+  assert.deepEqual(moves, [40, 30]);
+  typeSource(host, "xyzz");
+  height = 60;
+  enhancer.dispose();
+  await Promise.resolve();
+  assert.deepEqual(moves, [40, 30]);
+});
