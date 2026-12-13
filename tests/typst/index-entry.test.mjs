@@ -442,7 +442,8 @@ test("entry owns one lazy native-editor enhancer and its exact event subscriptio
   assert.equal(count(/this\.eventBus\.on\("open-noneditableblock", on_native_editor_open\)/g), 1);
   assert.equal(count(/this\.eventBus\.off\("open-noneditableblock", on_native_editor_open\)/g), 1);
   assert.equal(count(/native_editor\.dispose\(\)/g), 1);
-  assert.match(source, /if \(!stopped\) \{\s*native_editor\.enhance\(event\.detail\)/);
+  const openHandler = /const on_native_editor_open = \(event: CustomEvent\) => \{([\s\S]*?)\n    \};/.exec(source)?.[1];
+  assert.match(openHandler ?? "", /if \(!stopped\) \{[\s\S]*attach_observer\(event\.detail\?\.protyle\);\s*native_editor\.enhance\(event\.detail\)/);
   assert.match(source, /const stop_editor = stop_native_editor;\s*stop_native_editor = null;/);
   assert.doesNotMatch(source, /console\.[a-z]+\([^\n]*(?:expectedValue|actualValue|context\.source)/);
 });
