@@ -1,3 +1,4 @@
+import { installExpressionHover, type ExpressionHover } from "../../editor/expression-hover.ts";
 import { editorMetrics, type AppearanceSource } from "../../editor/appearance.ts";
 import { tokenizeMathSource, type MathDialect, type MathToken } from "../../editor/math-language.ts";
 import { findMatchingBracket } from "./brackets.ts";
@@ -94,6 +95,7 @@ export interface DraftHighlight {
 export function installDraftHighlight(wrapper: unknown, input: unknown, options?:Readonly<{
   tokenize?:(source:string,dialect:MathDialect)=>readonly MathToken[]|null;
   matchBrackets?:boolean;
+  hover?: ExpressionHover;
   indent?:DraftHighlightIndent;
 }>): DraftHighlight | undefined {
   const field = input as HTMLTextAreaElement;
@@ -250,6 +252,9 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
   const unsubscribe = appearance?.subscribe(() => { applyAppearance(); refresh(); });
   field.addEventListener("scroll", sync, { passive: true });
   for (const kind of ["select", "click", "keyup", "focus"]) field.addEventListener(kind, markPair);
+  const disposeHover = options?.hover && typeof doc.elementsFromPoint === "function"
+    ? installExpressionHover(field, ink, () => !mirror.hidden && (dialect === "typst" || /^\\t(raw)?\{/.test(field.value)), options.hover)
+    : undefined;
   const observer = new view.ResizeObserver(refresh);
   observer.observe(field);
   return {
@@ -262,6 +267,7 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
       if (disposed) return;
       disposed = true;
       unsubscribe?.();
+      disposeHover?.();
       observer.disconnect();
       guides?.dispose();
       if (previousTabSize !== null) {

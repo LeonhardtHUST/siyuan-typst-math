@@ -1,3 +1,4 @@
+import { installExpressionHover, type ExpressionHover } from "./expression-hover.ts";
 import { editorMetrics, type AppearanceSource } from "./appearance.ts";
 import { installAssistance, type AssistanceOptions } from "./assistance.ts";
 import { isMathText } from "./correction.ts";
@@ -88,6 +89,7 @@ export type NativeMathEditorEnterOptions = Readonly<{
 }>;
 
 export type NativeMathEditorEnhancerOptions = Readonly<{
+  hover?: (element: HTMLElement) => ExpressionHover;
   assistance?: AssistanceOptions;
   appearance?: AppearanceSource;
   resolveDialect: (context: NativeMathEditorContext) => MathDialect;
@@ -96,7 +98,7 @@ export type NativeMathEditorEnhancerOptions = Readonly<{
   indent?: NativeMathEditorIndentOptions;
   /** 输入变化通知（公式历史捕获用）；IME 组合期间不调用，异常不影响编辑。 */
   onSourceChange?: (input: NativeMathEditorSourceInput) => void;
-  /** Ctrl/Cmd+S：阻止浏览器“保存网页”，交给宿主保存（SiYuan 自动保存；回调负责刷新/提示）。 */
+  /** Ctrl/Cmd+S：立即提交公式，保持面板打开。 */
   onSaveShortcut?: (input: NativeMathEditorSourceInput) => void;
   /**
    * 公式编辑器开关通知。宿主在关闭后可能仍残留 `data-editing="true"`，因此索引不能
@@ -186,6 +188,7 @@ type NativeMathEditor = {
   styleFields: StyleField[];
   listeners: ListenerRecord[];
   attributes: Map<string, AttributeField>;
+  disposeHover?: () => void;
   assist?: ReturnType<typeof installAssistance>;
   stopAppearance?: () => void;
   wrapping: SelectionWrappingController;
@@ -199,6 +202,7 @@ type NativeMathEditor = {
   editingActive: boolean;
   /** finish 提交窗口内的防重入标记；微任务收尾或 dispose 时清除。 */
   enterPending: boolean;
+  saveAfterComposition: boolean;
   composing: boolean;
   suppressSuggestions: boolean;
   lastSource: string | null;
@@ -1193,12 +1197,12 @@ export function createNativeMathEditorEnhancer(
     refreshSuggestions(editor, false);
   };
 
-  const notifySourceChange = (editor: NativeMathEditor): void => {
-    if (editor.composing || typeof options.onSourceChange !== "function") {
+  const notifySourceChange = (editor: NativeMathEditor, listener = options.onSourceChange): void => {
+    if (editor.composing || !listener) {
       return;
     }
     try {
-      options.onSourceChange({
+      listener({
         source: editor.textarea.value,
         composing: false,
         renderElement: editor.renderElement,
@@ -1333,6 +1337,14 @@ export function createNativeMathEditorEnhancer(
     if (textarea.readOnly === true || textarea.disabled === true) {
       return;
     }
+    // 输入法组词时先接收保存请求，等到上屏后再提交。
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "s" || event.key === "S")) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (editor.composing || event.isComposing) editor.saveAfterComposition = true;
+      else if (options.onSaveShortcut) notifySourceChange(editor, options.onSaveShortcut);
+      return;
+    }
     if (editor.composing || event.isComposing === true || event.keyCode === 229) {
       return;
     }
@@ -1374,23 +1386,6 @@ export function createNativeMathEditorEnhancer(
     }
     // #3：Enter/Shift+Enter 由注入的 resolve 决定 finish/newline；缺省时完全不介入。
     if (handleEnterKey(editor, event)) {
-      return;
-    }
-    // Ctrl/Cmd+S：阻止浏览器保存网页；交回宿主保存（SiYuan 自动保存，回调可刷新提示）。
-    if ((event.ctrlKey === true || event.metaKey === true) && !event.altKey && (event.key === "s" || event.key === "S")) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      try {
-        options.onSaveShortcut?.({
-          source: textarea.value,
-          composing: false,
-          renderElement: editor.renderElement,
-          textarea,
-          protyle: editor.protyle,
-        });
-      } catch {
-        // 保存回调失败不能影响输入。
-      }
       return;
     }
     // 候选列表关闭时，Tab / Shift+Tab 改为缩进（设置以闭包注入；IME 与只读态已在上面放行）。
@@ -1460,8 +1455,8 @@ export function createNativeMathEditorEnhancer(
       listeners: [],
       attributes: new Map(),
       wrapping: installSelectionWrapping(textarea, {
-        skip: () => resolveDialectFor(editor, textarea.value) === "typst" &&
-          (isMathText(textarea.value, textarea.selectionStart) || isMathText(textarea.value, textarea.selectionEnd)),
+        skip: (start, end) => resolveDialectFor(editor, textarea.value) === "typst" &&
+          (isMathText(textarea.value, start) || (start !== end && isMathText(textarea.value, end))),
         onFailure: (failure) => {
           notify(editor, `wrap-failed:${failure.reason}`);
         },
@@ -1474,6 +1469,7 @@ export function createNativeMathEditorEnhancer(
       panelDispose: null,
       editingActive: false,
       enterPending: false,
+      saveAfterComposition: false,
       composing: false,
       suppressSuggestions: false,
       lastSource: null,
@@ -1607,6 +1603,10 @@ export function createNativeMathEditorEnhancer(
         editor.composing = false;
         renderOverlay(editor);
         notifySourceChange(editor);
+        if (editor.saveAfterComposition) {
+          editor.saveAfterComposition = false;
+          if (options.onSaveShortcut) notifySourceChange(editor, options.onSaveShortcut);
+        }
       }, false);
       addTrackedListener(editor, textarea, "scroll", () => {
         if (editor.disposed) {
@@ -1682,6 +1682,10 @@ export function createNativeMathEditorEnhancer(
         observer.observe(wrapper);
         editor.resizeObserver = observer;
       }
+      if (options.hover && view && typeof ownerDocument.elementsFromPoint === "function") {
+        editor.disposeHover = installExpressionHover(textarea, overlay,
+          () => resolveDialectFor(editor, textarea.value) === "typst", options.hover(renderElement));
+      }
       if (options.assistance && view && typeof ownerDocument.elementFromPoint === "function") {
         editor.assist = installAssistance(textarea, overlay, panel, options.assistance,
           () => resolveDialectFor(editor, textarea.value) === "typst", () => closeSuggestions(editor),
@@ -1729,6 +1733,7 @@ export function createNativeMathEditorEnhancer(
       try { panelDispose(); } catch { /* 面板增强清理失败不影响编辑 */ }
     }
     closeSuggestions(editor);
+    editor.disposeHover?.();
     editor.assist?.dispose();
     editor.guides?.dispose();
     editor.guides = null;
