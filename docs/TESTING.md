@@ -33,6 +33,7 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 | 离线构建 | `node --run build:offline` | 禁止资源下载；缺失/不符直接失败，然后执行相同验证、类型、Vite、ABI |
 | 本地全量验证（一条命令） | `node scripts/test/local-verify.mjs` | 依次跑严格类型、资产校验、隔离离线构建、ABI、全量测试、真实编译器冒烟、发布门禁、npm 暂存与带捕获重建；产物落在 `tmp/local-verify-*/`，不触碰仓库 `dist/` 与 `package.zip`；收据见该目录 `local-verify.json` |
 | 真实预设编译与诊断 | `node scripts/test/presets-compile.mjs` | 编译预设样例，检查宏依赖、处理器、宏名及分层行号。P0 也执行此项 |
+| MathML 浏览器验证 | `node tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs` | 依赖本机 Chrome 或 Chromium 及 `node_modules/.bin/esbuild`。检查公式的 DOM 结构、净化与布局 |
 | 真实引擎诊断坐标 | `node scripts/test/engine-diagnostic-range.mjs` | Node 内真实 WASM（无 DOM/宿主），把引擎原始 range 直接喂给生产映射函数；需 `public/wasm`+`public/fonts` 就位，缺资源会失败而不是跳过；`--json` 出机器可读报告 |
 
 ## 3. 测试发现规则（重要）
@@ -62,6 +63,7 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 | 单元测试 | 是 | `node --test "tests/**/*.test.mjs"`，先按第 1 节准备依赖和资产 |
 | 真实资产校验 | 锁定 P0 | `node --run verify:assets`；只读、不联网、**不执行 WASM** |
 | 含真实编译的离线构建 | 锁定 P0 | `scripts/test/ci-p0.mjs`：严格类型、离线构建/ABI、测试与跳过原因核验、真实编译、渲染与本地包校验。行内 query 另由精确 Worker 浏览器门禁验证 |
+| MathML 浏览器验证 | 锁定 P0 | 工作流在 `ci-p0.mjs` 成功后单独启动无头 Chrome。缺少浏览器或 esbuild 会导致任务失败 |
 | 真实浏览器 large-unique | 否 | 隔离 Chrome 装载精确归档内生产入口与 Worker，逐条关联请求、产物和诊断，不替代原生思源 |
 | 原版／补丁版思源集成 | 否 | 隔离真实宿主，按各 gate 参数显式运行 |
 
@@ -71,8 +73,10 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 - 托管环境：GitHub 托管 `ubuntu-latest`（不使用 self-hosted）。
 - 权限：`permissions: contents: read`；`actions/checkout@v6` 且 `persist-credentials: false`。
 - 两个任务都按第 1 节安装依赖并准备资产。单元测试运行 `node --test "tests/**/*.test.mjs"`，单独报告跳过数。
+- P0 用默认中文运行真实预设编译。单元测试任务还会在独立的 Node 进程中调用 `setLocaleForTesting('en_US')`，然后载入 `scripts/test/presets-compile.mjs`，核对英文宏诊断。
 - P0 在只启用回环地址的网络命名空间中以普通用户执行 `node scripts/test/ci-p0.mjs tmp/e108-ci-NEW`。运行前须将 `NEW` 换成小写字母、数字或连字符组成的新标识，确保输出目录尚不存在。
 - P0 要求至少一项通过，无失败、无 TODO。最多允许跳过 20 项，每项必须注明原因，且原因须匹配浏览器 DOM 环境或可选的 Temml 后端。其他跳过会使 P0 失败。
+- MathML 浏览器验证在同一回环网络中以普通用户运行。结果单列在 Actions 日志中，不计入 Node 测试总数或 `ci-p0.json`。本地复验需另跑第 2 节的浏览器命令。
 - 两个任务均不读取 secrets，不发布、不部署、不上传产物；原生宿主门禁不触发远端运行。
 - 已本地复演 P0 的断网命令；本地复演不是 GitHub Actions 实跑。原生思源/跨端证据也不可用这两个任务替代。
 

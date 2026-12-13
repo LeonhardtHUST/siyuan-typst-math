@@ -14,7 +14,7 @@ node scripts/publication/release-readiness.mjs
 
 ## A 段：准备候选（不发布，可反复）
 
-先读取 [COMPILER-REBUILD.json](../../public/licenses/typst-sdk/COMPILER-REBUILD.json) 的 `sourceSupplement`。从 `retrievableAt` 下载源码补充包，核对文件大小和 SHA-256。0.1.12 使用的 SHA-256 为 `68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f`。如换用新包，请同步更新 URL 和摘要。
+先读取 [COMPILER-REBUILD.json](../../public/licenses/typst-sdk/COMPILER-REBUILD.json) 的 `sourceSupplement`。从 `retrievableAt` 下载源码补充包，核对文件大小和 SHA-256。0.1.13 使用的 SHA-256 为 `68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f`。如换用新包，请同步更新 URL 和摘要。
 
 以下命令以这份补充包为例。在仓库根目录将 `SUPPLEMENT` 指向已核验的本机文件，将 `WORKSPACE` 设为 `tmp/` 下尚不存在的候选目录。
 
@@ -77,7 +77,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 ## 升级与回滚的数据影响
 
-升级说明中请提醒用户先导出预设备份，回滚前另存当前设置。0.1.11 与 0.1.12 都能读取 v4 预设。若目标版本只支持更早的格式，优先恢复升级前兼容的原始备份。具体步骤和演练范围见[回滚兼容性](ROLLBACK-COMPATIBILITY.md)。
+升级说明中请提醒用户先导出预设备份，回滚前另存当前设置。0.1.12 与 0.1.13 都能读取 v4 预设。若目标版本只支持更早的格式，优先恢复升级前兼容的原始备份。具体步骤和演练范围见[回滚兼容性](ROLLBACK-COMPATIBILITY.md)。
 
 ## 暂存树的字节绑定
 
@@ -116,7 +116,7 @@ CI 的两个作业已经按这个顺序做（见 `.github/workflows/test.yml` �
 
 ### 发布包不是仓库根
 
-可发布的包是 `npm-stage` 生成的**暂存树**（0.1.12 的 packed 候选包含 `index.js`、`typst-worker.mjs`、`asset-storage.json`、`packed-assets/` 等 80 项）。在仓库根执行 `npm publish` 会把整棵源码树发出去——0.1.0 就这样错过了正确内容。现在 `prepublishOnly` 会直接拒绝：
+可发布的包是 `npm-stage` 生成的**暂存树**（0.1.13 的 packed 候选包含 `index.js`、`typst-worker.mjs`、`asset-storage.json`、`packed-assets/` 等 80 项）。在仓库根执行 `npm publish` 会把整棵源码树发出去——0.1.0 就这样错过了正确内容。现在 `prepublishOnly` 会直接拒绝：
 
 ```sh
 node scripts/publication/npm-stage.mjs --verify <candidate>/npm-stage

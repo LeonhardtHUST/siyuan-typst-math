@@ -1,6 +1,6 @@
 name: Validate plugin
 
-# Fast dependency-free unit lane and a separate locked P0 build/runtime lane.
+# Both lanes use frozen dependencies and pinned assets.
 # Neither lane publishes or deploys. Real SiYuan host tests run separately.
 on:
   push:
@@ -53,6 +53,15 @@ jobs:
         # out of the run, unlike bare `node --test`.
         run: node --test "tests/**/*.test.mjs"
 
+      - name: Compile presets with English diagnostics
+        # The isolated P0 job checks the default Chinese locale.
+        run: |
+          node --input-type=module <<'NODE'
+          import { setLocaleForTesting } from './src/i18n/index.ts';
+          setLocaleForTesting('en_US');
+          await import('./scripts/test/presets-compile.mjs');
+          NODE
+
   p0:
     name: Locked P0 build and runtime (Node 24)
     runs-on: ubuntu-latest
@@ -86,7 +95,8 @@ jobs:
           sudo unshare --net -- bash -c '
             set -euo pipefail
             ip link set lo up
-            exec runuser --user "$1" -- env PATH="$2" "$3" scripts/test/ci-p0.mjs tmp/e108-ci-hosted
+            runuser --user "$1" -- env PATH="$2" "$3" scripts/test/ci-p0.mjs tmp/e108-ci-hosted
+            exec runuser --user "$1" -- env PATH="$2" "$3" tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs
           ' bash "$(id -un)" "$PATH" "$(command -v node)"
 
       - name: Reproduce the release archive and npm stage on version-bump PRs
