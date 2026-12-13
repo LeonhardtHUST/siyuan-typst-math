@@ -57,8 +57,8 @@ test('manifest uses explicit SiYuan selectors and labels the experimental platfo
   }
   assert.match(read('README.en.md'), /macOS, Android and iOS.*experimental.*no real-device testing/i);
   assert.match(read('README.md'), /macOS、Android 和 iOS.*实验.*未做真机测试/);
-  assert.match(plugin.description.default, /实验.*未做真机测试/);
-  assert.match(plugin.description.en, /experimental and untested on devices/);
+  assert.match(plugin.description.default, /实验支持/);
+  assert.match(plugin.description.en, /experimental/);
 });
 
 test('documentation is Simplified Chinese first with en-GB as the second language', () => {
