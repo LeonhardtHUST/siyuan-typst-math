@@ -1,3 +1,4 @@
+import { revealFormula } from "./formula-visibility.ts";
 import { installExpressionHover, type ExpressionHover } from "./expression-hover.ts";
 import { editorMetrics, type AppearanceSource } from "./appearance.ts";
 import { installAssistance, type AssistanceOptions } from "./assistance.ts";
@@ -194,6 +195,8 @@ type NativeMathEditor = {
   wrapping: SelectionWrappingController;
   mutationObserver: MutationObserver | null;
   resizeObserver: ResizeObserverLike | null;
+  revealPending?: boolean;
+  trackingPreview?: boolean;
   suggestion: SuggestionState | null;
   guides: IndentGuides | null;
   refreshLabel: RefreshLabelField | null;
@@ -1190,14 +1193,35 @@ export function createNativeMathEditorEnhancer(
       return;
     }
     renderOverlay(editor);
-    notifySourceChange(editor);
+    notifyInput(editor);
     if (editor.suppressSuggestions) {
       return;
     }
     refreshSuggestions(editor, false);
   };
 
-  const notifySourceChange = (editor: NativeMathEditor, listener = options.onSourceChange): void => {
+  // Measure after the host has repositioned its fixed panel. A later render
+  // can also resize the formula while the same textarea is still focused.
+  const scheduleReveal = (editor: NativeMathEditor): void => {
+    if (editor.revealPending) return;
+    editor.revealPending = true;
+    queueMicrotask(() => {
+      editor.revealPending = false;
+      if (editor.disposed || editor.composing || editor.document.activeElement !== editor.textarea) return;
+      revealFormula(editor.renderElement, editor.panel);
+    });
+  };
+
+  const notifyInput = (editor: NativeMathEditor): void => {
+    notifySourceChange(editor, options.onSourceChange);
+    if (!editor.trackingPreview) {
+      editor.trackingPreview = true;
+      editor.resizeObserver?.observe(editor.renderElement);
+    }
+    scheduleReveal(editor);
+  };
+
+  const notifySourceChange = (editor: NativeMathEditor, listener: NativeMathEditorEnhancerOptions["onSourceChange"]): void => {
     if (editor.composing || !listener) {
       return;
     }
@@ -1602,7 +1626,7 @@ export function createNativeMathEditorEnhancer(
       addTrackedListener(editor, textarea, "compositionend", () => {
         editor.composing = false;
         renderOverlay(editor);
-        notifySourceChange(editor);
+        notifyInput(editor);
         if (editor.saveAfterComposition) {
           editor.saveAfterComposition = false;
           if (options.onSaveShortcut) notifySourceChange(editor, options.onSaveShortcut);
@@ -1677,6 +1701,7 @@ export function createNativeMathEditorEnhancer(
             return;
           }
           syncOverlayLayout(editor);
+          if (editor.trackingPreview) scheduleReveal(editor);
         });
         observer.observe(textarea);
         observer.observe(wrapper);
