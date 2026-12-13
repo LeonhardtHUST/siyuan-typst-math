@@ -8,9 +8,10 @@
  */
 import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
 import * as siyuanApi from "siyuan";
-import type { IEventBusMap } from "siyuan";
+import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
+import { createNativeMathSave } from "./editor/native-math-save.ts";
 import { createNativeMathEditorEnhancer, type NativeMathEditorEnterTarget } from "./editor/native-math-editor.ts";
 import { t } from "./i18n/index.ts";
 import type { ConversionDirection } from "./features/conversion/plan.ts";
@@ -1271,13 +1272,20 @@ export default class TypstPlugin extends Plugin {
       if (stopped) return;
       explicit_editing_state.set(renderElement, open);
       if (open) {
+        const root = scan_root_of(renderElement);
         queueMicrotask(() => {
-          if (stopped || !renderElement.isConnected) return;
-          // 首次点击刚打开面板时，宿主还没有稳定下来；这时替换公式 DOM
-          // 会让面板闪一下后被宿主的重绘关闭。面板可见时先不恢复预览，
-          // 由输入/重绘路径的 heal 继续兜底。
+          if (stopped || !renderElement.isConnected || !explicit_editing_state.get(renderElement) ||
+              root === null || scan_root_of(renderElement) !== root || is_retired_scan_root(root)) return;
+          const display = math_display_of(renderElement);
+          // 已打开的页签可能在挂观察器之前就复制了预览壳。仅在输出丢失时补扫，
+          // 不替换正常的公式或宿主正在定位面板的 KaTeX 节点。
+          if (renderElement.hasAttribute("data-render-typst") && renderElement.querySelector("[data-typst-preview]") &&
+              renderPreviewOutputOf(renderElement, display) === null && !active_render_requests.has(renderElement)) {
+            enqueue_scan(renderElement, display, "mutation");
+            return;
+          }
           if (host_formula_editor_visible()) return;
-          restore_editing_preview(renderElement, math_display_of(renderElement));
+          restore_editing_preview(renderElement, display);
         });
         return;
       }
@@ -3805,47 +3813,43 @@ export default class TypstPlugin extends Plugin {
         // Scrolling is a convenience; never break input.
       }
     };
-    let auto_save_timer: ReturnType<typeof setTimeout> | null = null;
-    /** 自动保存：输入停顿后调用宿主自己的提交回调，保持面板打开并恢复光标。 */
-    const schedule_auto_save = (input: {
-      source: string;
-      composing: boolean;
-      textarea: HTMLTextAreaElement;
-      protyle: unknown;
-    }): void => {
-      if (input.composing || input.source.trim().length === 0 || !editor_settings_store.get().autoSaveEnabled) return;
-      if (auto_save_timer !== null) {
-        try { clearTimeout(auto_save_timer); } catch { /* ignore */ }
-      }
-      auto_save_timer = setTimeout(() => {
-        auto_save_timer = null;
-        try {
-          const host = input.protyle as {
-            toolbar?: { subElementCloseCB?: () => void };
-            wysiwyg?: { flushPendingInput?: () => void | Promise<void> };
-          } | null;
-          const save = host?.toolbar?.subElementCloseCB;
-          if (typeof save === "function") {
-            const start = input.textarea.selectionStart;
-            const end = input.textarea.selectionEnd;
-            save();
-            // 宿主提交可能把焦点移到块上；恢复输入框和原选区，避免打断继续输入。
-            try {
-              input.textarea.focus({ preventScroll: true });
-              if (typeof start === "number" && typeof end === "number") input.textarea.setSelectionRange(start, end);
-            } catch { /* focus 恢复失败不影响保存 */ }
-            return;
-          }
-          void host?.wysiwyg?.flushPendingInput?.();
-        } catch {
-          // 自动保存是增强路径，失败不能打断编辑器。
-        }
-      }, 450);
-    };
+    const formulaSave = createNativeMathSave(
+      () => editor_settings_store.get().autoSaveEnabled,
+      (error) => {
+        console.warn("[typst] 公式保存失败", error);
+        if (!stopped) showMessage(t("index.formulaSaveFailed"), 5000, "error");
+      },
+    );
     const native_editor = createNativeMathEditorEnhancer({
+      hover: element => ({
+        probe: (body, raw, signal) => probe_expression(element, body, raw, signal),
+        mathml: body => {
+          const light = light_outputs.get(element);
+          if (!light) return null;
+          const output = light_math_backend.render(body, { displayMode: light.display === "block" });
+          if (output.kind !== "rendered") return null;
+          const mounted = mountLightMathMl(element.ownerDocument.createElement("div"), output.markup);
+          return mounted.kind === "mounted" ? mounted.math : null;
+        },
+        preview: source => {
+          const svg = renderPreviewOutputOf(element, math_display_of(element));
+          const light = light_outputs.get(element);
+          if (light && light.math === svg && light.content?.trim() === source.trim()) return light.math;
+          return svg && svg === last_good_outputs.get(element) && last_good_sources.get(element) === source.trim()
+            && !element.hasAttribute("data-typst-ghost") ? svg : null;
+        },
+      }),
       appearance: editorAppearance,
       assistance: {
-        read: () => editor_settings_store.get(),
+        read: () => editor_settings,
+        renderExample: async (element, source, dialect, signal) => {
+          if (dialect === "typst") return probe_expression(element, source, false, signal);
+          const renderer = await prepareNativeKatexExport(element.ownerDocument, readExportKatexSettings(window), signal);
+          if (signal.aborted) return null;
+          const template = element.ownerDocument.createElement("template");
+          template.innerHTML = renderer.render(source, true).mathml;
+          return template.content.querySelector("math");
+        },
         preferred: word => usage.preferred(word),
         validate: (element, body, signal) => validate_native_draft(element, body, signal),
       },
@@ -3864,25 +3868,12 @@ export default class TypstPlugin extends Plugin {
         const root = context.renderElement.closest(".protyle-wysiwyg") as HTMLElement | null;
         return is_typst_doc_root(root) ? "typst" : "katex";
       },
-      onSaveShortcut: ({ renderElement }) => {
-        try {
-          const root = renderElement.closest(".protyle-wysiwyg") as HTMLElement | null;
-          const protyle = (root === null ? null : protyle_roots.get(root)) as any;
-          if (typeof protyle?.wysiwyg?.flushPendingInput === "function") protyle.wysiwyg.flushPendingInput();
-        } catch (error) {
-          console.warn("[typst] 触发宿主保存失败:", error);
-        }
-        try {
-          const lang = (window as any)?.siyuan?.config?.lang;
-          showMessage(typeof lang === "string" && lang.toLowerCase().startsWith("zh")
-            ? t("index.ctrlSNotice")
-            : "SiYuan saves notes automatically; the formula source is written when the editor closes.", 4000);
-        } catch { /* 提示失败可忽略 */ }
-      },
+      onSaveShortcut: formulaSave.save,
       onEditingChange: on_formula_editing_change,
-      onSourceChange: ({ source, composing, renderElement, textarea, protyle }) => {
+      onSourceChange: (input) => {
+        const { source, composing, renderElement } = input;
         if (!composing) ensure_formula_visible(renderElement);
-        schedule_auto_save({ source, composing, textarea, protyle });
+        formulaSave.schedule(input);
         if (composing || source.trim().length === 0) return;
         try {
           const base = readFormulaCapture(renderElement, document);
@@ -4073,6 +4064,8 @@ export default class TypstPlugin extends Plugin {
           ? installPanelCloseAnimation(panel, closeButton) : null;
 
         const onShortcutKeyDown = (event: KeyboardEvent): void => {
+          // A configured panel shortcut must never preempt the textarea's save handler.
+          if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "s" || event.key === "S")) return;
           const current = settingsNow();
           const action = matchesShortcut(event, current.shortcutExportImage) ? "export"
             : matchesShortcut(event, current.shortcutPin) ? "pin"
@@ -4190,10 +4183,7 @@ export default class TypstPlugin extends Plugin {
           historySpace?.remove();
           autoSaveButton?.remove();
           autoSaveSpace?.remove();
-          if (auto_save_timer !== null) {
-            try { clearTimeout(auto_save_timer); } catch { /* ignore */ }
-            auto_save_timer = null;
-          }
+          if (panelTextarea) formulaSave.cancel(panelTextarea);
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           try { disposeCloseAnimation?.(); } catch { /* 宿主可能已销毁动画 */ }
           document.removeEventListener("pointerdown", onOutsidePointer, true);
@@ -4227,6 +4217,8 @@ export default class TypstPlugin extends Plugin {
     };
     const on_native_editor_open = (event: CustomEvent) => {
       if (!stopped) {
+        // 恢复的页签可能早于插件加载，未收到 loaded-protyle-static。
+        attach_observer(event.detail?.protyle);
         native_editor.enhance(event.detail);
       }
     };
@@ -5060,12 +5052,12 @@ export default class TypstPlugin extends Plugin {
 
     // Check the uncommitted native textarea even when SiYuan auto-refresh is off.
     // Use the same document scope, resources and scheduler as the preview dialog.
-    const validate_native_draft = async (element: HTMLElement, body: string, signal: AbortSignal) => {
+    const compile_editor_draft = async (element: HTMLElement, body: string, raw: boolean, signal: AbortSignal, checking = false) => {
       const display = math_display_of(element);
-      const current = () => !stopped && !signal.aborted && element.isConnected && editor_settings_store.get().checkSyntax;
+      const current = () => !stopped && !signal.aborted && element.isConnected && (!checking || editor_settings_store.get().checkSyntax);
       if (!current()) return null;
       const plan = await prepare_render_plan(element, display, {
-        content: body, raw: false, decision: "t-prefix", explicit: true,
+        content: body, raw, decision: raw ? "raw-prefix" : "t-prefix", explicit: true,
       }, {}, { surface: "editor-preview", maxWidth: false }, signal);
       if (!current() || !plan.packageScopeCurrent()) return null;
       const snapshot = plan.refs.length
@@ -5076,17 +5068,28 @@ export default class TypstPlugin extends Plugin {
       const release = () => compile_scheduler.releaseConsumer(target);
       signal.addEventListener("abort", release, { once: true });
       try {
-        const outcome = await compile_editor_source(target, 1, plan.key, plan.prepared.source, display, false, snapshot, plan.packageRoute);
+        const outcome = await compile_editor_source(target, 1, plan.key, plan.prepared.source, display, raw, snapshot, plan.packageRoute);
         if (!current() || !plan.packageScopeCurrent() || outcome.status !== "success") return null;
         const result = outcome.result;
         if (result.kind === "cancelled") return null;
-        const items = result.kind === "compile-error" ? result.outcome.diagnostics : result.diagnostics ?? [];
-        const context = { composedSource: plan.prepared.source, userOffset: plan.prepared.userOffset, userLength: body.length };
-        return items.map(item => locateCompileDiagnostic(item, context));
+        return { result, prepared: plan.prepared };
       } finally {
         signal.removeEventListener("abort", release);
         if (!signal.aborted) release();
       }
+    };
+    const validate_native_draft = async (element: HTMLElement, body: string, signal: AbortSignal) => {
+      const compiled = await compile_editor_draft(element, body, false, signal, true);
+      if (!compiled) return null;
+      const { result, prepared } = compiled;
+      const items = result.kind === "compile-error" ? result.outcome.diagnostics : result.diagnostics ?? [];
+      const context = { composedSource: prepared.source, userOffset: prepared.userOffset, userLength: body.length };
+      return items.map(item => locateCompileDiagnostic(item, context));
+    };
+    const probe_expression = async (element: HTMLElement, body: string, raw: boolean, signal: AbortSignal) => {
+      const compiled = await compile_editor_draft(element, body, raw, signal);
+      if (compiled?.result.kind !== "success" || signal.aborted) return null;
+      return mountSanitizedSvg(element.ownerDocument.createElement("div"), compiled.result.svg);
     };
     let unkeyed_render_sequence = 0;
     const start_formula_render = (
@@ -7006,30 +7009,23 @@ export default class TypstPlugin extends Plugin {
       const mut_elems = mutations.filter(
         (m) => m.target.nodeType === Node.ELEMENT_NODE,
       );
-      // paste operation
-      const added_elems = mut_elems
-        .filter((m) =>
-          (m.target as HTMLElement).classList.contains("protyle-wysiwyg"),
-        )
-        .map((m) => Array.from(m.addedNodes.values()))
-        .flat()
-        .filter((n) => n.nodeType === Node.ELEMENT_NODE)
-        .map((n) => n as HTMLElement);
-      const added_inline_elems = added_elems
-        .map((e) =>
-          Array.from(
-            e.querySelectorAll<HTMLElement>(inline_selector).values(),
-          ),
-        )
-        .flat() as HTMLElement[];
-
-      const added_block_elems = added_elems
-        .map((e) =>
-          Array.from(e.querySelectorAll<HTMLElement>(block_selector).values()).concat(
-            e.matches(block_selector) ? [e] : [],
-          ),
-        )
-        .flat() as HTMLElement[];
+      // 移动块、撤销或粘贴都可能在列表等嵌套容器中克隆公式。克隆保留
+      // data-render 和预览按钮，但不复制 ShadowRoot。只检查新增子树及其自身。
+      const added_inline_elems: HTMLElement[] = [];
+      const added_block_elems: HTMLElement[] = [];
+      for (const mutation of mut_elems) {
+        if (mutation.type !== "childList") continue;
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType !== Node.ELEMENT_NODE || !node.isConnected) continue;
+          const added = node as HTMLElement;
+          if (added.matches(inline_selector)) added_inline_elems.push(added);
+          if (added.matches(block_selector)) added_block_elems.push(added);
+          if (!added.firstElementChild) continue;
+          for (const formula of added.querySelectorAll<HTMLElement>(`${inline_selector}, ${block_selector}`)) {
+            (is_inline_math_element(formula) ? added_inline_elems : added_block_elems).push(formula);
+          }
+        }
+      }
       const elements = Array.from(
         new Set(
           mutations
@@ -7464,6 +7460,7 @@ export default class TypstPlugin extends Plugin {
         remember_protyle_root(p);
         remember_doc_root(p);
         sync_typst_math_flag_of_protyle(p);
+        attach_observer(p);
         scan_element(p.wysiwyg.element);
       }
     };
@@ -8024,6 +8021,7 @@ export default class TypstPlugin extends Plugin {
 
       const readEditorSymbols = symbolLibraryFor(mode_document_id(mathElement),mathElement);
       const dialog = createFormulaEditorDialog(document as unknown as Parameters<typeof createFormulaEditorDialog>[0], model, {
+        hoverProbe: (body, raw, signal) => probe_expression(mathElement, body, raw, signal),
         snippetPreferenceStore: snippet_preference_store,
         indentOptions: {
           appearance: editorAppearance,
@@ -8938,6 +8936,19 @@ export default class TypstPlugin extends Plugin {
     const scan_all_protyle = () => {
       if (stopped) {
         return;
+      }
+      // 在已打开文档里启用插件时，不会重发 static 事件。首扫时也要监听
+      // 这些页签，否则之后一次 HTML 重建就会丢失已挂载的 ShadowRoot。
+      try {
+        const { getAllEditor } = siyuanApi as { getAllEditor?: () => Array<{ protyle?: IProtyle }> };
+        for (const editor of getAllEditor?.() ?? []) {
+          const p = editor?.protyle;
+          if (p?.wysiwyg?.element?.isConnected && p.contentElement?.contains(p.wysiwyg.element)) {
+            attach_observer(p);
+          }
+        }
+      } catch (error) {
+        console.warn("[typst] 无法枚举已打开的编辑器，继续扫描文档:", error);
       }
       document
         .querySelectorAll<HTMLElement>(".protyle-wysiwyg")

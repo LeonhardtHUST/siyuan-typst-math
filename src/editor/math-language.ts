@@ -1,4 +1,4 @@
-import { doubleStruck, englishDetails, extraHelp, greek, operators, referencePage } from "./typst-terms.ts";
+import { doubleStruck, englishDetails, extraHelp, greek, mathUsage, operators, referencePage } from "./typst-terms.ts";
 
 export type MathDialect = "katex" | "typst";
 
@@ -818,25 +818,103 @@ const detailFor = (entry: CompiledCompletion, lang: string): string => {
   return operators[name]?.[1] ?? englishDetails[name] ?? name;
 };
 
+export type MathHelpExample = Readonly<{ source: string; math: boolean; raw?: boolean }>;
+export type MathHelp = Readonly<{
+  title: string;
+  detail: string;
+  description: string;
+  url: string;
+  dialect: MathDialect;
+  examples: readonly MathHelpExample[];
+  notes: readonly string[];
+}>;
+
+const katexHelp = new Map(curatedMathCompletions.map(entry => [entry.katex.label, entry]));
+
 export function lookupMathHelp(
   keyword: string,
   lang: string,
-): { description: string; url: string } | null {
-  const name = keyword.replace(/^#/, "");
-  const entry = byLabel.get(name);
-  const url = referencePage(name);
-  if (!entry) {
-    if (!Object.prototype.hasOwnProperty.call(extraHelp, name)) return null;
-    return { description: extraHelp[name][chinese(lang) ? 0 : 1], url };
+  dialect: MathDialect = "typst",
+): MathHelp | null {
+  const zh = chinese(lang);
+  let name = keyword.replace(/^#/, "");
+  let entry = byLabel.get(name);
+  let fallback: string | undefined;
+  let detail: string;
+  let extra: typeof extraHelp[string] | undefined;
+  if (dialect === "katex") {
+    // Command names belong to the active dialect. A Typst identifier must not
+    // accidentally open a KaTeX card (or be sent through a TeX renderer).
+    if (!keyword.startsWith("\\")) return null;
+    const paired = katexHelp.get(keyword);
+    if (paired) {
+      name = paired.typst.label;
+      entry = byLabel.get(name);
+      fallback = paired.katex.insertText;
+      detail = zh ? paired.katex.detail
+        : paired.katex.detail.startsWith("希腊字母 ") ? paired.katex.detail.replace("希腊字母", "Greek letter")
+        : entry ? detailFor(entry, lang) : name;
+      if (name === "vec") detail = zh ? "向量箭头" : "Vector arrow";
+    } else {
+      name = keyword.slice(1);
+      if (name === "nolimits") name = "scripts";
+      if (name === "begin") name = "mat";
+      if (name === "limits" || name === "scripts" || name === "mat") {
+        entry = byLabel.get(name);
+        detail = name === "mat" ? (zh ? "矩阵与分段环境" : "Matrix and piecewise environments")
+          : (zh ? "运算符上下标位置" : "Operator script placement");
+      } else if (Object.prototype.hasOwnProperty.call(operators, name)) {
+        entry = byLabel.get(name);
+        fallback = keyword + " x";
+        detail = operators[name][zh ? 0 : 1];
+      } else if (Object.prototype.hasOwnProperty.call(greek, name)) {
+        entry = undefined;
+        fallback = keyword;
+        detail = (zh ? "希腊字母 " : "Greek letter ") + greek[name];
+      } else return null;
+    }
+  } else {
+    extra = Object.prototype.hasOwnProperty.call(extraHelp, name) ? extraHelp[name] : undefined;
+    if (!entry && !extra) return null;
+    detail = entry ? detailFor(entry, lang) : extra!.detail[zh ? 0 : 1];
+    fallback = entry?.insertText ?? extra?.example;
   }
-  let example = entry.insertText;
-  if (doubleStruck.has(name)) example += ` = bb(${name[0]})`;
-  if (name === "oo" || name === "infinity") example = "infinity = oo";
-  if (name === "inf") example = "inf_(x in A) f(x)";
-  if (name === "lim") example = "lim_(x -> 0) f(x)";
-  if (name === "sum") example = "sum_(i=1)^n i";
-  if (name === "integral" || name === "dif") example = "integral_0^1 x dif x";
-  return { description: `${example} · ${detailFor(entry, lang)}`, url };
+  const usage = mathUsage[name === "infinity" ? "oo" : name];
+  let examples = dialect === "typst" ? usage?.typst : usage?.katex;
+  const notes = usage?.notes.map(note => note[zh ? 0 : 1]) ?? [];
+  if (dialect === "katex" && keyword === "\\begin") {
+    examples = [...mathUsage.mat.katex!, mathUsage.cases.katex![0]];
+    notes.push(zh ? "分段表达式用 cases 环境；各分支用行分隔符分开，& 对齐条件。"
+      : "Use the cases environment for piecewise expressions; separate branches with row breaks and align conditions with &.");
+  }
+  if (!examples) {
+    if (dialect === "typst" && doubleStruck.has(name)) {
+      examples = [name + " = bb(" + name[0] + ")", "x in " + name];
+      notes.push(zh ? "这类两字母名称是双线体符号，可用 bb 显式设置字形。" : "Repeated-letter names are double-struck symbols; bb sets the style explicitly.");
+    } else if (Object.prototype.hasOwnProperty.call(operators, name) && name !== "inf") {
+      const operator = dialect === "typst" ? name : "\\" + name;
+      examples = [operator + "(x)", operator + "(a + b)"];
+      notes.push(zh ? "运算符名称使用正体；用括号明确其作用范围。" : "Operator names use upright type; parentheses make their scope explicit.");
+    } else {
+      examples = [fallback ?? keyword];
+      if (/^(upright|italic|cal|frak|mono|sans|serif)$/.test(name)) {
+        notes.push(zh ? "样式作用于整个参数；数学字体决定可用字形。" : "The style applies to the whole argument; available glyphs depend on the math font.");
+      } else if (extra?.math === false) {
+        notes.push(zh ? "这是 Typst 代码语法，示例按源码展示。" : "This is Typst code syntax; the example is shown as source.");
+      }
+    }
+  }
+  const structured = examples.map(source => ({ source, math: extra?.math !== false }));
+  const url = dialect === "typst" ? referencePage(name) : "https://katex.org/docs/supported.html";
+  return {
+    title: keyword,
+    detail,
+    description: [detail, ...examples].join("\n"),
+    url,
+    dialect,
+    examples: structured,
+    notes,
+  };
 }
 
 const scoreName = (name: string, query: string, offset: number): number => {

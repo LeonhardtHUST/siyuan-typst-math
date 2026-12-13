@@ -60,10 +60,12 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 
 | 类型 | 是否在 `.github/workflows/test.yml` 中 | 运行方式 / 依赖 |
 |---|---|---|
-| 单元测试 | 是 | `node --test "tests/**/*.test.mjs"`，先按第 1 节准备依赖和资产 |
+| 单元测试 | 是 | `node --test-timeout=30000 --test "tests/**/*.test.mjs"`，先按第 1 节准备依赖和资产 |
 | 真实资产校验 | 锁定 P0 | `node --run verify:assets`；只读、不联网、**不执行 WASM** |
 | 含真实编译的离线构建 | 锁定 P0 | `scripts/test/ci-p0.mjs`：严格类型、离线构建/ABI、测试与跳过原因核验、真实编译、渲染与本地包校验。行内 query 另由精确 Worker 浏览器门禁验证 |
 | MathML 浏览器验证 | 锁定 P0 | 工作流在 `ci-p0.mjs` 成功后单独启动无头 Chrome。缺少浏览器或 esbuild 会导致任务失败 |
+| 文档速览交互 | 锁定 P0 | `node tests/editor/assistance.browser-verify.mjs`；无头 Chrome 验证悬停、光标、触发设置同步、异步预览取消与两种语法 |
+| 文档速览公式示例 | 是 | `node scripts/test/math-help-compile.mjs`；锁定生产 Typst 编译器逐一编译内置数学用法，脚本示例只按源码展示 |
 | 真实浏览器 large-unique | 否 | 隔离 Chrome 装载精确归档内生产入口与 Worker，逐条关联请求、产物和诊断，不替代原生思源 |
 | 原版／补丁版思源集成 | 否 | 隔离真实宿主，按各 gate 参数显式运行 |
 
@@ -72,7 +74,7 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 - 文件：`.github/workflows/test.yml`；触发：`push` 到 `main` 与 `pull_request`。
 - 托管环境：GitHub 托管 `ubuntu-latest`（不使用 self-hosted）。
 - 权限：`permissions: contents: read`；`actions/checkout@v6` 且 `persist-credentials: false`。
-- 两个任务都按第 1 节安装依赖并准备资产。单元测试运行 `node --test "tests/**/*.test.mjs"`，单独报告跳过数。
+- 两个任务都按第 1 节安装依赖并准备资产。单元测试运行 `node --test-timeout=30000 --test "tests/**/*.test.mjs"`，单独报告跳过数；与 P0 一样，每项测试限时 30 秒，悬停计时器或异步渲染未结束时可以定位到具体测试。
 - P0 用默认中文运行真实预设编译。单元测试任务还会在独立的 Node 进程中调用 `setLocaleForTesting('en_US')`，然后载入 `scripts/test/presets-compile.mjs`，核对英文宏诊断。
 - P0 在只启用回环地址的网络命名空间中以普通用户执行 `node scripts/test/ci-p0.mjs tmp/e108-ci-NEW`。运行前须将 `NEW` 换成小写字母、数字或连字符组成的新标识，确保输出目录尚不存在。
 - P0 要求至少一项通过，无失败、无 TODO。最多允许跳过 20 项，每项必须注明原因，且原因须匹配浏览器 DOM 环境或可选的 Temml 后端。其他跳过会使 P0 失败。

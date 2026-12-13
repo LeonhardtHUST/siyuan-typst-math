@@ -818,3 +818,32 @@ test("history toggle in the title row mounts the caller panel and closes it with
   assert.match(toggle.textContent, /历史记录/);
   dialog.destroy();
 });
+
+test("dialog bracket editing preserves undo, selection and literal Typst content", () => {
+  const { input, type, key, edits } = completionFixture();
+  type("frac");
+  assert.equal(key("("), true);
+  assert.equal(input.value, "frac()");
+  assert.equal(input.selectionStart, 5);
+  assert.equal(key("Backspace"), true);
+  assert.equal(input.value, "frac");
+  assert.equal(key("z", { ctrlKey: true }), true);
+  assert.equal(input.value, "frac()");
+  assert.equal(input.selectionStart, 5);
+  const count = edits.length;
+  assert.equal(key(")"), true);
+  assert.equal(input.selectionStart, 6);
+  assert.equal(edits.length, count);
+  input.selectionStart = 0;
+  assert.equal(key("["), true);
+  assert.equal(input.value, "[frac()]");
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [1, 7]);
+  type('"text"', 3);
+  assert.equal(key("("), false);
+  type("// test");
+  assert.equal(key("["), false);
+  type("text");
+  assert.equal(key("("), true);
+  assert.equal(key(")"), true);
+  assert.equal(input.value, "text()");
+});

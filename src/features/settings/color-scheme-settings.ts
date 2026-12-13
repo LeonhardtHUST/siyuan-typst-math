@@ -19,6 +19,7 @@ export type ColorScheme = Readonly<{
   error: string;
   warning: string;
   muted: string;
+  hover: string;
   /** 余辉透明度，0.1–1。 */
   ghostOpacity: number;
 }>;
@@ -39,6 +40,7 @@ export const colorSchemePresets: Readonly<Record<Exclude<ColorSchemePreset, "cus
     error: "var(--b3-theme-error, #d32f2f)",
     warning: "var(--b3-theme-warning, #9a6700)",
     muted: "var(--b3-theme-on-surface-light, #8a8f98)",
+    hover: "var(--b3-theme-primary, #2563eb)",
     ghostOpacity: 0.55,
   }),
   light: Object.freeze({
@@ -49,6 +51,7 @@ export const colorSchemePresets: Readonly<Record<Exclude<ColorSchemePreset, "cus
     error: "#d32f2f",
     warning: "#9a6700",
     muted: "#6b7280",
+    hover: "#2563eb",
     ghostOpacity: 0.55,
   }),
   dark: Object.freeze({
@@ -59,6 +62,7 @@ export const colorSchemePresets: Readonly<Record<Exclude<ColorSchemePreset, "cus
     error: "#ff7b72",
     warning: "#d29922",
     muted: "#8b949e",
+    hover: "#79c0ff",
     ghostOpacity: 0.55,
   }),
   sepia: Object.freeze({
@@ -69,6 +73,7 @@ export const colorSchemePresets: Readonly<Record<Exclude<ColorSchemePreset, "cus
     error: "#a31515",
     warning: "#8a6d00",
     muted: "#7a6a55",
+    hover: "#a35d16",
     ghostOpacity: 0.55,
   }),
   "high-contrast": Object.freeze({
@@ -79,6 +84,7 @@ export const colorSchemePresets: Readonly<Record<Exclude<ColorSchemePreset, "cus
     error: "#b00020",
     warning: "#5c4300",
     muted: "#333333",
+    hover: "#0000ff",
     ghostOpacity: 0.35,
   }),
 });
@@ -92,6 +98,7 @@ export const colorSchemeTokenRows = [
   { key: "error", labelKey: "settings.colorScheme.error" },
   { key: "warning", labelKey: "settings.colorScheme.warning" },
   { key: "muted", labelKey: "settings.colorScheme.muted" },
+  { key: "hover", labelKey: "settings.colorScheme.hover" },
 ] as const;
 
 const presets: readonly ColorSchemePreset[] = ["auto", "light", "dark", "sepia", "high-contrast", "custom"];
@@ -116,14 +123,16 @@ export function parseColorScheme(raw: unknown, warn: (message: string) => void =
     error: safeColor(raw.error, base.error),
     warning: safeColor(raw.warning, base.warning),
     muted: safeColor(raw.muted, base.muted),
+    hover: safeColor(raw.hover, base.hover),
     ghostOpacity: Math.min(1, Math.max(0.1, opacityRaw)),
   };
   if (preset !== "custom") {
     // 预设值为准；旧文件里的 custom 残留字段不应覆盖新预设。
     return { ...colorSchemePresets[preset as Exclude<ColorSchemePreset, "custom">], ghostOpacity: scheme.ghostOpacity };
   }
-  const invalid = Object.entries({ fill: raw.fill, stroke: raw.stroke, background: raw.background, error: raw.error, warning: raw.warning, muted: raw.muted })
-    .filter(([, value]) => value !== undefined && safeColor(value, "") === "").map(([key]) => key);
+  const invalid = colorSchemeTokenRows
+    .map(({ key }) => key)
+    .filter(key => raw[key] !== undefined && safeColor(raw[key], "") === "");
   if (invalid.length > 0) warn(`[typst] 颜色方案字段非法，已回落：${invalid.join("、")}`);
   return scheme;
 }
@@ -140,6 +149,7 @@ export function colorSchemeVariables(scheme: ColorScheme): Readonly<Record<strin
     "--typst-math-error": scheme.error,
     "--typst-math-warning": scheme.warning,
     "--typst-math-muted": scheme.muted,
+    "--typst-math-hover": scheme.hover,
     "--typst-math-ghost-opacity": String(scheme.ghostOpacity),
   };
 }
@@ -274,7 +284,8 @@ export function buildColorSchemeItems(
         background: current.background === "transparent" ? "#ffffff" : current.background,
         error: current.error.startsWith("var(") ? "#d32f2f" : current.error,
         warning: current.warning.startsWith("var(") ? "#9a6700" : current.warning,
-        muted: current.muted.startsWith("var(") ? "#6b7280" : current.muted });
+        muted: current.muted.startsWith("var(") ? "#6b7280" : current.muted,
+        hover: current.hover.startsWith("var(") ? colorSchemePresets.light.hover : current.hover });
       return;
     }
     write({ ...colorSchemePresets[preset as Exclude<ColorSchemePreset, "custom">], preset });

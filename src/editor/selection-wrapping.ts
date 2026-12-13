@@ -1,3 +1,5 @@
+import { findMatchingBracket } from "../features/formula-editor/brackets.ts";
+
 export type SelectionDirection = "forward" | "backward" | "none";
 
 export type SelectionWrapPairs = {
@@ -47,7 +49,7 @@ export type SelectionWrapFailure = {
 };
 
 export type SelectionWrappingOptions = {
-  skip?: () => boolean;
+  skip?: (start: number, end: number) => boolean;
   onFailure?: (failure: SelectionWrapFailure) => void;
   insertText?: (textarea: HTMLTextAreaElement, text: string) => boolean;
   pairs?: SelectionWrapPairs;
@@ -126,6 +128,52 @@ export const planSelectionWrap = (
   };
 };
 
+// Unlike <, > and |, these cannot be comparison or relation operators.
+const brackets = new Map([["(", ")"], ["[", "]"], ["{", "}"]]);
+const openingBrackets = new Map([...brackets].map(([open, close]) => [close, open]));
+
+export function planBracketEdit(
+  input: SelectionWrapInput, skipAt?: SelectionWrappingOptions["skip"],
+): SelectionWrapPlan | null {
+  const { value, key, selectionStart: at, selectionEnd: end } = input;
+  if (input.isComposing || input.keyCode === 229 || input.ctrlKey || input.metaKey ||
+      input.altKey || input.readOnly || input.disabled) return null;
+  if (at !== end) {
+    const wrap = planSelectionWrap(input);
+    return wrap && !skipAt?.(at, end) ? wrap : null;
+  }
+  if (!Number.isSafeInteger(at) || at < 0 || at > value.length) return null;
+  const left = value[at - 1];
+  const right = value[at];
+  const remove = key === "Backspace" || key === "Delete";
+  const skip = key === right && openingBrackets.has(key);
+  const open = remove ? left : skip ? openingBrackets.get(key)! : key;
+  const close = brackets.get(open);
+  if (!close || (input.pairs && input.pairs[open] !== close)) return null;
+  if (remove && close !== right) return null;
+  if (!remove && !skip && right && !/[\s,;:)\]}]/.test(right)) return null;
+  if (splitsSurrogatePair(value, at)) return null;
+
+  const from = remove ? at - 1 : at;
+  const to = remove ? at + 1 : at;
+  // Check outside the delimiters so text(...) can still be closed or erased.
+  let backslashes = 0;
+  while (value[from - backslashes - 1] === "\\") backslashes++;
+  if (backslashes % 2) return null;
+  const check = skip ? at + 1 : from;
+  if (skipAt?.(check, check)) return null;
+  if (skip) {
+    const pair = findMatchingBracket(value, at + 1);
+    if (!pair.matched || pair.to !== at) return null;
+  }
+  const text = remove || skip ? "" : open + close;
+  const caret = remove ? from : at + 1;
+  return {
+    from, to, text, expectedValue: value.slice(0, from) + text + value.slice(to),
+    selectionStart: caret, selectionEnd: caret, selectionDirection: "none",
+  };
+}
+
 type ExecCommand = (
   commandId: string,
   showUI?: boolean,
@@ -181,13 +229,16 @@ export const installSelectionWrapping = (
   const onKeyDown = (event: KeyboardEvent): void => {
     if (disposed) return;
     if (event.defaultPrevented === true) return;
-    if (textarea.selectionStart !== textarea.selectionEnd && options.skip?.()) return;
+    if (isTargetUnusable(textarea)) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const collapsed = start === end;
     const target = textarea;
     const before = target.value;
-    const plan = planSelectionWrap({
+    const plan = planBracketEdit({
       value: before,
-      selectionStart: target.selectionStart,
-      selectionEnd: target.selectionEnd,
+      selectionStart: start,
+      selectionEnd: end,
       selectionDirection: target.selectionDirection,
       key: event.key,
       isComposing: composing || event.isComposing === true,
@@ -198,9 +249,15 @@ export const installSelectionWrapping = (
       readOnly: target.readOnly,
       disabled: target.disabled,
       pairs: options.pairs,
-    });
+    }, options.skip);
     if (!plan) return;
-    event.preventDefault();
+    if (collapsed && plan.expectedValue === before) {
+      event.preventDefault();
+      target.setSelectionRange(plan.selectionStart, plan.selectionEnd);
+      return;
+    }
+    // If native editing is unavailable leave ordinary typing/deletion intact.
+    if (!collapsed) event.preventDefault();
     let focusFailed = false;
     if (typeof target.focus === "function") {
       try {
@@ -215,8 +272,8 @@ export const installSelectionWrapping = (
     }
     if (
       target.value !== before ||
-      target.selectionStart !== plan.from ||
-      target.selectionEnd !== plan.to ||
+      target.selectionStart !== start ||
+      target.selectionEnd !== end ||
       isTargetUnusable(target)
     ) {
       report("stale-selection", plan, target.value);
@@ -234,14 +291,19 @@ export const installSelectionWrapping = (
     let applied = false;
     let threw = false;
     try {
+      if (collapsed && !plan.text) target.setSelectionRange(plan.from, plan.to);
       applied =
         typeof injected === "function"
           ? injected(target, plan.text) === true
-          : typeof command === "function" && command("insertText", false, plan.text) === true;
+          : typeof command === "function" && command(plan.text ? "insertText" : "delete", false, plan.text) === true;
     } catch {
       threw = true;
     }
     const completed = target.value === plan.expectedValue;
+    if (collapsed) {
+      if (target.value !== before) event.preventDefault();
+      else if (!plan.text) target.setSelectionRange(start, end);
+    }
     if (!applied && !completed) {
       if (target.value !== before) {
         report("value-mismatch", plan, target.value);

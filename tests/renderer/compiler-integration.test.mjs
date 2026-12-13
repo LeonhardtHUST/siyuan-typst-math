@@ -767,8 +767,8 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   assert.match(source, /createCompileContextKey\(\{/);
   assert.match(source, /presentationPolicyVersion: svgPresentationPolicyVersion/);
   // 呈现入口：块级/行内/编辑器预览/编辑中恢复 last-good/缓存重放/空输出占位/代码块预览等；
-  // 编辑恢复与空输出恢复共用一个带主题映射的 mount 包装，因此直接调用点为 7 处。
-  assert.equal(count(/mountSanitizedSvg\(/g), 7);
+  // 编辑恢复与空输出恢复共用一个带主题映射的 mount 包装，悬停定位另在离屏容器中清洗探测结果。
+  assert.equal(count(/mountSanitizedSvg\(/g), 8);
   assert.equal(count(/secureExistingSvg\(/g), 1);
   assert.equal(count(/prepareExistingPreview\(/g), 2);
   assert.equal(count(/finalizeBlockPresentation\(/g), 2);
@@ -994,7 +994,7 @@ test("index wiring maps diagnostics before presenting and keeps the pinned call 
     source,
     /import \{ locateCompileDiagnostic, locateCompileOutcome, type UserSourceContext \} from "\.\/renderer\/diagnostic-source-map\.ts";/,
   );
-  assert.equal(count(/userOffset: prepared\.userOffset/g), 3, "diagnostics reuse the offset from the exact prepared source");
+  assert.equal(count(/userOffset: prepared\.userOffset/g), 4, "diagnostics reuse the offset from the exact prepared source");
   assert.equal(count(/locateCompileOutcome\(compiled_result\.outcome, display_math_context\)/g), 1);
   assert.equal(count(/locateCompileOutcome\(compiled_result\.outcome, inline_math_context\)/g), 1);
   assert.equal(count(/const compiled_result = await compile_through_scheduler\(/g), 2);
