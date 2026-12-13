@@ -1,3 +1,4 @@
+import * as nativeMathSave from "../../src/editor/native-math-save.ts";
 import * as fastpath from "../../src/renderer/fastpath/index.ts";
 import * as lightPresentation from "../../src/renderer/light-math-presentation.ts";
 import * as usageModule from "../../src/features/usage/index.ts";
@@ -625,6 +626,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       fetchPost,
     },
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
+    "./editor/native-math-save.ts": nativeMathSave,
     "./editor/native-math-editor.ts": {
       createNativeMathEditorEnhancer: (options) => {
         editor.factoryCalls += 1;

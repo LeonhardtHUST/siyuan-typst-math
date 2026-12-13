@@ -1,3 +1,4 @@
+import type { HoverProbe } from "../../editor/expression-hover.ts";
 /**
  * E2-02 公式编辑器的对话框 DOM。
  *
@@ -5,6 +6,8 @@
  * 校验时机（防抖、编译）和写回都由调用方负责，这样 VM 里可以确定性地测交互，不必等真实编译。
  */
 import { buttonState, describeEditorStatus, type FormulaEditorModel } from "./editor.ts";
+import { planBracketEdit } from "../../editor/selection-wrapping.ts";
+import { isMathText } from "../../editor/correction.ts";
 import { findMatchingBracket, wrapSelection } from "./brackets.ts";
 import { installDraftHighlight, type DraftHighlightIndent } from "./highlight.ts";
 import {
@@ -70,6 +73,7 @@ export type EditorDocumentLike = {
 };
 
 export type FormulaEditorCallbacks = {
+  readonly hoverProbe?: HoverProbe;
   /** Optional local knowledge source; querying it never performs I/O. */
   readonly symbolSource?: SymbolSource;
   readonly readSymbolSource?: () => SymbolSource;
@@ -249,7 +253,14 @@ export const createFormulaEditorDialog = (
 
   const isComposing = () => imeActive || current.composing;
   const dialect = (): MathDialectName => (initial.target.dialect === "katex" ? "katex" : "typst");
-  const highlight = installDraftHighlight(sourceWrapper, textarea, callbacks.indentOptions === undefined ? undefined : { indent: callbacks.indentOptions });
+  const highlight = installDraftHighlight(sourceWrapper, textarea, {
+    indent: callbacks.indentOptions,
+    hover: callbacks.hoverProbe && {
+      probe: callbacks.hoverProbe,
+      previewHost: previewBox as unknown as HTMLElement,
+      preview: () => (previewBox as unknown as HTMLElement).querySelector("svg"),
+    },
+  });
   const refreshHighlight = () => highlight?.update(dialect(), isComposing());
 
   const renderSuggestions = () => {
@@ -692,6 +703,28 @@ export const createFormulaEditorDialog = (
       event.stopPropagation();
       closePreferences?.();
       return;
+    }
+    if (!withModifier && !event.altKey && !textarea.disabled) {
+      const { text, start, end } = selection();
+      const edit = planBracketEdit({
+        value: text, selectionStart: start, selectionEnd: end, key: event.key,
+      }, (from, to) => dialect() === "typst" &&
+        (isMathText(text, from) || (from !== to && isMathText(text, to))));
+      if (edit) {
+        event.preventDefault();
+        event.stopPropagation();
+        dismissSuggestions();
+        if (edit.expectedValue === text) {
+          selectRange(edit.selectionStart, edit.selectionEnd);
+          rememberCursor();
+        } else {
+          rememberCursor();
+          textarea.value = edit.expectedValue;
+          selectRange(edit.selectionStart, edit.selectionEnd);
+          commitInput(edit.expectedValue);
+        }
+        return;
+      }
     }
     // Ctrl/Cmd+B：用圆括号包裹选区（E2-03 选区包裹）；组合期间不处理。
     if (withModifier && !event.altKey && (event.key === "b" || event.key === "B")) {

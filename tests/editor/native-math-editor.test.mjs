@@ -2361,3 +2361,20 @@ test("layout updates remeasure wrapped lines, keep the source and restore host s
   assert.equal(gutter.style.getPropertyValue("padding-block"), "");
   assert.equal(textarea.style.getPropertyValue("font-size"), "");
 });
+
+test("Cmd+S during IME commits the finalized value once", () => {
+  const calls = [];
+  const host = createHost({ source: "alpha" });
+  const enhancer = createNativeMathEditorEnhancer({
+    resolveDialect: () => "typst",
+    onSaveShortcut: input => calls.push(input.source),
+  });
+  assert.equal(enhancer.enhance(host.detail), true);
+  host.textarea.dispatchEvent(new FakeEvent("compositionstart"));
+  assert.equal(pressKey(host, "s", { metaKey: true }).defaultPrevented, true);
+  assert.deepEqual(calls, []);
+  host.textarea.value = "alpha 甲";
+  host.textarea.dispatchEvent(new FakeEvent("compositionend"));
+  assert.deepEqual(calls, ["alpha 甲"]);
+  enhancer.dispose();
+});
