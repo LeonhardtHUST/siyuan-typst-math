@@ -122,6 +122,57 @@ async function main() {
     assert(popup.querySelectorAll("svg").length === f.calls.length, "SVG results not mounted");
     assert(popup.querySelector("svg").getBoundingClientRect().height > 0, "SVG has no layout");
   }));
+  await attempt("card motion matches the editor and cancels safely on reopen", () => withFixture(async f => {
+    f.move("integral", { ctrlKey: true }); await wait(160);
+    const popup = f.popup();
+    const open = popup.getAnimations().find(animation => animation.id === "typst-help-open");
+    assert(open, "missing entrance animation");
+    const timing = open.effect.getTiming();
+    assert(timing.duration === 180 && timing.easing === "cubic-bezier(0.2, 0, 0, 1)", "entrance differs from editor");
+    const frames = open.effect.getKeyframes();
+    assert(frames[0].transform === "translateY(6px)" && Number(frames[0].opacity) === 0, "entrance keyframes differ from editor");
+    for (const pending of f.pending) pending.resolve(preview("typst"));
+    await wait(0);
+    assert(popup.getAnimations().includes(open), "formula mount restarted entrance");
+    open.finish();
+    f.leave();
+    const ghost = f.panel.querySelector(".typst-assist-exit");
+    assert(popup.hidden && ghost && ghost.inert && ghost.getAttribute("aria-hidden") === "true", "exit did not immediately deactivate the real card");
+    assert(getComputedStyle(ghost).pointerEvents === "none", "exit blocks input");
+    const close = ghost.getAnimations().find(animation => animation.id === "typst-help-close");
+    assert(close?.effect.getTiming().duration === 140, "exit differs from editor");
+    assert(close.effect.getKeyframes().at(-1).transform === "translateY(4px) scale(0.985)", "exit keyframes differ from editor");
+    f.move("frac", { ctrlKey: true }); await wait(160);
+    assert(!ghost.isConnected && !f.popup().hidden, "reopen retained stale exit copy");
+    close.onfinish?.();
+    assert(!f.popup().hidden && f.popup().querySelector(".typst-help-title").textContent === "frac", "old exit closed new card");
+    f.leave();
+    assert(f.panel.querySelector(".typst-assist-exit"), "exit was not started");
+    await wait(240);
+    assert(!f.panel.querySelector(".typst-assist-exit"), "exit snapshot leaked after completion");
+    f.move("integral", { ctrlKey: true }); await wait(160); f.leave();
+    f.api.dispose();
+    assert(!f.panel.querySelector(".typst-assist-exit"), "dispose leaked exit snapshot");
+  }, "typst", "integral + frac(a, b)", {}, true));
+  await attempt("reduced motion and unavailable animations preserve direct show and hide", async () => {
+    const matchMedia = window.matchMedia;
+    try {
+      window.matchMedia = query => query === "(prefers-reduced-motion: reduce)" ? { matches: true } : matchMedia.call(window, query);
+      await withFixture(async f => {
+        f.move("integral", { ctrlKey: true }); await wait(160);
+        assert(!f.popup().hidden && !f.popup().getAnimations().length, "reduced motion still animates");
+        f.leave();
+        assert(f.popup().hidden && !f.panel.querySelector(".typst-assist-exit"), "reduced motion exit is delayed");
+      });
+    } finally { window.matchMedia = matchMedia; }
+    await withFixture(async f => {
+      f.popup().animate = () => { throw new Error("animation unavailable"); };
+      f.move("integral", { ctrlKey: true }); await wait(160);
+      assert(!f.popup().hidden, "failed animation prevented card display");
+      f.leave(); await wait(240);
+      assert(f.popup().hidden && !f.panel.querySelector(".typst-assist-exit"), "failed animation prevented cleanup");
+    });
+  });
   await attempt("KaTeX lexical command routes native TeX examples to MathML", () => withFixture(async f => {
     f.move("\\frac", { ctrlKey: true }); await wait(160);
     const popup = f.popup();
@@ -223,7 +274,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 7 && passed === 7 ? 0 : 1;
+  exitCode = payload.results.length === 9 && passed === 9 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

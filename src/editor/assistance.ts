@@ -83,6 +83,10 @@ export function installAssistance(
   let modifiers = { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
   let hoverSettings = "";
   let helpRender: AbortController | undefined;
+  let entrance: Animation | undefined;
+  let departure: Animation | undefined;
+  let departing: HTMLElement | undefined;
+  let departureTimer = 0;
   const originalCursor = box.style.cursor;
   let triggered = false;
   let composing = false;
@@ -96,8 +100,47 @@ export function installAssistance(
   folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--b3-theme-background,#fff);padding:8px;cursor:text";
   box.parentElement!.appendChild(folded);
 
+  const motionEnabled = () => !win.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    && typeof popup.animate === "function";
+  function clearMotion() {
+    win.clearTimeout(departureTimer);
+    entrance?.cancel();
+    entrance = undefined;
+    if (departure) {
+      departure.onfinish = null;
+      departure.cancel();
+      departure = undefined;
+    }
+    departing?.remove();
+    departing = undefined;
+  }
   function hide() {
     win.clearTimeout(timer);
+    if (mode === "help" && !popup.hidden && !signal.aborted && motionEnabled()) {
+      // Keep only an inert visual copy for the exit. The live card closes and
+      // cancels compilation immediately, just like the editor closes its input.
+      const style = win.getComputedStyle(popup);
+      const start = { opacity: style.opacity, transform: style.transform };
+      clearMotion();
+      departing = popup.cloneNode(true) as HTMLElement;
+      departing.className = "typst-assist-exit";
+      departing.setAttribute("aria-hidden", "true");
+      departing.inert = true;
+      departing.style.pointerEvents = "none";
+      departing.style.boxSizing = "border-box";
+      departing.style.width = popup.offsetWidth + "px";
+      panel.appendChild(departing);
+      departing.scrollTop = popup.scrollTop;
+      try {
+        departure = departing.animate([
+          start,
+          { opacity: 0, transform: "translateY(4px) scale(.985)" },
+        ], { duration: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+        departure.id = "typst-help-close";
+        departure.onfinish = clearMotion;
+        departureTimer = win.setTimeout(clearMotion, 220);
+      } catch { clearMotion(); }
+    }
     mode = "";
     helpRender?.abort();
     helpRender = undefined;
@@ -111,11 +154,22 @@ export function installAssistance(
     if (mode === "help") hide();
   }
   function show(kind: string, x: number, y: number) {
+    const opening = mode !== kind || popup.hidden;
+    if (opening) clearMotion();
     mode = kind;
     popup.hidden = false;
     popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
     popup.style.left = Math.max(4, Math.min(x, win.innerWidth - popup.offsetWidth - 8)) + "px";
     popup.style.top = Math.max(4, Math.min(y, win.innerHeight - popup.offsetHeight - 8)) + "px";
+    if (opening && kind === "help" && motionEnabled()) {
+      try {
+        entrance = popup.animate([
+          { opacity: 0, transform: "translateY(6px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+        entrance.id = "typst-help-open";
+      } catch { /* Motion is optional; the card remains usable. */ }
+    }
   }
   function button(host: HTMLElement, title: string, action: () => void, icon?: string) {
     const b = doc.createElement("button");
@@ -546,6 +600,7 @@ export function installAssistance(
     dispose() {
       cancelCheck();
       controller.abort();
+      clearMotion();
       stopCorrection();
       resetHover();
       hide();

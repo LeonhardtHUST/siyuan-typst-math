@@ -43,6 +43,7 @@ const assistDefaults = {
   checkSyntax: true,
   rainbow: true,
   hoverTips: true,
+  // 文档速览默认 Ctrl + hover；已保存的普通悬停偏好仍可显式关闭此项。
   ctrlHover: true,
   releaseHide: true,
   ctrlDocs: true,
