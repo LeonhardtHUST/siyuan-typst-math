@@ -16,13 +16,10 @@ export const buildCjkTextRule = (families: readonly string[]): string => {
   const usable = families.filter((family) => typeof family === "string" && family.trim().length > 0).map((f) => f.trim());
   const stack = usable.length > 0 ? usable : defaultFontFamilies;
   const list = stack.map((family) => `"${family.replace(/"/g, '\\"')}"`).join(", ");
-  // 与 Typst 的数学文本排版保持一致：单个字素和仅含数字、句点的文本忽略两侧空格。
-  // 多行文本也忽略两侧空格，但仍需字体回退，用 attach 保留其作为单个数学元素的间距。
-  const native = 'it.text.clusters().len() <= 1 or it.text.contains(std.regex("^[0-9.]+$"))';
-  const multiline = String.raw`it.text.contains(std.regex("[\u{a}-\u{d}\u{85}\u{2028}\u{2029}]"))`;
-  // 让 show 规则仍占一行，保持编译诊断中的源码行号。
-  const styled = `let styled = std.text(font: (${list}), it); if ${multiline} { std.math.attach(styled) } else { styled }`;
-  return `#set text(font: (${list}))\n#show math.text: it => if ${native} { it } else { ${styled} }`;
+  // 裸字母和数学符号走 symbol，显式引号文本走 math.text，即使只有一个字符
+  // 也要保留外侧空格。裸数字和多码点字素同样走 math.text，保留数学排版。
+  const native = String.raw`it.text.contains(std.regex("^[\\p{N}]+([.][\\p{N}]+)?$")) or (it.text.codepoints().len() > 1 and it.text.clusters().len() == 1)`;
+  return `#set text(font: (${list}))\n#show math.text: it => if ${native} { it } else { std.text(font: (${list}), it) }`;
 };
 
 export const cjkTextRule = buildCjkTextRule(defaultFontFamilies);
@@ -44,13 +41,14 @@ type MathSourceOptions = {
 type MathSourceVariant = Omit<MathSourceOptions, "content">;
 
 export type PreparedMathSource = {
-  /** 完整 Typst 程序：用户内容在 userOffset 处原样嵌入，其余字节全部来自模板。 */
+  /** 完整 Typst 程序：userOffset 是公式编译副本的起点。 */
   readonly source: string;
   /**
    * content 在 source 中的 UTF-16 起始下标。
    * 由拼接位置（前缀长度）直接得出，与内容是否也在模板里出现无关。
    */
   readonly userOffset: number;
+  readonly insertions?: readonly MathSourceInsertion[];
 };
 
 // 模板拆成前缀/后缀两段：source = prefix + content + suffix。
@@ -146,11 +144,74 @@ const variantParts = ({ raw, display, preamble, fonts, processor }: MathSourceVa
   return {prefix:`${prepared.slice(0,split)}#show math.equation: _processor-equation => ${processor}(_processor-equation)\n${mathStart}`,suffix};
 };
 
+// Typst 把 1 和 "1" 都编译成同一个 math.text。只有这类无法在 show
+// 规则里区分的字面量才需要在编译副本中标成文本。跳过代码和原文，
+// 不改变函数接收到的字符串参数，也不处理不完整的字符串。
+export type MathSourceInsertion = { line: number; column: number; length: number };
+function spaceQuotedAtoms(content: string) {
+  const insertions: MathSourceInsertion[] = [];
+  const tokens = /\/\/[^\r\n]*|\/\*|"(?:[^"\\]|\\[\s\S])*"|#(?:[\p{L}_][\p{L}\p{N}_.-]*)?\(|[()"#`$]|\\\S/gu;
+  let result = "", start = 0, line = 1, column = 1;
+  const append = (text: string) => {
+    result += text;
+    const lines = text.split(/\r\n|\r|\n/);
+    line += lines.length - 1;
+    column = (lines.length === 1 ? column : 1) + Array.from(lines[lines.length - 1]).length;
+  };
+  const insert = (text: string) => {
+    insertions.push({ line, column, length: text.length });
+    append(text);
+  };
+  let codeDepth = 0;
+  for (let match; (match = tokens.exec(content));) {
+    const [token] = match;
+    if (token === "/*") {
+      let depth = 1;
+      const markers = /\/\*|\*\//g;
+      markers.lastIndex = tokens.lastIndex;
+      while (depth && markers.exec(content)) depth += content[markers.lastIndex - 1] === "*" ? 1 : -1;
+      if (depth) break;
+      tokens.lastIndex = markers.lastIndex;
+      continue;
+    }
+    if (token === '#' || token === '`' || token === '$' || token === '"') break;
+    // 仅跳过能确定边界的 #func(...)，遇到其他代码或原文则停止改写。
+    if (token.startsWith("#") || (token === "(" && codeDepth > 0)) {
+      codeDepth++;
+      continue;
+    }
+    if (codeDepth) {
+      if (token === ")") codeDepth--;
+      continue;
+    }
+    if (!token.startsWith('"')) continue;
+    const value = token.slice(1, -1);
+    const numeric = /^\p{N}+(?:\.\p{N}+)?$/u.test(value);
+    const combined = /^(?:\P{M}\p{M}+|\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\p{M}|\p{Emoji_Modifier}|\u200d\p{Extended_Pictographic})+)$/u.test(value);
+    if (!numeric && !combined) continue;
+    const before = content[match.index - 1], after = content[tokens.lastIndex];
+    if (!/\s/u.test(before ?? "") && !/\s/u.test(after ?? "")) continue;
+    let previous = match.index - 1;
+    while (previous >= 0 && /\s/u.test(content[previous])) previous--;
+    if (after === "[" || after === "." || "(:;,".includes(content[previous])) continue;
+    append(content.slice(start, match.index));
+    insert("#std.box(");
+    append(token);
+    insert(")");
+    start = tokens.lastIndex;
+  }
+  return { content: result + content.slice(start), insertions };
+}
+
 export const prepareMathSource = (options: MathSourceOptions): PreparedMathSource => {
   const { prefix, suffix } = variantParts(options);
+  const { content, insertions } = options.raw || !options.content.includes('"')
+    ? { content: options.content, insertions: [] }
+    : spaceQuotedAtoms(options.content);
   return {
-    source: `${prefix}${options.content}${suffix}`,
+    source: `${prefix}${content}${suffix}`,
     userOffset: prefix.length,
+    ...(insertions.length ? { insertions } : {}),
   };
 };
 

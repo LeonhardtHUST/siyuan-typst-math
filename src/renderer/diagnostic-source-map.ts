@@ -1,3 +1,4 @@
+import type { MathSourceInsertion } from "./math-source-template.ts";
 import type { CompileDiagnostic, CompileOutcome } from "./compile-outcome.ts";
 
 /**
@@ -35,6 +36,8 @@ export type UserSourceContext = {
   readonly userOffset: number;
   /** 用户内容的 UTF-16 长度。 */
   readonly userLength: number;
+  /** 编译副本插入的 ASCII 片段，位置为公式内从 1 开始的行号和代码点列。 */
+  readonly insertions?: readonly MathSourceInsertion[];
 };
 
 export type MappedDiagnosticRange = {
@@ -143,7 +146,7 @@ export type DiagnosticRangeInput = UserSourceContext & {
 };
 
 /**
- * 纯映射：不做任何字符串搜索，用户区边界完全由 userOffset/userLength 决定。
+ * 纯映射：不做任何字符串搜索，用户区边界由原文长度及编译时插入的片段决定。
  * 非法或越界的输入一律返回 template，让呈现层回退到原有虚拟路径。
  */
 export function mapDiagnosticRange(
@@ -158,7 +161,8 @@ export function mapDiagnosticRange(
   if (!Number.isSafeInteger(userOffset) || !Number.isSafeInteger(userLength)) return templateRange;
   // 内容长度为 0 时用户区没有任何位置，全部按模板处理。
   if (userLength <= 0 || userOffset < 0) return templateRange;
-  const userEnd = userOffset + userLength;
+  const insertions = input?.insertions ?? [];
+  const userEnd = userOffset + userLength + insertions.reduce((n, part) => n + part.length, 0);
   if (userEnd > source.length) return templateRange;
   const parsed = parseRange(input?.range);
   if (parsed === null) return templateRange;
@@ -176,7 +180,17 @@ export function mapDiagnosticRange(
   if (end === null) return templateRange;
   if (end.line < start.line) return templateRange;
   if (end.line === start.line && end.column < start.column) return templateRange;
-  return { origin: "user", userRange: formatRange(start, end) };
+  // 包装字符不跨行，只扣除当前行、诊断位置之前的插入部分。
+  const original = (point: NonNullable<typeof start>) => {
+    let column = point.column;
+    for (const part of insertions) {
+      if (part.line === point.line && part.column < point.column) {
+        column -= Math.min(part.length, point.column - part.column);
+      }
+    }
+    return { line: point.line, column };
+  };
+  return { origin: "user", userRange: formatRange(original(start), original(end)) };
 }
 
 /**

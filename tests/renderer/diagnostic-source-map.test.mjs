@@ -399,3 +399,15 @@ test("真实引擎实测：多行公式第二行的定位不会整体错一行�
   };
   assert.deepEqual(mapped(context, "7:8-7:13"), { origin: "user", userRange: "2:9-2:14" });
 });
+
+test("quoted numbers preserve diagnostic columns after multiple insertions and CRLF", () => {
+  const content = 'x "1" y\r\n𝕏 "2" a "3" nope';
+  for (const display of ["block", "inline"]) {
+    const prepared = prepareMathSource({ content, raw: false, display });
+    const start = prepared.source.indexOf("nope");
+    const context = { ...prepared, composedSource: prepared.source, userLength: content.length };
+    assert.equal(prepared.insertions.length, 6);
+    assert.equal(mapped(context, engineRangeOf(prepared.source, start, start + 4)).userRange,
+      userRangeOf(content, content.indexOf("nope"), content.length));
+  }
+});
