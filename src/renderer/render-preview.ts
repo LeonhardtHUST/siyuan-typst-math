@@ -198,7 +198,9 @@ function createPreviewContainer(
   // 快照只收宿主内容：任何带 data-typst-preview 的节点都是本插件的容器（包括宿主
   // 克隆出来的无 shadow 陈旧副本），恢复它们只会把插件痕迹写回 DOM。
   const children = Array.from(parent.childNodes);
-  const keep = new Set(nativeCaret ? children.filter((node) => display === "block"
+  // Desktop focusBlock also relies on this cursor. Without it genRenderFrame
+  // replaces the whole block preview with an empty span on the next focus.
+  const keep = new Set(display === "block" || nativeCaret ? children.filter((node) => display === "block"
     ? node.nodeType === 1 && (node as Element).classList?.contains("protyle-cursor") === true
     : node.nodeType === 3 && /^[\u200B\uFEFF]+$/.test(node.textContent ?? "")) : []);
   const isPluginChild = (node: Node) => (node as Element).getAttribute?.(previewOwnerAttribute) != null;

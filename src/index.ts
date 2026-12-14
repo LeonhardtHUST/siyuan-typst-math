@@ -1279,11 +1279,17 @@ export default class TypstPlugin extends Plugin {
           if (stopped || !renderElement.isConnected || !explicit_editing_state.get(renderElement) ||
               root === null || scan_root_of(renderElement) !== root || is_retired_scan_root(root)) return;
           const display = math_display_of(renderElement);
-          // 已打开的页签可能在挂观察器之前就复制了预览壳。仅在输出丢失时补扫，
-          // 不替换正常的公式或宿主正在定位面板的 KaTeX 节点。
-          if (renderElement.hasAttribute("data-render-typst") && renderElement.querySelector("[data-typst-preview]") &&
+          // 观察器挂载前，宿主可能克隆了预览壳，或在聚焦时用空 span 和光标替换了整个预览。
+          // 只认空占位，避免移动正在为面板定位的 KaTeX 输出。
+          const frame = display === "block" ? renderElement.firstElementChild : null;
+          const emptyFocusFrame = frame?.children.length === 2 && frame.firstElementChild?.tagName === "SPAN" &&
+            !frame.firstElementChild.childNodes.length && !frame.firstElementChild.textContent &&
+            frame.children[1]?.classList.contains("protyle-cursor");
+          if (renderElement.hasAttribute("data-render-typst") &&
+              (emptyFocusFrame || renderElement.querySelector("[data-typst-preview]")) &&
               renderPreviewOutputOf(renderElement, display) === null && !active_render_requests.has(renderElement)) {
-            enqueue_scan(renderElement, display, "mutation");
+            if (is_registry_claimed(renderElement)) heal_missing_claimed_preview(renderElement);
+            else enqueue_scan(renderElement, display, "mutation");
             return;
           }
           if (host_formula_editor_visible()) return;
@@ -6266,22 +6272,22 @@ export default class TypstPlugin extends Plugin {
       };
     };
 
+    const replay_missing_registry_preview = (element: HTMLElement): void => {
+      if (!registry_claims.has(element) || active_render_requests.has(element) || registry_refresh_pending.has(element) ||
+          element.getAttribute("data-render") !== "true" || !element.hasAttribute("data-render-typst")) return;
+      const previous = latest_registry_render.get(element);
+      if (previous?.finished !== true || previous.presentationKey === null) return;
+      if (renderPreviewOutputOf(element, math_display_of(element)) !== null || element.querySelector('.katex, .ft__error')) return;
+      const options = registry_replay_options(previous.context);
+      element.removeAttribute("data-render");
+      if (!host_math_render(element, { options, maxWidth: previous.context.maxWidth === true })) {
+        element.setAttribute("data-render", "true");
+      }
+    };
+
     const restore_switched_registry_claims = (root: HTMLElement): void => {
-      // A native tab switch may rebuild the formula holder on the same node,
-      // preserving both markers but removing the shadow preview. Replay only
-      // the lost output of a completed owned claim in the newly active root.
       for (const element of root.querySelectorAll<HTMLElement>('[data-render="true"][data-render-typst]')) {
-        if (!element.isConnected || scan_root_of(element) !== root || !registry_claims.has(element) ||
-            active_render_requests.has(element) || registry_refresh_pending.has(element)) continue;
-        const previous = latest_registry_render.get(element);
-        if (previous?.finished !== true || previous.presentationKey === null) continue;
-        const display = math_display_of(element);
-        if (renderPreviewOutputOf(element, display) !== null || element.querySelector('.katex, .ft__error')) continue;
-        const options = registry_replay_options(previous.context);
-        element.removeAttribute("data-render");
-        if (!host_math_render(element, { options, maxWidth: previous.context.maxWidth === true })) {
-          element.setAttribute("data-render", "true");
-        }
+        if (element.isConnected && scan_root_of(element) === root) replay_missing_registry_preview(element);
       }
     };
 
@@ -6913,9 +6919,14 @@ export default class TypstPlugin extends Plugin {
       const attempts = (preview_heal_attempts.get(element) ?? 0) + 1;
       if (attempts > 3) return;
       preview_heal_attempts.set(element, attempts);
+      // 普通扫描会跳过 registry 节点，缓存未命中时沿用宿主的文档决策重渲。
+      if (is_registry_claimed(element)) {
+        replay_missing_registry_preview(element);
+        return;
+      }
       // 宿主重建后可能只留下 data-render=true；不清掉它，宿主下一次 mathRender 会继续跳过。
-      // 在途渲染也要清：此时预览已经不在，宿主标记只会阻止恢复（registry 认领的标记不动）。
-      if (!is_registry_claimed(element) && element.getAttribute("data-render") === "true") {
+      // 在途渲染也要清：此时预览已经不在，宿主标记只会阻止恢复。
+      if (element.getAttribute("data-render") === "true") {
         element.removeAttribute("data-render");
       }
       if (active_render_requests.has(element) || registry_refresh_pending.has(element)) return;
