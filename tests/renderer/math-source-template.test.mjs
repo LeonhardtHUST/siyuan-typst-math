@@ -237,7 +237,7 @@ test("variant offsets differ per template and stay content independent", () => {
   }
 });
 
-test("native math spacing around numbers survives the CJK font rule", async () => {
+test("CJK font fallback preserves native spacing around math text", async () => {
   const { createEngine, loadPinnedAssetBytes, compileOne } = await import("../../scripts/test/opt-bench-engine.mjs");
   const engine = await createEngine(await loadPinnedAssetBytes());
   for (const display of ["inline", "block"]) {
@@ -255,6 +255,16 @@ test("native math spacing around numbers survives the CJK font rule", async () =
     ]) {
       assert.equal(await render(spaced), await render(compact), display + " " + spaced);
     }
+    // Quoted symbols and combined characters are single math elements.
+    for (const term of ['"a"', '"π"', '"→"', '"酉"', '"a\u0302"', '"..."', '""', '²', '①']) {
+      const spaced = `x ${term} y`;
+      const compact = `x${term}y`;
+      assert.equal(await render(spaced), await render(compact, ""), display + " " + term);
+    }
+    const multiline = '"A酉\\nB酉"';
+    assert.equal(await render(`x ${multiline} y`), await render(`x${multiline}y`, baseline.cjkTextRule), display);
+    assert.notEqual(await render('x "ab" y'), await render('x"ab"y'), display);
+    assert.notEqual(await render('"a b"'), await render('"ab"'), display);
     assert.equal(await render("x 22"), await render("x 22", ""), display);
     assert.notEqual(await render("1 quad x"), await render("1x"), display);
     const mixed = '"Def. 4.3.1 (酉空间与酉变换)"';
