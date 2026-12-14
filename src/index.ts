@@ -9058,7 +9058,9 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 /* 公式容器：背景/焦点均由插件变量控制；去掉浏览器默认的黑色 focus ring。 */
 [data-typst-preview] { background: var(--typst-math-background, transparent); border-radius: 3px; }
 [data-typst-preview="block"] { display: block; width: 100%; box-sizing: border-box; }
-[data-typst-preview]:has(> [data-typst-source]) { position: relative; user-select: all; }
+/* 块公式单击时应让思源放置光标。整块 user-select: all 会在按下时选中源码。 */
+[data-typst-preview="block"]:has(> [data-typst-source]) { position: relative; user-select: auto; }
+[data-typst-preview="inline"]:has(> [data-typst-source]) { position: relative; user-select: all; }
 [data-typst-preview] > [data-typst-source] {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
   opacity: 0 !important; white-space: pre; user-select: all;
