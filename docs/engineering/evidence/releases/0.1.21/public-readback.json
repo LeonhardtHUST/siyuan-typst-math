@@ -1,0 +1,51 @@
+{
+  "version": "0.1.21",
+  "commit": "bd141f1b4f86756c5d106dce7f133873f106f200",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/12",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49258546753",
+    "conclusion": "failure",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmVerificationStep": "failure",
+    "independentReadback": "verified",
+    "lastCIReadback": {
+      "attempt": 60,
+      "status": "temporarily-unavailable",
+      "detail": "tarball is not visible"
+    },
+    "readbackNote": "The CI runner could not retrieve the tarball within 60 attempts. Independent registry verification confirmed the expected integrity, all 81 files, latest and provenance subject and commit. No publish retry was dispatched."
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.21",
+    "latestTag": "v0.1.21",
+    "releaseNotesMatchTaggedFile": true,
+    "assetSha256": {
+      "package.zip": "bedb3bc8e14061913d6bce4967c40dee617bc177483940dfbc40dab47616c802",
+      "source-supplement.tar.gz": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "SHA256SUMS": "2a54e812fef95414ec9702c44ddf090b90a3bc1d6499a0bb58932202ada9e1db"
+    },
+    "downloadByteMatchesLocalCandidate": true
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.21",
+    "latest": "0.1.21",
+    "filesVerifiedAgainstStage": 81,
+    "stageDigest": "aac667d96f732b2c9dff7a6659682c6dd1f24848bda86ea06e388343ffe67d03",
+    "integrity": "sha512-F37lEPvLImZTUKz0PznO1BOjgNC3BTbdHvvl9DczfLsAXuZ6EjjLtxDUXCYFgWJUkmVXwW5Dv4ZfceC43/gl2Q==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.21",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.20",
+      "repoRef": "v0.1.20",
+      "packageZipSha256": "370eef64c3d55d7014b137fa7c32710d3c7d116adf84752de2ccbbee0252e703"
+    },
+    "currentVersionVisibleInIndex": false
+  },
+  "recordedAt": "2026-12-14T10:05:37.317368+00:00"
+}
