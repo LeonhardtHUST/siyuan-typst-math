@@ -1,6 +1,7 @@
 type Bounds = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
-type Widget = "find" | "history" | "completion";
-type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null };
+type Widget = "find" | "history" | "numbering" | "completion";
+type Point = { left: number; top: number };
+type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null; dragged?: Point };
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 const records = new WeakMap<Element, {
@@ -40,12 +41,20 @@ export function fitPanel(view: Bounds, panel: Pick<Bounds, "left" | "top" | "wid
 
 function size(popup: Popup, view: Bounds, panelWidth: number) {
   const { element, kind } = popup;
-  const width = kind === "history" ? 380 : kind === "find" ? Math.min(448, panelWidth) : panelWidth;
+  const width = kind === "history" ? 400 : kind === "numbering" ? 392
+    : kind === "find" ? Math.min(448, panelWidth) : panelWidth;
   element.style.width = Math.min(width, view.width) + "px";
   const height = kind === "history" ? Math.min(480, view.height * .6)
+    : kind === "numbering" ? view.height
     : kind === "completion" ? Math.min(240, element.scrollHeight + 2) : element.scrollHeight + 2;
-  const minimum = kind === "history" ? 140 : kind === "completion" ? 96 : height;
-  return { height, reserve: Math.min(height, minimum, Math.max(0, view.height - 108)) + 6 };
+  const minimum = kind === "history" ? 140 : kind === "numbering" ? element.scrollHeight + 2
+    : kind === "completion" ? 96 : height;
+  return { height, reserve: popup.dragged ? 0 : Math.min(height, minimum, Math.max(0, view.height - 108)) + 6 };
+}
+
+function placeFixed(element: HTMLElement, view: Bounds, point: Point) {
+  element.style.left = clamp(point.left, view.left, view.right - element.offsetWidth) + "px";
+  element.style.top = clamp(point.top, view.top, view.bottom - element.offsetHeight) + "px";
 }
 
 /** One observer set per native editor, including its optional floating children.
@@ -95,6 +104,11 @@ export function installPanelViewport(panel: HTMLElement): () => void {
     let occupiedAbove: boolean | undefined;
     for (const { popup, height, reserve: needed } of sizes) {
       const { element, kind, anchor } = popup;
+      if (popup.dragged) {
+        element.style.maxHeight = height + "px";
+        placeFixed(element, view, popup.dragged);
+        continue;
+      }
       const below = view.bottom - top - desired.height - 6;
       const above = top - view.top - 6;
       const openAbove = occupiedAbove === false && above >= needed - 6 ? true
@@ -104,7 +118,7 @@ export function installPanelViewport(panel: HTMLElement): () => void {
       const limitPx = limit + "px";
       const changed = element.style.maxHeight !== limitPx;
       element.style.maxHeight = limitPx;
-      if (kind === "history" || element.popover === "manual") {
+      if (kind === "history" || kind === "numbering" || element.popover === "manual") {
         const end = anchor?.getBoundingClientRect().right ?? left + desired.width;
         element.style.left = clamp(end - element.offsetWidth, view.left, view.right - element.offsetWidth) + "px";
         element.style.top = (openAbove ? top - 6 - element.offsetHeight : top + desired.height + 6) + "px";
@@ -168,7 +182,80 @@ export function revealOption(list: HTMLElement, option: HTMLElement) {
   else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top, bottom - list.clientHeight);
 }
 
-export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widget, anchor?: HTMLElement | null) {
+/** Context menus and non-fixed hosts have no editor viewport controller. */
+function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof globalThis) {
+  const { element, anchor } = popup;
+  function refresh() {
+    const view = editorViewport(win);
+    const { height } = size(popup, view, view.width);
+    element.style.maxHeight = height + "px";
+    const bounds = panel === panel.ownerDocument.body ? null : panel.getBoundingClientRect();
+    const above = bounds && bounds.bottom + 6 + element.offsetHeight > view.bottom &&
+      bounds.top - view.top > view.bottom - bounds.bottom;
+    placeFixed(element, view, popup.dragged ?? (bounds ? {
+      left: (anchor?.getBoundingClientRect().right ?? bounds.right) - element.offsetWidth,
+      top: above ? bounds.top - 6 - element.offsetHeight : bounds.bottom + 6,
+    } : {
+      left: view.left + (view.width - element.offsetWidth) / 2,
+      top: view.top + (view.height - element.offsetHeight) / 2,
+    }));
+  }
+  const resize = win.ResizeObserver && new win.ResizeObserver(refresh);
+  resize?.observe(element);
+  win.addEventListener("resize", refresh);
+  win.visualViewport?.addEventListener("resize", refresh);
+  win.visualViewport?.addEventListener("scroll", refresh);
+  refresh();
+  return { refresh, dispose() {
+    resize?.disconnect();
+    win.removeEventListener("resize", refresh);
+    win.visualViewport?.removeEventListener("resize", refresh);
+    win.visualViewport?.removeEventListener("scroll", refresh);
+  } };
+}
+
+function dragPopup(handle: HTMLElement, popup: Popup, win: Window, refresh: () => void) {
+  const { element } = popup;
+  handle.style.touchAction = "none";
+  handle.style.userSelect = "none";
+  handle.style.cursor = "grab";
+  let drag: { id: number; x: number; y: number } | undefined;
+  function start(event: PointerEvent) {
+    if (drag || event.button !== 0 || event.isPrimary === false ||
+      (event.target as Element)?.closest?.("button, input, select, textarea, a, [role=button]")) return;
+    event.preventDefault();
+    drag = { id: event.pointerId, x: event.clientX - element.offsetLeft, y: event.clientY - element.offsetTop };
+    handle.style.cursor = "grabbing";
+    win.addEventListener("pointermove", move, true);
+    win.addEventListener("pointerup", end, true);
+    win.addEventListener("pointercancel", end, true);
+    win.addEventListener("blur", stop);
+  }
+  function move(event: PointerEvent) {
+    if (!drag || event.pointerId !== drag.id) return;
+    popup.dragged = { left: event.clientX - drag.x, top: event.clientY - drag.y };
+    refresh();
+  }
+  function end(event: PointerEvent) {
+    if (event.pointerId === drag?.id) stop();
+  }
+  function stop() {
+    drag = undefined;
+    handle.style.cursor = "grab";
+    win.removeEventListener("pointermove", move, true);
+    win.removeEventListener("pointerup", end, true);
+    win.removeEventListener("pointercancel", end, true);
+    win.removeEventListener("blur", stop);
+  }
+  handle.addEventListener("pointerdown", start);
+  return () => {
+    stop();
+    handle.removeEventListener("pointerdown", start);
+  };
+}
+
+export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widget, anchor?: HTMLElement | null,
+  handle?: HTMLElement) {
   const record = records.get(panel);
   // A manual popover stays inside the host panel for focus and pointer
   // handling, but paints above its overflow and stacking contexts.
@@ -182,6 +269,13 @@ export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widg
       element.removeAttribute("popover");
     }
   }
-  const dispose = record?.add({ element, kind, anchor });
-  return { refresh: () => record?.refresh(), dispose: () => dispose?.() };
+  const popup: Popup = { element, kind, anchor };
+  const win = panel.ownerDocument?.defaultView;
+  const floating = kind === "history" || kind === "numbering";
+  const fallback = !record && floating && win?.addEventListener && win.innerWidth
+    ? standalonePlacement(panel, popup, win) : undefined;
+  const dispose = record?.add(popup);
+  const refresh = record?.refresh ?? fallback?.refresh ?? (() => {});
+  const detach = floating && handle && win?.addEventListener ? dragPopup(handle, popup, win, refresh) : undefined;
+  return { refresh, dispose() { detach?.(); dispose?.(); fallback?.dispose(); } };
 }

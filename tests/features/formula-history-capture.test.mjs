@@ -281,3 +281,17 @@ test("reset invalidates a queued successor and ignores the result of a previous 
   assert.deepEqual(saved, [["A", '["b  c"]', 1_000_000], ["A", '["b  c"]', 1_000_020]]);
   assert.equal(capture.stats().saved, 1);
 });
+
+test("storage preserves the nearest context without splitting a surrogate pair", async () => {
+  const saved = [];
+  const capture = createHistoryCapture(
+    () => ({ enabled: true, intervalSec: 30 }),
+    { now: Date.now, sink: { appendCheckpoint: async cp => { saved.push(cp); return { ok: true }; } } },
+  );
+  const side = "文".repeat(255);
+  capture.offer(request({ context: context({ before: "远😀" + side, after: side + "😀远" }) }), { immediate: true });
+  await capture.flush();
+  assert.equal(saved[0].context.before, side);
+  assert.equal(saved[0].context.after, side);
+  capture.dispose();
+});

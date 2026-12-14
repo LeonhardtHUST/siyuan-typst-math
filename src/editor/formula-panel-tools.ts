@@ -3,6 +3,7 @@ import { matchesShortcut } from "../features/settings/shortcut-settings.ts";
 import { t } from "../i18n/index.ts";
 import { installFormulaFind } from "./formula-find.ts";
 import { installFormulaToolbar } from "./formula-toolbar.ts";
+import type { ToolAnchor } from "./tool-popup.ts";
 
 export { formulaToolbarCss } from "./formula-toolbar.ts";
 
@@ -16,13 +17,13 @@ export function installFormulaPanelTools(
   box: HTMLTextAreaElement | null,
   historyButton: HTMLElement,
   settings: PanelSettings,
-  openNumbering: ((onClose: () => void) => (() => void) | undefined) | null,
+  openNumbering: ((onClose: () => void, anchor: ToolAnchor) => ((immediate?: boolean) => void) | undefined) | null,
 ) {
   const doc = panel.ownerDocument;
   const toolbar = historyButton.parentElement ?? panel;
   const added: HTMLElement[] = [];
   let disposed = false;
-  let dismissNumbering: (() => void) | undefined;
+  let dismissNumbering: ((immediate?: boolean) => void) | undefined;
 
   function button(id: string, label: string, icon: string, action: () => void) {
     const control = doc.createElement("button");
@@ -36,7 +37,7 @@ export function installFormulaPanelTools(
     control.onclick = event => {
       event.preventDefault();
       event.stopPropagation();
-      if (!disposed && control.isConnected && !dismissNumbering) action();
+      if (!disposed && control.isConnected) action();
     };
     const space = doc.createElement("span");
     space.setAttribute("class", "fn__space");
@@ -48,6 +49,7 @@ export function installFormulaPanelTools(
 
   function openFind(replace: boolean) {
     if (!box || box.disabled || disposed) return;
+    dismissNumbering?.();
     find?.open(replace && !box.readOnly);
   }
 
@@ -64,13 +66,14 @@ export function installFormulaPanelTools(
   paintFind(false);
   const find = box && installFormulaFind(panel, box, paintFind);
   if (openNumbering && box && !box.readOnly && !box.disabled) {
-    button("numbering", t("equation.menu"), '<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>', () => {
+    const toggle = button("numbering", t("equation.menu"), '<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>', () => {
       if (box.readOnly || box.disabled) return;
-      dismissNumbering = openNumbering(() => {
-        dismissNumbering = undefined;
-        if (!disposed && box.isConnected) box.focus({ preventScroll: true });
-      });
+      if (dismissNumbering) { dismissNumbering(); return; }
+      find?.close();
+      dismissNumbering = openNumbering(() => { dismissNumbering = undefined; }, { panel, toggle, box });
     });
+    toggle.setAttribute("aria-pressed", "false");
+    toggle.setAttribute("aria-expanded", "false");
   }
 
   const layout = installFormulaToolbar(panel, settings.read().toolbarButtons);
@@ -88,7 +91,6 @@ export function installFormulaPanelTools(
   });
 
   return {
-    get numberingOpen() { return !!dismissNumbering; },
     // The panel capture listener runs before SiYuan's textarea shortcuts.
     // Leave the widget's own navigation and Escape to its input handlers.
     handleKeyDown(event: KeyboardEvent): boolean {
@@ -109,7 +111,7 @@ export function installFormulaPanelTools(
       disposed = true;
       unsubscribe();
       find?.dispose();
-      dismissNumbering?.();
+      dismissNumbering?.(true);
       layout.dispose();
       for (const element of added) element.remove();
     },

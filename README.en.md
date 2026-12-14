@@ -39,7 +39,7 @@ Under **Typst notation**, choose how to write symbols such as `oo` and `infinity
 
 ## Formula history and image export in 0.1.13
 
-When restoring an inline formula from a draft or the plugin settings, compare the current source with the saved version before confirming. If you added, removed or moved formulas in the same paragraph, the plugin may no longer be able to identify the original formula. In that case, or for older entries without location data, choose **Copy source**, check the target and paste manually. In SiYuan's native editor, selecting a restorable entry replaces the input immediately. Press `Ctrl/Cmd + Z` to undo it. See the [formula history guide in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.21/docs/USAGE.md#3d-公式历史记录检查点).
+In the formula editor, choose **Copy** to copy a saved version or **Fill in** to replace the current input. Press `Ctrl/Cmd + Z` to undo the replacement. If inline formulas in the same paragraph have moved, been added or been removed, or an old entry lacks location data, copy the source and check the target before pasting. See the [formula history guide in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.21/docs/USAGE.md#3d-公式历史记录检查点).
 
 With experimental lightweight math rendering enabled, simple formulas can use MathML for previews. SVG, PNG and WebP exports use the full Typst compiler, so the layout may differ from the preview. You cannot export an empty formula's placeholder or an old preview left on screen after a compilation error.
 
