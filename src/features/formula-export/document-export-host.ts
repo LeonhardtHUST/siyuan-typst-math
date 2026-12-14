@@ -1,4 +1,4 @@
-import { formatEquationNumber } from "../equation-reference/outline.ts";
+import { formatEquationNumber, type EquationTarget } from "../equation-reference/outline.ts";
 import { captureExportSnapshot, FormulaExportFailure, type ExportFormula, type ExportSnapshot } from "./document-export-job.ts";
 import { createSavedEquationCollector, savedOutlineProjectedTypes } from "../equation-reference/saved-outline.ts";
 
@@ -326,9 +326,14 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
   const root: Context = { inCell: false, inNativeImage: false, inListItem: false, inCode: false };
   for (const node of Array.from(template.content.childNodes)) walk(node, 1, root);
   const outline = equations.finish();
-  const targets = new Map(outline.ok ? outline.targets.map(row=>[row.blockId,row]) : []);
+  const targets = new Map<string,EquationTarget[]>();
+  if (outline.ok) for (const row of outline.targets) {
+    const list = targets.get(row.blockId);
+    if (list) list.push(row); else targets.set(row.blockId,[row]);
+  }
   const references = new Map(outline.ok ? outline.references.map(row=>[row.blockId,row]) : []);
-  const equationAnchor = (blockId:string) => `typst-equation-${blockId}`;
+  const equationAnchor = ({blockId,line}:EquationTarget) =>
+    `typst-equation-${blockId}` + (line === undefined ? "" : `-row-${line + 1}`);
   const parts: Part[] = [];
   let chunk: string[] = [];
   const flush = () => {
@@ -346,20 +351,24 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
         addIssue(part.issueId,`equation-${outline.reason}`);
         annotation='<span class="equation-unavailable">[Equation numbering unavailable]</span>';
       } else if (part.equation === 'target') {
-        const target = targets.get(part.blockId);
-        if (!target) {
+        const group = targets.get(part.blockId);
+        if (!group) {
           addIssue(part.issueId,'invalid-equation-label');
           annotation='<span class="equation-unavailable">[Invalid equation label]</span>';
-        } else if (target.state==='conflict') {
-          addIssue(part.issueId,'conflicting-equation-label');
-          annotation=`<span class="equation-unavailable">${htmlEscape(formatEquationNumber(target.number))} ${htmlEscape(target.label)} [Duplicate equation label]</span>`;
         } else {
-          annotation=`<span class="equation-number" id="${equationAnchor(target.blockId)}">${htmlEscape(formatEquationNumber(target.number))} ${htmlEscape(target.label)}</span>`;
+          annotation = group.map(target => {
+            const caption = htmlEscape(formatEquationNumber(target.number)) + " " + htmlEscape(target.label);
+            if (target.state==='conflict') {
+              addIssue(part.issueId,'conflicting-equation-label');
+              return `<span class="equation-unavailable">${caption} [Duplicate equation label]</span>`;
+            }
+            return `<span class="equation-number" id="${equationAnchor(target)}">${caption}</span>`;
+          }).join(" ");
         }
       } else {
         const ref = references.get(part.blockId);
         if (ref?.target) {
-          annotation=`<span class="equation-reference"><a href="#${equationAnchor(ref.target.blockId)}">${htmlEscape(formatEquationNumber(ref.target.number))} ${htmlEscape(ref.label)}</a></span>`;
+          annotation=`<span class="equation-reference"><a href="#${equationAnchor(ref.target)}">${htmlEscape(formatEquationNumber(ref.target.number))} ${htmlEscape(ref.label)}</a></span>`;
         } else {
           addIssue(part.issueId,ref ? `equation-reference-${ref.resolution}` : 'invalid-equation-reference');
           annotation=`<span class="equation-unavailable">[Unresolved equation reference${ref ? `: ${htmlEscape(ref.label)}` : ''}]</span>`;

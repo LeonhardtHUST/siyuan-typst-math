@@ -86,3 +86,68 @@ test("audit reports local invalid, duplicate, missing and ambiguous references w
     assert.equal((await call(tool, { ...args, apply: true })).error, "invalid-arguments");
   }
 });
+
+test("line labels share one revision and resolve only matching references", async () => {
+  const blockId = id(1);
+  const call = reader([
+    math(1, String.raw`\t{x /* <eq:first> */ \ y \ z /* <eq:last> alphabetic */}`, "eq:legacy"),
+    paragraph(2, [native(1), { ...native(1), TextMarkTextContent: "eq:first" },
+      { ...native(1), TextMarkTextContent: "eq:last | 参见式 {number}" },
+      { ...native(1), TextMarkTextContent: "eq:missing" }], "eq:last"),
+    paragraph(3, [], "eq:first"), math(4, "z"),
+  ]);
+  const context = await call("formula_context", { documentId: doc, query: "(A)" });
+  assert.equal(context.total, 1);
+  const [row] = context.rows;
+  assert.equal(row.number, null);
+  assert.equal(row.label, null);
+  assert.equal(row.style, null);
+  assert.deepEqual(row.lineNumbers, [
+    { line: 0, label: "eq:first", style: "decimal", number: "(1)" },
+    { line: 2, label: "eq:last", style: "alphabetic", number: "(A)" },
+  ]);
+  const lookup = label => call("formula_references", { blockId, ...(label ? { label } : {}) });
+  assert.equal((await lookup()).error, "ambiguous-target");
+  assert.equal((await lookup("eq:legacy")).error, "missing-target");
+  const first = await lookup("eq:first");
+  assert.equal(first.line, 0);
+  assert.equal(first.reference, '((' + blockId + ' "eq:first"))');
+  assert.deepEqual(first.backlinks, [{ kind: "label", blockId: id(3) }, { kind: "native", blockId: id(2), slot: 1 }]);
+  const last = await call("formula_references", { documentId: doc, label: "eq:last" });
+  assert.equal(last.line, 2);
+  assert.equal(last.number, "(A)");
+  assert.deepEqual(last.backlinks, [{ kind: "label", blockId: id(2) }, { kind: "native", blockId: id(2), slot: 2 }]);
+  const audit = await call("formula_audit", { documentId: doc });
+  assert.deepEqual(audit.issues.map(i => [i.kind, i.slot]), [["ambiguous-reference", 0], ["missing-reference", 3]]);
+  for (const apply of [false, true]) {
+    assert.equal((await call("formula_number", { documentId: doc, blockId, revision: row.revision, label: "eq:replace", apply })).error,
+      "line-numbered-block");
+  }
+  assert.equal((await call("formula_export", { blockId, format: "svg", includeNumber: true })).error, "line-numbered-block");
+  const other = (await call("formula_context", { blockId: id(4) })).rows[0];
+  assert.equal((await call("formula_number", { documentId: doc, blockId: id(4), revision: other.revision, label: "eq:last" })).error,
+    "duplicate-label");
+});
+
+test("duplicate line labels are audited by line and never redirect a native anchor", async () => {
+  const call = reader([
+    math(1, String.raw`x /* <eq:same> */ \ y /* <eq:same> */`),
+    paragraph(2, [{ ...native(1), TextMarkTextContent: "eq:same" }]),
+    math(3, "z /* <eq:one> */"), paragraph(4, [native(3)]),
+  ]);
+  const { issues } = await call("formula_audit", { documentId: doc });
+  assert.deepEqual(issues.map(i => [i.kind, i.line]), [["duplicate-label", 0], ["duplicate-label", 1], ["ambiguous-reference", undefined]]);
+  assert.equal((await call("formula_references", { blockId: id(1), label: "eq:same" })).error, "duplicate-label");
+  const single = await call("formula_references", { blockId: id(3) });
+  assert.equal(single.total, 1);
+  assert.equal(single.number, "(3)");
+});
+
+test("renaming an ordinary label affects explicit anchors, clearing it also affects generic anchors", async () => {
+  const blockId = id(1);
+  const call = reader([math(1, "x", "eq:x"), paragraph(2, [native(1), { ...native(1), TextMarkTextContent: "eq:x" }], "eq:x")]);
+  const { revision } = (await call("formula_context", { blockId })).rows[0];
+  const preview = label => call("formula_number", { documentId: doc, blockId, revision, label });
+  assert.equal((await preview("eq:y")).affectedReferences, 2);
+  assert.equal((await preview("")).affectedReferences, 3);
+});

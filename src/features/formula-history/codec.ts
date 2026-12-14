@@ -14,6 +14,7 @@
  */
 import type { FormulaCheckpoint, HistoryDocument, HistoryLimits, RetentionPolicy } from "./types.ts";
 import { defaultHistoryLimits, failed, historyDocumentVersion, sortCheckpoints, utf8ByteLength } from "./types.ts";
+import { decodeFormulaAttribute, legacyFormulaSource } from "./source.ts";
 import { normalizeRetentionPolicy } from "./retention.ts";
 
 export const historyEnvelopeMagic = "TYH1";
@@ -317,7 +318,7 @@ const readBoundedString = (value: unknown, maxChars: number, field: string, allo
 const failCheckpoint = (detail: string): CheckpointParseResult => ({ ok: false, reason: "invalid-checkpoint", detail });
 
 /** 校验并重建一条检查点（只保留已知字段；未知字段忽略，便于未来加字段）。 */
-export const parseCheckpoint = (value: unknown, limits: HistoryLimits): CheckpointParseResult => {
+export const parseCheckpoint = (value: unknown, limits: HistoryLimits, legacy = false): CheckpointParseResult => {
   if (!isRecord(value)) return failCheckpoint("checkpoint must be an object");
   const id = readBoundedString(value.id, limits.maxIdChars, "id", false);
   if (failed(id)) return failCheckpoint(id.detail);
@@ -338,6 +339,7 @@ export const parseCheckpoint = (value: unknown, limits: HistoryLimits): Checkpoi
   if (value.source.length > limits.maxSourceBytes || utf8ByteLength(value.source) > limits.maxSourceBytes) {
     return failCheckpoint(`source exceeds ${limits.maxSourceBytes} bytes`);
   }
+  const source = legacy ? legacyFormulaSource(value.source) : value.source;
   const mode = readBoundedString(value.mode, limits.maxModeChars, "mode", false);
   if (failed(mode)) return failCheckpoint(mode.detail);
   const context = value.context;
@@ -356,8 +358,13 @@ export const parseCheckpoint = (value: unknown, limits: HistoryLimits): Checkpoi
     try {
       const sources: unknown = JSON.parse(inlineSiblings);
       if (!Array.isArray(sources) || sources.length < (value.slot as number) ||
-          sources.some(source => typeof source !== "string" || !source || source === value.source)) {
+          sources.some(item => typeof item !== "string" || !item)) {
         inlineSiblings = undefined;
+      } else {
+        // Sibling snapshots always came from DOM attributes, even for drafts.
+        const siblings = legacy ? sources.map(decodeFormulaAttribute) : sources;
+        if (siblings.includes(source)) inlineSiblings = undefined;
+        else if (legacy) inlineSiblings = JSON.stringify(siblings);
       }
     } catch {
       inlineSiblings = undefined;
@@ -370,7 +377,7 @@ export const parseCheckpoint = (value: unknown, limits: HistoryLimits): Checkpoi
     blockId: blockId.value,
     display,
     slot: display === "block" ? null : (value.slot as number),
-    source: value.source,
+    source,
     mode: mode.value,
     context: {
       title: fields.title ?? "",
@@ -408,9 +415,12 @@ export const parseHistoryDocument = (value: unknown, limits: HistoryLimits): Doc
   if (value.checkpoints.length > limits.maxCheckpointsPerDocument) {
     return { ok: false, reason: "too-many-checkpoints", detail: `${value.checkpoints.length} checkpoints exceed ${limits.maxCheckpointsPerDocument}` };
   }
+  if (value.sourceEncoding !== undefined && value.sourceEncoding !== "plain") {
+    return { ok: false, reason: "invalid-document", detail: "unsupported formula source encoding" };
+  }
   const checkpoints: FormulaCheckpoint[] = [];
   for (const item of value.checkpoints) {
-    const parsed = parseCheckpoint(item, limits);
+    const parsed = parseCheckpoint(item, limits, value.sourceEncoding === undefined);
     if (failed(parsed)) return { ok: false, reason: "invalid-document", detail: parsed.detail };
     if (parsed.checkpoint.docId !== value.docId) return { ok: false, reason: "invalid-document", detail: "checkpoint docId does not match the document" };
     checkpoints.push(parsed.checkpoint);
@@ -436,7 +446,9 @@ export const encodeDocument = async (document: HistoryDocument, options: CodecOp
     const parsed = parseCheckpoint(checkpoint, limits);
     if (failed(parsed)) return { ok: false, reason: "invalid-document", detail: parsed.detail };
   }
-  const payload = await encodePayload(JSON.stringify(document), { ...options, limits });
+  // All in-memory checkpoints are plain source. Mark the entire shard so a
+  // migrated literal entity survives subsequent saves and reloads unchanged.
+  const payload = await encodePayload(JSON.stringify({ ...document, sourceEncoding: "plain" }), { ...options, limits });
   if (failed(payload)) return payload;
   return {
     ok: true,

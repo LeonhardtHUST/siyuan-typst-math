@@ -13,6 +13,12 @@ type Admit = (node: HTMLElement) => boolean;
 // from a gap, or insert a new block at an uncertain section boundary.
 export function reconcileEquationView(saved: EquationOutline, live: EquationOutline, documentId: string): EquationOutline | null {
   if (!saved.ok || !live.ok) return null;
+  // Gaps between blocks can be unloaded content. Gaps *within* a visible
+  // block are edits and must never reuse the saved numbers for later rows.
+  const rowCounts = new Map<string, number>();
+  for (const e of saved.events) {
+    if (e.kind === "equation" && e.line !== undefined) rowCounts.set(e.blockId, (rowCounts.get(e.blockId) ?? 0) + 1);
+  }
   let cursor = 0;
   const refs = [];
   for (const event of live.events) {
@@ -26,8 +32,14 @@ export function reconcileEquationView(saved: EquationOutline, live: EquationOutl
     if (!match) return null;
     if (event.kind === "heading") {
       if (match.kind !== "heading" || match.level !== event.level) return null;
-    } else if (match.kind !== "equation" || match.label !== event.label ||
-      (match.style ?? "section") !== (event.style ?? "section")) return null;
+    } else {
+      if (match.kind !== "equation" || match.label !== event.label || match.line !== event.line ||
+          (match.style ?? "section") !== (event.style ?? "section")) return null;
+      if (event.line !== undefined) rowCounts.set(event.blockId, rowCounts.get(event.blockId)! - 1);
+    }
+  }
+  for (const e of live.events) {
+    if (e.kind === "equation" && rowCounts.get(e.blockId)) return null;
   }
   // Reference edits cannot change counters. Resolve the current sources against
   // all saved targets, including conflicts that are outside this pane.
@@ -59,11 +71,14 @@ export function affectsDocumentNumbers(transactions: Transaction[], outline?: Va
         continue;
       }
       if ((action === "update" || action === "insert") && typeof data === "string") {
+        // The first row annotation may be the only numbering metadata in
+        // the block. A last-row deletion must invalidate even without a marker.
+        if (data.includes("NodeMathBlock") && data.includes("eq:") && data.includes("/*")) return true;
         const prior = outline?.events.find(e => e.blockId === id && e.kind !== "reference");
         if (action === "update" && prior && data.includes('data-node-id="' + id + '"')) {
           if (prior.kind === "heading" && data.includes('data-type="NodeHeading"') &&
               data.includes('data-subtype="h' + prior.level + '"')) continue;
-          if (prior.kind === "equation" && data.includes('data-type="NodeMathBlock"') &&
+          if (prior.kind === "equation" && prior.line === undefined && data.includes('data-type="NodeMathBlock"') &&
               data.includes(equationLabelAttribute + '="' + prior.label + '"') &&
               (data.match(/custom-typst-equation-style="([^"]+)"/)?.[1] ?? "section") === (prior.style ?? "section")) continue;
         }
@@ -128,8 +143,9 @@ export function createEquationSession(options: {
     // A mounted formula that lost its label is different from a formula
     // that scrolled out of the DOM. Drop the stale number until confirmed.
     const labelled = new Set(saved.targets.map(row => row.blockId));
+    for (const row of live.targets) labelled.delete(row.blockId);
     for (const block of root.querySelectorAll<HTMLElement>('[data-type="NodeMathBlock"]')) {
-      if (!block.hasAttribute(equationLabelAttribute) && labelled.has(block.getAttribute("data-node-id") ?? "") &&
+      if (labelled.has(block.getAttribute("data-node-id") ?? "") &&
           block.closest(".protyle-wysiwyg") === root && admit(block)) return null;
     }
     return reconcileEquationView(saved, live, id);

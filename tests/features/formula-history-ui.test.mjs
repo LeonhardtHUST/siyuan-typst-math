@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseHistoryDocument } from "../../src/features/formula-history/codec.ts";
+import { defaultHistoryLimits } from "../../src/features/formula-history/types.ts";
 import {
   createFormulaHistoryPanel,
   createHistoryBrowser,
@@ -184,6 +186,9 @@ test("browser walks document → formula → checkpoints, shows usage and confir
   formulas[0].fire("click");
   const rows = findBy(browser.element, (node) => node.getAttribute?.("data-history-checkpoint") !== null);
   assert.ok(rows.length >= 1);
+  const [restore] = findBy(rows[0], node => node.getAttribute("data-history-restore") !== null);
+  assert.equal(restore.parentNode.parentNode, rows[0], "settings retain a separate action row");
+  assert.equal(findBy(rows[0], node => node.getAttribute("data-history-apply") !== null).length, 0);
 
   const backFormula = findBy(browser.element, (node) => node.getAttribute?.("data-history-back-formula") === "1")[0];
   backFormula.fire("click");
@@ -230,9 +235,14 @@ test("only the fill button applies a checkpoint to the editor, never the documen
   const applied = [];
   const restored = [];
   const copied = [];
+  const original = `g_T (u) :=& "L'Hopital"`;
+  const legacy = parseHistoryDocument(documentOf([checkpoint("new", {
+    capturedAt: 2_000, source: "g_T (u) :=&amp; &quot;L&apos;Hopital&quot;",
+  })]), defaultHistoryLimits);
+  assert.ok(legacy.ok);
   const port = {
     index: async () => ({ ok: false, reason: "unused" }),
-    document: async () => ({ ok: true, value: documentOf([checkpoint("new", { capturedAt: 2_000, source: "\\t{restored}" })]) }),
+    document: async () => ({ ok: true, value: legacy.document }),
     restore: async (cp) => { restored.push(cp.id); return { ok: true }; },
     clearAll: async () => ({ ok: true }),
     stats: async () => ({ ok: true, value: { documents: 1, checkpoints: 1, compressedBytes: 10 } }),
@@ -253,13 +263,27 @@ test("only the fill button applies a checkpoint to the editor, never the documen
   row.fire("keydown", { key: "Enter" });
   row.fire("keydown", { key: " " });
   const [copy, apply] = findBy(row, node => node.tagName === "BUTTON");
+  const [time, source, context, status] = row.children;
+  assert.match(time.children[0].textContent, /\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/);
+  assert.match(time.getAttribute("style"), /flex-wrap:wrap/);
+  const actions = time.children.at(-1);
+  assert.deepEqual(actions.children, [copy, apply]);
+  assert.match(actions.getAttribute("style"), /margin-left:auto/);
+  assert.doesNotMatch(copy.getAttribute("style"), /min-height:/, "allow touch target minimum from popup CSS");
+  assert.equal(source.textContent, original);
+  assert.equal(source.getAttribute("data-history-source"), "1");
+  assert.equal(context.getAttribute("data-history-context"), "1");
+  assert.equal(status.getAttribute("role"), "status");
+  assert.equal(status.textContent, "");
   assert.equal(copy.textContent, "复制");
   assert.equal(apply.textContent, "填入");
   copy.fire("click");
-  assert.deepEqual(copied, ["\\t{restored}"]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(status.textContent, "已复制");
+  assert.deepEqual(copied, [original]);
   assert.deepEqual(applied, []);
   apply.fire("click");
-  assert.deepEqual(applied, ["\\t{restored}"]);
+  assert.deepEqual(applied, [original]);
   assert.deepEqual(restored, [], "native apply must not call the document writer");
 });
 

@@ -41,8 +41,8 @@ export function fitPanel(view: Bounds, panel: Pick<Bounds, "left" | "top" | "wid
 
 function size(popup: Popup, view: Bounds, panelWidth: number) {
   const { element, kind } = popup;
-  const width = kind === "history" ? 400 : kind === "numbering" ? 392
-    : kind === "find" ? Math.min(448, panelWidth) : panelWidth;
+  const width = kind === "history" ? 400 : kind === "numbering" ? (element.hasAttribute?.("data-typst-reference-editor") ? 352 : 328)
+    : kind === "find" ? Math.min(400, panelWidth) : panelWidth;
   element.style.width = Math.min(width, view.width) + "px";
   const height = kind === "history" ? Math.min(480, view.height * .6)
     : kind === "numbering" ? view.height

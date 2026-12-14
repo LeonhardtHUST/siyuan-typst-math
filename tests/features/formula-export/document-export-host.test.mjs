@@ -240,3 +240,18 @@ test("context and size bounds fail before parsing; depth throws rather than sile
   for (let i = 0; i < 128; i++) node = el("div", {}, node);
   assert.throws(() => capture(node), { code: "budget" });
 });
+
+test("a multi-equation block exports a separate internal anchor for each numbered row", () => {
+  const block = "20261202000000-abcdefg";
+  const source = "a /* <eq:a> */ \\ b \\ c /* <eq:c> */";
+  const result = capture(
+    math("div", source, {id:block}),
+    el("p", {id:"20261202000000-aaaaaaa","custom-typst-equation-ref":"eq:c"}, "see the last row")
+  );
+  const markup = showParts(result);
+  assert.ok(markup.includes(`id="typst-equation-${block}-row-1">(1) eq:a`));
+  assert.ok(markup.includes(`id="typst-equation-${block}-row-3">(2) eq:c`));
+  assert.ok(markup.includes(`href="#typst-equation-${block}-row-3">(2) eq:c`));
+  assert.equal(result.snapshot.formulas[0].source, source);
+  assert.deepEqual(result.issues, []);
+});

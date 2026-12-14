@@ -78,14 +78,15 @@ async function verify(createTemplateEditor, styleText, prepareSettingsActionElem
     editor.setValue(local ? "" : "Eq. [{value}] {label}");
   }
   assert(new Set([...document.querySelectorAll("input")].map(input => input.id)).size === 2, "duplicate id");
-  for (const rule of style.sheet.cssRules) {
-    if (!(rule instanceof CSSMediaRule) || !rule.conditionText.startsWith("(pointer: coarse)")) continue;
-    const original = rule.media.mediaText;
-    rule.media.mediaText = "all";
-    assert([...document.querySelectorAll(".typst-ref-template :is(input,button)")].every(control =>
-      control.offsetWidth >= 44 && control.offsetHeight >= 44), "small touch target");
-    rule.media.mediaText = original;
-  }
+  // A coarse pointer activates the template and host popup rules together.
+  const touch = [...style.sheet.cssRules].filter(rule =>
+    rule instanceof CSSMediaRule && rule.conditionText.startsWith("(pointer: coarse)"));
+  assert(touch.length, "missing touch rules");
+  const original = touch.map(rule => rule.media.mediaText);
+  for (const rule of touch) rule.media.mediaText = "all";
+  assert([...document.querySelectorAll(".typst-ref-template :is(input,button)")].every(control =>
+    control.offsetWidth >= 44 && control.offsetHeight >= 44), "small touch target");
+  touch.forEach((rule, i) => rule.media.mediaText = original[i]);
   const trigger = document.querySelector("main input");
   trigger.focus();
   let closed = 0;
@@ -169,7 +170,7 @@ try {
   for (const locale of ["zh_CN", "en_US"]) {
     const { stdout } = await promisify(execFile)(chrome, [
       "--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + join(dir, locale),
-      "--window-size=490,650", "--virtual-time-budget=1200", "--dump-dom",
+      "--user-agent=Mozilla/5.0 (iPhone) Mobile", "--window-size=490,650", "--virtual-time-budget=1200", "--dump-dom",
       ...(shots ? ["--screenshot=" + join(root, "tmp", "reference-template-" + locale + ".png")] : []),
       pathToFileURL(page).href + "#" + locale,
     ], { timeout: 30000 });

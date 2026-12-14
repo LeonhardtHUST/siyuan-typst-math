@@ -14,7 +14,7 @@ function element(tag, attrs, ...children) {
     namespaceURI:'http://www.w3.org/1999/xhtml', localName:tag,
     classList:{ contains:token => attrs.class === token },
     getAttribute(key) {
-      assert.notEqual(key, 'data-content', 'the numbering index does not need formula sources');
+      if (key === 'data-content') assert.ok(tag === 'div' && attrs['data-subtype'] === 'math');
       return attrs[key] ?? null;
     },
     firstElementChild:children[0] ?? null,
@@ -166,4 +166,21 @@ test('deadline settles a stalled load, failures cool down and subsequent reads r
   await fresh;
   assert.equal(cache.get(doc),snapshot);
   assert.deepEqual(changes,[doc,doc,doc]);
+});
+
+test('saved row annotations work without block metadata and conflict with unloaded labels', async t => {
+  const math = (n,source) => element('div',{id:id(n),'data-subtype':'math','data-content':source});
+  const { document } = preview(t,
+    math(2,'x /* <eq:x> */ \\ y /* <eq:y> */'),
+    math(3,'&quot;/* <eq:y> */&quot; /* &lt;eq:x&gt; */'),
+    element('p',{id:id(4),[equationRefAttribute]:'eq:y'}));
+  const result = await loadDocumentEquationOutline(document,doc,new AbortController().signal);
+  assert.deepEqual(result.targets.map(t=>[t.line,t.number,t.state]),[[0,'N1','conflict'],[1,'N2','unique'],[0,'N3','conflict']]);
+  assert.equal(result.references[0].target.line,1);
+});
+
+test('one oversized row group cannot publish a truncated index', async t => {
+  const source = Array(4100).fill('a /* <eq:a> */').join(' \\ ');
+  const { document } = preview(t,element('div',{id:id(2),'data-subtype':'math','data-content':source}));
+  assert.deepEqual(await loadDocumentEquationOutline(document,doc,new AbortController().signal),{ok:false,reason:'over-budget'});
 });

@@ -5,6 +5,7 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import {
   decodeDocument,
   encodeDocument,
+  encodePayload,
   historyEnvelopeMagic,
   parseCheckpoint,
 } from "../../src/features/formula-history/codec.ts";
@@ -13,6 +14,7 @@ import {
   historyIndexFileName,
   shardBasename,
 } from "../../src/features/formula-history/store.ts";
+import { restoreCheckpoint } from "../../src/features/formula-history/restore.ts";
 import { defaultHistoryLimits } from "../../src/features/formula-history/types.ts";
 
 const sha256 = async (bytes) => createHash("sha256").update(Buffer.from(bytes)).digest("hex");
@@ -245,4 +247,34 @@ test("inline snapshots survive codec round-trips without deduping against old or
   }
   const loaded = await make().loadDocument("doc-1");
   assert.deepEqual(loaded.document.checkpoints.map(cp => cp.context.inlineSiblings), snapshots);
+});
+
+test("legacy shards normalize once, including sibling snapshots, and keep editor literals on resave", async () => {
+  const options = {codec: gzipCodec, sha256};
+  const legacy = documentOf([
+    checkpoint({ id: "dom", source: "x &amp;= &quot;&amp;amp;&quot; /* &lt;eq:a&gt; */" }),
+    checkpoint({ id: "draft", source: 'x &= "&amp;"' }),
+    checkpoint({ id: "inline", display: "inline", slot: 1, source: "x &lt; y",
+      context: { ...checkpoint().context, inlineSiblings: JSON.stringify(["a &amp; b"]) } }),
+    checkpoint({ id: "literal", source: "&amp;lt;" }),
+  ]);
+  const bytes = await encodePayload(JSON.stringify(legacy), options);
+  const result = await decodeDocument(bytes.base64, options);
+  assert.ok(result.ok);
+  const rows = Object.fromEntries(result.document.checkpoints.map(cp => [cp.id, cp]));
+  assert.equal(rows.dom.source, 'x &= "&amp;" /* <eq:a> */');
+  assert.equal(rows.draft.source, 'x &= "&amp;"');
+  assert.equal(rows.literal.source, "&lt;");
+  assert.equal(rows.inline.source, "x < y");
+  assert.equal(rows.inline.context.inlineSiblings, JSON.stringify(["a & b"]));
+  let markdown = "$$\nold\n$$";
+  const restore = await restoreCheckpoint(rows.dom, { markdown: {
+    readMarkdown: async () => markdown,
+    writeMarkdown: async (_, next) => { markdown = next; },
+  } });
+  assert.ok(restore.ok);
+  assert.equal(markdown, '$$\nx &= "&amp;" /* <eq:a> */\n$$');
+  const saved = await encodeDocument(result.document, options);
+  const reloaded = await decodeDocument(saved.base64, options);
+  assert.deepEqual(reloaded.document, result.document);
 });

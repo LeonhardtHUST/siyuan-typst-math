@@ -202,7 +202,8 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
   const actionButton = (label: string, attributes: Record<string, string>): ElementLike => {
     const action = button(documentRef, label, attributes);
     action.setAttribute("class", "b3-button b3-button--text");
-    action.setAttribute("style", `min-height:28px;padding:0 8px;font-size:12px;font-family:${uiFont};`);
+    // 浮窗的触屏样式会用 min-height 扩大热区。
+    action.setAttribute("style", `${applyMode ? "height:28px;padding:0 6px;" : "min-height:28px;padding:0 8px;"}font-size:12px;font-family:${uiFont};`);
     return action;
   };
   let busy = false;
@@ -211,10 +212,10 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
       (checkpoint.context.inlineSiblings === undefined || (!applyMode && !port.inspectInline));
     const row = documentRef.createElement("div") as ElementLike;
     row.setAttribute("data-history-checkpoint", checkpoint.id);
-    row.setAttribute("style", `padding:10px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}`);
+    row.setAttribute("style", `padding:${applyMode ? 5 : 10}px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}`);
     row.setAttribute("data-history-row", "1");
     const time = documentRef.createElement("div") as ElementLike;
-    time.setAttribute("style", `display:flex;align-items:center;gap:6px;font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};`);
+    time.setAttribute("style", `display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};`);
     const date = documentRef.createElement("span") as ElementLike;
     date.textContent = formatTime(checkpoint.capturedAt);
     const badge = documentRef.createElement("span") as ElementLike;
@@ -224,15 +225,18 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     time.append(date, badge);
     const source = documentRef.createElement("pre") as ElementLike;
     source.setAttribute("data-history-source", "1");
-    source.setAttribute("style", `margin:6px 0;padding:6px 8px;border-radius:4px;background:var(--b3-theme-surface-light, rgba(127,127,127,.08));white-space:pre-wrap;word-break:break-word;font-family:${monoFont};font-size:12px;line-height:18px;font-weight:400;max-height:54px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--b3-theme-on-background, #222);`);
+    const spacing = applyMode ? "margin:2px 0;padding:3px 6px;" : "margin:6px 0;padding:6px 8px;";
+    source.setAttribute("style", `${spacing}border-radius:4px;background:var(--b3-theme-surface-light, rgba(127,127,127,.08));white-space:pre-wrap;word-break:break-word;font-family:${monoFont};font-size:12px;line-height:18px;font-weight:400;max-height:54px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--b3-theme-on-background, #222);`);
     source.textContent = clean(checkpoint.source, 400);
     const context = checkpointContext(documentRef, checkpoint);
     const actions = documentRef.createElement("div") as ElementLike;
-    actions.setAttribute("style", "display:flex;justify-content:flex-end;gap:6px;margin-top:6px;");
+    actions.setAttribute("style", applyMode
+      ? "display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;margin-left:auto;"
+      : "display:flex;justify-content:flex-end;gap:6px;margin-top:6px;");
     const copyStatus = applyMode ? statusLine(documentRef, "copy") : status;
     if (applyMode) {
-      copyStatus.setAttribute("style", "margin-right:auto;align-self:center;font-size:11px;color:var(--b3-theme-on-surface,#5f6368);");
-      actions.append(copyStatus);
+      copyStatus.setAttribute("style", "text-align:right;font-size:11px;color:var(--b3-theme-on-surface,#5f6368);");
+      time.append(actions);
     }
     const copy = actionButton(t("historyUi.copy"), { "data-history-copy": checkpoint.id });
     copy.addEventListener("click", (event) => {
@@ -247,7 +251,7 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     const restore = applyMode || copyOnly ? null : actionButton(t("historyUi.restore"), { "data-history-restore": checkpoint.id });
     actions.append(copy);
     if (restore !== null) actions.append(restore);
-    row.append(time, source, context, actions);
+    row.append(time, source, context, applyMode ? copyStatus : actions);
     if (copyOnly) {
       const note = documentRef.createElement("div") as ElementLike;
       note.textContent = t("historyUi.inlineUnverified");

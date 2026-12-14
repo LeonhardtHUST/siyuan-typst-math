@@ -1,3 +1,4 @@
+import { installEquationRowNavigation } from "./links.ts";
 import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { t } from "../../i18n/index.ts";
 
@@ -5,14 +6,14 @@ const selector = "span[data-type~='block-ref'][data-typst-inline-equation-number
 const css = `
 .typst-equation-card {
   position:fixed; z-index:var(--b3-dialog-z-index, 1000); display:flex; flex-direction:column;
-  width:max-content; min-width:min(220px, 90vw); max-width:min(560px, 94vw); box-sizing:border-box;
+  width:max-content; min-width:min(184px, 90vw); max-width:min(560px, 94vw); box-sizing:border-box;
   border:1px solid var(--b3-border-color, #8884); border-radius:12px;
   background:var(--b3-theme-surface, Canvas); color:var(--b3-theme-on-surface, CanvasText);
   box-shadow:0 4px 20px #0002, 0 1px 4px #0001; overflow:hidden;
 }
 .typst-equation-card__math {
   display:flex; justify-content:safe center; align-items:safe center; min-height:0;
-  overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; padding:18px 22px 12px;
+  overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; padding:11px 14px 7px;
   color:var(--b3-theme-on-background, inherit); font-size:var(--b3-font-size-editor, 16px);
 }
 .typst-equation-card footer {
@@ -44,6 +45,7 @@ export function installEquationPreview(document: Document, options: Options) {
   const style = document.createElement("style");
   style.textContent = css;
   document.head.append(style);
+  const navigation = installEquationRowNavigation(document);
   const motion = panelPopupMotion("typst-equation-preview");
   let active: {anchor: HTMLElement; card: HTMLElement; controller: AbortController; pinned: boolean} | undefined;
   let restoring = false;
@@ -112,7 +114,7 @@ export function installEquationPreview(document: Document, options: Options) {
     }
     const edit = options.edit?.(anchor);
     if (edit) button("format", t("refTemplate.edit"), "M4 5h16M4 12h6M4 19h4M13 16l6-6 3 3-6 6-4 1z", () => { close(); edit(); });
-    button("open", t("equation.openTarget"), "M14 4h6v6m0-6L10 14M10 5H5v14h14v-5", () => { close(); options.open(id); });
+    button("open", t("equation.openTarget"), "M14 4h6v6m0-6L10 14M10 5H5v14h14v-5", () => { close(); if (!navigation.jump(anchor)) options.open(id); });
     const pin = button("pin", t("settings.editor.shortcut.pin"), "M7 4h10l-2 3v4l4 4H5l4-4V7zM12 15v6", () => {
       if (!active || active !== state) return;
       active.pinned = !active.pinned;
@@ -181,6 +183,7 @@ export function installEquationPreview(document: Document, options: Options) {
     win.removeEventListener("resize",position);
     win.visualViewport?.removeEventListener("resize",position);
     close(true);
+    navigation.dispose();
     motion.reset();
     style.remove();
   };

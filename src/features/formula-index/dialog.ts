@@ -164,13 +164,15 @@ export function openFormulaIndexDialog(options: Readonly<{
               }
             }
             const live = readLoadedEquationOutline(root,admit,documentId);
-            const row = live.ok ? live.targets.find(entry => entry.blockId === target.blockId) : undefined;
+            const row = live.ok ? live.targets.find(entry => entry.blockId === target.blockId && entry.label === target.label) : undefined;
             if (row?.state === 'unique' && row.label === target.label && (saved || options.equationView || row.number === target.number)) {
-              const node = [...root.querySelectorAll<HTMLElement>(`[${equationLabelAttribute}]`)].find(node =>
+              const node = [...root.querySelectorAll<HTMLElement>(equationOutlineSelector)].find(node =>
                 node.closest('.protyle-wysiwyg') === root && admit(node) && node.getAttribute('data-node-id') === target.blockId);
               if (node) {
                 close();
-                node.scrollIntoView({block:'center',inline:'nearest'});
+                const badge = row.line === undefined ? null : node.querySelector('[data-typst-preview="block"]')
+                  ?.shadowRoot?.querySelector(`[data-typst-row-label="${row.label}"]`);
+                (badge ?? node).scrollIntoView({block:'center',inline:'nearest'});
                 return;
               }
             }
@@ -192,11 +194,12 @@ export function openFormulaIndexDialog(options: Readonly<{
     const display: Parameters<typeof add>[] = [];
     for (const equation of outline.targets) {
       if (!matches(equation.label,equation.blockId,equation)) continue;
-      const backlinks = outline.backlinks.get(equation.blockId) ?? [];
+      const backlinks = outline.backlinks.get(equation.blockId)?.filter(link => link.label === equation.label) ?? [];
       const details = equation.state==='conflict' ? t('dialog.formulaIndex.conflictDuplicate') :
         t('dialog.formulaIndex.backlinks',{count:backlinks.length});
       display.push([`${equation.label} · ${equation.blockId} · ${details}`, equation]);
       for (const link of related?.incoming.get(equation.blockId) ?? []) {
+        if (link.source.label !== equation.label) continue;
         display.push([`${link.documentId} / ${link.source.blockId} → ${equation.label} · ${equation.blockId}`, equation]);
       }
     }

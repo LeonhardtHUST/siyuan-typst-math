@@ -198,6 +198,9 @@ class FakeElement {
     if (this.listeners === undefined) this.listeners = [];
     this.listeners.push({ type, listener });
   }
+  removeEventListener(type, listener) {
+    this.listeners = (this.listeners ?? []).filter(item => item.type !== type || item.listener !== listener);
+  }
   append(...children) {
     for (const child of children) {
       child.remove();
@@ -295,13 +298,15 @@ class FakeElement {
       if (!this.classList.contains(token)) return false;
     }
     // 支持 `[attr]`、`[attr="v"]`、`[attr~="v"]`（token 匹配，data-type 是空格分隔列表）。
-    const attributePattern = /\[([^\]=~]+)(?:([~=])="([^"]*)")?\]/g;
+    const attributePattern = /\[([^\]=~*]+)(?:([~*]?)="([^"]*)")?\]/g;
     let match;
     while ((match = attributePattern.exec(selector)) !== null) {
       const value = this.getAttribute(match[1]);
       if (value === null) return false;
       if (match[3] === undefined) continue;
-      if (match[2] === "~") {
+      if (match[2] === "*") {
+        if (!value.includes(match[3])) return false;
+      } else if (match[2] === "~") {
         if (!value.split(/\s+/).includes(match[3])) return false;
       } else if (value !== match[3]) {
         return false;
@@ -785,6 +790,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       }),
     },
     "./features/equation-reference/display.ts": equationDisplay,
+    "./features/equation-reference/row-labels.ts": await import("../../src/features/equation-reference/row-labels.ts"),
     "./features/equation-reference/label.ts": equationLabel,
     "./features/equation-reference/outline.ts": equationOutline,
     "./features/formula-export/document-export-pipeline.ts": {
@@ -1858,6 +1864,7 @@ test("native block toolbar manages numbering without changing the formula draft 
   click();
   assert.equal(dialog().querySelector("select").value, "roman");
   dispose();
+  assert.equal(textarea.listeners.some(item => item.type === "typst-number-row"), false);
   assert.equal(dialog(), null);
   assert.deepEqual(toolbar.children, [anchor]);
   textarea.readOnly = true;
@@ -8749,6 +8756,50 @@ test("native hover matches decoded multiline alignment only against the current 
   assert.equal(hover.preview(text + " + 1"), null);
   host.element.setAttribute("data-typst-ghost", "1");
   assert.equal(hover.preview(text), null);
+});
+
+test("equation inset loads in em, follows settings confirmation and is removed on unload", async () => {
+  for (const [saved, initial] of [[undefined, 2], ["5em", 2], [3.5, 3.5], [-2, 0], [9, 8]]) {
+    const props = new Map();
+    const inset = () => props.get("--typst-equation-inset");
+    const host = await createHost("block", false, false, {
+      dataStore: { "settings.json": { mode: "katex-first", myKey: 42, equationInsetEm: saved } },
+      initializeFormula(_, doc) {
+        doc.documentElement = doc.createElement("html");
+        doc.documentElement.style = {
+          setProperty: (name, value) => props.set(name, value),
+          removeProperty: name => props.delete(name),
+        };
+      },
+    });
+    try {
+      const setting = host.plugin.setting;
+      const input = setting.items.find(item => item.title === "公式编号右侧留白（em）").actionElement;
+      const change = value => { input.value = value; input.onchange(); };
+      assert.equal(input.value, String(initial));
+      assert.equal(inset(), initial + "em");
+      if (saved === undefined) {
+        change("4.5");
+        assert.equal(inset(), "2em");
+        setting.cancel();
+        assert.equal(input.value, "2");
+        assert.equal(host.dataWrites().length, 0);
+        for (const [value, expected] of [["9", 8], ["-1", 0], ["1.5", 1.5]]) {
+          change(value);
+          await setting.confirm();
+          const result = host.dataWrites().filter(([file]) => file === "settings.json").at(-1)[1];
+          assert.equal(result.equationInsetEm, expected);
+          assert.equal(result.myKey, 42);
+          assert.equal(result.referenceTemplate, undefined, "do not freeze the localized default");
+          assert.equal(input.value, String(expected));
+          assert.equal(inset(), expected + "em");
+        }
+      }
+    } finally {
+      host.plugin.onunload();
+    }
+    assert.equal(inset(), undefined);
+  }
 });
 
 test('reference format validates and commits through the settings draft, while cancel restores the preview', async t => {

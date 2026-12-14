@@ -1,10 +1,10 @@
+import { equationLabelPattern as labelPattern, equationStyles, parseEquationRows, type EquationStyle } from "./row-labels.ts";
 import { isReferenceTemplate } from "./template.ts";
 
 export const equationLabelAttribute = 'custom-typst-equation-label';
 export const equationRefAttribute = 'custom-typst-equation-ref';
 export const equationStyleAttribute = 'custom-typst-equation-style';
-export const equationStyles = ['decimal', 'chapter', 'section', 'roman', 'roman-upper', 'circled', 'alphabetic'] as const;
-export type EquationStyle = typeof equationStyles[number];
+export { equationStyles, type EquationStyle } from "./row-labels.ts";
 // Persist the default on new labels. Older labels with no style were section-based.
 export const defaultEquationStyle: EquationStyle = 'decimal';
 export function equationStyle(value: string | null | undefined): EquationStyle {
@@ -19,7 +19,19 @@ export function formatEquationNumber(number: string): string {
   return `(${value})`;
 }
 
-export const isEquationAnchor = (text: unknown) => text === "式" || text === "Typst" || text === "公式" || text === "Eq." || isReferenceTemplate(text);
+export function parseInlineEquationAnchor(value: unknown): {label?: string; template: string} | null {
+  if (typeof value !== "string") return null;
+  if (value === "式" || value === "Typst" || value === "公式" || value === "Eq.") return {template: ""};
+  if (labelPattern.test(value)) return {label: value, template: ""};
+  const split = value.indexOf(" | ");
+  if (split > 0 && labelPattern.test(value.slice(0, split))) {
+    const template = value.slice(split + 3);
+    return isReferenceTemplate(template) ? {label: value.slice(0, split), template} : null;
+  }
+  return isReferenceTemplate(value) ? {template: value} : null;
+}
+
+export const isEquationAnchor = (text: unknown) => parseInlineEquationAnchor(text) !== null;
 
 function alphabetic(n: number): string {
   let result = '';
@@ -51,15 +63,37 @@ function circled(n: number): string {
 }
 
 const id = /^\d{14}-[a-z0-9]{7}$/;
-const labelPattern = /^eq:[a-z][a-z0-9_-]{0,63}$/;
 const maxOutline = 4096;
 
 export type EquationOutlineEvent = Readonly<{blockId:string}> & (
   | Readonly<{kind:'heading';level:number}>
-  | Readonly<{kind:'equation'|'reference';label:string;style?:EquationStyle}>
+  | Readonly<{kind:'equation';label:string;style?:EquationStyle;line?:number}>
+  | Readonly<{kind:'reference';label:string}>
 );
-export type EquationTarget = Readonly<{blockId:string;label:string;number:string;state:'unique'|'conflict'}>;
+export type EquationTarget = Readonly<{blockId:string;label:string;number:string;line?:number;state:'unique'|'conflict'}>;
 export type EquationLink = Readonly<{blockId:string;label:string;resolution:'resolved'|'missing'|'conflict'|'external';target?:EquationTarget;targetDocumentId?:string}>;
+
+/** A row-labelled formula is one atomic block with several ordered targets. */
+export function equationBlockEvents(blockId: string, source: string, label: string | null | undefined,
+  style: string | null | undefined): EquationOutlineEvent[] {
+  // Keep one overflow event so all consumers reject oversized outlines.
+  const rows = parseEquationRows(source, maxOutline + 1);
+  if (rows.length) {
+    const series = style ? equationStyle(style) : defaultEquationStyle;
+    return rows.map(row => ({kind: "equation", blockId, ...row, style: row.style ?? series}));
+  }
+  return label == null ? [] : [{kind: "equation", blockId, label, style: equationStyle(style)}];
+}
+
+// The editor and preview may retain one layer of SiYuan entity encoding.
+export function equationSource(element: Element): string {
+  return equationMarkerSource(element.getAttribute("data-content") ?? "");
+}
+
+export function equationMarkerSource(source:string):string {
+  if (!source.includes("eq:") || !source.includes("/*")) return "";
+  return source.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+}
 
 /** Cross-document references must opt in with an exact document ID. No global label fallback. */
 export function parseEquationReference(value:string): {label:string;documentId?:string} | null {
@@ -84,9 +118,15 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
   const drafts: Array<Omit<EquationTarget,'state'>> = [];
   const refs: Array<Readonly<{blockId:string;label:string;targetDocumentId?:string}>> = [];
   const invalid: Extract<EquationOutlineEvent,{label:string}>[] = [];
+  let previous: EquationOutlineEvent | undefined;
   for (const event of events) {
     const kinds = ids.get(event.blockId) ?? new Set<string>();
-    if (!id.test(event.blockId) || kinds.has(event.kind) || (event.kind === 'equation' && kinds.has('heading')) ||
+    const row = event.kind === 'equation' ? event.line : undefined;
+    const continued = row !== undefined && previous?.kind === 'equation' && previous.blockId === event.blockId &&
+      previous.line !== undefined && previous.line < row;
+    previous = event;
+    if (!id.test(event.blockId) || (row !== undefined && (!Number.isSafeInteger(row) || row < 0)) ||
+      (kinds.has(event.kind) && !continued) || (event.kind === 'equation' && kinds.has('heading')) ||
       (event.kind === 'heading' && kinds.has('equation'))) return {ok:false,reason:'ambiguous-block'};
     kinds.add(event.kind);
     ids.set(event.blockId,kinds);
@@ -109,7 +149,7 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
     if (!labelPattern.test(event.label)) { invalid.push(event); continue; }
     const active = sections[sections.length-1];
     let number: string;
-    switch (event.style) {
+    switch (event.style ?? (event.line === undefined ? "section" : defaultEquationStyle)) {
       case 'decimal': number = `N${++decimal}`; break;
       case 'chapter': number = `C${chapter}.${++inChapter}`; break;
       case 'alphabetic': number = alphabetic(++letters); break;
@@ -118,7 +158,7 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
       case 'circled': number = circled(++circles); break;
       default: number = [...sections.slice(1).map(s=>s.number),++active.equations].join('.');
     }
-    drafts.push({blockId:event.blockId,label:event.label,number});
+    drafts.push({blockId:event.blockId,label:event.label,number,...(event.line === undefined ? {} : {line:event.line})});
   }
   const byLabel = new Map<string,EquationTarget[]>();
   const counts = new Map<string,number>();
@@ -148,7 +188,8 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
   return {ok:true, events,targets,references,backlinks,invalid};
 }
 
-export const equationOutlineSelector = `[data-type="NodeHeading"], [${equationLabelAttribute}], [${equationRefAttribute}]`;
+export const equationRowSelector = '[data-type="NodeMathBlock"][data-content*="eq:"][data-content*="/*"]';
+export const equationOutlineSelector = `[data-type="NodeHeading"], ${equationRowSelector}, [${equationLabelAttribute}], [${equationRefAttribute}]`;
 
 export function readLoadedEquationOutline(root:HTMLElement, admit:(node:HTMLElement)=>boolean, documentId?:string): EquationOutline {
   const events: EquationOutlineEvent[] = [];
@@ -165,7 +206,11 @@ export function readLoadedEquationOutline(root:HTMLElement, admit:(node:HTMLElem
     }
     const label = node.getAttribute(equationLabelAttribute);
     // Only native block math can declare a label. The attribute on a non-formula is not a target.
-    if (type==='NodeMathBlock' && label!==null) events.push({kind:'equation',blockId,label,style:equationStyle(node.getAttribute(equationStyleAttribute))});
+    if (type==='NodeMathBlock') {
+      const rows = equationBlockEvents(blockId, equationSource(node), label, node.getAttribute(equationStyleAttribute));
+      if (rows.length + events.length > maxOutline) return {ok:false,reason:'over-budget'};
+      events.push(...rows);
+    }
     const ref = node.getAttribute(equationRefAttribute);
     if (ref!==null) events.push({kind:'reference',blockId,label:ref});
     if (events.length>maxOutline) return {ok:false,reason:'over-budget'};

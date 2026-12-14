@@ -1,3 +1,6 @@
+import { installGutter } from "./ide-gutter.ts";
+import { installNumberInlays } from "./number-inlays.ts";
+import { drawFoldView } from "./fold-view.ts";
 import { scrollHover } from "./hover-scroll.ts";
 import { docsActionHint, fillHelpCard, matchesDocsTrigger, type HelpRenderer } from "./help-card.ts";
 import { currentLocale, t } from "../i18n/index.ts";
@@ -331,11 +334,17 @@ export function installAssistance(
   }
 
   const collapsed = new Set<number>();
+  const inlays = installNumberInlays(box, overlay, signal);
+  const gutter = installGutter(box, overlay, folded, panel, element, signal, toggleRange, unfold, zh);
+  function refreshGutter() {
+    gutter({source, pairs, collapsed, palette, math: math()});
+  }
   function unfold() {
     folded.hidden = true;
     folded.replaceChildren();
     collapsed.clear();
     foldButton.setAttribute("aria-pressed", "false");
+    refreshGutter();
   }
   function syncLayout() {
     const style = win.getComputedStyle(box);
@@ -346,46 +355,53 @@ export function installAssistance(
     folded.style.padding = style.padding;
   }
   function drawFolded() {
-    folded.replaceChildren();
-    folded.hidden = false;
+    const top = folded.hidden ? box.scrollTop : folded.scrollTop;
     syncLayout();
+    drawFoldView(folded, overlay, source, pairs, collapsed, zh, toggleRange, (position, scrollDelta) => {
+      const scrollTop = box.scrollTop + scrollDelta;
+      unfold();
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(position, position);
+      box.scrollTop = scrollTop;
+    });
+    folded.hidden = false;
+    folded.scrollTop = top;
     foldButton.setAttribute("aria-pressed", "true");
-    for (let i = 0; i < source.length;) {
-      const pair = pairs.get(i);
-      if (pair && pair.end > i + 1) {
-        const start = i;
-        const toggle = button(folded, collapsed.has(i) ? source[i] + "…" + source[pair.end] : "−", () => {
-          if (collapsed.has(start)) collapsed.delete(start);
-          else collapsed.add(start);
-          drawFolded();
-        });
-        toggle.style.cssText = "display:inline;padding:0 4px;background:var(--b3-theme-surface,#eee);color:var(--b3-theme-primary);border:0;border-radius:3px;cursor:pointer;font:inherit";
-        if (collapsed.has(i)) { i = pair.end + 1; continue; }
-      }
-      const start = i++;
-      while (i < source.length && !pairs.has(i)) i++;
-      const part = doc.createElement("span");
-      part.textContent = source.slice(start, i);
-      part.onclick = () => {
-        const selection = doc.getSelection();
-        const position = start + (selection?.anchorNode === part.firstChild ? selection.anchorOffset : 0);
-        unfold();
-        box.focus();
-        box.setSelectionRange(position, position);
-      };
-      folded.append(part);
-    }
+    refreshGutter();
+  }
+  function toggleRange(start: number) {
+    const pair = pairs.get(start);
+    if (composing || !pair || pair.end <= start + 1 || source !== box.value) return;
+    resetHover();
+    hide();
+    closeSuggestions();
+    if (!collapsed.delete(start)) collapsed.add(start);
+    if (collapsed.size) drawFolded();
+    else unfold();
+    box.focus({ preventScroll: true });
   }
   function toggleFold() {
+    if (composing || source !== box.value) return;
+    resetHover();
     hide();
     closeSuggestions();
     if (!folded.hidden) { unfold(); box.focus(); return; }
     for (const [i, pair] of pairs) if (pair.end > i + 1) collapsed.add(i);
-    if (collapsed.size) drawFolded();
+    if (collapsed.size) {
+      drawFolded();
+      box.focus({ preventScroll: true });
+    }
   }
   const foldTitle = label("折叠或展开括号内的内容", "Fold or expand bracket contents");
   const foldButton = button(controls, foldTitle, toggleFold, "iconContract");
   foldButton.setAttribute("data-typst-assist-action", "fold");
+  foldButton.setAttribute("aria-pressed", "false");
+  const unfoldForInput = () => { if (!folded.hidden) unfold(); };
+  box.addEventListener("beforeinput", unfoldForInput, { signal });
+  box.addEventListener("input", unfoldForInput, { signal });
+  panel.addEventListener("focusin", event => {
+    if ((event.target as Element).closest?.("[data-typst-find]")) unfoldForInput();
+  }, { signal });
   const issueTitle = label("语法检查", "Problems");
   function listIssues(x?: number, y?: number) {
     if (mode === "issues") { hide(); return; }
@@ -561,6 +577,8 @@ export function installAssistance(
       modifiers = { ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey };
       updateHover(hovered, e.ctrlKey || e.metaKey);
     } else if (e.type === "keydown") {
+      if (["Enter", " ", "Tab"].includes(e.key) && (folded.contains(e.target as Node) ||
+          foldButton.contains(e.target as Node) || (e.target as Element).closest?.(".typst-ide-gutter"))) return;
       resetHover();
       hide();
       if (!folded.hidden) unfold();
@@ -676,6 +694,11 @@ export function installAssistance(
     issueButton.style.color = issues.some(i => i.severity === "error") ? severityColor.error
       : issues.some(i => i.severity === "warning") ? severityColor.warning : "";
     pairs = bracketPairs(tokens);
+    // The SiYuan engine selector is not an expression to fold.
+    const wrapper = /^\s*\\t\{/.exec(source);
+    if (wrapper && pairs.get(wrapper[0].length - 1)?.end === source.trimEnd().length - 1) {
+      pairs.delete(wrapper[0].length - 1);
+    }
     foldButton.disabled = !Array.from(pairs).some(([i,p]) => p.end > i + 1);
     const colors = new Map<number,string>();
     if (settings.rainbow && enabled) {
@@ -718,6 +741,9 @@ export function installAssistance(
       }
       span.remove();
     });
+    inlays.render(enabled && element.getAttribute("data-type") === "NodeMathBlock");
+    if (!folded.hidden) drawFolded();
+    else refreshGutter();
     if (reopen && !issueButton.hidden) listIssues();
     else if (hoverStart !== undefined) {
       updateHover(overlay.querySelector<HTMLElement>('[data-start="' + hoverStart + '"]'), modified);
@@ -727,6 +753,7 @@ export function installAssistance(
     render,
     syncLayout() {
       syncLayout();
+      refreshGutter();
       if (hovered) updateHover(hovered, modified, true);
     },
     diagnostics,

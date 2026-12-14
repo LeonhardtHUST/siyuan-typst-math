@@ -2,13 +2,14 @@ import { equationFontUrl } from "./math-font.ts";
 import { formatReference, isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
 import { t } from "../../i18n/index.ts";
 import {
-  isEquationAnchor, equationLabelAttribute, equationRefAttribute, formatEquationNumber, parseEquationReference, readLoadedEquationOutline,
-  type EquationOutline,
+  parseInlineEquationAnchor, equationLabelAttribute, equationRefAttribute, formatEquationNumber, parseEquationReference, readLoadedEquationOutline,
+  type EquationOutline, type EquationTarget,
 } from "./outline.ts";
 
 const marker = "data-typst-equation-link";
 const selector = `a[${marker}]`;
 const owned = new WeakSet<HTMLAnchorElement>();
+const rowLinks = new WeakMap<HTMLElement, EquationTarget>();
 export const inlineEquationSelector = 'span[data-type~="block-ref"][data-subtype="s"][data-id]';
 const referenceText = "data-typst-reference-text";
 const inlineNumber = "data-typst-inline-equation-number";
@@ -66,13 +67,14 @@ function retire(link: HTMLAnchorElement): void {
   if (!owned.has(link) && (link.childNodes?.length || link.getAttribute("contenteditable") !== "false" ||
       !/^siyuan:\/\/blocks\/\d{14}-[a-z0-9]{7}$/.test(link.getAttribute("href") ?? ""))) return;
   owned.delete(link);
+  rowLinks.delete(link);
   link.onclick = link.onmousedown = null;
   link.remove();
 }
 
 export function clearEquationLinks(root: HTMLElement): void {
   for (const node of root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)) {
-    if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) { node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
+    if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) { rowLinks.delete(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
   }
   for (const link of root.querySelectorAll<HTMLAnchorElement>(selector)) {
     if (root === root.ownerDocument.body || link.closest(".protyle-wysiwyg") === root) retire(link);
@@ -86,10 +88,11 @@ type Navigation = Readonly<{
   openBlock: (blockId: string) => boolean;
 }>;
 
-function inlineTarget(node: HTMLElement, root: HTMLElement, admit: Admit): string | null {
+function inlineTarget(node: HTMLElement, root: HTMLElement, admit: Admit) {
   const id = node.getAttribute("data-id");
-  return id && nativeId.test(id) && isEquationAnchor(node.textContent) &&
-    node.closest(".protyle-wysiwyg") === root && admit(node) ? id : null;
+  const anchor = parseInlineEquationAnchor(node.textContent);
+  return id && nativeId.test(id) && anchor &&
+    node.closest(".protyle-wysiwyg") === root && admit(node) ? { id, ...anchor } : null;
 }
 
 export function hasInlineEquationReferences(root: HTMLElement, admit: Admit): boolean {
@@ -104,19 +107,27 @@ export function hasInlineEquationReferences(root: HTMLElement, admit: Admit): bo
 function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:true}>, admit: Admit, template: string): void {
   const stale = new Set([...root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)]
     .filter(node => node.closest(".protyle-wysiwyg") === root));
-  const targets = new Map(outline.targets.filter(row => row.state === "unique").map(row => [row.blockId, row]));
+  // Native anchors without a label are unambiguous only for a single target.
+  // Include conflicts when determining multiplicity so they cannot redirect a link.
+  const targets = new Map<string, EquationTarget | null>();
+  for (const row of outline.targets) {
+    targets.set(row.blockId, targets.has(row.blockId) ? null : row);
+    targets.set(row.blockId + "#" + row.label, row);
+  }
   for (const node of root.querySelectorAll<HTMLElement>(inlineEquationSelector)) {
-    const id = inlineTarget(node, root, admit);
-    const target = id && targets.get(id);
-    if (!target) continue;
+    const anchor = inlineTarget(node, root, admit);
+    if (!anchor) continue;
+    const target = targets.get(anchor.label ? anchor.id + "#" + anchor.label : anchor.id);
+    if (target?.state !== "unique") continue;
+    if (target.line !== undefined) rowLinks.set(node, target);
+    else rowLinks.delete(node);
     const formatted = formatEquationNumber(target.number);
-    const custom = node.textContent;
-    const text = formatReference(isReferenceTemplate(custom) ? custom : template, formatted, target.label) ?? formatted;
+    const text = formatReference(anchor.template || template, formatted, target.label) ?? formatted;
     if (node.getAttribute(inlineNumber) !== formatted) node.setAttribute(inlineNumber, formatted);
     if (node.getAttribute(referenceText) !== text) node.setAttribute(referenceText, text);
     stale.delete(node);
   }
-  for (const node of stale) { node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
+  for (const node of stale) { rowLinks.delete(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
 }
 
 export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline, admit: Admit, documentId?: string,
@@ -154,6 +165,8 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     };
     const local = source.getAttribute(referenceTemplateAttribute);
     const text = formatReference(isReferenceTemplate(local) ? local : template, number, target.label) ?? number;
+    if (target.line !== undefined) rowLinks.set(link, target);
+    else rowLinks.delete(link);
     update(marker, number);
     update(referenceText, text);
     update("contenteditable", "false");
@@ -177,26 +190,24 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
       if (!current?.ok) return;
       const live = current.references.find(row => row.blockId === sourceId);
       if (live?.resolution !== "resolved" || live.target?.blockId !== target.blockId ||
-          live.target.label !== target.label || live.target.number !== target.number) return;
+          live.target.label !== target.label || live.target.number !== target.number || live.target.line !== target.line) return;
       const candidates = [...root.querySelectorAll<HTMLElement>(`[data-node-id="${target.blockId}"]`)]
         .filter(node => node.closest(".protyle-wysiwyg") === root && admit(node));
-      if (!candidates.length) {
-        options?.openBlock(target.blockId);
-        return;
-      }
+      const open = () => {
+        if (options?.openBlock(target.blockId)) followRow(link);
+      };
+      if (!candidates.length) return open();
       const [destination] = candidates;
       if (candidates.length !== 1 || destination.getAttribute("data-type") !== "NodeMathBlock" ||
-          destination.getAttribute(equationLabelAttribute) !== target.label) return;
+          (target.line === undefined && destination.getAttribute(equationLabelAttribute) !== target.label)) return;
       // A folded ancestor may keep its descendants in the DOM but remove
       // their layout boxes. Only the host can reveal such a target.
       if (options && destination.getClientRects?.().length === 0) {
-        options.openBlock(target.blockId);
-        return;
+        return open();
       }
-      destination.scrollIntoView({ block: "center", inline: "nearest" });
-      if (!destination.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-        destination.animate?.([{backgroundColor:"var(--b3-theme-primary-light, #3575f033)"},
-          {backgroundColor:"transparent"}], {duration: 900, easing: "ease-out"});
+      if (target.line === undefined || !focusRow(destination, target)) {
+        reveal(destination);
+        followRow(link);
       }
     };
     stale.delete(link);
@@ -206,4 +217,82 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     }
   }
   for (const link of stale) retire(link);
+}
+
+function reveal(element: Element) {
+  element.scrollIntoView({ block: "center", inline: "nearest" });
+  if (!element.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    element.animate?.([{backgroundColor:"var(--b3-theme-primary-light, #3575f033)"},
+      {backgroundColor:"transparent"}], {duration: 900, easing: "ease-out"});
+  }
+}
+
+function focusRow(block: HTMLElement, target: EquationTarget): boolean {
+  const preview = block.querySelector?.('[data-typst-preview="block"]');
+  const row = preview?.shadowRoot?.querySelector(`[data-typst-row-label="${target.label}"]`);
+  if (!row?.getClientRects().length) return false;
+  reveal(row);
+  return true;
+}
+
+const pending = new WeakMap<Document, (target: EquationTarget) => void>();
+function followRow(anchor: HTMLElement) {
+  const target = rowLinks.get(anchor);
+  if (target) pending.get(anchor.ownerDocument)?.(target);
+}
+
+// Only intercept plain clicks when the precise row is already rendered.
+// For paged or folded blocks SiYuan opens the block first. A bounded follow-up
+// locates the row once its shadow DOM appears, without loading any pages.
+export function installEquationRowNavigation(document: Document) {
+  const win = document.defaultView!;
+  let timer: number | undefined;
+  const cancel = () => win.clearTimeout(timer);
+  const follow = (target: EquationTarget) => {
+    cancel();
+    const until = win.performance.now() + 2500;
+    const poll = () => {
+      if (win.performance.now() > until) return;
+      const blocks = [...document.querySelectorAll<HTMLElement>(
+        `.protyle-wysiwyg [data-type="NodeMathBlock"][data-node-id="${target.blockId}"]`
+      )].filter(block => block.getClientRects().length && !block.closest(".protyle-wysiwyg__embed"));
+      if (blocks.length > 1 || (blocks[0] && focusRow(blocks[0], target))) return;
+      timer = win.setTimeout(poll, 100);
+    };
+    timer = win.setTimeout(poll, 100);
+  };
+  pending.set(document, follow);
+  function jump(anchor: HTMLElement) {
+    const target = rowLinks.get(anchor);
+    const root = anchor.closest(".protyle-wysiwyg");
+    if (!target || !root) return false;
+    if (!owned.has(anchor as HTMLAnchorElement)) {
+      const value = parseInlineEquationAnchor(anchor.textContent);
+      if (anchor.getAttribute("data-id") !== target.blockId || !value ||
+          (value.label && value.label !== target.label)) return false;
+    }
+    const blocks = root.querySelectorAll<HTMLElement>(`[data-type="NodeMathBlock"][data-node-id="${target.blockId}"]`);
+    if (blocks.length === 1 && focusRow(blocks[0], target)) return true;
+    follow(target);
+    return false;
+  }
+  const click = (event: MouseEvent) => {
+    if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+    const anchor = (event.target as Element)?.closest?.<HTMLElement>(inlineEquationSelector);
+    if (!anchor || !jump(anchor)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  document.addEventListener("click", click, true);
+  const abort = ["pointerdown", "keydown", "wheel", "touchstart"];
+  for (const event of abort) document.addEventListener(event, cancel, {capture:true, passive:true});
+  return {
+    jump,
+    dispose() {
+      cancel();
+      pending.delete(document);
+      document.removeEventListener("click", click, true);
+      for (const event of abort) document.removeEventListener(event, cancel, true);
+    },
+  };
 }

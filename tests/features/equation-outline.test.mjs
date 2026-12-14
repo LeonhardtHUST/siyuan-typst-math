@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatEquationNumber,buildEquationOutline,readLoadedEquationOutline,equationLabelAttribute,equationRefAttribute,parseEquationReference} from '../../src/features/equation-reference/outline.ts';
+import {equationBlockEvents,parseInlineEquationAnchor,formatEquationNumber,buildEquationOutline,readLoadedEquationOutline,equationLabelAttribute,equationRefAttribute,parseEquationReference} from '../../src/features/equation-reference/outline.ts';
 import {resolveRelatedEquations} from '../../src/features/equation-reference/related.ts';
 const id=n=>`20261202200000-${String(n).padStart(7,'0')}`;
 const h=(i,level)=>({blockId:id(i),kind:'heading',level});
@@ -121,4 +121,42 @@ test('uppercase Roman and letter I remain visually distinct in a mixed outline',
     ...Array.from({length:9}, (_,i)=>({...e(i+1,'eq:l'+i),style:'alphabetic'}))]);
   assert.equal(formatEquationNumber(result.targets[0].number), '(Ⅰ)');
   assert.equal(formatEquationNumber(result.targets[9].number), '〔I〕');
+});
+
+test('rows replace a block label, preserve logical gaps and resolve by label across blocks', () => {
+  const root = {};
+  const node = attrs => ({getAttribute:key=>attrs[key]??null,closest:()=>root});
+  root.querySelectorAll = () => [
+    node({'data-type':'NodeMathBlock','data-node-id':id(1),[equationLabelAttribute]:'eq:old',
+      'data-content':'x /* &lt;eq:x&gt; */ \\ y \\ z /* <eq:z> */'}),
+    node({'data-type':'NodeMathBlock','data-node-id':id(2),'data-content':'w /* <eq:w> */',
+      'custom-typst-equation-style':'roman'}),
+    node({'data-type':'NodeParagraph','data-node-id':id(3),[equationRefAttribute]:'eq:z'}),
+  ];
+  const result = readLoadedEquationOutline(root,()=>true);
+  assert.deepEqual(result.targets.map(t=>[t.line,t.label,t.number]),[[0,'eq:x','N1'],[2,'eq:z','N2'],[0,'eq:w','ⅰ']]);
+  assert.equal(result.references[0].target.line,2);
+  assert.equal(result.backlinks.get(id(1))[0].target.label,'eq:z');
+});
+
+test('duplicate labels conflict across rows and block targets while ambiguous block identities fail closed', () => {
+  const row = line => ({...e(1,'eq:x'),line});
+  const duplicate = buildEquationOutline([row(0),row(2),e(2,'eq:x'),r(3,'eq:x')]);
+  assert.deepEqual(duplicate.targets.map(t=>t.state),['conflict','conflict','conflict']);
+  assert.equal(duplicate.references[0].resolution,'conflict');
+  for (const events of [[row(0),row(0)],[row(2),row(1)],[row(-1)],[row(1.5)],[row(0),e(1,'eq:y')],
+      [row(0),h(3,1),row(1)],[e(1,'eq:y'),row(0)]]) {
+    assert.deepEqual(buildEquationOutline(events),{ok:false,reason:'ambiguous-block'});
+  }
+});
+
+test('explicit row styles override the block series only on that row', () => {
+  const source = 'x /* <eq:x> roman */ \\ y /* <eq:y> */ \\ z /* <eq:z> roman */';
+  const result = buildEquationOutline(equationBlockEvents(id(1),source,'eq:ignored','alphabetic'));
+  assert.deepEqual(result.targets.map(t=>t.number),['ⅰ','A','ⅱ']);
+  assert.deepEqual(parseInlineEquationAnchor('eq:x'),{label:'eq:x',template:''});
+  assert.deepEqual(parseInlineEquationAnchor('eq:y | 参见式 {number}'),{label:'eq:y',template:'参见式 {number}'});
+  assert.deepEqual(parseInlineEquationAnchor('式'),{template:''});
+  assert.deepEqual(parseInlineEquationAnchor('Eq. {value}'),{template:'Eq. {value}'});
+  assert.equal(parseInlineEquationAnchor('eq:y | invalid'),null);
 });

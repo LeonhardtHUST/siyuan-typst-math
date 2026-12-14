@@ -1,7 +1,7 @@
 import { documentModeAttributes, readBlockOverride, readDocumentMode } from "../document-mode/resolve.ts";
 import {
-  buildEquationOutline, equationLabelAttribute, equationRefAttribute, equationStyle,
-  equationStyleAttribute, formatEquationNumber, isEquationAnchor, type EquationOutlineEvent, type EquationStyle,
+  buildEquationOutline, defaultEquationStyle, equationBlockEvents, equationMarkerSource, equationLabelAttribute, equationRefAttribute,
+  equationStyleAttribute, formatEquationNumber, parseInlineEquationAnchor, type EquationOutlineEvent, type EquationStyle,
 } from "../equation-reference/outline.ts";
 import { savedOutlineProjectedTypes } from "../equation-reference/saved-outline.ts";
 
@@ -17,6 +17,7 @@ export type SnapshotRow = {
   label: string | null;
   style: EquationStyle | null;
   number: string | null;
+  lineNumbers?: { line: number; label: string; style: EquationStyle; number: string | null }[];
 };
 
 const blockIdPattern = /^\d{14}-[a-z0-9]{7}$/;
@@ -83,7 +84,7 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
   const documentReason: Reason = doc !== "follow" ? "doc-attribute" : marker ? "doc-marker" : "global-default";
   const events: EquationOutlineEvent[] = [];
   const rows: SnapshotRow[] = [];
-  const nativeReferences: { blockId: string; targetBlockId: string; slot: number }[] = [];
+  const nativeReferences: { blockId: string; targetBlockId: string; slot: number; label?: string }[] = [];
   const referenceSlots = new Map<string, number>();
   const seen = new Set([documentId]);
   const owners = new Map<string, unknown>();
@@ -115,14 +116,15 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
     // Match links.ts exactly. A static ((ID "Typst")) is distinct from a
     // paragraph's label reference and may occur more than once in the same block.
     const targetBlockId = node.TextMarkBlockRefID;
-    if (!mark && marks?.includes("block-ref") && node.TextMarkBlockRefSubtype === "s" &&
-        isEquationAnchor(node.TextMarkTextContent) && typeof targetBlockId === "string" && blockIdPattern.test(targetBlockId) &&
+    const anchor = !mark && marks?.includes("block-ref") && node.TextMarkBlockRefSubtype === "s"
+      ? parseInlineEquationAnchor(node.TextMarkTextContent) : null;
+    if (anchor && typeof targetBlockId === "string" && blockIdPattern.test(targetBlockId) &&
         typeof parent?.ID === "string") {
       if (nativeReferences.length >= 4096) throw new Error("over-budget");
       const blockId = parent.ID;
       const slot = referenceSlots.get(blockId) ?? 0;
       referenceSlots.set(blockId, slot + 1);
-      nativeReferences.push({ blockId, targetBlockId, slot });
+      nativeReferences.push({ blockId, targetBlockId, slot, ...(anchor.label ? { label: anchor.label } : {}) });
     }
     const block = type === "NodeMathBlock";
     if (mark || block || type === "NodeInlineMath") {
@@ -145,12 +147,23 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
       } else if (override) {
         engine = override; reason = "block-attribute";
       }
-      const label = block ? attrs[equationLabelAttribute] ?? null : null;
-      const style = label === null ? null : equationStyle(attrs[equationStyleAttribute]);
-      if (label !== null && style !== null) events.push({ kind: "equation", blockId, label, style });
+      const targets = block ? equationBlockEvents(blockId, equationMarkerSource(source), attrs[equationLabelAttribute], attrs[equationStyleAttribute]) : [];
+      if (events.length + targets.length > 4096) throw new Error("over-budget");
+      events.push(...targets);
       const slot = slots.get(blockId) ?? 0;
       slots.set(blockId, slot + 1);
-      rows.push({ blockId, slot, kind: block ? "block" : "inline", source, engine, reason, label, style, number: null });
+      const row: SnapshotRow = { blockId, slot, kind: block ? "block" : "inline", source, engine, reason,
+        label: null, style: null, number: null };
+      for (const event of targets) {
+        if (event.kind !== "equation") continue;
+        if (event.line === undefined) {
+          row.label = event.label;
+          row.style = event.style ?? null;
+        } else {
+          (row.lineNumbers ??= []).push({ line: event.line, label: event.label, style: event.style ?? defaultEquationStyle, number: null });
+        }
+      }
+      rows.push(row);
       return;
     }
     for (const child of children(node)) visit(child, id ? node : parent, depth + 1);
@@ -158,7 +171,10 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
   for (const child of children(root)) visit(child, undefined, 1);
   const outline = buildEquationOutline(events, documentId);
   if (outline.ok === false) throw new Error(outline.reason);
-  const numbers = new Map(outline.targets.filter(t => t.state === "unique").map(t => [t.blockId, formatEquationNumber(t.number)]));
-  for (const row of rows) if (row.kind === "block") row.number = numbers.get(row.blockId) ?? null;
+  const numbers = new Map(outline.targets.filter(t => t.state === "unique").map(t => [t.label, formatEquationNumber(t.number)]));
+  for (const row of rows) {
+    if (row.label) row.number = numbers.get(row.label) ?? null;
+    for (const item of row.lineNumbers ?? []) item.number = numbers.get(item.label) ?? null;
+  }
   return { documentEngine, documentReason, rows, outline, owners, nativeReferences };
 }

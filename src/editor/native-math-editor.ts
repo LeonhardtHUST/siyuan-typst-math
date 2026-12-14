@@ -1402,6 +1402,8 @@ export function createNativeMathEditorEnhancer(
     if (textarea.readOnly === true || textarea.disabled === true) {
       return;
     }
+    // Tab and Enter on gutter and fold buttons belong to the control.
+    if ((event.target as Element | null)?.closest?.(".typst-ide-gutter, .typst-assist-folded")) return;
     // 输入法组词时先接收保存请求，等到上屏后再提交。
     if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "s" || event.key === "S")) {
       event.preventDefault();

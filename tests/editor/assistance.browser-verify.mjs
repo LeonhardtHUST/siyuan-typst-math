@@ -103,6 +103,63 @@ function fixture(dialect = "typst", text = "integral + frac(a, b)", overrides = 
 }
 async function withFixture(fn, ...args) { const f = fixture(...args); try { await fn(f); } finally { f.dispose(); } }
 async function main() {
+  await attempt("folded source preserves nested ranges, coloring, offsets and keyboard access", () => withFixture(async f => {
+    const source = f.box.value;
+    f.box.parentElement.setAttribute("data-type", "NodeMathBlock");
+    const numbering = document.createElement("button");
+    numbering.dataset.typstNativeNumbering = "1";
+    f.panel.append(numbering);
+    f.api.render(f.tokens);
+    const folded = f.panel.querySelector(".typst-assist-folded");
+    const all = f.panel.querySelector('[data-typst-assist-action="fold"]');
+    const outer = source.indexOf("("), inner = source.indexOf("(", outer + 1);
+    const marker = f.overlay.querySelector("[data-typst-marker]");
+    assert(marker && f.overlay.textContent === source, "missing full inlay source");
+    const word = [...f.overlay.children].find(node => node.textContent === "alpha");
+    word.style.color = "rgb(12, 34, 56)";
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    const gutter = f.panel.querySelector('[data-typst-fold-start="' + inner + '"]');
+    assert(gutter, "inner gutter control missing");
+    const rail = f.panel.querySelector(".typst-ide-gutter");
+    const number = rail.querySelector('[data-typst-number-row="0"]');
+    assert(number.textContent === "3" && !rail.textContent.includes("#"), "number button must reuse the source line");
+    assert(number.dataset.numbered === "eq:sample" && getComputedStyle(number,"::before").width === "3px", "missing number stripe");
+    assert(number.offsetWidth >= 24 && rail.offsetWidth === number.offsetWidth + gutter.offsetWidth, "extra numbering column");
+    let selected = null;
+    f.box.addEventListener("typst-number-row", e => selected = e.detail, {once:true});
+    number.click();
+    assert(selected === 0, "line number did not open the equation row");
+    gutter.click();
+    assert(!folded.hidden && folded.querySelector("button").dataset.sourceStart === String(inner), "wrong gutter target");
+    assert(!folded.querySelector("small") && !folded.textContent.includes("eq:"), "single-line hint or marker leaked");
+    f.box.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true,cancelable:true}));
+    assert(folded.hidden && document.activeElement === f.box, "Escape did not restore editing");
+    all.click();
+    assert(folded.querySelector("button").dataset.sourceStart === String(outer) &&
+      folded.querySelector("small").textContent === "3 行", "outer fold metadata");
+    folded.querySelector("button").click();
+    assert(folded.querySelector("button").dataset.sourceStart === String(inner) &&
+      !folded.textContent.includes("x + y"), "expanding parent lost nested fold");
+    const part = folded.querySelector('[data-source-start="' + source.indexOf("alpha") + '"]');
+    assert(part.style.color === word.style.color, "lost highlight");
+    const point = document.createRange();
+    point.setStart(part.firstChild, 2);
+    point.collapse(true);
+    const rect = point.getBoundingClientRect();
+    part.dispatchEvent(new MouseEvent("click", {bubbles:true,clientX:rect.left,clientY:rect.top+rect.height/2}));
+    assert(folded.hidden && f.box.selectionStart === source.indexOf("alpha") + 2 &&
+      f.box.selectionEnd === f.box.selectionStart, "click lost UTF-16 offset " + f.box.selectionStart);
+    all.click();
+    f.box.dispatchEvent(new InputEvent("beforeinput", {inputType:"insertText",data:"x"}));
+    assert(folded.hidden, "folded view blocked input");
+    all.click();
+    const find = installFormulaFind(f.panel, f.box);
+    try {
+      find.open(true);
+      assert(folded.hidden && all.getAttribute("aria-pressed") === "false", "search left folded view visible");
+    } finally { find.dispose(); }
+    assert(f.box.value === source && f.overlay.textContent === source, "folding modified source");
+  }, "typst", "frac(\n  sqrt(x + y),\n  z) + 𝛼 + alpha /* <eq:sample> */", {checkSyntax:false}));
   await attempt("Ctrl wheel belongs only to an open help card, even at the scroll boundary", () => withFixture(async f => {
     const wheel = ctrlKey => new WheelEvent("wheel", { ctrlKey, deltaY: 70, bubbles: true, cancelable: true });
     assert(f.box.dispatchEvent(wheel(true)), "zoom blocked before hover");
@@ -418,7 +475,7 @@ try {
   await run(esbuild, [entryPath, "--bundle", "--format=iife", "--platform=browser", "--target=chrome120", "--outfile=" + bundlePath]);
   const bundle = await readFile(bundlePath, "utf8");
   await writeFile(htmlPath, '<!doctype html><meta charset="utf-8"><title>Assistance browser verification</title><body><script>' + bundle.replace(/<\/script/gi, "<\\/script") + "</script>");
-  const { stdout } = await run(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
+  const { stdout } = await run(chrome, ["--headless=new", "--user-agent=Mozilla/5.0 (Linux; Android 14) Mobile", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
   const output = /<pre id="assistance-results">([^<]+)<\/pre>/.exec(stdout);
   if (!output) throw new Error("Browser produced no test report: " + stdout.slice(-3000));
   const payload = JSON.parse(decodeURIComponent(output[1]));
@@ -426,7 +483,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 13 && passed === 13 ? 0 : 1;
+  exitCode = payload.results.length === 14 && passed === 14 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

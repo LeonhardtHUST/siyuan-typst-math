@@ -31,14 +31,14 @@
 | `formula_context` | 不传参数时只返回全局语言和 Typst 符号偏好。给出 `documentId` 查已保存的整篇笔记，给出 `blockId` 查一个块。可用 `query` 匹配源码、标签或编号。每页最多 20 条，把 `nextOffset` 作为下次的 `offset`，直到它为空。 |
 | `formula_convert` | 预览 Typst 与 LaTeX 之间的转换。传入 `blockId` 和从 0 开始的 `slot`，默认选第一条。按公式当前语言决定方向。遇到不支持的语法会说明原因。 |
 | `formula_format` | 预览 Typst 数学源码的美化结果，定位方式同上。`spaces` 调整间距，`lines` 在显式换行符后另起一行。两项默认开启，可单次关闭。编辑器面板里的临时开关不会同步到内核。 |
-| `formula_references` | 传入公式块的 `blockId`，或传 `documentId` 和 `label`。返回显示编号、可粘贴的原生引用和本文档内的引用位置。同段多次引用会分别列出。 |
+| `formula_references` | 传入公式块的 `blockId`，或传 `documentId` 和 `label`。多行编号的块请同时传入标签。可先从 `formula_context` 的 `lineNumbers` 读取行标签和从 0 开始的行号。返回显示编号、可粘贴的原生引用和本文档内的引用位置。同段多次引用会分别列出。 |
 | `formula_audit` | 传入 `documentId`，检查标签重名、格式错误、引用目标缺失或不唯一等问题。也会列出引用本篇未编号公式的静态 Typst 块引用。 |
 | `formula_symbols` | 用 `query` 查数学符号。可指定文档或公式，返回两种语言的写法和适合当前位置的 `insert`。 |
 | `formula_export` | 给出 `blockId`、`slot` 和 `format`，返回源码、Markdown 或文件导出选项。保存文件时返回资源路径和 Markdown 链接。 |
 | `formula_settings` | 无参数读取全局设置。可修改默认语言 `mode`、符号偏好 `usage`、轻量渲染 `lightMath` 和静态资源来源 `assetSource`。保存后重载插件，让已打开的窗口使用新设置。 |
 | `formula_mode` | 用 `documentId` 选择整篇笔记，或用 `blockId` 选择一个公式块。省略 `mode` 可查询。传 `typst`、`katex` 或 `follow` 可指定语言或取消覆盖。切换语言会保留原有源码和显式包装。 |
 | `formula_edit` | 修改一个已有公式。带回文档 ID、块 ID、从 0 开始的 `slot`、`revision` 和 `engine`。传完整的 `source`，保留原有包装，去掉最外层美元符号。支持块公式和段落、标题里的行内公式。 |
-| `formula_number` | 只处理块公式。带回文档 ID、块 ID 和 `revision`。传 `style` 可切换按节、按章、全文数字、大小写罗马数字、圈号或字母。首次只给样式会自动生成标签。传空字符串 `label` 并省略样式可取消编号。 |
+| `formula_number` | 只处理整块编号。已使用行标签的公式请在源码中修改行末标记。带回文档 ID、块 ID 和 `revision`。传 `style` 可切换按节、按章、全文数字、大小写罗马数字、圈号或字母。首次只给样式会自动生成标签。传空字符串 `label` 并省略样式可取消编号。 |
 
 转换、美化、引用查询和编号检查都只读。预览不会改动笔记，也不保证转换前后含义一致。请先核对转换结果和目标公式语言。引用查询和编号检查支持 `offset` 与 `limit` 分页。它们识别按标签引用的段落，以及静态锚文本为 `式`、`公式`、`Eq.`、旧版 `Typst` 或有效引用模板 的原生块引用。跨文档目标不在本次检查范围内。
 

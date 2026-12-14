@@ -57,3 +57,12 @@ test('the revision is stable regardless of the order targets were authored in', 
     equationNumberRevision(buildEquationOutline([heading(1), equation(2, 'eq:a'), equation(3, 'eq:b')])),
   );
 });
+
+test("a single PNG caption never selects one of several row numbers implicitly", () => {
+  const row = (line, label) => ({...equation(2, label), line});
+  const rows = buildEquationOutline([row(0, "eq:a"), row(2, "eq:b")]);
+  assert.equal(resolveEquationNumber(rows, id(2)).reason, "unavailable");
+  const single = buildEquationOutline([row(2, "eq:b")]);
+  assert.equal(resolveEquationNumber(single, id(2)).label, "eq:b");
+  assert.notEqual(equationNumberRevision(single), equationNumberRevision(buildEquationOutline([row(1, "eq:b")])));
+});

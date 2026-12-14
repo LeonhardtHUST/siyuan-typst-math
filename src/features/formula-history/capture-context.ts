@@ -6,6 +6,7 @@
  * 交给调用方跳过这次捕获，绝不写一条身份错误的检查点。
  */
 
+import { decodeFormulaAttribute } from "./source.ts";
 import { inlineSiblingSnapshot, type FormulaContext } from "./types.ts";
 import { formulaExcerpt, type HistoryCaptureRequest } from "./capture.ts";
 
@@ -71,7 +72,7 @@ const inlinePosition = (element: ElementLike, block: ElementLike) => {
   const direct = Array.from(candidates).filter((candidate) => blockOf(candidate) === block);
   const slot = direct.indexOf(element);
   if (slot < 0) return null;
-  const inlineSiblings = inlineSiblingSnapshot(direct.map(node => node.getAttribute("data-content")), slot);
+  const inlineSiblings = inlineSiblingSnapshot(direct.map(node => decodeFormulaAttribute(node.getAttribute("data-content") ?? "")), slot);
   return { slot, inlineSiblings };
 };
 
@@ -136,7 +137,7 @@ export function readFormulaCapture(
   _documentRef: DocumentLike,
   options: CaptureReadOptions = {},
 ): HistoryCaptureRequest | null {
-  const source = element.getAttribute("data-content") ?? "";
+  const source = decodeFormulaAttribute(element.getAttribute("data-content") ?? "");
   if (source.trim().length === 0) return null;
   const display = element.tagName.toUpperCase() === "DIV" ? "block" : "inline";
   const block = display === "block" ? element : blockOf(element);

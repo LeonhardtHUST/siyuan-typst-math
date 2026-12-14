@@ -9,7 +9,7 @@ const overBudget = { ok: false, reason: "over-budget" } as const;
 const previewTimeoutMs = 15_000;
 const retryCooldownMs = 15_000;
 
-/** Traverse the inert saved tree in document order. No formula source, asset or live editor is needed. */
+/** Traverse the inert saved tree in document order. Scan row markers without loading assets or mounting any editor blocks. */
 export async function loadDocumentEquationOutline(document: Document, documentId: string, signal: AbortSignal): Promise<EquationOutline> {
   throwIfAborted(signal);
   const html = await nativeDocumentExportInput().preview(documentId, signal);

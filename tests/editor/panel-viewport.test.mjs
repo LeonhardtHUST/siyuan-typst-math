@@ -122,8 +122,8 @@ test("numbering is centered for the menu, anchored for a non-fixed host and mova
   for (const anchored of [true, false]) {
     const { win, visualViewport, panel, popup, handle } = floatingFixture();
     const placement = trackPanelPopup(anchored ? panel : panel.ownerDocument.body, popup, "numbering", null, handle);
-    assert.deepEqual([popup.offsetWidth, popup.offsetHeight], [392, 200]);
-    assert.deepEqual([popup.offsetLeft, popup.offsetTop], anchored ? [288, 346] : [304, 300]);
+    assert.deepEqual([popup.offsetWidth, popup.offsetHeight], [328, 200]);
+    assert.deepEqual([popup.offsetLeft, popup.offsetTop], anchored ? [352, 346] : [336, 300]);
     pointer(handle, "pointerdown", popup.offsetLeft + 5, popup.offsetTop + 10);
     pointer(win, "pointermove", 205, 90);
     pointer(win, "pointercancel", 205, 90);

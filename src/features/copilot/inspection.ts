@@ -24,22 +24,27 @@ export function formatPreview(row: SnapshotRow, spaces: boolean, lines: boolean)
   return { status: target === row.source ? "unchanged" : "formatted", target, spaces, lines };
 }
 
-export function referenceLocations(snapshot: Snapshot, blockId: string) {
-  const labels = (snapshot.outline.backlinks.get(blockId) ?? []).map(link =>
+export function referenceLocations(snapshot: Snapshot, blockId: string, label: string) {
+  const single = snapshot.outline.targets.filter(target => target.blockId === blockId).length === 1;
+  const labels = (snapshot.outline.backlinks.get(blockId) ?? []).filter(link => link.label === label).map(link =>
     ({ kind: "label", blockId: link.blockId }));
-  const native = snapshot.nativeReferences.filter(ref => ref.targetBlockId === blockId).map(ref =>
+  const native = snapshot.nativeReferences.filter(ref => ref.targetBlockId === blockId &&
+    (ref.label ? ref.label === label : single)).map(ref =>
     ({ kind: "native", blockId: ref.blockId, slot: ref.slot }));
   return [...labels, ...native];
 }
 
 export function numberingIssues(snapshot: Snapshot) {
   const { outline } = snapshot;
-  const issues: { kind: string; blockId: string; label?: string; targetBlockId?: string; slot?: number }[] = [];
+  const issues: { kind: string; blockId: string; label?: string; line?: number; targetBlockId?: string; slot?: number }[] = [];
   for (const { kind, blockId, label } of outline.invalid) {
     issues.push({ kind: kind === "equation" ? "invalid-label" : "invalid-reference", blockId, label });
   }
-  for (const { state, blockId, label } of outline.targets) {
-    if (state === "conflict") issues.push({ kind: "duplicate-label", blockId, label });
+  const targets = new Map<string, boolean>();
+  for (const { state, blockId, label, line } of outline.targets) {
+    targets.set(blockId, !targets.has(blockId) && state === "unique");
+    targets.set(blockId + "#" + label, state === "unique");
+    if (state === "conflict") issues.push({ kind: "duplicate-label", blockId, label, ...(line === undefined ? {} : { line }) });
   }
   for (const { resolution, blockId, label } of outline.references) {
     if (resolution === "missing" || resolution === "conflict") {
@@ -47,9 +52,12 @@ export function numberingIssues(snapshot: Snapshot) {
     }
   }
   // A native block ID absent here could belong to a different document.
-  const unnumbered = new Set(snapshot.rows.filter(row => row.kind === "block" && row.label === null).map(row => row.blockId));
+  const local = new Set(snapshot.rows.filter(row => row.kind === "block").map(row => row.blockId));
   for (const ref of snapshot.nativeReferences) {
-    if (unnumbered.has(ref.targetBlockId)) issues.push({ ...ref, kind: "unnumbered-target" });
+    if (!local.has(ref.targetBlockId)) continue;
+    const key = ref.label ? ref.targetBlockId + "#" + ref.label : ref.targetBlockId;
+    if (!targets.has(key)) issues.push({ ...ref, kind: ref.label ? "missing-reference" : "unnumbered-target" });
+    else if (!targets.get(key)) issues.push({ ...ref, kind: "ambiguous-reference" });
   }
   return issues;
 }
