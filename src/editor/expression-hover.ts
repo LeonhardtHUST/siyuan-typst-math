@@ -74,19 +74,35 @@ export function locateMathMl(probe: Element, preview: Element): Element | null {
   return index < 0 ? null : locateMathMl(probe.children[index], preview.children[index]);
 }
 
-function backdrop(doc: Document, rects: DOMRect[], clip?: DOMRect) {
+function backdrop(doc: Document, rects: DOMRect[], { clip, preview }:
+    { clip: DOMRect; preview?: never } | { preview: Element; clip?: never }) {
   if (!rects.length) return;
-  const left = Math.max(clip?.left ?? 0, Math.min(...rects.map(r => r.left)) - 3);
-  const top = Math.max(clip?.top ?? 0, Math.min(...rects.map(r => r.top)) - 2);
+  const left = Math.max(clip?.left ?? -Infinity, Math.min(...rects.map(r => r.left)) - 3);
+  const top = Math.max(clip?.top ?? -Infinity, Math.min(...rects.map(r => r.top)) - 2);
   const right = Math.min(clip?.right ?? Infinity, Math.max(...rects.map(r => r.right)) + 3);
   const bottom = Math.min(clip?.bottom ?? Infinity, Math.max(...rects.map(r => r.bottom)) + 2);
   if (right <= left || bottom <= top) return;
   const box = doc.createElement("div");
   box.setAttribute("aria-hidden", "true");
-  box.style.cssText = `position:fixed;pointer-events:none;z-index:2147483646;border-radius:5px;
-    left:${left}px;top:${top}px;width:${right-left}px;height:${bottom-top}px;
+  box.style.cssText = `pointer-events:none;border-radius:5px;
     background:color-mix(in srgb,var(--typst-math-hover, #2563eb) 18%,transparent)`;
-  doc.body.append(box);
+  if (preview) {
+    // A sibling keeps the output first and the exported SVG/MathML untouched.
+    // Measure the local origin at the current scroll offset and zoom level.
+    if (!preview.parentNode) return;
+    box.style.cssText += ";position:absolute;z-index:-1;left:0;top:0;width:1px;height:1px";
+    preview.parentNode.appendChild(box);
+    const origin = box.getBoundingClientRect();
+    if (!origin.width || !origin.height) { box.remove(); return; }
+    box.style.left = `${(left - origin.left) / origin.width}px`;
+    box.style.top = `${(top - origin.top) / origin.height}px`;
+    box.style.width = `${(right - left) / origin.width}px`;
+    box.style.height = `${(bottom - top) / origin.height}px`;
+  } else {
+    box.style.cssText += `;position:fixed;z-index:2147483646;left:${left}px;top:${top}px;
+      width:${right-left}px;height:${bottom-top}px`;
+    doc.body.append(box);
+  }
   const motion = !doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   if (motion) box.animate?.([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }],
     { duration: 115, easing: "ease-out" });
@@ -139,7 +155,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
       lines.get(line)!.push(rect);
     }
     const clip = field.getBoundingClientRect();
-    for (const line of lines.values()) remove.push(backdrop(doc, line, clip));
+    for (const line of lines.values()) remove.push(backdrop(doc, line, { clip }));
     const paint = async () => {
       if (field.value !== source || !node.isConnected) return;
       const svg = options.preview(source);
@@ -171,7 +187,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
           if (parsed.content.includes(placeholder)) return;
           const math = options.mathml?.(parsed.content.slice(0, range.from) + placeholder + parsed.content.slice(range.to));
           const match = math && locateMathMl(math, svg);
-          if (match) remove.push(backdrop(doc, [match.getBoundingClientRect()]));
+          if (match) remove.push(backdrop(doc, [match.getBoundingClientRect()], { preview: svg }));
           return;
         }
         const body = markedExpression(parsed.content, range.from, range.to);
@@ -181,7 +197,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
         if (!probe || controller.signal.aborted || field.value !== source || options.preview(source) !== svg) return;
         elements = locatePaint(probe, svg);
       }
-      remove.push(backdrop(doc, paintBounds(svg, elements, expression)));
+      remove.push(backdrop(doc, paintBounds(svg, elements, expression), { preview: svg }));
     };
     await paint();
   }
