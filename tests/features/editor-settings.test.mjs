@@ -311,7 +311,13 @@ test("panel renders eight items and the Enter combo plus inline-margin group per
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 12);
+  assert.equal(items.length, 20);
+  const assistance = items.filter(item => item.section === "assistance");
+  assert.equal(assistance.length, 9);
+  for (const item of assistance) {
+    assert.equal(item.element.children[0].getAttribute("aria-label"), item.title);
+    assert.ok(item.description && !item.description.startsWith("assist."));
+  }
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");

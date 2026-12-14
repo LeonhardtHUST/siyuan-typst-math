@@ -6013,7 +6013,9 @@ for(const source of ['file','url'])test(`package settings binds ${source} instal
   assert.deepEqual(requests,expected);assert.equal(writes().length,1);
   const record=writes()[0][1].packages[0];
   assert.equal(record.documentId,target);assert.equal(record.digestVersion,2);
-  assert.notEqual(record.documentId,focused);assert.match(setup.textContent,new RegExp(`Document: ${target}`));
+  assert.notEqual(record.documentId,focused);
+  assert.ok(setup.textContent.includes(`文档：${target}`));
+  assert.doesNotMatch(setup.textContent, /Document:/);
   assert.deepEqual(await packagesIntegrity.verifyStoredPackageIntegrity(record,async bytes=>sha256Of(bytes)),{ok:true});
 });
 

@@ -47,7 +47,7 @@ export function assetSettingsPatch(next: AssetSettings): { assets: AssetSettings
 }
 
 export type AssetSettingsWriteResult =
-  | { readonly ok: true; readonly value: AssetSettings }
+  | { readonly ok: true; readonly value: AssetSettings; readonly draft?: boolean }
   | { readonly ok: false; readonly reason: string };
 
 export type AssetSettingsStore = Readonly<{
@@ -102,6 +102,7 @@ export function buildAssetSettingsItems(
   const select = documentRef.createElement("select");
   select.setAttribute("class", "b3-select");
   select.setAttribute("data-asset-setting", "source");
+  select.setAttribute("aria-label", t("settings.assets.title"));
   for (const source of assetSources) {
     const option = documentRef.createElement("option");
     option.setAttribute("value", source);
@@ -126,7 +127,7 @@ export function buildAssetSettingsItems(
         status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
         return;
       }
-      status.textContent = source === "direct" || options.cdnVerified === true
+      status.textContent = result.draft ? "" : source === "direct" || options.cdnVerified === true
         ? t("common.reloadRequired")
         : t("settings.assets.savedFallback");
     });
