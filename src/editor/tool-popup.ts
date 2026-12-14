@@ -2,7 +2,7 @@ import { phoneTouchMedia } from "./control-density.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { trackPanelPopup } from "./panel-viewport.ts";
 
-export type ToolAnchor = { panel: Element; toggle: HTMLElement; box: HTMLTextAreaElement };
+export type ToolAnchor = { panel: Element; toggle: HTMLElement; box: HTMLTextAreaElement; equationRow?: number };
 let popupId = 0;
 
 export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "numbering" | "history",
@@ -105,6 +105,8 @@ export const toolPopupCss = `
 [data-typst-tool-popup="numbering"] > section > label + p { padding-inline-start:var(--field-start); }
 [data-typst-tool-popup="numbering"] > section > p[data-error] { color:var(--b3-theme-error); }
 [data-typst-tool-popup="numbering"] footer { display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
+[data-equation-remove] { margin-inline-end:auto; }
+[data-equation-remove][hidden] { display:none!important; }
 [data-typst-tool-popup="numbering"] footer button.b3-button { min-height:26px; padding:3px 12px; font-size:12px; font-weight:500; }
 [data-typst-reference-editor] .typst-ref-template { gap:6px; }
 [data-typst-reference-editor] .typst-ref-template input.b3-text-field { height:28px; padding:3px 7px; }

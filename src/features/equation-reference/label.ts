@@ -54,7 +54,7 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
     };
     if (!editor.labels.length) add(-1, t("equation.whole"));
     for (const row of editor.rows) add(row.line, t("equation.row", {line:row.line+1, text:row.text}));
-    position.value = String(!editor.labels.length && rowOptions?.hasBlockLabel ? -1 : editor.selected);
+    position.value = String(anchor?.equationRow ?? (!editor.labels.length && rowOptions?.hasBlockLabel ? -1 : editor.selected));
     scope.append(position);
     body.append(scope);
   }
@@ -82,13 +82,26 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
     input.removeAttribute("aria-invalid");
     message.textContent = line < 0 ? help : t(rowOptions?.hasBlockLabel ? "equation.rowOverride" : "equation.rowHelp");
   };
+  let suggested = "";
+  const remove = document.createElement("button");
+  remove.className = "b3-button b3-button--text";
+  remove.textContent = t("equation.removeNumber");
+  remove.setAttribute("data-equation-remove", "");
+  remove.onclick = () => {
+    suggested = input.value = "";
+    confirm.click();
+  };
   const choose = () => {
     if (editor) {
       line = Number(position.value);
       const values = line < 0 ? {label:initial, style:initialStyle} : editor.initial(line);
-      input.value = values.label;
+      suggested = anchor?.equationRow !== undefined && line >= 0 && !editor.labels.some(row => row.line === line)
+        ? values.label : "";
+      input.placeholder = suggested ? t("equation.autoLabel") : "";
+      input.value = suggested ? "" : values.label;
       select.value = values.style;
     }
+    remove.hidden = line < 0 ? !rowOptions?.hasBlockLabel : !editor?.labels.some(row => row.line === line);
     reset();
   };
   position.onchange = choose;
@@ -103,6 +116,7 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
   const cancel = document.createElement("button");
   cancel.className = "b3-button b3-button--outline";
   cancel.textContent = t("index.cancel");
+  if (rowOptions) controls.append(remove);
   controls.append(cancel, confirm);
   body.append(field, message, controls);
   const { close } = mountToolPopup(modal, header, "numbering", motion, anchor, onClose);
@@ -119,7 +133,7 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
   };
   confirm.onclick = async () => {
     if (!modal.isConnected || confirm.disabled) return;
-    const label = (references ? select.value : input.value.trim()) || null;
+    const label = (references ? select.value : input.value.trim() || suggested) || null;
     if (label !== null && parseEquationReference(label)?.label !== label) {
       invalid(t("equation.invalid"));
       return;

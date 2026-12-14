@@ -76,6 +76,19 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   assert(box.value===block.dataset.content.replace("d/e","d/e /* <eq:middle> */") && edits===1,"draft edit " + box.value);
   document.execCommand("undo");
   assert(box.value===block.dataset.content,"native undo");
+  const openRow=()=>open(document,"eq:base",async()=>{throw Error("unexpected block save")},()=>false,()=>{},"decimal",undefined,undefined,
+    {box,panel:box.parentElement,toggle:document.querySelector("button"),equationRow:1}, {base:"eq:base",hasBlockLabel:true,inherited:"decimal"});
+  box.setSelectionRange(0,0);
+  openRow();
+  const auto=document.querySelector("dialog:last-of-type");
+  assert(auto.querySelector("[data-equation-position]").value==="1" && !auto.querySelector("input").value,"row override");
+  auto.querySelector("[data-equation-save]").click();
+  assert(box.value.includes("d/e /* <eq:base-r2> */") && box.selectionEnd===box.value.indexOf("d/e")+3,"continue before marker");
+  openRow();
+  const remove=document.querySelector("dialog:last-of-type [data-equation-remove]");
+  assert(!remove.hidden,"missing remove action");
+  remove.click();
+  assert(box.value===block.dataset.content,"remove marker");
 }
 try {
   await build({ stdin:{resolveDir:process.cwd(),contents:`

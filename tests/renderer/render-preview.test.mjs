@@ -198,6 +198,9 @@ class FakeElement {
     if (this.listeners === undefined) this.listeners = [];
     this.listeners.push({ type, listener });
   }
+  removeEventListener(type, listener) {
+    this.listeners = (this.listeners ?? []).filter(item => item.type !== type || item.listener !== listener);
+  }
   append(...children) {
     for (const child of children) {
       child.remove();
@@ -1861,6 +1864,7 @@ test("native block toolbar manages numbering without changing the formula draft 
   click();
   assert.equal(dialog().querySelector("select").value, "roman");
   dispose();
+  assert.equal(textarea.listeners.some(item => item.type === "typst-number-row"), false);
   assert.equal(dialog(), null);
   assert.deepEqual(toolbar.children, [anchor]);
   textarea.readOnly = true;

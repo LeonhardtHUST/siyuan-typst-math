@@ -40,7 +40,10 @@ export function rowEditor(box: HTMLTextAreaElement, base: string, inherited: Equ
         box.setRangeText(text, from, to, "end");
         box.dispatchEvent(new Event("input", { bubbles:true }));
       }
-      return box.value === source.slice(0,from) + text + source.slice(to);
+      if (box.value !== source.slice(0,from) + text + source.slice(to)) return false;
+      // Continue typing inside the equation, ahead of the hidden annotation.
+      box.setSelectionRange(range.end, range.end);
+      return true;
     },
   };
 }

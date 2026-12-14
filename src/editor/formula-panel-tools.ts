@@ -23,6 +23,7 @@ export function installFormulaPanelTools(
   const toolbar = historyButton.parentElement ?? panel;
   const added: HTMLElement[] = [];
   let disposed = false;
+  let detachRowControl: (() => void) | undefined;
   let dismissNumbering: ((immediate?: boolean) => void) | undefined;
 
   function button(id: string, label: string, icon: string, action: () => void) {
@@ -72,6 +73,15 @@ export function installFormulaPanelTools(
       find?.close();
       dismissNumbering = openNumbering(() => { dismissNumbering = undefined; }, { panel, toggle, box });
     });
+    const openRow = (event: Event) => {
+      const equationRow = (event as CustomEvent<number>).detail;
+      if (!Number.isInteger(equationRow) || disposed || box.disabled || box.readOnly) return;
+      dismissNumbering?.();
+      find?.close();
+      dismissNumbering = openNumbering(() => { dismissNumbering = undefined; }, { panel, toggle, box, equationRow });
+    };
+    box.addEventListener("typst-number-row", openRow);
+    detachRowControl = () => box.removeEventListener("typst-number-row", openRow);
     toggle.setAttribute("aria-pressed", "false");
     toggle.setAttribute("aria-expanded", "false");
   }
@@ -109,6 +119,7 @@ export function installFormulaPanelTools(
     },
     dispose() {
       disposed = true;
+      detachRowControl?.();
       unsubscribe();
       find?.dispose();
       dismissNumbering?.(true);
