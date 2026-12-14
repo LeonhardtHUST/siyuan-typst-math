@@ -107,6 +107,7 @@ const receipt = {
 
 try {
   run('strict-types', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.strict.json', '--noEmit']);
+  run('build-types', ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.json', '--noEmit']);
   run('verify-assets', ['scripts/verify-assets.mjs']);
   const dist = join(workspace, 'dist');
   run('offline-build', ['node_modules/vite/bin/vite.js', 'build'], {
