@@ -35,11 +35,11 @@
 
 在插件设置的「编辑器外观」中，可以预览字号、行高、内边距和缩进线位置。顶部搜索框可查找所有分类中的设置。窗口较窄时，分类目录会变成搜索框下方的下拉菜单。
 
-在插件设置里可以调整「输入辅助」，也可以扫描笔记，选择 `oo` 或 `infinity` 等惯用写法。批量替换前，请关闭相关文档、暂停同步，逐项核对预览。每个工作空间只能保留一批本机备份（上限 16 MiB），核对结果前请保留它。恢复仅处理有写入回执且内容仍匹配的块。详见[统一公式写法、备份与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/USAGE.md#2d-统一公式写法)。
+在插件设置里可以调整「输入辅助」，也可以扫描笔记，选择 `oo` 或 `infinity` 等惯用写法。批量替换前，请关闭相关文档、暂停同步，逐项核对预览。每个工作空间只能保留一批本机备份（上限 16 MiB），核对结果前请保留它。恢复仅处理有写入回执且内容仍匹配的块。详见[统一公式写法、备份与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/USAGE.md#2d-统一公式写法)。
 
 ## 0.1.13 公式历史与导出
 
-从草稿或设置中恢复行内公式时，请先核对替换前后的源码。若同一段落里的公式增删或换了顺序，插件可能无法确认原来的位置。遇到这种情况，或使用缺少定位信息的旧记录时，请点「复制源」，核对后手动粘贴。思源原生面板里，点击可用的历史记录会直接替换输入框内容，可按 `Ctrl/Cmd + Z` 撤销。详见[公式历史记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/USAGE.md#3d-公式历史记录检查点)。
+从草稿或设置中恢复行内公式时，请先核对替换前后的源码。若同一段落里的公式增删或换了顺序，插件可能无法确认原来的位置。遇到这种情况，或使用缺少定位信息的旧记录时，请点「复制源」，核对后手动粘贴。思源原生面板里，点击可用的历史记录会直接替换输入框内容，可按 `Ctrl/Cmd + Z` 撤销。详见[公式历史记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/USAGE.md#3d-公式历史记录检查点)。
 
 启用实验性的「轻量数学渲染」后，简单公式可用 MathML 预览。导出 SVG、PNG 或 WebP 时，插件会用完整的 Typst 编译器重新排版，图片与预览可能有差异。空公式的占位符和编译失败后保留的旧图无法导出。
 
@@ -55,9 +55,9 @@
 
 Next 使用独立插件目录和设置命名空间。已有 `\t{}` / `\traw{}` 公式和文档属性无需重写；不会自动复制、重命名或删除旧插件设置。
 
-声明、源码依据与各路径验证级别见[平台兼容说明](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/engineering/PLATFORM-PLAN-MACOS-MOBILE.md)。移动端请用思源的公式工具栏新建、点按公式编辑并由思源保存；不接管移动键盘输入、标记选区复制或桌面编辑增强。若 WebView 不满足安全上下文、WebCrypto 或 module Worker/WASM 条件，保留 KaTeX 路径。不要在敏感工作空间处理不可信 Typst 输入。
+声明、源码依据与各路径验证级别见[平台兼容说明](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/engineering/PLATFORM-PLAN-MACOS-MOBILE.md)。移动端请用思源的公式工具栏新建、点按公式编辑并由思源保存；不接管移动键盘输入、标记选区复制或桌面编辑增强。若 WebView 不满足安全上下文、WebCrypto 或 module Worker/WASM 条件，保留 KaTeX 路径。不要在敏感工作空间处理不可信 Typst 输入。
 
-**思源自带的 PDF / HTML (SiYuan)：** 正常使用文档菜单「导出 → PDF」或「导出 → HTML (SiYuan)」。插件把能匹配并编译成功的 Typst 公式嵌为 SVG 图片，保留思源的预览、导出选项和保存流程，无需修改思源。请先保存文档；匹配不到、编译失败或超出预算的公式维持原生处理。在插件「导出」设置中可关闭此功能（默认开启，切换后需重载插件或重启思源）。Windows Store 与 Linux 桌面版思源 3.8.12 均已验证 PDF 与 HTML 成品保存和读回；桌面浏览器验证了宿主生成的 HTML ZIP，未确认自动保存。详细覆盖范围见 [E5-09 实测记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/engineering/evidence/E5-09/REPORT.md)。Android/iOS 应用的「打印」也会在交给系统之前替换可用公式；没有真机打印/PDF 成品证据，手机浏览器没有这个原生打印入口。macOS 桌面复用 Electron 导出路径，未做真机测试。HTML (Markdown) 未验收，Word 和 Markdown .zip 不接管，后者保留源码。实时文档打印是另一条路径，[E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/engineering/evidence/E5-08/REPORT.md) 记录了 Windows 上的成功结果和接管前的对照。
+**思源自带的 PDF / HTML (SiYuan)：** 正常使用文档菜单「导出 → PDF」或「导出 → HTML (SiYuan)」。插件把能匹配并编译成功的 Typst 公式嵌为 SVG 图片，保留思源的预览、导出选项和保存流程，无需修改思源。请先保存文档；匹配不到、编译失败或超出预算的公式维持原生处理。在插件「导出」设置中可关闭此功能（默认开启，切换后需重载插件或重启思源）。Windows Store 与 Linux 桌面版思源 3.8.12 均已验证 PDF 与 HTML 成品保存和读回；桌面浏览器验证了宿主生成的 HTML ZIP，未确认自动保存。详细覆盖范围见 [E5-09 实测记录](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/engineering/evidence/E5-09/REPORT.md)。Android/iOS 应用的「打印」也会在交给系统之前替换可用公式；没有真机打印/PDF 成品证据，手机浏览器没有这个原生打印入口。macOS 桌面复用 Electron 导出路径，未做真机测试。HTML (Markdown) 未验收，Word 和 Markdown .zip 不接管，后者保留源码。实时文档打印是另一条路径，[E5-08](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/engineering/evidence/E5-08/REPORT.md) 记录了 Windows 上的成功结果和接管前的对照。
 
 **浏览器访问需要安全上下文。** Typst 的 Worker 资源用 WebCrypto 校验，而浏览器只在 `https://` 或 `http://localhost` 下提供它。把 Docker/内网部署以 `http://<内网IP>:6806` 打开属于非安全上下文：插件会退回 KaTeX 并给出说明。请改用 `https://`、通过 SSH 隧道访问 `localhost`，或使用桌面客户端。
 
@@ -67,11 +67,11 @@ Next 使用独立插件目录和设置命名空间。已有 `\t{}` / `\traw{}` �
 
 **文档离线导出：** 保存笔记后，在文档标题菜单的「插件」下找带有 `(Typst)` 的「便携 HTML」或「紧凑 ZIP」；桌面 Web 上它们位于「文档导出 (Typst)」子菜单。便携 HTML 可单独打开；紧凑 ZIP 须先完整解压再打开 `index.html`，保留资源相对路径。两者读取已保存的笔记，不写回，并报告失败公式和不支持的内容。
 
-**桌面 Web PDF（0.1.10 起）：** 在同一个「文档导出 (Typst)」子菜单选择「导出 PDF（浏览器打印）」并由浏览器「另存为 PDF」，或选择「直接下载 PDF（固定排版）」与「下载」。两条路径只处理单篇已保存内容，不调用外部 PDF 服务。直接下载不复刻思源主题；更在意布局时优先用浏览器打印。思源原生「导出」保留不变，菜单后缀用于区分其他插件的同类入口。详见[使用说明](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/USAGE.md)。
+**桌面 Web PDF（0.1.10 起）：** 在同一个「文档导出 (Typst)」子菜单选择「导出 PDF（浏览器打印）」并由浏览器「另存为 PDF」，或选择「直接下载 PDF（固定排版）」与「下载」。两条路径只处理单篇已保存内容，不调用外部 PDF 服务。直接下载不复刻思源主题；更在意布局时优先用浏览器打印。思源原生「导出」保留不变，菜单后缀用于区分其他插件的同类入口。详见[使用说明](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/USAGE.md)。
 
 ## 使用
 
-> 完整使用说明（渲染档位、编辑器快捷键、转换、预设、排障）见[使用文档](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/USAGE.md)。
+> 完整使用说明（渲染档位、编辑器快捷键、转换、预设、排障）见[使用文档](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/USAGE.md)。
 
 
 使用正常的数学公式块，将 Typst 内容包裹在 `\t{typst content}` 中，例如：
@@ -112,7 +112,7 @@ integral _1 ^n 1 / x "d" x  = ln n
 ## Current Limitations
 
 - 插件的离线文档导出与上文的原生导出接管是两条独立路径；两者都不保证保留交互内容。
-- [离线导入测试](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.19/docs/engineering/evidence/E3-07/locked-universe-examples-r222.json)核验了 6 个 Typst Universe 包归档，7 个用例通过。测试覆盖 CeTZ 0.3.4、Fletcher 0.5.8 和 Lilaq 0.3.0 等指定版本。其他包或版本可能与内置编译器不兼容。
+- [离线导入测试](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.20/docs/engineering/evidence/E3-07/locked-universe-examples-r222.json)核验了 6 个 Typst Universe 包归档，7 个用例通过。测试覆盖 CeTZ 0.3.4、Fletcher 0.5.8 和 Lilaq 0.3.0 等指定版本。其他包或版本可能与内置编译器不兼容。
 
 ## Caveats
 
