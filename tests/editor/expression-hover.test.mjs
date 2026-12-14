@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { expressionAt } from "../../src/editor/expression-range.ts";
-import { markedExpression, locatePaint, locateMathMl, paintBounds } from "../../src/editor/expression-hover.ts";
+import { installExpressionHover, markedExpression, locatePaint, locateMathMl, paintBounds } from "../../src/editor/expression-hover.ts";
 
 function hovered(text, pos) {
   const range = expressionAt(text, pos);
@@ -94,4 +94,42 @@ test("an outline-free space uses its neighbors without spanning different rows",
   const row = right => ({ querySelectorAll: () => [glyph(5, 20, 9), space, right] });
   assert.deepEqual(paintBounds(row(glyph(19, 20, 8)), [space], "space"), [new DOMRect(14, 20, 5, 10)]);
   assert.deepEqual(paintBounds(row(glyph(19, 45, 8)), [space], "space"), []);
+});
+
+test("preview hover stays behind the output in its scroll container, even when zoomed", () => {
+  const win = Object.assign(new EventTarget(), {
+    AbortController, clearTimeout, setTimeout: callback => callback(),
+  });
+  const sourceBoxes = [];
+  const root = { appendChild: box => { root.box = box; } };
+  const output = {
+    parentNode: root,
+    getBoundingClientRect: () => ({ left: 27, top: -10, right: 81, bottom: 26 }),
+  };
+  const ink = { style: {}, querySelectorAll: () => [token] };
+  const token = {
+    parentNode: ink, textContent: "x", isConnected: true, matches: () => true,
+    getClientRects: () => [{ left: 10, top: 90, right: 20, bottom: 100, width: 10 }],
+  };
+  const doc = {
+    defaultView: win, elementsFromPoint: () => [token],
+    body: { append: box => sourceBoxes.push(box) },
+    createElement: () => ({
+      style: {}, setAttribute() {}, remove() { this.removed = true; },
+      getBoundingClientRect: () => ({ left: 4, top: -32, width: 2, height: 2 }),
+    }),
+  };
+  const field = Object.assign(new EventTarget(), {
+    ownerDocument: doc, value: "x",
+    getBoundingClientRect: () => ({ left: 0, top: 80, right: 100, bottom: 120 }),
+  });
+  const dispose = installExpressionHover(field, ink, () => true, { preview: () => output });
+  field.dispatchEvent(new Event("mousemove"));
+  assert.equal(sourceBoxes.length, 1);
+  const { cssText, left, top, width, height } = root.box.style;
+  assert.match(cssText, /position:absolute;z-index:-1/);
+  assert.deepEqual([left, top, width, height], ["10px", "10px", "30px", "20px"]);
+  win.dispatchEvent(new Event("scroll"));
+  assert.ok(root.box.removed && sourceBoxes[0].removed);
+  dispose();
 });
