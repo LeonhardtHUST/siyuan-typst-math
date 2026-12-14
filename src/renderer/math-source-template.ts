@@ -16,9 +16,13 @@ export const buildCjkTextRule = (families: readonly string[]): string => {
   const usable = families.filter((family) => typeof family === "string" && family.trim().length > 0).map((f) => f.trim());
   const stack = usable.length > 0 ? usable : defaultFontFamilies;
   const list = stack.map((family) => `"${family.replace(/"/g, '\\"')}"`).join(", ");
-  // Typst 也把数字解析为 math.text。给它们套上正文样式会让两侧的源码空格
-  // 参与排版（如 lim_(u arrow 0)），因此直接返回原数学元素。
-  return `#set text(font: (${list}))\n#show math.text: it => if it.text.contains(std.regex("^[0-9]+([.][0-9]+)?$")) { it } else { std.text(font: (${list}), it) }`;
+  // 与 Typst 的数学文本排版保持一致：单个字素和仅含数字、句点的文本忽略两侧空格。
+  // 多行文本也忽略两侧空格，但仍需字体回退，用 attach 保留其作为单个数学元素的间距。
+  const native = 'it.text.clusters().len() <= 1 or it.text.contains(std.regex("^[0-9.]+$"))';
+  const multiline = String.raw`it.text.contains(std.regex("[\u{a}-\u{d}\u{85}\u{2028}\u{2029}]"))`;
+  // 让 show 规则仍占一行，保持编译诊断中的源码行号。
+  const styled = `let styled = std.text(font: (${list}), it); if ${multiline} { std.math.attach(styled) } else { styled }`;
+  return `#set text(font: (${list}))\n#show math.text: it => if ${native} { it } else { ${styled} }`;
 };
 
 export const cjkTextRule = buildCjkTextRule(defaultFontFamilies);
