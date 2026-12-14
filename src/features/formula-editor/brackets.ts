@@ -24,6 +24,11 @@ const ignoredRanges = (source: string): readonly (readonly [number, number])[] =
   while (index < source.length) {
     const char = source[index];
     const next = source[index + 1];
+    if (char === "\\" && next && /[()[\]{}"\\]/.test(next)) {
+      ranges.push([index, index + 2]);
+      index += 2;
+      continue;
+    }
     if (char === '"') {
       const start = index;
       index += 1;

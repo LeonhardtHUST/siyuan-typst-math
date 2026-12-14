@@ -1,0 +1,187 @@
+type Bounds = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
+type Widget = "find" | "history" | "completion";
+type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null };
+
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
+const records = new WeakMap<Element, {
+  refresh: () => void;
+  add: (popup: Popup) => () => void;
+}>();
+
+/** Fixed-position elements use layout-viewport coordinates, even after a pinch/pan. */
+export function editorViewport(win: Window): Bounds {
+  const vv = win.visualViewport;
+  const marker = win.document?.querySelector?.("[data-typst-safe-area]");
+  const safe = marker ? win.getComputedStyle(marker) : null;
+  const inset = (value?: string) => Math.max(8, parseFloat(value ?? "") || 0);
+  const x = vv?.offsetLeft ?? 0;
+  const y = vv?.offsetTop ?? 0;
+  const left = x + inset(safe?.paddingLeft);
+  const top = y + inset(safe?.paddingTop);
+  const right = x + (vv?.width || win.innerWidth) - inset(safe?.paddingRight);
+  const bottom = y + (vv?.height || win.innerHeight) - inset(safe?.paddingBottom);
+  return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
+// Keep the source visible and move the editor only as far as necessary to fit
+// the accessory. In very short viewports both regions scroll independently.
+export function fitPanel(view: Bounds, panel: Pick<Bounds, "left" | "top" | "width" | "height">, reserve: number) {
+  const left = clamp(panel.left, view.left, view.right - panel.width);
+  const maxTop = view.bottom - panel.height;
+  let top = clamp(panel.top, view.top, maxTop);
+  const above = top - view.top;
+  const below = maxTop - top;
+  if (reserve > Math.max(above, below)) {
+    top = above > below ? view.top + reserve : maxTop - reserve;
+    top = clamp(top, view.top, maxTop);
+  }
+  return { left, top };
+}
+
+function size(popup: Popup, view: Bounds, panelWidth: number) {
+  const { element, kind } = popup;
+  const width = kind === "history" ? 380 : kind === "find" ? Math.min(448, panelWidth) : panelWidth;
+  element.style.width = Math.min(width, view.width) + "px";
+  const height = kind === "history" ? Math.min(480, view.height * .6)
+    : kind === "completion" ? Math.min(240, element.scrollHeight + 2) : element.scrollHeight + 2;
+  const minimum = kind === "history" ? 140 : kind === "completion" ? 96 : height;
+  return { height, reserve: Math.min(height, minimum, Math.max(0, view.height - 108)) + 6 };
+}
+
+/** One observer set per native editor, including its optional floating children.
+ * Never rewrite the user's width or height. Only cap them while space is tight. */
+export function installPanelViewport(panel: HTMLElement): () => void {
+  const view = panel.ownerDocument.defaultView;
+  if (!view?.requestAnimationFrame || view.getComputedStyle(panel).position !== "fixed") return () => {};
+  const win = view;
+  const safe = panel.ownerDocument.createElement("i");
+  safe.setAttribute("data-typst-safe-area", "");
+  safe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;inset:0 auto auto 0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+  panel.append(safe);
+  const popups = new Set<Popup>();
+  const style = panel.style;
+  const original = { left: style.left, top: style.top, maxWidth: style.maxWidth, maxHeight: style.maxHeight };
+  const applied = { ...original };
+  type Property = keyof typeof original;
+  function set(key: Property, value: string) {
+    if (style[key] !== value) style[key] = value;
+    applied[key] = style[key];
+  }
+  let disposed = false;
+  let frame = 0;
+  function refresh() {
+    if (disposed || !panel.isConnected || !panel.getClientRects().length) return;
+    // SiYuan can reposition or drag the panel while it is open.
+    for (const key of Object.keys(original) as Property[]) {
+      if (style[key] !== applied[key]) original[key] = style[key];
+    }
+    const view = editorViewport(win);
+    set("maxWidth", view.width + "px");
+    const sizes = Array.from(popups, popup => ({ popup, ...size(popup, view, panel.clientWidth) }));
+    const reserve = Math.max(0, ...sizes.map(item => item.reserve));
+    set("maxHeight", "min(80vh, " + Math.max(0, view.height - reserve) + "px)");
+    // offset* ignores the panel's entrance transform.
+    const px = (value: string, fallback: number) => value.endsWith("px") ? parseFloat(value) : fallback;
+    const desired = {
+      left: px(original.left, panel.offsetLeft), top: px(original.top, panel.offsetTop),
+      width: panel.offsetWidth, height: panel.offsetHeight,
+    };
+    const { left, top } = fitPanel(view, desired, reserve);
+    set("left", left === desired.left ? original.left : left + "px");
+    set("top", top === desired.top ? original.top : top + "px");
+    // Give completion priority while the source has focus. If search remains
+    // open in the background, prefer the opposite side whenever it fits.
+    sizes.sort((a, b) => Number(b.popup.kind === "completion") - Number(a.popup.kind === "completion"));
+    let occupiedAbove: boolean | undefined;
+    for (const { popup, height, reserve: needed } of sizes) {
+      const { element, kind, anchor } = popup;
+      const below = view.bottom - top - desired.height - 6;
+      const above = top - view.top - 6;
+      const openAbove = occupiedAbove === false && above >= needed - 6 ? true
+        : occupiedAbove === true && below >= needed - 6 ? false : below < needed - 6 && above > below;
+      occupiedAbove = openAbove;
+      const limit = Math.max(0, Math.min(height, openAbove ? above : below));
+      const limitPx = limit + "px";
+      const changed = element.style.maxHeight !== limitPx;
+      element.style.maxHeight = limitPx;
+      if (kind === "history" || element.popover === "manual") {
+        const end = anchor?.getBoundingClientRect().right ?? left + desired.width;
+        element.style.left = clamp(end - element.offsetWidth, view.left, view.right - element.offsetWidth) + "px";
+        element.style.top = (openAbove ? top - 6 - element.offsetHeight : top + desired.height + 6) + "px";
+      } else {
+        element.style.top = openAbove ? "auto" : "calc(100% + 6px)";
+        element.style.bottom = openAbove ? "calc(100% + 6px)" : "auto";
+      }
+      if (kind === "completion" && changed) {
+        const active = element.querySelector<HTMLElement>('[aria-selected="true"]');
+        if (active) revealOption(element, active);
+      }
+    }
+  }
+  function schedule() {
+    if (!disposed && !frame) frame = win.requestAnimationFrame(() => { frame = 0; refresh(); });
+  }
+  const resize = win.ResizeObserver && new win.ResizeObserver(schedule);
+  resize?.observe(panel);
+  const mutation = win.MutationObserver && new win.MutationObserver(() => {
+    if ((Object.keys(applied) as Property[]).some(key => style[key] !== applied[key])) schedule();
+  });
+  mutation?.observe(panel, { attributes: true, attributeFilter: ["style"] });
+  win.addEventListener("resize", schedule);
+  win.visualViewport?.addEventListener("resize", schedule);
+  win.visualViewport?.addEventListener("scroll", schedule);
+  records.set(panel, {
+    refresh,
+    add(popup) {
+      popups.add(popup);
+      resize?.observe(popup.element);
+      refresh();
+      return () => {
+        resize?.unobserve(popup.element);
+        popups.delete(popup);
+        schedule();
+      };
+    },
+  });
+  refresh();
+  return () => {
+    disposed = true;
+    records.delete(panel);
+    if (frame) win.cancelAnimationFrame(frame);
+    win.removeEventListener("resize", schedule);
+    win.visualViewport?.removeEventListener("resize", schedule);
+    win.visualViewport?.removeEventListener("scroll", schedule);
+    mutation?.disconnect();
+    resize?.disconnect();
+    safe.remove();
+    for (const key of Object.keys(original) as Property[]) {
+      if (style[key] === applied[key]) style[key] = original[key];
+    }
+  };
+}
+
+export function revealOption(list: HTMLElement, option: HTMLElement) {
+  if (list.clientHeight <= 0) return;
+  const top = option.offsetTop;
+  const bottom = top + option.offsetHeight;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top, bottom - list.clientHeight);
+}
+
+export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widget, anchor?: HTMLElement | null) {
+  const record = records.get(panel);
+  // A manual popover stays inside the host panel for focus and pointer
+  // handling, but paints above its overflow and stacking contexts.
+  if (record && kind === "completion" && typeof element.showPopover === "function") {
+    element.popover = "manual";
+    try {
+      element.showPopover();
+      element.style.position = "fixed";
+      element.style.inset = "auto";
+    } catch {
+      element.removeAttribute("popover");
+    }
+  }
+  const dispose = record?.add({ element, kind, anchor });
+  return { refresh: () => record?.refresh(), dispose: () => dispose?.() };
+}

@@ -12,6 +12,9 @@ export type SelectionWrapInput = {
   selectionEnd: number;
   selectionDirection?: SelectionDirection;
   key: string;
+  code?: string;
+  shiftKey?: boolean;
+  repeat?: boolean;
   isComposing?: boolean;
   keyCode?: number;
   ctrlKey?: boolean;
@@ -132,12 +135,58 @@ export const planSelectionWrap = (
 const brackets = new Map([["(", ")"], ["[", "]"], ["{", "}"]]);
 const openingBrackets = new Map([...brackets].map(([open, close]) => [close, open]));
 
+// Shift+[ produces { on common layouts. The selected opener disambiguates
+// square and curly brackets; prefer the actual character on other layouts.
+const unwrapKeys = new Map([
+  ["(", ["9", "Digit9"]], ["[", ["{", "BracketLeft"]], ["{", ["[", "BracketLeft"]],
+  ["<", [",", "Comma"]], ['"', ["'", "Quote"]], ["|", ["\\", "Backslash"]],
+]);
+
+function escapedAt(value: string, at: number): boolean {
+  let count = 0;
+  while (value[at - count - 1] === "\\") count++;
+  return count % 2 !== 0;
+}
+
+function planUnwrap(input: SelectionWrapInput, skipAt?: SelectionWrappingOptions["skip"]): SelectionWrapPlan | null {
+  const { value, selectionStart: from, selectionEnd: to, key, code } = input;
+  if (!input.shiftKey || input.repeat || (input.ctrlKey && input.metaKey)) return null;
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || to > value.length || to - from < 2) return null;
+  const open = value[from];
+  const close = (input.pairs ?? defaultSelectionWrapPairs)[open];
+  const keys = unwrapKeys.get(open);
+  if (!keys || !close || value[to - 1] !== close) return null;
+  if (key !== open && key !== keys[0] && code !== keys[1]) return null;
+  if (escapedAt(value, from) || skipAt?.(from, to)) return null;
+  const selected = value.slice(from, to);
+  if (brackets.has(open)) {
+    const pair = findMatchingBracket(selected, 0);
+    if (!pair.matched || pair.to !== selected.length - 1) return null;
+  } else {
+    // Don't strip the ends of two adjacent strings, absolute values or angles.
+    let depth = 1;
+    for (let i = 1; i < selected.length; i++) {
+      if (selected[i] === "\\") { i++; continue; }
+      if (selected[i] === close) {
+        if (--depth === 0 && i !== selected.length - 1) return null;
+      } else if (selected[i] === open) depth++;
+    }
+    if (depth !== 0) return null;
+  }
+  const text = selected.slice(1, -1);
+  return {
+    from, to, text, expectedValue: value.slice(0, from) + text + value.slice(to),
+    selectionStart: from, selectionEnd: to - 2,
+    selectionDirection: normalizeDirection(input.selectionDirection),
+  };
+}
+
 export function planBracketEdit(
   input: SelectionWrapInput, skipAt?: SelectionWrappingOptions["skip"],
 ): SelectionWrapPlan | null {
   const { value, key, selectionStart: at, selectionEnd: end } = input;
-  if (input.isComposing || input.keyCode === 229 || input.ctrlKey || input.metaKey ||
-      input.altKey || input.readOnly || input.disabled) return null;
+  if (input.isComposing || input.keyCode === 229 || input.altKey || input.readOnly || input.disabled) return null;
+  if (input.ctrlKey || input.metaKey) return planUnwrap(input, skipAt);
   if (at !== end) {
     const wrap = planSelectionWrap(input);
     return wrap && !skipAt?.(at, end) ? wrap : null;
@@ -157,9 +206,7 @@ export function planBracketEdit(
   const from = remove ? at - 1 : at;
   const to = remove ? at + 1 : at;
   // Check outside the delimiters so text(...) can still be closed or erased.
-  let backslashes = 0;
-  while (value[from - backslashes - 1] === "\\") backslashes++;
-  if (backslashes % 2) return null;
+  if (escapedAt(value, from)) return null;
   const check = skip ? at + 1 : from;
   if (skipAt?.(check, check)) return null;
   if (skip) {
@@ -241,6 +288,9 @@ export const installSelectionWrapping = (
       selectionEnd: end,
       selectionDirection: target.selectionDirection,
       key: event.key,
+      code: event.code,
+      shiftKey: event.shiftKey,
+      repeat: event.repeat,
       isComposing: composing || event.isComposing === true,
       keyCode: event.keyCode,
       ctrlKey: event.ctrlKey,
@@ -251,6 +301,7 @@ export const installSelectionWrapping = (
       pairs: options.pairs,
     }, options.skip);
     if (!plan) return;
+    if (event.ctrlKey || event.metaKey) event.stopPropagation();
     if (collapsed && plan.expectedValue === before) {
       event.preventDefault();
       target.setSelectionRange(plan.selectionStart, plan.selectionEnd);

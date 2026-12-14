@@ -4,6 +4,7 @@ import { resolveEditorTypstDraft } from "../features/formula-editor/preview-sour
 
 export type HoverProbe = (body: string, raw: boolean, signal: AbortSignal) => Promise<SVGSVGElement | null>;
 export type ExpressionHover = {
+  bindTracker?: (box: HTMLTextAreaElement, overlay: HTMLElement, enabled: () => boolean, signal: AbortSignal) => void;
   preview: (source: string) => Element | null;
   probe: HoverProbe;
   mathml?: (body: string) => Element | null;
@@ -74,9 +75,11 @@ export function locateMathMl(probe: Element, preview: Element): Element | null {
   return index < 0 ? null : locateMathMl(probe.children[index], preview.children[index]);
 }
 
-function backdrop(doc: Document, rects: DOMRect[], { clip, preview }:
+export function backdrop(doc: Document, rects: DOMRect[], { clip, preview }:
     { clip: DOMRect; preview?: never } | { preview: Element; clip?: never }) {
   if (!rects.length) return;
+  const host = (preview?.parentNode as ShadowRoot | undefined)?.host;
+  if (host?.hasAttribute("data-typst-preview")) clip = host.getBoundingClientRect();
   const left = Math.max(clip?.left ?? -Infinity, Math.min(...rects.map(r => r.left)) - 3);
   const top = Math.max(clip?.top ?? -Infinity, Math.min(...rects.map(r => r.top)) - 2);
   const right = Math.min(clip?.right ?? Infinity, Math.max(...rects.map(r => r.right)) + 3);
@@ -120,6 +123,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
   const win = doc.defaultView!;
   const listeners = new win.AbortController();
   const { signal } = listeners;
+  options.bindTracker?.(field, ink, enabled, signal);
   let target: Element | null = null;
   let timer: number | undefined;
   let pending: AbortController | undefined;
@@ -202,7 +206,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
     await paint();
   }
   field.addEventListener("mousemove", event => {
-    if (composing || event.buttons || !enabled()) return clear();
+    if (composing || event.buttons || event.ctrlKey || event.metaKey || !enabled()) return clear();
     const previous = ink.style.pointerEvents;
     let hit: Element | undefined;
     try {

@@ -1,6 +1,7 @@
 import { throwIfAborted } from "../../libs/abort-compat.ts";
 import { indexFormulaSnapshot, type FormulaCandidate, type FormulaIndex } from './index.ts';
 import { nativeDocumentExportInput } from '../formula-export/document-export-input.ts';
+import { documentModeAttributes, readBlockOverride, type BlockOverride } from "../document-mode/mode.ts";
 import type { EquationOutline } from '../equation-reference/outline.ts';
 import { createSavedEquationCollector, savedOutlineProjectedTypes } from '../equation-reference/saved-outline.ts';
 
@@ -10,7 +11,7 @@ const excluded = new Set(['script','iframe','template','object','embed','svg','p
 const ownerTags = new Set(['div','p','li','blockquote','h1','h2','h3','h4','h5','h6','table','td','th']);
 
 type SavedFormulaDocument = Extract<FormulaIndex<null>,{ok:false}> |
-  Readonly<{ok:true; formulas:Extract<FormulaIndex<null>,{ok:true}>; outline:EquationOutline}>;
+  Readonly<{ok:true; formulas:Extract<FormulaIndex<null>,{ok:true}>; outline:EquationOutline; overrides: ReadonlyMap<string, BlockOverride>}>;
 
 /** Read the native preview representation, never attach HTML or load linked assets. */
 export function indexSavedFormulaMarkup(document: Document, documentId: string, html: string): SavedFormulaDocument {
@@ -19,6 +20,7 @@ export function indexSavedFormulaMarkup(document: Document, documentId: string, 
   const template = document.createElement('template');
   template.innerHTML = html;
   const rows: FormulaCandidate<null>[] = [];
+  const overrides = new Map<string, BlockOverride>();
   const outline = createSavedEquationCollector(documentId);
   let visited = 0, units = 0;
   type Owner = Readonly<{ element: Element; blockId: string }>;
@@ -42,6 +44,13 @@ export function indexSavedFormulaMarkup(document: Document, documentId: string, 
       if (source === null || (element.closest('td,th') && /<br\s*\/?>/i.test(source))) return 'unlocatable';
       units += source.length;
       if (rows.length >= 2048 || units > 512 * 1024) return 'over-budget';
+      if (kind === "block") {
+        const { override } = readBlockOverride({
+          [documentModeAttributes.typst]: get(documentModeAttributes.typst),
+          [documentModeAttributes.katex]: get(documentModeAttributes.katex),
+        });
+        if (override) overrides.set(direct, override);
+      }
       rows.push({node:null,kind,source,blockId:kind === 'block' ? direct : owner?.blockId ?? '', owner:kind === 'block' ? element : owner?.element});
       return null;
     }
@@ -58,7 +67,7 @@ export function indexSavedFormulaMarkup(document: Document, documentId: string, 
   }
   const formulas = indexFormulaSnapshot(documentId,rows);
   if (formulas.ok === false) return formulas;
-  return {ok:true,formulas,outline:outline.finish()};
+  return {ok:true,formulas,outline:outline.finish(),overrides};
 }
 
 export async function loadSavedFormulaIndex(document: Document, documentId: string, signal: AbortSignal): Promise<SavedFormulaDocument> {
