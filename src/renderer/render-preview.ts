@@ -136,6 +136,57 @@ export function clearRenderPreview(
 // firstElementChild remains the SVG, MathML or diagnostic.
 const selectionSlots = new WeakMap<object, HTMLSlotElement>();
 
+// The source's line boxes have no geometric relationship to the formula.
+// Paint the actual output, keeping transient styles outside the exported SVG.
+// Display MathML fills the row, so highlight its contents instead of the row.
+const selectionStyle = `
+:host > math ::selection, :host > svg ::selection { background-color: transparent; color: currentColor; }
+:host > svg:first-child, :host > math:first-child:not([display="block"]),
+:host > math:first-child[display="block"] > * {
+  background-color: var(--b3-theme-primary-light, rgba(66, 133, 244, .32));
+}`;
+
+export function observePreviewSelection(doc: Document): () => void {
+  const active = new Map<HTMLSlotElement, HTMLStyleElement>();
+  const update = () => {
+    const selection = doc.getSelection();
+    const selected = new Set<HTMLSlotElement>();
+    if (selection && !selection.isCollapsed) {
+      for (let i = 0; i < selection.rangeCount; i++) {
+        const range = selection.getRangeAt(i);
+        const ancestor = range.commonAncestorContainer;
+        const scope = ancestor.nodeType === 1 ? ancestor as Element : ancestor.parentElement;
+        if (!scope) continue;
+        const source = scope.closest("[data-typst-source]");
+        if (!source && ancestor.nodeType === 3) continue;
+        for (const node of source ? [source] : scope.querySelectorAll("[data-typst-source]")) {
+          const root = node.parentElement?.shadowRoot;
+          const slot = root && selectionSlots.get(root);
+          if (!slot || !range.intersectsNode(node)) continue;
+          selected.add(slot);
+          if (active.has(slot)) continue;
+          // The slot survives redraws and its fallback is not part of the light DOM.
+          const style = doc.createElement("style");
+          style.textContent = selectionStyle;
+          slot.append(style);
+          active.set(slot, style);
+        }
+      }
+    }
+    for (const [slot, style] of active) {
+      if (selected.has(slot)) continue;
+      style.remove();
+      active.delete(slot);
+    }
+  };
+  doc.addEventListener("selectionchange", update);
+  return () => {
+    doc.removeEventListener("selectionchange", update);
+    for (const style of active.values()) style.remove();
+    active.clear();
+  };
+}
+
 export function replacePreviewOutput(
   target: { replaceChildren(...nodes: Node[]): void },
   ...nodes: Node[]

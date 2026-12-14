@@ -2612,6 +2612,44 @@ test("entry editor notices never interpolate source-bearing failure payloads", a
 });
 
 for (const display of ["block", "inline"]) {
+  test(`${display} selection follows the output without styling the source or exported SVG`, async t => {
+    const host = await createHost(display);
+    t.after(() => host.plugin.onunload());
+    const { element, document } = host;
+    const request = { isCurrent: () => true, signal: { aborted: false } };
+    const root = preview.ensureRenderPreview(element, display, request);
+    const svg = document.createElement("svg");
+    preview.replacePreviewOutput(root, svg);
+    const source = element.querySelector("[data-typst-source]");
+    const text = source.textContent;
+    const slot = root.children.at(-1);
+    let intersects = false;
+    const range = { commonAncestorContainer: host.root, intersectsNode: n => intersects && n === source };
+    const selection = { isCollapsed: false, rangeCount: 1, getRangeAt: () => range };
+    document.getSelection = () => selection;
+    const update = () => host.emitDocument("selectionchange", {});
+    update();
+    assert.equal(slot.children.length, 0);
+    intersects = true;
+    update();
+    update();
+    assert.equal(slot.children.length, 1);
+    assert.match(slot.firstElementChild.textContent, /:host > svg/);
+    assert.equal(source.textContent, text);
+    assert.equal(svg.getAttribute("style"), null);
+    assert.equal(svg.children.length, 0);
+    preview.replacePreviewOutput(root, document.createElement("math"));
+    assert.match(root.children.at(-1).firstElementChild.textContent, /:host > math/);
+    selection.isCollapsed = true;
+    update();
+    assert.equal(slot.children.length, 0);
+    selection.isCollapsed = false;
+    update();
+    host.plugin.onunload();
+    assert.equal(slot.children.length, 0);
+    assert.equal(host.documentListenerCount("selectionchange"), 0);
+  });
+
   test(`${display} preview projects selectable Markdown once and refreshes it on reuse`, async t => {
     const host = await createHost(display);
     t.after(() => host.plugin.onunload());
