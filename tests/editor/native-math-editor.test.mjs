@@ -2630,3 +2630,28 @@ test("transient save blur preserves the selected completion, real blur dismisses
   assert.equal(listboxOf(host), undefined);
   enhancer.dispose();
 });
+
+test("an occluded or hidden suggestion never accepts on Tab or Enter", t => {
+  const host = createHost({ source: "" });
+  host.renderElement.closest = () => null;
+  const enhancer = createEnhancer([]);
+  t.after(() => enhancer.dispose());
+  enhancer.enhance(host.detail);
+  for (const key of ["Tab", "Enter"]) {
+    for (const visibility of ["covered", "hidden", "visible"]) {
+      typeSource(host, "al");
+      const list = listboxOf(host);
+      const row = optionsOf(list)[0];
+      const label = row.firstElementChild ?? row;
+      label.rect = { left: 20, top: 60, width: 32, height: 20 };
+      row.checkVisibility = () => visibility !== "hidden";
+      host.document.elementFromPoint = (x, y) => {
+        assert.deepEqual([x, y], [36, 70]);
+        return visibility === "covered" ? host.textarea : label;
+      };
+      pressKey(host, key);
+      assert.equal(listboxOf(host), undefined);
+      assert.equal(host.textarea.value, visibility === "visible" ? "alpha" : key === "Tab" ? "al\t" : "al");
+    }
+  }
+});

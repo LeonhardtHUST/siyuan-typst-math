@@ -17,3 +17,48 @@ export function animatePanelOut(element: Element, id: string,
   animation.id = id;
   return animation;
 }
+
+/** Keep at most one inert exit per popup kind. Refreshing candidates skips motion. */
+export function panelPopupMotion(id: string) {
+  let entrance: Animation | undefined;
+  let finishExit: (() => void) | undefined;
+  const enabled = (el: HTMLElement) => typeof el.animate === "function" &&
+    !el.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  function reset() {
+    finishExit?.();
+    entrance?.cancel();
+    entrance = undefined;
+  }
+  return {
+    reset,
+    open(el: HTMLElement) {
+      reset();
+      if (enabled(el)) {
+        try { entrance = animatePanelIn(el, id + "-open"); } catch { /* Optional. */ }
+      }
+    },
+    close(el: HTMLElement, remove: () => void, immediate = false) {
+      const win = el.ownerDocument.defaultView;
+      if (!win || immediate || !enabled(el)) { reset(); remove(); return; }
+      el.inert = true;
+      el.setAttribute("aria-hidden", "true");
+      el.removeAttribute("role");
+      el.style.pointerEvents = "none";
+      try {
+        const { opacity, transform } = win.getComputedStyle(el);
+        reset();
+        const exit = animatePanelOut(el, id + "-close", { opacity, transform });
+        const finish = () => {
+          if (finishExit !== finish) return;
+          finishExit = undefined;
+          win.clearTimeout(timer);
+          exit.onfinish = null;
+          exit.cancel();
+          remove();
+        };
+        const timer = win.setTimeout(finish, 220);
+        finishExit = exit.onfinish = finish;
+      } catch { remove(); }
+    },
+  };
+}

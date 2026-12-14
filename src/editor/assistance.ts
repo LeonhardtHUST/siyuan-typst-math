@@ -1,6 +1,8 @@
+import { scrollHover } from "./hover-scroll.ts";
 import { docsActionHint, fillHelpCard, matchesDocsTrigger, type HelpRenderer } from "./help-card.ts";
 import { currentLocale, t } from "../i18n/index.ts";
 import { animatePanelIn, animatePanelOut } from "./panel-motion.ts";
+import { editorViewport } from "./panel-viewport.ts";
 import { resolveDiagnosticTargets } from "../features/formula-editor/diagnostics.ts";
 import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
 import type { EditorSettings } from "../features/settings/editor-settings.ts";
@@ -25,6 +27,7 @@ const palette = ["#9b67d6", "#168e91", "#d18722", "#507ddb", "#cb5786"];
 const formatRulesCss = `
 .typst-format-rules {
   width: min(262px, calc(90vw - 12px));
+  max-width: 100%;
   text-align: start;
   font: 13px/1.5 var(--b3-font-family, system-ui);
 }
@@ -131,7 +134,7 @@ export function installAssistance(
   toolbar.insertBefore(controls, anchor);
   const popup = doc.createElement("div");
   popup.className = "typst-assist-popup";
-  popup.style.cssText = "position:fixed;z-index:10001;background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#333);box-shadow:var(--b3-dialog-shadow,0 3px 18px #0003);padding:6px;border-radius:7px;max-width:min(380px,90vw);max-height:45vh;overflow:auto;line-height:1.55;font-size:13px;white-space:normal;overflow-wrap:anywhere";
+  popup.style.cssText = "position:fixed;z-index:10001;background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#333);box-shadow:var(--b3-dialog-shadow,0 3px 18px #0003);padding:6px;border-radius:7px;box-sizing:border-box;width:max-content;overflow:auto;overscroll-behavior:contain;line-height:1.55;font-size:13px;white-space:normal;overflow-wrap:anywhere";
   popup.hidden = true;
   panel.appendChild(popup);
   let mode = "";
@@ -146,6 +149,7 @@ export function installAssistance(
   let departing: HTMLElement | undefined;
   let departureTimer = 0;
   const originalCursor = box.style.cursor;
+  const wheel = (event: WheelEvent) => scrollHover(event, popup);
   let triggered = false;
   let composing = false;
   let issues: MathIssue[] = [];
@@ -174,7 +178,8 @@ export function installAssistance(
   }
   function hide() {
     win.clearTimeout(timer);
-    if ((mode === "help" || mode === "rules") && !popup.hidden && !signal.aborted && motionEnabled()) {
+    win.removeEventListener("wheel", wheel, true);
+    if ((mode === "help" || mode === "rules" || mode === "menu") && !popup.hidden && !signal.aborted && motionEnabled()) {
       // Keep only an inert visual copy for the exit. The live card closes and
       // cancels compilation immediately, just like the editor closes its input.
       const style = win.getComputedStyle(popup);
@@ -196,6 +201,7 @@ export function installAssistance(
       } catch { clearMotion(); }
     }
     mode = "";
+    editMenu.setAttribute("aria-expanded", "false");
     helpRender?.abort();
     helpRender = undefined;
     popup.hidden = true;
@@ -208,15 +214,28 @@ export function installAssistance(
     win.clearTimeout(timer);
     if (mode === "help") hide();
   }
+  function place(x: number, y: number) {
+    const view = editorViewport(win);
+    popup.style.maxWidth = Math.min(380, view.width) + "px";
+    popup.style.maxHeight = Math.min(win.innerHeight * .45, view.height) + "px";
+    popup.style.left = Math.max(view.left, Math.min(x, view.right - popup.offsetWidth)) + "px";
+    popup.style.top = Math.max(view.top, Math.min(y, view.bottom - popup.offsetHeight)) + "px";
+  }
+  function adjustPopup() {
+    if (!popup.hidden) place(popup.offsetLeft, popup.offsetTop);
+  }
+  win.visualViewport?.addEventListener("resize", adjustPopup, { signal });
+  win.visualViewport?.addEventListener("scroll", adjustPopup, { signal });
+  win.addEventListener("resize", adjustPopup, { signal });
   function show(kind: string, x: number, y: number) {
     const opening = mode !== kind || popup.hidden;
     if (opening) clearMotion();
     mode = kind;
+    if (kind === "help") win.addEventListener("wheel", wheel, { signal, capture: true, passive: false });
     popup.hidden = false;
     popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
-    popup.style.left = Math.max(4, Math.min(x, win.innerWidth - popup.offsetWidth - 8)) + "px";
-    popup.style.top = Math.max(4, Math.min(y, win.innerHeight - popup.offsetHeight - 8)) + "px";
-    if (opening && (kind === "help" || kind === "rules") && motionEnabled()) {
+    place(x, y);
+    if (opening && (kind === "help" || kind === "rules" || kind === "menu") && motionEnabled()) {
       try {
         entrance = animatePanelIn(popup, `typst-${kind}-open`);
       } catch { /* Motion is optional; the card remains usable. */ }
@@ -368,7 +387,7 @@ export function installAssistance(
   const foldButton = button(controls, foldTitle, toggleFold, "iconContract");
   foldButton.setAttribute("data-typst-assist-action", "fold");
   const issueTitle = label("语法检查", "Problems");
-  function listIssues() {
+  function listIssues(x?: number, y?: number) {
     if (mode === "issues") { hide(); return; }
     hide();
     closeSuggestions();
@@ -394,25 +413,53 @@ export function installAssistance(
       }
     }
     const r = issueButton.getBoundingClientRect();
-    show("issues", r.left, r.bottom + 4);
+    show("issues", x ?? r.left, y ?? r.bottom + 4);
   }
   const issueButton = button(controls, issueTitle, listIssues, "iconInfo");
   issueButton.setAttribute("data-typst-assist-action", "issues");
   const count = doc.createElement("span");
   issueButton.append(count);
+  // The toolbar strip keeps this touch-only entry independent of which
+  // individual commands the user chose to show.
+  const editTitle = label("更多编辑操作", "More editing actions");
+  const editMenu = button(controls, editTitle, () => {
+    if (composing) return;
+    if (mode === "menu") { hide(); box.focus({ preventScroll: true }); return; }
+    const rect = editMenu.getBoundingClientRect();
+    openMenu(rect.left, rect.bottom + 4, true);
+    editMenu.setAttribute("aria-expanded", "true");
+    popup.setAttribute("aria-label", editTitle);
+    popup.querySelector("button")?.focus({ preventScroll: true });
+  }, "iconMore");
+  if (!editMenu.querySelector("svg")) editMenu.textContent = "…";
+  editMenu.setAttribute("data-typst-edit-menu", "");
+  editMenu.setAttribute("aria-expanded", "false");
+  popup.addEventListener("focusout", e => {
+    if (mode === "menu" && !popup.contains(e.relatedTarget as Node | null)) hide();
+  }, { signal });
   function menu(e: MouseEvent) {
     if (composing) return;
     e.preventDefault();
     e.stopPropagation();
+    openMenu(e.clientX, e.clientY, e.target === box || folded.contains(e.target as Node),
+      formatButton.contains(e.target as Node));
+  }
+  function openMenu(x: number, y: number, editing: boolean, onlyRules = false) {
     resetHover();
     closeSuggestions();
     hide();
-    if (formatButton.contains(e.target as Node)) {
+    if (onlyRules) {
       const rect = formatButton.getBoundingClientRect();
       formatRules(rect.left, rect.bottom + 4);
       return;
     }
-    if (e.target === box || folded.contains(e.target as Node)) {
+    if (math()) {
+      button(popup, formatTitle, format);
+      button(popup, rulesTitle, () => formatRules(x, y));
+      if (read().checkSyntax) button(popup, issueTitle, () => listIssues(x, y));
+    }
+    if (!foldButton.disabled) button(popup, foldTitle, toggleFold);
+    if (editing) {
       for (const [command, title] of [
         ["undo", label("撤销", "Undo")], ["redo", label("重做", "Redo")],
         ["cut", label("剪切", "Cut")], ["copy", label("复制", "Copy")],
@@ -430,19 +477,14 @@ export function installAssistance(
             if (text && source === before && box.selectionStart === from && box.selectionEnd === to && doc.activeElement === box) replace(from, to, text);
           } catch {
             popup.textContent = label("无法读取剪贴板，请用 Ctrl + V 粘贴。", "Use Ctrl + V to paste.");
-            show("notice", e.clientX, e.clientY);
+            show("notice", x, y);
           }
         });
       }
     }
-    if (math()) {
-      button(popup, formatTitle, format);
-      button(popup, rulesTitle, () => formatRules(e.clientX, e.clientY));
-      if (read().checkSyntax) button(popup, issueTitle, listIssues);
-    }
-    if (!foldButton.disabled) button(popup, foldTitle, toggleFold);
     if (!popup.childElementCount) button(popup, label("全选", "Select all"), () => { hide(); box.select(); });
-    show("menu", e.clientX, e.clientY);
+    show("menu", x, y);
+    popup.scrollTop = 0;
   }
 
   function hit(e: MouseEvent): HTMLElement | null {
@@ -479,6 +521,7 @@ export function installAssistance(
     hovered = node;
     box.style.cursor = tips || clickable ? "pointer" : originalCursor;
     if (!node) return;
+    if (ctrl && node.hasAttribute("data-typst-tracked")) { box.style.cursor = "pointer"; return; }
     const issue = issues[Number(node.dataset.issue)];
     if (!issue && !tips) return;
     timer = win.setTimeout(() => {
@@ -506,7 +549,7 @@ export function installAssistance(
   }
   function key(e: KeyboardEvent) {
     if (!panel.contains(e.target as Node) && !hovered) return;
-    if (mode === "rules" && popup.contains(e.target as Node) && e.key !== "Escape") return;
+    if ((mode === "rules" || mode === "menu") && popup.contains(e.target as Node) && e.key !== "Escape") return;
     if (e.key === "Escape" && (mode || !folded.hidden)) {
       e.preventDefault();
       e.stopPropagation();

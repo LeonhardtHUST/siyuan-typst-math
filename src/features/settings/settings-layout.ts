@@ -522,6 +522,15 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 }
 .typst-toolbar-settings [data-drop="before"] { box-shadow: inset 0 2px var(--toolbar-accent); }
 .typst-toolbar-settings [data-drop="after"] { box-shadow: inset 0 -2px var(--toolbar-accent); }
+@media (any-pointer: coarse) {
+  .typst-toolbar-settings [data-toolbar-item] .b3-button {
+    flex-basis: 44px;
+    height: 44px;
+    box-sizing: border-box;
+  }
+  .typst-toolbar-settings [data-toolbar-item] { min-height: 48px; }
+  .typst-toolbar-grip { display: none; }
+}
 @media (max-width: 480px) {
   .typst-toolbar-settings [data-toolbar-item] { gap: 2px; padding-inline: 4px; }
   .typst-toolbar-settings .typst-toolbar-label { font-size: 14px; }

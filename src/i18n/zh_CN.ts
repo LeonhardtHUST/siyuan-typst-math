@@ -243,7 +243,7 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "index.formula-changed-reopen-the-preview": "公式已变更；请重新打开预览。",
   "index.clipboard-unavailable": "剪贴板不可用。",
   "index.copied-no-note-changed": "已复制；未修改笔记。",
-  "index.clipboard-denied-copy-from-the-right-column": "剪贴板拒绝；可手动复制右栏。",
+  "index.clipboard-denied-copy-from-the-right-column": "无法写入剪贴板，请手动复制转换结果。",
   "index.conversion-preview-unavailable": "无法打开转换预览。",
   "index.cannot-verify-formula-and-document-ownership": "无法确认文档和公式归属。",
   "index.another-save-is-pending": "另一个保存待确认。",
