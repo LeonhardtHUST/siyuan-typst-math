@@ -2598,3 +2598,35 @@ test("Shift+Enter auto-indents using live settings and reports one native edit",
   assert.equal(host.textarea.inputEvents.at(-1).data, "\n    \n  ");
   enhancer.dispose();
 });
+
+test("transient save blur preserves the selected completion, real blur dismisses it", async () => {
+  const host = createHost({ source: "" });
+  host.renderElement.closest = () => null;
+  const enhancer = createEnhancer([]);
+  enhancer.enhance(host.detail);
+  const box = host.textarea;
+  box.focus();
+  typeSource(host, "al");
+  pressKey(host, "ArrowDown");
+  const list = listboxOf(host);
+  host.document.activeElement = null;
+  box.blur();
+  box.focus();
+  await Promise.resolve();
+  assert.equal(listboxOf(host), list);
+  assert.equal(optionsOf(list)[1].getAttribute("aria-selected"), "true");
+  pressKey(host, "Tab");
+  assert.equal(box.value, expectEntries("al", 2)[1].insertText);
+
+  typeSource(host, "al");
+  box.blur();
+  box.setSelectionRange(0, 0);
+  await Promise.resolve();
+  assert.equal(listboxOf(host), undefined);
+  typeSource(host, "al");
+  host.document.activeElement = null;
+  box.blur();
+  await Promise.resolve();
+  assert.equal(listboxOf(host), undefined);
+  enhancer.dispose();
+});
