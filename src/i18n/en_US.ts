@@ -792,7 +792,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.toolbar.description": "Use the plus and minus buttons to show or hide tools. Drag them or use the arrows to reorder. Close stays on the right. Shortcuts still work for hidden tools.",
   "settings.editor.toolbar.before": "Insert before",
   "settings.editor.toolbar.after": "Insert after",
-  "settings.editor.toolbar.format": "Format formula",
+  "settings.editor.toolbar.format": "Format code",
   "settings.editor.toolbar.fold": "Fold or expand",
   "settings.editor.toolbar.issues": "Problems",
   "settings.editor.toolbar.preview": "Quick toolbar preview",

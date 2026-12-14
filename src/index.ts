@@ -10,6 +10,7 @@ import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
 import * as siyuanApi from "siyuan";
 import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
+import { animatePanelIn } from "./editor/panel-motion.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
 import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
@@ -3920,11 +3921,7 @@ export default class TypstPlugin extends Plugin {
             }
           } catch { /* ignore */ }
           try {
-            // Scaling here distorts the character rectangles measured on the first frame.
-            panel.animate([
-              { opacity: 0, transform: "translateY(6px)" },
-              { opacity: 1, transform: "translateY(0)" },
-            ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+            animatePanelIn(panel, "typst-panel-open");
           } catch { /* animation is enhancement */ }
         }
         const runExport = async (format: ExportFormat) => {

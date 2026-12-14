@@ -99,6 +99,39 @@ function fixture(dialect = "typst", text = "integral + frac(a, b)", overrides = 
 }
 async function withFixture(fn, ...args) { const f = fixture(...args); try { await fn(f); } finally { f.dispose(); } }
 async function main() {
+  await attempt("code formatting rules toggle in place, preserve source and share panel motion", () => withFixture(async f => {
+    const format = f.panel.querySelector('[data-typst-assist-action="format"]');
+    assert(format.getAttribute("aria-label") === "代码美化", "toolbar still describes rendering");
+    format.style.cssText += ";position:fixed;bottom:1px;right:1px";
+    const open = () => format.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    open();
+    const popup = f.popup();
+    const items = popup.querySelectorAll('[role="switch"]');
+    const entrance = popup.getAnimations().find(a => a.id === "typst-rules-open");
+    assert(entrance?.effect.getTiming().duration === 180, "missing panel entrance");
+    assert(items.length === 2 && [...items].every(item => item.getAttribute("aria-checked") === "true"), "initial rule state");
+    assert(document.activeElement === items[0], "first switch should receive focus");
+    items[0].click();
+    assert(items[0].isConnected && items[0].getAttribute("aria-checked") === "false", "rule did not toggle in place");
+    assert(popup.getAnimations().includes(entrance), "toggle restarted entrance");
+    items[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    assert(document.activeElement === items[1], "arrow navigation");
+    entrance.finish();
+    const rect = popup.getBoundingClientRect();
+    assert(rect.right <= innerWidth && rect.bottom <= innerHeight, "menu extends past viewport");
+    items[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert(popup.hidden && document.activeElement === f.box && f.box.value === "x+y", "Escape changed the draft or lost focus");
+    const ghost = f.panel.querySelector(".typst-assist-exit");
+    assert(ghost?.inert && ghost.getAnimations().some(a => a.id === "typst-rules-close"), "inert exit missing");
+    open();
+    const spaces = popup.querySelector('[data-typst-format-rule="spaces"]');
+    assert(!ghost.isConnected && spaces.getAttribute("aria-checked") === "false", "reopen lost state or retained exit");
+    spaces.click();
+    format.click();
+    assert(popup.hidden && f.box.value === "x + y", "format action did not update source spacing");
+    f.box.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    assert(popup.textContent.includes("代码美化") && !popup.hasAttribute("aria-label"), "source menu retained rule metadata");
+  }, "typst", "x+y"));
   await attempt("default Ctrl hover, structured card, SVG renderer and pointer", () => withFixture(async f => {
     f.move("integral"); await wait(470);
     assert(f.popup().hidden, "default hover must require Ctrl");
@@ -274,7 +307,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 9 && passed === 9 ? 0 : 1;
+  exitCode = payload.results.length === 10 && passed === 10 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

@@ -1,5 +1,6 @@
 import { docsActionHint, fillHelpCard, matchesDocsTrigger, type HelpRenderer } from "./help-card.ts";
-import { currentLocale } from "../i18n/index.ts";
+import { currentLocale, t } from "../i18n/index.ts";
+import { animatePanelIn, animatePanelOut } from "./panel-motion.ts";
 import { resolveDiagnosticTargets } from "../features/formula-editor/diagnostics.ts";
 import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
 import type { EditorSettings } from "../features/settings/editor-settings.ts";
@@ -20,6 +21,63 @@ const severityColor = {
   error: "var(--b3-theme-error, #e25555)",
 };
 const palette = ["#9b67d6", "#168e91", "#d18722", "#507ddb", "#cb5786"];
+
+const formatRulesCss = `
+.typst-format-rules {
+  width: min(262px, calc(90vw - 12px));
+  text-align: start;
+  font: 13px/1.5 var(--b3-font-family, system-ui);
+}
+.typst-format-rules > header {
+  padding: 4px 8px 7px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--b3-theme-on-surface, currentColor);
+  border-bottom: 1px solid var(--b3-border-color, #8883);
+}
+.typst-format-rules > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: inherit;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.typst-format-rules > button:hover { background: var(--b3-list-hover, #8882); }
+.typst-format-rules > button:focus-visible { outline: 2px solid var(--b3-theme-primary, #4285cc); outline-offset: -2px; }
+.typst-format-rules [role=switch] > span {
+  flex: none;
+  width: 28px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--b3-theme-on-surface-light, #999);
+}
+.typst-format-rules [role=switch] > span::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #0002;
+}
+.typst-format-rules [aria-checked=true] > span { background: var(--b3-theme-primary, #4285cc); }
+.typst-format-rules [aria-checked=true] > span::before { transform: translateX(12px); }
+@media (prefers-reduced-motion: no-preference) {
+  .typst-format-rules [role=switch] > span { transition: background-color 120ms ease; }
+  .typst-format-rules [role=switch] > span::before { transition: transform 120ms ease; }
+}
+`;
 
 export function compilerIssues(body: string, offset: number, diagnostics: readonly CompileDiagnostic[]): MathIssue[] {
   return diagnostics.filter(d => d.origin === "user" && d.userRange).slice(0, 100).map(d => {
@@ -116,7 +174,7 @@ export function installAssistance(
   }
   function hide() {
     win.clearTimeout(timer);
-    if (mode === "help" && !popup.hidden && !signal.aborted && motionEnabled()) {
+    if ((mode === "help" || mode === "rules") && !popup.hidden && !signal.aborted && motionEnabled()) {
       // Keep only an inert visual copy for the exit. The live card closes and
       // cancels compilation immediately, just like the editor closes its input.
       const style = win.getComputedStyle(popup);
@@ -132,11 +190,7 @@ export function installAssistance(
       panel.appendChild(departing);
       departing.scrollTop = popup.scrollTop;
       try {
-        departure = departing.animate([
-          start,
-          { opacity: 0, transform: "translateY(4px) scale(.985)" },
-        ], { duration: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-        departure.id = "typst-help-close";
+        departure = animatePanelOut(departing, `typst-${mode}-close`, start);
         departure.onfinish = clearMotion;
         departureTimer = win.setTimeout(clearMotion, 220);
       } catch { clearMotion(); }
@@ -145,6 +199,7 @@ export function installAssistance(
     helpRender?.abort();
     helpRender = undefined;
     popup.hidden = true;
+    popup.removeAttribute("aria-label");
     popup.replaceChildren();
   }
   function resetHover() {
@@ -161,13 +216,9 @@ export function installAssistance(
     popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
     popup.style.left = Math.max(4, Math.min(x, win.innerWidth - popup.offsetWidth - 8)) + "px";
     popup.style.top = Math.max(4, Math.min(y, win.innerHeight - popup.offsetHeight - 8)) + "px";
-    if (opening && kind === "help" && motionEnabled()) {
+    if (opening && (kind === "help" || kind === "rules") && motionEnabled()) {
       try {
-        entrance = popup.animate([
-          { opacity: 0, transform: "translateY(6px)" },
-          { opacity: 1, transform: "translateY(0)" },
-        ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
-        entrance.id = "typst-help-open";
+        entrance = animatePanelIn(popup, `typst-${kind}-open`);
       } catch { /* Motion is optional; the card remains usable. */ }
     }
   }
@@ -212,21 +263,52 @@ export function installAssistance(
     if (next !== source) replace(0, source.length, next);
     else hide();
   }
-  const formatTitle = label("美化公式", "Format formula");
+  const formatTitle = t("settings.editor.toolbar.format");
+  const rulesTitle = label("代码美化规则", "Code formatting rules");
   const formatButton = button(controls, formatTitle, format, "iconCode");
   formatButton.setAttribute("data-typst-assist-action", "format");
   formatButton.title += label("（右键选择规则）", " (right-click for rules)");
   function formatRules(x: number, y: number) {
     hide();
+    const style = doc.createElement("style");
+    style.textContent = formatRulesCss;
+    const group = doc.createElement("div");
+    group.className = "typst-format-rules";
+    const heading = doc.createElement("header");
+    heading.textContent = rulesTitle;
+    group.append(heading);
+    popup.append(style, group);
+    const items: HTMLButtonElement[] = [];
     for (const [key, title] of [
       ["spaces", label("调整运算符和分隔符间距", "Space operators and separators")],
-      ["lines", label("在显式换行符后另起一行", "Break after explicit line breaks")],
+      ["lines", label("显式换行符后另起一行", "Start a new line after explicit breaks")],
     ] as const) {
-      const item = button(popup, title, () => { rules[key] = !rules[key]; formatRules(x, y); });
-      item.setAttribute("aria-pressed", String(rules[key]));
-      item.textContent = (rules[key] ? "✓  " : "　  ") + title;
+      const item = doc.createElement("button");
+      item.type = "button";
+      item.dataset.typstFormatRule = key;
+      item.setAttribute("role", "switch");
+      item.setAttribute("aria-checked", String(rules[key]));
+      item.append(title, doc.createElement("span"));
+      item.onclick = e => {
+        e.stopPropagation();
+        rules[key] = !rules[key];
+        item.setAttribute("aria-checked", String(rules[key]));
+      };
+      items.push(item);
+      group.append(item);
     }
+    group.onkeydown = e => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const index = items.indexOf(doc.activeElement as HTMLButtonElement);
+      items[(index + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length].focus();
+    };
+    group.addEventListener("focusout", e => {
+      if (mode === "rules" && !group.contains(e.relatedTarget as Node | null)) hide();
+    });
     show("rules", x, y);
+    popup.setAttribute("aria-label", rulesTitle);
+    items[0].focus({ preventScroll: true });
   }
 
   const collapsed = new Set<number>();
@@ -325,7 +407,11 @@ export function installAssistance(
     resetHover();
     closeSuggestions();
     hide();
-    if (formatButton.contains(e.target as Node)) { formatRules(e.clientX, e.clientY); return; }
+    if (formatButton.contains(e.target as Node)) {
+      const rect = formatButton.getBoundingClientRect();
+      formatRules(rect.left, rect.bottom + 4);
+      return;
+    }
     if (e.target === box || folded.contains(e.target as Node)) {
       for (const [command, title] of [
         ["undo", label("撤销", "Undo")], ["redo", label("重做", "Redo")],
@@ -351,7 +437,7 @@ export function installAssistance(
     }
     if (math()) {
       button(popup, formatTitle, format);
-      button(popup, label("美化规则", "Formatting rules"), () => formatRules(e.clientX, e.clientY));
+      button(popup, rulesTitle, () => formatRules(e.clientX, e.clientY));
       if (read().checkSyntax) button(popup, issueTitle, listIssues);
     }
     if (!foldButton.disabled) button(popup, foldTitle, toggleFold);
@@ -420,6 +506,7 @@ export function installAssistance(
   }
   function key(e: KeyboardEvent) {
     if (!panel.contains(e.target as Node) && !hovered) return;
+    if (mode === "rules" && popup.contains(e.target as Node) && e.key !== "Escape") return;
     if (e.key === "Escape" && (mode || !folded.hidden)) {
       e.preventDefault();
       e.stopPropagation();
