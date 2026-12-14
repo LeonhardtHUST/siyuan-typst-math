@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import vm from "node:vm";
+import { buildCopilot, toolNames } from "../../scripts/build-copilot.mjs";
+
+test("bundled SiYuan tools read fresh preferences and guard writes", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "typst-tools-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await buildCopilot(dir);
+  const documentId = "20261214120000-abcdefg";
+  const blockId = "20261214120001-abcdefg";
+  const settings = { mode: "typst-first", usage: { infinity: "oo" } };
+  const tools = new Map();
+  let writes = 0;
+  let path = "/" + documentId + ".sy";
+  const tree = { Type: "NodeDocument", ID: documentId, Children: [
+    { Type: "NodeMathBlock", ID: blockId, Children: [{ Type: "NodeMathBlockContent", Data: "x" }] },
+  ] };
+  const siyuan = {
+    plugin: { lifecycle: {} },
+    agent: { registerCapability: (key, config, call) => tools.set(key, { config, call }) },
+    storage: { list: () => [{ name: "settings.json" }], get: () => ({ json: () => settings }) },
+    client: { fetch(route) {
+      const reply = value => ({ status: 200, text: () => JSON.stringify(value) });
+      if (route === "/api/file/getFile") return reply(tree);
+      if (route === "/api/block/getBlockInfo") return reply({ code: 0, data: { rootID: documentId, box: blockId, path } });
+      if (route === "/api/block/getBlockKramdown") return reply({ code: 0, data: { kramdown: "$$\nx\n$$" } });
+      writes++;
+      throw new Error("private note contents");
+    } },
+  };
+  vm.runInNewContext(await readFile(join(dir, "kernel.js"), "utf8"), { siyuan, crypto });
+  await siyuan.plugin.lifecycle.onload();
+  assert.deepEqual([...tools.keys()], toolNames);
+  for (const [key, { config }] of tools) {
+    const skill = await readFile(join(dir, "skills", key, "SKILL.md"), "utf8");
+    assert.ok(config.description.includes(skill.split("\n---\n")[1].trim()));
+    assert.equal(config.effects.localWrite, key !== "formula_context");
+    assert.equal(config.inputSchema.additionalProperties, false);
+  }
+  const context = tools.get("formula_context").call;
+  const edit = tools.get("formula_edit").call;
+  const initial = await context({ blockId });
+  assert.equal(initial.typstPreferences.infinity, "oo");
+  assert.equal(initial.rows[0].engine, "typst");
+  const args = { documentId, blockId, revision: initial.rows[0].revision, slot: 0, engine: "typst", source: "y" };
+  assert.equal((await edit(args)).applied, false);
+  assert.equal((await edit({ ...args, apply: "true" })).error, "invalid-arguments");
+  assert.equal((await edit({ ...args, engine: "katex", apply: true })).error, "language-mismatch");
+  settings.mode = "katex-first";
+  assert.equal((await context({ documentId })).rows[0].engine, "katex");
+  assert.equal((await edit({ ...args, apply: true })).error, "stale");
+  settings.mode = "typst-first";
+  assert.equal(writes, 0);
+  assert.equal((await edit({ ...args, apply: true })).error, "unconfirmed");
+  assert.equal(writes, 1);
+  path = "/../" + documentId + ".sy";
+  assert.equal((await context({ blockId })).error, "read-failed");
+  assert.equal((await context({ path })).error, "invalid-arguments");
+});

@@ -11,7 +11,7 @@ import * as siyuanApi from "siyuan";
 import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
 import { animatePanelIn, panelPopupMotion } from "./editor/panel-motion.ts";
-import { trackPanelPopup } from "./editor/panel-viewport.ts";
+import { mountToolPopup, toolPopupCss, type ToolAnchor } from "./editor/tool-popup.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
 import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
@@ -1467,7 +1467,8 @@ export default class TypstPlugin extends Plugin {
     let stop_document_export: (() => void) | null = null;
     let close_formula_editor: (() => void) | null = null;
     let equationSession: ReturnType<typeof createEquationSession> | undefined;
-    let close_equation_label: (() => void) | null = null;
+    const numberingMotion = panelPopupMotion("typst-numbering");
+    let close_equation_label: ((immediate?: boolean) => void) | null = null;
     let close_formula_png_options: (() => void) | null = null;
     let close_scoped_presets: (() => void) | null = null;
     let close_conversion_preview: (() => void) | null = null;
@@ -1491,7 +1492,8 @@ export default class TypstPlugin extends Plugin {
       }
       close_formula_editor?.();
       equationSession?.dispose();
-      close_equation_label?.();
+      close_equation_label?.(true);
+      numberingMotion.reset();
       close_formula_png_options?.();
       close_scoped_presets?.();
       close_conversion_preview?.();
@@ -3604,12 +3606,40 @@ export default class TypstPlugin extends Plugin {
     let native_history_close: ((immediate?: boolean) => void) | null = null;
     /** 历史恢复后的输入框撤销快照：Ctrl/Cmd+Z 优先恢复它。 */
     const native_history_undo = new WeakMap<HTMLTextAreaElement, { value: string; start: number; end: number }>();
+    // A fill closes history immediately. Keep undo with the editor, once per mount.
+    const installHistoryUndo = (textareaInput: HTMLTextAreaElement) => {
+      const onUndo = (event: KeyboardEvent): void => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
+        const previous = native_history_undo.get(textareaInput);
+        if (previous === undefined) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        native_history_undo.delete(textareaInput);
+        textareaInput.value = previous.value;
+        textareaInput.dispatchEvent(new Event("input", { bubbles: true }));
+        try {
+          textareaInput.focus({ preventScroll: true });
+          textareaInput.setSelectionRange(previous.start, previous.end);
+        } catch { /* ignore */ }
+      };
+      textareaInput.addEventListener("keydown", onUndo, true);
+      // 真实用户输入才清除历史撤销快照；历史应用派发的合成 input 不能清。
+      const onUserInput = (event: Event): void => {
+        if (event.isTrusted === true) native_history_undo.delete(textareaInput);
+      };
+      textareaInput.addEventListener("input", onUserInput, true);
+      return () => {
+        native_history_undo.delete(textareaInput);
+        textareaInput.removeEventListener?.("keydown", onUndo, true);
+        textareaInput.removeEventListener?.("input", onUserInput, true);
+      };
+    };
     type NativeHistoryCheckpoint = Parameters<NonNullable<Parameters<typeof createFormulaHistoryPanel>[1]["onApply"]>>[0];
     /**
      * 原生浮窗的历史记录改为独立浮窗：按钮是 toggle，浮窗贴近公式面板但不覆盖输入框；
-     * 点击条目只改公式输入框，再由输入框自己的 Ctrl/Cmd+Z 撤回。
+     * 点击“填入”只改公式输入框，再由输入框自己的 Ctrl/Cmd+Z 撤回。
      */
-    const open_native_history = (renderElement: HTMLElement, mount: Element, toggle: HTMLElement | null = null): void => {
+    const open_native_history = (renderElement: HTMLElement, mount: Element, toggle: HTMLElement): void => {
       if (native_history_close !== null) {
         native_history_close();
         return;
@@ -3639,68 +3669,27 @@ export default class TypstPlugin extends Plugin {
       const panel = createFormulaHistoryPanel(document as unknown as Parameters<typeof createFormulaHistoryPanel>[0], {
         port: history_ui_port,
         filter: { docId, blockId: id, display, slot } as const,
-        onClose: () => native_history_close?.(),
+        onClose: () => placement.close(),
         onApply: (checkpoint: NativeHistoryCheckpoint) => applyNativeCheckpoint(checkpoint),
       });
       const popup = document.createElement("div");
       popup.setAttribute("data-typst-native-history-popup", "1");
-      popup.setAttribute("role", "dialog");
       popup.setAttribute("aria-label", t("historyUi.title"));
-      popup.id = `typst-native-history-popup-${Date.now().toString(36)}`;
-      popup.setAttribute("style", "position:fixed;z-index:2147483000;box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--b3-border-color,#ddd);border-radius:8px;background:var(--b3-menu-background,var(--b3-theme-background,#fff));box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);padding:0;");
-      const content = panel.element as unknown as HTMLElement;
+      const content = panel.element as HTMLElement;
       content.setAttribute("role", "group");
-      content.setAttribute("style", "border:0;border-radius:0;padding:8px;background:transparent;max-height:none;overflow:visible;");
       popup.append(content);
-      document.body.append(popup);
-      const placement = trackPanelPopup(mount, popup, "history", toggle);
-      historyMotion.open(popup);
-      toggle?.classList.add("block__icon--active");
-      if (toggle !== null) {
-        toggle.setAttribute("aria-haspopup", "dialog");
-        toggle.setAttribute("aria-controls", popup.id);
-        toggle.setAttribute("aria-pressed", "true");
-        toggle.setAttribute("aria-expanded", "true");
-      }
-
-      const onUndo = (event: KeyboardEvent): void => {
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
-        const previous = native_history_undo.get(textareaInput);
-        if (previous === undefined) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        native_history_undo.delete(textareaInput);
-        textareaInput.value = previous.value;
-        textareaInput.dispatchEvent(new Event("input", { bubbles: true }));
-        try {
-          textareaInput.focus({ preventScroll: true });
-          textareaInput.setSelectionRange(previous.start, previous.end);
-        } catch { /* ignore */ }
-      };
-      textareaInput.addEventListener("keydown", onUndo, true);
-      const onPointerOutside = (event: Event): void => {
-        const target = event.target;
-        if (target instanceof Node && (popup.contains(target) || toggle?.contains(target) === true)) return;
-        native_history_close?.();
-      };
-      document.addEventListener("pointerdown", onPointerOutside, true);
-      const onScroll = (): void => placement.refresh();
-      document.addEventListener("scroll", onScroll, true);
-      const onEscape = (event: KeyboardEvent): void => {
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        native_history_close?.();
-      };
-      document.addEventListener("keydown", onEscape, true);
-      // 真实用户输入才清除历史撤销快照；历史应用派发的合成 input 不能清。
-      const onUserInput = (event: Event): void => {
-        if (event.isTrusted === true) native_history_undo.delete(textareaInput);
-      };
-      textareaInput.addEventListener("input", onUserInput, true);
+      const header = content.querySelector<HTMLElement>("[data-history-header]")!;
       let closed = false;
+      const placement = mountToolPopup(popup, header, "history", historyMotion,
+        { panel: mount, toggle, box: textareaInput }, () => {
+          closed = true;
+          native_history_close = null;
+        }, panel.dispose);
+      native_history_close = placement.close;
+      popup.focus({ preventScroll: true });
+
       function applyNativeCheckpoint(checkpoint: NativeHistoryCheckpoint): void {
-        if (closed) return;
+        if (closed || textareaInput.disabled || textareaInput.readOnly || !textareaInput.isConnected) return;
         if (display === "inline") {
           const target = readFormulaCapture(renderElement, document);
           if (!target || target.slot !== checkpoint.slot || target.blockId !== checkpoint.blockId ||
@@ -3723,32 +3712,9 @@ export default class TypstPlugin extends Plugin {
           textareaInput.focus({ preventScroll: true });
           textareaInput.setSelectionRange(checkpoint.source.length, checkpoint.source.length);
         } catch { /* ignore */ }
-        native_history_close?.();
+        placement.close();
       }
-      native_history_close = (immediate = false) => {
-        if (closed) return;
-        closed = true;
-        native_history_close = null;
-        toggle?.classList.remove("block__icon--active");
-        if (toggle !== null) {
-          toggle.setAttribute("aria-pressed", "false");
-          toggle.setAttribute("aria-expanded", "false");
-        }
-        // onUndo 保留到输入框销毁：历史应用后浮窗已关闭，Ctrl/Cmd+Z 仍要能撤回。
-        document.removeEventListener("pointerdown", onPointerOutside, true);
-        document.removeEventListener("keydown", onEscape, true);
-        document.removeEventListener("scroll", onScroll, true);
-        placement.dispose();
-        // onUserInput 也保留：历史应用后继续输入应使自定义撤销失效，
-        // 让浏览器的普通撤销接管，而不是回退全部内容。
-        if (!immediate && popup.contains(document.activeElement)) textareaInput.focus({ preventScroll: true });
-        popup.removeAttribute("data-typst-native-history-popup");
-        historyMotion.close(popup, () => {
-          panel.dispose();
-          popup.remove();
-        }, immediate);
-      };
-      void panel.refresh().finally(() => { if (!closed) placement.refresh(); });
+      void panel.refresh().finally(placement.refresh);
     };
     const formulaSave = createNativeMathSave(
       () => editor_settings_store.get().autoSaveEnabled,
@@ -3991,6 +3957,7 @@ export default class TypstPlugin extends Plugin {
         };
         applyShortcutHints();
         const panelTextarea = panel.querySelector("textarea");
+        const removeHistoryUndo = panelTextarea && installHistoryUndo(panelTextarea);
         const panelTools = installFormulaPanelTools(panel, panelTextarea, historyButton, editorAppearance,
           equation_numbering_action(renderElement));
 
@@ -4036,22 +4003,21 @@ export default class TypstPlugin extends Plugin {
         };
         panel.addEventListener("keydown", onShortcutKeyDown as EventListener, true);
         const onOutsidePointer = (event: Event): void => {
-          // The modal lives under document.body. Its controls must not close the formula editor.
-          if (panelTools.numberingOpen || !settingsNow().blurCloseEnabled) return;
+          if (!settingsNow().blurCloseEnabled) return;
           // 首次打开时宿主仍在重排面板；同一拍里的 outside pointer 不能立刻关掉它。
           const now = typeof performance === "object" && typeof performance.now === "function" ? performance.now() : Date.now();
           if (now - panelOpenedAt < 250) return;
           const target = event.target;
           if (target instanceof Node) {
             if (panel.contains(target) || renderElement.contains(target)) return;
-            // 历史浮窗挂在 body 上，不属于 formula panel；点击它不能触发
-            // “失焦关闭”，否则行点击还没执行整个编辑器就被拆掉。
-            if (target instanceof Element && target.closest("[data-typst-native-history-popup]") !== null) return;
+            // Tool popups are mounted under body, outside the editor.
+            if (target instanceof Element && target.closest("[data-typst-tool-popup]") !== null) return;
           }
           closeNativePanel();
         };
         document.addEventListener("pointerdown", onOutsidePointer, true);
         return () => {
+          removeHistoryUndo?.();
           panelTools.dispose();
           for (const restore of labelRestores) restore();
           handle.dispose();
@@ -4066,6 +4032,7 @@ export default class TypstPlugin extends Plugin {
           document.removeEventListener("pointerdown", onOutsidePointer, true);
           native_history_close?.(true);
           historyMotion.reset();
+          numberingMotion.reset();
         };
       },
       onNotice: (reason) => {
@@ -7977,7 +7944,7 @@ export default class TypstPlugin extends Plugin {
           },
           guides: () => editor_settings.indentGuides,
         },
-        onHistory: (host: EditorElementLike) => {
+        onHistory: (host: EditorElementLike, fill: (source: string) => void) => {
           const protyleRoot = mathElement.closest<HTMLElement>(".protyle");
           const filter = {
             docId: (mode_document_id(mathElement) ??
@@ -7996,6 +7963,7 @@ export default class TypstPlugin extends Plugin {
           const panel = createFormulaHistoryPanel(document as unknown as Parameters<typeof createFormulaHistoryPanel>[0], {
             port: history_ui_port,
             filter,
+            onApply: checkpoint => fill(checkpoint.source),
             onClose: () => {
               close_dialog_history?.();
               close_dialog_history = null;
@@ -8342,7 +8310,7 @@ export default class TypstPlugin extends Plugin {
       const blockId = target.getAttribute("data-node-id");
       const docId = mode_document_id(target);
       if (!blockId || !docId || !/^\d{14}-[a-z0-9]{7}$/.test(blockId)) return null;
-      return (onClose?: () => void) => {
+      return (onClose?: () => void, anchor?: ToolAnchor) => {
         const current = (node: HTMLElement) => editable_mode_node(node) && is_block_math_element(node) &&
           mode_document_id(node) === docId && node.getAttribute("data-node-id") === blockId;
         if (close_equation_label || !current(target)) return;
@@ -8377,7 +8345,7 @@ export default class TypstPlugin extends Plugin {
           }, label => {
             const outline = equations.current(root);
             return !!outline?.ok && outline.targets.some(row => row.label === label && row.blockId !== blockId);
-          }, () => { close_equation_label = null; onClose?.(); }, equationStyle(previousStyle));
+          }, () => { close_equation_label = null; onClose?.(); }, equationStyle(previousStyle), undefined, numberingMotion, anchor);
           close_equation_label = dismiss;
           return dismiss;
         } catch {
@@ -8787,7 +8755,7 @@ export default class TypstPlugin extends Plugin {
               }
               refresh_numbers(view);
             }
-          }, () => false, () => { close_equation_label = null; }, "section", choices);
+          }, () => false, () => { close_equation_label = null; }, "section", choices, numberingMotion);
           close_equation_label = dismiss;
         } catch {
           showMessage(t("equation.failed"), 5000);
@@ -9070,6 +9038,7 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-preview]:focus { outline: none; }
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
 ${formulaToolbarCss}
+${toolPopupCss}
 ${equationLinksCss}
 /* Reserve matching gutters so the formula remains centered. */
 .protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {

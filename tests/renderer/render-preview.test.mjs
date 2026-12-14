@@ -632,6 +632,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./editor/formula-panel-tools.ts": await import("../../src/editor/formula-panel-tools.ts"),
     "./editor/keyword-tracker.ts": await import("../../src/editor/keyword-tracker.ts"),
     "./editor/panel-motion.ts": await import("../../src/editor/panel-motion.ts"),
+    "./editor/tool-popup.ts": await import("../../src/editor/tool-popup.ts"),
     "./editor/panel-viewport.ts": await import("../../src/editor/panel-viewport.ts"),
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-save.ts": nativeMathSave,
@@ -1743,6 +1744,48 @@ test("native find shortcuts are local to the active editor and never steal IME o
   assert.equal(timeout, undefined);
 });
 
+test("native history toggle, Escape, close and unmount leave one undo binding per editor", async t => {
+  const host = await conversionHost("x", { docId: "20261129182053-doc0001" });
+  t.after(() => host.plugin.onunload());
+  host.element.setAttribute("data-node-id", "20261129182053-eq00001");
+  const doc = host.document;
+  const panel = doc.createElement("div");
+  panel.removeEventListener = () => {};
+  const box = doc.createElement("textarea");
+  box.removeEventListener = (type, fn) => {
+    box.listeners = box.listeners.filter(entry => entry.type !== type || entry.listener !== fn);
+  };
+  box.value = "draft";
+  panel.append(box);
+  doc.body.append(panel);
+  const dispose = host.editor.options.onPanelReady(panel, host.element);
+  const toggle = panel.querySelector("[data-typst-native-history-toggle]");
+  const history = () => doc.body.querySelector("[data-typst-native-history-popup]");
+  const keys = host.documentListenerCount("keydown");
+  const bindings = box.listeners.length;
+  toggle.fire("click");
+  assert.ok(history().querySelector("[data-history-header]"));
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(doc.activeElement, history());
+  host.emitDocument("keydown", { key: "Escape", preventDefault() {}, stopImmediatePropagation() {} });
+  assert.equal(history(), null);
+  assert.equal(doc.activeElement, box);
+  assert.equal(toggle.getAttribute("aria-pressed"), "false");
+  assert.equal(host.documentListenerCount("keydown"), keys);
+  toggle.fire("click");
+  history().querySelector("[data-history-close]").fire("click");
+  assert.equal(history(), null);
+  toggle.fire("click");
+  toggle.fire("click");
+  assert.equal(history(), null);
+  toggle.fire("click");
+  assert.equal(box.listeners.length, bindings);
+  dispose();
+  assert.equal(history(), null);
+  assert.equal(box.value, "draft");
+  assert.equal(host.documentListenerCount("keydown"), keys);
+});
+
 test("native block toolbar manages numbering without changing the formula draft or leaving controls behind", async t => {
   const host = await conversionHost("x", { docId: "20261129182053-doc0001" });
   t.after(() => host.plugin.onunload());
@@ -1775,11 +1818,20 @@ test("native block toolbar manages numbering without changing the formula draft 
   const click = () => button().onclick(new Event("click"));
   const dialog = () => host.document.body.querySelector("dialog");
   click();
+  assert.equal(button().getAttribute("aria-expanded"), "true");
+  assert.equal(button().getAttribute("aria-controls"), dialog().id);
+  click();
+  assert.equal(dialog(), null);
+  assert.equal(button().getAttribute("aria-pressed"), "false");
+  assert.equal(button().getAttribute("aria-controls"), null);
   click();
   assert.equal(host.document.body.querySelectorAll("dialog").length, 1);
   dialog().querySelector("input").value = "eq:toolbar";
+  assert.match(dialog().querySelector("p").textContent, /每节从 1 开始/);
   dialog().querySelector("select").value = "roman";
-  await dialog().querySelector("button").onclick();
+  dialog().querySelector("select").onchange();
+  assert.match(dialog().querySelector("p").textContent, /T-R.II/);
+  await dialog().querySelector("[data-equation-save]").onclick();
   assert.equal(dialog(), null);
   assert.equal(host.document.activeElement, textarea);
   assert.equal(textarea.value, "unfinished draft");
@@ -1820,7 +1872,7 @@ test("equation numbering saves only the label, mirrors a confirmed change and cl
     host.events.get("click-blockicon")({ detail: { menu: { addItem: item => items.push(item) }, blockElements: [host.element] } });
     items.find(item => item.label === "公式编号…").click();
     const modal = host.document.body.querySelector("dialog");
-    return { input: modal.querySelector("input"), style: modal.querySelector("select"), save: modal.querySelector("button") };
+    return { input: modal.querySelector("input"), style: modal.querySelector("select"), save: modal.querySelector("[data-equation-save]") };
   };
   const first = open();
   assert.equal(first.input.value, "eq:b" + id);
@@ -1871,7 +1923,7 @@ test("paragraph reference menu adds and removes a clickable number without chang
     await items.find(row => row.label === "引用 Typst 公式…").click();
     const dialog = host.document.body.querySelector("dialog");
     dialog.querySelector("select").value = value;
-    await dialog.querySelector("button").onclick();
+    await dialog.querySelector("[data-equation-save]").onclick();
   };
   await choose("eq:dft");
   const link = paragraph.querySelector("[data-typst-equation-link]");

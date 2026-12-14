@@ -58,3 +58,83 @@ test("keyboard resize leaves room for a scrollable popup and restores drag coord
   visualViewport.dispatchEvent(new Event("resize"));
   assert.equal(frame, undefined);
 });
+
+function pointer(target, type, clientX, clientY, pointerId = 1) {
+  const event = Object.assign(new Event(type, { cancelable: true }), { pointerId, clientX, clientY, button: 0 });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function floatingFixture() {
+  const visualViewport = Object.assign(new EventTarget(), { width: 1000, height: 800 });
+  const win = Object.assign(new EventTarget(), {
+    innerWidth: 1000, innerHeight: 800, visualViewport,
+    getComputedStyle: () => ({ position: "fixed" }),
+    requestAnimationFrame() { return 1; }, cancelAnimationFrame() {},
+  });
+  const ownerDocument = { defaultView: win, createElement: () => ({ style: {}, setAttribute() {}, remove() {} }) };
+  ownerDocument.body = { ownerDocument };
+  const panel = {
+    ownerDocument, append() {}, getClientRects: () => [1], isConnected: true,
+    style: { left: "180px", top: "250px", maxWidth: "", maxHeight: "" },
+    offsetWidth: 500, clientWidth: 498, offsetHeight: 90,
+    getBoundingClientRect: () => ({ right: 680, top: 250, bottom: 340 }),
+  };
+  const popup = {
+    ownerDocument, style: {}, scrollHeight: 198,
+    get offsetWidth() { return parseFloat(this.style.width); },
+    get offsetHeight() { return Math.min(200, parseFloat(this.style.maxHeight)); },
+    get offsetLeft() { return parseFloat(this.style.left); },
+    get offsetTop() { return parseFloat(this.style.top); },
+  };
+  const handle = Object.assign(new EventTarget(), { style: {} });
+  return { win, visualViewport, panel, popup, handle };
+}
+
+test("history can detach from the toolbar, ignores control clicks and follows viewport bounds after a drag", () => {
+  const { win, visualViewport, panel, popup, handle } = floatingFixture();
+  const stop = installPanelViewport(panel);
+  const placement = trackPanelPopup(panel, popup, "history", { getBoundingClientRect: () => ({ right: 600 }) }, handle);
+  assert.deepEqual([popup.offsetLeft, popup.offsetTop, popup.offsetWidth], [200, 346, 400]);
+  handle.closest = () => ({});
+  assert.equal(pointer(handle, "pointerdown", 210, 360).defaultPrevented, false);
+  handle.closest = () => null;
+  assert.equal(pointer(handle, "pointerdown", 210, 360).defaultPrevented, true);
+  pointer(win, "pointermove", 510, 514, 2);
+  assert.equal(popup.offsetLeft, 200);
+  pointer(win, "pointermove", 510, 514);
+  pointer(win, "pointerup", 510, 514);
+  pointer(win, "pointermove", 700, 650);
+  panel.style.top = "100px";
+  placement.refresh();
+  assert.deepEqual([popup.offsetLeft, popup.offsetTop], [500, 500]);
+  Object.assign(visualViewport, { width: 320, height: 380, offsetTop: 60 });
+  placement.refresh();
+  assert.deepEqual([popup.offsetLeft, popup.offsetTop, popup.offsetWidth], [8, 232, 304]);
+  pointer(handle, "pointerdown", 10, 240);
+  placement.dispose();
+  assert.equal(handle.style.cursor, "grab");
+  assert.equal(pointer(handle, "pointerdown", 10, 240).defaultPrevented, false);
+  stop();
+});
+
+test("numbering is centered for the menu, anchored for a non-fixed host and movable in both cases", () => {
+  for (const anchored of [true, false]) {
+    const { win, visualViewport, panel, popup, handle } = floatingFixture();
+    const placement = trackPanelPopup(anchored ? panel : panel.ownerDocument.body, popup, "numbering", null, handle);
+    assert.deepEqual([popup.offsetWidth, popup.offsetHeight], [392, 200]);
+    assert.deepEqual([popup.offsetLeft, popup.offsetTop], anchored ? [288, 346] : [304, 300]);
+    pointer(handle, "pointerdown", popup.offsetLeft + 5, popup.offsetTop + 10);
+    pointer(win, "pointermove", 205, 90);
+    pointer(win, "pointercancel", 205, 90);
+    pointer(win, "pointermove", 300, 300);
+    assert.deepEqual([popup.offsetLeft, popup.offsetTop], [200, 80]);
+    Object.assign(visualViewport, { width: 320, height: 180 });
+    visualViewport.dispatchEvent(new Event("resize"));
+    assert.deepEqual([popup.offsetLeft, popup.offsetTop, popup.offsetHeight], [8, 8, 164]);
+    placement.dispose();
+    Object.assign(visualViewport, { width: 800, height: 800 });
+    visualViewport.dispatchEvent(new Event("resize"));
+    assert.equal(popup.offsetLeft, 8);
+  }
+});
