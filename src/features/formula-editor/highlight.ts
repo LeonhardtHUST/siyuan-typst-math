@@ -207,6 +207,7 @@ export function installDraftHighlight(wrapper: unknown, input: unknown, options?
         for (const token of tokens) {
           const span = doc.createElement("span");
           span.setAttribute("data-token", token.kind);
+          span.setAttribute("data-start", String(token.from));
           span.textContent = token.text;
           if (token.kind === "bracket") brackets.set(token.from, span);
           children.append(span);

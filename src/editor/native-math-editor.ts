@@ -1,3 +1,5 @@
+import { panelPopupMotion } from "./panel-motion.ts";
+import { installPanelViewport, revealOption, trackPanelPopup } from "./panel-viewport.ts";
 import { revealFormula } from "./formula-visibility.ts";
 import { installExpressionHover, type ExpressionHover } from "./expression-hover.ts";
 import { editorMetrics, type AppearanceSource } from "./appearance.ts";
@@ -167,6 +169,7 @@ type SuggestionState = {
   selectionStart: number;
   selectionEnd: number;
   listbox: HTMLElement;
+  placement: ReturnType<typeof trackPanelPopup>;
 };
 
 type ResizeObserverLike = Readonly<{
@@ -194,6 +197,8 @@ type NativeMathEditor = {
   listeners: ListenerRecord[];
   attributes: Map<string, AttributeField>;
   disposeHover?: () => void;
+  disposeViewport?: () => void;
+  completionMotion: ReturnType<typeof panelPopupMotion>;
   assist?: ReturnType<typeof installAssistance>;
   stopAppearance?: () => void;
   wrapping: SelectionWrappingController;
@@ -933,17 +938,16 @@ export function createNativeMathEditorEnhancer(
     editor.guides?.requestRefresh();
   };
 
-  const closeSuggestions = (editor: NativeMathEditor): void => {
+  const closeSuggestions = (editor: NativeMathEditor, refreshing = false): void => {
     const state = editor.suggestion;
     if (!state) {
       return;
     }
     editor.suggestion = null;
     removeTrackedListeners(state.listeners);
-    const parent = state.listbox.parentNode;
-    if (parent) {
-      parent.removeChild(state.listbox);
-    }
+    state.placement.dispose();
+    const listbox = state.listbox;
+    editor.completionMotion.close(listbox, () => listbox.parentNode?.removeChild(listbox), refreshing || editor.disposed);
     restoreOwnAttributes(editor);
   };
 
@@ -967,65 +971,42 @@ export function createNativeMathEditorEnhancer(
     });
     const active = state.options[index].element;
     setOwnAttribute(editor, "aria-activedescendant", active.id);
-    const offsetTop = active.offsetTop;
-    const clientHeight = state.listbox.clientHeight;
-    if (
-      typeof offsetTop === "number" &&
-      typeof clientHeight === "number" &&
-      clientHeight > 0
-    ) {
-      if (offsetTop < state.listbox.scrollTop) {
-        state.listbox.scrollTop = offsetTop;
-      } else if (
-        offsetTop + active.offsetHeight >
-        state.listbox.scrollTop + clientHeight
-      ) {
-        state.listbox.scrollTop =
-          offsetTop + active.offsetHeight - clientHeight;
-      }
-    }
+    revealOption(state.listbox, active);
   };
 
-  const positionListbox = (
-    editor: NativeMathEditor,
-    listbox: HTMLElement,
-  ): void => {
-    let left = 8;
-    let top = 0;
-    let width = 0;
-    if (
-      typeof editor.textarea.getBoundingClientRect === "function" &&
-      typeof editor.panel.getBoundingClientRect === "function"
-    ) {
-      try {
-        const areaRect = editor.textarea.getBoundingClientRect();
-        const panelRect = editor.panel.getBoundingClientRect();
-        left = Math.max(0, areaRect.left - panelRect.left);
-        top = Math.max(0, areaRect.bottom - panelRect.top);
-        width = areaRect.width;
-      } catch {
-        left = 8;
-        top = 0;
-        width = 0;
-      }
-    }
-    setStyle(listbox, "left", `${Math.round(left)}px`);
-    setStyle(listbox, "top", `${Math.round(top)}px`);
-    setStyle(listbox, "min-width", `${Math.max(220, Math.round(width))}px`);
-  };
+  function candidateVisible(state: SuggestionState): boolean {
+    const list = state.listbox;
+    const doc = list.ownerDocument;
+    if (!list.isConnected || list.hidden || list.inert) return false;
+    if (typeof doc.elementFromPoint !== "function") return true;
+    const row = state.options[state.selectedIndex].element;
+    if (row.checkVisibility && !row.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const label = row.firstElementChild ?? row;
+    const bounds = label.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return false;
+    const hit = doc.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+    return !!hit && row.contains(hit);
+  }
 
   const showSuggestions = (
     editor: NativeMathEditor,
     entries: readonly MathCompletion[],
   ): void => {
-    closeSuggestions(editor);
+    const refreshing = editor.suggestion !== null;
+    closeSuggestions(editor, true);
     const textarea = editor.textarea;
     const listbox = editor.document.createElement("div");
     listbox.id = `${editor.listboxId}-listbox`;
     listbox.setAttribute("role", "listbox");
     listbox.setAttribute("aria-label", "数学补全");
     setStyle(listbox, "position", "absolute");
-    setStyle(listbox, "z-index", "10");
+    setStyle(listbox, "z-index", "10002");
+    setStyle(listbox, "box-sizing", "border-box");
+    setStyle(listbox, "left", "0");
+    setStyle(listbox, "top", "calc(100% + 6px)");
+    setStyle(listbox, "width", "100%");
+    setStyle(listbox, "overscroll-behavior", "contain");
+    setStyle(listbox, "overflow-wrap", "anywhere");
     setStyle(listbox, "max-height", "240px");
     setStyle(listbox, "overflow-y", "auto");
     setStyle(listbox, "padding", "4px");
@@ -1084,13 +1065,14 @@ export function createNativeMathEditorEnhancer(
       selectionStart: textarea.selectionStart,
       selectionEnd: textarea.selectionEnd,
       listbox,
+      placement: trackPanelPopup(editor.panel, listbox, "completion"),
     };
     setOwnAttribute(editor, "role", "combobox");
     setOwnAttribute(editor, "aria-autocomplete", "list");
     setOwnAttribute(editor, "aria-controls", listbox.id);
     setOwnAttribute(editor, "aria-expanded", "true");
     setOwnAttribute(editor, "aria-activedescendant", options[0].element.id);
-    positionListbox(editor, listbox);
+    if (!refreshing) editor.completionMotion.open(listbox);
     updateSelectedOption(editor, 0);
   };
 
@@ -1445,10 +1427,16 @@ export function createNativeMathEditorEnhancer(
         return;
       }
       if (key === "Enter" || key === "Tab") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        acceptSuggestion(editor, state.selectedIndex);
-        return;
+        // A hidden, clipped, manually scrolled-away or occluded choice must
+        // never silently replace source. Keep the editor's ordinary key path.
+        if (!candidateVisible(state)) {
+          closeSuggestions(editor, true);
+        } else {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          acceptSuggestion(editor, state.selectedIndex);
+          return;
+        }
       }
       if (key === "Escape") {
         event.preventDefault();
@@ -1547,6 +1535,7 @@ export function createNativeMathEditorEnhancer(
       mutationObserver: null,
       resizeObserver: null,
       suggestion: null,
+      completionMotion: panelPopupMotion("typst-completion"),
       guides: null,
       refreshLabel: null,
       panelDispose: null,
@@ -1714,10 +1703,18 @@ export function createNativeMathEditorEnhancer(
         closeSuggestions(editor);
       }, false);
       addTrackedListener(editor, textarea, "blur", () => {
-        if (editor.disposed) {
-          return;
-        }
-        closeSuggestions(editor);
+        const state = editor.suggestion;
+        if (!state || editor.disposed) return;
+        // SiYuan focuses the block during a save. commitFormula restores the
+        // textarea and selection synchronously, before this microtask runs.
+        queueMicrotask(() => {
+          if (editor.disposed || editor.suggestion !== state) return;
+          if (ownerDocument.activeElement !== textarea || textarea.value !== state.sourceAtOpen ||
+              textarea.selectionStart !== state.selectionStart || textarea.selectionEnd !== state.selectionEnd ||
+              textarea.readOnly || textarea.disabled || !isEditorAlive(editor)) {
+            closeSuggestions(editor);
+          }
+        });
       }, false);
       const view = resolveView(textarea);
       const mutationConstructor = view
@@ -1799,6 +1796,7 @@ export function createNativeMathEditorEnhancer(
           // 面板增强失败不能阻止公式编辑。
         }
       }
+      editor.disposeViewport = installPanelViewport(panel as HTMLElement);
       editor.binding = captureBlockBinding(editor, toolbar);
       notifyEditingChange(editor, true);
     } catch {
@@ -1832,6 +1830,8 @@ export function createNativeMathEditorEnhancer(
       try { panelDispose(); } catch { /* 面板增强清理失败不影响编辑 */ }
     }
     closeSuggestions(editor);
+    editor.completionMotion.reset();
+    editor.disposeViewport?.();
     editor.disposeHover?.();
     editor.assist?.dispose();
     editor.guides?.dispose();

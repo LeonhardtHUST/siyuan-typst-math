@@ -10,6 +10,8 @@ import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
 import * as siyuanApi from "siyuan";
 import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
+import { animatePanelIn, panelPopupMotion } from "./editor/panel-motion.ts";
+import { trackPanelPopup } from "./editor/panel-viewport.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
 import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
@@ -123,6 +125,7 @@ import { decideResourceAccess } from "./features/resources/policy.ts";
 import { resourceCandidates, storageDirOf } from "./features/resources/doc-dir.ts";
 import { formatPresetMacroDefinitions, preparePresetMacros, type PreparedPresetMacro } from "./features/presets/invalidation.ts";
 import { buildExportSvg, exportFileName, readThemeColors } from "./features/formula-export/svg-export.ts";
+import { installKeywordTracker } from "./editor/keyword-tracker.ts";
 import { openFormulaIndexDialog } from "./features/formula-index/dialog.ts";
 import { summarizeFormulaCompileError, type ObservedFormulaDiagnostic } from "./features/agent-api/diagnostics.ts";
 import { showTypstDocumentDialog } from "./features/typst-document/dialog.ts";
@@ -1169,6 +1172,7 @@ export default class TypstPlugin extends Plugin {
     let dblclick_listener: ((event: MouseEvent) => void) | null = null;
     /** E3-06 代码块源/预览切换的点击处理器（onunload 时移除）。 */
     let typst_block_click_handler: ((event: Event) => void) | null = null;
+    let tracker: ReturnType<typeof installKeywordTracker> | undefined;
     let stopPreviewSelection: (() => void) | undefined;
     /** 键盘入口监听器（document 级）。 */
     let keydown_listener: ((event: KeyboardEvent) => void) | null = null;
@@ -1479,6 +1483,7 @@ export default class TypstPlugin extends Plugin {
         if ((window as any)[name] === api) delete (window as any)[name];
       }
       window_apis.clear();
+      tracker?.dispose();
       stopPreviewSelection?.();
       stop_light_load?.();
       for (const restore of [restore_color_theme_observer, restore_color_scheme_vars, restore_inline_margins]) {
@@ -3595,7 +3600,8 @@ export default class TypstPlugin extends Plugin {
       return focus_block(block, false);
     };
 
-    let native_history_close: (() => void) | null = null;
+    const historyMotion = panelPopupMotion("typst-history");
+    let native_history_close: ((immediate?: boolean) => void) | null = null;
     /** 历史恢复后的输入框撤销快照：Ctrl/Cmd+Z 优先恢复它。 */
     const native_history_undo = new WeakMap<HTMLTextAreaElement, { value: string; start: number; end: number }>();
     type NativeHistoryCheckpoint = Parameters<NonNullable<Parameters<typeof createFormulaHistoryPanel>[1]["onApply"]>>[0];
@@ -3641,62 +3647,14 @@ export default class TypstPlugin extends Plugin {
       popup.setAttribute("role", "dialog");
       popup.setAttribute("aria-label", t("historyUi.title"));
       popup.id = `typst-native-history-popup-${Date.now().toString(36)}`;
-      popup.setAttribute("style", "position:fixed;z-index:2147483000;box-sizing:border-box;width:min(380px,calc(100vw - 24px));min-height:120px;max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--b3-border-color,#ddd);border-radius:8px;background:var(--b3-menu-background,var(--b3-theme-background,#fff));box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);padding:0;");
+      popup.setAttribute("style", "position:fixed;z-index:2147483000;box-sizing:border-box;width:min(380px,calc(100vw - 24px));max-height:min(60vh,480px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--b3-border-color,#ddd);border-radius:8px;background:var(--b3-menu-background,var(--b3-theme-background,#fff));box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);padding:0;");
       const content = panel.element as unknown as HTMLElement;
       content.setAttribute("role", "group");
       content.setAttribute("style", "border:0;border-radius:0;padding:8px;background:transparent;max-height:none;overflow:visible;");
       popup.append(content);
       document.body.append(popup);
-      const historyReduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!historyReduceMotion && typeof popup.animate === "function") {
-        try {
-          popup.animate([
-            { opacity: 0, transform: "translateY(6px) scale(.985)" },
-            { opacity: 1, transform: "translateY(0) scale(1)" },
-          ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
-        } catch { /* animation is enhancement */ }
-      }
-
-      const place = (): void => {
-        try {
-          const rect = mount.getBoundingClientRect();
-          const buttonRect = toggle?.getBoundingClientRect() ?? rect;
-          const vw = typeof window.innerWidth === "number" ? window.innerWidth : 900;
-          const vh = typeof window.innerHeight === "number" ? window.innerHeight : 800;
-          const width = Math.min(380, Math.max(240, vw - 24));
-          const height = Math.min(480, Math.max(180, vh * 0.6));
-          const gap = 8;
-          const belowTop = rect.bottom + gap;
-          const availableBelow = vh - belowTop - gap;
-          const availableAbove = rect.top - gap * 2;
-          const minUsefulHeight = 140;
-          let top: number;
-          let available: number;
-          if (availableBelow >= minUsefulHeight || availableAbove < minUsefulHeight) {
-            top = belowTop;
-            available = Math.max(minUsefulHeight, availableBelow);
-          } else {
-            available = Math.max(minUsefulHeight, availableAbove);
-            top = rect.top - available - gap;
-          }
-          const cappedHeight = Math.max(minUsefulHeight, Math.min(height, available));
-          popup.style.maxHeight = `${Math.round(cappedHeight)}px`;
-          // 先贴着按钮的水平位置；只有上下都放不下才退到侧边。
-          let left = Math.max(gap, Math.min(buttonRect.right - width, vw - width - gap));
-          const rightSpace = vw - rect.right - gap * 2;
-          const leftSpace = rect.left - gap * 2;
-          if (availableBelow < minUsefulHeight && availableAbove < minUsefulHeight && rightSpace >= Math.min(300, width)) {
-            left = rect.right + gap;
-            top = buttonRect.top;
-          } else if (availableBelow < minUsefulHeight && availableAbove < minUsefulHeight && leftSpace >= Math.min(300, width)) {
-            left = rect.left - width - gap;
-            top = buttonRect.top;
-          }
-          popup.style.left = `${Math.round(left)}px`;
-          popup.style.top = `${Math.round(top)}px`;
-        } catch { /* positioning is best-effort */ }
-      };
-      place();
+      const placement = trackPanelPopup(mount, popup, "history", toggle);
+      historyMotion.open(popup);
       toggle?.classList.add("block__icon--active");
       if (toggle !== null) {
         toggle.setAttribute("aria-haspopup", "dialog");
@@ -3726,13 +3684,8 @@ export default class TypstPlugin extends Plugin {
         native_history_close?.();
       };
       document.addEventListener("pointerdown", onPointerOutside, true);
-      const onResize = (): void => place();
-      window.addEventListener("resize", onResize);
-      const onScroll = (): void => place();
+      const onScroll = (): void => placement.refresh();
       document.addEventListener("scroll", onScroll, true);
-      const placeObserver = typeof ResizeObserver === "function"
-        ? new ResizeObserver(() => place()) : null;
-      placeObserver?.observe(popup);
       const onEscape = (event: KeyboardEvent): void => {
         if (event.key !== "Escape") return;
         event.preventDefault();
@@ -3772,7 +3725,7 @@ export default class TypstPlugin extends Plugin {
         } catch { /* ignore */ }
         native_history_close?.();
       }
-      native_history_close = () => {
+      native_history_close = (immediate = false) => {
         if (closed) return;
         closed = true;
         native_history_close = null;
@@ -3785,26 +3738,17 @@ export default class TypstPlugin extends Plugin {
         document.removeEventListener("pointerdown", onPointerOutside, true);
         document.removeEventListener("keydown", onEscape, true);
         document.removeEventListener("scroll", onScroll, true);
-        window.removeEventListener("resize", onResize);
-        placeObserver?.disconnect();
+        placement.dispose();
         // onUserInput 也保留：历史应用后继续输入应使自定义撤销失效，
         // 让浏览器的普通撤销接管，而不是回退全部内容。
-        popup.style.pointerEvents = "none";
-        const finish = (): void => {
+        if (!immediate && popup.contains(document.activeElement)) textareaInput.focus({ preventScroll: true });
+        popup.removeAttribute("data-typst-native-history-popup");
+        historyMotion.close(popup, () => {
           panel.dispose();
           popup.remove();
-        };
-        if (!historyReduceMotion && typeof popup.animate === "function") {
-          try {
-            const anim = popup.animate([
-              { opacity: 1, transform: "translateY(0) scale(1)" },
-              { opacity: 0, transform: "translateY(4px) scale(.985)" },
-            ], { duration: 130, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-            anim.onfinish = finish;
-          } catch { finish(); }
-        } else finish();
+        }, immediate);
       };
-      void panel.refresh().finally(() => { if (!closed) place(); });
+      void panel.refresh().finally(() => { if (!closed) placement.refresh(); });
     };
     const formulaSave = createNativeMathSave(
       () => editor_settings_store.get().autoSaveEnabled,
@@ -3816,6 +3760,7 @@ export default class TypstPlugin extends Plugin {
     );
     const native_editor = createNativeMathEditorEnhancer({
       hover: element => ({
+        bindTracker: (...args) => tracker?.bind(element, ...args),
         probe: (body, raw, signal) => probe_expression(element, body, raw, signal),
         mathml: body => {
           const light = light_outputs.get(element);
@@ -3920,11 +3865,7 @@ export default class TypstPlugin extends Plugin {
             }
           } catch { /* ignore */ }
           try {
-            // Scaling here distorts the character rectangles measured on the first frame.
-            panel.animate([
-              { opacity: 0, transform: "translateY(6px)" },
-              { opacity: 1, transform: "translateY(0)" },
-            ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+            animatePanelIn(panel, "typst-panel-open");
           } catch { /* animation is enhancement */ }
         }
         const runExport = async (format: ExportFormat) => {
@@ -4123,7 +4064,8 @@ export default class TypstPlugin extends Plugin {
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           try { disposeCloseAnimation?.(); } catch { /* 宿主可能已销毁动画 */ }
           document.removeEventListener("pointerdown", onOutsidePointer, true);
-          native_history_close?.();
+          native_history_close?.(true);
+          historyMotion.reset();
         };
       },
       onNotice: (reason) => {
@@ -7494,11 +7436,32 @@ export default class TypstPlugin extends Plugin {
 
     const equations = createEquationSession({document, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
     equationSession = equations;
-    const onEquationTransaction = (event: CustomEvent) => equations.transaction(event.detail);
+    if (document.defaultView?.addEventListener) {
+      tracker = installKeywordTracker(document, {
+        documentId: mode_document_id, defaultTypst: is_typst_doc_root, decode,
+        admit: admitOutlineNode, openBlock: openEquationBlock, probe: probe_expression,
+        preview(element) {
+          if (element.hasAttribute("data-typst-ghost") || active_render_requests.has(element)) return null;
+          const output = renderPreviewOutputOf(element, math_display_of(element));
+          const resolved = resolve_typst(element);
+          if (!output || !resolved || resolved.raw) return null;
+          const light = light_outputs.get(element);
+          const saved = light?.math === output ? light.content :
+            last_good_outputs.get(element) === output ? last_good_sources.get(element) : undefined;
+          if (saved == null || saved.trim() !== element.getAttribute("data-content")?.trim()) return null;
+          return { output, source: resolved.content };
+        },
+      });
+    }
+    const onEquationTransaction = (event: CustomEvent) => {
+      if (event.detail?.cmd === "transactions") tracker?.invalidate();
+      equations.transaction(event.detail);
+    };
     this.eventBus.on("ws-main", onEquationTransaction);
     track_event_unsubscribe("ws-main", onEquationTransaction);
-    this.eventBus.on("sync-end", equations.sync);
-    track_event_unsubscribe("sync-end", equations.sync);
+    const syncIndexes = () => { tracker?.invalidate(); equations.sync(); };
+    this.eventBus.on("sync-end", syncIndexes);
+    track_event_unsubscribe("sync-end", syncIndexes);
 
     const editable_mode_node = (element: HTMLElement): boolean => {
       const surface = resolveRenderSurface(null,element);
@@ -8003,6 +7966,7 @@ export default class TypstPlugin extends Plugin {
 
       const readEditorSymbols = symbolLibraryFor(mode_document_id(mathElement),mathElement);
       const dialog = createFormulaEditorDialog(document as unknown as Parameters<typeof createFormulaEditorDialog>[0], model, {
+        bindTracker: (...args) => tracker?.bind(mathElement, ...args),
         hoverProbe: (body, raw, signal) => probe_expression(mathElement, body, raw, signal),
         snippetPreferenceStore: snippet_preference_store,
         indentOptions: {
@@ -9071,6 +9035,31 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-preview], .typst-formula-editor__preview { position: relative; isolation: isolate; }
 [data-typst-preview] { background: var(--typst-math-background, transparent); border-radius: 3px; }
 [data-typst-preview="block"] { display: block; width: 100%; box-sizing: border-box; }
+@media screen {
+  /* The outer flex baseline follows the SVG/MathML line, including its
+     descent. Scrolling an inline-block directly would align its bottom. */
+  :is(.protyle-wysiwyg, .table__cell-rich) span[data-type~="inline-math"]:has(> [data-typst-preview="inline"]) {
+    display: inline-flex;
+    align-items: baseline;
+    max-width: calc(100% - var(--typst-gap-left, 0px) - var(--typst-gap-right, 0px));
+  }
+  span[data-typst-inline-margin-left="1"] { --typst-gap-left: var(--typst-inline-margin-left, 0px); }
+  span[data-typst-inline-margin-right="1"] { --typst-gap-right: var(--typst-inline-margin-right, 0px); }
+  :is(.protyle-wysiwyg, .table__cell-rich) :is(span[data-type~="inline-math"], .katex-display) > [data-typst-preview] {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+}
+/* Keep touch overlay scrollbars clear of descenders without shifting the
+   equation or its number. The host frame already supplies bottom spacing. */
+@media screen and (pointer: coarse) {
+  .katex-display > [data-typst-preview="block"] {
+    padding-block-end: 6px;
+    margin-block-end: -6px;
+  }
+}
 /* 块公式单击时应让思源放置光标。整块 user-select: all 会在按下时选中源码。 */
 [data-typst-preview="block"]:has(> [data-typst-source]) { user-select: auto; }
 [data-typst-preview="inline"]:has(> [data-typst-source]) { user-select: all; }
@@ -9084,8 +9073,9 @@ ${formulaToolbarCss}
 ${equationLinksCss}
 /* Reserve matching gutters so the formula remains centered. */
 .protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {
+  container: typst-numbered / inline-size;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: fit-content(22%) minmax(0, 1fr) fit-content(22%);
   align-items: center;
   column-gap: .6em;
 }
@@ -9094,9 +9084,23 @@ ${equationLinksCss}
 [data-typst-equation-number]:has(> [data-typst-preview="block"])::after {
   content: attr(data-typst-equation-number);
   font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
   pointer-events: none;
 }
 [data-typst-equation-number]::before { visibility: hidden; }
+/* Use the holder width so narrow panes and indented blocks also reflow. */
+@container typst-numbered (max-width: 30em) {
+  [data-typst-equation-number]:has(> [data-typst-preview="block"])::before { display: none; }
+  [data-typst-equation-number] > [data-typst-preview="block"] { grid-column: 1 / -1; }
+  [data-typst-equation-number]:has(> [data-typst-preview="block"])::after {
+    grid-column: 1 / -1;
+    justify-self: end;
+    text-align: end;
+    margin-top: .25em;
+  }
+}
 /* 转换结果的双栏 diff 模态（E3-02）：自建、不依赖宿主 Dialog。 */
 .typst-conversion-modal {
   position: fixed; inset: 0; z-index: 9999;
@@ -9113,7 +9117,25 @@ ${equationLinksCss}
 .typst-conversion-diff__row { border-top: 1px solid var(--b3-border-color, #e0e0e0); padding: 8px 0; }
 .typst-conversion-diff__row--refused, .typst-conversion-diff__row--unchanged { opacity: .7; }
 .typst-conversion-diff__badges { font-size: 12px; opacity: .8; }
-.typst-conversion-diff__columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.typst-conversion-preview[data-typst-conversion-modal] {
+  box-sizing: border-box;
+  width: min(860px, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-wrap: anywhere;
+}
+.typst-conversion-preview[open] {
+  display: flex;
+  flex-direction: column;
+}
+.typst-conversion-preview > section { overflow: auto; overscroll-behavior: contain; }
+.typst-conversion-preview > :not(section) { flex: none; }
+.typst-conversion-preview > select { align-self: start; max-width: 100%; }
+.typst-conversion-diff__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 12px;
+}
 .typst-conversion-diff__source, .typst-conversion-diff__target {
   margin: 4px 0 0; padding: 6px; white-space: pre-wrap; word-break: break-all;
   background: var(--b3-theme-surface, #f5f5f5); border-radius: 4px; font-family: inherit;

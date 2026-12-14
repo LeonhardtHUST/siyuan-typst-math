@@ -125,6 +125,7 @@ function createNativeDocument(textarea) {
 function pressKey(textarea, key, init = {}) {
   const event = {
     type: "keydown",
+    stopPropagation() {},
     key,
     keyCode: init.keyCode ?? 0,
     isComposing: init.isComposing ?? false,
@@ -1019,4 +1020,43 @@ test("rejected deletion restores the caret and leaves default editing available"
   assert.equal(pressKey(box, "Backspace").defaultPrevented, false);
   assert.deepEqual([box.selectionStart, box.selectionEnd], [1, 1]);
   assert.equal(box.value, "()");
+});
+
+test("Ctrl/Cmd+Shift+opener unwraps one complete pair as one native edit", () => {
+  for (const [open, close] of defaultPairEntries) {
+    const box = createTextarea("a" + open + "x😀" + close + "b");
+    box.ownerDocument = createNativeDocument(box);
+    select(box, 1, 6, "backward");
+    installSelectionWrapping(box);
+    const event = pressKey(box, open === "[" ? "{" : open, { metaKey: true, shiftKey: true });
+    assert.equal(event.defaultPrevented, true, open);
+    assert.equal(box.value, "ax😀b");
+    assert.deepEqual([box.selectionStart, box.selectionEnd, box.selectionDirection], [1, 4, "backward"]);
+    assert.equal(box.ownerDocument.commandCalls.length, 1);
+  }
+  for (const [source, expected] of [['((x+1))', '(x+1)'], ['(")")', '")"'], ["()", ""]]) {
+    const box = createTextarea(source);
+    box.ownerDocument = createNativeDocument(box);
+    select(box, 0, source.length);
+    installSelectionWrapping(box);
+    assert.ok(pressKey(box, "9", { ctrlKey: true, shiftKey: true }).defaultPrevented);
+    assert.equal(box.value, expected);
+    assert.equal(box.selectionEnd, expected.length);
+  }
+});
+
+test("unwrap ignores other shortcuts, protected text and non-pair selections", () => {
+  for (const [source, key, extra, skip] of [
+    ["(x)+(y)", "("], ["(x\\)", "("], ["([)]", "("], ["(x)", "{"], ["(x", "("], ["", "("],
+    ['"a" + "b"', '"'], ["|a|+|b|", "|"], ["<x><y>", "<"],
+    ["(x)", "(", { shiftKey: false }], ["(x)", "(", { repeat: true }],
+    ["(x)", "(", { altKey: true }], ["(x)", "(", { isComposing: true }],
+    ["(x)", "(", {}, () => true],
+  ]) {
+    const box = createTextarea(source);
+    select(box, 0, source.length);
+    installSelectionWrapping(box, { skip });
+    assert.equal(pressKey(box, key, { ctrlKey: true, shiftKey: true, ...extra }).defaultPrevented, false, source);
+    assert.equal(box.value, source);
+  }
 });

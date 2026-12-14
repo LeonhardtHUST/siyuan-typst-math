@@ -22,7 +22,11 @@ if (!existsSync(esbuild) || !chrome) {
 }
 const dir = await mkdtemp(path.join(tmpdir(), "assistance-browser-"));
 const entry = String.raw`
+import { installKeywordTracker } from ${JSON.stringify(path.join(root, "src/editor/keyword-tracker.ts"))};
 import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/assistance.ts"))};
+import { formulaToolbarCss, installFormulaToolbar } from ${JSON.stringify(path.join(root, "src/editor/formula-toolbar.ts"))};
+import { installFormulaFind } from ${JSON.stringify(path.join(root, "src/editor/formula-find.ts"))};
+import { typstSettingsStyles } from ${JSON.stringify(path.join(root, "src/features/settings/settings-layout.ts"))};
 import { defaultEditorSettings } from ${JSON.stringify(path.join(root, "src/features/settings/editor-settings.ts"))};
 import { tokenizeMathSource } from ${JSON.stringify(path.join(root, "src/editor/math-language.ts"))};
 import { setLocaleForTesting } from ${JSON.stringify(path.join(root, "src/i18n/index.ts"))};
@@ -99,6 +103,143 @@ function fixture(dialect = "typst", text = "integral + frac(a, b)", overrides = 
 }
 async function withFixture(fn, ...args) { const f = fixture(...args); try { await fn(f); } finally { f.dispose(); } }
 async function main() {
+  await attempt("Ctrl wheel belongs only to an open help card, even at the scroll boundary", () => withFixture(async f => {
+    const wheel = ctrlKey => new WheelEvent("wheel", { ctrlKey, deltaY: 70, bubbles: true, cancelable: true });
+    assert(f.box.dispatchEvent(wheel(true)), "zoom blocked before hover");
+    f.move("integral", { ctrlKey: true }); await wait(180);
+    const card = f.popup();
+    card.style.maxHeight = "50px";
+    assert(!f.box.dispatchEvent(wheel(true)) && card.scrollTop > 0, "hover did not consume and scroll");
+    card.scrollTop = card.scrollHeight;
+    assert(!card.dispatchEvent(wheel(true)), "zoom leaked at boundary");
+    assert(card.dispatchEvent(wheel(false)), "normal scrolling intercepted");
+    f.release();
+    assert(f.box.dispatchEvent(wheel(true)), "zoom blocked after closing");
+  }));
+  await attempt("Ctrl-hover finds unloaded earlier occurrences, cross-block jump, stale cleanup", () => withFixture(async f => {
+    const root = document.createElement("div");
+    root.className = "protyle-wysiwyg";
+    const element = document.createElement("div");
+    element.className = "render-node";
+    element.dataset.type = "NodeMathBlock";
+    element.dataset.nodeId = "20261214110000-bbbbbbb";
+    element.dataset.content = f.box.value;
+    root.append(element);
+    document.body.append(root);
+    const firstId = "20261214110000-aaaaaaa", opened = [];
+    const rows = [{ locator: { blockId: firstId, slot: 0, source: "f(x) + ".repeat(20) } },
+      { locator: { blockId: element.dataset.nodeId, slot: 0, source: f.box.value } }];
+    let reads = 0;
+    const tracker = installKeywordTracker(document, {
+      admit: () => true, defaultTypst: () => true, decode: x => x,
+      documentId: () => "20261214110000-ccccccc", openBlock: id => opened.push(id),
+    }, async () => { reads++; return { ok: true, overrides: new Map(), formulas: { rows } }; });
+    const life = new AbortController();
+    try {
+      tracker.bind(element, f.box, f.overlay, () => true, life.signal);
+      f.move("f");
+      f.box.dispatchEvent(new KeyboardEvent("keydown", { key: "Control", ctrlKey: true, bubbles: true }));
+      await wait(200);
+      const card = document.querySelector("[data-typst-keywords]");
+      assert(card?.querySelectorAll("button").length === 20, "prior locations missing");
+      assert(f.overlay.querySelector("[data-typst-tracked]"), "no highlight");
+      const wheel = new WheelEvent("wheel", { ctrlKey:true, bubbles:true, cancelable:true, deltaY:80 });
+      assert(!card.dispatchEvent(wheel) && card.scrollTop > 0, "card did not scroll");
+      f.click("f", { ctrlKey:true });
+      assert(opened[0] === firstId && card.inert, "first occurrence did not open");
+      f.move("f", { ctrlKey: true }); await wait(160);
+      assert(reads === 1 && !card.inert, "failed rapid reopen or cache reuse");
+      life.abort();
+      assert(!card.isConnected && !f.overlay.querySelector("[data-typst-tracked]"), "leaked on dispose");
+    } finally { life.abort(); tracker.dispose(); root.remove(); }
+  }, "typst", "f(y)"));
+  await attempt("touch editing actions, formatting rules and wide targets in a narrow panel", () => withFixture(async f => {
+    const toolbar = f.panel.firstElementChild;
+    toolbar.className = "block__icons";
+    f.panel.style.width = "288px";
+    const style = document.createElement("style");
+    style.textContent = formulaToolbarCss + typstSettingsStyles;
+    f.panel.append(style);
+    const layout = installFormulaToolbar(f.panel, ["issues", "export"]);
+    const menu = f.panel.querySelector("[data-typst-edit-menu]");
+    const layoutStyle = style.sheet;
+    // Headless Chrome normally has no pointing device. Exercise both branches
+    // via CSSOM so this assertion uses the actual touch selectors and cascade.
+    function touch(sheet) {
+      for (const rule of sheet.cssRules) {
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes("any-pointer")) {
+          rule.media.mediaText = "all";
+        }
+      }
+    }
+    const wide = node => node.offsetWidth >= 44 && node.offsetHeight >= 44;
+    const settings = document.createElement("div");
+    settings.className = "typst-toolbar-settings";
+    settings.innerHTML = '<div data-toolbar-item><button class="b3-button">+</button></div>';
+    f.panel.append(settings);
+    const find = installFormulaFind(f.panel, f.box);
+    try {
+      if (!matchMedia("(any-pointer: coarse)").matches) assert(!menu.offsetWidth, "desktop added a new action");
+      touch(layoutStyle);
+      assert(wide(menu) && wide(settings.querySelector("button")), "small touch control");
+      assert(!toolbar.querySelector('[data-typst-assist-action="format"]').offsetWidth, "hidden format button came back");
+      menu.click();
+      const popup = f.popup();
+      const rules = [...popup.querySelectorAll("button")].find(b => b.textContent === "代码美化规则");
+      assert(wide(rules) && menu.getAttribute("aria-expanded") === "true", "rules not accessible from touch menu");
+      assert(popup.getAnimations().some(a => a.id === "typst-menu-open"), "missing menu motion");
+      menu.click();
+      const exit = f.panel.querySelector(".typst-assist-exit");
+      assert(exit?.inert && exit.getAnimations().some(a => a.id === "typst-menu-close"), "missing menu exit");
+      assert(popup.hidden && menu.getAttribute("aria-expanded") === "false" && document.activeElement === f.box, "close did not restore editing");
+      menu.click();
+      assert(!exit.isConnected, "stale exit");
+      [...popup.querySelectorAll("button")].find(b => b.textContent === "代码美化规则").click();
+      const spaces = popup.querySelector('[data-typst-format-rule="spaces"]');
+      assert(wide(spaces) && menu.getAttribute("aria-expanded") === "false", "rule replaced menu incorrectly");
+      spaces.click();
+      spaces.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      assert(f.box.value === "x+y" && popup.hidden, "touch action changed source or captured Escape");
+      find.open(true);
+      const widget = f.panel.querySelector("[data-typst-find]");
+      touch(widget.querySelector("style").sheet);
+      assert([...widget.querySelectorAll("button")].every(wide), "small search control");
+      assert(widget.scrollWidth <= widget.clientWidth, "touch search overflows");
+    } finally { find.dispose(); layout.dispose(); }
+  }, "typst", "x+y"));
+  await attempt("code formatting rules toggle in place, preserve source and share panel motion", () => withFixture(async f => {
+    const format = f.panel.querySelector('[data-typst-assist-action="format"]');
+    assert(format.getAttribute("aria-label") === "代码美化", "toolbar still describes rendering");
+    format.style.cssText += ";position:fixed;bottom:1px;right:1px";
+    const open = () => format.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    open();
+    const popup = f.popup();
+    const items = popup.querySelectorAll('[role="switch"]');
+    const entrance = popup.getAnimations().find(a => a.id === "typst-rules-open");
+    assert(entrance?.effect.getTiming().duration === 180, "missing panel entrance");
+    assert(items.length === 2 && [...items].every(item => item.getAttribute("aria-checked") === "true"), "initial rule state");
+    assert(document.activeElement === items[0], "first switch should receive focus");
+    items[0].click();
+    assert(items[0].isConnected && items[0].getAttribute("aria-checked") === "false", "rule did not toggle in place");
+    assert(popup.getAnimations().includes(entrance), "toggle restarted entrance");
+    items[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    assert(document.activeElement === items[1], "arrow navigation");
+    entrance.finish();
+    const rect = popup.getBoundingClientRect();
+    assert(rect.right <= innerWidth && rect.bottom <= innerHeight, "menu extends past viewport");
+    items[1].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    assert(popup.hidden && document.activeElement === f.box && f.box.value === "x+y", "Escape changed the draft or lost focus");
+    const ghost = f.panel.querySelector(".typst-assist-exit");
+    assert(ghost?.inert && ghost.getAnimations().some(a => a.id === "typst-rules-close"), "inert exit missing");
+    open();
+    const spaces = popup.querySelector('[data-typst-format-rule="spaces"]');
+    assert(!ghost.isConnected && spaces.getAttribute("aria-checked") === "false", "reopen lost state or retained exit");
+    spaces.click();
+    format.click();
+    assert(popup.hidden && f.box.value === "x + y", "format action did not update source spacing");
+    f.box.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    assert(popup.textContent.includes("代码美化") && !popup.hasAttribute("aria-label"), "source menu retained rule metadata");
+  }, "typst", "x+y"));
   await attempt("default Ctrl hover, structured card, SVG renderer and pointer", () => withFixture(async f => {
     f.move("integral"); await wait(470);
     assert(f.popup().hidden, "default hover must require Ctrl");
@@ -274,7 +415,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 9 && passed === 9 ? 0 : 1;
+  exitCode = payload.results.length === 13 && passed === 13 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

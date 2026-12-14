@@ -1,3 +1,5 @@
+import { trackPanelPopup } from "./panel-viewport.ts";
+import { panelPopupMotion } from "./panel-motion.ts";
 import { currentLocale } from "../i18n/index.ts";
 
 type Options = { matchCase: boolean; wholeWord: boolean; regex: boolean };
@@ -46,48 +48,57 @@ export function formulaReplacement(hits: Hit[], replacement: string, regex: bool
 
 let serial = 0;
 const css = `
-[data-typst-find] {
-  position:absolute;z-index:12;inset-inline-end:0;box-sizing:border-box;
+.typst-find-widget {
+  position:absolute;z-index:12;inset-inline-end:0;box-sizing:border-box;top:calc(100% + 6px);
+  overflow:auto;overscroll-behavior:contain;
   width:min(448px,100%,calc(100vw - 16px));display:flex;align-items:stretch;
   background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#242629);
   padding:5px;gap:3px;border:1px solid var(--b3-theme-surface-lighter,#aaa5);
   border-radius:7px;box-shadow:var(--b3-dialog-shadow,0 4px 20px #0003);
   font:13px/1.4 var(--b3-font-family,system-ui);container-type:inline-size;
 }
-[data-typst-find] [hidden] { display:none !important }
-[data-typst-find] .tf-body { flex:1;min-width:0 }
-[data-typst-find] .tf-row { display:flex;align-items:center;gap:2px;flex-wrap:wrap }
-[data-typst-find] .tf-row + .tf-row { margin-top:5px }
-[data-typst-find] .tf-field {
+.typst-find-widget [hidden] { display:none !important }
+.typst-find-widget .tf-body { flex:1;min-width:0 }
+.typst-find-widget .tf-row { display:flex;align-items:center;gap:2px;flex-wrap:wrap }
+.typst-find-widget .tf-row + .tf-row { margin-top:5px }
+.typst-find-widget .tf-field {
   display:flex;align-items:center;padding:2px;flex:1;min-width:0;
   background:var(--b3-theme-surface,#8881);border:1px solid transparent;border-radius:4px;
 }
-[data-typst-find] .tf-field:focus-within { border-color:var(--b3-theme-primary,#4179d8) }
-[data-typst-find] .tf-field:has([aria-invalid=true]) { border-color:var(--b3-theme-error,#bb4444) }
-[data-typst-find] input {
+.typst-find-widget .tf-field:focus-within { border-color:var(--b3-theme-primary,#4179d8) }
+.typst-find-widget .tf-field:has([aria-invalid=true]) { border-color:var(--b3-theme-error,#bb4444) }
+.typst-find-widget input {
   flex:1;min-width:0;padding:0 5px;background:transparent;border:none;outline:none;
   color:inherit;font:inherit;line-height:24px;
 }
-[data-typst-find] button {
+.typst-find-widget button {
   color:inherit;cursor:pointer;background:none;border:0;display:inline-flex;align-items:center;
   justify-content:center;height:24px;width:24px;padding:0;border-radius:4px;font:inherit;
 }
-[data-typst-find] button:hover:not(:disabled) { background:var(--b3-list-hover,#8882) }
-[data-typst-find] button[aria-pressed=true] { background:var(--b3-theme-primary-lightest,#3975cf20);color:var(--b3-theme-primary,#4179d8);box-shadow:inset 0 0 0 1px currentColor }
-[data-typst-find] button:disabled { opacity:.42;cursor:default }
-[data-typst-find] button:focus-visible { outline:1px solid var(--b3-theme-primary,#4179d8) }
-[data-typst-find] [data-find-action=toggle] { height:auto;width:17px }
-[data-typst-find] [data-find-action=toggle][aria-expanded=true] svg { transform:rotate(90deg) }
-[data-typst-find] [data-find-action=word] { text-decoration:underline;text-underline-offset:3px }
-[data-typst-find] [data-find-action=count] { min-width:54px;text-align:center;font-size:12px }
-[data-typst-find] [data-empty] { color:var(--b3-theme-error,#bb4444) }
+.typst-find-widget button:hover:not(:disabled) { background:var(--b3-list-hover,#8882) }
+.typst-find-widget button[aria-pressed=true] { background:var(--b3-theme-primary-lightest,#3975cf20);color:var(--b3-theme-primary,#4179d8);box-shadow:inset 0 0 0 1px currentColor }
+.typst-find-widget button:disabled { opacity:.42;cursor:default }
+.typst-find-widget button:focus-visible { outline:1px solid var(--b3-theme-primary,#4179d8) }
+.typst-find-widget [data-find-action=toggle] { height:auto;width:17px }
+.typst-find-widget [data-find-action=toggle][aria-expanded=true] svg { transform:rotate(90deg) }
+.typst-find-widget [data-find-action=word] { text-decoration:underline;text-underline-offset:3px }
+.typst-find-widget [data-find-action=count] { min-width:54px;text-align:center;font-size:12px }
+.typst-find-widget [data-empty] { color:var(--b3-theme-error,#bb4444) }
 @container (max-width:345px) {
-  [data-typst-find] .tf-row:first-child .tf-field { flex-basis:100% }
-  [data-typst-find] .tf-row { justify-content:flex-end }
+  .typst-find-widget .tf-row:first-child .tf-field { flex-basis:100% }
+  .typst-find-widget .tf-row { justify-content:flex-end }
+}
+@media (any-pointer: coarse) {
+  .typst-find-widget button { flex:none;min-width:44px;min-height:44px }
+  .typst-find-widget input { min-height:44px;font-size:16px }
+  .typst-find-widget .tf-row { justify-content:flex-end }
+  .typst-find-widget .tf-row:first-child .tf-field { flex-basis:100%;flex-wrap:wrap;justify-content:flex-end }
+  .typst-find-widget .tf-row:first-child input { flex-basis:90px }
 }
 `;
 
-export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
+export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onVisibility?: (open: boolean) => void) {
+  const motion = panelPopupMotion("typst-find");
   let widget: ReturnType<typeof mount> | undefined;
   let disposed = false;
   function mount() {
@@ -99,6 +110,7 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
     const label = (cn: string, en: string) => zh ? cn : en;
     const key = "typst-match-" + ++serial;
     const root = doc.createElement("div");
+    root.className = "typst-find-widget";
     root.setAttribute("data-typst-find", "");
     root.setAttribute("role", "search");
     root.setAttribute("aria-label", label("公式查找与替换", "Find and replace in formula"));
@@ -189,16 +201,10 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
     const replace = button(second, "replace", label("替换", "Replace") + " (Enter)", "M2 3h5v4H2zM4 9v3h4m-2-2 2 2-2 2M10 10h4v4h-4z", () => apply(false));
     const all = button(second, "replace-all", label("全部替换", "Replace all"), "M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z", () => apply(true));
 
-    function position() {
-      const rect = panel.getBoundingClientRect();
-      const above = win.innerHeight - rect.bottom < root.offsetHeight + 8 && rect.top > root.offsetHeight + 8;
-      root.style.top = above ? "auto" : "calc(100% + 4px)";
-      root.style.bottom = above ? "calc(100% + 4px)" : "auto";
-    }
     function showReplace(show: boolean) {
       second.hidden = !show;
       toggle.setAttribute("aria-expanded", String(show));
-      position();
+      placement.refresh();
     }
     const registry = win.Highlight && win.CSS?.highlights;
     function clear() {
@@ -312,22 +318,19 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
       update(anchor);
     }
     function close() {
-      dispose();
+      if (signal.aborted) return;
+      dispose(true);
       if (box.isConnected) box.focus({ preventScroll: true });
     }
-    function dispose() {
+    function dispose(animate = false) {
       abort.abort();
-      watcher?.disconnect();
-      resize?.disconnect();
+      placement.dispose();
       clear();
-      root.remove();
       widget = undefined;
+      onVisibility?.(false);
+      root.removeAttribute("data-typst-find");
+      motion.close(root, () => root.remove(), !animate);
     }
-    const watcher = win.MutationObserver && new win.MutationObserver(position);
-    watcher?.observe(panel, { attributes: true, attributeFilter: ["style"] });
-    const resize = win.ResizeObserver && new win.ResizeObserver(position);
-    resize?.observe(root);
-    win.addEventListener("resize", position, { signal });
     root.addEventListener("compositionstart", () => { composing = true; });
     root.addEventListener("compositionend", () => { composing = false; update(anchor); });
     query.oninput = () => { if (!composing) update(anchor); };
@@ -349,6 +352,8 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
       update(anchor, false);
     }, { signal });
     panel.append(root);
+    const placement = trackPanelPopup(panel, root, "find");
+    motion.open(root);
     return {
       show(withReplace: boolean) {
         if (doc.activeElement === box || !query.value) {
@@ -367,10 +372,14 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
   return {
     open(replace: boolean) {
       if (disposed || !box.isConnected || !panel.contains(box)) return;
-      widget ??= mount();
+      if (!widget) {
+        motion.reset();
+        widget = mount();
+        onVisibility?.(true);
+      }
       widget.show(replace);
     },
     close() { if (!widget) return false; widget.close(); return true; },
-    dispose() { disposed = true; widget?.dispose(); },
+    dispose() { disposed = true; motion.reset(); widget?.dispose(); },
   };
 }

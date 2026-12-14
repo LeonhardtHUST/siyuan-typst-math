@@ -38,6 +38,34 @@ export const formulaToolbarCss = `
 [data-typst-formula-toolbar] [data-typst-toolbar-hidden],
 [data-typst-formula-toolbar] [data-typst-toolbar-item][hidden],
 [data-typst-formula-toolbar] .b3-tooltips::after { display: none !important; }
+.typst-assist-controls [data-typst-edit-menu] { display: none !important; }
+@media (any-pointer: coarse) {
+  .block__icons:has(> [data-typst-formula-toolbar]) { min-height: 44px; height: auto; }
+  .block__icons:has(> [data-typst-formula-toolbar]) > [data-type="close"],
+  [data-typst-formula-toolbar] button,
+  .typst-assist-controls button {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .typst-assist-controls [data-typst-edit-menu] {
+    display: inline-flex !important;
+    order: -1;
+  }
+  .typst-assist-controls [data-typst-edit-menu][aria-expanded="true"] {
+    color: var(--b3-theme-primary);
+    background: var(--b3-theme-primary-lightest, #3975cf20);
+  }
+  .typst-assist-controls [data-typst-edit-menu]:focus-visible,
+  .typst-assist-popup .b3-menu__item:focus-visible {
+    outline: 2px solid var(--b3-theme-primary, #4179d8);
+    outline-offset: -2px;
+  }
+  :is(.typst-assist-popup, .typst-assist-exit) :is(.b3-menu__item, [role=switch]) {
+    min-height: 44px !important;
+  }
+}
 `;
 
 function actionId(button: HTMLElement): string | null {

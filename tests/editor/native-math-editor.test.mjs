@@ -2598,3 +2598,60 @@ test("Shift+Enter auto-indents using live settings and reports one native edit",
   assert.equal(host.textarea.inputEvents.at(-1).data, "\n    \n  ");
   enhancer.dispose();
 });
+
+test("transient save blur preserves the selected completion, real blur dismisses it", async () => {
+  const host = createHost({ source: "" });
+  host.renderElement.closest = () => null;
+  const enhancer = createEnhancer([]);
+  enhancer.enhance(host.detail);
+  const box = host.textarea;
+  box.focus();
+  typeSource(host, "al");
+  pressKey(host, "ArrowDown");
+  const list = listboxOf(host);
+  host.document.activeElement = null;
+  box.blur();
+  box.focus();
+  await Promise.resolve();
+  assert.equal(listboxOf(host), list);
+  assert.equal(optionsOf(list)[1].getAttribute("aria-selected"), "true");
+  pressKey(host, "Tab");
+  assert.equal(box.value, expectEntries("al", 2)[1].insertText);
+
+  typeSource(host, "al");
+  box.blur();
+  box.setSelectionRange(0, 0);
+  await Promise.resolve();
+  assert.equal(listboxOf(host), undefined);
+  typeSource(host, "al");
+  host.document.activeElement = null;
+  box.blur();
+  await Promise.resolve();
+  assert.equal(listboxOf(host), undefined);
+  enhancer.dispose();
+});
+
+test("an occluded or hidden suggestion never accepts on Tab or Enter", t => {
+  const host = createHost({ source: "" });
+  host.renderElement.closest = () => null;
+  const enhancer = createEnhancer([]);
+  t.after(() => enhancer.dispose());
+  enhancer.enhance(host.detail);
+  for (const key of ["Tab", "Enter"]) {
+    for (const visibility of ["covered", "hidden", "visible"]) {
+      typeSource(host, "al");
+      const list = listboxOf(host);
+      const row = optionsOf(list)[0];
+      const label = row.firstElementChild ?? row;
+      label.rect = { left: 20, top: 60, width: 32, height: 20 };
+      row.checkVisibility = () => visibility !== "hidden";
+      host.document.elementFromPoint = (x, y) => {
+        assert.deepEqual([x, y], [36, 70]);
+        return visibility === "covered" ? host.textarea : label;
+      };
+      pressKey(host, key);
+      assert.equal(listboxOf(host), undefined);
+      assert.equal(host.textarea.value, visibility === "visible" ? "alpha" : key === "Tab" ? "al\t" : "al");
+    }
+  }
+});

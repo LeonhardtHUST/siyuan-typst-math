@@ -22,7 +22,6 @@ export function installFormulaPanelTools(
   const toolbar = historyButton.parentElement ?? panel;
   const added: HTMLElement[] = [];
   let disposed = false;
-  const find = box && installFormulaFind(panel, box);
   let dismissNumbering: (() => void) | undefined;
 
   function button(id: string, label: string, icon: string, action: () => void) {
@@ -53,7 +52,17 @@ export function installFormulaPanelTools(
   }
 
   const findButton = button("find", t("editor.findReplace"),
-    '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>', () => openFind(true));
+    '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>', () => {
+      if (!find?.close()) openFind(true);
+    });
+  const paintFind = (open: boolean) => {
+    findButton.setAttribute("aria-pressed", String(open));
+    findButton.setAttribute("aria-expanded", String(open));
+    if (open) findButton.classList.add("block__icon--active");
+    else findButton.classList.remove("block__icon--active");
+  };
+  paintFind(false);
+  const find = box && installFormulaFind(panel, box, paintFind);
   if (openNumbering && box && !box.readOnly && !box.disabled) {
     button("numbering", t("equation.menu"), '<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>', () => {
       if (box.readOnly || box.disabled) return;
