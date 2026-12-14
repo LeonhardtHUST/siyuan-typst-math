@@ -1,3 +1,4 @@
+import { exportFailureDetail } from "../export-notices.ts";
 /**
  * 公式块面板导出菜单（用户需求 #7）。
  *
@@ -322,13 +323,6 @@ const defaultReport = (message: string, kind: "info" | "error"): void => {
   }
 };
 
-const describeError = (error: unknown): string => {
-  if (error instanceof Error) {
-    return error.message.length > 0 ? error.message : error.name;
-  }
-  return String(error);
-};
-
 const readFailureReason = (result: unknown): string => {
   const record = asRecord(result);
   const reason = record?.reason;
@@ -490,7 +484,7 @@ export function installFormulaPanelExport(
       try {
         result = await options.run(format);
       } catch (error) {
-        report(t("export.failed", { reason: describeError(error) }), "error");
+        report(t("export.failed", { reason: exportFailureDetail(error) }), "error");
         return;
       }
       const record = asRecord(result);

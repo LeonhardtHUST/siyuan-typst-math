@@ -1,3 +1,4 @@
+import { createExportBridge, type ExportRpc } from "./export-bridge.ts";
 import { preferences } from "../usage/aliases.ts";
 import { createFormulaService, schemas, type FormulaHost } from "./service.ts";
 
@@ -5,16 +6,25 @@ type Tool = keyof typeof schemas;
 declare const __COPILOT_SKILLS__: Record<Tool, string>;
 declare const siyuan: {
   plugin: { lifecycle: { onload: () => Promise<void> } };
+  rpc?: ExportRpc;
   agent?: { registerCapability(name: string, config: object, handle: (args: Record<string, unknown>) => Promise<unknown>): Promise<unknown> };
   client: { fetch(path: string, options: object): Promise<{ status: number; text(): Promise<string> }> };
-  storage: { list(dir: string): Promise<{name: string}[]>; get(path: string): Promise<{json(): Promise<{mode?: unknown; usage?: unknown}>}> };
+  storage: { put(path: string, text: string): Promise<void>; list(dir: string): Promise<{name: string}[]>; get(path: string): Promise<{text(): Promise<string>; json(): Promise<{mode?: unknown; usage?: unknown}>}> };
   logger: { error(message: string): void };
 };
 
 const titles: Record<Tool, string> = {
-  formula_context: "Typst Math · 查询公式和语言",
-  formula_edit: "Typst Math · 编辑公式",
-  formula_number: "Typst Math · 管理编号",
+  formula_context: "查询公式和语言",
+  formula_edit: "编辑公式",
+  formula_number: "管理编号",
+  formula_convert: "预览公式转换",
+  formula_format: "预览代码美化",
+  formula_references: "查询公式引用",
+  formula_audit: "检查公式编号",
+  formula_settings: "管理插件设置",
+  formula_mode: "设置文档或公式语言",
+  formula_export: "导出公式",
+  formula_symbols: "查找数学符号",
 };
 
 async function request(path: string, body: object) {
@@ -28,6 +38,11 @@ async function request(path: string, body: object) {
 }
 
 const host: FormulaHost = {
+  async readSettings() {
+    if (!(await siyuan.storage.list(".")).some(entry => entry.name === "settings.json")) return null;
+    return (await siyuan.storage.get("settings.json")).text();
+  },
+  writeSettings: text => siyuan.storage.put("settings.json", text),
   async settings() {
     const exists = (await siyuan.storage.list(".")).some(entry => entry.name === "settings.json");
     const settings = exists ? await (await siyuan.storage.get("settings.json")).json() : undefined;
@@ -58,13 +73,17 @@ const host: FormulaHost = {
 
 siyuan.plugin.lifecycle.onload = async () => {
   if (!siyuan.agent?.registerCapability) return;
+  const bridge = createExportBridge(siyuan.rpc);
+  try { await bridge.bind(); }
+  catch { siyuan.logger.error("Formula export RPC is unavailable"); }
+  host.exportFile = bridge.request;
   const call = createFormulaService(host);
   for (const name of Object.keys(schemas) as Tool[]) {
     try {
       await siyuan.agent.registerCapability(name, {
         title: titles[name], description: __COPILOT_SKILLS__[name],
         inputSchema: { type: "object", ...schemas[name], additionalProperties: false },
-        effects: { localRead: true, localWrite: name !== "formula_context" },
+        effects: { localRead: true, localWrite: ["formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export"].includes(name) },
       }, args => call(name, args));
     } catch {
       siyuan.logger.error("Typst Math could not register " + name);

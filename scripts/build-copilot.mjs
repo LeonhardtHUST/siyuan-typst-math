@@ -1,10 +1,11 @@
+import { toolNames } from "./copilot-tools.mjs";
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-export const toolNames = ["formula_context", "formula_edit", "formula_number"];
+export { toolNames };
 
 // SiYuan assigns a hash suffix to the exposed tool name. Include the skill in
 // the MCP description too, so callers need not infer a directory from the hash.

@@ -610,6 +610,7 @@ test("a CDN network/CSP failure falls back to direct once and keeps the Worker s
   assert.deepEqual(state.fetched.map((item) => item.url), [`${cdnBase}${asset.path}`, `${base}${asset.path}`]);
   assert.equal(fallbacks.length, 1);
   assert.equal(fallbacks[0].reason, "network-or-blocked");
+  assert.equal(fallbacks[0].detail, "Failed to fetch");
   assert.equal(state.workers.length, 1);
   assert.equal(state.workers[0].init().assetBaseUrl, base);
   state.workers[0].ready();
@@ -632,6 +633,7 @@ test("a CDN digest mismatch is rejected and retried from direct", async () => {
   await flush();
   assert.equal(fallbacks.length, 1);
   assert.equal(fallbacks[0].reason, "digest");
+  assert.equal(fallbacks[0].detail, "Asset integrity mismatch");
   assert.equal(state.fetched.length, 2);
   assert.equal(state.workers[0].init().assetBaseUrl, base);
   state.workers[0].ready();
@@ -780,6 +782,7 @@ test("a CDN manifest failure falls back to the direct packed tree", async () => 
   assert.equal(worker.init().assets[0].payload.bytes.byteLength, packedRaw.byteLength);
   assert.equal(fallbacks.length, 1);
   assert.equal(fallbacks[0].reason, "http-status");
+  assert.equal(fallbacks[0].detail, "HTTP 404");
   assert.equal(fetched.filter((url) => url.startsWith("https://cdn.jsdelivr.net/")).length, 1);
   assert.match(runtimePluginVersion, /^\d+\.\d+\.\d+$/);
   worker.ready();

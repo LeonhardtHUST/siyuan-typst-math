@@ -150,6 +150,7 @@ export function openFormulaIndexDialog(options: Readonly<{
         const link = document.createElement('a');
         link.href = `siyuan://blocks/${target.blockId}`;
         link.textContent = formatEquationNumber(target.number);
+        link.setAttribute("data-typst-index-number", "");
         link.onclick = event => {
           event.preventDefault();
           if (finished || !current() || !item.isConnected) return;

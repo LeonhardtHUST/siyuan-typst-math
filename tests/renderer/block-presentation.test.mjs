@@ -179,9 +179,6 @@ function createSvgStandIn({
       currentInk = nextInk;
       currentInkError = undefined;
     },
-    failInk(error) {
-      currentInkError = error;
-    },
     snapshot() {
       return Object.fromEntries(attributeStore);
     },
@@ -388,8 +385,8 @@ test("expands the block viewport in proportion and keeps the aspect ratio", () =
   assert.equal(snapshot.overflow, "hidden");
 });
 
-test("reports each failing reason once per element and resumes after a success", () => {
-  const standIn = createSvgStandIn({ inkError: new Error("the block is hidden") });
+test("reports invalid geometry once per element and resumes after a success", () => {
+  const standIn = createSvgStandIn({ attributes: createBlockAttributes({ viewBox: "invalid" }) });
   const element = createMathElement();
   const warnings = [];
   const onWarning = (warning) => warnings.push(warning);
@@ -397,17 +394,73 @@ test("reports each failing reason once per element and resumes after a success",
   presentBlockMath(element, standIn.shadowRoot, { raw: false, onWarning });
   assert.equal(warnings.length, 1);
   assert.deepEqual(Object.keys(warnings[0]).sort(), ["reason", "state"]);
-  assert.equal(warnings[0].state, "unmeasured");
+  assert.equal(warnings[0].state, "invalid");
   assert.equal(typeof warnings[0].reason, "string");
   assert.ok(!JSON.stringify(warnings[0]).includes("block:source"));
-  standIn.setInk(createMeasuredInk());
+  standIn.root.setAttribute("viewBox", createBlockAttributes().viewBox);
   assert.equal(
     presentBlockMath(element, standIn.shadowRoot, { raw: false, onWarning }).state,
     "measured",
   );
-  standIn.failInk(new Error("the block is hidden"));
+  standIn.root.setAttribute("viewBox", "invalid");
   presentBlockMath(element, standIn.shadowRoot, { raw: false, onWarning });
   assert.equal(warnings.length, 2);
+});
+
+function delayedLayout() {
+  const view = createSvgStandIn({ ink: {x: 0, y: 0, width: 0, height: 0} });
+  const element = createMathElement({[blockPresentationRenderKeyAttribute]: "block:source"});
+  let callback, disconnected = false;
+  class ResizeObserver {
+    constructor(run) { callback = run; }
+    observe(node) { assert.equal(node, view.root); }
+    disconnect() { disconnected = true; }
+  }
+  view.root.ownerDocument = { defaultView: { ResizeObserver } };
+  view.root.isConnected = true;
+  const result = presentBlockMath(element, view.shadowRoot, {raw: false, onWarning: assert.fail});
+  assert.equal(result.state, "unmeasured");
+  return {
+    view, element, disconnected: () => disconnected,
+    notify: (size = 10) => callback([{contentRect: {width: size, height: size}}]),
+  };
+}
+
+test("zero ink quietly waits for a positive size and remeasures the same SVG once", () => {
+  const {view, element, disconnected, notify} = delayedLayout();
+  const previous = {
+    renderedKey: "block:source", layoutState: "unmeasured", hasShadowRoot: true, element, svg: view.root,
+  };
+  assert.equal(shouldSkipBlockPresentation(previous, "block:source"), true);
+  assert.equal(shouldSkipBlockPresentation({...previous, svg: {}}, "block:source"), false);
+  assert.equal(shouldSkipBlockPresentation(previous, "block:new"), false);
+  notify(0);
+  assert.equal(view.bboxCallCount(), 1);
+  view.root.setAttribute("style", "max-width:100%");
+  view.setInk(createMeasuredInk());
+  notify();
+  notify();
+  assert.equal(view.bboxCallCount(), 2);
+  assert.equal(view.snapshot().style, "max-width:100%");
+  assert.equal(view.snapshot().viewBox, "0 -0.7290410995 138 13.7290410995");
+  assert.equal(element.getAttribute(blockPresentationStateAttribute), "measured");
+  assert.equal(disconnected(), true);
+});
+
+test("a pending layout cannot affect a new render, replaced preview or released block", () => {
+  for (const change of [
+    ({element}) => beginBlockPresentation(element, "block:new"),
+    ({view}) => { view.shadowRoot.firstElementChild = null; },
+    ({element}) => clearBlockPresentation(element),
+  ]) {
+    const job = delayedLayout();
+    change(job);
+    job.view.setInk(createMeasuredInk());
+    job.notify();
+    assert.equal(job.disconnected(), true);
+    assert.equal(job.view.bboxCallCount(), 1);
+    assert.equal(job.element.getAttribute(blockPresentationStateAttribute), "unmeasured");
+  }
 });
 
 test("skips only a measured same-source layout and retries unsettled or changed sources", () => {

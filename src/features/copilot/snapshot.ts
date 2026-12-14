@@ -1,7 +1,7 @@
 import { documentModeAttributes, readBlockOverride, readDocumentMode } from "../document-mode/resolve.ts";
 import {
   buildEquationOutline, equationLabelAttribute, equationRefAttribute, equationStyle,
-  equationStyleAttribute, formatEquationNumber, type EquationOutlineEvent, type EquationStyle,
+  equationStyleAttribute, formatEquationNumber, isEquationAnchor, type EquationOutlineEvent, type EquationStyle,
 } from "../equation-reference/outline.ts";
 import { savedOutlineProjectedTypes } from "../equation-reference/saved-outline.ts";
 
@@ -83,6 +83,8 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
   const documentReason: Reason = doc !== "follow" ? "doc-attribute" : marker ? "doc-marker" : "global-default";
   const events: EquationOutlineEvent[] = [];
   const rows: SnapshotRow[] = [];
+  const nativeReferences: { blockId: string; targetBlockId: string; slot: number }[] = [];
+  const referenceSlots = new Map<string, number>();
   const seen = new Set([documentId]);
   const owners = new Map<string, unknown>();
   const slots = new Map<string, number>();
@@ -107,8 +109,21 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
       if (!id || typeof node.HeadingLevel !== "number") throw new Error("invalid-heading");
       events.push({ kind: "heading", blockId: id, level: node.HeadingLevel });
     }
-    const mark = type === "NodeTextMark" && asString(node.TextMarkType ?? "").split(/\s+/).includes("inline-math");
+    const marks = type === "NodeTextMark" ? asString(node.TextMarkType ?? "").split(/\s+/) : null;
+    const mark = marks?.includes("inline-math");
     if (!mark && node.TextMarkInlineMathContent !== undefined) throw new Error("invalid-formula");
+    // Match links.ts exactly. A static ((ID "Typst")) is distinct from a
+    // paragraph's label reference and may occur more than once in the same block.
+    const targetBlockId = node.TextMarkBlockRefID;
+    if (!mark && marks?.includes("block-ref") && node.TextMarkBlockRefSubtype === "s" &&
+        isEquationAnchor(node.TextMarkTextContent) && typeof targetBlockId === "string" && blockIdPattern.test(targetBlockId) &&
+        typeof parent?.ID === "string") {
+      if (nativeReferences.length >= 4096) throw new Error("over-budget");
+      const blockId = parent.ID;
+      const slot = referenceSlots.get(blockId) ?? 0;
+      referenceSlots.set(blockId, slot + 1);
+      nativeReferences.push({ blockId, targetBlockId, slot });
+    }
     const block = type === "NodeMathBlock";
     if (mark || block || type === "NodeInlineMath") {
       const owner = block ? node : parent;
@@ -145,5 +160,5 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
   if (outline.ok === false) throw new Error(outline.reason);
   const numbers = new Map(outline.targets.filter(t => t.state === "unique").map(t => [t.blockId, formatEquationNumber(t.number)]));
   for (const row of rows) if (row.kind === "block") row.number = numbers.get(row.blockId) ?? null;
-  return { documentEngine, documentReason, rows, outline, owners };
+  return { documentEngine, documentReason, rows, outline, owners, nativeReferences };
 }

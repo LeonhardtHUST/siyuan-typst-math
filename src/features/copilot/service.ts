@@ -1,11 +1,18 @@
+import { searchSymbols } from "../completion/symbol-search.ts";
+import { createSettingsTools, settingsSchemas } from "./settings.ts";
+import type { ExportJob, ExportResult } from "./export-bridge.ts";
 import { saveEquationLabel } from "../equation-reference/attributes.ts";
-import { equationStyleAttribute, equationStyles, parseEquationReference, type EquationStyle } from "../equation-reference/outline.ts";
+import { defaultEquationStyle, equationStyleAttribute, equationStyles, parseEquationReference, type EquationStyle } from "../equation-reference/outline.ts";
+import { conversionPreview, formatPreview, numberingIssues, referenceLocations } from "./inspection.ts";
 import { editMarkdown, verifyMarkdown } from "./edit.ts";
 import { parseSnapshot, type SnapshotRow } from "./snapshot.ts";
 
 type Settings = { globalMode: "typst-first" | "katex-first"; typstPreferences: Record<string, string> };
 type Args = Record<string, unknown>;
 export interface FormulaHost {
+  readSettings?(): Promise<string | null>;
+  writeSettings?(text: string): Promise<void>;
+  exportFile?(job: ExportJob, validate: () => Promise<boolean>): Promise<ExportResult>;
   settings(): Promise<Settings>;
   root(id: string): Promise<string>;
   tree(documentId: string): Promise<unknown>;
@@ -17,6 +24,11 @@ const target = {
   documentId: { type: "string", description: "思源文档 ID" },
   blockId: { type: "string", description: "块公式 ID 或行内公式所在块 ID" },
 };
+const pagination = {
+  offset: { type: "integer", minimum: 0 },
+  limit: { type: "integer", minimum: 1, maximum: 20 },
+};
+const slot = { type: "integer", minimum: 0, description: "块内从 0 开始的公式序号" };
 const change = {
   ...target,
   revision: { type: "string", description: "从 formula_context 复制目标行的 revision" },
@@ -24,12 +36,12 @@ const change = {
 };
 export const schemas = {
   formula_context: {
-    properties: { ...target, offset: { type: "integer", minimum: 0 }, limit: { type: "integer", minimum: 1, maximum: 20 },
+    properties: { ...target, ...pagination,
       query: { type: "string", description: "按源码、标签或编号筛选" } },
     required: [],
   },
   formula_edit: {
-    properties: { ...change, slot: { type: "integer", minimum: 0 }, engine: { type: "string", enum: ["typst", "katex"] },
+    properties: { ...change, slot, engine: { type: "string", enum: ["typst", "katex"] },
       source: { type: "string", description: "完整新源码，保留已有包装，省略外层美元符号" } },
     required: ["documentId", "blockId", "slot", "revision", "engine", "source"],
   },
@@ -37,6 +49,35 @@ export const schemas = {
     properties: { ...change, label: { type: "string", description: "例如 eq:energy，清空可取消编号" },
       style: { type: "string", enum: equationStyles } },
     required: ["documentId", "blockId", "revision"],
+  },
+  formula_convert: {
+    properties: { ...target, slot },
+    required: ["blockId"],
+  },
+  formula_format: {
+    properties: { ...target, slot, spaces: { type: "boolean" }, lines: { type: "boolean" } },
+    required: ["blockId"],
+  },
+  formula_references: {
+    properties: { ...target, ...pagination, label: { type: "string", description: "与 documentId 一起使用的完整标签" } },
+    required: [],
+  },
+  formula_audit: {
+    properties: { documentId: target.documentId, ...pagination },
+    required: ["documentId"],
+  },
+  ...settingsSchemas,
+  formula_export: {
+    properties: { ...change, slot,
+      format: { type: "string", enum: ["source", "markdown", "svg", "png", "webp", "mathml"] },
+      scale: { type: "integer", minimum: 1, maximum: 4 },
+      background: { type: "string" }, includeNumber: { type: "boolean" },
+    },
+    required: ["blockId", "format"],
+  },
+  formula_symbols: {
+    properties: { ...target, slot, query: { type: "string" }, limit: pagination.limit },
+    required: ["query"],
   },
 };
 type Tool = keyof typeof schemas;
@@ -68,6 +109,7 @@ function wrapper(source: string) {
 }
 
 export function createFormulaService(host: FormulaHost) {
+  const settingsTool = createSettingsTools(host);
   const writing = new Set<string>();
   async function markdown(blockId: string) {
     const result = await host.post("/api/block/getBlockKramdown", { id: blockId }) as Args;
@@ -82,6 +124,7 @@ export function createFormulaService(host: FormulaHost) {
       check(schema && args && typeof args === "object" && !Array.isArray(args));
       check(Object.keys(args).every(key => Object.prototype.hasOwnProperty.call(schema.properties, key)));
       check(schema.required.every(key => Object.prototype.hasOwnProperty.call(args, key)));
+      if (tool === "formula_settings" || tool === "formula_mode") return await settingsTool(tool, args);
       const blockId = args.blockId === undefined ? undefined : id(args.blockId);
       const doc = args.documentId !== undefined ? id(args.documentId) : blockId ? id(await host.root(blockId)) : undefined;
       check(args.apply === undefined || typeof args.apply === "boolean");
@@ -92,16 +135,55 @@ export function createFormulaService(host: FormulaHost) {
       }
       const settings = await host.settings();
       const { globalMode } = settings;
+      if (tool === "formula_symbols") {
+        const { query, limit = 10, slot = 0 } = args;
+        check(typeof query === "string" && query.trim() && query.length <= 80);
+        check(typeof limit === "number" && Number.isInteger(limit) && limit > 0 && limit <= 20);
+        check(typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0 && (blockId || args.slot === undefined));
+        const snapshot = doc ? parseSnapshot(await host.tree(doc), doc, globalMode) : null;
+        const row = blockId && snapshot?.rows.find(item => item.blockId === blockId && item.slot === slot);
+        check(!blockId || row, "missing-target");
+        const engine = (row && row.engine) || snapshot?.documentEngine || (globalMode === "typst-first" ? "typst" : "katex");
+        const matches = searchSymbols(query, { limit, dialect: engine }).map(({ entry }) => ({
+          typst: entry.typst, latex: entry.latex, typstExample: entry.signature,
+          insert: engine === "katex" ? entry.latex : settings.typstPreferences[entry.typst] ?? entry.typst,
+        }));
+        return { ok: true, engine, matches };
+      }
       if (!doc) {
         check(tool === "formula_context" && !Object.keys(args).length);
         return { ok: true, ...settings };
       }
       const snapshot = parseSnapshot(await host.tree(doc), doc, globalMode);
       const rows = snapshot.rows.filter(row => !blockId || row.blockId === blockId);
+      const { offset = 0, limit = 10 } = args;
+      check(typeof offset === "number" && Number.isSafeInteger(offset) && offset >= 0);
+      check(typeof limit === "number" && Number.isInteger(limit) && limit > 0 && limit <= 20);
+      const pageInfo = (total: number, size: number) => ({
+        total, nextOffset: offset + size < total ? offset + size : null,
+      });
+      if (tool === "formula_audit") {
+        const all = numberingIssues(snapshot);
+        const issues = all.slice(offset, offset + limit);
+        return { ok: true, documentId: doc, issues, ...pageInfo(all.length, issues.length) };
+      }
+      if (tool === "formula_references") {
+        const label = args.label;
+        check(blockId || label !== undefined);
+        if (label !== undefined) check(typeof label === "string" && parseEquationReference(label)?.label === label);
+        const candidates = rows.filter(row => row.kind === "block" && (label === undefined || row.label === label));
+        check(candidates.length, "missing-target");
+        check(candidates.length === 1, "duplicate-label");
+        const row = candidates[0];
+        check(row.label && parseEquationReference(row.label)?.label === row.label, "unnumbered-target");
+        check(row.number, "duplicate-label");
+        const all = referenceLocations(snapshot, row.blockId);
+        const backlinks = all.slice(offset, offset + limit);
+        return { ok: true, documentId: doc, blockId: row.blockId, label: row.label, number: row.number,
+          reference: '((' + row.blockId + ' "式"))', backlinks, ...pageInfo(all.length, backlinks.length) };
+      }
       if (tool === "formula_context") {
-        const { offset = 0, limit = 10, query = "" } = args;
-        check(typeof offset === "number" && Number.isSafeInteger(offset) && offset >= 0);
-        check(typeof limit === "number" && Number.isInteger(limit) && limit > 0 && limit <= 20);
+        const { query = "" } = args;
         check(typeof query === "string" && query.length <= 256);
         const hits = rows.filter(row => [row.source, row.label, row.number].some(value => value?.includes(query)));
         const page = [];
@@ -114,14 +196,57 @@ export function createFormulaService(host: FormulaHost) {
             { revision: await revision(doc, settings, snapshot, row) }) });
         }
         return { ok: true, documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
-          documentReason: snapshot.documentReason, rows: page, total: hits.length,
-          nextOffset: offset + page.length < hits.length ? offset + page.length : null };
+          documentReason: snapshot.documentReason, rows: page, ...pageInfo(hits.length, page.length) };
       }
 
       check(blockId);
-      const row = rows.find(item => item.slot === (tool === "formula_edit" ? args.slot : 0));
+      const { slot = 0 } = args;
+      check(typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0);
+      const row = rows.find(item => item.slot === slot);
       check(row && row.source.length <= 8192, "missing-or-oversize");
-      check(args.revision === await revision(doc, settings, snapshot, row), "stale");
+      const observed = await revision(doc, settings, snapshot, row);
+      if (tool === "formula_convert" || tool === "formula_format") {
+        const { spaces = true, lines = true } = args;
+        check(typeof spaces === "boolean" && typeof lines === "boolean");
+        const result = tool === "formula_convert" ? conversionPreview(row, settings.typstPreferences)
+          : formatPreview(row, spaces, lines);
+        check(result.target.length <= 16_384, "over-budget");
+        return { ok: true, documentId: doc, blockId, slot, engine: row.engine, source: row.source,
+          revision: observed, applied: false, ...result };
+      }
+      if (tool === "formula_export") {
+        const { format, includeNumber = false, background = "transparent" } = args;
+        const textOnly = format === "source" || format === "markdown";
+        const image = format === "png" || format === "webp" || format === "svg";
+        check(textOnly || image || format === "mathml");
+        check(image || (args.scale === undefined && args.background === undefined && args.includeNumber === undefined));
+        check(!args.apply || !textOnly);
+        if (args.apply || args.revision !== undefined) check(args.revision === observed, "stale");
+        if (textOnly) {
+          const markdown = row.kind === "block" ? "$$\n" + row.source + "\n$$" : "$" + row.source + "$";
+          return { ok: true, applied: false, format, engine: row.engine, text: format === "source" ? row.source : markdown };
+        }
+        check((row.engine === "typst") === image, "unsupported-engine");
+        const scale = args.scale ?? (format === "svg" || format === "mathml" ? 1 : 3);
+        check(typeof scale === "number" && Number.isInteger(scale) && scale >= 1 && scale <= 4);
+        check(typeof background === "string" && /^(?:transparent|white|#[a-fA-F0-9]{3}(?:[a-fA-F0-9]{3})?)$/.test(background));
+        check(typeof includeNumber === "boolean");
+        check(!includeNumber || row.number, "unnumbered-target");
+        const job: ExportJob = { documentId: doc, blockId, slot, revision: observed, display: row.kind,
+          engine: row.engine, source: row.source, format, scale, background: background === "transparent" ? null : background,
+          equationNumber: includeNumber ? row.number : null };
+        if (!args.apply) return { ok: true, applied: false, ...job };
+        check(host.exportFile, "frontend-unavailable");
+        const saved = await host.exportFile(job, async () => {
+          const current = await host.settings();
+          const state = parseSnapshot(await host.tree(doc), doc, current.globalMode);
+          const found = state.rows.find(item => item.blockId === blockId && item.slot === slot);
+          return !!found && await revision(doc, current, state, found) === observed;
+        });
+        if (!saved.ok) return saved;
+        return { ...saved, applied: true, format, markdown: (image ? "!" : "") + "[formula](" + saved.path + ")" };
+      }
+      check(args.revision === observed, "stale");
       const recheck = async () => {
         check(await host.root(blockId) === doc, "stale");
         const fresh = parseSnapshot(await host.tree(doc), doc, globalMode);
@@ -154,12 +279,12 @@ export function createFormulaService(host: FormulaHost) {
         check(row.kind === "block", "block-only");
         check(args.label !== undefined || args.style !== undefined);
         const label = args.label === undefined ? row.label ?? "eq:b" + blockId : args.label;
-        const style = (args.style === undefined ? row.style ?? "section" : args.style) as EquationStyle;
+        const style = (args.style === undefined ? row.style ?? defaultEquationStyle : args.style) as EquationStyle;
         check(typeof label === "string" && (label ? parseEquationReference(label)?.label === label : args.style === undefined));
         check(equationStyles.includes(style));
         const unique = (state: Snapshot) => !label || !state.rows.some(other => other.blockId !== blockId && other.label === label);
         check(unique(snapshot), "duplicate-label");
-        const reference = label ? '((' + blockId + ' "Typst"))' : null;
+        const reference = label ? '((' + blockId + ' "式"))' : null;
         const affectedReferences = row.label && row.label !== label ? snapshot.outline.backlinks.get(blockId)?.length ?? 0 : 0;
         if (!args.apply) return { ok: true, applied: false, label: label || null, style: label ? style : null, reference, affectedReferences };
         const fresh = await recheck();

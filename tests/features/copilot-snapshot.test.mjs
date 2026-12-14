@@ -77,9 +77,47 @@ test("snapshot and editor share chapter, section and continuous numbering, confl
     labeled(5, "eq:four", "roman"), labeled(6, "eq:five", "decimal"),
     labeled(7, "eq:same"), labeled(8, "eq:same"), paragraph(9, [], { "custom-typst-equation-ref": "eq:one" }),
   ]));
-  assert.deepEqual(snap.rows.map(r => r.number), ["(T-1.1)", "(T-C1.1)", "(T-A)", "(T-R.I)", "(T-N1)", null, null]);
+  assert.deepEqual(snap.rows.map(r => r.number), ["(1.1)", "(1-1)", "(A)", "(ⅰ)", "(1)", null, null]);
   assert.equal(snap.outline.references[0].target.blockId, id(2));
   assert.equal(snap.outline.targets.at(-1).state, "conflict");
+});
+
+const nativeRef = (n, fields = {}) => ({
+  Type: "NodeTextMark", TextMarkType: "block-ref", TextMarkBlockRefID: id(n),
+  TextMarkBlockRefSubtype: "s", TextMarkTextContent: "Typst", ...fields,
+});
+
+test("native references retain each occurrence and do not change formula or paragraph slots", () => {
+  const snap = parse(tree([
+    math(1, "x", { "custom-typst-equation-label": "eq:one" }),
+    paragraph(2, [
+      nativeRef(1), mark("x"), nativeRef(99, { TextMarkType: "strong block-ref" }), nativeRef(1), mark("y"),
+    ], { "custom-typst-equation-ref": "eq:one" }),
+    { Type: "NodeList", ID: id(3), Children: [paragraph(4, [nativeRef(1)])] },
+  ]));
+  assert.deepEqual(snap.nativeReferences, [
+    { blockId: id(2), targetBlockId: id(1), slot: 0 },
+    { blockId: id(2), targetBlockId: id(99), slot: 1 },
+    { blockId: id(2), targetBlockId: id(1), slot: 2 },
+    { blockId: id(4), targetBlockId: id(1), slot: 0 },
+  ]);
+  assert.deepEqual(snap.rows.filter(row => row.blockId === id(2)).map(row => row.slot), [0, 1]);
+  assert.equal(snap.outline.backlinks.get(id(1)).length, 1);
+});
+
+test("only bounded native static Typst links from identifiable saved owners are indexed", () => {
+  const snap = parse(tree([
+    nativeRef(1),
+    paragraph(2, [
+      nativeRef(1, { TextMarkBlockRefSubtype: "d" }), nativeRef(1, { TextMarkTextContent: "typst" }),
+      nativeRef(1, { TextMarkBlockRefID: "invalid" }), nativeRef(1, { TextMarkType: "other-block-ref" }),
+      { Type: "NodeText", Data: `((${id(1)} "Typst"))` },
+    ]),
+    { Type: "NodeBlockQueryEmbed", ID: id(3), Children: [paragraph(4, [nativeRef(1)])] },
+    { Type: "NodeCodeBlock", ID: id(5), Children: [nativeRef(1)] },
+  ]));
+  assert.deepEqual(snap.nativeReferences, []);
+  assert.throws(() => parse(tree([paragraph(2, Array(4097).fill(nativeRef(1)))])), /over-budget/);
 });
 
 test("rejects non-documents, mismatched identities, malformed math, invalid and oversized trees", () => {

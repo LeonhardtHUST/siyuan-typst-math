@@ -116,6 +116,7 @@ function dataImage(mime: string, bytes: Uint8Array): string {
 
 const css = `:root{color-scheme:light;font:normal 1rem/1.55 system-ui,sans-serif;color:#202124;background:#fff}
 body{margin:0 auto;padding:1.5rem;max-width:70rem;overflow-wrap:anywhere} img{max-width:100%;height:auto}
+.equation-number,.equation-reference a{font-family:"New Computer Modern Math",math,serif}
 p{margin:.4em 0 .8em}.formula--block img{display:block;margin:.6em auto}.formula--inline{white-space:normal}
 table{border-collapse:collapse;max-width:100%} td,th{border:1px solid #aaa;padding:.25em .5em} pre{white-space:pre-wrap}
 .export-failure,.export-report{color:#8b2020} .export-report{border-top:1px solid #bbb;margin-top:2rem} .export-failure code{white-space:pre-wrap}`;

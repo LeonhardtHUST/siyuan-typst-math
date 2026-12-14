@@ -1,12 +1,12 @@
 import { mountToolPopup, type ToolAnchor } from "../../editor/tool-popup.ts";
 import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { t } from "../../i18n/index.ts";
-import { equationStyle, equationStyles, formatEquationNumber, parseEquationReference, type EquationStyle, type EquationTarget } from "./outline.ts";
+import { defaultEquationStyle, equationStyle, equationStyles, formatEquationNumber, parseEquationReference, type EquationStyle, type EquationTarget } from "./outline.ts";
 export { saveEquationLabel, saveEquationReference } from "./attributes.ts";
 
 export function openLabelDialog(document: Document, initial: string, save: (label: string | null, style: EquationStyle) => Promise<void>,
   isDuplicate: (label: string) => boolean, onClose: () => void,
-  initialStyle: EquationStyle = "section", references?: readonly EquationTarget[],
+  initialStyle: EquationStyle = defaultEquationStyle, references?: readonly EquationTarget[],
   motion = panelPopupMotion("typst-numbering"), anchor?: ToolAnchor): (immediate?: boolean) => void {
   const modal = document.createElement("dialog");
   modal.setAttribute("open", "");

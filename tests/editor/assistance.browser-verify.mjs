@@ -156,18 +156,23 @@ async function main() {
   await attempt("touch editing actions, formatting rules and wide targets in a narrow panel", () => withFixture(async f => {
     const toolbar = f.panel.firstElementChild;
     toolbar.className = "block__icons";
+    const title = document.createElement("span");
+    title.className = "resize__move";
+    title.textContent = "公式块";
+    toolbar.prepend(title);
     f.panel.style.width = "288px";
     const style = document.createElement("style");
-    style.textContent = formulaToolbarCss + typstSettingsStyles;
+    style.textContent = ".block__icons { display:flex;align-items:center;min-height:42px;font-weight:600;font-size:16px }"
+      + formulaToolbarCss + typstSettingsStyles;
     f.panel.append(style);
     const layout = installFormulaToolbar(f.panel, ["issues", "export"]);
     const menu = f.panel.querySelector("[data-typst-edit-menu]");
     const layoutStyle = style.sheet;
     // Headless Chrome normally has no pointing device. Exercise both branches
     // via CSSOM so this assertion uses the actual touch selectors and cascade.
-    function touch(sheet) {
+    function touch(sheet, primary = true) {
       for (const rule of sheet.cssRules) {
-        if (rule instanceof CSSMediaRule && rule.conditionText.includes("any-pointer")) {
+        if (rule instanceof CSSMediaRule && rule.conditionText.includes(primary ? "pointer:" : "any-pointer:")) {
           rule.media.mediaText = "all";
         }
       }
@@ -179,7 +184,13 @@ async function main() {
     f.panel.append(settings);
     const find = installFormulaFind(f.panel, f.box);
     try {
-      if (!matchMedia("(any-pointer: coarse)").matches) assert(!menu.offsetWidth, "desktop added a new action");
+      if (!matchMedia("(pointer: coarse)").matches) {
+        touch(layoutStyle, false);
+        assert(!menu.offsetWidth, "secondary touch input enabled the touch toolbar");
+        assert(toolbar.offsetHeight === 34, "oversized desktop toolbar");
+        assert(getComputedStyle(title).fontSize === "12px" && getComputedStyle(title).fontWeight === "400", "large or bold title");
+        assert(toolbar.querySelector('[data-type="export"]').offsetHeight === 24, "oversized desktop action");
+      }
       touch(layoutStyle);
       assert(wide(menu) && wide(settings.querySelector("button")), "small touch control");
       assert(!toolbar.querySelector('[data-typst-assist-action="format"]').offsetWidth, "hidden format button came back");

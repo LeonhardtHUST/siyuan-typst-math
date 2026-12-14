@@ -1,5 +1,8 @@
+import { equationFontUrl } from "./math-font.ts";
+import { formatReference, isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
+import { t } from "../../i18n/index.ts";
 import {
-  equationLabelAttribute, equationRefAttribute, formatEquationNumber, parseEquationReference, readLoadedEquationOutline,
+  isEquationAnchor, equationLabelAttribute, equationRefAttribute, formatEquationNumber, parseEquationReference, readLoadedEquationOutline,
   type EquationOutline,
 } from "./outline.ts";
 
@@ -7,12 +10,35 @@ const marker = "data-typst-equation-link";
 const selector = `a[${marker}]`;
 const owned = new WeakSet<HTMLAnchorElement>();
 export const inlineEquationSelector = 'span[data-type~="block-ref"][data-subtype="s"][data-id]';
+const referenceText = "data-typst-reference-text";
 const inlineNumber = "data-typst-inline-equation-number";
 const nativeId = /^\d{14}-[a-z0-9]{7}$/;
 
 // Keep generated text out of the editable DOM, including textContent, clipboard
 // text and the source that SiYuan saves. Native links retain keyboard activation.
 export const equationLinksCss = `
+@font-face { font-family: "Typst Equation Numbers"; src: url("${equationFontUrl}") format("woff2"); font-display: swap; }
+:root { --typst-number-font: "Typst Equation Numbers", "New Computer Modern Math", "KaTeX_Main", math, serif; }
+[data-typst-tool-popup="numbering"] select.b3-select { font-family: "Typst Equation Numbers", var(--b3-font-family, sans-serif); }
+[data-typst-index-number],
+.protyle-wysiwyg [data-typst-equation-number]::before,
+.protyle-wysiwyg [data-typst-equation-number]::after,
+.protyle-wysiwyg a[data-typst-equation-link]::after,
+.protyle-wysiwyg ${inlineEquationSelector}[${inlineNumber}]::after {
+  font-family: "Typst Equation Numbers", var(--b3-font-family-editor, serif);
+  font-weight: 400;
+  font-style: normal;
+}
+.protyle-wysiwyg ${inlineEquationSelector}[${inlineNumber}][${referenceText}] {
+  font-size: 0;
+}
+.protyle-wysiwyg ${inlineEquationSelector}[${inlineNumber}][${referenceText}]::after {
+  content: attr(${referenceText});
+  font-size: var(--b3-font-size-editor, 16px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
 .protyle-wysiwyg .protyle-attr:has(> a[data-typst-equation-link]) {
   display: inline-flex !important;
   visibility: visible !important;
@@ -31,12 +57,7 @@ export const equationLinksCss = `
   text-underline-offset: .16em;
   margin-inline: .35em;
 }
-.protyle-wysiwyg a[data-typst-equation-link]::after { content: attr(data-typst-equation-link); }
-.protyle-wysiwyg ${inlineEquationSelector}[${inlineNumber}]::after {
-  content: " " attr(${inlineNumber});
-  white-space: nowrap;
-  user-select: none;
-}
+.protyle-wysiwyg a[data-typst-equation-link]::after { content: attr(${referenceText}); white-space: pre; }
 `;
 
 function retire(link: HTMLAnchorElement): void {
@@ -51,7 +72,7 @@ function retire(link: HTMLAnchorElement): void {
 
 export function clearEquationLinks(root: HTMLElement): void {
   for (const node of root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)) {
-    if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) node.removeAttribute(inlineNumber);
+    if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) { node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
   }
   for (const link of root.querySelectorAll<HTMLAnchorElement>(selector)) {
     if (root === root.ownerDocument.body || link.closest(".protyle-wysiwyg") === root) retire(link);
@@ -60,13 +81,14 @@ export function clearEquationLinks(root: HTMLElement): void {
 
 type Admit = (node: HTMLElement) => boolean;
 type Navigation = Readonly<{
+  referenceTemplate?: string;
   current: () => EquationOutline | null;
   openBlock: (blockId: string) => boolean;
 }>;
 
 function inlineTarget(node: HTMLElement, root: HTMLElement, admit: Admit): string | null {
   const id = node.getAttribute("data-id");
-  return id && nativeId.test(id) && node.textContent === "Typst" &&
+  return id && nativeId.test(id) && isEquationAnchor(node.textContent) &&
     node.closest(".protyle-wysiwyg") === root && admit(node) ? id : null;
 }
 
@@ -77,21 +99,24 @@ export function hasInlineEquationReferences(root: HTMLElement, admit: Admit): bo
   return false;
 }
 
-// Static ((ID "Typst")) references opt in. SiYuan owns their text, edit
+// Legacy and localized static equation references opt in. SiYuan owns their text, edit
 // behavior, backlinks and navigation. Lute discards this presentation attribute.
-function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:true}>, admit: Admit): void {
+function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:true}>, admit: Admit, template: string): void {
   const stale = new Set([...root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)]
     .filter(node => node.closest(".protyle-wysiwyg") === root));
-  const targets = new Map(outline.targets.filter(row => row.state === "unique").map(row => [row.blockId, row.number]));
+  const targets = new Map(outline.targets.filter(row => row.state === "unique").map(row => [row.blockId, row]));
   for (const node of root.querySelectorAll<HTMLElement>(inlineEquationSelector)) {
     const id = inlineTarget(node, root, admit);
-    const number = id && targets.get(id);
-    if (!number) continue;
-    const formatted = formatEquationNumber(number);
+    const target = id && targets.get(id);
+    if (!target) continue;
+    const formatted = formatEquationNumber(target.number);
+    const custom = node.textContent;
+    const text = formatReference(isReferenceTemplate(custom) ? custom : template, formatted, target.label) ?? formatted;
     if (node.getAttribute(inlineNumber) !== formatted) node.setAttribute(inlineNumber, formatted);
+    if (node.getAttribute(referenceText) !== text) node.setAttribute(referenceText, text);
     stale.delete(node);
   }
-  for (const node of stale) node.removeAttribute(inlineNumber);
+  for (const node of stale) { node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
 }
 
 export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline, admit: Admit, documentId?: string,
@@ -100,7 +125,8 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     clearEquationLinks(root);
     return;
   }
-  refreshInline(root, outline, admit);
+  const template = options?.referenceTemplate ?? t("equation.anchor") + " {number}";
+  refreshInline(root, outline, admit, template);
   const stale = new Set([...root.querySelectorAll<HTMLAnchorElement>(selector)]
     .filter(link => link.closest(".protyle-wysiwyg") === root));
   const refs = new Map(outline.references.map(ref => [ref.blockId, ref]));
@@ -126,10 +152,13 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     const update = (name: string, value: string) => {
       if (link.getAttribute(name) !== value) link.setAttribute(name, value);
     };
+    const local = source.getAttribute(referenceTemplateAttribute);
+    const text = formatReference(isReferenceTemplate(local) ? local : template, number, target.label) ?? number;
     update(marker, number);
+    update(referenceText, text);
     update("contenteditable", "false");
     update("href", `siyuan://blocks/${target.blockId}`);
-    update("aria-label", `${number} ${target.label}`);
+    update("aria-label", `${text} ${target.label}`);
     update("title", target.label);
     link.onmousedown = event => {
       event.preventDefault();

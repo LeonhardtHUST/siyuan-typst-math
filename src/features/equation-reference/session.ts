@@ -83,8 +83,10 @@ export function createEquationSession(options: {
   openBlock: (blockId: string) => boolean;
   load?: typeof loadDocumentEquationOutline;
   debounceMs?: number;
+  referenceTemplate?: string;
 }) {
   const {document, admit, documentId, openBlock} = options;
+  let referenceTemplate = options.referenceTemplate;
   const roots = new Map<HTMLElement,string>();
   const listeners = new Set<() => void>();
   const retried = new Set<string>();
@@ -145,7 +147,7 @@ export function createEquationSession(options: {
       }
       return;
     }
-    refreshEquationDisplay(root, admit, id, {outline, current: () => current(root), openBlock});
+    refreshEquationDisplay(root, admit, id, {outline, current: () => current(root), openBlock, ...(referenceTemplate ? {referenceTemplate} : {})});
   }
 
   function ensure(root: HTMLElement) {
@@ -165,6 +167,10 @@ export function createEquationSession(options: {
 
   return {
     current, ensure, forget, invalidate,
+    setReferenceTemplate(template: string) {
+      referenceTemplate = template;
+      for (const [root, id] of roots) paint(root, id);
+    },
     refresh(root: HTMLElement) {
       if (disposed) return;
       if (roots.has(root) && roots.get(root) !== documentId(root)) forget(root);
