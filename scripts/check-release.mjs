@@ -1064,6 +1064,12 @@ async function checkRootDocuments(context) {
   for (const relativePath of REQUIRED_ROOT_FILES) {
     await requireDistFile(context, relativePath, { check: "files", flat: true });
   }
+  if (Array.isArray(plugin?.kernels) && plugin.kernels.length) {
+    await requireDistFile(context, "kernel.js", { check: "files", flat: true });
+    for (const name of ["formula_context", "formula_edit", "formula_number"]) {
+      await requireDistFile(context, "skills/" + name + "/SKILL.md");
+    }
+  }
   await requireDistFile(context, "index.css", { check: "files", flat: true, allowEmpty: true });
   for (const relativePath of ["MARKETPLACE.md", "RELEASE_NOTES.md"]) {
     const rootDocument = await requireDistFile(context, relativePath, { check: "files", flat: true });

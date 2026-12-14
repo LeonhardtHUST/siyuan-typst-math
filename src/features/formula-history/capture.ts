@@ -76,6 +76,15 @@ export const captureKey = (request: Pick<HistoryCaptureRequest, "docId" | "block
 export const captureSignature = (request: HistoryCaptureRequest): string =>
   digestText(JSON.stringify([request.source, contextDigestInput(request.context)]));
 
+/** 按公式所在一侧保留上下文，不在历史数据里插入省略号，也不切断代理对。 */
+export const formulaExcerpt = (value: string, side: "before" | "after", limit = defaultHistoryLimits.maxContextChars): string => {
+  const text = String(value ?? "").replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  return side === "before"
+    ? text.slice(-limit).replace(/^[\udc00-\udfff]/, "")
+    : text.slice(0, limit).replace(/[\ud800-\udbff]$/, "");
+};
+
 const clampContext = (value: string, limit: number): string => {
   const text = String(value ?? "").replace(/[\u200b-\u200d\ufeff]/g, "").replace(/\s+/g, " ").trim();
   return text.length <= limit ? text : `${text.slice(0, Math.max(0, limit - 1))}…`;
@@ -85,8 +94,8 @@ const normalizeContext = (context: FormulaContext): FormulaContext => ({
   ...(context.inlineSiblings === undefined ? {} : { inlineSiblings: context.inlineSiblings }),
   title: clampContext(context.title, defaultHistoryLimits.maxTitleChars),
   headingPath: clampContext(context.headingPath, defaultHistoryLimits.maxContextChars),
-  before: clampContext(context.before, defaultHistoryLimits.maxContextChars),
-  after: clampContext(context.after, defaultHistoryLimits.maxContextChars),
+  before: formulaExcerpt(context.before, "before"),
+  after: formulaExcerpt(context.after, "after"),
   blockText: clampContext(context.blockText, defaultHistoryLimits.maxContextChars),
 });
 

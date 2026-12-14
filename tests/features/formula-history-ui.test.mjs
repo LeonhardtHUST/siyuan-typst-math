@@ -225,17 +225,18 @@ test("browser reports index failures and unavailable usage without throwing", as
   browser.dispose();
 });
 
-test("native panel apply mode sends the checkpoint to the caller without restoring the document", async () => {
+test("only the fill button applies a checkpoint to the editor, never the document", async () => {
   const documentRef = fakeDocument();
   const applied = [];
   const restored = [];
+  const copied = [];
   const port = {
     index: async () => ({ ok: false, reason: "unused" }),
     document: async () => ({ ok: true, value: documentOf([checkpoint("new", { capturedAt: 2_000, source: "\\t{restored}" })]) }),
     restore: async (cp) => { restored.push(cp.id); return { ok: true }; },
     clearAll: async () => ({ ok: true }),
     stats: async () => ({ ok: true, value: { documents: 1, checkpoints: 1, compressedBytes: 10 } }),
-    copy: async () => true,
+    copy: async source => { copied.push(source); return true; },
   };
   const panel = createFormulaHistoryPanel(documentRef, {
     port,
@@ -246,7 +247,18 @@ test("native panel apply mode sends the checkpoint to the caller without restori
   const row = findBy(panel.element, (node) => node.getAttribute?.("data-history-checkpoint") === "new")[0];
   assert.ok(row, "checkpoint row");
   assert.equal(findBy(row, (node) => node.getAttribute?.("data-history-restore") === "new").length, 0, "apply mode must not expose document restore");
+  assert.equal(row.getAttribute("tabindex"), null);
+  assert.equal(row.getAttribute("role"), null);
   row.fire("click");
+  row.fire("keydown", { key: "Enter" });
+  row.fire("keydown", { key: " " });
+  const [copy, apply] = findBy(row, node => node.tagName === "BUTTON");
+  assert.equal(copy.textContent, "复制");
+  assert.equal(apply.textContent, "填入");
+  copy.fire("click");
+  assert.deepEqual(copied, ["\\t{restored}"]);
+  assert.deepEqual(applied, []);
+  apply.fire("click");
   assert.deepEqual(applied, ["\\t{restored}"]);
   assert.deepEqual(restored, [], "native apply must not call the document writer");
 });
@@ -312,6 +324,36 @@ test("legacy inline checkpoints offer copy alone in the browser and native edito
     find("checkpoint").fire("click");
     find("copy").fire("click");
     assert.deepEqual(calls, ["legacy"]);
+    assert.equal(find("apply"), undefined);
+    panel.dispose();
+  }
+});
+
+test("context fades away from a non-text divider and keeps the words nearest the formula", async () => {
+  const before = "开头".repeat(40) + "前文";
+  const after = "后文" + "结尾".repeat(40);
+  for (const [left, right] of [[before, after], [before, ""], ["", after], ["", ""]]) {
+    const cp = checkpoint("ctx", { context: { before: left, after: right, headingPath: "Heading" } });
+    const panel = createFormulaHistoryPanel(fakeDocument(), {
+      filter: cp,
+      onApply: () => {},
+      port: { document: async () => ({ ok: true, value: documentOf([cp]) }) },
+    });
+    await panel.refresh();
+    const [context] = findBy(panel.element, node => node.getAttribute("data-history-context") === "1");
+    assert.doesNotMatch(context.textContent, /Heading|…|·|\|/);
+    const [divider] = findBy(context, node => node.getAttribute("data-history-divider") === "1");
+    if (left || right) {
+      assert.equal(divider.textContent, "");
+      assert.equal(divider.getAttribute("aria-hidden"), "true");
+      assert.equal(context.children.indexOf(divider), left ? 1 : 0);
+      assert.equal(context.textContent, left + right);
+      if (left) assert.match(context.children[0].getAttribute("style"), /justify-content:flex-end.*mask-image:linear-gradient\(to right/);
+      if (right) assert.match(context.children.at(-1).getAttribute("style"), /justify-content:flex-start.*mask-image:linear-gradient\(to left/);
+    } else {
+      assert.equal(divider, undefined);
+      assert.match(context.textContent, /无上下文/);
+    }
     panel.dispose();
   }
 });

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-function verify(createNativeMathEditorEnhancer) {
+function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss, mountToolPopup) {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const frame = document.querySelector("iframe");
   const win = frame.contentWindow;
@@ -60,6 +60,61 @@ function verify(createNativeMathEditorEnhancer) {
     check(press("Enter") && box.value === "al", "invisible Enter");
     open();
     press("Escape");
+    const style = doc.createElement("style");
+    style.textContent = toolPopupCss;
+    doc.head.append(style);
+    const toggle = doc.createElement("button");
+    panel.append(toggle);
+    const anchor = { panel, toggle, box };
+    const motion = panelPopupMotion("typst-numbering");
+    let closes = 0;
+    const show = () => openLabelDialog(doc, "eq:b20261204202954-cj75000", async () => {}, () => false,
+      () => ++closes, "section", undefined, motion, anchor);
+    const query = () => doc.querySelector('[data-typst-tool-popup="numbering"]');
+    const matchMedia = win.matchMedia;
+    win.matchMedia = () => ({ matches: false });
+    show();
+    const first = query();
+    check(!first.matches(":modal") && first.scrollWidth === first.clientWidth, "nonmodal numbering fits");
+    check(first.getAnimations()[0]?.id === "typst-numbering-open", "numbering entrance");
+    check(toggle.ariaExpanded === "true" && doc.activeElement === first.querySelector("input"), "initial focus");
+    first.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    check(first.inert && first.getAnimations()[0]?.id === "typst-numbering-close", "numbering exit");
+    check(closes === 1 && toggle.ariaExpanded === "false" && doc.activeElement === box, "Escape restores focus");
+    const dispose = show();
+    check(!first.isConnected && query() !== first, "rapid reopen");
+    dispose(true);
+    check(!query() && closes === 2, "host disposal");
+    win.matchMedia = () => ({ matches: true });
+    show();
+    check(query().getAnimations().length === 0, "reduced motion");
+    query().querySelector("header button").click();
+    check(!query() && closes === 3 && !toggle.hasAttribute("aria-controls"), "close button");
+    win.matchMedia = matchMedia;
+    for (const kind of ["history", "numbering"]) {
+      const root = doc.createElement("div");
+      root.style.cssText = "position:fixed;overflow:auto;box-sizing:border-box";
+      root.innerHTML = '<header style="height:36px"><button>Close</button></header><div style="height:360px"></div>';
+      const header = root.firstElementChild;
+      const placement = mountToolPopup(root, header, kind, panelPopupMotion("typst-" + kind), anchor, () => {});
+      root.getAnimations()[0].finish();
+      const pos = root.getBoundingClientRect();
+      check(pos.top >= 0 && pos.bottom <= height && pos.left >= 0 && pos.right <= width, kind + " initial bounds");
+      const pointer = (target, type, clientX, clientY) => target.dispatchEvent(new win.PointerEvent(type, {
+        clientX, clientY, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true, pointerType: "touch",
+      }));
+      check(pointer(header.firstElementChild, "pointerdown", pos.left, pos.top), "close button captured");
+      check(!pointer(header, "pointerdown", pos.left + 5, pos.top + 5), "drag did not start");
+      pointer(win, "pointermove", 12, 45);
+      pointer(win, "pointerup", 12, 45);
+      placement.refresh();
+      const moved = { left: root.offsetLeft, top: root.offsetTop, height: root.offsetHeight };
+      check(moved.left === 8 && moved.top === Math.min(40, height - 8 - moved.height), kind + " drag and clamp " + JSON.stringify(moved));
+      doc.body.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles:true }));
+      check(toggle.ariaExpanded === "false" && root.inert, "outside dismissal");
+      root.getAnimations()[0].onfinish();
+      check(!root.isConnected, "exit cleanup");
+    }
     editor.dispose();
     check(!panel.querySelector("[popover], [data-typst-safe-area]") && panel.style.left === "507px", "cleanup");
   }
@@ -73,7 +128,10 @@ try {
   const bundle = await build({
     stdin: {
       contents: `import {createNativeMathEditorEnhancer} from "./src/editor/native-math-editor.ts";
-        try { (${verify})(createNativeMathEditorEnhancer); document.title = "PASS"; }
+        import {openLabelDialog} from "./src/features/equation-reference/label.ts";
+        import {panelPopupMotion} from "./src/editor/panel-motion.ts";
+        import {toolPopupCss, mountToolPopup} from "./src/editor/tool-popup.ts";
+        try { (${verify})(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss, mountToolPopup); document.title = "PASS"; }
         catch (error) { document.title = String(error.stack || error); }`,
       resolveDir: fileURLToPath(new URL("../../", import.meta.url)),
     },
@@ -86,7 +144,7 @@ try {
     "--user-data-dir=" + join(dir, "profile"), "--dump-dom", pathToFileURL(page).href,
   ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
   if (!html.includes("<title>PASS</title>")) throw new Error(html);
-  console.log("PASS: clipped completion list, keyboard navigation, hidden Enter and cleanup at desktop and phone sizes");
+  console.log("PASS: completion visibility, history/numbering drag and cleanup at desktop and phone sizes");
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

@@ -89,7 +89,7 @@ export type FormulaEditorCallbacks = {
   /** 缩进设定（以闭包注入）：对话框用它处理换行缩进、绘制缩进对齐线，Tab 的候选/占位符/移焦语义不变。 */
   readonly indentOptions?: DraftHighlightIndent;
   /** 打开公式历史面板（由调用方注入存储/恢复；对话框只提供右上角入口与挂载点）。 */
-  readonly onHistory?: (host: EditorElementLike) => void;
+  readonly onHistory?: (host: EditorElementLike, fill: (source: string) => void) => void;
 };
 
 export type FormulaEditorDialog = {
@@ -152,6 +152,7 @@ export const createFormulaEditorDialog = (
   historyButton.setAttribute("type", "button");
   historyButton.setAttribute("class", "b3-button b3-button--outline typst-formula-editor__history-toggle");
   historyButton.setAttribute("data-typst-history-toggle", "1");
+  historyButton.setAttribute("aria-expanded", "false");
   historyButton.textContent = t("dialog.formula.history.open");
   const historyMount = doc.createElement("div");
   historyMount.setAttribute("class", "typst-formula-editor__history");
@@ -216,6 +217,7 @@ export const createFormulaEditorDialog = (
   let historyOpen = false;
   const closeHistory = () => {
     historyOpen = false;
+    historyButton.setAttribute("aria-expanded", "false");
     historyMount.hidden = true;
     clearChildren(historyMount);
     historyButton.textContent = t("dialog.formula.history.open");
@@ -225,8 +227,16 @@ export const createFormulaEditorDialog = (
     if (callbacks.onHistory === undefined) return;
     if (historyOpen) { closeHistory(); return; }
     historyOpen = true;
+    historyButton.setAttribute("aria-expanded", "true");
     clearChildren(historyMount);
-    callbacks.onHistory(historyMount as unknown as EditorElementLike);
+    callbacks.onHistory(historyMount as unknown as EditorElementLike, text => {
+      if (destroyed || !historyOpen || isComposing() || current.status === "saving") return;
+      rememberCursor();
+      applySnapshot({ text, selectionFrom: text.length, selectionTo: text.length });
+      recordSnapshot(false);
+      closeHistory();
+      textarea.focus?.();
+    });
     historyMount.hidden = false;
     historyButton.textContent = t("dialog.formula.history.close");
   });

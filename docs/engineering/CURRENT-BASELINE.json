@@ -9,8 +9,8 @@
     "license": "GPL-3.0-only",
     "description": "Typst math rendering for SiYuan: a maintained experimental continuation of siyuan-typst-plugin.",
     "homepage": "https://github.com/LeonhardtHUST/siyuan-typst-math",
-    "version": "0.1.21",
-    "pluginVersion": "0.1.21",
+    "version": "0.1.22",
+    "pluginVersion": "0.1.22",
     "repository": "https://github.com/LeonhardtHUST/siyuan-typst-math",
     "pluginUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math",
     "minAppVersion": "3.8.10",
@@ -32,7 +32,7 @@
     "bunLockWorkspaceName": "siyuan-typst-math"
   },
   "lock": {
-    "bunLockSha256": "6a8431d2d26d3972a2aa1120ec14141eeaea3ea097658b01897f01d6e0a976bd",
+    "bunLockSha256": "7493b9cc484dae6d6ad32449b817c0da1d0a4b2f32d895167d322e019fbc8a91",
     "rootDependencies": [
       "@myriaddreamin/typst-all-in-one.ts",
       "@myriaddreamin/typst-ts-renderer",

@@ -1,0 +1,98 @@
+import { panelPopupMotion } from "./panel-motion.ts";
+import { trackPanelPopup } from "./panel-viewport.ts";
+
+export type ToolAnchor = { panel: Element; toggle: HTMLElement; box: HTMLTextAreaElement };
+let popupId = 0;
+
+export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "numbering" | "history",
+  motion: ReturnType<typeof panelPopupMotion>, anchor: ToolAnchor | undefined, onClose: () => void,
+  onRemove?: () => void) {
+  const doc = root.ownerDocument;
+  const toggle = anchor?.toggle;
+  const returnTo = anchor?.box ?? (doc.activeElement as HTMLElement | null);
+  root.id = "typst-" + kind + "-" + ++popupId;
+  root.setAttribute("data-typst-tool-popup", kind);
+  root.setAttribute("role", "dialog");
+  root.setAttribute("tabindex", "-1");
+  header.setAttribute("data-typst-tool-header", "");
+  doc.body.append(root);
+  const placement = trackPanelPopup(anchor?.panel ?? doc.body, root, kind, toggle, header);
+  let closed = false;
+  function paint(open: boolean) {
+    if (!toggle) return;
+    toggle.setAttribute("aria-pressed", String(open));
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+      toggle.setAttribute("aria-controls", root.id);
+      toggle.classList.add("block__icon--active");
+    } else {
+      toggle.removeAttribute("aria-controls");
+      toggle.classList.remove("block__icon--active");
+    }
+  }
+  function outside(event: Event) {
+    const target = event.target as Node | null;
+    if (!root.contains(target) && !toggle?.contains(target)) close(false, false);
+  }
+  function escape(event: KeyboardEvent) {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    close();
+  }
+  function close(immediate = false, restore = true) {
+    if (closed) return;
+    closed = true;
+    paint(false);
+    doc.removeEventListener("pointerdown", outside, true);
+    doc.removeEventListener("keydown", escape, true);
+    doc.removeEventListener("scroll", placement.refresh, true);
+    placement.dispose();
+    onClose();
+    if (restore && !immediate && returnTo?.isConnected) returnTo.focus?.({ preventScroll: true });
+    if (kind === "history") root.removeAttribute("data-typst-native-history-popup");
+    motion.close(root, () => { onRemove?.(); root.remove(); }, immediate);
+  }
+  doc.addEventListener("pointerdown", outside, true);
+  doc.addEventListener("keydown", escape, true);
+  doc.addEventListener("scroll", placement.refresh, true);
+  paint(true);
+  motion.open(root);
+  return { close, refresh() { if (!closed) placement.refresh(); } };
+}
+
+export const toolPopupCss = `
+[data-typst-tool-popup] {
+  position:fixed; inset:auto; margin:0; padding:0; box-sizing:border-box; height:auto;
+  max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); z-index:2147483000;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  color:var(--b3-theme-on-background); background:var(--b3-menu-background,var(--b3-theme-background,#fff));
+  border:1px solid var(--b3-border-color,#ddd); border-radius:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);
+  font:14px/1.5 var(--typst-math-ui-font,var(--b3-font-family,sans-serif));
+}
+[data-typst-tool-popup] [data-typst-tool-header] {
+  position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between;
+  background:var(--b3-theme-surface,var(--b3-menu-background,#fafafa));
+  padding:8px 12px 8px 16px !important; border-bottom:1px solid var(--b3-border-color,#ddd);
+}
+[data-typst-tool-header] button {
+  font-size:18px; min-width:28px; height:28px; padding:0; border-radius:6px; color:var(--b3-theme-on-surface);
+}
+[data-typst-tool-popup] :focus-visible { outline:2px solid var(--b3-theme-primary); outline-offset:1px; }
+[data-typst-tool-popup] [data-history-list] { padding:0 14px; }
+[data-typst-tool-popup="numbering"] section { display:grid; gap:14px; padding:16px; }
+[data-typst-tool-popup="numbering"] label { display:grid; min-width:0; gap:6px; font-weight:500; }
+[data-typst-tool-popup="numbering"] :is(select,input) {
+  box-sizing:border-box; min-width:0; width:100%; height:34px; font-size:14px; font-weight:400;
+}
+[data-typst-tool-popup="numbering"] p {
+  margin:-8px 0 0; font-size:13px; font-weight:400; line-height:1.6; color:var(--b3-theme-on-surface); overflow-wrap:anywhere;
+}
+[data-typst-tool-popup="numbering"] p[data-error] { color:var(--b3-theme-error); }
+[data-typst-tool-popup="numbering"] footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+[data-typst-tool-popup="numbering"] footer button { min-height:30px; padding:4px 16px; }
+@media (any-pointer:coarse) {
+  [data-typst-tool-popup] :is(button,input,select) { min-height:44px; min-width:44px !important; }
+}
+`;

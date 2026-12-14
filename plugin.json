@@ -2,10 +2,18 @@
   "name": "siyuan-typst-math",
   "author": "LeonhardtHUST",
   "url": "https://github.com/LeonhardtHUST/siyuan-typst-math",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "minAppVersion": "3.8.10",
   "disabledInPublish": true,
   "backends": [
+    "linux",
+    "docker",
+    "windows",
+    "darwin",
+    "android",
+    "ios"
+  ],
+  "kernels": [
     "linux",
     "docker",
     "windows",

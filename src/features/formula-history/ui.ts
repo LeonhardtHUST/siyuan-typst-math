@@ -150,11 +150,44 @@ type CheckpointListOptions = Readonly<{
   onApply?: (checkpoint: FormulaCheckpoint) => void;
 }>;
 
+/** 前文靠右、后文靠左，让最接近公式的文字始终留在分隔线两侧。 */
+const checkpointContext = (documentRef: DocumentLike, checkpoint: FormulaCheckpoint): ElementLike => {
+  const context = documentRef.createElement("div") as ElementLike;
+  context.setAttribute("data-history-context", "1");
+  context.setAttribute("style", `display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;font-size:11px;line-height:18px;color:var(--b3-theme-on-surface,#5f6368);font-family:${uiFont};`);
+  const { before, after } = checkpoint.context;
+  if (!before && !after) {
+    context.textContent = t("historyUi.contextNone");
+    return context;
+  }
+  const excerpt = (side: "before" | "after", value: string): ElementLike => {
+    const slot = documentRef.createElement("span") as ElementLike;
+    const left = side === "before";
+    const mask = `linear-gradient(to ${left ? "right" : "left"},transparent,#000 min(2em,25%))`;
+    slot.setAttribute("data-history-context-side", side);
+    slot.setAttribute("style", `display:flex;justify-content:${left ? "flex-end" : "flex-start"};min-width:0;max-width:${before && after ? "calc(50% - 9px)" : "calc(100% - 10px)"};overflow:hidden;-webkit-mask-image:${mask};mask-image:${mask};`);
+    const text = documentRef.createElement("span") as ElementLike;
+    text.setAttribute("style", "flex:none;");
+    text.textContent = value;
+    slot.append(text);
+    return slot;
+  };
+  const divider = documentRef.createElement("span") as ElementLike;
+  divider.setAttribute("data-history-divider", "1");
+  divider.setAttribute("aria-hidden", "true");
+  divider.setAttribute("style", "flex:0 0 2px;height:1em;border-radius:1px;background:currentColor;opacity:.45;");
+  if (before) context.append(excerpt("before", before));
+  context.append(divider);
+  if (after) context.append(excerpt("after", after));
+  return context;
+};
+
 /** 检查点列表：最新在前；恢复是两段式（先确认，再写）。 */
 const renderCheckpoints = (options: CheckpointListOptions): void => {
   const { documentRef, port, container, checkpoints } = options;
   clearChildren(container);
   const status = statusLine(documentRef, "panel");
+  let previousCopyStatus: ElementLike | undefined;
   if (checkpoints.length === 0) {
     const empty = documentRef.createElement("div") as ElementLike;
     empty.setAttribute("data-history-empty", "1");
@@ -166,13 +199,19 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
   const ordered = [...checkpoints].sort((left, right) => right.capturedAt - left.capturedAt);
   const applyMode = typeof options.onApply === "function";
   let dismissConfirmation: (() => void) | undefined;
+  const actionButton = (label: string, attributes: Record<string, string>): ElementLike => {
+    const action = button(documentRef, label, attributes);
+    action.setAttribute("class", "b3-button b3-button--text");
+    action.setAttribute("style", `min-height:28px;padding:0 8px;font-size:12px;font-family:${uiFont};`);
+    return action;
+  };
   let busy = false;
-  const rows = ordered.map((checkpoint, index) => {
+  ordered.forEach((checkpoint, index) => {
     const copyOnly = checkpoint.display === "inline" &&
       (checkpoint.context.inlineSiblings === undefined || (!applyMode && !port.inspectInline));
     const row = documentRef.createElement("div") as ElementLike;
     row.setAttribute("data-history-checkpoint", checkpoint.id);
-    row.setAttribute("style", `padding:10px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}${applyMode && !copyOnly ? "cursor:pointer;" : ""}`);
+    row.setAttribute("style", `padding:10px 2px;${index === 0 ? "" : "border-top:1px solid var(--b3-border-color,#ddd);"}`);
     row.setAttribute("data-history-row", "1");
     const time = documentRef.createElement("div") as ElementLike;
     time.setAttribute("style", `display:flex;align-items:center;gap:6px;font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};`);
@@ -187,26 +226,25 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     source.setAttribute("data-history-source", "1");
     source.setAttribute("style", `margin:6px 0;padding:6px 8px;border-radius:4px;background:var(--b3-theme-surface-light, rgba(127,127,127,.08));white-space:pre-wrap;word-break:break-word;font-family:${monoFont};font-size:12px;line-height:18px;font-weight:400;max-height:54px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;color:var(--b3-theme-on-background, #222);`);
     source.textContent = clean(checkpoint.source, 400);
-    const context = documentRef.createElement("div") as ElementLike;
-    context.setAttribute("style", `font-size:11px;line-height:16px;color:var(--b3-theme-on-surface, #5f6368);font-family:${uiFont};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`);
-    const contextParts = [clean(checkpoint.context.headingPath, 80), clean(checkpoint.context.before, 60), clean(checkpoint.context.after, 60)]
-      .filter((part) => part.length > 0);
-    context.textContent = contextParts.length > 0 ? contextParts.join(" · ") : t("historyUi.contextNone");
+    const context = checkpointContext(documentRef, checkpoint);
     const actions = documentRef.createElement("div") as ElementLike;
     actions.setAttribute("style", "display:flex;justify-content:flex-end;gap:6px;margin-top:6px;");
-    const copy = button(documentRef, t("historyUi.copy"), { "data-history-copy": checkpoint.id });
-    copy.setAttribute("class", "b3-button b3-button--text");
-    copy.setAttribute("style", `min-height:24px;padding:0 6px;font-size:12px;font-family:${uiFont};`);
+    const copyStatus = applyMode ? statusLine(documentRef, "copy") : status;
+    if (applyMode) {
+      copyStatus.setAttribute("style", "margin-right:auto;align-self:center;font-size:11px;color:var(--b3-theme-on-surface,#5f6368);");
+      actions.append(copyStatus);
+    }
+    const copy = actionButton(t("historyUi.copy"), { "data-history-copy": checkpoint.id });
     copy.addEventListener("click", (event) => {
       try { (event as { stopPropagation?: () => void }).stopPropagation?.(); } catch { /* ignore */ }
+      if (previousCopyStatus) previousCopyStatus.textContent = "";
+      previousCopyStatus = copyStatus;
       void (async () => {
-        const ok = await (port.copy ?? defaultCopy)(checkpoint.source);
-        status.textContent = ok ? t("historyUi.copied") : t("historyUi.copyFailed");
+        const ok = await (port.copy ?? defaultCopy)(checkpoint.source).catch(() => false);
+        if (previousCopyStatus === copyStatus) copyStatus.textContent = ok ? t("historyUi.copied") : t("historyUi.copyFailed");
       })();
     });
-    const restore = applyMode || copyOnly ? null : button(documentRef, t("historyUi.restore"), { "data-history-restore": checkpoint.id });
-    restore?.setAttribute("class", "b3-button b3-button--text");
-    restore?.setAttribute("style", `min-height:24px;padding:0 6px;font-size:12px;font-family:${uiFont};`);
+    const restore = applyMode || copyOnly ? null : actionButton(t("historyUi.restore"), { "data-history-restore": checkpoint.id });
     actions.append(copy);
     if (restore !== null) actions.append(restore);
     row.append(time, source, context, actions);
@@ -215,30 +253,14 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
       note.textContent = t("historyUi.inlineUnverified");
       row.append(note);
       container.append(row);
-      return row;
+      return;
     }
     if (applyMode) {
-      row.setAttribute("role", "button");
-      row.setAttribute("tabindex", "0");
-      const apply = (): void => { options.onApply?.(checkpoint); };
-      row.addEventListener("click", (event) => {
-        const target = event as { target?: { closest?: (selector: string) => unknown } } | null;
-        let action = false;
-        try { action = target?.target?.closest?.("button") !== null && target?.target?.closest?.("button") !== undefined; } catch { action = false; }
-        if (!action) apply();
-      });
-      row.addEventListener("keydown", (event) => {
-        const key = (event as { key?: string }).key;
-        if (key !== "Enter" && key !== " ") return;
-        const target = event as { target?: { closest?: (selector: string) => unknown } } | null;
-        let action = false;
-        try { action = target?.target?.closest?.("button") !== null && target?.target?.closest?.("button") !== undefined; } catch { action = false; }
-        if (action) return;
-        (event as { preventDefault?: () => void }).preventDefault?.();
-        apply();
-      });
+      const apply = actionButton(t("historyUi.apply"), { "data-history-apply": checkpoint.id });
+      apply.addEventListener("click", () => options.onApply?.(checkpoint));
+      actions.append(apply);
       container.append(row);
-      return row;
+      return;
     }
 
     const confirmBox = documentRef.createElement("div") as ElementLike;
@@ -326,10 +348,8 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     });
     no.addEventListener("click", () => setConfirm(false));
     container.append(row);
-    return row;
   });
-  void rows;
-  container.append(status);
+  if (!applyMode) container.append(status);
 };
 
 export type FormulaHistoryPanelOptions = Readonly<{
@@ -351,6 +371,7 @@ export function createFormulaHistoryPanel(
   element.setAttribute("aria-label", t("historyUi.title"));
   element.setAttribute("style", `border:0;border-radius:0;padding:0;background:transparent;max-height:none;overflow:visible;font-family:${uiFont};`);
   const header = documentRef.createElement("div") as ElementLike;
+  header.setAttribute("data-history-header", "1");
   header.setAttribute("style", `display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 8px;border-bottom:1px solid var(--b3-border-color,#ddd);font-family:${uiFont};`);
   const title = documentRef.createElement("strong") as ElementLike;
   title.textContent = t("historyUi.panelTitle");

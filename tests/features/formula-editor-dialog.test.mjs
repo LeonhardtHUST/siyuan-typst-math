@@ -819,6 +819,29 @@ test("history toggle in the title row mounts the caller panel and closes it with
   dialog.destroy();
 });
 
+test("history fill replaces the draft only on request and can be undone", () => {
+  const { document } = createFakeDocument();
+  const model = createFormulaEditorModel(target);
+  const edits = [];
+  let fill;
+  const dialog = createFormulaEditorDialog(document, model, {
+    onInput(value) { edits.push(value); }, onSave() { assert.fail("unexpected save"); },
+    onCancel() {}, onCopy() {}, onComposition() {},
+    onHistory(_host, apply) { fill = apply; },
+  });
+  dialog.update(model);
+  const input = findIn(dialog.element, node => node.tagName === "TEXTAREA")[0];
+  findIn(dialog.element, node => node.getAttribute?.("data-typst-history-toggle"))[0].fire("click");
+  assert.deepEqual(edits, []);
+  fill("sqrt(x)");
+  assert.equal(input.value, "sqrt(x)");
+  fill("stale");
+  assert.deepEqual(edits, ["sqrt(x)"]);
+  input.fire("keydown", { key: "z", ctrlKey: true, preventDefault() {}, stopPropagation() {} });
+  assert.equal(input.value, target.source);
+  dialog.destroy();
+});
+
 test("dialog bracket editing preserves undo, selection and literal Typst content", () => {
   const { input, type, key, edits } = completionFixture();
   type("frac");
