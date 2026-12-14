@@ -1,3 +1,4 @@
+import { animatePanelIn, animatePanelOut } from "./panel-motion.ts";
 import { currentLocale } from "../i18n/index.ts";
 
 type Options = { matchCase: boolean; wholeWord: boolean; regex: boolean };
@@ -46,7 +47,7 @@ export function formulaReplacement(hits: Hit[], replacement: string, regex: bool
 
 let serial = 0;
 const css = `
-[data-typst-find] {
+.typst-find-widget {
   position:absolute;z-index:12;inset-inline-end:0;box-sizing:border-box;
   width:min(448px,100%,calc(100vw - 16px));display:flex;align-items:stretch;
   background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#242629);
@@ -54,40 +55,41 @@ const css = `
   border-radius:7px;box-shadow:var(--b3-dialog-shadow,0 4px 20px #0003);
   font:13px/1.4 var(--b3-font-family,system-ui);container-type:inline-size;
 }
-[data-typst-find] [hidden] { display:none !important }
-[data-typst-find] .tf-body { flex:1;min-width:0 }
-[data-typst-find] .tf-row { display:flex;align-items:center;gap:2px;flex-wrap:wrap }
-[data-typst-find] .tf-row + .tf-row { margin-top:5px }
-[data-typst-find] .tf-field {
+.typst-find-widget [hidden] { display:none !important }
+.typst-find-widget .tf-body { flex:1;min-width:0 }
+.typst-find-widget .tf-row { display:flex;align-items:center;gap:2px;flex-wrap:wrap }
+.typst-find-widget .tf-row + .tf-row { margin-top:5px }
+.typst-find-widget .tf-field {
   display:flex;align-items:center;padding:2px;flex:1;min-width:0;
   background:var(--b3-theme-surface,#8881);border:1px solid transparent;border-radius:4px;
 }
-[data-typst-find] .tf-field:focus-within { border-color:var(--b3-theme-primary,#4179d8) }
-[data-typst-find] .tf-field:has([aria-invalid=true]) { border-color:var(--b3-theme-error,#bb4444) }
-[data-typst-find] input {
+.typst-find-widget .tf-field:focus-within { border-color:var(--b3-theme-primary,#4179d8) }
+.typst-find-widget .tf-field:has([aria-invalid=true]) { border-color:var(--b3-theme-error,#bb4444) }
+.typst-find-widget input {
   flex:1;min-width:0;padding:0 5px;background:transparent;border:none;outline:none;
   color:inherit;font:inherit;line-height:24px;
 }
-[data-typst-find] button {
+.typst-find-widget button {
   color:inherit;cursor:pointer;background:none;border:0;display:inline-flex;align-items:center;
   justify-content:center;height:24px;width:24px;padding:0;border-radius:4px;font:inherit;
 }
-[data-typst-find] button:hover:not(:disabled) { background:var(--b3-list-hover,#8882) }
-[data-typst-find] button[aria-pressed=true] { background:var(--b3-theme-primary-lightest,#3975cf20);color:var(--b3-theme-primary,#4179d8);box-shadow:inset 0 0 0 1px currentColor }
-[data-typst-find] button:disabled { opacity:.42;cursor:default }
-[data-typst-find] button:focus-visible { outline:1px solid var(--b3-theme-primary,#4179d8) }
-[data-typst-find] [data-find-action=toggle] { height:auto;width:17px }
-[data-typst-find] [data-find-action=toggle][aria-expanded=true] svg { transform:rotate(90deg) }
-[data-typst-find] [data-find-action=word] { text-decoration:underline;text-underline-offset:3px }
-[data-typst-find] [data-find-action=count] { min-width:54px;text-align:center;font-size:12px }
-[data-typst-find] [data-empty] { color:var(--b3-theme-error,#bb4444) }
+.typst-find-widget button:hover:not(:disabled) { background:var(--b3-list-hover,#8882) }
+.typst-find-widget button[aria-pressed=true] { background:var(--b3-theme-primary-lightest,#3975cf20);color:var(--b3-theme-primary,#4179d8);box-shadow:inset 0 0 0 1px currentColor }
+.typst-find-widget button:disabled { opacity:.42;cursor:default }
+.typst-find-widget button:focus-visible { outline:1px solid var(--b3-theme-primary,#4179d8) }
+.typst-find-widget [data-find-action=toggle] { height:auto;width:17px }
+.typst-find-widget [data-find-action=toggle][aria-expanded=true] svg { transform:rotate(90deg) }
+.typst-find-widget [data-find-action=word] { text-decoration:underline;text-underline-offset:3px }
+.typst-find-widget [data-find-action=count] { min-width:54px;text-align:center;font-size:12px }
+.typst-find-widget [data-empty] { color:var(--b3-theme-error,#bb4444) }
 @container (max-width:345px) {
-  [data-typst-find] .tf-row:first-child .tf-field { flex-basis:100% }
-  [data-typst-find] .tf-row { justify-content:flex-end }
+  .typst-find-widget .tf-row:first-child .tf-field { flex-basis:100% }
+  .typst-find-widget .tf-row { justify-content:flex-end }
 }
 `;
 
-export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
+export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onVisibility?: (open: boolean) => void) {
+  let finishExit: (() => void) | undefined;
   let widget: ReturnType<typeof mount> | undefined;
   let disposed = false;
   function mount() {
@@ -99,7 +101,10 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
     const label = (cn: string, en: string) => zh ? cn : en;
     const key = "typst-match-" + ++serial;
     const root = doc.createElement("div");
+    root.className = "typst-find-widget";
     root.setAttribute("data-typst-find", "");
+    const motion = () => typeof root.animate === "function" && !win.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let entrance: Animation | undefined;
     root.setAttribute("role", "search");
     root.setAttribute("aria-label", label("公式查找与替换", "Find and replace in formula"));
     const style = doc.createElement("style");
@@ -312,16 +317,43 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
       update(anchor);
     }
     function close() {
-      dispose();
+      if (signal.aborted) return;
+      dispose(true);
       if (box.isConnected) box.focus({ preventScroll: true });
     }
-    function dispose() {
+    function dispose(animate = false) {
       abort.abort();
       watcher?.disconnect();
       resize?.disconnect();
       clear();
-      root.remove();
       widget = undefined;
+      onVisibility?.(false);
+      if (!animate || !motion()) {
+        entrance?.cancel();
+        root.remove();
+        return;
+      }
+      // End interaction immediately. A rapid reopen retires this exact node
+      // before mounting the next widget, even if finish events arrive late.
+      root.inert = true;
+      root.removeAttribute("data-typst-find");
+      root.setAttribute("aria-hidden", "true");
+      root.style.pointerEvents = "none";
+      try {
+        const { opacity, transform } = win.getComputedStyle(root);
+        entrance?.cancel();
+        const exit = animatePanelOut(root, "typst-find-close", { opacity, transform });
+        const finish = () => {
+          if (finishExit !== finish) return;
+          finishExit = undefined;
+          win.clearTimeout(timer);
+          exit.onfinish = null;
+          exit.cancel();
+          root.remove();
+        };
+        const timer = win.setTimeout(finish, 220);
+        finishExit = exit.onfinish = finish;
+      } catch { root.remove(); }
     }
     const watcher = win.MutationObserver && new win.MutationObserver(position);
     watcher?.observe(panel, { attributes: true, attributeFilter: ["style"] });
@@ -349,6 +381,10 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
       update(anchor, false);
     }, { signal });
     panel.append(root);
+    if (motion()) {
+      try { entrance = animatePanelIn(root, "typst-find-open"); }
+      catch { /* Opening still works without Web Animations. */ }
+    }
     return {
       show(withReplace: boolean) {
         if (doc.activeElement === box || !query.value) {
@@ -367,10 +403,14 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement) {
   return {
     open(replace: boolean) {
       if (disposed || !box.isConnected || !panel.contains(box)) return;
-      widget ??= mount();
+      if (!widget) {
+        finishExit?.();
+        widget = mount();
+        onVisibility?.(true);
+      }
       widget.show(replace);
     },
     close() { if (!widget) return false; widget.close(); return true; },
-    dispose() { disposed = true; widget?.dispose(); },
+    dispose() { disposed = true; finishExit?.(); widget?.dispose(); },
   };
 }

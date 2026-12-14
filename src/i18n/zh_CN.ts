@@ -799,7 +799,7 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.toolbar.description": "用加减按钮调整显示的工具，拖动或点击箭头排序。关闭按钮固定在最右侧。隐藏按钮后仍可使用快捷键。",
   "settings.editor.toolbar.before": "在前方插入",
   "settings.editor.toolbar.after": "在后方插入",
-  "settings.editor.toolbar.format": "美化公式",
+  "settings.editor.toolbar.format": "代码美化",
   "settings.editor.toolbar.fold": "折叠或展开",
   "settings.editor.toolbar.issues": "语法检查",
   "settings.editor.toolbar.preview": "快捷工具栏预览",

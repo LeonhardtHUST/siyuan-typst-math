@@ -630,6 +630,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       fetchPost,
     },
     "./editor/formula-panel-tools.ts": await import("../../src/editor/formula-panel-tools.ts"),
+    "./editor/panel-motion.ts": await import("../../src/editor/panel-motion.ts"),
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-save.ts": nativeMathSave,
     "./editor/native-math-editor.ts": {
@@ -1658,12 +1659,41 @@ test("native find shortcuts are local to the active editor and never steal IME o
     return handled;
   }
   const widget = () => panel.querySelector("[data-typst-find]");
+  const toggle = panel.querySelector("[data-typst-native-find]");
+  function checkToggle(open) {
+    assert.equal(toggle.classList.contains("block__icon--active"), open);
+    assert.equal(toggle.getAttribute("aria-pressed"), String(open));
+    assert.equal(toggle.getAttribute("aria-expanded"), String(open));
+    assert.equal(Boolean(widget()), open);
+  }
+  const animations = [];
+  let timeout;
+  let reduced = false;
+  Object.assign(doc.defaultView, {
+    getComputedStyle: () => ({ opacity: "0.5", transform: "translateY(3px)" }),
+    matchMedia: () => ({ matches: reduced }),
+    setTimeout(fn) { timeout = fn; return 1; },
+    clearTimeout() { timeout = undefined; },
+  });
+  const make = doc.createElement;
+  doc.createElement = tag => {
+    const el = make(tag);
+    el.animate = (frames, options) => {
+      const animation = { frames, options, cancel() {} };
+      animations.push(animation);
+      return animation;
+    };
+    return el;
+  };
+  checkToggle(false);
   assert.equal(press("g"), false, "unfocused formula");
   box.focus();
   assert.equal(press("g", box, true), false);
   assert.equal(press("f"), false, "default was rebound");
   assert.equal(widget(), null);
   assert.equal(press("g"), true);
+  checkToggle(true);
+  const first = widget();
   const query = doc.activeElement;
   assert.equal(query.dataset.findAction, "query");
   const replacement = widget().querySelectorAll("input")[1];
@@ -1673,11 +1703,42 @@ test("native find shortcuts are local to the active editor and never steal IME o
   assert.equal(press("Escape", query), false, "widget handles its own Escape");
   box.focus();
   assert.equal(press("Escape"), true);
-  assert.equal(widget(), null);
-  panel.querySelector("[data-typst-native-find]").onclick(new Event("click"));
+  checkToggle(false);
+  assert.equal(first.inert, true);
+  assert.equal(first.isConnected, true);
+  assert.deepEqual(animations.map(a => [a.id, a.options.duration]), [
+    ["typst-find-open", 180], ["typst-find-close", 140],
+  ]);
+  assert.equal(animations[1].frames[0].opacity, "0.5");
+  const lateFinish = animations[1].onfinish;
+  const click = () => toggle.onclick(new Event("click"));
+  click();
+  assert.equal(first.isConnected, false);
   assert.equal(doc.activeElement.dataset.findAction, "query");
+  const second = widget();
+  click();
+  checkToggle(false);
+  lateFinish();
+  assert.equal(second.isConnected, true);
+  timeout();
+  assert.equal(second.isConnected, false);
+  reduced = true;
+  click();
+  checkToggle(true);
+  const third = widget();
+  third.querySelectorAll("button").find(el => el.dataset.findAction === "close").onclick(new Event("click"));
+  assert.equal(doc.activeElement, box);
+  assert.equal(third.isConnected, false);
+  checkToggle(false);
+  assert.equal(animations.length, 4);
+  reduced = false;
+  click();
+  const last = widget();
+  last.onkeydown({ key: "Escape", preventDefault() {}, stopPropagation() {} });
+  checkToggle(false);
   dispose();
-  assert.equal(widget(), null);
+  assert.equal(last.isConnected, false);
+  assert.equal(timeout, undefined);
 });
 
 test("native block toolbar manages numbering without changing the formula draft or leaving controls behind", async t => {
