@@ -1,42 +1,8 @@
 import { mountToolPopup, type ToolAnchor } from "../../editor/tool-popup.ts";
 import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { t } from "../../i18n/index.ts";
-import type { KernelPostLike } from "../document-mode/host.ts";
-import { equationLabelAttribute, equationRefAttribute, equationStyleAttribute, equationStyle, equationStyles,
-  formatEquationNumber, parseEquationReference, type EquationStyle, type EquationTarget } from "./outline.ts";
-
-type Attributes = Record<string, string | null>;
-
-async function updateAttributes(post: KernelPostLike, id: string, before: Attributes, after: Attributes,
-  current: () => boolean): Promise<void> {
-  if (!/^\d{14}-[a-z0-9]{7}$/.test(id)) throw new Error("Invalid block");
-  const matches = async (expected: Attributes) => {
-    const { code, data } = await post("/api/attr/getBlockAttrs", { id });
-    if (code !== 0 || !data || typeof data !== "object" || Array.isArray(data)) throw new Error("Cannot read block");
-    const attrs = "attrs" in data ? data.attrs : data;
-    if (!attrs || typeof attrs !== "object" || Array.isArray(attrs)) throw new Error("Invalid attributes");
-    return Object.entries(expected).every(([key,value]) => ((attrs as Record<string, unknown>)[key] ?? null) === value);
-  };
-  if (!current() || !await matches(before) || !current()) throw new Error("Block changed");
-  const attrs = Object.fromEntries(Object.entries(after).filter(([key,value]) => before[key] !== value));
-  if (Object.keys(attrs).length === 0) return;
-  const result = await post("/api/attr/setBlockAttrs", { id, attrs });
-  if (result.code !== 0 || !await matches(after)) throw new Error("Unconfirmed attributes");
-}
-
-export function saveEquationLabel(post: KernelPostLike, id: string, previous: string | null,
-  label: string | null, current: () => boolean, previousStyle: string | null = null,
-  style: EquationStyle = "section"): Promise<void> {
-  if (label !== null && parseEquationReference(label)?.label !== label) throw new Error("Invalid label");
-  return updateAttributes(post, id, { [equationLabelAttribute]: previous, [equationStyleAttribute]: previousStyle },
-    { [equationLabelAttribute]: label, [equationStyleAttribute]: label && style !== "section" ? style : null }, current);
-}
-
-export function saveEquationReference(post: KernelPostLike, id: string, previous: string | null,
-  label: string | null, current: () => boolean): Promise<void> {
-  if (label !== null && parseEquationReference(label)?.label !== label) throw new Error("Invalid reference");
-  return updateAttributes(post, id, { [equationRefAttribute]: previous }, { [equationRefAttribute]: label }, current);
-}
+import { equationStyle, equationStyles, formatEquationNumber, parseEquationReference, type EquationStyle, type EquationTarget } from "./outline.ts";
+export { saveEquationLabel, saveEquationReference } from "./attributes.ts";
 
 export function openLabelDialog(document: Document, initial: string, save: (label: string | null, style: EquationStyle) => Promise<void>,
   isDuplicate: (label: string) => boolean, onClose: () => void,
