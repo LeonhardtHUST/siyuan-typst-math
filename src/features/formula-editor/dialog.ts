@@ -689,7 +689,7 @@ export const createFormulaEditorDialog = (
 
   // 键盘操作（E2-07『无鼠标可完成主要操作』）：
   //   Ctrl/Cmd+S、Ctrl/Cmd+Enter 保存；Esc 取消；保存中忽略 Esc（避免"点了取消但写回已在路上"）。
-  const onKeydown = (event: { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean; shiftKey?: boolean; isComposing?: boolean; keyCode?: number; preventDefault: () => void; stopPropagation: () => void }) => {
+  const onKeydown = (event: { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey?: boolean; shiftKey?: boolean; repeat?: boolean; isComposing?: boolean; keyCode?: number; preventDefault: () => void; stopPropagation: () => void }) => {
     // Escape and Enter belong to the IME while it owns the textarea, even
     // when the browser only reports the deprecated keyCode 229.
     if (isComposing() || event.isComposing === true || event.keyCode === 229) return;
@@ -705,10 +705,11 @@ export const createFormulaEditorDialog = (
       closePreferences?.();
       return;
     }
-    if (!withModifier && !event.altKey && !textarea.disabled) {
+    if ((!withModifier || event.shiftKey) && !event.altKey && !textarea.disabled) {
       const { text, start, end } = selection();
       const edit = planBracketEdit({
-        value: text, selectionStart: start, selectionEnd: end, key: event.key,
+        value: text, selectionStart: start, selectionEnd: end, key: event.key, code: event.code,
+        ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, repeat: event.repeat,
       }, (from, to) => dialect() === "typst" &&
         (isMathText(text, from) || (from !== to && isMathText(text, to))));
       if (edit) {

@@ -873,3 +873,19 @@ test("草稿换行自动缩进，撤销时恢复括号内原始选区", () => {
   assert.deepEqual(changes, ["mat(\n\t\n)", "mat(x)"]);
   assert.deepEqual([input.selectionStart, input.selectionEnd], [4, 5]);
 });
+
+test("Ctrl+Shift+9 removes only the selected outer pair in a formula draft", () => {
+  const { document } = createFakeDocument();
+  const inserted = [];
+  const dialog = createFormulaEditorDialog(document, createFormulaEditorModel(target), {
+    onInput: value => inserted.push(value), onSave() {}, onCancel() {}, onCopy() {}, onComposition() {},
+  });
+  const input = findIn(dialog.element, node => node.getAttribute?.("class") === "typst-formula-editor__input")[0];
+  input.value = "2(x+1)";
+  input.selectionStart = 1;
+  input.selectionEnd = 6;
+  input.fire("keydown", { key: "(", code: "Digit9", ctrlKey: true, shiftKey: true, preventDefault() {}, stopPropagation() {} });
+  assert.equal(input.value, "2x+1");
+  assert.deepEqual([input.selectionStart, input.selectionEnd], [1, 4]);
+  assert.deepEqual(inserted, ["2x+1"]);
+});
