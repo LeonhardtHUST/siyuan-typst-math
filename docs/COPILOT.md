@@ -4,7 +4,7 @@
 
 ## 第一次使用
 
-1. 启用带有 `kernel.js` 的 Typst Math 和 SiYuan Copilot。已发布的 Typst Math 0.1.21 不含这组工具。已有可用的 Copilot 模型时，无需额外密钥、外部 MCP 服务或手动复制技能。
+1. 启用带有 `kernel.js` 的 Typst Math 和 SiYuan Copilot。请使用 Typst Math 0.1.22 或更新版本。已有可用的 Copilot 模型时，无需额外密钥、外部 MCP 服务或手动复制技能。
 2. 在 Copilot 的 Agent 工具列表里找到 Typst Math。先只选 `formula_context` 试读，想修改时再选 `formula_edit` 和 `formula_number`。完整工具名带插件前缀和自动生成的后缀，以列表为准。
 3. 保存笔记，把文档或公式块的链接发给 Copilot。若助手无法识别链接，请直接提供块 ID。试着说：
 
