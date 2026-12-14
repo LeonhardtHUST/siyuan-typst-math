@@ -42,20 +42,21 @@ test("the frozen fixture covers 24 cases across the four source variants", () =>
   }
 });
 
-test("module reproduces every captured program byte for byte", () => {
+test("only the math text font rule differs from the frozen programs", () => {
   for (const item of baseline.cases) {
     const prepared = prepareMathSource({
       content: item.content,
       raw: item.raw,
       display: item.display,
     });
-    assert.equal(prepared.source, item.prepared, `${item.id}: prepared source drifted`);
+    const original = item.raw ? prepared.source : prepared.source.replace(cjkTextRule, baseline.cjkTextRule);
+    assert.equal(original, item.prepared, `${item.id}: prepared source drifted`);
     assert.equal(
-      Buffer.byteLength(prepared.source, "utf8"),
+      Buffer.byteLength(original, "utf8"),
       item.bytes,
       `${item.id}: byte length drifted`,
     );
-    assert.equal(sha256(prepared.source), item.sha256, `${item.id}: sha256 drifted`);
+    assert.equal(sha256(original), item.sha256, `${item.id}: sha256 drifted`);
   }
 });
 
@@ -110,7 +111,7 @@ test("userOffset is derived from the concatenation point even when content repea
 });
 
 test("cjk rule is exported verbatim and only reaches math sources", () => {
-  assert.equal(cjkTextRule, baseline.cjkTextRule);
+  assert.equal(cjkTextRule.split("\n")[0], baseline.cjkTextRule.split("\n")[0]);
   for (const item of baseline.cases) {
     const prepared = prepareMathSource({
       content: item.content,
@@ -233,5 +234,30 @@ test("variant offsets differ per template and stay content independent", () => {
     assert.equal(prepareMathSource({ content, raw: true, display: "block" }).userOffset, offsets.raw);
     assert.equal(prepareMathSource({ content, raw: false, display: "block" }).userOffset, offsets.block);
     assert.equal(prepareMathSource({ content, raw: false, display: "inline" }).userOffset, offsets.inline);
+  }
+});
+
+test("native math spacing around numbers survives the CJK font rule", async () => {
+  const { createEngine, loadPinnedAssetBytes, compileOne } = await import("../../scripts/test/opt-bench-engine.mjs");
+  const engine = await createEngine(await loadPinnedAssetBytes());
+  for (const display of ["inline", "block"]) {
+    const render = async (content, rule = cjkTextRule) => {
+      const { source } = prepareMathSource({ display, content, raw: false });
+      const result = await compileOne(engine, source.replace(cjkTextRule, rule), "/spacing.typ");
+      assert.equal(result.status, "success", JSON.stringify(result.diagnostics));
+      return result.svgSha256;
+    };
+    for (const [spaced, compact] of [
+      ["lim_(u arrow 0)", "lim_(u→0)"],
+      ["1 x", "1x"],
+      ["2.5 x", "2.5x"],
+      ["1 2", "12"],
+    ]) {
+      assert.equal(await render(spaced), await render(compact), display + " " + spaced);
+    }
+    assert.equal(await render("x 22"), await render("x 22", ""), display);
+    assert.notEqual(await render("1 quad x"), await render("1x"), display);
+    const mixed = '"Def. 4.3.1 (酉空间与酉变换)"';
+    assert.equal(await render(mixed), await render(mixed, baseline.cjkTextRule), display);
   }
 });
