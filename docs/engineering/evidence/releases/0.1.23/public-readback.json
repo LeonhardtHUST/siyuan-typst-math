@@ -1,0 +1,45 @@
+{
+  "version": "0.1.23",
+  "commit": "0f5b923d6475da81e0cf081821fbaef7e3f777be",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/14",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49301260694",
+    "conclusion": "success",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmVerificationStep": "success",
+    "independentReadback": "verified"
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.23",
+    "latestTag": "v0.1.23",
+    "releaseNotesMatchTaggedFile": true,
+    "assetSha256": {
+      "package.zip": "08c9fe8fb57ee41751c96ed4b5a3aa02486ced90f86afc009790855fd75bb0b1",
+      "source-supplement.tar.gz": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "SHA256SUMS": "41ed7ac28ef133b51c4520a0f5020814f132cac2c37666f25a29c1d7056c792a"
+    },
+    "downloadByteMatchesLocalCandidate": true
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.23",
+    "latest": "0.1.23",
+    "filesVerifiedAgainstStage": 93,
+    "stageDigest": "1ad62ce6f5f5384ca7efc2e8873083cadf73287be1587c8957d7fed93abba590",
+    "integrity": "sha512-8MTIbKaLrdpkU7/diK7O8g/lHZTH18JpfVABCQOh54RRIDFcoZdxmFkxFYlHLPaCWYXRmOwkN5/LBRySAQyI7A==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.23",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.22",
+      "repoRef": "v0.1.22",
+      "packageZipSha256": "23c0d423224ad75a702133d4fd0d723a9ca94ec1fbec8c0c7a8d2b39091f96f6"
+    },
+    "currentVersionVisibleInIndex": false
+  },
+  "recordedAt": "2026-12-14T14:03:04.549472+00:00"
+}
