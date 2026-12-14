@@ -1139,6 +1139,60 @@ test("startup observes already open editors before any tab or edit event", async
   assert.ok(host.observers.find(observer => observer.target === host.root).disconnected);
 });
 
+const hopitalSource = "lim_(u arrow 0)g_T (u) =^&quot;L'Hopital&quot; 2T lim_(u arrow 0)cos(2pi T u) = 2T";
+
+function rebuildMathFrame(element) {
+  const frame = element.firstElementChild;
+  frame.setAttribute("spin", "1");
+  frame.setAttribute("class", "katex-display");
+  const placeholder = element.ownerDocument.createElement("span");
+  const cursor = element.ownerDocument.createElement("span");
+  cursor.setAttribute("class", "protyle-cursor");
+  cursor.textContent = "\u200b";
+  frame.replaceChildren(placeholder, cursor);
+  return { frame, placeholder, cursor };
+}
+
+test("desktop block preserves the native focus target through rendering and release", async (t) => {
+  let original;
+  const host = await createHost("block", false, true, {
+    initializeFormula(element) { original = rebuildMathFrame(element); },
+  });
+  t.after(() => host.plugin.onunload());
+  const pending = host.registryRender();
+  await settleJob(host, 0);
+  assert.equal(await pending, true);
+  const { frame, placeholder, cursor } = original;
+  assert.equal(frame.children.at(-1) === cursor, true, "genRenderFrame would clear the preview without the cursor");
+  assert.equal(frame.firstElementChild.getAttribute("tabindex"), "0");
+  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  host.registry().release(host.element);
+  assert.deepEqual(frame.children, [placeholder, cursor]);
+});
+
+test("opening a desktop block recovers an empty focus frame rebuilt before observation", async (t) => {
+  const host = await createHost("block", false, false, {
+    missedStaticLoad: true, mode: "typst-first", content: hopitalSource,
+  });
+  t.after(() => host.plugin.onunload());
+  await settleJob(host, 0);
+  const clone = host.element.cloneNode(true);
+  clone.setAttribute("data-render", "true");
+  const { frame, cursor } = rebuildMathFrame(clone);
+  host.root.replaceChildren(clone);
+  await host.flush();
+  assert.equal(clone.getAttribute("data-typst-layout"), "measured");
+  assert.equal(preview.renderPreviewOutputOf(clone, "block"), null);
+  const detail = { protyle: host.protyle, renderElement: clone, toolbar: {} };
+  host.events.get("open-noneditableblock")({ detail });
+  host.editor.options.onEditingChange(true, clone);
+  await host.flush();
+  assert.equal(preview.renderPreviewOutputOf(clone, "block")?.tagName, "SVG");
+  assert.equal(frame.children.at(-1) === cursor, true);
+  assert.equal(clone.getAttribute("data-content"), hopitalSource);
+  assert.equal(host.jobs.length, 1);
+});
+
 for (const event of ["open-noneditableblock", "loaded-protyle-dynamic"]) {
   test(`${event} recovers a restored tab that missed static load and observes subsequent edits`, async (t) => {
     const host = await createHost("block", false, false, {
@@ -4336,6 +4390,37 @@ for (const action of ["mode", "unload"]) {
     assert.match(host.element.textContent, /host KaTeX/);
   });
 }
+
+test("a rebuilt registry block without a cached SVG replays the host document decision once", async (t) => {
+  const host = await createHost("block", false, true, { content: hopitalSource });
+  t.after(() => host.plugin.onunload());
+  const context = { surface: "editor", docMode: "editable", rootID: "docA",
+    docAttributes: { "custom-typstmath": "1" } };
+  const writes = t.mock.method(cache.StringLruCache.prototype, "set");
+  const pending = host.registryRenderFor(host.element, context);
+  await waitForJob(host, 1);
+  await settleJob(host, 0);
+  assert.equal(await pending, true);
+  writes.mock.calls[0].this.clear();
+  host.element.setAttribute("data-render", "true");
+  delete host.runtimeWindow.Protyle;
+  const replays = [];
+  host.hostMathApi.mathRender = (element, cdn, maxWidth, options) => {
+    assert.equal(element.getAttribute("data-render"), null);
+    assert.deepEqual({ ...options }, context);
+    element.setAttribute("data-render", "true");
+    replays.push(host.registryRenderFor(element, { ...options, maxWidth }));
+  };
+  const { frame, cursor } = rebuildMathFrame(host.element);
+  await host.flush();
+  assert.equal(replays.length, 1);
+  await waitForJob(host, 2);
+  await settleJob(host, 1);
+  assert.equal(await replays[0], true);
+  assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
+  assert.equal(frame.children.at(-1) === cursor, true);
+  assert.equal(replays.length, 1);
+});
 
 test("switching into a rebuilt host frame replays only the completed owned claim with a fresh context", async () => {
   const host = await createHost("block", false, true, { content: "a+b", views: 2 });
