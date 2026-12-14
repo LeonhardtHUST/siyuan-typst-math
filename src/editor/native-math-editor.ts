@@ -1714,10 +1714,18 @@ export function createNativeMathEditorEnhancer(
         closeSuggestions(editor);
       }, false);
       addTrackedListener(editor, textarea, "blur", () => {
-        if (editor.disposed) {
-          return;
-        }
-        closeSuggestions(editor);
+        const state = editor.suggestion;
+        if (!state || editor.disposed) return;
+        // SiYuan focuses the block during a save. commitFormula restores the
+        // textarea and selection synchronously, before this microtask runs.
+        queueMicrotask(() => {
+          if (editor.disposed || editor.suggestion !== state) return;
+          if (ownerDocument.activeElement !== textarea || textarea.value !== state.sourceAtOpen ||
+              textarea.selectionStart !== state.selectionStart || textarea.selectionEnd !== state.selectionEnd ||
+              textarea.readOnly || textarea.disabled || !isEditorAlive(editor)) {
+            closeSuggestions(editor);
+          }
+        });
       }, false);
       const view = resolveView(textarea);
       const mutationConstructor = view
