@@ -1,0 +1,55 @@
+{
+  "version": "0.1.19",
+  "commit": "dd0622a0f760e2b29c39f5947a3acc4726de8875",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/10",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49198096849",
+    "conclusion": "success",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmLatestCheckStep": "success"
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.19",
+    "latestTag": "v0.1.19",
+    "releaseNotesMatchTaggedFile": true,
+    "asset": {
+      "name": "package.zip",
+      "sha256": "afc2f2c7521534fac1a0514beac6ee50d5dbb60b122ac9095da6d057bcfc6e5f",
+      "bytes": 28861922,
+      "downloadByteMatchesLocalCandidate": true,
+      "sha256SumsVerified": true
+    },
+    "compilerSourceSupplement": {
+      "name": "source-supplement.tar.gz",
+      "sha256": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "bytes": 123972998
+    }
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.19",
+    "latest": "0.1.19",
+    "filesVerifiedAgainstStage": 81,
+    "stageDigest": "7ebd25bb70bfd79234533873cd99234a38570e96b0f1b0209b28aee32e7295dc",
+    "integrity": "sha512-EpU0dWHa6/tNp8HxLV7V7P9R4llX4iXP1fNPboYV8baECf0EHxpSDr1g6ujeBTGb0qjajBj/UdFp+G4lBa659w==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.19",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "recordedAt": "2026-12-14T02:31:50Z",
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.18",
+      "repoRef": "v0.1.18",
+      "packageZipSha256": "2071c37968a530af235ef9dfaac9050fa6cc61a7bbebe6aa8f3b4e5f01d7eb20"
+    },
+    "currentVersionVisibleInIndex": false
+  },
+  "previousGitHubTag": {
+    "tag": "v0.1.18",
+    "commit": "87143a08fce658a82dbe2418f5dfb37e96677421",
+    "unchanged": true
+  }
+}
