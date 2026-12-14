@@ -1,3 +1,4 @@
+import { phoneTouchMedia } from "./control-density.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { trackPanelPopup } from "./panel-viewport.ts";
 
@@ -67,32 +68,53 @@ export const toolPopupCss = `
   max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); z-index:2147483000;
   overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
   color:var(--b3-theme-on-background); background:var(--b3-menu-background,var(--b3-theme-background,#fff));
-  border:1px solid var(--b3-border-color,#ddd); border-radius:12px;
+  border:1px solid var(--b3-border-color,#ddd); border-radius:9px;
   box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);
-  font:14px/1.5 var(--typst-math-ui-font,var(--b3-font-family,sans-serif));
+  font:13px/1.4 var(--typst-math-ui-font,var(--b3-font-family,sans-serif));
 }
 [data-typst-tool-popup] [data-typst-tool-header] {
   position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between;
   background:var(--b3-theme-surface,var(--b3-menu-background,#fafafa));
-  padding:8px 12px 8px 16px !important; border-bottom:1px solid var(--b3-border-color,#ddd);
+  padding:4px 6px 4px 12px !important; border-bottom:1px solid var(--b3-border-color,#ddd);
 }
-[data-typst-tool-header] button {
-  font-size:18px; min-width:28px; height:28px; padding:0; border-radius:6px; color:var(--b3-theme-on-surface);
+[data-typst-tool-header] > strong {
+  font-size:12px; font-weight:500; line-height:18px; color:var(--b3-theme-on-surface);
+}
+[data-typst-tool-header] button.b3-button {
+  display:grid; place-items:center; font-size:17px; line-height:1; min-width:24px; height:24px;
+  padding:0; border-radius:5px; color:var(--b3-theme-on-surface);
 }
 [data-typst-tool-popup] :focus-visible { outline:2px solid var(--b3-theme-primary); outline-offset:1px; }
-[data-typst-tool-popup] [data-history-list] { padding:0 14px; }
-[data-typst-tool-popup="numbering"] section { display:grid; gap:14px; padding:16px; }
-[data-typst-tool-popup="numbering"] label { display:grid; min-width:0; gap:6px; font-weight:500; }
-[data-typst-tool-popup="numbering"] :is(select,input) {
-  box-sizing:border-box; min-width:0; width:100%; height:34px; font-size:14px; font-weight:400;
+[data-typst-tool-popup] [data-history-list] { padding:0 10px; }
+[data-typst-tool-popup="numbering"] > section {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px;
+  --field-start:min(33%, 84px);
 }
-[data-typst-tool-popup="numbering"] p {
-  margin:-8px 0 0; font-size:13px; font-weight:400; line-height:1.6; color:var(--b3-theme-on-surface); overflow-wrap:anywhere;
+[data-typst-tool-popup="numbering"] > section > label {
+  display:grid; grid-template-columns:var(--field-start) minmax(0,1fr);
+  align-items:center; min-width:0; font-weight:400; overflow-wrap:anywhere;
 }
-[data-typst-tool-popup="numbering"] p[data-error] { color:var(--b3-theme-error); }
-[data-typst-tool-popup="numbering"] footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
-[data-typst-tool-popup="numbering"] footer button { min-height:30px; padding:4px 16px; }
-@media (any-pointer:coarse) {
+[data-typst-tool-popup="numbering"] > section > label > :is(select,input) {
+  box-sizing:border-box; min-width:0; width:100%; height:28px; padding-block:0;
+  font-size:13px; line-height:normal; font-weight:400;
+}
+[data-typst-tool-popup="numbering"] > section > p {
+  margin:-6px 0 0; font-size:12px; font-weight:400; line-height:1.45;
+  color:var(--b3-theme-on-surface); overflow-wrap:anywhere;
+}
+[data-typst-tool-popup="numbering"] > section > label + p { padding-inline-start:var(--field-start); }
+[data-typst-tool-popup="numbering"] > section > p[data-error] { color:var(--b3-theme-error); }
+[data-typst-tool-popup="numbering"] footer { display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
+[data-typst-tool-popup="numbering"] footer button.b3-button { min-height:26px; padding:3px 12px; font-size:12px; font-weight:500; }
+[data-typst-reference-editor] .typst-ref-template { gap:6px; }
+[data-typst-reference-editor] .typst-ref-template input.b3-text-field { height:28px; padding:3px 7px; }
+[data-typst-reference-editor] .typst-ref-template .ref-result { padding:5px 8px; }
+@media (max-width:300px) {
+  [data-typst-tool-popup="numbering"] > section > label { grid-template-columns:minmax(0,1fr); gap:4px; }
+  [data-typst-tool-popup="numbering"] > section > label + p { padding-inline-start:0; }
+}
+@media ${phoneTouchMedia} {
   [data-typst-tool-popup] :is(button,input,select) { min-height:44px; min-width:44px !important; }
+  [data-typst-tool-popup="numbering"] footer button.b3-button { min-height:44px; }
 }
 `;

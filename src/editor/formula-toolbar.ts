@@ -1,3 +1,4 @@
+import { phoneTouchMedia } from "./control-density.ts";
 // The title remains a native drag handle and the close button never scrolls.
 // display:contents keeps assistance's event boundary without grouping its buttons.
 export const formulaToolbarCss = `
@@ -56,7 +57,7 @@ export const formulaToolbarCss = `
 [data-typst-formula-toolbar] .b3-tooltips::after { display: none !important; }
 .typst-assist-controls [data-typst-edit-menu] { display: none !important; }
 /* A touchscreen can be a secondary pointer on an otherwise mouse-driven desktop. */
-@media (pointer: coarse) {
+@media ${phoneTouchMedia} {
   .block__icons:has(> [data-typst-formula-toolbar]) { min-height: 44px; height: auto; }
   .block__icons:has(> [data-typst-formula-toolbar]) > [data-type="close"],
   [data-typst-formula-toolbar] button,

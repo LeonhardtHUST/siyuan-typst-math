@@ -9243,7 +9243,7 @@ ${templateEditorCss}
 .typst-conversion-diff__badges { font-size: 12px; opacity: .8; }
 .typst-conversion-preview[data-typst-conversion-modal] {
   box-sizing: border-box;
-  width: min(860px, calc(100% - 32px));
+  width: min(680px, calc(100% - 32px));
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow-wrap: anywhere;

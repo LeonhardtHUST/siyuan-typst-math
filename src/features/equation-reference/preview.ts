@@ -5,14 +5,14 @@ const selector = "span[data-type~='block-ref'][data-typst-inline-equation-number
 const css = `
 .typst-equation-card {
   position:fixed; z-index:var(--b3-dialog-z-index, 1000); display:flex; flex-direction:column;
-  width:max-content; min-width:min(220px, 90vw); max-width:min(560px, 94vw); box-sizing:border-box;
+  width:max-content; min-width:min(184px, 90vw); max-width:min(560px, 94vw); box-sizing:border-box;
   border:1px solid var(--b3-border-color, #8884); border-radius:12px;
   background:var(--b3-theme-surface, Canvas); color:var(--b3-theme-on-surface, CanvasText);
   box-shadow:0 4px 20px #0002, 0 1px 4px #0001; overflow:hidden;
 }
 .typst-equation-card__math {
   display:flex; justify-content:safe center; align-items:safe center; min-height:0;
-  overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; padding:18px 22px 12px;
+  overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; padding:11px 14px 7px;
   color:var(--b3-theme-on-background, inherit); font-size:var(--b3-font-size-editor, 16px);
 }
 .typst-equation-card footer {

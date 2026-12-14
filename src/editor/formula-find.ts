@@ -1,3 +1,4 @@
+import { phoneTouchMedia } from "./control-density.ts";
 import { trackPanelPopup } from "./panel-viewport.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { currentLocale } from "../i18n/index.ts";
@@ -51,7 +52,7 @@ const css = `
 .typst-find-widget {
   position:absolute;z-index:12;inset-inline-end:0;box-sizing:border-box;top:calc(100% + 6px);
   overflow:auto;overscroll-behavior:contain;
-  width:min(448px,100%,calc(100vw - 16px));display:flex;align-items:stretch;
+  width:min(400px,100%,calc(100vw - 16px));display:flex;align-items:stretch;
   background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#242629);
   padding:5px;gap:3px;border:1px solid var(--b3-theme-surface-lighter,#aaa5);
   border-radius:7px;box-shadow:var(--b3-dialog-shadow,0 4px 20px #0003);
@@ -88,7 +89,7 @@ const css = `
   .typst-find-widget .tf-row:first-child .tf-field { flex-basis:100% }
   .typst-find-widget .tf-row { justify-content:flex-end }
 }
-@media (any-pointer: coarse) {
+@media ${phoneTouchMedia} {
   .typst-find-widget button { flex:none;min-width:44px;min-height:44px }
   .typst-find-widget input { min-height:44px;font-size:16px }
   .typst-find-widget .tf-row { justify-content:flex-end }

@@ -1,3 +1,4 @@
+import { phoneTouchMedia } from "../../editor/control-density.ts";
 import { t } from "../../i18n/index.ts";
 import { formatReference } from "./template.ts";
 
@@ -57,7 +58,7 @@ div.typst-ref-template {
 .typst-ref-template output { font-family:"Typst Equation Numbers",var(--b3-font-family-editor,serif); min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; }
 .typst-ref-template input[aria-invalid=true] { border-color:var(--b3-theme-error,#b3261e); }
 .typst-ref-template [data-invalid] output { font-size:13px; color:var(--b3-theme-error,#b3261e); }
-@media (pointer:coarse) {
+@media ${phoneTouchMedia} {
   .typst-ref-template button.b3-button { min-height:44px; min-width:44px; }
   .typst-ref-template input.b3-text-field { min-height:44px; font-size:16px; }
 }

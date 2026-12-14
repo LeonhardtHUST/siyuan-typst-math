@@ -63,6 +63,12 @@ function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotio
     const style = doc.createElement("style");
     style.textContent = toolPopupCss;
     doc.head.append(style);
+    // Emulate primary touch without overriding the UA or width restrictions.
+    for (const rule of style.sheet.cssRules) {
+      if (rule instanceof win.CSSMediaRule && rule.conditionText.includes("pointer: coarse")) {
+        rule.media.mediaText = rule.conditionText.replace("(pointer: coarse)", "all");
+      }
+    }
     const toggle = doc.createElement("button");
     panel.append(toggle);
     const anchor = { panel, toggle, box };
@@ -76,6 +82,18 @@ function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotio
     show();
     const first = query();
     check(!first.matches(":modal") && first.scrollWidth === first.clientWidth, "nonmodal numbering fits");
+    if (width > 500) {
+      const field = first.querySelector("input");
+      check(first.offsetWidth === 328 && first.offsetHeight <= 230, "compact desktop numbering " + first.offsetHeight);
+      check(first.querySelector("header").offsetHeight <= 35, "compact title bar");
+      check(field.offsetHeight === 28 && field.offsetLeft === first.querySelector("select").offsetLeft,
+        "aligned numbering controls");
+    }
+    if (width === 320) {
+      const phone = navigator.userAgent.includes("iPhone");
+      check(first.querySelector("input").offsetHeight === (phone ? 44 : 28),
+        "wrong control size at narrow width " + navigator.userAgent);
+    }
     check(first.getAnimations()[0]?.id === "typst-numbering-open", "numbering entrance");
     check(toggle.ariaExpanded === "true" && doc.activeElement === first.querySelector("input"), "initial focus");
     first.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
@@ -139,11 +157,13 @@ try {
   });
   await writeFile(join(dir, "app.js"), bundle.outputFiles[0].contents);
   await writeFile(page, '<!doctype html><meta charset="utf-8"><iframe></iframe><script src="app.js"></script>');
-  const html = execFileSync(chrome, [
-    "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
-    "--user-data-dir=" + join(dir, "profile"), "--dump-dom", pathToFileURL(page).href,
-  ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
-  if (!html.includes("<title>PASS</title>")) throw new Error(html);
+  for (const ua of ["X11; Linux x86_64", "iPad; CPU OS 18", "iPhone; CPU iPhone OS 18"]) {
+    const html = execFileSync(chrome, [
+      "--headless=new", "--user-agent=Mozilla/5.0 (" + ua + ")", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+      "--user-data-dir=" + join(dir, "profile"), "--dump-dom", pathToFileURL(page).href,
+    ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
+    if (!html.includes("<title>PASS</title>")) throw new Error(html);
+  }
   console.log("PASS: completion visibility, history/numbering drag and cleanup at desktop and phone sizes");
 } finally {
   await rm(dir, { recursive: true, force: true });

@@ -56,7 +56,7 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
   const message = document.createElement("p");
   const help = t(references ? "equation.referenceHelp" : "equation.help");
   const reset = () => {
-    if (!references) hint.textContent = t("equation.order", { rule: t(`equation.order.${equationStyle(select.value)}`) });
+    if (!references) hint.textContent = t(`equation.order.${equationStyle(select.value)}`);
     message.removeAttribute("data-error");
     input.removeAttribute("aria-invalid");
     message.textContent = help;

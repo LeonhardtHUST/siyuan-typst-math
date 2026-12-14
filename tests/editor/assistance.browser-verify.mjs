@@ -418,7 +418,7 @@ try {
   await run(esbuild, [entryPath, "--bundle", "--format=iife", "--platform=browser", "--target=chrome120", "--outfile=" + bundlePath]);
   const bundle = await readFile(bundlePath, "utf8");
   await writeFile(htmlPath, '<!doctype html><meta charset="utf-8"><title>Assistance browser verification</title><body><script>' + bundle.replace(/<\/script/gi, "<\\/script") + "</script>");
-  const { stdout } = await run(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
+  const { stdout } = await run(chrome, ["--headless=new", "--user-agent=Mozilla/5.0 (Linux; Android 14) Mobile", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
   const output = /<pre id="assistance-results">([^<]+)<\/pre>/.exec(stdout);
   if (!output) throw new Error("Browser produced no test report: " + stdout.slice(-3000));
   const payload = JSON.parse(decodeURIComponent(output[1]));

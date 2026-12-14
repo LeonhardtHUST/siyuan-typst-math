@@ -1,3 +1,4 @@
+import { phoneTouchMedia } from "../../editor/control-density.ts";
 /** Normalize SiYuan controls in place. Keep their values and event handlers
  * when switching categories, searching or reopening the settings dialog. */
 import { currentLocale } from "../../i18n/index.ts";
@@ -522,7 +523,7 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 }
 .typst-toolbar-settings [data-drop="before"] { box-shadow: inset 0 2px var(--toolbar-accent); }
 .typst-toolbar-settings [data-drop="after"] { box-shadow: inset 0 -2px var(--toolbar-accent); }
-@media (any-pointer: coarse) {
+@media ${phoneTouchMedia} {
   .typst-toolbar-settings [data-toolbar-item] .b3-button {
     flex-basis: 44px;
     height: 44px;
