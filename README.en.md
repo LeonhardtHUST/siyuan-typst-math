@@ -45,9 +45,9 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 
 - **Desktop editor** — Type `inf` for completions. Hold Ctrl (or ⌘ on Mac) and hover for help. Click a custom identifier with the modifier held to jump to its first occurrence. Right-click the code formatter to choose formatting rules.
 - **History** — Copy retrieves source. Fill replaces the editor contents. Undo with Ctrl/Cmd + Z. Check the surrounding text if inline formulas have moved.
-- **Numbering** — Click **#** in the block editor, select section, chapter, decimal, alphabetic or Roman numbering, and save the label. Numbers start with `T-` and follow the saved document order. Clear the label to remove the number.
-- **References** — Copy a Typst Markdown reference from the block menu and paste it as Markdown in SiYuan. Repeat for multiple references in a paragraph. Click a number to jump back.
-- **SiYuan Copilot** — Ask which language applies to the formula, then preview a source or numbering change. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.23/docs/COPILOT.md).
+- **Numbering** Click **#** in the block editor and save the label. Numbers start at (1) and follow document order by default. You can also number by chapter or section, or use Roman numerals, circled digits or letters. Clear the label and save to remove the number.
+- **References** Copy a Typst Markdown reference from the block menu and paste it as Markdown in SiYuan. Repeat for multiple references in a paragraph. Click to jump to the equation or hover to preview it and edit the reference format. Change the default template in plugin settings.
+- **SiYuan Copilot** Find symbols, check broken references, export formulas or preview changes to formulas and settings. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.23/docs/COPILOT.md).
 
 ## Export
 
