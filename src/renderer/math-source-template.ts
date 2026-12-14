@@ -3,7 +3,7 @@
 //    typst-dev-assets 的子集缺"酉"等非高频字）；主线程不再 fetch 字体。
 // 2) 数学模式内的引号文本（如 "Def. 4.3.1 (酉空间与酉变换)"）是单个 run：
 //    以拉丁字符开头时整串会选中拉丁字体、不做逐字回退，中文渲染为豆腐块。
-//    `#show math.text: set text(font: ...)` 把字体栈下推到该元素，中文才会落到 Noto。
+//    `#show math.text` 把字体栈下推到该元素，中文才会落到 Noto。
 //    纯 CJK 开头的 run 走默认回退本就能正确选中 Noto，因此这两条互补。
 // 块级与行内两个渲染函数共用，须定义在公共作用域。
 export const defaultFontFamilies: readonly string[] = ["Libertinus Serif", "Noto Serif CJK SC"];
@@ -16,7 +16,9 @@ export const buildCjkTextRule = (families: readonly string[]): string => {
   const usable = families.filter((family) => typeof family === "string" && family.trim().length > 0).map((f) => f.trim());
   const stack = usable.length > 0 ? usable : defaultFontFamilies;
   const list = stack.map((family) => `"${family.replace(/"/g, '\\"')}"`).join(", ");
-  return `#set text(font: (${list}))\n#show math.text: set text(font: (${list}))`;
+  // Typst 也把数字解析为 math.text。给它们套上正文样式会让两侧的源码空格
+  // 参与排版（如 lim_(u arrow 0)），因此直接返回原数学元素。
+  return `#set text(font: (${list}))\n#show math.text: it => if it.text.contains(std.regex("^[0-9]+([.][0-9]+)?$")) { it } else { std.text(font: (${list}), it) }`;
 };
 
 export const cjkTextRule = buildCjkTextRule(defaultFontFamilies);
