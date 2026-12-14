@@ -4,7 +4,7 @@
 
 Write Typst in SiYuan’s native math editor. Use it for one expression, an entire document or all new formulas while keeping KaTeX available for existing notes.
 
-[User guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/USAGE.md) · [Copilot setup](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/COPILOT.md) · [Release notes](./RELEASE_NOTES.md) · [Credits](./CREDITS.md)
+[User guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/USAGE.md) · [Copilot setup](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/COPILOT.md) · [Release notes](./RELEASE_NOTES.md) · [Credits](./CREDITS.md)
 
 ## Quick start
 
@@ -47,7 +47,7 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 - **History** — Copy retrieves source. Fill replaces the editor contents. Undo with Ctrl/Cmd + Z. Check the surrounding text if inline formulas have moved.
 - **Numbering** — Click **#** in the block editor, select section, chapter, decimal, alphabetic or Roman numbering, and save the label. Numbers start with `T-` and follow the saved document order. Clear the label to remove the number.
 - **References** — Copy a Typst Markdown reference from the block menu and paste it as Markdown in SiYuan. Repeat for multiple references in a paragraph. Click a number to jump back.
-- **SiYuan Copilot** — Ask which language applies to the formula, then preview a source or numbering change. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/COPILOT.md).
+- **SiYuan Copilot** — Ask which language applies to the formula, then preview a source or numbering change. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/COPILOT.md).
 
 ## Export
 
@@ -66,4 +66,4 @@ Use `https://` or `http://localhost` in a browser. Plain HTTP over a LAN address
 
 Before upgrading or rolling back, export a preset backup in settings. Quit SiYuan, replace the plugin directory, restart and check that the plugin is enabled. Restoring replaces all presets, including document and formula overrides. Settings from the old plugin do not migrate automatically. To uninstall, disable the plugin and delete its directory.
 
-Before normalizing notation such as `oo` and `infinity` in bulk, close affected notes, pause sync and review the preview. Each workspace keeps only the latest local batch backup. See the [recovery guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/USAGE.md#2d-统一公式写法).
+Before normalizing notation such as `oo` and `infinity` in bulk, close affected notes, pause sync and review the preview. Each workspace keeps only the latest local batch backup. See the [recovery guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/USAGE.md#2d-统一公式写法).
