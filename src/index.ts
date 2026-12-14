@@ -5007,7 +5007,7 @@ export default class TypstPlugin extends Plugin {
       if (!compiled) return null;
       const { result, prepared } = compiled;
       const items = result.kind === "compile-error" ? result.outcome.diagnostics : result.diagnostics ?? [];
-      const context = { composedSource: prepared.source, userOffset: prepared.userOffset, userLength: body.length };
+      const context = { composedSource: prepared.source, userOffset: prepared.userOffset, insertions: prepared.insertions, userLength: body.length };
       return items.map(item => locateCompileDiagnostic(item, context));
     };
     const probe_expression = async (element: HTMLElement, body: string, raw: boolean, signal: AbortSignal) => {
@@ -5367,6 +5367,7 @@ export default class TypstPlugin extends Plugin {
         const display_math_context: UserSourceContext = {
           composedSource: displayMathTemplate,
           userOffset: prepared.userOffset,
+          insertions: prepared.insertions,
           userLength: typst_content.length,
         };
 
@@ -5650,6 +5651,7 @@ export default class TypstPlugin extends Plugin {
         const inline_math_context: UserSourceContext = {
           composedSource: template,
           userOffset: prepared.userOffset,
+          insertions: prepared.insertions,
           userLength: typst_content.length,
         };
 
@@ -8173,7 +8175,7 @@ export default class TypstPlugin extends Plugin {
                 }
                 const located = locateCompileOutcome(
                   compile_outcome,
-                  { composedSource: prepared.source, userOffset: prepared.userOffset, userLength: parsed.content.length },
+                  { composedSource: prepared.source, userOffset: prepared.userOffset, insertions: prepared.insertions, userLength: parsed.content.length },
                 );
                 const anchors = (located.diagnostics ?? []).slice(0, 5).map((diagnostic) => ({
                   message: `${diagnostic.severity === "warning" ? "[warning] " : "[error] "}${diagnostic.message}${diagnostic.origin === "user" && typeof diagnostic.userRange === "string" ? `（${diagnostic.userRange}）` : ""}`,
