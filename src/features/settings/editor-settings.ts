@@ -4,6 +4,9 @@ import {
 } from "../../editor/appearance.ts";
 import { t } from "../../i18n/index.ts";
 import {
+  buildToolbarSettings, defaultToolbarButtons, parseToolbarButtons, type ToolbarButtonId,
+} from "./toolbar-settings.ts";
+import {
   maxInlineMarginPx,
   minInlineMarginPx,
   type InlineMarginMode,
@@ -15,6 +18,8 @@ import {
   normalizeShortcut,
 } from "./shortcut-settings.ts";
 
+export { defaultToolbarButtons, type ToolbarButtonId };
+
 /**
  * WP-D：公式编辑体验设置（settings.json 的 `editor` 对象）。
  *
@@ -24,6 +29,16 @@ import {
  * - store 只在写成功（含读回确认）后提交内存值，避免界面显示"已保存"而磁盘没有；
  * - 面板用纯 DOM，不依赖 Solid，也不读取全局设置；宿主设置页先更新草稿，点击保存后写入。
  */
+
+const shortcutLabels = {
+  shortcutFind: "settings.editor.shortcut.find",
+  shortcutReplace: "settings.editor.shortcut.replace",
+  shortcutExportImage: "settings.editor.shortcut.exportImage",
+  shortcutPin: "settings.editor.shortcut.pin",
+  shortcutClose: "settings.editor.shortcut.close",
+} as const;
+type ShortcutKey = keyof typeof shortcutLabels;
+const shortcutKeys = Object.keys(shortcutLabels) as ShortcutKey[];
 
 export type IndentMode = "tab" | "spaces";
 
@@ -50,7 +65,7 @@ const assistDefaults = {
 };
 type AssistSettings = typeof assistDefaults;
 
-export type EditorSettings = Readonly<EditorAppearance & AssistSettings & {
+export type EditorSettings = Readonly<EditorAppearance & AssistSettings & Record<ShortcutKey, string> & {
   readonly docsTrigger: DocsTrigger;
   /** 正文里连续输入 $$ 或 ￥￥ 时建立行内公式（R2）。 */
   readonly autoInlineMath: boolean;
@@ -78,12 +93,8 @@ export type EditorSettings = Readonly<EditorAppearance & AssistSettings & {
   readonly inlineMarginRight: number;
   /** adjacent：仅紧贴文本的一侧应用；always：该侧有值就应用（两侧独立）。 */
   readonly inlineMarginMode: InlineMarginMode;
-  /** 导出图片快捷键；空字符串表示禁用该快捷键。 */
-  readonly shortcutExportImage: string;
-  /** 钉住快捷键；空字符串表示禁用。 */
-  readonly shortcutPin: string;
-  /** 关闭快捷键；空字符串表示禁用。 */
-  readonly shortcutClose: string;
+  /** Visible controls in left-to-right order. The host close button is always available. */
+  readonly toolbarButtons: readonly ToolbarButtonId[];
   /** 点击公式编辑器外部时自动关闭；默认关闭。 */
   readonly blurCloseEnabled: boolean;
   /** 公式编辑框内容变化时自动提交/保存。 */
@@ -111,6 +122,9 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   inlineMarginLeft: 0,
   inlineMarginRight: 0,
   inlineMarginMode: "adjacent",
+  toolbarButtons: defaultToolbarButtons,
+  shortcutFind: defaultShortcuts.find,
+  shortcutReplace: defaultShortcuts.replace,
   shortcutExportImage: defaultShortcuts.exportImage,
   shortcutPin: defaultShortcuts.pin,
   shortcutClose: defaultShortcuts.close,
@@ -218,16 +232,13 @@ export function parseEditorSettings(
   const inlineMarginLeft = readInlineMarginPx(raw.inlineMarginLeft, defaultEditorSettings.inlineMarginLeft);
   const inlineMarginRight = readInlineMarginPx(raw.inlineMarginRight, defaultEditorSettings.inlineMarginRight);
   const inlineMarginMode = readChoice(raw.inlineMarginMode, defaultEditorSettings.inlineMarginMode, inlineMarginModes);
-  const readShortcut = (key: "shortcutExportImage" | "shortcutPin" | "shortcutClose") => {
+  const toolbarButtons = parseToolbarButtons(raw.toolbarButtons, invalid);
+  const shortcuts = {} as Record<ShortcutKey, string>;
+  for (const key of shortcutKeys) {
     const value = raw[key];
-    if (value === undefined) return { value: defaultEditorSettings[key], invalid: false };
-    if (typeof value !== "string") return { value: defaultEditorSettings[key], invalid: true };
-    const normalized = normalizeShortcut(value);
-    return { value: normalized, invalid: normalized !== value };
-  };
-  const shortcutExportImage = readShortcut("shortcutExportImage");
-  const shortcutPin = readShortcut("shortcutPin");
-  const shortcutClose = readShortcut("shortcutClose");
+    shortcuts[key] = typeof value === "string" ? normalizeShortcut(value) : defaultEditorSettings[key];
+    if (value !== undefined && value !== shortcuts[key]) invalid.push(key);
+  }
   const blurClose = readBoolean(raw.blurCloseEnabled, defaultEditorSettings.blurCloseEnabled);
   const autoSave = readBoolean(raw.autoSaveEnabled, defaultEditorSettings.autoSaveEnabled);
   const uiFont = readFontFamily(raw.uiFont, defaultEditorSettings.uiFont);
@@ -245,9 +256,6 @@ export function parseEditorSettings(
   if (inlineMarginLeft.invalid) invalid.push("inlineMarginLeft");
   if (inlineMarginRight.invalid) invalid.push("inlineMarginRight");
   if (inlineMarginMode.invalid) invalid.push("inlineMarginMode");
-  if (shortcutExportImage.invalid) invalid.push("shortcutExportImage");
-  if (shortcutPin.invalid) invalid.push("shortcutPin");
-  if (shortcutClose.invalid) invalid.push("shortcutClose");
   if (blurClose.invalid) invalid.push("blurCloseEnabled");
   if (autoSave.invalid) invalid.push("autoSaveEnabled");
   if (uiFont.invalid) invalid.push("uiFont");
@@ -276,9 +284,8 @@ export function parseEditorSettings(
     inlineMarginLeft: inlineMarginLeft.value,
     inlineMarginRight: inlineMarginRight.value,
     inlineMarginMode: inlineMarginMode.value,
-    shortcutExportImage: shortcutExportImage.value,
-    shortcutPin: shortcutPin.value,
-    shortcutClose: shortcutClose.value,
+    toolbarButtons,
+    ...shortcuts,
     blurCloseEnabled: blurClose.value,
     autoSaveEnabled: autoSave.value,
     uiFont: uiFont.value,
@@ -323,6 +330,7 @@ export function createEditorSettingsStore(
         if (typeof patch[key] === typeof current[key]) Object.assign(next, { [key]: patch[key] });
       }
       Object.assign(next, parseAppearance(next));
+      if (patch.toolbarButtons !== undefined) next.toolbarButtons = parseToolbarButtons(patch.toolbarButtons);
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
         await write(editorSettingsPatch(next) as unknown as Record<string, unknown>);
@@ -343,7 +351,7 @@ export function createEditorSettingsStore(
 }
 
 export type EditorSettingsItem = Readonly<{
-  section: "editing" | "appearance" | "rendering" | "assistance";
+  section: "editing" | "toolbar" | "appearance" | "rendering" | "assistance";
   syncPreview?: () => void;
   title: string;
   description: string;
@@ -757,12 +765,27 @@ export function buildEditorSettingsItems(
     });
   }
 
+  {
+    const toolbar = buildToolbarSettings(documentRef, store.get().toolbarButtons, toolbarButtons => {
+      update(() => store.update({ toolbarButtons }));
+    });
+    const syncPreview = () => toolbar.sync(store.get().toolbarButtons);
+    const update = createUpdateBinding(attachStatus(documentRef, toolbar.element), syncPreview);
+    items.push({
+      section: "toolbar",
+      title: t("settings.editor.toolbar.title"),
+      description: t("settings.editor.toolbar.description"),
+      element: toolbar.element,
+      syncPreview,
+    });
+  }
+
   const shortcutBox = documentRef.createElement("div");
   {
     const row = documentRef.createElement("div");
     row.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;");
     const shortcutRow = (
-      key: "shortcutExportImage" | "shortcutPin" | "shortcutClose",
+      key: ShortcutKey,
       labelKey: string,
     ): { input: HTMLInputElement; clear: HTMLButtonElement } => {
       const line = documentRef.createElement("div");
@@ -807,9 +830,7 @@ export function buildEditorSettingsItems(
       });
       return { input, clear };
     };
-    shortcutRow("shortcutExportImage", "settings.editor.shortcut.exportImage");
-    shortcutRow("shortcutPin", "settings.editor.shortcut.pin");
-    shortcutRow("shortcutClose", "settings.editor.shortcut.close");
+    for (const key of shortcutKeys) shortcutRow(key, shortcutLabels[key]);
     const blurLabel = settingLabel(documentRef, t("settings.editor.shortcut.blurClose"));
     const blurInput = documentRef.createElement("input");
     blurInput.setAttribute("type", "checkbox");
@@ -821,7 +842,7 @@ export function buildEditorSettingsItems(
     const status = attachStatus(documentRef, shortcutBox);
     const sync = () => {
       blurInput.checked = store.get().blurCloseEnabled;
-      for (const key of ["shortcutExportImage", "shortcutPin", "shortcutClose"] as const) {
+      for (const key of shortcutKeys) {
         const input = shortcutBox.querySelector?.(`[data-editor-setting="${key}"]`) as HTMLInputElement | null;
         if (input) input.value = store.get()[key];
       }

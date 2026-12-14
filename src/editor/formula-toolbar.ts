@@ -1,0 +1,135 @@
+// The title remains a native drag handle and the close button never scrolls.
+// display:contents keeps assistance's event boundary without grouping its buttons.
+export const formulaToolbarCss = `
+.fn__flex-column:has(> .block__icons > [data-typst-formula-toolbar]) {
+  min-width: 0;
+}
+.block__icons:has(> [data-typst-formula-toolbar]) > .resize__move {
+  min-width: clamp(36px, 15%, 96px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-typst-formula-toolbar] {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--b3-scroll-color, #999) transparent;
+  reading-flow: flex-visual;
+}
+[data-typst-formula-toolbar]::-webkit-scrollbar { height: 5px; }
+[data-typst-formula-toolbar]::-webkit-scrollbar-thumb {
+  border-radius: 5px;
+  background: var(--b3-scroll-color, #999);
+}
+[data-typst-formula-toolbar] > .typst-assist-controls { display: contents !important; }
+[data-typst-formula-toolbar] [data-typst-toolbar-item] {
+  flex: none;
+  white-space: nowrap;
+}
+[data-typst-formula-toolbar] > .fn__space,
+[data-typst-formula-toolbar] [data-typst-toolbar-hidden],
+[data-typst-formula-toolbar] [data-typst-toolbar-item][hidden],
+[data-typst-formula-toolbar] .b3-tooltips::after { display: none !important; }
+`;
+
+function actionId(button: HTMLElement): string | null {
+  if (button.hasAttribute("data-typst-native-autosave")) return "autosave";
+  if (button.hasAttribute("data-typst-native-find")) return "find";
+  if (button.hasAttribute("data-typst-native-numbering")) return "numbering";
+  if (button.hasAttribute("data-typst-native-history-toggle")) return "history";
+  const type = button.getAttribute("data-type");
+  if (type && ["refresh", "before", "after", "export", "pin"].includes(type)) return type;
+  return button.getAttribute("data-typst-assist-action");
+}
+
+export function installFormulaToolbar(panel: Element, visible: readonly string[]) {
+  const header = panel.querySelector<HTMLElement>(".block__icons");
+  const noop = { update() {}, dispose() {} };
+  if (!header || header.querySelector("[data-typst-formula-toolbar]")) return noop;
+
+  const buttons = new Map<string, HTMLButtonElement>();
+  const members = new Set<Element>();
+  for (const node of header.children) {
+    const assistance = node.classList.contains("typst-assist-controls");
+    const candidates = assistance ? node.querySelectorAll("button") : [node];
+    for (const candidate of candidates) {
+      if (candidate.tagName !== "BUTTON") continue;
+      const button = candidate as HTMLButtonElement;
+      const id = actionId(button);
+      if (!id || buttons.has(id)) continue;
+      buttons.set(id, button);
+      members.add(node);
+      const spacer = node.nextElementSibling;
+      if (spacer?.classList.contains("fn__space")) members.add(spacer);
+    }
+  }
+  if (!buttons.size) return noop;
+
+  // Move the actual nodes, keeping native event delegation, programmatic
+  // clicks, visibility flags and shortcuts working even for hidden commands.
+  const strip = panel.ownerDocument.createElement("div");
+  strip.setAttribute("data-typst-formula-toolbar", "");
+  const placements = Array.from(members, node => ({ node, next: node.nextSibling }));
+  header.insertBefore(strip, placements[0].node);
+  strip.append(...members);
+  const cleanups: (() => void)[] = [];
+  for (const [id, button] of buttons) {
+    const order = button.style.order;
+    // Native pseudo-element tooltips are clipped by a scrollport and can
+    // themselves cause overflow. Keep the host's shortcut titles intact.
+    const hint = button.getAttribute("aria-label");
+    const addTitle = hint && !button.hasAttribute("title");
+    if (addTitle) button.title = hint;
+    button.setAttribute("data-typst-toolbar-item", id);
+    cleanups.push(() => {
+      if (addTitle && button.title === hint) button.removeAttribute("title");
+      button.style.order = order;
+      button.removeAttribute("data-typst-toolbar-item");
+      button.removeAttribute("data-typst-toolbar-hidden");
+    });
+  }
+
+  let disposed = false;
+  function update(ids: readonly string[]) {
+    if (disposed) return;
+    for (const [id, button] of buttons) {
+      const index = ids.indexOf(id);
+      button.toggleAttribute("data-typst-toolbar-hidden", index === -1);
+      button.style.order = index === -1 ? "" : String(index);
+    }
+  }
+  update(visible);
+
+  // Trackpads, touch, Shift+wheel and tab-to-focus scroll natively. Translate
+  // vertical mouse wheels only while there really is horizontal overflow.
+  function wheel(event: WheelEvent) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.deltaX || !event.deltaY ||
+        strip.scrollWidth <= strip.clientWidth) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1;
+    strip.scrollLeft += event.deltaY * unit;
+    event.preventDefault();
+  }
+  strip.addEventListener("wheel", wheel, { passive: false });
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    strip.removeEventListener("wheel", wheel);
+    for (const cleanup of cleanups) cleanup();
+    // The host can replace a panel in place. Don't reinsert retired controls.
+    if (!header || strip.parentElement !== header) return;
+    for (const { node, next } of placements.reverse()) {
+      if (node.parentElement === strip) header.insertBefore(node, next?.parentNode === header ? next : null);
+    }
+    strip.remove();
+  }
+  return { update, dispose };
+}
