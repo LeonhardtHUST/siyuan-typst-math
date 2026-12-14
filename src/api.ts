@@ -6,6 +6,7 @@
  * API 文档见 [API_zh_CN.md](https://github.com/siyuan-note/siyuan/blob/master/API_zh_CN.md)
  */
 
+import { formatNotification } from "./notifications.ts";
 import { fetchPost, fetchSyncPost, IWebSocketData } from "siyuan";
 
 export async function request(url: string, data: any) {
@@ -460,7 +461,7 @@ export async function pandoc(args: PandocArgs[]) {
 //   }
 export async function pushMsg(msg: string, timeout: number = 7000) {
   let payload = {
-    msg: msg,
+    msg: formatNotification(msg),
     timeout: timeout,
   };
   let url = "/api/notification/pushMsg";
@@ -469,7 +470,7 @@ export async function pushMsg(msg: string, timeout: number = 7000) {
 
 export async function pushErrMsg(msg: string, timeout: number = 7000) {
   let payload = {
-    msg: msg,
+    msg: formatNotification(msg),
     timeout: timeout,
   };
   let url = "/api/notification/pushErrMsg";

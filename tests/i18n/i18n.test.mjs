@@ -80,3 +80,26 @@ test("every message is single-language (no `中文 · English` concatenation)", 
     assert.doesNotMatch(zh, /\s·\s/, `${key} must not concatenate languages`);
   }
 });
+
+test("jsDelivr fallback notice includes the concrete failure in both languages", () => {
+  const notice = () => t("settings.assets.fallbackNotice", { detail: "HTTP 404" });
+  withHostLanguage("zh_CN", () => {
+    assert.equal(notice(), "jsDelivr CDN 加载失败，静态文件服务临时由本服务器提供 (HTTP 404)");
+  });
+  withHostLanguage("en_US", () => {
+    assert.equal(notice(), "Error occurred loading static assets from jsDelivr. Files are now provided by the SiYuan host server. (HTTP 404)");
+  });
+});
+
+test("editor notices explain the specific action and never repeat the selected text", async () => {
+  const { editorActionNotice } = await import("../../src/notifications.ts");
+  withHostLanguage("zh_CN", () => {
+    assert.match(editorActionNotice("completion-stale"), /光标.*重新选择补全项/);
+    assert.match(editorActionNotice("wrap-failed:focus-failed"), /点回公式输入框/);
+    assert.doesNotMatch(editorActionNotice("wrap-failed:private source"), /private source/);
+  });
+  withHostLanguage("en_US", () => {
+    assert.match(editorActionNotice("completion-mismatch"), /undo/);
+    assert.match(editorActionNotice("wrap-failed:stale-selection"), /selection changed/);
+  });
+});

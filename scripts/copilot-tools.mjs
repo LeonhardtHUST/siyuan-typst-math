@@ -1,0 +1,9 @@
+// Shared by the kernel build, ZIP gate and npm whitelist.
+export const toolNames = [
+  "formula_context", "formula_edit", "formula_number", "formula_convert",
+  "formula_format", "formula_references", "formula_audit",
+  "formula_settings", "formula_mode", "formula_export", "formula_symbols",
+];
+export const copilotFiles = plugin => plugin?.kernels?.length
+  ? ["kernel.js", ...toolNames.map(name => `skills/${name}/SKILL.md`)]
+  : [];

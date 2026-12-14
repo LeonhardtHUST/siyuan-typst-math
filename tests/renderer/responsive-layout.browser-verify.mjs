@@ -31,7 +31,7 @@ function verify(css) {
   doc.body.innerHTML = `
     <main class="protyle-wysiwyg">
       <div class="render-node" data-type="NodeMathBlock" data-render-typst="test" data-typst-layout="measured">
-        <div class="katex-display" data-typst-equation-number="(T-1.1)">
+        <div class="katex-display" data-typst-equation-number="(1.1)">
           <div data-typst-preview="block"></div><span class="protyle-cursor">&#8203;</span>
         </div>
       </div>

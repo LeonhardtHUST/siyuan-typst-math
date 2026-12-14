@@ -4,19 +4,35 @@ export const formulaToolbarCss = `
 .fn__flex-column:has(> .block__icons > [data-typst-formula-toolbar]) {
   min-width: 0;
 }
+.block__icons:has(> [data-typst-formula-toolbar]) {
+  min-height: 34px;
+  height: auto;
+  padding-inline: 9px 6px;
+}
 .block__icons:has(> [data-typst-formula-toolbar]) > .resize__move {
-  min-width: clamp(36px, 15%, 96px);
+  min-width: clamp(40px, 15%, 80px);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--b3-theme-on-surface, inherit);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.block__icons:has(> [data-typst-formula-toolbar]) > [data-type="close"],
+[data-typst-formula-toolbar] button {
+  box-sizing: border-box;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 4px;
+  justify-content: center;
 }
 [data-typst-formula-toolbar] {
   display: flex;
   flex: 0 1 auto;
   min-width: 0;
   align-items: center;
-  gap: 6px;
-  margin-inline-end: 8px;
+  gap: 4px;
+  margin-inline-end: 4px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -39,7 +55,8 @@ export const formulaToolbarCss = `
 [data-typst-formula-toolbar] [data-typst-toolbar-item][hidden],
 [data-typst-formula-toolbar] .b3-tooltips::after { display: none !important; }
 .typst-assist-controls [data-typst-edit-menu] { display: none !important; }
-@media (any-pointer: coarse) {
+/* A touchscreen can be a secondary pointer on an otherwise mouse-driven desktop. */
+@media (pointer: coarse) {
   .block__icons:has(> [data-typst-formula-toolbar]) { min-height: 44px; height: auto; }
   .block__icons:has(> [data-typst-formula-toolbar]) > [data-type="close"],
   [data-typst-formula-toolbar] button,

@@ -650,7 +650,11 @@ export class TypstWorkerClient {
       } catch (error) {
         if (this.session !== session || this.disposed) throw error;
         this.assetFetchKind = "direct";
-        this.reportAssetSourceFallback(classifyAssetFetchFailure(error), error instanceof Error ? error.message : String(error));
+        const reason = classifyAssetFetchFailure(error);
+        const status = (error as { status?: number } | null)?.status;
+        const message = error instanceof Error ? error.message : String(error ?? "");
+        const detail = status && status >= 100 && status <= 599 ? `HTTP ${status}` : message.trim() || reason;
+        this.reportAssetSourceFallback(reason, detail);
       }
     }
     // direct 失败保持原来的初始化失败语义，由上层决定重试/呈现。

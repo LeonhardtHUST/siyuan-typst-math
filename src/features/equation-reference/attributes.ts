@@ -1,5 +1,7 @@
 import type { KernelPostLike } from "../document-mode/host.ts";
-import { equationLabelAttribute, equationRefAttribute, equationStyleAttribute, parseEquationReference, type EquationStyle } from "./outline.ts";
+import { defaultEquationStyle, equationStyle, equationLabelAttribute, equationRefAttribute, equationStyleAttribute, parseEquationReference, type EquationStyle } from "./outline.ts";
+
+import { isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
 
 type Attributes = Record<string, string | null>;
 
@@ -22,14 +24,22 @@ async function updateAttributes(post: KernelPostLike, id: string, before: Attrib
 
 export function saveEquationLabel(post: KernelPostLike, id: string, previous: string | null,
   label: string | null, current: () => boolean, previousStyle: string | null = null,
-  style: EquationStyle = "section"): Promise<void> {
+  style: EquationStyle = previous || previousStyle ? equationStyle(previousStyle) : defaultEquationStyle): Promise<void> {
   if (label !== null && parseEquationReference(label)?.label !== label) throw new Error("Invalid label");
   return updateAttributes(post, id, { [equationLabelAttribute]: previous, [equationStyleAttribute]: previousStyle },
     { [equationLabelAttribute]: label, [equationStyleAttribute]: label && style !== "section" ? style : null }, current);
 }
 
 export function saveEquationReference(post: KernelPostLike, id: string, previous: string | null,
-  label: string | null, current: () => boolean): Promise<void> {
+  label: string | null, current: () => boolean, previousTemplate: string | null = null): Promise<void> {
   if (label !== null && parseEquationReference(label)?.label !== label) throw new Error("Invalid reference");
-  return updateAttributes(post, id, { [equationRefAttribute]: previous }, { [equationRefAttribute]: label }, current);
+  return updateAttributes(post, id, { [equationRefAttribute]: previous, [referenceTemplateAttribute]: previousTemplate },
+    { [equationRefAttribute]: label, [referenceTemplateAttribute]: label ? previousTemplate : null }, current);
+}
+
+export function saveReferenceFormat(post: KernelPostLike, id: string, ref: string,
+  previous: string | null, value: string, current: () => boolean): Promise<void> {
+  if (value && !isReferenceTemplate(value)) throw new Error("Invalid template");
+  return updateAttributes(post, id, { [equationRefAttribute]: ref, [referenceTemplateAttribute]: previous },
+    { [equationRefAttribute]: ref, [referenceTemplateAttribute]: value || null }, current);
 }

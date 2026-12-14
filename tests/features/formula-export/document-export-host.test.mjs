@@ -64,14 +64,14 @@ test('saved equation numbers and internal references annotate static markup with
   const formula=math('div','a+b',{id:id(2),'custom-typst-equation-label':'eq:dft'});
   const ref=el('p',{id:id(3),'custom-typst-equation-ref':'eq:dft'},el('a',{href:`#${id(2)}`},'original native link'));
   const actual=capture(...common,formula,ref);
-  assert.match(showParts(actual),new RegExp(`\\[f-1\\]<span class="equation-number" id="typst-equation-${id(2)}">\\(T-1\\.1\\) eq:dft</span>`));
+  assert.match(showParts(actual),new RegExp(`\\[f-1\\]<span class="equation-number" id="typst-equation-${id(2)}">\\(1\\.1\\) eq:dft</span>`));
   assert.match(showParts(actual),/<a href="#doc-anchor-3">original native link<\/a>/);
-  assert.match(showParts(actual),new RegExp(`href="#typst-equation-${id(2)}">\\(T-1\\.1\\) eq:dft`));
+  assert.match(showParts(actual),new RegExp(`href="#typst-equation-${id(2)}">\\(1\\.1\\) eq:dft`));
   assert.equal(actual.snapshot.formulas[0].source,'a+b');
   const roman = math('div','a+b',{id:id(2),'custom-typst-equation-label':'eq:dft','custom-typst-equation-style':'roman'});
-  assert.equal(showParts(capture(...common,roman,ref)).split('(T-R.I)').length,3);
+  assert.equal(showParts(capture(...common,roman,ref)).split('(ⅰ)').length,3);
   const reordered=capture(...common,el('h1',{id:id(4)},'Reordered'),formula,ref);
-  assert.match(showParts(reordered),/\(T-2\.1\) eq:dft/);
+  assert.match(showParts(reordered),/\(2\.1\) eq:dft/);
   assert.notDeepEqual(actual.parts,reordered.parts,'canonical export snapshot changes with numbering');
   const changed=capture(...common,formula,el('p',{id:id(3),'custom-typst-equation-ref':'eq:missing'},'caption'));
   assert.ok(issueCodes(changed).includes('equation-reference-missing'));

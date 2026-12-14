@@ -35,7 +35,7 @@ export function clearEquationDisplay(root: HTMLElement): void {
 }
 
 export function refreshEquationDisplay(root: HTMLElement, admit: (node: HTMLElement) => boolean, documentId?: string,
-  session?: {outline: EquationOutline; current: () => EquationOutline | null; openBlock: (id:string) => boolean}): void {
+  session?: {referenceTemplate?: string; outline: EquationOutline; current: () => EquationOutline | null; openBlock: (id:string) => boolean}): void {
   const labels = root.querySelectorAll<HTMLElement>(`[data-type="NodeMathBlock"][${equationLabelAttribute}]`);
   const desired = new Map<Element, string>();
   if (session || labels.length) {

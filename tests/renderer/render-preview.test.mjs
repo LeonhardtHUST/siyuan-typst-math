@@ -18,6 +18,9 @@ import * as diagnostics from "../../src/renderer/diagnostic-view.ts";
 import * as emptyFormulaView from "../../src/renderer/empty-formula-view.ts";
 import * as renderFailure from "../../src/renderer/render-failure.ts";
 import * as failurePolicy from "../../src/renderer/failure-policy.ts";
+import * as exportClient from "../../src/features/copilot/export-client.ts";
+import * as notifications from "../../src/notifications.ts";
+import * as exportNotices from "../../src/features/export-notices.ts";
 import * as i18nModule from "../../src/i18n/index.ts";
 import * as diagnosticSourceMap from "../../src/renderer/diagnostic-source-map.ts";
 // E3-02：index 新增了转换预览入口，VM 宿主必须登记该模块，否则整片宿主测试报 unexpected module。
@@ -93,6 +96,12 @@ import * as exportActions from "../../src/features/formula-export/export-actions
 import * as formulaPngOptions from "../../src/features/formula-export/single-formula-options.ts";
 import * as numberedSvg from "../../src/features/formula-export/numbered-svg.ts";
 import * as formulaExportMenu from "../../src/features/formula-export/export-menu.ts";
+import * as referenceTemplate from "../../src/features/equation-reference/template.ts";
+import * as templateEditor from "../../src/features/equation-reference/template-editor.ts";
+import * as referenceDialog from "../../src/features/equation-reference/template-dialog.ts";
+import * as inlineTemplate from "../../src/features/equation-reference/inline-template.ts";
+import * as referenceAttributes from "../../src/features/equation-reference/attributes.ts";
+import * as equationPreview from "../../src/features/equation-reference/preview.ts";
 import * as equationCaption from "../../src/features/equation-reference/caption.ts";
 import * as equationSession from "../../src/features/equation-reference/session.ts";
 import * as equationDisplay from "../../src/features/equation-reference/display.ts";
@@ -623,7 +632,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       ProtyleMethod: hostMathApi,
       Setting: class {
         items = [];
-        constructor({confirmCallback}) { this.confirm = confirmCallback; }
+        constructor({confirmCallback, destroyCallback}) { this.confirm = confirmCallback; this.cancel = destroyCallback; }
         addItem(item) { this.items.push(item); }
       },
       showMessage: (...args) => notices.push(args),
@@ -762,6 +771,12 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-export/single-formula-options.ts": formulaPngOptions,
     "./features/formula-export/numbered-svg.ts": numberedSvg,
     "./features/formula-export/export-menu.ts": formulaExportMenu,
+    "./features/equation-reference/template.ts": referenceTemplate,
+    "./features/equation-reference/template-editor.ts": templateEditor,
+    "./features/equation-reference/template-dialog.ts": referenceDialog,
+    "./features/equation-reference/inline-template.ts": inlineTemplate,
+    "./features/equation-reference/attributes.ts": referenceAttributes,
+    "./features/equation-reference/preview.ts": equationPreview,
     "./features/equation-reference/caption.ts": equationCaption,
     "./features/equation-reference/session.ts": {
       createEquationSession: config => equationSession.createEquationSession({
@@ -800,6 +815,9 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./renderer/empty-formula-view.ts": emptyFormulaView,
     "./renderer/render-failure.ts": renderFailure,
     "./i18n/index.ts": i18nModule,
+    "./notifications.ts": notifications,
+    "./features/copilot/export-client.ts": exportClient,
+    "./features/export-notices.ts": exportNotices,
     "./renderer/failure-policy.ts": failurePolicy,
     "./renderer/diagnostic-view.ts": {
       ...diagnostics,
@@ -1503,7 +1521,7 @@ test("clipboard denial selects the working copy without a false success and an e
       pending.reject(new Error("clipboard denied"));
       await new Promise(setImmediate);
       const notices=host.notices.map(([text])=>text);
-      assert.ok(!notices.some(text=>text==="已复制公式源"));
+      assert.ok(!notices.some(text=>String(text).includes("已复制公式源")));
       if(closeBeforeRejection) assert.ok(!notices.some(text=>String(text).includes("剪贴板不可用")));
       else {
         assert.equal(textarea.value,draft);
@@ -1566,7 +1584,7 @@ test("whole document numbers survive lazy pages, split panes and committed struc
   host.scanView(1);
   await new Promise(setImmediate);
   const value = i => host.views[i].element.firstElementChild.getAttribute(equationDisplay.displayAttribute);
-  assert.deepEqual([value(0),value(1),reads],["(T-2)","(T-2)",1]);
+  assert.deepEqual([value(0),value(1),reads],["(2)","(2)",1]);
   const ws = (rootID,operation) => host.events.get("ws-main")({detail:{cmd:"transactions",code:0,
     context:rootID ? {rootIDs:[rootID]} : {},data:[{doOperations:[operation]}]}});
   ws(docId,{action:"foldHeading"});
@@ -1579,12 +1597,12 @@ test("whole document numbers survive lazy pages, split panes and committed struc
   ws(docId,{action:"move",id:block});
   assert.equal(value(0),null,"no stale number while the read is pending");
   await new Promise(setImmediate);
-  assert.deepEqual([value(0),value(1),reads],["(T-1)","(T-1)",2]);
+  assert.deepEqual([value(0),value(1),reads],["(1)","(1)",2]);
   host.destroyView(0);
   saved=[first,last];
   ws(null,{action:"updateAttrs",rootID:docId,data:{old:{},new:{"custom-typst-equation-label":"eq:first"}}});
   await new Promise(setImmediate);
-  assert.deepEqual([value(0),value(1),reads],[null,"(T-2)",3]);
+  assert.deepEqual([value(0),value(1),reads],[null,"(2)",3]);
   host.destroyView(1);
   ws(docId,{action:"move"});
   await new Promise(setImmediate);
@@ -1609,7 +1627,7 @@ test("only a reference is mounted, and clicking opens the native block by its sa
   await host.flush();
   await new Promise(setImmediate);
   const link=para.querySelector("[data-typst-equation-link]");
-  assert.equal(link.getAttribute("data-typst-equation-link"),"(T-R.I)");
+  assert.equal(link.getAttribute("data-typst-equation-link"),"(ⅰ)");
   const jumps=[];
   host.runtimeWindow.openFileByURL=uri=>{jumps.push(uri);return true;};
   link.onclick(new Event("click"));
@@ -1827,10 +1845,10 @@ test("native block toolbar manages numbering without changing the formula draft 
   click();
   assert.equal(host.document.body.querySelectorAll("dialog").length, 1);
   dialog().querySelector("input").value = "eq:toolbar";
-  assert.match(dialog().querySelector("p").textContent, /每节从 1 开始/);
+  assert.match(dialog().querySelector("p").textContent, /全文连续编号/);
   dialog().querySelector("select").value = "roman";
   dialog().querySelector("select").onchange();
-  assert.match(dialog().querySelector("p").textContent, /T-R.II/);
+  assert.match(dialog().querySelector("p").textContent, /ⅱ/);
   await dialog().querySelector("[data-equation-save]").onclick();
   assert.equal(dialog(), null);
   assert.equal(host.document.activeElement, textarea);
@@ -1883,12 +1901,12 @@ test("equation numbering saves only the label, mirrors a confirmed change and cl
   await first.save.onclick();
   await new Promise(setImmediate);
   assert.equal(host.element.getAttribute(label), "eq:dft");
-  assert.equal(number(), "(T-1)");
+  assert.equal(number(), "(1)");
   const change = open();
   change.style.value = "roman";
   await change.save.onclick();
   await new Promise(setImmediate);
-  assert.equal(number(), "(T-R.I)");
+  assert.equal(number(), "(ⅰ)");
   const next = open();
   assert.equal(next.style.value, "roman");
   assert.equal(next.input.value, "eq:dft");
@@ -1897,7 +1915,7 @@ test("equation numbering saves only the label, mirrors a confirmed change and cl
   assert.equal(host.element.getAttribute(label), null);
   assert.equal(number(), null);
   assert.deepEqual(host.fetchPostCalls().filter(([path]) => path === "/api/attr/setBlockAttrs").map(([,body]) => body.attrs),
-    [{ [label]: "eq:dft" }, { [equationOutline.equationStyleAttribute]: "roman" },
+    [{ [label]: "eq:dft", [equationOutline.equationStyleAttribute]: "decimal" }, { [equationOutline.equationStyleAttribute]: "roman" },
      { [label]: null, [equationOutline.equationStyleAttribute]: null }]);
 });
 
@@ -1927,7 +1945,7 @@ test("paragraph reference menu adds and removes a clickable number without chang
   };
   await choose("eq:dft");
   const link = paragraph.querySelector("[data-typst-equation-link]");
-  assert.equal(link.getAttribute("data-typst-equation-link"), "(T-N1)");
+  assert.equal(link.getAttribute("data-typst-equation-link"), "(1)");
   let jumps = 0;
   host.element.scrollIntoView = () => jumps++;
   link.onclick(new Event("click"));
@@ -1974,16 +1992,16 @@ test("display follows loaded heading and block order, drops conflicts and cleans
   const a = append("aaaaaaa", "eq:a"), b = append("bbbbbbb", "eq:b");
   const numbers = () => [a,b].map(block => block.firstElementChild.getAttribute(attr));
   refresh();
-  assert.deepEqual(numbers(), ["(T-1.1)", "(T-1.2)"]);
+  assert.deepEqual(numbers(), ["(1.1)", "(1.2)"]);
   root.append(a);
   refresh();
-  assert.deepEqual(numbers(), ["(T-1.2)", "(T-1.1)"]);
+  assert.deepEqual(numbers(), ["(1.2)", "(1.1)"]);
   a.setAttribute(label, "eq:b");
   refresh();
   assert.deepEqual(numbers(), [null, null]);
   a.removeAttribute(label);
   refresh();
-  assert.deepEqual(numbers(), [null, "(T-1.1)"]);
+  assert.deepEqual(numbers(), [null, "(1.1)"]);
   clearEquationDisplay(root);
   assert.deepEqual(numbers(), [null, null]);
 });
@@ -2187,7 +2205,7 @@ test('loaded index title menu shows only its own view and refuses changed rows b
   details.listeners.find(i=>i.type==='toggle').listener({});
   await new Promise(resolve=>setTimeout(resolve,65));
   const link = details.querySelector('a');
-  assert.equal(link.textContent, '(T-A)');
+  assert.equal(link.textContent, '(A)');
   assert.equal(link.href, 'siyuan://blocks/20261202200000-math001');
   link.onclick(new Event('click'));
   assert.equal(jumps,2);
@@ -2662,7 +2680,7 @@ for (const [field, rebind] of Object.entries({
     assert.deepEqual(reads, [], "must refuse before reading options or entering save preflight");
     assert.equal(modal.isConnected, true);
     assert.equal(restoredFocus(), 0);
-    assert.match(modal.querySelector('[role="status"]').textContent, /无法确认文档和公式归属/);
+    assert.match(modal.querySelector('[role="status"]').textContent, /无法确定图片的插入位置。请从目标公式重新打开导出选项/);
     assertNoWrite();
   });
 }
@@ -2680,7 +2698,7 @@ test("formula PNG options: insert rechecks ownership after close restores focus"
   assert.equal(restoredFocus(), 1);
   assert.equal(host.element.isConnected, true);
   assert.deepEqual(reads, ["scale", "background"], "valid click but no save preflight after focus rebinds the block");
-  assert.match(host.notices.at(-1)?.[0], /无法确认文档和公式归属/);
+  assert.match(host.notices.at(-1)?.[0], /无法确定图片的插入位置。请从目标公式重新打开导出选项/);
   assertNoWrite();
 });
 
@@ -2692,7 +2710,7 @@ test("formula PNG options: unknown document ownership blocks Insert only", async
   click(modal, "insert");
   assert.deepEqual(reads, []);
   assert.equal(modal.isConnected, true);
-  assert.match(status.textContent, /无法确认文档和公式归属/);
+  assert.match(status.textContent, /无法确定图片的插入位置。请从目标公式重新打开导出选项/);
 
   for (const [action, expected] of [["copy", /无法复制 PNG/], ["download", /无法生成 PNG/]]) {
     click(modal, action);
@@ -2833,11 +2851,13 @@ test("entry editor notices never interpolate source-bearing failure payloads", a
   host.editor.options.onNotice('<script>private formula</script>');
   assert.equal(host.notices.length, 1);
   assert.ok(!JSON.stringify(host.notices).includes("private formula"));
+  host.editor.options.onNotice("completion-stale");
+  assert.deepEqual(host.notices[1], [notifications.formatNotification(i18nModule.t("notice.completionStale")), 5000, "error"]);
   host.editor.options.onNotice("highlight-plain");
-  assert.equal(host.notices.length, 2);
+  assert.equal(host.notices.length, 3);
   host.plugin.onunload();
   host.editor.options.onNotice("completion-unavailable");
-  assert.equal(host.notices.length, 2);
+  assert.equal(host.notices.length, 3);
 });
 
 test("clicking a block preview must not select its source on pointer down", () => {
@@ -5973,16 +5993,16 @@ for (const missing of [false, true]) {
     assert.deepEqual(writes(), [['fonts.json', { fonts: [] }]], 'attempt exactly one empty write');
     assert.deepEqual(reads, ['startup', 'preflight', 'readback']);
     if (missing) {
-      assert.equal(host.notices.at(-1)?.[0], '移除失败：字体注册表回读不一致');
+      assert.equal(host.notices.at(-1)?.[0], notifications.formatNotification(i18nModule.t("index.fontRemoveFailed", { reason: "字体注册表回读不一致" })));
       assert.equal(row(), oldRow, 'keep the same settings row');
       assert.deepEqual(fonts.imported(), [family]);
       assert.deepEqual(await fonts.removeFont(fileName), {
-        ok: false, reason: '保存失败：无法确认字体注册表；未覆盖原文件，请重新加载',
+        ok: false, reason: '保存失败：无法核对字体列表，原文件已保留。请重新加载插件。',
       });
       assert.equal(writes().length, 1);
       assert.equal(reads.length, 3, 'invalid baseline must block the next save before preflight');
     } else {
-      assert.equal(host.notices.at(-1)?.[0], `已移除 ${fileName}（重新加载页面后生效）`);
+      assert.equal(host.notices.at(-1)?.[0], notifications.formatNotification(i18nModule.t("index.fontRemoved", {file:fileName})));
       assert.equal(row(), undefined);
       assert.match(action.textContent, /尚未导入字体/);
       assert.deepEqual(fonts.imported(), []);
@@ -7195,7 +7215,7 @@ for (const lane of ['global','scoped']) {
       if(missingReadback){
         assert.deepEqual({status:status(),
           active:active(),jobs:host.jobs.length,rerenders:host.rerenders.length},
-        {status:lane==='global'?'回读与保存内容不符；保持当前渲染':'回读不一致，当前渲染不变。',active:before,jobs:1,rerenders:rerenderCount});
+        {status:lane==='global'?notifications.formatNotification(i18nModule.t('index.save-readback-differs-rendering-unchanged')):'回读不一致，当前渲染不变。',active:before,jobs:1,rerenders:rerenderCount});
         assert.equal(key(),oldKey);
         assert.equal(host.shadow().firstElementChild,oldSvg);
       }else{
@@ -7429,7 +7449,7 @@ test('a private registry record with a lost owner cannot be injected as a global
   t.after(()=>host.plugin.onunload());
   assert.deepEqual(Array.from(host.compileServiceOptions.extraPackages,p=>p.name),['safe-global']);
   assert.deepEqual(host.dataWrites().filter(([file])=>file==='packages.json'),[]);
-  assert.match(host.notices.map(n=>String(n[0])).join('\n'),/旧归档锁未绑定所有权/);
+  assert.match(host.notices.map(n=>String(n[0])).join('\n'),/无法确认 1 个旧包属于/);
   assert.deepEqual(state.packages,[global,orphan,old]);
 });
 
@@ -8729,4 +8749,48 @@ test("native hover matches decoded multiline alignment only against the current 
   assert.equal(hover.preview(text + " + 1"), null);
   host.element.setAttribute("data-typst-ghost", "1");
   assert.equal(hover.preview(text), null);
+});
+
+test('reference format validates and commits through the settings draft, while cancel restores the preview', async t => {
+  const host = await createHost("block", false, false, {dataStore:{"settings.json":{mode:"katex-first", myKey:42}}});
+  t.after(() => host.plugin.onunload());
+  const setting = host.plugin.setting;
+  const editor = setting.items.find(item=>item.title==="默认公式引用格式").actionElement;
+  const input = editor.querySelector("input");
+  const output = editor.querySelector("output");
+  const change = value => { input.value = value; input.oninput(); };
+  assert.equal(input.value,"式 {number}");
+  change("Eq. {number}");
+  assert.equal(output.textContent, "Eq. (1)");
+  setting.cancel();
+  assert.equal(input.value,"式 {number}");
+  assert.equal(output.textContent,"式 (1)");
+  change("{bad}");
+  await setting.confirm();
+  assert.equal(host.dataWrites().filter(([file])=>file==="settings.json").length,0);
+  change("参见式 [{value}]");
+  await setting.confirm();
+  const settings = host.dataWrites().filter(([file])=>file==="settings.json").at(-1)[1];
+  assert.equal(settings.referenceTemplate,"参见式 [{value}]");
+  assert.equal(settings.myKey,42);
+});
+
+test("late KaTeX after editing a reference cannot replace the selectable source or project errors", async t => {
+  const host = await createHost("block");
+  t.after(() => host.plugin.onunload());
+  const {element, document} = host;
+  const root = preview.ensureRenderPreview(element, "block", {isCurrent:()=>true,signal:{aborted:false}});
+  const svg = document.createElement("svg");
+  preview.replacePreviewOutput(root, svg);
+  const container = element.querySelector('[data-typst-preview]');
+  const source = container.firstElementChild;
+  const slot = root.children.at(-1);
+  assert.equal(source.getAttribute("slot"), "typst-selection");
+  assert.equal(slot.getAttribute("name"), source.getAttribute("slot"));
+  container.classList.add("ft__error");
+  container.replaceChildren(document.createElement("span"));
+  assert.equal(preview.isOwnedPreviewMutation({type:"childList",target:container}),true);
+  assert.equal(container.classList.contains("ft__error"), false);
+  assert.equal(container.firstElementChild, source);
+  assert.equal(root.firstElementChild, svg);
 });

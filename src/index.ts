@@ -6,7 +6,9 @@
  * @LastEditTime : 2024-07-12 18:25:44
  * @Description  :
  */
-import { Plugin, Setting, fetchPost, showMessage } from "siyuan";
+import { Plugin, Setting, fetchPost, showMessage as showHostMessage } from "siyuan";
+import { editorActionNotice, formatNotification } from "./notifications.ts";
+import { exportFailureDetail } from "./features/export-notices.ts";
 import * as siyuanApi from "siyuan";
 import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
@@ -134,12 +136,19 @@ import { copyFormulaPng, readFormulaPngOptions, uploadedFormulaPngPath } from ".
 import { installFormulaPanelExport } from "./features/formula-export/export-menu.ts";
 import { numberedDisplayWidth, withEquationNumber } from "./features/formula-export/numbered-svg.ts";
 import { resolveEquationNumber } from "./features/equation-reference/caption.ts";
+import { isReferenceTemplate, referenceTemplateAttribute } from "./features/equation-reference/template.ts";
+import { createTemplateEditor, templateEditorCss } from "./features/equation-reference/template-editor.ts";
+import { openReferenceEditor } from "./features/equation-reference/template-dialog.ts";
+import { inlineTemplateTarget } from "./features/equation-reference/inline-template.ts";
+import { saveReferenceFormat } from "./features/equation-reference/attributes.ts";
+import { installEquationPreview } from "./features/equation-reference/preview.ts";
 import { createEquationSession } from "./features/equation-reference/session.ts";
 import { equationLinksCss, affectsEquationDisplay, clearEquationDisplay } from "./features/equation-reference/display.ts";
 import { openLabelDialog, saveEquationLabel, saveEquationReference } from "./features/equation-reference/label.ts";
-import { formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
+import { defaultEquationStyle, formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
-import { createPortableDocumentExporter } from "./features/formula-export/document-export-pipeline.ts";
+import { installFormulaExportClient } from "./features/copilot/export-client.ts";
+import { createPortableDocumentExporter, type ExportPipelineOptions } from "./features/formula-export/document-export-pipeline.ts";
 import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
 import { hasNativeMobilePrint, isMobileFrontend, readHostFrontend } from "./features/host-platform.ts";
 import { createAbortScope, throwIfAborted, withAbortScope } from "./libs/abort-compat.ts";
@@ -326,6 +335,9 @@ type ClaimReleaseOptions = {
   /** 宿主对已返回 false 的旧调用做 release 时，若新 run 已接管则让位。 */
   readonly deferToActiveRender?: boolean;
 };
+
+const showMessage: typeof showHostMessage = (message, ...options) =>
+  showHostMessage(formatNotification(message), ...options);
 
 const committedAttempt: RenderAttempt = { status: "committed", reason: "committed" };
 
@@ -593,7 +605,7 @@ export default class TypstPlugin extends Plugin {
       // Invalid deployment metadata is an operator error, not permission to fall back to root.
       const detail = error instanceof Error ? error.message : "invalid asset prefix";
       console.error("[typst] 无效的资源部署配置:", detail);
-      showMessage(`Typst 资源部署配置错误：${detail}`, 8000);
+      showMessage(t("notice.assetConfig", { detail }), 8000);
       return;
     }
     /** 插件版本查询串：静态文件 URL 必须随插件包版本变化，避免浏览器复用旧文件。 */
@@ -1066,15 +1078,15 @@ export default class TypstPlugin extends Plugin {
           dropped.push(`${name}@${version}：${integrity.detail}`);
         }
         installed_packages_state = { packages: verified };
-        if(unboundLockCount>0) showMessage(`有 ${unboundLockCount} 个旧归档锁未绑定所有权，原记录保留但不载入；请按正确作用域从可信归档重新安装。`,10000);
+        if(unboundLockCount>0) showMessage(t("notice.packageScope", { count: unboundLockCount }),10000);
         if (unlockedLegacyCount > 0) {
           packageRegistryWritable = false;
-          showMessage(`有 ${unlockedLegacyCount} 个旧包缺少锁定摘要，原文件未改；共享编译器仅载入已验证包。`,10000);
+          showMessage(t("notice.packageDigest", { count: unlockedLegacyCount }),10000);
         }
         if (dropped.length > 0) {
           packageRegistryWritable = false;
           console.warn("[typst] 以下包条目未载入，原文件保留:", dropped.join("；"));
-          showMessage(`未载入 ${dropped.length} 个无效包，原注册表未改：${dropped.slice(0, 2).join("；")}`, 10000);
+          showMessage(t("notice.invalidPackages", { count: dropped.length, detail: dropped.slice(0, 2).join(", ") }), 10000);
         }
       } else {
         packageRegistryWritable = false;
@@ -1139,9 +1151,9 @@ export default class TypstPlugin extends Plugin {
       workerUrl: `${getTypstWorkerUrl(asset_base_url)}${asset_version_query}`,
       hostPostProcessVersion: RENDER_POSTPROCESS_VERSION,
       assetSource: startup_asset_source,
-      onAssetSourceFallback: ({ reason }: { reason: string }) => {
-        console.warn("[typst] 静态资产 CDN 不可用，已回退服务器:", reason);
-        try { showMessage(t("settings.assets.fallbackNotice", { reason }), 6000); } catch { /* 提示失败可忽略 */ }
+      onAssetSourceFallback: ({ reason, detail }: { reason: string; detail: string }) => {
+        console.warn("[typst] jsDelivr CDN 加载失败", reason, detail);
+        try { showMessage(t("settings.assets.fallbackNotice", { detail: detail.slice(0, 240) }), 6000); } catch { /* 提示失败可忽略 */ }
       },
       ...(imported_fonts.entries.length === 0 ? {} : {
         extraFonts: imported_fonts.entries.map(({ manifest }) => manifest),
@@ -1722,6 +1734,8 @@ export default class TypstPlugin extends Plugin {
     let history_settings = defaultHistorySettings;
     /** 公式块导出格式（export.*）；默认 PNG，至少一项。 */
     let export_settings = defaultExportSettings;
+    const initialReferenceTemplate = t("equation.anchor") + " {number}";
+    let referenceTemplate = initialReferenceTemplate;
     /** 静态资产源（assets.*）；默认同源服务器，CDN 需真机验证。 */
     let asset_settings = defaultAssetSettings;
     /** 公式颜色方案：auto 跟随宿主，light/dark/sepia/high-contrast 固定值，custom 可覆盖。 */
@@ -1731,6 +1745,7 @@ export default class TypstPlugin extends Plugin {
       if (!loadCurrent()) return;
       if (saved !== null && saved !== undefined && typeof saved === "object") {
         initialUsage = saved.usage;
+        if (isReferenceTemplate(saved.referenceTemplate)) referenceTemplate = saved.referenceTemplate;
         editor_settings = parseEditorSettings((saved as Record<string, unknown>).editor);
         history_settings = parseHistorySettings((saved as Record<string, unknown>).history);
         export_settings = parseExportSettings((saved as Record<string, unknown>).export);
@@ -2182,7 +2197,7 @@ export default class TypstPlugin extends Plugin {
             // 静默忽略会让用户以为宏生效；这里明确告知（设置 UI 尚未提供，先用消息提示）。
             const detail = resolved.droppedMacros.map((entry) => `${entry.name}（${entry.reason}）`).join("、");
             console.warn(`[typst] 预设中有 ${resolved.droppedMacros.length} 个宏被丢弃：${detail}`);
-            showMessage(`预设里有 ${resolved.droppedMacros.length} 个宏无效，已忽略：${detail}`, 8000);
+            showMessage(t("notice.badMacros", { count: resolved.droppedMacros.length, detail }), 8000);
           }
         } else {
           // 设置面板用可迁移 banner 提示；启动时不再弹全局 toast，避免每次打开都骚扰。
@@ -2304,8 +2319,8 @@ export default class TypstPlugin extends Plugin {
       const dropped = resolved.droppedMacros;
       showMessage(
         dropped.length === 0
-          ? `预设已保存（${Object.keys(resolved.macros).length} 个宏）`
-          : `预设已保存，但忽略了 ${dropped.length} 个无效宏：${dropped.map((d) => `${d.name}（${d.reason}）`).join("、")}`,
+          ? t("notice.savedMacros", { count: Object.keys(resolved.macros).length })
+          : t("notice.skippedMacros", { count: dropped.length, detail: dropped.map(d => `${d.name} (${d.reason})`).join(", ") }),
         8000,
       );
       return { ok: true, dropped: dropped.map((d) => ({ name: d.name, reason: d.reason })) };
@@ -2492,7 +2507,7 @@ export default class TypstPlugin extends Plugin {
         await write_settings_patch({ mode });
       } catch (e) {
         console.warn("[typst] 保存渲染档位失败，档位未切换", e);
-        showMessage(`渲染档位未切换：${e instanceof Error ? e.message : String(e)}`, 7000);
+        showMessage(t("notice.modeFailed", { detail: e instanceof Error ? e.message : String(e) }), 7000);
         return;
       }
       if (stopped) {
@@ -2509,11 +2524,7 @@ export default class TypstPlugin extends Plugin {
       document
         .querySelectorAll<HTMLSelectElement>("#typst-mode-select")
         .forEach((el) => (el.value = mode));
-      if (typeof (window as any).showMessage === "function") {
-        (window as any).showMessage(
-          t("index.renderModeNotice", { mode: mode === "typst-first" ? "typst-first" : "katex-first" }),
-        );
-      }
+      showMessage(t("index.renderModeNotice", { mode: mode === "typst-first" ? "Typst" : "KaTeX" }));
     };
     const set_light_math = async (mode: LightMathMode) => {
       if (stopped || (mode !== "off" && mode !== "on")) {
@@ -2523,7 +2534,7 @@ export default class TypstPlugin extends Plugin {
         await write_settings_patch({ lightMath: mode });
       } catch (e) {
         console.warn("[typst] 保存轻量数学路径失败，档位未切换", e);
-        showMessage(`轻量数学路径未切换：${e instanceof Error ? e.message : String(e)}`, 7000);
+        showMessage(t("notice.lightFailed", { detail: e instanceof Error ? e.message : String(e) }), 7000);
         return;
       }
       if (stopped) {
@@ -2650,7 +2661,22 @@ export default class TypstPlugin extends Plugin {
       const assetSettingsDraft = createDraftSettingsStore(asset_settings_store);
       const colorSchemeDraft = createDraftSettingsStore(color_scheme_store);
       const historySettingsDraft = createDraftSettingsStore(history_settings_store);
-      const draftStores = [editorSettingsDraft, exportSettingsDraft, assetSettingsDraft, colorSchemeDraft, historySettingsDraft];
+      const referenceDraft = createDraftSettingsStore({
+        get: () => ({referenceTemplate}),
+        async update(values) {
+          const next = values.referenceTemplate;
+          if (!isReferenceTemplate(next)) throw Error(t("refTemplate.invalid"));
+          if (next === referenceTemplate) return;
+          await write_settings_patch({referenceTemplate:next});
+          referenceTemplate = next;
+          equationSession?.setReferenceTemplate(next);
+        },
+      });
+      const referenceEditor = createTemplateEditor(document, {
+        value: referenceTemplate, reset: initialReferenceTemplate, number:"(1)", label:"eq:energy",
+        onChange: value => { void referenceDraft.update({referenceTemplate:value}); },
+      });
+      const draftStores = [referenceDraft, editorSettingsDraft, exportSettingsDraft, assetSettingsDraft, colorSchemeDraft, historySettingsDraft];
       const navigation = createSettingsNavigation(document);
       disposeSettingsNavigation = navigation.dispose;
       const editorItems = buildEditorSettingsItems(document, editorSettingsDraft);
@@ -2675,6 +2701,7 @@ export default class TypstPlugin extends Plugin {
       const resetDraftSettings = (): void => {
         for (const store of draftStores) store.reset();
         restoreSettingsSnapshot();
+        referenceEditor.setValue(referenceTemplate);
         for (const item of colorItems) item.syncPreview();
         mode_select.value = render_mode;
         for (const item of editorItems) item.syncPreview?.();
@@ -2699,10 +2726,11 @@ export default class TypstPlugin extends Plugin {
           try {
             const flushed = await flushDraftSettings();
             if (flushed.ok === false) {
-              showMessage(t("index.settingsDraftSaveFailed", { reason: flushed.reason ?? "write-failed" }), 6000, "error");
+              const reason = flushed.reason && flushed.reason !== "write-failed" ? flushed.reason : t("common.writeUnconfirmed");
+              showMessage(t("index.settingsDraftSaveFailed", { reason }), 6000, "error");
               return;
             }
-            await set_render_mode(mode_select.value as RenderMode);
+            if (mode_select.value !== render_mode) await set_render_mode(mode_select.value as RenderMode);
             await save_presets_from_form();
           } finally {
             settingsSaving = false;
@@ -2717,9 +2745,9 @@ export default class TypstPlugin extends Plugin {
           navigation.mount();
         };
       }
-      type SettingsGroup = "rendering" | "editing" | "toolbar" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
+      type SettingsGroup = "references" | "rendering" | "editing" | "toolbar" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
       const categories: Record<SettingsGroup, string> = {
-        rendering: "formulas", presets: "formulas", resources: "formulas",
+        references: "formulas", rendering: "formulas", presets: "formulas", resources: "formulas",
         editing: "editor", toolbar: "editor", appearance: "editor", assistance: "editor",
         history: "data", export: "data",
       };
@@ -2815,6 +2843,11 @@ export default class TypstPlugin extends Plugin {
           add_setting_item(group, { title: item.title, description: item.description, actionElement: item.element });
         }
       }
+      add_setting_item("references", {
+        title: t("refTemplate.settings"),
+        description: t("refTemplate.description"),
+        actionElement: referenceEditor.element,
+      });
       for (const item of colorItems) {
         add_setting_item("rendering", {
           title: item.title,
@@ -3134,7 +3167,7 @@ export default class TypstPlugin extends Plugin {
             render_stack_status();
             // 渲染键包含字体栈，已认领的公式必须按新栈重编译，而不是留在旧字体上。
             refresh_preset_presentations();
-            showMessage(`字体栈已保存：${families.join(" → ")}`, 6000);
+            showMessage(t("notice.fontStack", { fonts: families.join(" → ") }), 6000);
           } catch (error) {
             stack_status.textContent = `保存字体栈失败：${error instanceof Error ? error.message : String(error)}`;
           } finally {
@@ -3720,8 +3753,13 @@ export default class TypstPlugin extends Plugin {
       () => editor_settings_store.get().autoSaveEnabled,
       (error) => {
         console.warn("[typst] 公式保存失败", error);
-        if (!stopped) showMessage(t(error instanceof DetachedFormulaError
-          ? "index.formulaBlockReplaced" : "index.formulaSaveFailed"), 5000, "error");
+        if (stopped) return;
+        const reason = error instanceof Error ? error.message : "";
+        const key = error instanceof DetachedFormulaError ? "index.formulaBlockReplaced"
+          : reason === "Missing formula commit callback" ? "notice.saveCallback"
+          : reason === "Host rejected formula save" ? "notice.saveRejected"
+          : "index.formulaSaveFailed";
+        showMessage(t(key), 5000, "error");
       },
     );
     const native_editor = createNativeMathEditorEnhancer({
@@ -3838,7 +3876,7 @@ export default class TypstPlugin extends Plugin {
           const result = format === "svg"
             ? await download_export_svg(renderElement)
             : await download_export_png(renderElement, format === "webp" ? { mime: "image/webp" } : {});
-          if (!result.ok) return { ok: false as const, reason: result.reason ?? "export-failed" };
+          if (!result.ok) return { ok: false as const, reason: exportFailureDetail(result.reason) };
           if (export_settings_store.get().copyToClipboard) {
             if (result.blob === undefined || !(await copy_export_product(result.blob, format))) {
               showMessage(t("index.exportCopyFailed"), 5000);
@@ -3994,6 +4032,8 @@ export default class TypstPlugin extends Plugin {
             if (exportSettings.shortcutMode === "preferred" && preferred !== undefined) {
               void runExport(preferred).then((result) => {
                 if (!result.ok) showMessage(t("index.exportFailed", { reason: result.reason }), 5000);
+              }).catch(error => {
+                if (!stopped) showMessage(t("index.exportFailed", { reason: exportFailureDetail(error) }), 5000, "error");
               });
             } else {
               exportControl?.click();
@@ -4046,7 +4086,7 @@ export default class TypstPlugin extends Plugin {
         } else if (reason === "dialect-fallback") {
           showMessage(t("index.dialectFallback"), 5000, "error");
         } else {
-          showMessage(t("index.editorActionFailed"), 5000, "error");
+          showMessage(editorActionNotice(reason), 5000, "error");
         }
       },
     });
@@ -4544,7 +4584,7 @@ export default class TypstPlugin extends Plugin {
       if (reported_missing_resources.has(signature)) return;
       reported_missing_resources.add(signature);
       showMessage(
-        `公式引用的资源找不到：${missing.join("、")}（该公式会显示编译错误；补上文件后自动恢复）`,
+        t("notice.missing", { paths: missing.join(", ") }),
         8000,
       );
     };
@@ -4806,14 +4846,14 @@ export default class TypstPlugin extends Plugin {
         const signature = JSON.stringify([...rejected].sort());
         if (!reported_missing_resources.has(`rejected:${signature}`)) {
           reported_missing_resources.add(`rejected:${signature}`);
-          showMessage(`以下资源引用被安全策略拒绝（远程/绝对路径/跳出工作区）：${rejected.join("、")}`, 9000);
+          showMessage(t("notice.rejected", { paths: rejected.join(", ") }), 9000);
         }
       }
       if (blocked.length > 0) {
         const signature = JSON.stringify([...blocked].sort());
         if (!reported_missing_resources.has(`blocked:${signature}`)) {
           reported_missing_resources.add(`blocked:${signature}`);
-          showMessage(`以下资源引用了内核内部目录，已被拒绝：${blocked.join("、")}`, 9000);
+          showMessage(t("notice.blocked", { paths: blocked.join(", ") }), 9000);
         }
       }
     };
@@ -5261,6 +5301,7 @@ export default class TypstPlugin extends Plugin {
         if (
           shouldSkipBlockPresentation(
             {
+              element, svg: block_shadow_root?.firstElementChild,
               renderedKey: element.getAttribute("data-render-typst"),
               layoutState: element.getAttribute(blockPresentationStateAttribute),
               hasShadowRoot: hasRenderPreviewOutput(block_shadow_root?.firstElementChild),
@@ -6662,9 +6703,9 @@ export default class TypstPlugin extends Plugin {
         },
       );
       showMessage(
-        outcome.status === "inserted" ? `已插入图片：${outcome.path}`
-          : outcome.status === "uploaded-not-inserted" ? `已上传 ${outcome.path}，但插入失败（${outcome.reason}）；可手动插入`
-          : `保存失败：${outcome.reason}`,
+        outcome.status === "inserted" ? t("notice.imageInserted", { path: outcome.path })
+          : outcome.status === "uploaded-not-inserted" ? t("notice.imagePending", { path: outcome.path, detail: exportFailureDetail(outcome.reason) })
+          : t("notice.imageFailed", { detail: exportFailureDetail(outcome.reason) }),
         6000,
       );
     };
@@ -7027,7 +7068,7 @@ export default class TypstPlugin extends Plugin {
           if(invalidated)scan_element(p.wysiwyg?.element??p.contentElement);
         }
         const renderChanges = mutations.filter(m => m.attributeName !== equationLabelAttribute &&
-          m.attributeName !== equationStyleAttribute && m.attributeName !== equationRefAttribute && m.attributeName !== "data-type" && m.attributeName !== "data-subtype");
+          m.attributeName !== equationStyleAttribute && m.attributeName !== equationRefAttribute && m.attributeName !== referenceTemplateAttribute && m.attributeName !== "data-type" && m.attributeName !== "data-subtype");
         if (renderChanges.length) process_mutations(renderChanges);
         // 编辑器关闭时宿主移除 data-editing：清余辉并重扫一次，让最终源渲染/错误呈现。
         if (mutations.some((m) => m.type === "attributes" && m.attributeName === "data-editing")) {
@@ -7055,7 +7096,7 @@ export default class TypstPlugin extends Plugin {
         characterData: true,
         attributeFilter: ["data-id", "data-content", "data-node-id", "data-editing", documentModeAttributes.typst, documentModeAttributes.katex,
           "data-typst-block-page-height","data-doc-id","data-root-id", "data-type", "data-subtype",
-          equationStyleAttribute, equationLabelAttribute, equationRefAttribute],
+          equationStyleAttribute, equationLabelAttribute, equationRefAttribute, referenceTemplateAttribute],
       });
       const outer=p.contentElement.closest?.(".protyle");
       if(outer&&outer!==p.contentElement){
@@ -7401,7 +7442,7 @@ export default class TypstPlugin extends Plugin {
       return docIdOf(element) ?? (root === null ? null : root_doc_ids.get(root) ?? null);
     };
 
-    const equations = createEquationSession({document, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
+    const equations = createEquationSession({document, referenceTemplate, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
     equationSession = equations;
     if (document.defaultView?.addEventListener) {
       tracker = installKeywordTracker(document, {
@@ -7530,8 +7571,9 @@ export default class TypstPlugin extends Plugin {
 
     // 文档菜单三态（E2-01）：跟随全局 / 本文件强制 Typst / 本文件强制 KaTeX。
     // 只写文档属性（互斥由 features/document-mode 保证），随后重扫该 protyle。
-    const exporter = createPortableDocumentExporter({document, async createPlan(capture, attrs, signal) {
-      const docId = capture.snapshot.docId;
+    const createExportPlan = async (docId: string, attrs: Parameters<ExportPipelineOptions["createPlan"]>[1],
+      typstMarker: boolean, unavailable: Set<string>, signal: AbortSignal, savedSource = false
+    ): Promise<Awaited<ReturnType<ExportPipelineOptions["createPlan"]>>> => {
       const packageRoute=routeForDocument(docId);
       const mode = render_mode;
       const layers = preset_all_layers;
@@ -7557,7 +7599,6 @@ export default class TypstPlugin extends Plugin {
       let katexReady: Awaited<ReturnType<typeof prepareNativeKatexExport>> | null = null;
       const fallbackGlobal = fallback_global_errors;
       let workerGeneration: number | null = null;
-      const unavailable = new Set(capture.issues.filter(x=>x.code==='math-source-encoding').map(x=>x.id));
       const capturedResourceBytes = new Map<string,Uint8Array>();
       type ResourceGraph = Awaited<ReturnType<typeof load_formula_resources>>;
       type CapturedGraph = Pick<ResourceGraph,"resources"|"origins"> & {refs:readonly ResourceLiteral[];identity:string};
@@ -7602,7 +7643,7 @@ export default class TypstPlugin extends Plugin {
         if (state.override==='katex') return null;
         if (state.override==='typst') return {content:source,raw:false,decision:"block-attribute"} as const;
         if (isAttributeEnabled(attrs.katexOverride)) return null;
-        const decision = isAttributeEnabled(attrs.typstOverride) ? "doc-attribute" : capture.typstMarker ? "doc-marker" :
+        const decision = isAttributeEnabled(attrs.typstOverride) ? "doc-attribute" : typstMarker ? "doc-marker" :
           mode === "typst-first" ? "global-default" : null;
         return decision === null ? null : {content:source,raw:false,decision} as const;
       };
@@ -7613,7 +7654,7 @@ export default class TypstPlugin extends Plugin {
           if (unavailable.has(formula.id)) throw new FormulaExportFailure("context");
           const display=formula.display;
           const hostLute = (window as unknown as { Lute?: {UnEscapeHTMLStr?: (s:string)=>string} }).Lute;
-          const source = typeof hostLute?.UnEscapeHTMLStr === 'function' ? hostLute.UnEscapeHTMLStr(formula.source) : decode(formula.source);
+          const source = savedSource ? formula.source : typeof hostLute?.UnEscapeHTMLStr === 'function' ? hostLute.UnEscapeHTMLStr(formula.source) : decode(formula.source);
           const resolved = resolveEngine(formula.source,formula);
           if (resolved === null) {
             const renderer = await exportKatexFor(check);
@@ -7621,7 +7662,7 @@ export default class TypstPlugin extends Plugin {
               output:"mathml-core-v1", surface:"document-export",engineEpoch:renderer.epoch,macros:katexSettingsKey})),
               async render(){return renderer.render(source,display==='block');}};
           }
-          const content = decode(resolved.content);
+          const content = savedSource ? resolved.content : decode(resolved.content);
           let fallbackRenderer: Awaited<ReturnType<typeof prepareNativeKatexExport>> | null = null;
           if (fallbackGlobal && resolved.decision==='global-default') {
             try {fallbackRenderer=await exportKatexFor(check);} catch {throwIfAborted(check);}
@@ -7739,11 +7780,120 @@ export default class TypstPlugin extends Plugin {
           }
         },
       };
-    }});
+    };
+    const exporter = createPortableDocumentExporter({document, createPlan: (capture, attrs, signal) =>
+      createExportPlan(capture.snapshot.docId, attrs, !!capture.typstMarker,
+        new Set(capture.issues.filter(x=>x.code==='math-source-encoding').map(x=>x.id)), signal)});
+    // A native inline reference owns its template. The older paragraph-level
+    // link instead stores an attribute on its source block.
+    const referenceAction = (anchor: HTMLElement, host?: unknown) => {
+      const root = anchor.closest<HTMLElement>(".protyle-wysiwyg");
+      const source = anchor.closest<HTMLElement>("[data-node-id]");
+      if (!root || !source || !editable_mode_node(source)) return null;
+      const blockId = source.getAttribute("data-node-id");
+      const docId = mode_document_id(root);
+      if (!blockId || !docId) return null;
+      const paragraph = anchor.hasAttribute("data-typst-equation-link");
+      const ref = paragraph ? source.getAttribute(equationRefAttribute) : null;
+      const targetId = paragraph ? anchor.getAttribute("href")?.split("/").pop() : anchor.getAttribute("data-id");
+      const inline = paragraph ? null : inlineTemplateTarget(anchor, host ?? protyle_roots.get(root));
+      if (!targetId || (!inline && !ref)) return null;
+      return () => {
+        if (close_equation_label || !anchor.isConnected || !editable_mode_node(source)) return;
+        const outline = equations.current(root);
+        const target = outline?.ok && outline.targets.find(item=>item.blockId === targetId && item.state === "unique");
+        if (!target) { showMessage(t("equation.unavailable"), 4000); return; }
+        const previous = source.getAttribute(referenceTemplateAttribute);
+        const dismiss = openReferenceEditor(document, {
+          label:target.label, number:formatEquationNumber(target.number), reset:referenceTemplate,
+          value:inline ? inline.value : isReferenceTemplate(previous) ? previous : "",
+          motion:numberingMotion, onClose:()=>{close_equation_label = null;},
+          async save(value) {
+            const current = () => close_equation_label === dismiss && anchor.isConnected &&
+              editable_mode_node(source) && source.getAttribute("data-node-id") === blockId &&
+              mode_document_id(root) === docId && scan_root_of(source) === root && source.contains(anchor);
+            if (!current()) return false;
+            if (inline) {
+              if (!inline.save(value)) return false;
+              refresh_numbers(root);
+              return true;
+            }
+            if (!ref) return false;
+            const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
+            await saveReferenceFormat(post,blockId,ref,previous,value,()=>current() &&
+              source.getAttribute(equationRefAttribute) === ref && source.getAttribute(referenceTemplateAttribute) === previous);
+            if (stopped) return false;
+            for (const view of new Set([root, ...document_mode_roots(docId)])) {
+              for (const node of view.querySelectorAll<HTMLElement>(`[data-node-id="${blockId}"]`)) {
+                if (scan_root_of(node) !== view || node.getAttribute(equationRefAttribute) !== ref || !editable_mode_node(node)) continue;
+                if (value) node.setAttribute(referenceTemplateAttribute, value);
+                else node.removeAttribute(referenceTemplateAttribute);
+              }
+              refresh_numbers(view);
+            }
+            return true;
+          },
+        });
+        close_equation_label = dismiss;
+      };
+    };
+    const onReferenceMenu = (event: CustomEvent) => {
+      const {menu, element, protyle} = event.detail ?? {};
+      if (!element?.hasAttribute?.("data-typst-inline-equation-number")) return;
+      const click = referenceAction(element, protyle);
+      if (click) menu?.addItem({label:t("refTemplate.edit"),click});
+    };
+    this.eventBus.on("open-menu-blockref",onReferenceMenu);
+    track_event_unsubscribe("open-menu-blockref",onReferenceMenu);
+    stop_event_subscriptions.add(installEquationPreview(document, {
+      edit: referenceAction,
+      open: openEquationBlock,
+      async read(anchor, id, signal) {
+        const root = anchor.closest<HTMLElement>(".protyle-wysiwyg");
+        const docId = root && mode_document_id(root);
+        if (!root || !docId) return null;
+        const mounted = root.querySelector<HTMLElement>(`[data-type="NodeMathBlock"][data-node-id="${id}"]`);
+        const svg = mounted && block_shadow_root_of(mounted)?.querySelector("svg");
+        if (svg) return svg.cloneNode(true) as Element;
+        let block = mounted;
+        if (!block) {
+          // Read only the referenced block. Never mount a second editor or page the document.
+          const response = await fetch("/api/block/getBlockDOM", {method:"POST", signal,
+            headers:{"Content-Type":"application/json"}, body:JSON.stringify({id})});
+          if (!response.ok) return null;
+          const result = await response.json();
+          if (result.code !== 0 || result.data?.id !== id || typeof result.data.dom !== "string") return null;
+          const fragment = document.createElement("template");
+          fragment.innerHTML = result.data.dom.trim();
+          block = fragment.content.firstElementChild as HTMLElement | null;
+          if (!block || block.dataset.nodeId !== id || block.dataset.type !== "NodeMathBlock") return null;
+        }
+        const source = block.getAttribute("data-content");
+        if (!source || signal.aborted) return null;
+        const plan = await createExportPlan(docId, is_typst_doc_root(root) ? {typstOverride:"1"} : {katexOverride:"1"},
+          false, new Set(), signal);
+        const formula = await plan.prepare({id, blockId:id, source, display:"block",
+          typstOverride:block.getAttribute("custom-typstmath") ?? "", katexOverride:block.getAttribute("custom-katexmath") ?? ""}, signal);
+        const image = await formula.render(signal);
+        throwIfAborted(signal);
+        const fragment = document.createElement("template");
+        fragment.innerHTML = "svg" in image ? image.svg : image.mathml;
+        return fragment.content.firstElementChild;
+      },
+    }));
+    const stopCopilotExports = installFormulaExportClient(this, async (job, signal) => {
+      // Saved tree text is already decoded. The kernel resolved all document and block overrides.
+      const plan = await createExportPlan(job.documentId, {}, false, new Set(), signal, true);
+      const formula = await plan.prepare({id:job.blockId, blockId:job.blockId, source:job.source, display:job.display,
+        ...(job.engine === "typst" ? {typstOverride:"1"} : {katexOverride:"1"})}, signal);
+      const image = await formula.render(signal);
+      await plan.assertCurrent?.(signal);
+      return image;
+    });
     let dismissDocumentExport: (()=>void)|null=null;
     let dismissFormulaIndex: (()=>void)|null=null;
     let indexedFormulaRoot: HTMLElement|null=null;
-    stop_document_export=()=>{dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
+    stop_document_export=()=>{stopCopilotExports();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
     const addDocumentExportMenu = createDocumentExportMenuInstaller();
     const on_document_mode_menu = (event: any) => {
       if (stopped) {
@@ -7782,10 +7932,10 @@ export default class TypstPlugin extends Plugin {
               for (const root of document_mode_roots(doc_id)) apply_confirmed_document_mode(root,state);
             }
             signal_mode(doc_id,target);
-            showMessage(`已切换：${label}`, 4000);
+            showMessage(t("notice.docMode", { label }), 4000);
           })
           .catch((error: unknown) => {
-            if (!stopped) showMessage(`切换失败：${error instanceof Error ? error.message : String(error)}`, 6000);
+            if (!stopped) showMessage(t("notice.docFailed", { detail: error instanceof Error ? error.message : String(error) }), 6000);
           })
           .finally(() => finish_mode_write(doc_id));
       };
@@ -8345,11 +8495,11 @@ export default class TypstPlugin extends Plugin {
           }, label => {
             const outline = equations.current(root);
             return !!outline?.ok && outline.targets.some(row => row.label === label && row.blockId !== blockId);
-          }, () => { close_equation_label = null; onClose?.(); }, equationStyle(previousStyle), undefined, numberingMotion, anchor);
+          }, () => { close_equation_label = null; onClose?.(); }, previous || previousStyle ? equationStyle(previousStyle) : defaultEquationStyle, undefined, numberingMotion, anchor);
           close_equation_label = dismiss;
           return dismiss;
         } catch {
-          showMessage(t("equation.failed"), 5000);
+          showMessage(t("notice.labelOpen"), 5000);
         }
       };
     };
@@ -8374,7 +8524,7 @@ export default class TypstPlugin extends Plugin {
           menu.addItem({label:t("equation.copy"),click:async () => {
             if (!editable_mode_node(target) || target.getAttribute("data-node-id") !== blockId) return;
             try {
-              await navigator.clipboard.writeText(`((${blockId} "Typst"))`);
+              await navigator.clipboard.writeText(`((${blockId} "${t("equation.anchor")}"))`);
               showMessage(t("equation.copied"), 2500);
             } catch { showMessage(t("equation.copyFailed"), 4000); }
           }});
@@ -8388,7 +8538,7 @@ export default class TypstPlugin extends Plugin {
         try {
           await action();
         } catch (error) {
-          showMessage(`${label}失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+          showMessage(t("notice.actionFailed", { action: label, detail: exportFailureDetail(error) }), 7000);
         }
       };
 
@@ -8420,7 +8570,7 @@ export default class TypstPlugin extends Plugin {
               }
             : null;
           void copyToClipboard(write, { svg: exported.svg }).then((outcome) => {
-            showMessage(outcome.status === "copied" ? t("index.svgCopied") : `剪贴板不可用（${outcome.reason}）：请改用「下载公式 SVG」`, 6000);
+            showMessage(outcome.status === "copied" ? t("index.svgCopied") : exportFailureDetail(outcome.reason), 6000);
           });
         }),
       });
@@ -8432,7 +8582,7 @@ export default class TypstPlugin extends Plugin {
             showMessage(t("index.noExportOutput"), 4000);
             return;
           }
-          showMessage(result.ok ? `已下载 ${result.fileName}` : `下载失败：${result.ok === false ? result.reason : "unknown"}`, 5000);
+          showMessage(result.ok ? t("notice.downloaded", { file: result.fileName ?? "" }) : exportFailureDetail(result.reason), 5000);
         }),
       });
       menu.addItem({
@@ -8440,10 +8590,10 @@ export default class TypstPlugin extends Plugin {
         click: () => {
           void download_export_png(target)
             .then((result) => {
-              showMessage(result.ok ? `已下载 ${result.fileName}` : `PNG 不可用（${result.reason ?? "unknown"}）：请改用「下载公式 SVG」`, 6000);
+              showMessage(result.ok ? t("notice.downloaded", { file: result.fileName ?? "" }) : exportFailureDetail(result.reason), 6000);
             })
             .catch((error: unknown) => {
-              showMessage(`下载 PNG 失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+              showMessage(t("notice.imageFailed", { detail: exportFailureDetail(error) }), 7000);
             });
         },
       });
@@ -8452,10 +8602,10 @@ export default class TypstPlugin extends Plugin {
         click: () => {
           void download_export_png(target, { background: "#ffffff" })
             .then((result) => {
-              showMessage(result.ok ? `已下载 ${result.fileName}` : `PNG 不可用（${result.reason ?? "unknown"}）：请改用「下载公式 SVG」`, 6000);
+              showMessage(result.ok ? t("notice.downloaded", { file: result.fileName ?? "" }) : exportFailureDetail(result.reason), 6000);
             })
             .catch((error: unknown) => {
-              showMessage(`下载 PNG（白底）失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+              showMessage(t("notice.imageFailed", { detail: exportFailureDetail(error) }), 7000);
             });
         },
       });
@@ -8463,7 +8613,7 @@ export default class TypstPlugin extends Plugin {
         label: t("index.save-png-to-assets"),
         click: () => {
           void save_png_to_assets(target).catch((error: unknown) => {
-            showMessage(`保存为图片失败：${error instanceof Error ? error.message : String(error)}`, 7000);
+            showMessage(t("notice.imageFailed", { detail: exportFailureDetail(error) }), 7000);
           });
         },
       });
@@ -8526,7 +8676,7 @@ export default class TypstPlugin extends Plugin {
       numberField.disabled = numberAtOpen?.ok !== true;
       const numberText = document.createElement("span");
       numberText.textContent = numberAtOpen?.ok === true
-        ? t("index.includeNumber", { number: formatEquationNumber(numberAtOpen.number).slice(1,-1) })
+        ? t("index.includeNumber", { number: formatEquationNumber(numberAtOpen.number) })
         : t("index.numberUnavailable");
       numberLabel.append(numberField, numberText);
       if (numberAtOpen?.ok !== true) {
@@ -8690,7 +8840,7 @@ export default class TypstPlugin extends Plugin {
               await clipboard.writeText(current.source);
               if (!stopped) showMessage(t("index.codeSourceCopied"), 5000);
             } catch (error) {
-              if (!stopped) showMessage(`复制失败：${error instanceof Error ? error.message : String(error)}`, 6000);
+              if (!stopped) showMessage(t("notice.codeCopy", { detail: error instanceof Error ? error.message : String(error) }), 6000);
             }
           })();
         },
@@ -8699,14 +8849,14 @@ export default class TypstPlugin extends Plugin {
         const target = targets[0] as HTMLElement;
         if (kind === "svg") {
           const result = export_typst_block(target, "svg");
-          showMessage(result.ok ? `已下载 ${result.fileName}` : `下载失败：${result.reason ?? "unknown"}（请先切到预览）`, 5000);
+          showMessage(result.ok ? t("notice.downloaded", { file: result.fileName ?? "" }) : exportFailureDetail(result.reason), 5000);
           return;
         }
         void download_export_png(target, {
           containerSelector: "[data-typst-block-preview]",
           fileName: typstBlockExportFileName(target.getAttribute("data-node-id") ?? "", "png"),
         }).then((result) => {
-          showMessage(result.ok ? `已下载 ${result.fileName}` : `PNG 不可用（${result.reason ?? "unknown"}）：请改用「下载代码块 SVG」`, 6000);
+          showMessage(result.ok ? t("notice.downloaded", { file: result.fileName ?? "" }) : exportFailureDetail(result.reason), 6000);
         });
       };
       menu.addItem({ label: t("index.download-block-svg"), click: () => exportBlock("svg") });
@@ -8721,9 +8871,13 @@ export default class TypstPlugin extends Plugin {
       if (!id || !/^\d{14}-[a-z0-9]{7}$/.test(id) || !root || !docId || !editable_mode_node(source)) return;
       const current = (node: HTMLElement) => editable_mode_node(node) && mode_document_id(node) === docId &&
         node.getAttribute("data-node-id") === id && node.getAttribute("data-type") === "NodeParagraph";
+      const link = source.querySelector<HTMLElement>("a[data-typst-equation-link]");
+      const format = link && referenceAction(link);
+      if (format) menu.addItem({label:t("refTemplate.edit"), click:format});
       menu.addItem({label:t("equation.reference"), click: async () => {
         if (close_equation_label || !current(source) || scan_root_of(source) !== root) return;
         const previous = source.getAttribute(equationRefAttribute);
+        const previousTemplate = source.getAttribute(referenceTemplateAttribute);
         await equations.ensure(root);
         if (close_equation_label || !current(source) || scan_root_of(source) !== root) return;
         const outline = equations.current(root);
@@ -8745,20 +8899,20 @@ export default class TypstPlugin extends Plugin {
               const now = equations.current(root);
               return !!now?.ok && now.targets.some(row => row.state === "unique" && row.label === label &&
                 row.blockId === target?.blockId && row.number === target.number);
-            });
+            }, previousTemplate);
             if (stopped) return;
             for (const view of new Set([root, ...document_mode_roots(docId)])) {
               for (const node of view.querySelectorAll<HTMLElement>(`[data-node-id="${id}"]`)) {
                 if (!current(node) || scan_root_of(node) !== view) continue;
                 if (label) node.setAttribute(equationRefAttribute, label);
-                else node.removeAttribute(equationRefAttribute);
+                else { node.removeAttribute(equationRefAttribute); node.removeAttribute(referenceTemplateAttribute); }
               }
               refresh_numbers(view);
             }
           }, () => false, () => { close_equation_label = null; }, "section", choices, numberingMotion);
           close_equation_label = dismiss;
         } catch {
-          showMessage(t("equation.failed"), 5000);
+          showMessage(t("notice.refOpen"), 5000);
         }
       }});
     };
@@ -8820,10 +8974,10 @@ export default class TypstPlugin extends Plugin {
             for (const candidate of instances) if (isCurrentBlock(candidate)) apply_confirmed_block_mode(candidate,confirmed);
           }
           signal_mode(root_id,target,block_id);
-          showMessage(`已设置：${target === "follow" ? t("index.followDocumentMode") : target === "typst" ? t("index.forceTypst") : t("index.forceKatex")}`, 4000);
+          showMessage(t("notice.blockMode", { label: target === "follow" ? t("index.followDocumentMode") : target === "typst" ? t("index.forceTypst") : t("index.forceKatex") }), 4000);
         })
         .catch((error: unknown) => {
-          if (!stopped) showMessage(`设置失败：${error instanceof Error ? error.message : String(error)}`, 6000);
+          if (!stopped) showMessage(t("notice.blockFailed", { detail: error instanceof Error ? error.message : String(error) }), 6000);
         })
         .finally(() => finish_mode_write(root_id,block_id));
     };
@@ -9040,6 +9194,7 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 ${formulaToolbarCss}
 ${toolPopupCss}
 ${equationLinksCss}
+${templateEditorCss}
 /* Reserve matching gutters so the formula remains centered. */
 .protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {
   container: typst-numbered / inline-size;

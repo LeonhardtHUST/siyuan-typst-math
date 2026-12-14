@@ -4,8 +4,8 @@
 
 ## 第一次使用
 
-1. 启用带有 `kernel.js` 的 Typst Math 和 SiYuan Copilot。请使用 Typst Math 0.1.22 或更新版本。已有可用的 Copilot 模型时，无需额外密钥、外部 MCP 服务或手动复制技能。
-2. 在 Copilot 的 Agent 工具列表里找到 Typst Math。先只选 `formula_context` 试读，想修改时再选 `formula_edit` 和 `formula_number`。完整工具名带插件前缀和自动生成的后缀，以列表为准。
+1. 启用带有 `kernel.js` 的 Typst Math 和 SiYuan Copilot。Typst Math 0.1.22 提供查询、编辑和编号三个工具。本文介绍的 11 个工具需要安装包含最新改动的构建。已有可用的 Copilot 模型时，无需额外密钥、外部 MCP 服务或手动复制技能。
+2. 在 Copilot 的 Agent 工具列表里找到 Typst Math。先只选 `formula_context` 试读，想修改时再选 `formula_edit` 和 `formula_number`。工具的显示标题已去掉插件名前缀。实际调用名仍带插件标识和自动生成的后缀，以工具列表为准。
 3. 保存笔记，把文档或公式块的链接发给 Copilot。若助手无法识别链接，请直接提供块 ID。试着说：
 
    > 先查这个块里的公式。告诉我每条公式用哪种语言、为什么，以及它的编号。不要改笔记。
@@ -14,6 +14,14 @@
 
    > 给这个公式块加一个按节计数的编号，标签用 eq:energy。保存后把引用发给我。
 
+   > 把第二个行内公式转成 Typst 给我看，再按我的符号偏好检查无穷大的写法。保留笔记原文。
+
+   > 检查这篇笔记里重复的公式标签和找不到目标的引用，列出所在块。再查一下哪些段落引用了 eq:energy。
+
+   > 把这条 Typst 公式导出成三倍大小的透明 PNG，保留编号。保存到思源资源库，把图片链接发给我。
+
+   > 让这篇笔记跟随全局设置。先告诉我切换后会用哪种语言，等我确认再改。
+
 工具没出现时，先确认安装包包含 `kernel.js`，思源允许加载插件并向 MCP 提供插件工具。启用 Typst Math 后重新载入 Copilot 或重启思源。工具说明随包提供，也包含在 MCP 描述中。
 
 ## 工具能读写什么
@@ -21,23 +29,39 @@
 | 工具 | 输入和结果 |
 | --- | --- |
 | `formula_context` | 不传参数时只返回全局语言和 Typst 符号偏好。给出 `documentId` 查已保存的整篇笔记，给出 `blockId` 查一个块。可用 `query` 匹配源码、标签或编号。每页最多 20 条，把 `nextOffset` 作为下次的 `offset`，直到它为空。 |
+| `formula_convert` | 预览 Typst 与 LaTeX 之间的转换。传入 `blockId` 和从 0 开始的 `slot`，默认选第一条。按公式当前语言决定方向。遇到不支持的语法会说明原因。 |
+| `formula_format` | 预览 Typst 数学源码的美化结果，定位方式同上。`spaces` 调整间距，`lines` 在显式换行符后另起一行。两项默认开启，可单次关闭。编辑器面板里的临时开关不会同步到内核。 |
+| `formula_references` | 传入公式块的 `blockId`，或传 `documentId` 和 `label`。返回显示编号、可粘贴的原生引用和本文档内的引用位置。同段多次引用会分别列出。 |
+| `formula_audit` | 传入 `documentId`，检查标签重名、格式错误、引用目标缺失或不唯一等问题。也会列出引用本篇未编号公式的静态 Typst 块引用。 |
+| `formula_symbols` | 用 `query` 查数学符号。可指定文档或公式，返回两种语言的写法和适合当前位置的 `insert`。 |
+| `formula_export` | 给出 `blockId`、`slot` 和 `format`，返回源码、Markdown 或文件导出选项。保存文件时返回资源路径和 Markdown 链接。 |
+| `formula_settings` | 无参数读取全局设置。可修改默认语言 `mode`、符号偏好 `usage`、轻量渲染 `lightMath` 和静态资源来源 `assetSource`。保存后重载插件，让已打开的窗口使用新设置。 |
+| `formula_mode` | 用 `documentId` 选择整篇笔记，或用 `blockId` 选择一个公式块。省略 `mode` 可查询。传 `typst`、`katex` 或 `follow` 可指定语言或取消覆盖。切换语言会保留原有源码和显式包装。 |
 | `formula_edit` | 修改一个已有公式。带回文档 ID、块 ID、从 0 开始的 `slot`、`revision` 和 `engine`。传完整的 `source`，保留原有包装，去掉最外层美元符号。支持块公式和段落、标题里的行内公式。 |
-| `formula_number` | 只处理块公式。带回文档 ID、块 ID 和 `revision`。传 `style` 可切换按节、按章、全文数字、字母或罗马数字。首次只给样式会自动生成标签。传空字符串 `label` 并省略样式可取消编号。 |
+| `formula_number` | 只处理块公式。带回文档 ID、块 ID 和 `revision`。传 `style` 可切换按节、按章、全文数字、大小写罗马数字、圈号或字母。首次只给样式会自动生成标签。传空字符串 `label` 并省略样式可取消编号。 |
+
+转换、美化、引用查询和编号检查都只读。预览不会改动笔记，也不保证转换前后含义一致。请先核对转换结果和目标公式语言。引用查询和编号检查支持 `offset` 与 `limit` 分页。它们识别按标签引用的段落，以及静态锚文本为 `式`、`公式`、`Eq.`、旧版 `Typst` 或有效引用模板 的原生块引用。跨文档目标不在本次检查范围内。
 
 起草时看文档的 `documentEngine`，修改时看每条记录的 `engine` 和 `reason`。优先级依次为显式包装、公式块属性、文档属性、文首旧标记、全局设置。同一级属性冲突时采用 KaTeX。Typst 写法参考 `typstPreferences`，例如 `infinity` 对应 `oo`。详见[渲染开关与编号](USAGE.md)。
 
-编号样式依次为 `section`、`chapter`、`decimal`、`alphabetic`、`roman`。保存后用返回的 `reference` 插入思源原生块引用，重排后编号可以更新。标签在文档内须唯一。改名或取消前请检查按标签查找的段落引用。编号工具本身不会改动正文。
+首次编号默认使用 `decimal`。还可选 `chapter`、`section`、`roman`、`roman-upper`、`circled` 和 `alphabetic`。保存后用返回的 `reference` 插入思源原生块引用，重排后编号可以更新。标签在文档内须唯一。改名或取消前请检查按标签查找的段落引用。编号工具本身不会改动正文。
+
+## 导出单条公式
+
+- 选 `source` 或 `markdown` 直接获取文本。Markdown 会按行内或块公式补上美元符号。这两种格式只需思源内核运行。
+- Typst 公式可以导出 `svg`、`png` 和 `webp`。图片可设置 1 到 4 倍的 `scale`，背景可选 `transparent`、`white` 或十六进制颜色。已编号的块公式可传 `includeNumber: true`。KaTeX 公式可导出 `mathml` 文件。
+- 先预览导出选项。保存时带回原参数、`revision` 和 `apply: true`。插件把文件存入思源资源库，正文保持原样。看到 `frontend-unavailable` 时，请打开已启用插件的思源窗口。看到 `export-unconfirmed` 时，请先检查资源库，避免重复上传。
 
 ## 确认与隐私
 
-- 两个写工具默认预览，传布尔值 `apply: true` 即可写入。助手可以直接传这个参数，插件不会另弹确认框。建议在 Copilot 保留写操作确认。只需查询时只启用查询工具。
-- 查询读取已保存的文档，不改变编辑区加载范围。工具本身只调用思源本地接口。使用云端模型时，Copilot 可能将工具返回的公式源码、标签、块 ID 和偏好发送给模型服务商。
+- 编辑、编号、导出文件、修改全局设置和切换语言默认只预览。写入需要带回 `revision` 和布尔值 `apply: true`。助手可以直接传这个参数，插件不会另弹确认框。建议在 Copilot 保留写操作确认。只需要建议和检查时，可关闭这五个工具。
+- 查询读取已保存的文档，不改变编辑区加载范围。渲染时根据插件设置加载资源。选择 jsDelivr 会向第三方 CDN 请求静态文件。使用云端模型时，Copilot 可能将工具返回的公式源码、标签、块 ID 和偏好发送给模型服务商。
 - 写入前重新核对源码、所属块、语言和设置。看到 `stale` 时先重新查询。看到 `unconfirmed` 时写入可能已发生，请先检查笔记，避免重复提交。检查和保存之间仍可能有并发修改，请勿同时编辑目标块。
-- 工具不新建块，不切换公式语言，也不编译源码。保存后请查看渲染结果。无法唯一定位、可能破坏 Markdown 结构或超出处理上限的内容会被拒绝。单篇最多处理 2,048 条公式，超过 8,192 个 UTF-16 代码单元的单条源码只返回截断预览。
+- 编辑工具只修改已有公式。保存后请查看渲染结果。无法唯一定位、可能破坏 Markdown 结构或超出处理上限的内容会被拒绝。单篇最多处理 2,048 条公式，超过 8,192 个 UTF-16 代码单元的单条源码只返回截断预览。
 
 ## 验证范围
 
-在 Linux 隔离工作区中，使用[思源 3.8.12 内核](https://github.com/siyuan-note/siyuan/blob/v3.8.12/kernel/plugin/api_agent.go)和 [Copilot 2.8.24 的 MCP 客户端函数](https://github.com/Achuan-2/siyuan-plugin-copilot/blob/8a4336f941eff9e4d7d612be38932eb980540a37/src/tools/index.ts)验证工具发现、设置切换、公式读写和编号。未调用模型，未验证聊天界面、旧版思源或移动真机。
+在 Linux 隔离工作区中，使用[思源 3.8.12 内核](https://github.com/siyuan-note/siyuan/blob/v3.8.12/kernel/plugin/api_agent.go)和 [Copilot 2.8.24 的 MCP 客户端函数](https://github.com/Achuan-2/siyuan-plugin-copilot/blob/8a4336f941eff9e4d7d612be38932eb980540a37/src/tools/index.ts)验证工具发现、全局设置和语言切换、符号搜索、公式读写、文本导出、转换与美化预览、编号和同段多处引用。另在 Chrome 158 中验证了 SVG、PNG、WebP 和 MathML 文件的保存与回读。未调用模型，未验证聊天界面、旧版思源或移动真机。
 
 维护者可在支持独立网络、挂载与 PID 命名空间的 Linux 环境复测。使用官方 Linux x86_64 资源、上述提交的 Copilot 源码和可信构建目录，勿传入真实笔记工作区。
 

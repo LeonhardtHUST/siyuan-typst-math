@@ -127,7 +127,7 @@ async function run() {
 Test $a+b$ and $c_d$ here. $x<y$ and $"text"$ and $x&y$ and $x > y$ and $\t{f(x)}$.
 
 $$
-x & = "a" + b
+\infty
 $$
 
 ## Section
@@ -152,7 +152,7 @@ $$`;
     } });
     const kramdown = async id => (await api('/api/block/getBlockKramdown', { id })).kramdown;
     const tools = await listSiyuanMcpTools();
-    const report = await verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inline, kramdown, api, saveMode });
+    const report = await verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inline, kramdown, api, saveMode, waitFor });
     console.log(JSON.stringify({ ...report, kernelSha, clientSha, pluginKernelSha: digest(readFileSync('kernel.js')) }));
   } catch (error) {
     console.error(readFileSync('kernel.log', 'utf8').split('\n').filter(line => line.includes('plugin:' + name)).slice(-10));
@@ -163,11 +163,12 @@ $$`;
   }
 }
 
-async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inline, kramdown, api, saveMode }) {
+async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inline, kramdown, api, saveMode, waitFor }) {
   let calls = 0;
   const cases = [];
   const passed = name => { console.log('PASS', name); cases.push(name); };
-  const expected = ['formula_context', 'formula_edit', 'formula_number'];
+  const expected = ['formula_context', 'formula_edit', 'formula_number', 'formula_convert', 'formula_format', 'formula_references', 'formula_audit',
+    'formula_settings', 'formula_mode', 'formula_export', 'formula_symbols'];
   const byName = {};
   for (const name of expected) {
     const matches = tools.filter(t => t.name.startsWith('plugin__siyuan_typst_math__' + name + '__'));
@@ -175,9 +176,10 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
     const [tool] = matches;
     assert.ok(tool?.description && tool.inputSchema?.type === 'object', name);
     assert.ok(tool.name.length <= 64);
+    assert.doesNotMatch(tool.title ?? '', /^Typst Math · /);
     byName[name] = tool.name;
   }
-  passed('Copilot 2.8.24 discovers all three tools via tools/list');
+  passed('Copilot 2.8.24 discovers all eleven tools via tools/list');
   const call = async (name, args, error) => {
     ++calls;
     const text = await callSiyuanMcpTool(byName['formula_' + name], args);
@@ -207,7 +209,7 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   const first = await read(block);
   assert.equal(first.engine, 'katex');
   assert.equal(first.label, 'eq:first');
-  assert.equal(first.number, '(T-R.I)');
+  assert.equal(first.number, '(ⅰ)');
   assert.equal((await read(other)).engine, 'typst');
   assert.equal((await read(inline, 1)).source, 'c_d');
   assert.equal((await context({ query: 'eq:first' })).total, 1);
@@ -215,6 +217,84 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   assert.equal((await context({ offset: 2, limit: 2 })).rows[0].source, 'x<y');
   for (let i = 0; i < 3; i++) assert.equal((await read(block)).revision, first.revision);
   passed('block language override, stored numbering, source filtering, paging, stable revisions');
+  const savedInline = await kramdown(inline);
+  const converted = await call('convert', { blockId: inline, slot: 1 });
+  assert.equal(converted.direction, 'typst-to-latex');
+  const asTypst = await call('convert', { blockId: block });
+  assert.equal(asTypst.direction, 'latex-to-typst');
+  assert.equal(asTypst.target, '\\t{oo}');
+  const formatted = await call('format', { blockId: inline, slot: 0 });
+  assert.equal(formatted.target, 'a + b');
+  assert.equal(await kramdown(inline), savedInline);
+  const links = await call('references', { documentId: id, label: first.label });
+  assert.equal(links.reference, '((' + block + ' "式"))');
+  assert.equal((await call('audit', { documentId: id })).total, 0);
+  passed('read-only conversion and formatting, reference generation and numbering audit');
+  const settings = await call('settings', {});
+  assert.equal(settings.current.mode, 'typst-first');
+  assert.equal(settings.current.usage.infinity, 'oo');
+  const update = { lightMath: 'on', usage: { infinity: 'infinity' } };
+  const previewSettings = await call('settings', update);
+  assert.equal(previewSettings.applied, false);
+  assert.equal(previewSettings.next.lightMath, 'on');
+  assert.equal((await call('settings', {})).current.lightMath, 'off');
+  const saveSettings = { ...update, apply: true, revision: previewSettings.revision };
+  const confirmedSettings = await call('settings', saveSettings);
+  assert.ok(confirmedSettings.applied && confirmedSettings.reloadRequired);
+  assert.equal((await call('settings', {})).current.lightMath, 'on');
+  assert.equal((await call('context', {})).typstPreferences.infinity, 'infinity');
+  await call('settings', saveSettings, 'stale');
+  await call('settings', { lightMath: 'off', usage: { infinity: 'oo' }, apply: true, revision: confirmedSettings.revision });
+  assert.equal((await call('context', {})).typstPreferences.infinity, 'oo');
+  passed('settings preview, preference and light rendering writes, live readback and stale refusal');
+
+  const symbols = await call('symbols', { query: 'alpha', blockId: block, limit: 3 });
+  assert.equal(symbols.engine, 'katex');
+  assert.ok(symbols.matches.some(item => item.insert === '\\alpha'));
+  const typstSymbols = await call('symbols', { query: 'alpha', blockId: other, limit: 3 });
+  assert.equal(typstSymbols.engine, 'typst');
+  assert.ok(typstSymbols.matches.some(item => item.insert === 'alpha'));
+  passed('symbol search follows formula and document language');
+
+  const docSwitch = { documentId: id, mode: 'katex' };
+  const docPreview = await call('mode', docSwitch);
+  assert.equal(docPreview.current.mode, 'follow');
+  assert.equal(docPreview.next.engine, 'katex');
+  assert.equal((await read(other)).engine, 'typst');
+  const saveDoc = { ...docSwitch, revision: docPreview.revision, apply: true };
+  const confirmedDoc = await call('mode', saveDoc);
+  assert.equal(confirmedDoc.applied, true);
+  assert.equal((await read(other)).engine, 'katex');
+  assert.equal((await read(prefix)).engine, 'typst');
+  await call('mode', saveDoc, 'stale');
+  const override = { blockId: other, mode: 'typst' };
+  const blockPreview = await call('mode', override);
+  assert.equal(blockPreview.next.engine, 'typst');
+  const confirmedBlock = await call('mode', { ...override, apply: true, revision: blockPreview.revision });
+  assert.equal((await read(other)).reason, 'block-attribute');
+  await call('mode', { blockId: other, mode: 'follow', revision: confirmedBlock.revision, apply: true });
+  assert.equal((await read(other)).engine, 'katex');
+  await call('mode', { documentId: id, mode: 'follow', revision: (await call('mode', { documentId: id })).revision, apply: true });
+  assert.equal((await read(other)).engine, 'typst');
+  await call('mode', { blockId: inline }, 'block-only');
+  passed('document and block language previews, writes, explicit prefixes, follow and stale refusal');
+
+  const source = await call('export', { blockId: block, format: 'source' });
+  assert.equal(source.text, first.source);
+  assert.equal(source.applied, false);
+  const markdown = await call('export', { blockId: block, format: 'markdown' });
+  assert.equal(markdown.text, '$$\n' + first.source + '\n$$');
+  assert.equal((await call('export', { blockId: inline, slot: 1, format: 'markdown' })).text, '$c_d$');
+  const svg = { blockId: other, format: 'svg', scale: 2, background: 'white' };
+  const svgPreview = await call('export', svg);
+  assert.equal(svgPreview.applied, false);
+  assert.equal(svgPreview.scale, 2);
+  assert.equal(svgPreview.source, (await read(other)).source);
+  assert.equal(svgPreview.background, 'white');
+  await call('export', { ...svg, apply: true, revision: svgPreview.revision }, 'frontend-unavailable');
+  assert.equal((await read(other)).revision, svgPreview.revision);
+  passed('source and Markdown exports, SVG preview and refusal without a connected frontend');
+
   const old = await read(other);
   saveMode('katex-first');
   assert.equal((await call('context', {})).globalMode, 'katex-first');
@@ -261,20 +341,28 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   assert.equal((await call('number', numbering)).applied, false);
   assert.equal((await read(other)).label, null);
   const result = await call('number', { ...numbering, apply: true });
-  assert.equal(result.number, '(T-R.II)');
-  assert.equal(result.reference, '((' + other + ' "Typst"))');
+  assert.equal(result.number, '(ⅱ)');
+  assert.equal(result.reference, '((' + other + ' "式"))');
   assert.equal((await read(other)).number, result.number);
-  for (const [style, expected] of [['section', '(T-1.1.1)'], ['chapter', '(T-C1.1)'], ['decimal', '(T-N1)'], ['alphabetic', '(T-A)']]) {
+  for (const [style, expected] of [['section', '(1.1.1)'], ['chapter', '(1-1)'], ['decimal', '(1)'], ['roman-upper', '(Ⅰ)'], ['circled', '①'], ['alphabetic', '(A)']]) {
     const changed = await call('number', { ...target(await read(other)), style, apply: true });
     assert.equal(changed.number, expected);
     assert.equal(changed.label, 'eq:second');
   }
+  await api('/api/block/insertBlock', { dataType: 'markdown', data: 'See ' + result.reference + ' and ' + result.reference, previousID: prefix });
+  await waitFor(async () => (await call('references', { blockId: other })).total === 2);
+  const refs = await call('references', { blockId: other, limit: 1 });
+  assert.equal(refs.nextOffset, 1);
+  assert.equal(refs.backlinks[0].kind, 'native');
   const cleared = await call('number', { ...target(await read(other)), label: '', apply: true });
   assert.equal(cleared.number, null);
   assert.equal((await read(other)).label, null);
   assert.equal((await read(other)).source, 'y = 42');
   assert.equal((await read(block)).label, 'eq:first');
-  passed('number preview, duplicate/inline refusal, five formats, native reference, removal');
+  passed('number preview, duplicate/inline refusal, seven formats, native reference, removal');
+  const audit = await call('audit', { documentId: id });
+  assert.equal(audit.issues[0].kind, 'unnumbered-target');
+  passed('two native references in one paragraph and detection after removing a number');
   return { calls, cases, tools: byName };
 }
 
