@@ -14,16 +14,25 @@ export type ShortcutKeyEvent = Readonly<{
 }>;
 
 export type ShortcutDefaults = Readonly<{
+  find: string;
+  replace: string;
   exportImage: string;
   pin: string;
   close: string;
 }>;
 
 export const defaultShortcuts: ShortcutDefaults = Object.freeze({
+  ...findShortcutsForPlatform(globalThis.navigator?.platform),
   exportImage: "Ctrl+Alt+D",
   pin: "Ctrl+Alt+P",
   close: "Escape",
 });
+
+export function findShortcutsForPlatform(platform = ""): Pick<ShortcutDefaults, "find" | "replace"> {
+  return /^Mac/i.test(platform)
+    ? { find: "Meta+F", replace: "Alt+Meta+F" }
+    : { find: "Ctrl+F", replace: "Ctrl+H" };
+}
 
 const modifierOrder = ["Ctrl", "Alt", "Shift", "Meta"] as const;
 

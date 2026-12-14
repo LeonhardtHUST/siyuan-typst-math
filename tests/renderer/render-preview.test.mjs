@@ -629,6 +629,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       showMessage: (...args) => notices.push(args),
       fetchPost,
     },
+    "./editor/formula-panel-tools.ts": await import("../../src/editor/formula-panel-tools.ts"),
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-save.ts": nativeMathSave,
     "./editor/native-math-editor.ts": {
@@ -1622,6 +1623,119 @@ test("a failed saved read does not fall back to a visible first equation",async 
   await host.flush();
   assert.equal(reads,1);
   assert.equal(host.element.firstElementChild.getAttribute(equationDisplay.displayAttribute),null);
+});
+
+test("native find shortcuts are local to the active editor and never steal IME or widget Escape", async t => {
+  const host = await conversionHost("x", {
+    dataStore: { "settings.json": { editor: { shortcutFind: "Ctrl+G", shortcutReplace: "Ctrl+H" } } },
+  });
+  t.after(() => host.plugin.onunload());
+  const doc = host.document;
+  const create = doc.createElement;
+  doc.defaultView = { AbortController, addEventListener() {}, innerHeight: 800 };
+  doc.createElement = tag => {
+    const el = create(tag);
+    el.dataset = {};
+    el.style = {};
+    el.toggleAttribute = (key, value) => value ? el.setAttribute(key, "") : el.removeAttribute(key);
+    el.select = () => {};
+    return el;
+  };
+  doc.createElementNS = (_, tag) => doc.createElement(tag);
+  const panel = doc.createElement("div");
+  const box = doc.createElement("textarea");
+  panel.removeEventListener = () => {};
+  panel.getBoundingClientRect = () => ({ top: 20, bottom: 140 });
+  box.value = "x + x";
+  box.selectionStart = box.selectionEnd = 0;
+  panel.append(box);
+  doc.body.append(panel);
+  const dispose = host.editor.options.onPanelReady(panel, host.element);
+  const keydown = panel.listeners.find(entry => entry.type === "keydown").listener;
+  function press(key, target = box, isComposing = false) {
+    let handled = false;
+    keydown({ target, key, isComposing, ctrlKey: key !== "Escape", preventDefault() { handled = true; }, stopPropagation() {} });
+    return handled;
+  }
+  const widget = () => panel.querySelector("[data-typst-find]");
+  assert.equal(press("g"), false, "unfocused formula");
+  box.focus();
+  assert.equal(press("g", box, true), false);
+  assert.equal(press("f"), false, "default was rebound");
+  assert.equal(widget(), null);
+  assert.equal(press("g"), true);
+  const query = doc.activeElement;
+  assert.equal(query.dataset.findAction, "query");
+  const replacement = widget().querySelectorAll("input")[1];
+  assert.equal(replacement.parentElement.parentElement.hidden, true);
+  assert.equal(press("h", query), true);
+  assert.equal(replacement.parentElement.parentElement.hidden, false);
+  assert.equal(press("Escape", query), false, "widget handles its own Escape");
+  box.focus();
+  assert.equal(press("Escape"), true);
+  assert.equal(widget(), null);
+  panel.querySelector("[data-typst-native-find]").onclick(new Event("click"));
+  assert.equal(doc.activeElement.dataset.findAction, "query");
+  dispose();
+  assert.equal(widget(), null);
+});
+
+test("native block toolbar manages numbering without changing the formula draft or leaving controls behind", async t => {
+  const host = await conversionHost("x", { docId: "20261129182053-doc0001" });
+  t.after(() => host.plugin.onunload());
+  const id = "20261129182053-eq00001";
+  host.element.setAttribute("data-node-id", id);
+  host.kernelAttrs.set(id, {});
+  const create = host.document.createElement;
+  host.document.createElement = tag => {
+    const node = create(tag);
+    if (tag === "input") node.select = node.focus;
+    return node;
+  };
+  const panel = host.document.createElement("div");
+  panel.removeEventListener = () => {};
+  const toolbar = host.document.createElement("div");
+  const anchor = host.document.createElement("button");
+  anchor.setAttribute("data-type", "export");
+  toolbar.append(anchor);
+  const textarea = host.document.createElement("textarea");
+  textarea.value = "unfinished draft";
+  panel.append(toolbar, textarea);
+  host.document.body.append(panel);
+  const mount = () => host.editor.options.onPanelReady(panel, host.element);
+  const button = () => panel.querySelector("[data-typst-native-numbering]");
+  const dispose = mount();
+  assert.ok(toolbar.querySelector("[data-typst-native-find]"));
+  assert.ok(button());
+  assert.equal(button().getAttribute("aria-label"), "公式编号…");
+  assert.equal(button().getAttribute("aria-haspopup"), "dialog");
+  const click = () => button().onclick(new Event("click"));
+  const dialog = () => host.document.body.querySelector("dialog");
+  click();
+  click();
+  assert.equal(host.document.body.querySelectorAll("dialog").length, 1);
+  dialog().querySelector("input").value = "eq:toolbar";
+  dialog().querySelector("select").value = "roman";
+  await dialog().querySelector("button").onclick();
+  assert.equal(dialog(), null);
+  assert.equal(host.document.activeElement, textarea);
+  assert.equal(textarea.value, "unfinished draft");
+  assert.equal(host.element.getAttribute("data-content"), "x");
+  assert.equal(host.element.getAttribute(equationOutline.equationLabelAttribute), "eq:toolbar");
+  click();
+  assert.equal(dialog().querySelector("select").value, "roman");
+  dispose();
+  assert.equal(dialog(), null);
+  assert.deepEqual(toolbar.children, [anchor]);
+  textarea.readOnly = true;
+  const readonly = mount();
+  assert.equal(button(), null);
+  readonly();
+  textarea.readOnly = false;
+  host.element.setAttribute("data-type", "inline-math");
+  const inline = mount();
+  assert.equal(button(), null);
+  inline();
 });
 
 test("equation numbering saves only the label, mirrors a confirmed change and clears it", async t => {

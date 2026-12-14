@@ -4,6 +4,7 @@ import {
   buildEditorSettingsItems,
   createEditorSettingsStore,
   defaultEditorSettings,
+  defaultToolbarButtons,
   editorSettingsPatch,
   maxEditorIndentWidth,
   minEditorIndentWidth,
@@ -26,6 +27,7 @@ const createFakeDocument = () => {
       getAttribute(name) { return this.attributes.get(name) ?? null; },
       removeAttribute(name) { this.attributes.delete(name); },
       append(...nodes) { for (const node of nodes) { node.parentNode = this; this.children.push(node); } },
+      replaceChildren(...nodes) { this.children = []; this.append(...nodes); },
       addEventListener(type, listener) { this.listeners.push({ type, listener }); },
       fire(type, event = {}) { for (const entry of this.listeners) if (entry.type === type) entry.listener(event); },
     };
@@ -81,6 +83,9 @@ test("default editor preferences include host font size and relaxed line spacing
     inlineMarginLeft: 0,
     inlineMarginRight: 0,
     inlineMarginMode: "adjacent",
+    toolbarButtons: defaultToolbarButtons,
+    shortcutFind: defaultEditorSettings.shortcutFind,
+    shortcutReplace: defaultEditorSettings.shortcutReplace,
     shortcutExportImage: "Ctrl+Alt+D",
     shortcutPin: "Ctrl+Alt+P",
     shortcutClose: "Escape",
@@ -209,6 +214,9 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     inlineMarginLeft: 12,
     inlineMarginRight: 0,
     inlineMarginMode: "always",
+    toolbarButtons: defaultToolbarButtons,
+    shortcutFind: defaultEditorSettings.shortcutFind,
+    shortcutReplace: defaultEditorSettings.shortcutReplace,
     shortcutExportImage: "Ctrl+Alt+D",
     shortcutPin: "Ctrl+Alt+P",
     shortcutClose: "Escape",
@@ -287,7 +295,7 @@ test("store keeps the confirmed value when the write throws or rejects", async (
   assert.deepEqual(store.get(), defaultEditorSettings);
 });
 
-test("panel renders eight items and the Enter combo plus inline-margin group persist changes", async () => {
+test("panel includes the toolbar and persists Enter and inline margin preferences", async () => {
   const { createElement } = createFakeDocument();
   const writes = [];
   const store = createEditorSettingsStore(
@@ -311,7 +319,7 @@ test("panel renders eight items and the Enter combo plus inline-margin group per
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 20);
+  assert.equal(items.length, 21);
   const assistance = items.filter(item => item.section === "assistance");
   assert.equal(assistance.length, 9);
   for (const item of assistance) {
@@ -654,4 +662,72 @@ test("documentation trigger saves confirmed values and restores the previous val
   assert.equal(store.get().ctrlDocs, true);
   const group = items.find(item => bySetting([item], "docsTrigger"));
   assert.match(group.element.children.at(-1).textContent, /read-back mismatch/);
+});
+
+test("toolbar settings preserve an intentional empty layout and strip unknown, fixed and repeated controls", () => {
+  assert.deepEqual(defaultToolbarButtons, [
+    "autosave", "refresh", "before", "after", "format", "fold", "issues", "find", "numbering", "history", "export", "pin",
+  ]);
+  const warnings = [];
+  const parse = toolbarButtons => parseEditorSettings({toolbarButtons}, msg => warnings.push(msg)).toolbarButtons;
+  assert.deepEqual(parse([]), []);
+  assert.deepEqual(parse(undefined), defaultToolbarButtons);
+  assert.equal(warnings.length, 0);
+  assert.deepEqual(parse(["pin", "find", "close", "unknown", "find", "format", true]), ["pin", "find", "format"]);
+  assert.deepEqual(parse("pin"), defaultToolbarButtons);
+  assert.deepEqual(parse(["removed"]), defaultToolbarButtons);
+  assert.equal(warnings.length, 3);
+  assert.ok(warnings.every(msg=>msg.includes("toolbarButtons")));
+});
+
+test("find shortcuts record, persist and clear independently from toolbar visibility", async () => {
+  const store = createEditorSettingsStore(defaultEditorSettings, async () => {});
+  const items = buildEditorSettingsItems(createFakeDocument(), store);
+  const key = bySetting(items, "shortcutFind");
+  key.fire("keydown", { key: "g", ctrlKey: true, shiftKey: true, preventDefault(){}, stopPropagation(){} });
+  bySetting(items, "shortcutReplaceClear").fire("click");
+  await new Promise(setImmediate);
+  const result = parseEditorSettings(store.get());
+  assert.equal(result.shortcutFind, "Ctrl+Shift+G");
+  assert.equal(result.shortcutReplace, "");
+  assert.deepEqual(result.toolbarButtons, defaultToolbarButtons);
+});
+
+test("toolbar controls add, remove, reorder, drag and reset, and cancelled settings restore the preview", async () => {
+  let draft = { ...defaultEditorSettings, toolbarButtons: ["format", "pin", "find"] };
+  const items = buildEditorSettingsItems(createFakeDocument(), {
+    get: () => draft,
+    update: async patch => ({ok: true, draft: true, value: draft = {...draft, ...patch}}),
+  });
+  const page = items.find(item=>item.section === "toolbar");
+  const find = (node, key, value) => {
+    if (node.getAttribute(key) === value) return node;
+    for (const child of node.children) {
+      const match = find(child, key, value);
+      if (match) return match;
+    }
+  };
+  const row = id => find(page.element, "data-toolbar-item", id);
+  const action = (id, name) => find(row(id), "data-toolbar-action", name).fire("click");
+  const visible = () => find(page.element, "data-toolbar-list", "visible").children.map(child => child.getAttribute("data-toolbar-item"));
+  const preview = find(page.element, "class", "typst-toolbar-preview");
+  assert.deepEqual(visible(), draft.toolbarButtons);
+  assert.equal(preview.children[0].children.length, 3);
+  action("pin", "up");
+  assert.deepEqual(draft.toolbarButtons, ["pin", "format", "find"]);
+  action("pin", "down");
+  action("format", "remove");
+  assert.deepEqual(draft.toolbarButtons, ["pin", "find"]);
+  action("numbering", "add");
+  assert.deepEqual(draft.toolbarButtons, ["pin", "find", "numbering"]);
+  row("numbering").fire("dragstart");
+  row("pin").fire("drop", { preventDefault(){} });
+  assert.deepEqual(draft.toolbarButtons, ["numbering", "pin", "find"]);
+  find(page.element, "data-toolbar-action", "reset").fire("click");
+  assert.deepEqual(draft.toolbarButtons, defaultToolbarButtons);
+  await new Promise(setImmediate);
+  draft = { ...draft, toolbarButtons: ["find"] };
+  page.syncPreview();
+  assert.deepEqual(visible(), ["find"]);
+  assert.equal(preview.children[0].children.length, 1);
 });

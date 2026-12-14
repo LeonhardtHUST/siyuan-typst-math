@@ -214,6 +214,7 @@ export function installAssistance(
   }
   const formatTitle = label("美化公式", "Format formula");
   const formatButton = button(controls, formatTitle, format, "iconCode");
+  formatButton.setAttribute("data-typst-assist-action", "format");
   formatButton.title += label("（右键选择规则）", " (right-click for rules)");
   function formatRules(x: number, y: number) {
     hide();
@@ -283,6 +284,7 @@ export function installAssistance(
   }
   const foldTitle = label("折叠或展开括号内的内容", "Fold or expand bracket contents");
   const foldButton = button(controls, foldTitle, toggleFold, "iconContract");
+  foldButton.setAttribute("data-typst-assist-action", "fold");
   const issueTitle = label("语法检查", "Problems");
   function listIssues() {
     if (mode === "issues") { hide(); return; }
@@ -313,6 +315,7 @@ export function installAssistance(
     show("issues", r.left, r.bottom + 4);
   }
   const issueButton = button(controls, issueTitle, listIssues, "iconInfo");
+  issueButton.setAttribute("data-typst-assist-action", "issues");
   const count = doc.createElement("span");
   issueButton.append(count);
   function menu(e: MouseEvent) {

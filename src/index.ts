@@ -12,6 +12,7 @@ import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
+import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
 import { createNativeMathEditorEnhancer, type NativeMathEditorEnterTarget } from "./editor/native-math-editor.ts";
 import { t } from "./i18n/index.ts";
 import type { ConversionDirection } from "./features/conversion/plan.ts";
@@ -2709,10 +2710,10 @@ export default class TypstPlugin extends Plugin {
           navigation.mount();
         };
       }
-      type SettingsGroup = "rendering" | "editing" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
+      type SettingsGroup = "rendering" | "editing" | "toolbar" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
       const categories: Record<SettingsGroup, string> = {
         rendering: "formulas", presets: "formulas", resources: "formulas",
-        editing: "editor", appearance: "editor", assistance: "editor",
+        editing: "editor", toolbar: "editor", appearance: "editor", assistance: "editor",
         history: "data", export: "data",
       };
       const add_setting_item = (group: SettingsGroup, item: { title: string; description: string; actionElement: HTMLElement }) => {
@@ -2802,7 +2803,7 @@ export default class TypstPlugin extends Plugin {
         description: t("index.setting.lightMath.description"),
         actionElement: light_math_select,
       });
-      for (const group of ["rendering", "editing", "appearance", "assistance"] as const) {
+      for (const group of ["rendering", "editing", "toolbar", "appearance", "assistance"] as const) {
         for (const item of editorItems.filter(item => item.section === group)) {
           add_setting_item(group, { title: item.title, description: item.description, actionElement: item.element });
         }
@@ -4048,6 +4049,10 @@ export default class TypstPlugin extends Plugin {
           applyHoverHint(closeButton, "关闭", current.shortcutClose);
         };
         applyShortcutHints();
+        const panelTextarea = panel.querySelector("textarea");
+        const panelTools = installFormulaPanelTools(panel, panelTextarea, historyButton, editorAppearance,
+          equation_numbering_action(renderElement));
+
         const closeNativePanel = (): void => {
           if (closeButton !== null) {
             closeButton.click();
@@ -4066,6 +4071,7 @@ export default class TypstPlugin extends Plugin {
         const onShortcutKeyDown = (event: KeyboardEvent): void => {
           // A configured panel shortcut must never preempt the textarea's save handler.
           if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "s" || event.key === "S")) return;
+          if (panelTools.handleKeyDown(event)) return;
           const current = settingsNow();
           const action = matchesShortcut(event, current.shortcutExportImage) ? "export"
             : matchesShortcut(event, current.shortcutPin) ? "pin"
@@ -4089,7 +4095,8 @@ export default class TypstPlugin extends Plugin {
         };
         panel.addEventListener("keydown", onShortcutKeyDown as EventListener, true);
         const onOutsidePointer = (event: Event): void => {
-          if (!settingsNow().blurCloseEnabled) return;
+          // The modal lives under document.body. Its controls must not close the formula editor.
+          if (panelTools.numberingOpen || !settingsNow().blurCloseEnabled) return;
           // 首次打开时宿主仍在重排面板；同一拍里的 outside pointer 不能立刻关掉它。
           const now = typeof performance === "object" && typeof performance.now === "function" ? performance.now() : Date.now();
           if (now - panelOpenedAt < 250) return;
@@ -4103,8 +4110,9 @@ export default class TypstPlugin extends Plugin {
           closeNativePanel();
         };
         document.addEventListener("pointerdown", onOutsidePointer, true);
-        const panelTextarea = panel.querySelector("textarea");
         return () => {
+          panelTools.dispose();
+          for (const restore of labelRestores) restore();
           handle.dispose();
           historyButton.classList.remove("block__icon--active");
           historyButton.remove();
@@ -4115,7 +4123,6 @@ export default class TypstPlugin extends Plugin {
           panel.removeEventListener("keydown", onShortcutKeyDown as EventListener, true);
           try { disposeCloseAnimation?.(); } catch { /* 宿主可能已销毁动画 */ }
           document.removeEventListener("pointerdown", onOutsidePointer, true);
-          for (const restore of labelRestores) restore();
           native_history_close?.();
         };
       },
@@ -8366,6 +8373,55 @@ export default class TypstPlugin extends Plugin {
       }
     };
 
+    const equation_numbering_action = (target: HTMLElement) => {
+      if (!is_block_math_element(target) || !editable_mode_node(target)) return null;
+      const blockId = target.getAttribute("data-node-id");
+      const docId = mode_document_id(target);
+      if (!blockId || !docId || !/^\d{14}-[a-z0-9]{7}$/.test(blockId)) return null;
+      return (onClose?: () => void) => {
+        const current = (node: HTMLElement) => editable_mode_node(node) && is_block_math_element(node) &&
+          mode_document_id(node) === docId && node.getAttribute("data-node-id") === blockId;
+        if (close_equation_label || !current(target)) return;
+        const root = target.closest<HTMLElement>(".protyle-wysiwyg");
+        if (!root) return;
+        void equations.ensure(root);
+        const previous = target.getAttribute(equationLabelAttribute);
+        const previousStyle = target.getAttribute(equationStyleAttribute);
+        const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
+        try {
+          const dismiss = openLabelDialog(document, previous ?? `eq:b${blockId}`, async (label, style) => {
+            if (label && label !== previous) {
+              await equations.ensure(root);
+              const snapshot = equations.current(root);
+              if (!snapshot?.ok || snapshot.targets.some(row => row.label === label && row.blockId !== blockId)) {
+                throw new Error("Unconfirmed equation label");
+              }
+            }
+            await saveEquationLabel(post, blockId, previous, label, () =>
+              close_equation_label === dismiss && current(target) && target.getAttribute(equationLabelAttribute) === previous &&
+              target.getAttribute(equationStyleAttribute) === previousStyle, previousStyle, style);
+            if (stopped) return;
+            equations.invalidate(docId);
+            for (const node of new Set([target, ...mode_block_targets(docId, blockId)])) {
+              if (!current(node)) continue;
+              if (label === null) node.removeAttribute(equationLabelAttribute);
+              else node.setAttribute(equationLabelAttribute, label);
+              if (!label || style === "section") node.removeAttribute(equationStyleAttribute);
+              else node.setAttribute(equationStyleAttribute, style);
+              refresh_numbers(scan_root_of(node) as HTMLElement);
+            }
+          }, label => {
+            const outline = equations.current(root);
+            return !!outline?.ok && outline.targets.some(row => row.label === label && row.blockId !== blockId);
+          }, () => { close_equation_label = null; onClose?.(); }, equationStyle(previousStyle));
+          close_equation_label = dismiss;
+          return dismiss;
+        } catch {
+          showMessage(t("equation.failed"), 5000);
+        }
+      };
+    };
+
     /**
      * 构造单公式的块菜单项。handler 与调试分发（__typstNextMenu）共用这里，
      * 保证"测试触发的处理器"与"用户点到的处理器"是同一份代码——上次功能回退就出在这层。
@@ -8380,50 +8436,8 @@ export default class TypstPlugin extends Plugin {
       });
       if (is_block_math_element(target) && editable_mode_node(target)) {
         const blockId = target.getAttribute("data-node-id");
-        const docId = mode_document_id(target);
-        if (blockId && docId && /^\d{14}-[a-z0-9]{7}$/.test(blockId)) {
-          menu.addItem({label:t("equation.menu"), click: () => {
-            const current = (node: HTMLElement) => editable_mode_node(node) && is_block_math_element(node) &&
-              mode_document_id(node) === docId && node.getAttribute("data-node-id") === blockId;
-            if (close_equation_label || !current(target)) return;
-            const root = target.closest<HTMLElement>(".protyle-wysiwyg");
-            if (!root) return;
-            void equations.ensure(root);
-            const previous = target.getAttribute(equationLabelAttribute);
-            const previousStyle = target.getAttribute(equationStyleAttribute);
-            const post = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
-            try {
-              const dismiss = openLabelDialog(document, previous ?? `eq:b${blockId}`, async (label, style) => {
-                if (label && label !== previous) {
-                  await equations.ensure(root);
-                  const snapshot = equations.current(root);
-                  if (!snapshot?.ok || snapshot.targets.some(row => row.label === label && row.blockId !== blockId)) {
-                    throw new Error("Unconfirmed equation label");
-                  }
-                }
-                await saveEquationLabel(post, blockId, previous, label, () =>
-                  close_equation_label === dismiss && current(target) && target.getAttribute(equationLabelAttribute) === previous &&
-                  target.getAttribute(equationStyleAttribute) === previousStyle, previousStyle, style);
-                if (stopped) return;
-                equations.invalidate(docId);
-                for (const node of new Set([target, ...mode_block_targets(docId, blockId)])) {
-                  if (!current(node)) continue;
-                  if (label === null) node.removeAttribute(equationLabelAttribute);
-                  else node.setAttribute(equationLabelAttribute, label);
-                  if (!label || style === "section") node.removeAttribute(equationStyleAttribute);
-                  else node.setAttribute(equationStyleAttribute, style);
-                  refresh_numbers(scan_root_of(node) as HTMLElement);
-                }
-              }, label => {
-                const outline = equations.current(root);
-                return !!outline?.ok && outline.targets.some(row => row.label === label && row.blockId !== blockId);
-              }, () => { close_equation_label = null; }, equationStyle(previousStyle));
-              close_equation_label = dismiss;
-            } catch {
-              showMessage(t("equation.failed"), 5000);
-            }
-          }});
-        }
+        const numbering = equation_numbering_action(target);
+        if (numbering) menu.addItem({label:t("equation.menu"), click: () => numbering()});
         if (blockId && /^\d{14}-[a-z0-9]{7}$/.test(blockId) && target.hasAttribute(equationLabelAttribute)) {
           menu.addItem({label:t("equation.copy"),click:async () => {
             if (!editable_mode_node(target) || target.getAttribute("data-node-id") !== blockId) return;
@@ -9064,6 +9078,7 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 }
 [data-typst-preview]:focus { outline: none; }
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
+${formulaToolbarCss}
 ${equationLinksCss}
 /* Reserve matching gutters so the formula remains centered. */
 .protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {
