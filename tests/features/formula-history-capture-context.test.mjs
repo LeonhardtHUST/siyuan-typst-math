@@ -182,3 +182,18 @@ test("ambiguous or oversized inline contexts are copy-only", () => {
     assert.equal(readFormulaCapture(second, makeDocument([b])).context.inlineSiblings, undefined);
   }
 });
+
+test("capture keeps nearby text on both sides and accepts inline text nodes", () => {
+  const formula = inlineMath("x");
+  const left = "A".repeat(160) + "前文";
+  const right = "后文" + "B".repeat(160);
+  const block = paragraph([new FakeElement("span", {}, left), formula, new FakeElement("span", {}, right)]);
+  const doc = makeDocument([block]);
+  const read = () => readFormulaCapture(formula, doc, { docId: "doc" }).context;
+  assert.equal(read().before, left.slice(-120));
+  assert.equal(read().after, right.slice(0, 120));
+  formula.previousSibling = { nodeType: 3, textContent: "更近的前文" };
+  formula.nextSibling = { nodeType: 3, textContent: "更近的后文" };
+  assert.equal(read().before, "更近的前文");
+  assert.equal(read().after, "更近的后文");
+});

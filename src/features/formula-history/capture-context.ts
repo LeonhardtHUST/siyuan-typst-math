@@ -7,13 +7,15 @@
  */
 
 import { inlineSiblingSnapshot, type FormulaContext } from "./types.ts";
-import type { HistoryCaptureRequest } from "./capture.ts";
+import { formulaExcerpt, type HistoryCaptureRequest } from "./capture.ts";
 
 type AttributeReader = { getAttribute(name: string): string | null };
 type ElementLike = AttributeReader & {
   tagName: string;
   textContent?: string | null;
   children?: ArrayLike<ElementLike>;
+  previousSibling?: { nodeType: number; textContent: string | null } | null;
+  nextSibling?: { nodeType: number; textContent: string | null } | null;
   previousElementSibling?: ElementLike | null;
   nextElementSibling?: ElementLike | null;
   parentElement?: ElementLike | null;
@@ -87,11 +89,19 @@ const headingPathOf = (block: ElementLike): string => {
 };
 
 const siblingText = (element: ElementLike, direction: "previousElementSibling" | "nextElementSibling"): string => {
+  const before = direction === "previousElementSibling";
+  const side = before ? "before" : "after";
+  // 行内公式经常紧邻文本节点，previousElementSibling 会跳过它。
+  const adjacent = before ? element.previousSibling : element.nextSibling;
+  if (adjacent?.nodeType === 3) {
+    const text = formulaExcerpt(adjacent.textContent ?? "", side, 120);
+    if (text) return text;
+  }
   const sibling = element[direction] ?? null;
   if (sibling === null) return "";
   // 相邻公式/图片本身没有有意义的正文，不要用它们的源码冒充上下文。
   if (isMathElement(sibling)) return "";
-  return clampText(textOf(sibling), 120);
+  return formulaExcerpt(sibling.textContent ?? "", side, 120);
 };
 
 const blockTextOf = (block: ElementLike): string => {
