@@ -29,7 +29,7 @@ export type ColorSchemeStore = Readonly<{
   update: (patch: Partial<ColorScheme>) => Promise<ColorSchemeWriteResult>;
 }>;
 
-export type ColorSchemeWriteResult = { ok: true } | { ok: false; reason: string };
+export type ColorSchemeWriteResult = { ok: true; draft?: boolean } | { ok: false; reason: string };
 
 export const colorSchemePresets: Readonly<Record<Exclude<ColorSchemePreset, "custom">, ColorScheme>> = Object.freeze({
   auto: Object.freeze({
@@ -174,11 +174,11 @@ export function createColorSchemeStore(
   };
 }
 
-type ColorSchemeItem = { title: string; description: string; element: HTMLElement };
+type ColorSchemeItem = { title: string; description: string; element: HTMLElement; syncPreview: () => void };
 
 const row = (documentRef: Pick<Document, "createElement">, label: string, control: HTMLElement): HTMLElement => {
   const line = documentRef.createElement("div");
-  line.setAttribute("style", "display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:center;column-gap:16px;padding:8px 12px;border-top:1px solid var(--b3-border-color);text-align:left;");
+  line.setAttribute("style", "display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;padding:8px 12px;border-top:1px solid var(--b3-border-color);text-align:left;");
   const text = documentRef.createElement("span");
   text.textContent = label;
   text.setAttribute("style", "min-width:0;text-align:left;justify-self:start;");
@@ -198,7 +198,6 @@ export function buildColorSchemeItems(
   store: ColorSchemeStore,
 ): ColorSchemeItem[] {
   const box = documentRef.createElement("div");
-  box.setAttribute("data-typst-settings-stack", "1");
   box.setAttribute("style", "display:flex;flex-direction:column;gap:8px;width:100%;max-width:none;text-align:left;");
   const presetRow = documentRef.createElement("div");
   presetRow.setAttribute("style", "display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;");
@@ -209,6 +208,7 @@ export function buildColorSchemeItems(
   const select = documentRef.createElement("select");
   select.setAttribute("class", "b3-select");
   select.setAttribute("data-color-scheme", "preset");
+  select.setAttribute("aria-label", t("settings.colorScheme.preset"));
   for (const preset of presets) {
     const option = documentRef.createElement("option");
     option.value = preset;
@@ -230,12 +230,14 @@ export function buildColorSchemeItems(
   opacity.value = String(store.get().ghostOpacity);
   opacity.setAttribute("class", "b3-text-field");
   opacity.setAttribute("data-color-scheme", "ghostOpacity");
+  opacity.setAttribute("aria-label", t("settings.colorScheme.ghostOpacity"));
   const controls = new Map<string, HTMLInputElement>();
   const previews = new Map<string, HTMLElement>();
   for (const token of colorSchemeTokenRows) {
     const input = documentRef.createElement("input");
     input.type = "color";
     input.setAttribute("data-color-scheme", token.key);
+    input.setAttribute("aria-label", t(token.labelKey));
     input.setAttribute("style", "display:none;width:34px;height:24px;padding:0;border:1px solid var(--b3-border-color);border-radius:4px;");
     const swatch = documentRef.createElement("span");
     swatch.setAttribute("data-color-scheme-swatch", token.key);
@@ -270,7 +272,7 @@ export function buildColorSchemeItems(
   const write = (patch: Partial<ColorScheme>) => {
     status.textContent = t("common.saving");
     void store.update(patch).then((result) => {
-      status.textContent = result.ok ? t("common.saved") : t("common.saveFailed", { reason: "reason" in result ? result.reason : "unknown" });
+      status.textContent = result.ok ? (result.draft ? "" : t("common.saved")) : t("common.saveFailed", { reason: "reason" in result ? result.reason : "unknown" });
       sync();
     });
   };
@@ -301,5 +303,6 @@ export function buildColorSchemeItems(
     title: t("settings.colorScheme.title"),
     description: t("settings.colorScheme.description"),
     element: box,
+    syncPreview: sync,
   }];
 }

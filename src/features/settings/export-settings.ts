@@ -3,7 +3,7 @@
  *
  * 设计边界与 editor-settings 相同：
  * - 逐字段解析；非法/空集合回落到默认 `["png"]` 并只 warn 一次；
- * - 只产出 `{ export: { formats } }` 补丁，走宿主合并写；
+ * - 只产出 `{ export: ... }` 补丁，走宿主合并写；
  * - 面板保证“至少一种格式”：取消最后一项时回滚并给出可见原因；
  * - 格式顺序固定为 svg → png → webp，避免菜单顺序随勾选历史漂移。
  */
@@ -97,7 +97,7 @@ export function exportSettingsPatch(next: ExportSettings): { export: ExportSetti
 }
 
 export type ExportSettingsWriteResult =
-  | { readonly ok: true; readonly value: ExportSettings }
+  | { readonly ok: true; readonly value: ExportSettings; readonly draft?: boolean }
   | { readonly ok: false; readonly reason: string };
 
 export type ExportSettingsStore = Readonly<{
@@ -155,13 +155,38 @@ const attachStatus = (documentRef: ItemDocument, container: HTMLElement): HTMLEl
   return status;
 };
 
-/** 三个格式复选框；取消最后一项时回滚并提示“至少保留一种”。 */
+/** 按设置项分别显示格式、快捷键、首选格式和两个开关。 */
 export function buildExportSettingsItems(
   documentRef: ItemDocument,
   store: ExportSettingsStore,
 ): ExportSettingsItem[] {
-  const box = documentRef.createElement("div");
+  const items: ExportSettingsItem[] = [];
+  // 每行独立反馈保存结果，避免搜索时把错误提示藏在其他条目下。
+  const addRow = (title: string, description: string, control: HTMLElement, sync: () => void) => {
+    const element = documentRef.createElement("div");
+    control.setAttribute("aria-label", title);
+    element.append(control);
+    const status = attachStatus(documentRef, element);
+    items.push({ title, description, element });
+    let revision = 0;
+    const update = (patch: Partial<ExportSettings>) => {
+      const current = ++revision;
+      status.textContent = t("common.saving");
+      void store.update(patch).then(result => {
+        if (revision !== current) return;
+        if (result.ok === false) {
+          sync();
+          status.textContent = t("common.saveFailed", { reason: result.reason });
+          return;
+        }
+        status.textContent = result.draft ? "" : t("common.saved");
+      });
+    };
+    return { status, update };
+  };
+
   const labelRow = documentRef.createElement("div");
+  labelRow.setAttribute("role", "group");
   labelRow.setAttribute("style", "display:flex;flex-wrap:wrap;gap:12px;align-items:center;");
   const boxes = new Map<ExportFormat, HTMLInputElement>();
   for (const format of exportFormatOrder) {
@@ -178,138 +203,75 @@ export function buildExportSettingsItems(
     labelRow.append(label);
     boxes.set(format, input);
   }
-  const copyRow = documentRef.createElement("label");
-  copyRow.setAttribute("data-export-copy-row", "1");
-  copyRow.setAttribute("style", "display:inline-flex;align-items:center;gap:6px;min-height:24px;cursor:pointer;");
-  const copyInput = documentRef.createElement("input") as HTMLInputElement;
-  copyInput.setAttribute("type", "checkbox");
-  copyInput.setAttribute("data-export-copy", "1");
-  copyInput.checked = store.get().copyToClipboard;
-  const copyText = documentRef.createElement("span");
-  copyText.textContent = t("settings.export.copyToClipboard");
-  copyRow.append(copyInput, copyText);
-  labelRow.append(copyRow);
-  const nativeRow = documentRef.createElement("label");
-  nativeRow.setAttribute("data-export-native-row", "1");
-  nativeRow.setAttribute("style", "display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:24px;margin-top:8px;cursor:pointer;");
-  const nativeInput = documentRef.createElement("input") as HTMLInputElement;
-  nativeInput.setAttribute("type", "checkbox");
-  nativeInput.setAttribute("data-export-native", "1");
-  nativeInput.checked = store.get().nativeExport;
-  const nativeText = documentRef.createElement("span");
-  nativeText.textContent = t("settings.export.nativeExport");
-  const nativeHint = documentRef.createElement("span");
-  nativeHint.setAttribute("data-export-native-hint", "1");
-  nativeHint.setAttribute("style", "font-size:12px;opacity:0.75;");
-  nativeHint.textContent = t("settings.export.nativeExportHint");
-  nativeRow.append(nativeInput, nativeText, nativeHint);
-  const shortcutModeRow = documentRef.createElement("label");
-  shortcutModeRow.setAttribute("style", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;");
-  const shortcutModeLabel = documentRef.createElement("span");
-  shortcutModeLabel.textContent = t("settings.export.shortcutMode");
-  const shortcutMode = documentRef.createElement("select") as HTMLSelectElement;
+  const formatsRow = addRow(t("settings.export.title"), t("settings.export.description"), labelRow, () => {
+    for (const [format, input] of boxes) input.checked = store.get().formats.includes(format);
+  });
+  for (const input of boxes.values()) {
+    input.addEventListener("change", () => {
+      // 连续勾选时上一笔可能还未写入，直接从控件读取最新组合。
+      const formats = exportFormatOrder.filter(format => boxes.get(format)?.checked);
+      if (formats.length === 0) {
+        input.checked = true;
+        formatsRow.status.textContent = t("settings.export.atLeastOne");
+        return;
+      }
+      formatsRow.update({ formats });
+    });
+  }
+
+  const shortcutMode = documentRef.createElement("select");
   shortcutMode.setAttribute("class", "b3-select");
   shortcutMode.setAttribute("data-export-shortcut-mode", "1");
-  for (const [value, label] of [["menu", t("settings.export.shortcutMode.menu")], ["preferred", t("settings.export.shortcutMode.preferred")]]) {
+  for (const [value, label] of [
+    ["menu", t("settings.export.shortcutMode.menu")],
+    ["preferred", t("settings.export.shortcutMode.preferred")],
+  ]) {
     const option = documentRef.createElement("option");
-    option.value = value; option.textContent = label; shortcutMode.append(option);
+    option.value = value;
+    option.textContent = label;
+    shortcutMode.append(option);
   }
-  shortcutMode.value = store.get().shortcutMode;
-  shortcutModeRow.append(shortcutModeLabel, shortcutMode);
-  const preferredLabel = documentRef.createElement("span");
-  preferredLabel.textContent = t("settings.export.preferredFormat");
-  const preferred = documentRef.createElement("select") as HTMLSelectElement;
+  const preferred = documentRef.createElement("select");
   preferred.setAttribute("class", "b3-select");
   preferred.setAttribute("data-export-preferred-format", "1");
   for (const format of exportFormatOrder) {
     const option = documentRef.createElement("option");
-    option.value = format; option.textContent = exportFormatLabels[format]; preferred.append(option);
+    option.value = format;
+    option.textContent = exportFormatLabels[format];
+    preferred.append(option);
   }
-  preferred.value = store.get().preferredFormat;
-  preferred.disabled = shortcutMode.value !== "preferred";
-  shortcutModeRow.append(preferredLabel, preferred);
-  const status = attachStatus(documentRef, box);
-  box.append(labelRow, nativeRow, shortcutModeRow);
-
+  const syncMode = () => {
+    shortcutMode.value = store.get().shortcutMode;
+    preferred.disabled = shortcutMode.value !== "preferred";
+  };
+  syncMode();
+  const modeRow = addRow(t("settings.export.shortcutMode"), t("settings.export.shortcutMode.description"), shortcutMode, syncMode);
   shortcutMode.addEventListener("change", () => {
     const value = shortcutMode.value === "preferred" ? "preferred" : "menu";
     preferred.disabled = value !== "preferred";
-    status.textContent = t("common.saving");
-    void store.update({ shortcutMode: value }).then((result) => {
-      if (!result.ok) {
-        shortcutMode.value = store.get().shortcutMode;
-        preferred.disabled = shortcutMode.value !== "preferred";
-        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
-        return;
-      }
-      status.textContent = t("common.saved");
-    });
+    modeRow.update({ shortcutMode: value });
   });
+  const syncPreferred = () => { preferred.value = store.get().preferredFormat; };
+  syncPreferred();
+  const preferredRow = addRow(
+    t("settings.export.preferredFormat"), t("settings.export.preferredFormat.description"), preferred, syncPreferred,
+  );
   preferred.addEventListener("change", () => {
-    const value = isExportFormat(preferred.value) ? preferred.value : "png";
-    status.textContent = t("common.saving");
-    void store.update({ preferredFormat: value }).then((result) => {
-      if (!result.ok) {
-        preferred.value = store.get().preferredFormat;
-        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
-        return;
-      }
-      status.textContent = t("common.saved");
-    });
+    preferredRow.update({ preferredFormat: isExportFormat(preferred.value) ? preferred.value : "png" });
   });
-  copyInput.addEventListener("change", () => {
-    status.textContent = t("common.saving");
-    void store.update({ copyToClipboard: copyInput.checked }).then((result) => {
-      if (!result.ok) {
-        copyInput.checked = store.get().copyToClipboard;
-        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
-        return;
-      }
-      status.textContent = t("common.saved");
-    });
-  });
-  nativeInput.addEventListener("change", () => {
-    status.textContent = t("common.saving");
-    void store.update({ nativeExport: nativeInput.checked }).then((result) => {
-      if (!result.ok) {
-        nativeInput.checked = store.get().nativeExport;
-        status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
-        return;
-      }
-      status.textContent = t("common.saved");
-    });
-  });
-  for (const [format, input] of boxes) {
-    input.addEventListener("change", () => {
-      // 以复选框的当前状态为准：连续快速勾选时 store.get() 可能还没提交上一笔，
-      // 若从 store 计算会把前一笔丢掉。写入仍是串行的，后一笔会带上完整集合。
-      const formats = new Set(
-        exportFormatOrder.filter((item) => boxes.get(item)?.checked === true),
-      );
-      if (!input.checked) {
-        if (formats.size <= 1) {
-          input.checked = true;
-          status.textContent = t("settings.export.atLeastOne");
-          return;
-        }
-        formats.delete(format);
-      }
-      const next = exportFormatOrder.filter((item) => formats.has(item));
-      status.textContent = t("common.saving");
-      void store.update({ formats: next }).then((result) => {
-        if (!result.ok) {
-          for (const [item, control] of boxes) control.checked = store.get().formats.includes(item);
-          status.textContent = t("common.saveFailed", { reason: "reason" in result ? result.reason : t("common.writeUnconfirmed") });
-          return;
-        }
-        status.textContent = t("common.saved");
-      });
-    });
-  }
 
-  return [{
-    title: t("settings.export.title"),
-    description: t("settings.export.description"),
-    element: box,
-  }];
+  const addToggle = (attribute: string, key: "copyToClipboard" | "nativeExport", title: string, description: string) => {
+    const input = documentRef.createElement("input");
+    input.setAttribute("type", "checkbox");
+    input.setAttribute(attribute, "1");
+    const sync = () => { input.checked = store.get()[key]; };
+    sync();
+    const row = addRow(title, description, input, sync);
+    input.addEventListener("change", () => row.update({ [key]: input.checked }));
+  };
+  addToggle(
+    "data-export-copy", "copyToClipboard", t("settings.export.copyToClipboard"), t("settings.export.copyToClipboard.description"),
+  );
+  addToggle("data-export-native", "nativeExport", t("settings.export.nativeExport"), t("settings.export.nativeExportHint"));
+  return items;
 }

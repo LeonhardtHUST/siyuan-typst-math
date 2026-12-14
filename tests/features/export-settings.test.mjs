@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { t } from "../../src/i18n/index.ts";
 import {
   buildExportSettingsItems,
   createExportSettingsStore,
@@ -78,16 +79,67 @@ test("export store commits after the merged write and rolls back on failure", as
   assert.deepEqual(failing.get().formats, ["png"]);
 });
 
-const texts = (items) => {
-  const found = [];
-  const visit = (node) => {
-    if (!node || typeof node !== "object") return;
-    if (typeof node.textContent === "string" && node.textContent) found.push(node.textContent);
-    for (const child of node.children ?? []) visit(child);
-  };
-  for (const item of items) visit(item.element);
-  return found;
-};
+test("each export preference has its own title, explanation, control and status", () => {
+  const store = createExportSettingsStore(defaultExportSettings, async () => {});
+  const items = buildExportSettingsItems(createFakeDocument(), store);
+  const fields = [
+    ["data-export-format", "settings.export.title"],
+    ["data-export-shortcut-mode", "settings.export.shortcutMode"],
+    ["data-export-preferred-format", "settings.export.preferredFormat"],
+    ["data-export-copy", "settings.export.copyToClipboard"],
+    ["data-export-native", "settings.export.nativeExport"],
+  ];
+  assert.equal(items.length, fields.length);
+  for (const [index, [attribute, titleKey]] of fields.entries()) {
+    const row = items[index];
+    assert.equal(row.title, t(titleKey));
+    assert.ok(row.description && !row.description.startsWith("settings.export."));
+    assert.equal(row.element.children[0].getAttribute("aria-label"), row.title);
+    assert.ok(controls([row], attribute).length);
+    assert.equal(controls([row], "data-export-settings-status").length, 1);
+  }
+});
+
+test("shortcut mode enables the preferred format and restores both controls on write failure", async () => {
+  const store = createExportSettingsStore(defaultExportSettings, async (patch) => {
+    if (patch.export.shortcutMode === "menu") throw new Error("not written");
+  });
+  const items = buildExportSettingsItems(createFakeDocument(), store);
+  const [mode] = controls(items, "data-export-shortcut-mode");
+  const [preferred] = controls(items, "data-export-preferred-format");
+  assert.equal(preferred.disabled, true);
+  mode.value = "preferred";
+  mode.fire("change");
+  assert.equal(preferred.disabled, false);
+  await new Promise(setImmediate);
+  assert.equal(store.get().shortcutMode, "preferred");
+  mode.value = "menu";
+  mode.fire("change");
+  assert.equal(preferred.disabled, true);
+  await new Promise(setImmediate);
+  assert.equal(mode.value, "preferred");
+  assert.equal(preferred.disabled, false);
+  const statuses = controls(items, "data-export-settings-status");
+  assert.match(statuses[1].textContent, /not written/);
+  assert.equal(statuses[2].textContent, "");
+});
+
+test("draft export updates do not claim that settings have been saved", async () => {
+  let draft = defaultExportSettings;
+  const items = buildExportSettingsItems(createFakeDocument(), {
+    get: () => draft,
+    update: async patch => {
+      draft = { ...draft, ...patch };
+      return { ok: true, draft: true, value: draft };
+    },
+  });
+  const [copy] = controls(items, "data-export-copy");
+  copy.checked = true;
+  copy.fire("change");
+  await new Promise(setImmediate);
+  assert.equal(draft.copyToClipboard, true);
+  assert.ok(controls(items, "data-export-settings-status").every(status => !status.textContent));
+});
 
 test("export panel exposes the native export takeover switch", async () => {
   const { createElement } = createFakeDocument();
@@ -97,7 +149,7 @@ test("export panel exposes the native export takeover switch", async () => {
   const native = controls(items, "data-export-native");
   assert.equal(native.length, 1, "the panel renders exactly one native export control");
   assert.equal(native[0].checked, true, "native export takeover defaults to on");
-  assert.ok(texts(items).some((text) => /接管原生/.test(text)), "the row is labelled from i18n");
+  assert.equal(native[0].getAttribute("aria-label"), t("settings.export.nativeExport"));
 
   native[0].checked = false;
   native[0].fire("change");
@@ -124,7 +176,6 @@ test("export panel keeps at least one format and persists a canonical order", as
   const writes = [];
   const store = createExportSettingsStore(defaultExportSettings, async (patch) => { writes.push(patch); });
   const items = buildExportSettingsItems({ createElement }, store);
-  assert.equal(items.length, 1);
   const boxes = controls(items, "data-export-format");
   assert.deepEqual(boxes.map((box) => box.getAttribute("data-export-format")), ["svg", "png", "webp"]);
   const [svg, png, webp] = boxes;
@@ -151,4 +202,14 @@ test("export panel keeps at least one format and persists a canonical order", as
   png.fire("change");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.deepEqual(store.get().formats, ["svg", "webp"]);
+
+  // 两项可以缩减到一项，不能取消最后一项。
+  webp.checked = false;
+  webp.fire("change");
+  await new Promise(setImmediate);
+  assert.deepEqual(store.get().formats, ["svg"]);
+  svg.checked = false;
+  svg.fire("change");
+  assert.equal(svg.checked, true);
+  assert.equal(controls(items, "data-export-settings-status")[0].textContent, t("settings.export.atLeastOne"));
 });

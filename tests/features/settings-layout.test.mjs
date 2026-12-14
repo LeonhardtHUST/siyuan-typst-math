@@ -92,13 +92,14 @@ test("settings search ignores case and character width and requires every query 
   assert.equal(matchesSetting("   ", "Editor"), true);
 });
 
-function navigationFixture() {
+function navigationFixture(grouped = false) {
   const doc = {
     createElement(tag) {
       const element = createElement(tag);
       element.classList.remove = name => element.classList.values.delete(name);
       element.classList.toggle = (name, on) => on ? element.classList.add(name) : element.classList.remove(name);
       element.value = "";
+      element.querySelector = () => null;
       element.remove = () => {
         const siblings = element.parentElement?.children;
         if (siblings) siblings.splice(siblings.indexOf(element), 1);
@@ -130,7 +131,7 @@ function navigationFixture() {
     row.append(control);
     rows.push(row);
     content.append(row);
-    nav.register(control,group,title,"");
+    nav.register(control,group,title,"", grouped ? (group === "Editor" ? "Editing" : "Data") : "");
   }
   return { content, nav, rows, doc };
 }
@@ -139,8 +140,9 @@ test("category navigation preserves live controls, filters nested labels and sur
   const { content, nav, rows } = navigationFixture();
   const control = rows[0].children[0];
   nav.mount();
-  const [rail, pane] = content.children[0].children;
-  const [search, buttons, select] = rail.children;
+  const [toolbar, rail, pane] = content.children[0].children;
+  const [search, result] = toolbar.children;
+  const [buttons, select] = rail.children;
   const [empty, editor, exports] = pane.children;
   assert.equal(select.value, "Editor");
   assert.equal(editor.hidden, false);
@@ -152,6 +154,7 @@ test("category navigation preserves live controls, filters nested labels and sur
   search.value = "ctrl";
   search.oninput();
   assert.equal(select.value, "");
+  assert.match(result.textContent, /^1 /);
   assert.equal(buttons.children[2].disabled, true);
   assert.equal(editor.hidden, false);
   assert.equal(rows[0].classList.contains("typst-settings-filtered"), false);
@@ -183,4 +186,45 @@ test("navigation leaves an unfamiliar host layout untouched", () => {
   nav.mount();
   assert.deepEqual(content.children,[...rows,foreign]);
   assert.equal(content.classList.contains("typst-settings-host"),false);
+});
+
+test("search expands matching branches and a narrow-screen choice updates the tree", () => {
+  const { nav, content } = navigationFixture(true);
+  nav.mount();
+  const [toolbar, rail] = content.children[0].children;
+  const [search] = toolbar.children;
+  const [list, select] = rail.children;
+  const [, editing, data] = list.children;
+  assert.equal(editing.children[0].textContent, "Editing");
+  assert.equal(data.children[0].textContent, "Data");
+  data.open = false;
+  search.value = "data clipboard";
+  search.oninput();
+  assert.equal(data.open, true);
+  assert.equal(editing.children[1].disabled, true);
+  assert.equal(data.children[1].disabled, false);
+  select.value = "Export";
+  select.onchange();
+  assert.equal(data.children[1].getAttribute("aria-pressed"), "true");
+  nav.dispose();
+});
+
+test("checkbox descriptions are clickable and keyboard shortcuts remain literal text", () => {
+  const { nav, doc, rows } = navigationFixture();
+  const description = doc.createElement("div");
+  const checkbox = doc.createElement("input");
+  description.textContent = "Press Ctrl+Z to restore $$";
+  rows[0].querySelector = selector => selector === ".b3-label__text" ? description : checkbox;
+  const create = doc.createElement;
+  doc.createElement = tag => {
+    const node = create(tag);
+    node.replaceChildren = (...nodes) => { node.parts = nodes; };
+    return node;
+  };
+  description.replaceChildren = label => { description.label = label; };
+  nav.mount();
+  assert.ok(checkbox.id);
+  assert.equal(description.label.htmlFor, checkbox.id);
+  assert.deepEqual(description.label.parts.map(part => part.textContent ?? part), ["Press ", "Ctrl+Z", " to restore ", "$$", ""]);
+  nav.dispose();
 });

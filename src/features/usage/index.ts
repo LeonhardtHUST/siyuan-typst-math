@@ -11,7 +11,7 @@ export function createUsageController(options: Options) {
     const tr = (zh: string, en: string) => currentLocale() === "zh_CN" ? zh : en;
     const section = doc.createElement("details");
     const title = doc.createElement("summary");
-    title.textContent = tr("公式写法偏好与批量替换","Math spelling preferences and bulk replacement");
+    title.textContent = tr("写法偏好与批量替换","Math spelling preferences and bulk replacement");
     const controls = doc.createElement("fieldset");
     controls.setAttribute("style","min-width:0;border:none;padding:8px 0");
     const status = doc.createElement("p");
@@ -21,7 +21,7 @@ export function createUsageController(options: Options) {
     rows.setAttribute("style","max-height:15rem;overflow:auto;margin:8px 0");
     const hint = doc.createElement("p");
     hint.textContent = tr(
-      "偏好选好后立即保存。扫描只统计已打开笔记本里的公式，不改笔记。每组至少出现 20 次且多数写法的 95% 置信区间下限超过一半时，才会自动填入空白项。",
+      "更改偏好后立即保存。扫描只统计已打开笔记本里的公式，不改笔记。每组至少出现 20 次且多数写法的 95% 置信区间下限超过一半时，才会自动填入空白项。",
       "Preferences save immediately. Scan counts formulas in open notebooks and fills unset preferences after 20 observations with a majority at 95% confidence. Scanning leaves notes unchanged.");
     const selected = new Set<string>();
     let counts: Counts = {};

@@ -1,20 +1,5 @@
-/**
- * 设置面板的统一布局与思源风格控件（用户需求 #8）。
- *
- * 宿主的 `Setting.addItem` 会把 `actionElement` 放进 `.b3-label` 的右侧列
- * （通常带 `fn__size200`）。历史实现直接塞原生 `<input>`/`<button>`，导致：
- * - 原生控件与 `b3-*` 组件混用，视觉不一致；
- * - 多个按钮/输入并排时被压扁、溢出；
- * - 窄窗口（900/600/360）下固定 200px 列与说明文字互相挤压。
- *
- * 本模块只做**样式与结构归一**，不改任何设置行为：
- * - `typst-settings-control` 作为 actionElement 自身的 flex 容器（不额外包一层，
- *   避免改变宿主/测试对 actionElement 的引用）；
- * - 控件按标签补 `b3-button` / `b3-select` / `b3-text-field`；
- * - 文件选择等无法完全 b3 化的原生控件放入 `typst-settings-native` 容器样式；
- * - `:has()` 只命中包含本插件控件的行，不影响其它插件或宿主设置。
- */
-
+/** Normalize SiYuan controls in place. Keep their values and event handlers
+ * when switching categories, searching or reopening the settings dialog. */
 import { currentLocale } from "../../i18n/index.ts";
 
 export const typstSettingsControlClass = "typst-settings-control";
@@ -105,6 +90,7 @@ export function prepareSettingsActionElement<T extends HTMLElement>(element: T):
 type NavigationItem = {
   element: HTMLElement;
   group: string;
+  category: string;
   title: string;
   description: string;
 };
@@ -115,6 +101,32 @@ const searchable = (text: string) => text.normalize("NFKC").toLowerCase();
 export function matchesSetting(query: string, text: string): boolean {
   const indexed = searchable(text);
   return searchable(query).trim().split(/\s+/).every(term => indexed.includes(term));
+}
+
+// Only format literal keys and formula syntax. Descriptions come from the
+// existing host row and stay plain text for searching and screen readers.
+const settingToken = /(custom-(?:typstmath|katexmath)=1|\\t(?:raw)?\{\}|\$\$|￥￥|(?:Ctrl\+|Shift\+|Alt\+)+(?:[A-Z]\b|Tab|Enter)|\b(?:Backspace|Enter|Tab|Ctrl|Esc)\b|⌘(?:\+Z)?)/g;
+let nextToggleId = 0;
+
+function formatSettingDescription(doc: Document, row: HTMLElement): void {
+  const description = row.querySelector<HTMLElement>(".b3-label__text");
+  if (!description || description.childElementCount) return;
+  const parts = (description.textContent ?? "").split(settingToken);
+  const checkbox = row.querySelector<HTMLInputElement>(".typst-settings-control > input[type=checkbox]:first-child");
+  const label = checkbox ? doc.createElement("label") : null;
+  const content = label ?? description;
+  if (label && checkbox) {
+    checkbox.id ||= "typst-setting-toggle-" + (++nextToggleId);
+    label.htmlFor = checkbox.id;
+    description.replaceChildren(label);
+  }
+  if (!label && parts.length === 1) return;
+  content.replaceChildren(...parts.map((part, index) => {
+    if (index % 2 === 0) return part;
+    const code = doc.createElement("code");
+    code.textContent = part;
+    return code;
+  }));
 }
 
 /**
@@ -128,24 +140,27 @@ export function createSettingsNavigation(doc: Document) {
     unmount?.();
     unmount = undefined;
   };
-  const register = (element: HTMLElement, group: string, title: string, description: string) => {
-    items.push({ element, group, title, description });
+  const register = (element: HTMLElement, group: string, title: string, description: string, category = "") => {
+    items.push({ element, group, title, description, category });
   };
   function mount() {
     dispose();
     const content = items[0]?.element.closest?.<HTMLElement>(".b3-dialog__content");
     if (!content) return;
+    const categories = new Map(items.map(item => [item.group, item.category]));
     const entries: Array<{ row: HTMLElement; group: string; text: string }> = [];
     for (const item of items) {
       const row = item.element.closest<HTMLElement>(".b3-label.config-item");
       if (!row || row.parentElement !== content) return;
       // Include compound controls (e.g. hover and Ctrl), never textarea/input values.
-      const labels = Array.from(item.element.querySelectorAll("label, summary, button, [aria-label], [placeholder]"),
+      const labels = Array.from(item.element.querySelectorAll("label, summary, button, option, [aria-label], [placeholder]"),
         el => el.getAttribute("aria-label") ?? el.getAttribute("placeholder") ?? el.textContent);
-      const text = [item.group, item.title, item.description, ...labels].join(" ");
+      const text = [item.category, item.group, item.title, item.description, ...labels].join(" ");
       entries.push({ row, group: item.group, text });
     }
     if (new Set(entries.map(item => item.row)).size !== content.childElementCount) return;
+
+    for (const { row } of entries) formatSettingDescription(doc, row);
 
     const zh = currentLocale() === "zh_CN";
     const all = zh ? "全部设置" : "All settings";
@@ -159,20 +174,27 @@ export function createSettingsNavigation(doc: Document) {
     search.placeholder = zh ? "搜索设置" : "Search settings";
     search.setAttribute("aria-label", search.placeholder);
     search.className = "b3-text-field";
+    const toolbar = doc.createElement("div");
+    toolbar.className = "typst-settings-search";
+    const result = doc.createElement("span");
+    result.setAttribute("role", "status");
+    toolbar.append(search, result);
     const list = doc.createElement("div");
     const select = doc.createElement("select");
     select.className = "b3-select";
     select.setAttribute("aria-label", name);
-    rail.append(search, list, select);
+    rail.append(list, select);
     const pane = doc.createElement("div");
     pane.className = "typst-settings-pages";
     const empty = doc.createElement("p");
     empty.setAttribute("role", "status");
     empty.textContent = zh ? "没有找到匹配的设置" : "No matching settings";
     pane.append(empty);
-    root.append(rail, pane);
+    root.append(toolbar, rail, pane);
 
-    const names = [...new Set(entries.map(item => item.group))];
+    const branches = new Map<string, HTMLDetailsElement>();
+    const names = [...new Set(categories.values())].flatMap(category =>
+      [...categories.keys()].filter(group => categories.get(group) === category));
     let selected = names[0];
     const sections = names.map(group => {
       const section = doc.createElement("section");
@@ -190,7 +212,20 @@ export function createSettingsNavigation(doc: Document) {
       const count = doc.createElement("span");
       button.append(group || all, count);
       button.onclick = () => choose(group);
-      list.append(button);
+      const category = categories.get(group);
+      if (category) {
+        let branch = branches.get(category);
+        if (!branch) {
+          branch = doc.createElement("details");
+          const summary = doc.createElement("summary");
+          summary.textContent = category;
+          branch.open = true;
+          branch.append(summary);
+          branches.set(category, branch);
+          list.append(branch);
+        }
+        branch.append(button);
+      } else list.append(button);
       const option = doc.createElement("option");
       option.value = group;
       select.append(option);
@@ -198,6 +233,8 @@ export function createSettingsNavigation(doc: Document) {
     });
     function choose(group: string) {
       selected = group;
+      const branch = branches.get(categories.get(group) ?? "");
+      if (branch) branch.open = true;
       render();
     }
     function render() {
@@ -214,18 +251,23 @@ export function createSettingsNavigation(doc: Document) {
         total += found;
         section.hidden = !found || Boolean(selected && group !== selected);
       }
+      const filtering = Boolean(search.value.trim());
+      result.textContent = filtering && total ? (zh ? `${total} 项设置` : `${total} ${total === 1 ? "setting" : "settings"}`) : "";
       empty.hidden = total > 0;
       for (const { button, option, count, group } of choices) {
         const n = counts.get(group) ?? total;
         button.disabled = option.disabled = group !== "" && n === 0;
         button.setAttribute("aria-pressed", String(group === selected));
-        count.textContent = String(n);
+        count.textContent = filtering ? String(n) : "";
         option.textContent = (group || all) + " (" + n + ")";
       }
       select.value = selected;
       pane.scrollTop = 0;
     }
-    search.oninput = () => choose("");
+    search.oninput = () => {
+      if (search.value.trim()) for (const branch of branches.values()) branch.open = true;
+      choose("");
+    };
     search.onkeydown = event => {
       if (event.key === "Escape" && search.value && !event.isComposing) {
         event.preventDefault();
@@ -308,47 +350,93 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
   word-break: normal;
 }
 .typst-settings-browser {
+  --settings-accent: var(--b3-theme-primary, #3575f0);
+  --settings-line: var(--b3-border-color, #80808040);
+  --settings-hover: var(--b3-list-hover, #80808016);
+  --settings-muted: var(--b3-theme-on-surface, #777);
   display: grid;
-  grid-template-columns: clamp(164px, 24%, 216px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: clamp(180px, 23%, 224px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
-  font-family: var(--typst-math-ui-font, var(--b3-font-family, sans-serif));
+  background: var(--b3-theme-background);
+  color: var(--b3-theme-on-background);
+  font: 14px/1.5 var(--typst-math-ui-font, var(--b3-font-family, sans-serif));
 }
-.typst-settings-browser > nav {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: 14px 10px;
-  border-inline-end: 1px solid var(--b3-border-color);
-  background-color: var(--b3-theme-surface);
-}
-.typst-settings-browser > nav > div { overflow: auto; }
-.typst-settings-browser > nav > select { display: none; }
-.typst-settings-browser > nav > :is(select,input) { width: 100%; min-width: 0; box-sizing: border-box; }
-.typst-settings-browser > nav button {
+.typst-settings-search {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 22px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: 1px solid var(--settings-line);
+  background: var(--b3-theme-surface);
+}
+.typst-settings-search:focus-within { border-color: var(--settings-accent); }
+.typst-settings-search::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: var(--settings-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.8'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.typst-settings-search input.b3-text-field {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none !important;
+  font: inherit;
+  outline: none;
+}
+.typst-settings-search span { font-size: 12px; color: var(--settings-muted); }
+.typst-settings-browser > nav {
+  min-height: 0;
+  padding: 0 12px 16px;
+  border-inline-end: 1px solid var(--settings-line);
+  overflow-y: auto;
+}
+.typst-settings-browser > nav > select { display: none; }
+.typst-settings-browser > nav :is(button,summary) {
+  display: flex;
+  align-items: center;
   width: 100%;
-  gap: 6px;
-  margin-block: 2px;
-  padding: 8px 10px;
-  border: none;
-  border-radius: var(--b3-border-radius, 5px);
+  box-sizing: border-box;
+  gap: 7px;
+  margin: 1px 0;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 4px;
   cursor: pointer;
   font: inherit;
-  font-size: 14px;
   text-align: start;
   color: inherit;
   background: transparent;
   overflow-wrap: anywhere;
 }
-.typst-settings-browser > nav button > span { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .75; }
+.typst-settings-browser > nav summary { margin-top: 6px; font-weight: 600; }
+.typst-settings-browser > nav summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  margin-inline-end: 3px;
+}
+.typst-settings-browser > nav details[open] summary::before { transform: translateY(-2px) rotate(45deg); }
+.typst-settings-browser > nav button { justify-content: space-between; padding-inline-start: 27px; }
+.typst-settings-browser > nav details button { padding-inline-start: 36px; }
+.typst-settings-browser > nav button > span { font-size: 12px; font-variant-numeric: tabular-nums; }
 .typst-settings-browser > nav button:disabled { cursor: default; opacity: .45; }
-.typst-settings-browser > nav button:hover:enabled { background: var(--b3-list-hover, #80808018); }
+.typst-settings-browser > nav :is(button:enabled, summary):hover { background: var(--settings-hover); }
 .typst-settings-browser > nav button[aria-pressed="true"] {
-  color: var(--b3-theme-primary);
+  color: var(--b3-theme-on-background);
+  box-shadow: inset 3px 0 var(--settings-accent);
   background: var(--b3-theme-primary-lightest, #4285cc18);
   font-weight: 600;
 }
@@ -356,32 +444,92 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
   overflow: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
-  padding: 0 20px 16px;
-  background-color: var(--b3-theme-background);
+  padding: 0 22px 20px 16px;
 }
-.typst-settings-pages h3 { font-size: 16px; margin: 18px 0 4px; line-height: 1.5; }
-.typst-settings-pages .config-item { padding: 14px 0; gap: 8px; flex-wrap: wrap; }
-.typst-settings-pages .config-item > .fn__space,
-.typst-settings-pages .config-item > .fn__flex-1:has(.config-name:empty):not(:has(.b3-label__text)),
+.typst-settings-pages h3 { font-size: 21px; font-weight: 650; margin: 0 14px 6px; line-height: 1.55; }
+.typst-settings-pages section:not([hidden]) ~ section h3 { margin-top: 18px; }
+.typst-settings-pages .b3-label.config-item {
+  display: block;
+  margin: 1px 0;
+  padding: 13px 14px;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  box-sizing: border-box;
+}
+.typst-settings-pages .config-item:hover,
+.typst-settings-pages .config-item:focus-within { background: var(--settings-hover); }
+.typst-settings-pages .config-item:focus-within { box-shadow: inset 0 0 0 1px var(--settings-accent); }
+.typst-settings-pages .config-item .config-name { font-size: 15px; font-weight: 600; line-height: 1.5; }
+.typst-settings-pages .config-item .b3-label__text {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 4px 0 0;
+  color: var(--settings-muted);
+  color: color-mix(in srgb, var(--settings-muted) 80%, var(--b3-theme-on-background));
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.typst-settings-pages .b3-label__text label { cursor: pointer; }
+.typst-settings-pages .b3-label__text code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font: 0.92em var(--b3-font-family-code, monospace);
+  overflow-wrap: anywhere;
+}
+.typst-settings-pages .config-item .fn__hr { height: 8px; margin: 0; }
+.typst-settings-pages .config-item > .fn__block { min-width: 0; max-width: 100%; }
 .typst-settings-pages [role=status]:empty,
-/* SiYuan gives section an explicit display value, overriding the UA [hidden] rule. */
 .typst-settings-pages > section[hidden],
 .typst-settings-pages .typst-settings-filtered { display: none !important; }
-.typst-settings-pages .config-item > :is(.fn__block, .fn__flex-1, .fn__size200) { min-width: 0; max-width: 100%; }
-.typst-settings-pages .config-item > .fn__size200:not(.typst-settings-leaf) { flex: 1 1 100%; width: 100% !important; }
 .typst-settings-pages :is(input,select,textarea,button,details,label,pre) { box-sizing: border-box; max-width: 100%; }
+.typst-settings-pages :is(select.typst-settings-leaf, .typst-settings-control > select.b3-select) {
+  width: min(340px, 100%);
+  min-width: 0;
+  height: 32px;
+  font-size: 14px;
+}
+.typst-settings-pages .config-item :is(input,textarea).b3-text-field:not(:focus) {
+  box-shadow: inset 0 0 0 1px var(--settings-line);
+}
 .typst-settings-pages .typst-settings-control > .b3-button { white-space: normal; height: auto; }
 .typst-settings-pages .typst-settings-control label { flex-wrap: wrap; }
+.typst-settings-pages input[type=checkbox] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--settings-accent);
+  cursor: pointer;
+  order: -1;
+}
+.typst-settings-pages .typst-settings-control > [role=status] { flex-basis: 100%; }
+/* A standalone checkbox shares the description line. Compound controls keep their labels. */
+.typst-settings-pages .config-item > .fn__block:has(> .typst-settings-control > input[type=checkbox]:first-child) {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
+}
+.typst-settings-pages .config-item .typst-settings-control:has(> input[type=checkbox]:first-child) { display: contents; }
+.typst-settings-pages .config-item .typst-settings-control > input[type=checkbox]:first-child { grid-area: 2 / 1; margin-top: 7px; }
+.typst-settings-pages .config-item .config-name,
+.typst-settings-pages .config-item [role=status] { grid-column: 1 / -1; }
+.typst-settings-pages .config-item .b3-label__text { grid-column: 2; }
+.typst-settings-pages .config-item .fn__hr:has(+ .typst-settings-control > input[type=checkbox]:first-child) { display: none; }
 .typst-settings-pages details { width: 100%; }
 .typst-settings-pages summary { cursor: pointer; }
 @container typst-settings (max-width: 640px) {
-  .typst-settings-browser { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .typst-settings-browser > nav { flex-direction: row; gap: 8px; padding: 10px; border: 0; border-bottom: 1px solid var(--b3-border-color); }
+  .typst-settings-browser { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .typst-settings-search { margin: 10px 12px 8px; }
+  .typst-settings-browser > nav { padding: 0 12px 8px; border: 0; }
   .typst-settings-browser > nav > div { display: none; }
-  .typst-settings-browser > nav > select { display: block; }
-  .typst-settings-pages { padding-inline: 12px; }
-  .typst-settings-pages .config-item > .fn__size200 { width: 100% !important; }
-  .typst-settings-pages .config-item > .fn__flex-1 { flex-basis: 100%; }
+  .typst-settings-browser > nav > select { display: block; width: 100%; }
+  .typst-settings-pages { padding-inline: 4px; }
+  .typst-settings-pages h3 { font-size: 18px; margin: 6px 8px; }
+  .typst-settings-pages .b3-label.config-item { padding: 10px 8px; }
   .typst-settings-pages .typst-settings-control { flex-direction: column; align-items: stretch; }
 }
 `;

@@ -428,13 +428,12 @@ export function buildEditorSettingsItems(
 
   const autoBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.autoInline.title"));
     const input = documentRef.createElement("input");
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-editor-setting", "autoInlineMath");
     input.checked = store.get().autoInlineMath;
-    label.append(input);
-    autoBox.append(label);
+    input.setAttribute("aria-label", t("settings.editor.autoInline.title"));
+    autoBox.append(input);
     // 状态行在控件之后：失败原因不会把这一项顶到上一行，也不会跑到控件左边。
     const status = attachStatus(documentRef, autoBox);
     const update = createUpdateBinding(status, () => { input.checked = store.get().autoInlineMath; });
@@ -452,13 +451,12 @@ export function buildEditorSettingsItems(
 
   const restoreBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.restoreSymbols.title"));
     const input = documentRef.createElement("input");
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-editor-setting", "restoreSymbols");
     input.checked = store.get().restoreSymbols;
-    label.append(input);
-    restoreBox.append(label);
+    input.setAttribute("aria-label", t("settings.editor.restoreSymbols.title"));
+    restoreBox.append(input);
     const status = attachStatus(documentRef, restoreBox);
     const update = createUpdateBinding(status, () => { input.checked = store.get().restoreSymbols; });
     input.addEventListener("change", () => {
@@ -475,7 +473,6 @@ export function buildEditorSettingsItems(
 
   const indentModeBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.indentMode.title"));
     const select = documentRef.createElement("select");
     select.setAttribute("class", "b3-select");
     select.setAttribute("data-editor-setting", "indentMode");
@@ -486,8 +483,8 @@ export function buildEditorSettingsItems(
       select.append(option);
     }
     select.value = store.get().indentMode;
-    label.append(select);
-    indentModeBox.append(label);
+    select.setAttribute("aria-label", t("settings.editor.indentMode.title"));
+    indentModeBox.append(select);
     const status = attachStatus(documentRef, indentModeBox);
     const update = createUpdateBinding(status, () => { select.value = store.get().indentMode; });
     select.addEventListener("change", () => {
@@ -504,7 +501,6 @@ export function buildEditorSettingsItems(
 
   const indentWidthBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.indentWidth.title"));
     const select = documentRef.createElement("select");
     select.setAttribute("class", "b3-select");
     select.setAttribute("data-editor-setting", "indentWidth");
@@ -515,8 +511,8 @@ export function buildEditorSettingsItems(
       select.append(option);
     }
     select.value = String(store.get().indentWidth);
-    label.append(select);
-    indentWidthBox.append(label);
+    select.setAttribute("aria-label", t("settings.editor.indentWidth.title"));
+    indentWidthBox.append(select);
     const status = attachStatus(documentRef, indentWidthBox);
     const update = createUpdateBinding(status, () => { select.value = String(store.get().indentWidth); syncPreview(); });
     select.addEventListener("change", () => {
@@ -534,13 +530,12 @@ export function buildEditorSettingsItems(
 
   const guidesBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("appearance.showGuides"));
     const input = documentRef.createElement("input");
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-editor-setting", "indentGuides");
     input.checked = store.get().indentGuides;
-    label.append(input);
-    guidesBox.append(label);
+    input.setAttribute("aria-label", t("appearance.showGuides"));
+    guidesBox.append(input);
     const status = attachStatus(documentRef, guidesBox);
     const update = createUpdateBinding(status, () => { input.checked = store.get().indentGuides; syncPreview(); });
     input.addEventListener("change", () => {
@@ -557,7 +552,6 @@ export function buildEditorSettingsItems(
 
   const enterActionBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.enterAction.title"));
     const select = documentRef.createElement("select");
     select.setAttribute("class", "b3-select");
     select.setAttribute("data-editor-setting", "enterAction");
@@ -571,8 +565,8 @@ export function buildEditorSettingsItems(
       ? (store.get().enterAction === "finish" ? "newline" : "finish")
       : store.get().enterAction;
     select.value = effectiveEnter();
-    label.append(select);
-    enterActionBox.append(label);
+    select.setAttribute("aria-label", t("settings.editor.enterAction.title"));
+    enterActionBox.append(select);
     const status = attachStatus(documentRef, enterActionBox);
     const update = createUpdateBinding(status, () => { select.value = effectiveEnter(); });
     select.addEventListener("change", () => {
@@ -590,7 +584,6 @@ export function buildEditorSettingsItems(
 
   const failureBox = documentRef.createElement("div");
   {
-    const label = settingLabel(documentRef, t("settings.editor.renderFailure.title"));
     const select = documentRef.createElement("select");
     select.setAttribute("class", "b3-select");
     select.setAttribute("data-editor-setting", "renderFailure");
@@ -605,8 +598,8 @@ export function buildEditorSettingsItems(
       select.append(option);
     }
     select.value = store.get().renderFailure;
-    label.append(select);
-    failureBox.append(label);
+    select.setAttribute("aria-label", t("settings.editor.renderFailure.title"));
+    failureBox.append(select);
     const status = attachStatus(documentRef, failureBox);
     const update = createUpdateBinding(status, () => { select.value = store.get().renderFailure; });
     select.addEventListener("change", () => {
@@ -736,6 +729,7 @@ export function buildEditorSettingsItems(
       input.setAttribute("type", "text");
       input.setAttribute("class", "b3-text-field");
       input.setAttribute("data-editor-setting", key);
+      input.setAttribute("aria-label", t(labelKey));
       input.setAttribute("style", `flex:1 1 220px;min-width:160px;${mono ? "font-family:var(--typst-math-mono,var(--b3-font-family-code,monospace));" : "font-family:inherit;"}`);
       input.setAttribute("placeholder", t(placeholderKey));
       input.value = store.get()[key];
@@ -782,6 +776,7 @@ export function buildEditorSettingsItems(
       input.setAttribute("type", "text");
       input.setAttribute("readonly", "");
       input.setAttribute("data-editor-setting", key);
+      input.setAttribute("aria-label", t(labelKey));
       input.setAttribute("style", "width:12em;text-align:center;");
       input.value = store.get()[key];
       input.setAttribute("placeholder", t("settings.editor.shortcut.placeholder"));
@@ -842,7 +837,6 @@ export function buildEditorSettingsItems(
   }
 
   const appearance = documentRef.createElement("div");
-  appearance.setAttribute("data-typst-settings-stack", "");
   const fields = documentRef.createElement("div");
   fields.setAttribute("style", "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:12px;width:100%");
   const preview = documentRef.createElement("pre");
@@ -903,24 +897,24 @@ export function buildEditorSettingsItems(
   syncPreview();
   items.push({ section: "appearance", title: t("appearance.title"), description: t("appearance.description"),
     element: appearance, syncPreview });
-  const assistance = documentRef.createElement("div");
-  assistance.setAttribute("style", "display:grid; gap:6px; justify-items:start");
   for (const key of Object.keys(assistDefaults) as (keyof AssistSettings)[]) {
-    const label = settingLabel(documentRef, t("assist." + key));
+    const box = documentRef.createElement("div");
+    const title = t("assist." + key);
     const input = documentRef.createElement("input");
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-editor-setting", key);
     input.checked = store.get()[key];
-    label.append(input);
-    assistance.append(label);
-    const status = attachStatus(documentRef, assistance);
+    input.setAttribute("aria-label", title);
+    box.append(input);
+    const status = attachStatus(documentRef, box);
     const update = createUpdateBinding(status, () => { input.checked = store.get()[key]; });
     input.addEventListener("change", () => {
       const checked = input.checked;
       update(() => store.update({ [key]: checked }));
     });
+    items.push({ section: "assistance", title, description: t("assist." + key + ".description"), element: box });
   }
-  const docsLabel = settingLabel(documentRef, t("assist.docsTrigger"));
+  const docsBox = documentRef.createElement("div");
   const docsSelect = documentRef.createElement("select");
   docsSelect.setAttribute("class", "b3-select");
   docsSelect.setAttribute("data-editor-setting", "docsTrigger");
@@ -932,14 +926,13 @@ export function buildEditorSettingsItems(
     docsSelect.append(option);
   }
   docsSelect.value = store.get().docsTrigger;
-  docsLabel.append(docsSelect);
-  assistance.append(docsLabel);
-  const docsStatus = attachStatus(documentRef, assistance);
+  docsBox.append(docsSelect);
+  const docsStatus = attachStatus(documentRef, docsBox);
   const updateDocs = createUpdateBinding(docsStatus, () => { docsSelect.value = store.get().docsTrigger; });
   docsSelect.addEventListener("change", () => {
     const value = docsSelect.value as DocsTrigger;
     if (docsTriggers.includes(value)) updateDocs(() => store.update({ docsTrigger: value }));
   });
-  items.push({ section: "assistance", title: t("assist.title"), description: t("assist.description"), element: assistance });
+  items.push({ section: "assistance", title: t("assist.docsTrigger"), description: t("assist.docsTrigger.description"), element: docsBox });
   return items;
 }

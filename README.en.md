@@ -33,7 +33,7 @@ Select `a+b` and type a full-width `（` to get `(a+b)`. Type it again to keep f
 
 Hold `Ctrl` and hover over a keyword to open **Documentation preview** (`⌘` also works on Mac), with usage notes and formula examples rendered in the matching Typst or KaTeX syntax. The **Documentation** link has no underline, and available actions use a pointer cursor. By default, hold `Ctrl` and click the keyword to view its documentation; the card's hint follows the trigger selected in plugin settings. Existing plain-hover preferences are preserved.
 
-Open **Editor appearance** to preview font size, line height, padding and indent guide spacing. Search across categories in the sidebar. In narrow windows, search and categories move to the top.
+Open **Editor appearance** to preview font size, line height, padding and indent guide spacing. Search across categories at the top. In narrow windows, use the dropdown below the search box to switch categories.
 
 Under **Typst notation**, choose how to write symbols such as `oo` and `infinity`. Scanning open notebooks can fill unset preferences. To change existing notes, close affected documents, pause sync and preview the selected changes. The plugin keeps one local backup per workspace (up to 16 MiB). Restore only reverts verified writes that still match. Concurrent edits can still conflict. See the [backup and restore instructions in Chinese](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.18/docs/USAGE.md#2d-统一公式写法).
 

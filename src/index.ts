@@ -2646,18 +2646,20 @@ export default class TypstPlugin extends Plugin {
       const navigation = createSettingsNavigation(document);
       disposeSettingsNavigation = navigation.dispose;
       const editorItems = buildEditorSettingsItems(document, editorSettingsDraft);
+      const colorItems = buildColorSchemeItems(document, colorSchemeDraft);
       let settingsSaving = false;
-      let settingsSnapshot: Array<{ element: HTMLInputElement | HTMLSelectElement; value: string; checked: boolean }> = [];
+      let settingsSnapshot: Array<{ element: HTMLInputElement | HTMLSelectElement; value: string; checked: boolean; disabled: boolean }> = [];
       const captureSettingsSnapshot = (): void => {
         const content = mode_select.closest?.(".b3-dialog__content");
         if (!content) return;
         const elements = Array.from(content.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-          "[data-editor-setting], [data-export-format], [data-export-copy], [data-export-shortcut-mode], [data-export-preferred-format], [data-asset-source], [data-color-scheme], [data-history-setting]",
+          "[data-editor-setting], [data-export-format], [data-export-copy], [data-export-native], [data-export-shortcut-mode], [data-export-preferred-format], [data-asset-setting], [data-color-scheme], [data-history-setting]",
         ));
-        settingsSnapshot = elements.map((element) => ({ element, value: element.value, checked: element.type === "checkbox" ? element.checked : false }));
+        settingsSnapshot = elements.map((element) => ({ element, value: element.value, disabled: element.disabled, checked: element.type === "checkbox" ? element.checked : false }));
       };
       const restoreSettingsSnapshot = (): void => {
-        for (const { element, value, checked } of settingsSnapshot) {
+        for (const { element, value, checked, disabled } of settingsSnapshot) {
+          element.disabled = disabled;
           if (element.type === "checkbox") element.checked = checked;
           else element.value = value;
         }
@@ -2665,6 +2667,7 @@ export default class TypstPlugin extends Plugin {
       const resetDraftSettings = (): void => {
         for (const store of draftStores) store.reset();
         restoreSettingsSnapshot();
+        for (const item of colorItems) item.syncPreview();
         mode_select.value = render_mode;
         for (const item of editorItems) item.syncPreview?.();
       };
@@ -2677,7 +2680,8 @@ export default class TypstPlugin extends Plugin {
         return { ok: true };
       };
       const setting = new Setting({
-        width: "min(960px, 94vw)",
+        width: "min(1040px, 94vw)",
+        height: "min(800px, 90vh)",
         destroyCallback: () => {
           navigation.dispose();
           if (!settingsSaving) resetDraftSettings();
@@ -2706,30 +2710,19 @@ export default class TypstPlugin extends Plugin {
         };
       }
       type SettingsGroup = "rendering" | "editing" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
-      // #8：所有条目共用同一套布局/控件归一；就地处理，不改变 actionElement 引用。
+      const categories: Record<SettingsGroup, string> = {
+        rendering: "formulas", presets: "formulas", resources: "formulas",
+        editing: "editor", appearance: "editor", assistance: "editor",
+        history: "data", export: "data",
+      };
       const add_setting_item = (group: SettingsGroup, item: { title: string; description: string; actionElement: HTMLElement }) => {
-        // 长说明/显式标记的条目不再挤在标签列：标题、控件、说明各占整行。
-        if (item.description.length > 80 || item.actionElement.hasAttribute("data-typst-settings-stack")) {
-          const stack = document.createElement("div");
-          stack.setAttribute("style", "display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;text-align:left;");
-          const title = document.createElement("div");
-          title.setAttribute("style", "font-weight:600;font-size:14px;line-height:1.35;text-align:left;");
-          title.textContent = item.title;
-          const control = document.createElement("div");
-          control.setAttribute("style", "display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;");
-          control.append(item.actionElement);
-          const description = document.createElement("div");
-          description.setAttribute("style", "font-size:12px;line-height:1.5;color:var(--b3-theme-on-surface);text-align:left;white-space:normal;overflow-wrap:anywhere;");
-          description.textContent = item.description;
-          stack.append(title, control, description);
-          prepareSettingsActionElement(item.actionElement);
-          navigation.register(stack, t("group." + group), item.title, item.description);
-          setting.addItem({ ...item, title: "", description: "", direction: "column", actionElement: stack });
-          return;
+        // SiYuan's row layout puts the action below the description, regardless of locale.
+        const control = prepareSettingsActionElement(item.actionElement);
+        if (control.matches?.("select, textarea, input") && !control.hasAttribute("aria-label")) {
+          control.setAttribute("aria-label", item.title);
         }
-        prepareSettingsActionElement(item.actionElement);
-        navigation.register(item.actionElement, t("group." + group), item.title, item.description);
-        setting.addItem(item);
+        navigation.register(control, t("group." + group), item.title, item.description, t("category." + categories[group]));
+        setting.addItem({ ...item, direction: "row" });
       };
       // 预设迁移 banner：只在设置面板出现，不再用启动 toast；迁移成功即 dismiss。
       const preset_banner = document.createElement("div");
@@ -2790,21 +2783,16 @@ export default class TypstPlugin extends Plugin {
         description: t("index.setting.renderMode.description"),
         actionElement: mode_select,
       });
-      for (const item of buildColorSchemeItems(document, colorSchemeDraft)) {
-        add_setting_item("rendering", {
-          title: item.title,
-          description: item.description,
-          actionElement: item.element,
-        });
-      }
       // OPT-WIRE-01：轻量数学路径开关。默认 off，显式声明外观变化后才允许开启。
       const light_math_select = document.createElement("select");
       light_math_select.id = "typst-light-math-select";
       light_math_select.className = "b3-select fn__flex-1";
-      light_math_select.innerHTML = [
-        '<option value="off">off（默认：完整 Typst 编译器，排版与导出一致）</option>',
-        '<option value="on">on（实验：轻量渲染，更快但排版不同）</option>',
-      ].join("");
+      for (const value of ["off", "on"]) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = t("common." + value);
+        light_math_select.append(option);
+      }
       light_math_select.value = light_math_mode;
       light_math_select.addEventListener("change", () => {
         void set_light_math(light_math_select.value as LightMathMode);
@@ -2818,6 +2806,13 @@ export default class TypstPlugin extends Plugin {
         for (const item of editorItems.filter(item => item.section === group)) {
           add_setting_item(group, { title: item.title, description: item.description, actionElement: item.element });
         }
+      }
+      for (const item of colorItems) {
+        add_setting_item("rendering", {
+          title: item.title,
+          description: item.description,
+          actionElement: item.element,
+        });
       }
       const usageBox = document.createElement("div");
       usage.mount(usageBox);
@@ -3282,7 +3277,7 @@ export default class TypstPlugin extends Plugin {
         ? t("index.select-an-installation-scope")
         : scope==="document"&&!isPackageDocumentId(owner)
           ? t("index.enter-a-valid-target-document-id") : null;
-      const scopeLabelFor=(owner?:string)=>owner===undefined?t("index.scopeGlobal"):`文档 / Document: ${owner}`;
+      const scopeLabelFor=(owner?:string)=>owner===undefined?t("index.scopeGlobal"):t("index.packageDocument", { id: owner });
       const startInstall=(selection:Selection,archive:{url:string}|{file:File})=>{
         if(installing||stopped)return;
         const issue=scopeError(selection);

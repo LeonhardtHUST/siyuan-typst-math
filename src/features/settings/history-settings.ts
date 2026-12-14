@@ -122,7 +122,7 @@ export function historySettingsPatch(next: HistorySettings): { history: HistoryS
 }
 
 export type HistorySettingsWriteResult =
-  | { readonly ok: true; readonly value: HistorySettings }
+  | { readonly ok: true; readonly value: HistorySettings; readonly draft?: boolean }
   | { readonly ok: false; readonly reason: string };
 
 export type HistorySettingsStore = Readonly<{
@@ -237,7 +237,7 @@ const createWriteBinding = (status: HTMLElement, sync: () => void) => {
       }))
       .then((result) => {
         state.inflight -= 1;
-        state.outcome = result.ok ? t("common.saved") : t("common.saveFailed", { reason: failureReason(result) });
+        state.outcome = result.ok ? (result.draft ? "" : t("common.saved")) : t("common.saveFailed", { reason: failureReason(result) });
         // 仍有更新排队时先不动控件也不改状态：否则会把更新的意图回滚成旧值，或提前写"已保存"。
         if (state.inflight === 0) {
           status.textContent = state.outcome;
@@ -288,7 +288,8 @@ export function buildHistorySettingsItems(
     input.setAttribute("type", "checkbox");
     input.setAttribute("data-history-setting", "enabled");
     input.checked = store.get().enabled;
-    enabledBox.append(labelWithControl(documentRef, t("settings.history.enabled.label"), input));
+    input.setAttribute("aria-label", t("settings.history.enabled.label"));
+    enabledBox.append(input);
     const status = attachStatus(documentRef, enabledBox);
     const update = createWriteBinding(status, () => { input.checked = store.get().enabled; });
     input.addEventListener("change", () => {
@@ -310,7 +311,8 @@ export function buildHistorySettingsItems(
       historyIntervalOptions.map((value) => ({ value: String(value), label: intervalLabel(value) })),
       String(store.get().intervalSec),
     );
-    intervalBox.append(labelWithControl(documentRef, t("settings.history.interval.label"), select));
+    select.setAttribute("aria-label", t("settings.history.interval.label"));
+    intervalBox.append(select);
     const status = attachStatus(documentRef, intervalBox);
     const update = createWriteBinding(status, () => { select.value = String(store.get().intervalSec); });
     select.addEventListener("change", () => {
