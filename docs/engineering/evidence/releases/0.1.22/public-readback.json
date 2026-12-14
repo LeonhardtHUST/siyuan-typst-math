@@ -1,0 +1,54 @@
+{
+  "version": "0.1.22",
+  "commit": "bf5ef91aaadad85230c4cb43b1dbfc27dd004c60",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/13",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49283709013",
+    "conclusion": "failure",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmVerificationStep": "failure",
+    "independentReadback": "verified",
+    "failedReadback": {
+      "versionNotVisible": 31,
+      "tarballNotVisible": 29,
+      "exitCode": 3
+    },
+    "readOnlyRecheck": {
+      "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49286421918",
+      "conclusion": "success"
+    }
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.22",
+    "latestTag": "v0.1.22",
+    "releaseNotesMatchTaggedFile": true,
+    "assetSha256": {
+      "package.zip": "23c0d423224ad75a702133d4fd0d723a9ca94ec1fbec8c0c7a8d2b39091f96f6",
+      "source-supplement.tar.gz": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "SHA256SUMS": "b2958cb2e5f761c5c459da6b01499a330167af6ebd22fa33b672352ef26d3772"
+    },
+    "downloadByteMatchesLocalCandidate": true
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.22",
+    "latest": "0.1.22",
+    "filesVerifiedAgainstStage": 85,
+    "stageDigest": "7f40ca034eccd5cae56c502792f0304a2535935c5d1ca697ca0b53ec1d902ce8",
+    "integrity": "sha512-5kA7lEMITKe+SqfNbGEH+PGHKXdQHbFDxb3R1f/ww5C0pUGoIP5/KGI9qeHpF+EyOjElJsCEkLEfh2sgIQx9dw==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.22",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false
+  },
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.21",
+      "repoRef": "v0.1.21",
+      "packageZipSha256": "bedb3bc8e14061913d6bce4967c40dee617bc177483940dfbc40dab47616c802"
+    },
+    "currentVersionVisibleInIndex": false
+  },
+  "recordedAt": "2026-12-14T12:29:46.917797+00:00"
+}
