@@ -55,3 +55,78 @@ test('receipt workflow stays read-only and uses independent acceptance', () => {
   assert.match(workflow, /verify-publication\.mjs/);
   assert.doesNotMatch(workflow, /npm publish|id-token|contents: write|continue-on-error/);
 });
+
+function simulatedClock() {
+  let elapsed = 0;
+  const delays = [];
+  return { now: () => elapsed, delays, sleep: async ms => { delays.push(ms); elapsed += ms; } };
+}
+
+test('version and tarball can propagate separately beyond the old ten-minute window', async () => {
+  const clock = simulatedClock();
+  const ok = registry();
+  const events = [];
+  const result = await verifyPublication(expected, {
+    ...clock, onAttempt: entry => events.push(entry),
+    fetchImpl(url, init) {
+      if (clock.now() < 310_000 || (url.endsWith('.tgz') && clock.now() < 920_000)) return { status: 404 };
+      return ok(url, init);
+    },
+  });
+  assert.equal(result.status, 'verified');
+  assert.deepEqual(clock.delays.slice(0, 5), [5000, 10000, 20000, 30000, 30000]);
+  assert.ok(events.some(entry => entry.detail === 'tarball is not visible'));
+  assert.deepEqual(events, result.history);
+  assert.ok(events.at(-1).elapsedMs >= 920_000);
+});
+
+test('persistent 404s stop at the time budget and never count as success', async () => {
+  const clock = simulatedClock();
+  const result = await verifyPublication(expected, { ...clock, fetchImpl: registry({ absent: 1000 }) });
+  assert.equal(result.status, 'temporarily-unavailable');
+  assert.ok(clock.now() >= 1_770_000 && clock.now() <= 1_800_000);
+  assert.equal(clock.delays.length, result.history.length - 1);
+});
+
+test('slow requests count towards the propagation deadline', async () => {
+  const clock = simulatedClock();
+  const result = await verifyPublication(expected, { ...clock, fetchImpl: async () => {
+    await clock.sleep(15_000);
+    throw new Error('timeout');
+  } });
+  assert.equal(result.status, 'query-failed');
+  assert.ok(clock.now() <= 1_800_000);
+  assert.ok(result.history.length < 45);
+});
+
+test('delayed latest and SLSA statements reuse only verified bytes', async () => {
+  const ok = registry();
+  let downloads = 0, versions = 0, statements = 0;
+  const result = await verifyPublication(expected, { ...simulatedClock(), fetchImpl(url, init) {
+    if (url.endsWith('/0.1.10')) versions++;
+    if (url.endsWith('.tgz')) downloads++;
+    if (url.endsWith('/siyuan-typst-math') && versions === 1) return registry({ latest: '0.1.9' })(url, init);
+    if (url.includes('/attestations/') && ++statements === 1) return { status: 200, json: () => ({ attestations: [] }) };
+    return ok(url, init);
+  } });
+  assert.deepEqual(result.history.map(x => x.status), ['tag-mismatch', 'temporarily-unavailable', 'verified']);
+  assert.equal(downloads, 1);
+  assert.equal(versions, 3);
+});
+
+test('a changed tarball URL requires a fresh digest check even during tag propagation', async () => {
+  const ok = registry({ latest: '0.1.9' });
+  let changed = false;
+  const result = await verifyPublication(expected, { ...simulatedClock(), async fetchImpl(url, init) {
+    if (url.endsWith('/new.tgz')) return registry({ badBytes: true })(url, init);
+    const res = await ok(url, init);
+    if (url.endsWith('/0.1.10') && changed) {
+      const body = await res.json();
+      body.dist.tarball = 'https://registry.npmjs.org/new.tgz';
+      return { status: 200, json: () => body };
+    }
+    if (url.endsWith('.tgz')) changed = true;
+    return res;
+  } });
+  assert.deepEqual(result.history.map(x => x.status), ['tag-mismatch', 'integrity-mismatch']);
+});
