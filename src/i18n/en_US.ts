@@ -236,7 +236,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "index.formula-changed-reopen-the-preview": "Formula changed; reopen the preview.",
   "index.clipboard-unavailable": "Clipboard unavailable.",
   "index.copied-no-note-changed": "Copied; no note changed.",
-  "index.clipboard-denied-copy-from-the-right-column": "Clipboard denied; copy from the right column.",
+  "index.clipboard-denied-copy-from-the-right-column": "Clipboard unavailable. Copy the conversion result manually.",
   "index.conversion-preview-unavailable": "Conversion preview unavailable.",
   "index.cannot-verify-formula-and-document-ownership": "Cannot verify formula and document ownership.",
   "index.another-save-is-pending": "Another save is pending.",

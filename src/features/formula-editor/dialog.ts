@@ -1,4 +1,4 @@
-import type { HoverProbe } from "../../editor/expression-hover.ts";
+import type { HoverProbe, ExpressionHover } from "../../editor/expression-hover.ts";
 /**
  * E2-02 公式编辑器的对话框 DOM。
  *
@@ -75,6 +75,7 @@ export type EditorDocumentLike = {
 
 export type FormulaEditorCallbacks = {
   readonly hoverProbe?: HoverProbe;
+  readonly bindTracker?: ExpressionHover["bindTracker"];
   /** Optional local knowledge source; querying it never performs I/O. */
   readonly symbolSource?: SymbolSource;
   readonly readSymbolSource?: () => SymbolSource;
@@ -258,6 +259,7 @@ export const createFormulaEditorDialog = (
     indent: callbacks.indentOptions,
     hover: callbacks.hoverProbe && {
       probe: callbacks.hoverProbe,
+      bindTracker: callbacks.bindTracker,
       previewHost: previewBox as unknown as HTMLElement,
       preview: () => (previewBox as unknown as HTMLElement).querySelector("svg"),
     },

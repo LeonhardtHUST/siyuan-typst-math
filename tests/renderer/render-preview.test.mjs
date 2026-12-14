@@ -630,7 +630,9 @@ async function createHost(display = "block", raw = false, registry = false, opti
       fetchPost,
     },
     "./editor/formula-panel-tools.ts": await import("../../src/editor/formula-panel-tools.ts"),
+    "./editor/keyword-tracker.ts": await import("../../src/editor/keyword-tracker.ts"),
     "./editor/panel-motion.ts": await import("../../src/editor/panel-motion.ts"),
+    "./editor/panel-viewport.ts": await import("../../src/editor/panel-viewport.ts"),
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-save.ts": nativeMathSave,
     "./editor/native-math-editor.ts": {
