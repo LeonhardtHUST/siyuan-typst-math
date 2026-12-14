@@ -2611,6 +2611,16 @@ test("entry editor notices never interpolate source-bearing failure payloads", a
   assert.equal(host.notices.length, 2);
 });
 
+test("clicking a block preview must not select its source on pointer down", () => {
+  const selectionMode = selector => {
+    const rule = entrySource.split(selector + " {")[1]?.split("}")[0];
+    return rule?.match(/user-select:\s*(\w+)/)?.[1];
+  };
+  assert.equal(selectionMode('[data-typst-preview="block"]:has(> [data-typst-source])'), "auto");
+  assert.equal(selectionMode('[data-typst-preview="inline"]:has(> [data-typst-source])'), "all");
+  assert.equal(selectionMode('[data-typst-preview] > [data-typst-source]'), "all");
+});
+
 for (const display of ["block", "inline"]) {
   test(`${display} selection follows the output without styling the source or exported SVG`, async t => {
     const host = await createHost(display);
