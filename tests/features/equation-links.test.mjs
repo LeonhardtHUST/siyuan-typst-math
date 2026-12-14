@@ -211,3 +211,40 @@ test('multiple opted-in native references preserve text, handlers, ordinary anch
   assert.equal(b.getAttribute('data-id'), id(3));
   assert.equal(b.onclick(), 3);
 });
+
+test("row labels distinguish multiple targets in one block and never guess an ambiguous number", () => {
+  const {target, source, text, area, element, refresh, jumps} = fixture();
+  target.setAttribute("data-content", "a /* <eq:first> */ \\ b \\ c /* <eq:last> */");
+  source.setAttribute(ref, "eq:last");
+  const inline = name => {
+    const node = element({"data-type":"block-ref", "data-subtype":"s", "data-id":id(2)}, "span");
+    node.textContent = name;
+    text.append(node);
+    return node;
+  };
+  const a = inline("eq:first"), c = inline("eq:last | See {number}"), generic = inline("式");
+  refresh();
+  const attr = "data-typst-reference-text";
+  assert.equal(a.getAttribute(attr), "式 (1)");
+  assert.equal(c.getAttribute(attr), "See (2)");
+  assert.equal(generic.getAttribute(attr), null);
+  const paragraphLink = area.children[0];
+  assert.equal(paragraphLink.getAttribute(attr), "式 (2)");
+  const last = element({});
+  last.getClientRects = () => [{}];
+  target.querySelector = () => ({ shadowRoot: {
+    querySelector: selector => selector === '[data-typst-row-label="eq:last"]' ? last : null,
+  }});
+  paragraphLink.onclick(new Event("click"));
+  assert.equal(jumps[0][0], last);
+  target.setAttribute("data-content", "c /* <eq:last> */ \\ a /* <eq:first> */");
+  paragraphLink.onclick(new Event("click"));
+  assert.equal(jumps.length, 1);
+  refresh();
+  assert.equal(c.getAttribute(attr), "See (1)");
+  assert.equal(a.getAttribute(attr), "式 (2)");
+  target.setAttribute("data-content", "a /* <eq:first> */");
+  refresh();
+  assert.equal(c.getAttribute(attr), null);
+  assert.equal(generic.getAttribute(attr), "式 (1)");
+});

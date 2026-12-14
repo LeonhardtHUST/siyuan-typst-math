@@ -28,7 +28,7 @@ const NUMBER_PREFIX = /^(.*)$/;
 export function equationNumberRevision(outline: EquationOutline): string | null {
   if (outline.ok !== true) return null;
   const rows = outline.targets
-    .map((target) => [target.blockId, target.label, target.number, target.state] as const)
+    .map((target) => [target.blockId, target.label, target.number, target.state, target.line] as const)
     .sort((left, right) => (left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0));
   return JSON.stringify(rows);
 }
@@ -40,7 +40,10 @@ export function equationNumberRevision(outline: EquationOutline): string | null 
 export function resolveEquationNumber(outline: EquationOutline, blockId: string): EquationNumberResult {
   const revision = equationNumberRevision(outline);
   if (outline.ok !== true) return { ok: false, reason: "unavailable", revision };
-  const target = outline.targets.find((row) => row.blockId === blockId);
+  const matches = outline.targets.filter((row) => row.blockId === blockId);
+  // A single-caption image cannot represent multiple independently numbered rows.
+  if (matches.length > 1) return { ok: false, reason: "unavailable", revision };
+  const target = matches[0];
   if (target === undefined) return { ok: false, reason: "no-label", revision };
   if (target.state !== "unique") return { ok: false, reason: "conflict", revision };
   // The outline only accepts labels matching its own pattern, but the number is

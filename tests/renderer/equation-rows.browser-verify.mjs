@@ -1,0 +1,94 @@
+// node tests/renderer/equation-rows.browser-verify.mjs [real-three-row.svg]
+import { build } from "esbuild";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const page = mkdtempSync(join(tmpdir(), "equation-rows-"));
+const chrome = ["/usr/bin/google-chrome","/usr/bin/chromium"].find(existsSync);
+const entry = readFileSync("src/index.ts","utf8");
+const css = entry.split('style_element.id = "siyuan-typst-math-style";')[1].split("`")[1].replace(/\$\{\w+\}/g,"");
+const fixture = process.argv[2] ? readFileSync(process.argv[2],"utf8") :
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g class="typst-page"><g class="typst-group">' +
+  [0,22,78].map((y,i) => `<g transform="translate(0,${y})"><g class="typst-group"><rect width="30" height="${i===1?52:16}"/></g></g>`).join("") +
+  '</g></g></svg>';
+
+async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
+  const assert = (ok, message) => { if (!ok) throw Error(message); };
+  const style = document.createElement("style");
+  style.textContent = css + popupCss + "body{font:18px/1.4 sans-serif} main{width:640px} .katex-display{padding:6px 0;overflow:auto}";
+  document.head.append(style);
+  const root = document.querySelector("main");
+  const block = root.firstElementChild;
+  const holder = block.firstElementChild;
+  const viewport = holder.firstElementChild;
+  const shadow = viewport.attachShadow({mode:"open"});
+  const svg = sanitize(fixture);
+  assert(svg.ok, JSON.stringify(svg.detail));
+  shadow.innerHTML = svg.svg;
+  const output = shadow.firstElementChild;
+  output.style.cssText = "width:130px;height:200px;margin:auto;display:block";
+  const rows = [...output.querySelectorAll(".typst-group")].filter(group =>
+    !group.querySelector(".typst-group"));
+  assert(rows.length===3,"expected 3 real SVG rows, got " + rows.length);
+  const source = "a &= b /* <eq:a> */ \\ c &= d/e \\ e &= g^2 /* <eq:c> roman */";
+  block.dataset.content = source;
+  const paint = () => refresh(root, () => true);
+  paint();
+  const badge = label => shadow.querySelector('[data-typst-row-label="eq:' + label + '"]');
+  const center = el => { const r=el.getBoundingClientRect();return r.top+r.height/2; };
+  const gap = () => holder.getBoundingClientRect().right - badge("c").getBoundingClientRect().right;
+  assert(badge("a")?.textContent === "(1)" && badge("c")?.textContent === "(ⅰ)", "wrong numbers");
+  assert(!badge("b") && Math.abs(center(rows[2])-center(badge("c"))) < 1 && Math.abs(center(rows[0])-center(badge("a"))) < 1, "incorrect row centers");
+  assert(Math.abs(gap()-36)<1, "default inset " + gap());
+  root.style.setProperty("--typst-equation-inset","1em");
+  assert(Math.abs(gap()-18)<1, "adjusted inset " + gap());
+  root.style.width="310px";
+  output.style.width="900px";
+  viewport.scrollLeft=100;
+  assert(viewport.scrollLeft===100 && Math.abs(gap()-18)<1,"number scrolled off");
+  root.style.width="640px";
+  output.style.width="130px";
+  block.dataset.content = "a &= b \\ c &= d/e \\ e &= g^2";
+  block.setAttribute("custom-typst-equation-label","eq:c");
+  paint();
+  assert(!badge("a") && Math.abs(center(rows[2])-center(badge("c")))<1, "legacy last row");
+  const replacement = output.cloneNode(true);
+  shadow.replaceChildren(replacement);
+  await Promise.resolve();
+  assert(badge("c"), "lost on cached SVG replacement");
+  clear(root);
+  assert(!badge("c") && !holder.hasAttribute("data-typst-row-aligned"),"stale row decoration");
+  const box=document.querySelector("textarea");
+  box.value=block.dataset.content;
+  box.focus();
+  box.setSelectionRange(12,12);
+  let edits=0;
+  box.oninput=()=>edits++;
+  open(document,"eq:base",async()=>{throw Error("unexpected block save")},()=>false,()=>{},"decimal",undefined,undefined,
+    {box,panel:box.parentElement,toggle:document.querySelector("button")}, {base:"eq:base",hasBlockLabel:false,inherited:"decimal"});
+  const modal=document.querySelector("dialog");
+  assert(modal.querySelector("[data-equation-position]").value==="1","caret row");
+  modal.querySelector("input").value="eq:middle";
+  modal.querySelector("[data-equation-save]").click();
+  assert(box.value===block.dataset.content.replace("d/e","d/e /* <eq:middle> */") && edits===1,"draft edit " + box.value);
+  document.execCommand("undo");
+  assert(box.value===block.dataset.content,"native undo");
+}
+try {
+  await build({ stdin:{resolveDir:process.cwd(),contents:`
+    import {sanitizeSvg} from "./src/renderer/svg-sanitizer.ts";
+    import {refreshEquationDisplay,clearEquationDisplay} from "./src/features/equation-reference/display.ts";
+    import {openLabelDialog} from "./src/features/equation-reference/label.ts";
+    import {toolPopupCss} from "./src/editor/tool-popup.ts";
+    (${verify})(${JSON.stringify(css)},${JSON.stringify(fixture)},sanitizeSvg,refreshEquationDisplay,clearEquationDisplay,openLabelDialog,toolPopupCss)
+      .then(()=>document.title="PASS",err=>document.title=err.stack);
+  `}, bundle:true, outfile:join(page,"app.js") });
+  writeFileSync(join(page,"index.html"),'<!doctype html><meta charset="utf-8"><main class="protyle-wysiwyg"><div data-node-id="20261129182053-eq00001" data-type="NodeMathBlock"><div class="katex-display"><div data-typst-preview="block"></div></div></div></main><section><button>#</button><textarea></textarea></section><script src="app.js"></script>');
+  const html=execFileSync(chrome,["--no-sandbox","--headless=new","--disable-gpu","--user-data-dir="+join(page,"profile"),"--dump-dom",pathToFileURL(join(page,"index.html")).href],{encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:25000});
+  const result=html.match(/<title>([\s\S]*?)<\/title>/)?.[1];
+  if(result!=="PASS") throw Error(result ?? "Missing test result");
+  console.log("PASS: selective numbering, unequal row heights, inset, scroll, rerender, toolbar, undo");
+} finally { rmSync(page,{recursive:true,force:true}); }

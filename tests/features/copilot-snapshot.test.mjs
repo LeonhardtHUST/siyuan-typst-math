@@ -135,3 +135,10 @@ test("rejects non-documents, mismatched identities, malformed math, invalid and 
   assert.throws(() => parse(tree([math(1,"x".repeat(512 * 1024 + 1))])), /over-budget/);
   assert.throws(() => parse(tree([paragraph(1,Array(2049).fill(mark("x")))])), /over-budget/);
 });
+
+test("number scans decode SiYuan markers without changing the saved source", () => {
+  const source = 'x /* &lt;eq:a&gt; */ \\ y /* &lt;eq:b&gt; roman */';
+  const [row] = parse(tree([math(1, source)])).rows;
+  assert.equal(row.source, source);
+  assert.deepEqual(row.lineNumbers.map(item => item.number), ["(1)", "(ⅰ)"]);
+});

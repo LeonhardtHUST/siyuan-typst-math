@@ -1,3 +1,4 @@
+import { rowEditor } from "./row-editor.ts";
 import { mountToolPopup, type ToolAnchor } from "../../editor/tool-popup.ts";
 import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { t } from "../../i18n/index.ts";
@@ -7,7 +8,7 @@ export { saveEquationLabel, saveEquationReference } from "./attributes.ts";
 export function openLabelDialog(document: Document, initial: string, save: (label: string | null, style: EquationStyle) => Promise<void>,
   isDuplicate: (label: string) => boolean, onClose: () => void,
   initialStyle: EquationStyle = defaultEquationStyle, references?: readonly EquationTarget[],
-  motion = panelPopupMotion("typst-numbering"), anchor?: ToolAnchor): (immediate?: boolean) => void {
+  motion = panelPopupMotion("typst-numbering"), anchor?: ToolAnchor, rowOptions?: { base: string; hasBlockLabel: boolean; inherited: EquationStyle }): (immediate?: boolean) => void {
   const modal = document.createElement("dialog");
   modal.setAttribute("open", "");
   const title = t(references ? "equation.reference" : "equation.menu").replace(/…$/, "");
@@ -37,6 +38,26 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
     select.append(item);
   };
   const hint = document.createElement("p");
+  const editor = anchor && rowOptions && !references ? rowEditor(anchor.box, rowOptions.base, rowOptions.inherited) : null;
+  const position = document.createElement("select");
+  let line = -1;
+  if (editor) {
+    const scope = document.createElement("label");
+    scope.textContent = t("equation.position");
+    position.className = "b3-select";
+    position.setAttribute("data-equation-position", "");
+    const add = (index:number, name:string) => {
+      const item = document.createElement("option");
+      item.value = String(index);
+      item.textContent = name;
+      position.append(item);
+    };
+    if (!editor.labels.length) add(-1, t("equation.whole"));
+    for (const row of editor.rows) add(row.line, t("equation.row", {line:row.line+1, text:row.text}));
+    position.value = String(!editor.labels.length && rowOptions?.hasBlockLabel ? -1 : editor.selected);
+    scope.append(position);
+    body.append(scope);
+  }
   if (references) {
     field.textContent = t("equation.referenceTarget");
     option("", t("equation.none"));
@@ -59,9 +80,19 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
     if (!references) hint.textContent = t(`equation.order.${equationStyle(select.value)}`);
     message.removeAttribute("data-error");
     input.removeAttribute("aria-invalid");
-    message.textContent = help;
+    message.textContent = line < 0 ? help : t(rowOptions?.hasBlockLabel ? "equation.rowOverride" : "equation.rowHelp");
   };
-  reset();
+  const choose = () => {
+    if (editor) {
+      line = Number(position.value);
+      const values = line < 0 ? {label:initial, style:initialStyle} : editor.initial(line);
+      input.value = values.label;
+      select.value = values.style;
+    }
+    reset();
+  };
+  position.onchange = choose;
+  choose();
   input.oninput = select.onchange = reset;
   message.setAttribute("role", "status");
   const controls = document.createElement("footer");
@@ -93,18 +124,23 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
       invalid(t("equation.invalid"));
       return;
     }
-    if (label && isDuplicate(label)) {
+    if (label && (isDuplicate(label) || editor?.labels.some(row => row.line !== line && row.label === label))) {
       invalid(t("equation.duplicate"));
       return;
     }
-    select.disabled = input.disabled = confirm.disabled = true;
+    if (editor && line >= 0) {
+      if (editor.apply(line, label, equationStyle(select.value))) close();
+      else invalid(t("equation.rowStale"));
+      return;
+    }
+    position.disabled = select.disabled = input.disabled = confirm.disabled = true;
     try {
       await save(label, equationStyle(select.value));
       close();
     } catch {
       message.setAttribute("data-error", "");
       message.textContent = t("equation.failed");
-      select.disabled = input.disabled = confirm.disabled = false;
+      position.disabled = select.disabled = input.disabled = confirm.disabled = false;
     }
   };
   input.onkeydown = event => {

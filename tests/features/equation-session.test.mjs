@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildEquationOutline } from '../../src/features/equation-reference/outline.ts';
-import { affectsDocumentNumbers, reconcileEquationView } from '../../src/features/equation-reference/session.ts';
+import { buildEquationOutline, equationOutlineSelector } from '../../src/features/equation-reference/outline.ts';
+import { createEquationSession, affectsDocumentNumbers, reconcileEquationView } from '../../src/features/equation-reference/session.ts';
 
 const id = n => '20261213010101-' + String(n).padStart(7, '0');
 const doc = id(99);
@@ -46,4 +46,45 @@ test('a transaction without a numbering change does not invalidate the document'
   assert.equal(changes('insert','<div data-type="NodeHeading"></div>',5),true);
   assert.equal(changes('delete'),true);
   assert.equal(changes('move'),true);
+});
+
+test('a visible row group must be complete while other blocks can remain unloaded', () => {
+  const row = line => ({...formula(2),label:'eq:r'+line,line,style:'decimal'});
+  const saved = index({...formula(1),style:'decimal'},row(0),row(2),formula(3));
+  assert.equal(reconcileEquationView(saved,index(row(0),row(2)),doc).targets[2].number,'N3');
+  assert.equal(reconcileEquationView(saved,index(formula(3)),doc),saved);
+  for (const view of [index(row(0)),index(row(2)),index({...row(0),line:1},row(2)),index(formula(2))])
+    assert.equal(reconcileEquationView(saved,view,doc),null);
+});
+
+test('inserting the first and removing the last row label invalidate the index without block metadata', () => {
+  const math = source => '<div data-type="NodeMathBlock" data-node-id="'+id(2)+'" data-content="'+source+'"></div>';
+  const changed = (source,outline) => affectsDocumentNumbers([{doOperations:[{action:'update',id:id(2),data:math(source)}]}],outline);
+  assert.equal(changed('a + b', index()),false);
+  assert.equal(changed('x /* &amp;lt;eq:new&amp;gt; */', index()),true);
+  assert.equal(changed('x // &lt;eq:new&gt;', index()),false);
+  assert.equal(changed('x', index({...formula(2),line:0})),true);
+});
+
+test('removing all markers is distinct from unmounting the formula block', async t => {
+  let mounted = true, source = 'a /* <eq:f2> */';
+  const attrs = {'data-node-id':id(2),'data-type':'NodeMathBlock'};
+  const math = {closest:()=>root,getAttribute:name=>name==='data-content' ? source : attrs[name] ?? null};
+  const root = {
+    isConnected:true,
+    querySelectorAll(selector) {
+      if (!mounted) return [];
+      if (selector === '[data-type="NodeMathBlock"]' || (selector === equationOutlineSelector && source.includes('eq:'))) return [math];
+      return [];
+    },
+  };
+  const saved = index({...formula(2),style:'decimal',line:0},formula(3));
+  const session = createEquationSession({document:{},documentId:()=>doc,openBlock:()=>false,admit:()=>true,load:async()=>saved});
+  t.after(()=>session.dispose());
+  await session.ensure(root);
+  assert.equal(session.current(root),saved);
+  source = 'a';
+  assert.equal(session.current(root),null);
+  mounted = false;
+  assert.equal(session.current(root),saved);
 });

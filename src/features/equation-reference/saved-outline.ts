@@ -1,4 +1,4 @@
-import { buildEquationOutline, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute, type EquationOutline, type EquationOutlineEvent } from './outline.ts';
+import { buildEquationOutline, equationBlockEvents, equationSource, equationStyleAttribute, equationLabelAttribute, equationRefAttribute, type EquationOutline, type EquationOutlineEvent } from './outline.ts';
 
 const nativeId = /^\d{14}-[a-z0-9]{7}$/;
 const maxEvents = 4096;
@@ -18,23 +18,27 @@ export function createSavedEquationCollector(documentId:string) {
       const heading = /^h([1-6])$/.exec(tag);
       const label = isBlockMath ? element.getAttribute(equationLabelAttribute) : null;
       const reference = refTags.has(tag) ? element.getAttribute(equationRefAttribute) : null;
-      if (!heading && label===null && reference===null) return null;
+      const source = isBlockMath ? equationSource(element) : "";
+      if (!heading && label===null && reference===null && !source) return null;
       const id = element.getAttribute('id') ?? '', dataId = element.getAttribute('data-node-id') ?? '';
       const native = nativeId.test(dataId), exported = nativeId.test(id);
       const blockId = native && exported && id!==dataId ? '' : native ? dataId : exported ? id : '';
       // ProtylePreview prepends an h1 with the document ID. It is a title, not a section.
       if (blockId === documentId) return null;
-      hasAnnotations ||= label!==null || reference!==null;
+      const targets = isBlockMath ? equationBlockEvents(blockId, source, label, element.getAttribute(equationStyleAttribute)) : [];
+      if (!heading && !targets.length && reference===null) return null;
+      hasAnnotations ||= targets.length > 0 || reference!==null;
+      overBudget ||= targets.length + events.length > maxEvents;
       const previous = owners.get(blockId);
       if (!blockId || (previous!==undefined && previous!==element)) invalidIdentity = true;
       if (!overBudget) {
         owners.set(blockId,element);
         if (heading) events.push({kind:'heading',blockId,level:Number(heading[1])});
-        if (label!==null) events.push({kind:'equation',blockId,label,style:equationStyle(element.getAttribute(equationStyleAttribute))});
+        events.push(...targets);
         if (reference!==null) events.push({kind:'reference',blockId,label:reference});
         overBudget = events.length > maxEvents;
       }
-      return {blockId,target:label!==null,reference:reference!==null};
+      return {blockId,target:targets.length > 0,reference:reference!==null};
     },
     finish(includeHeadings = false): EquationOutline {
       if (!hasAnnotations && !includeHeadings) return buildEquationOutline([]);

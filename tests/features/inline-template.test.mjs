@@ -118,3 +118,14 @@ test("invalid, unchanged and failed submissions leave the live paragraph intact"
   assert.equal(open().save("{number}"), false);
   assert.equal(block.outerHTML, before);
 });
+
+test("editing a row reference retains its label, including reset and undo", () => {
+  const { open, element, transactions } = fixture("eq:sample");
+  assert.equal(open().value, "");
+  assert.equal(open().save("式 {number}"), true);
+  assert.equal(element.textContent, "eq:sample | 式 {number}");
+  assert.equal(open().value, "式 {number}");
+  assert.equal(open().save(""), true);
+  assert.equal(element.textContent, "eq:sample");
+  assert.equal(JSON.parse(transactions[1][1][0].data).at(-1)[1], "eq:sample | 式 {number}");
+});

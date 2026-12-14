@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { build } from "esbuild";
 
-async function verify(install, links) {
+async function verify(install, links, refresh, outline) {
   const assert = (ok, message) => { if (!ok) throw Error(message); };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const find = selector => document.querySelector(selector);
@@ -138,6 +138,39 @@ async function verify(install, links) {
   await wait(120);
   assert(!find(".typst-equation-card"), "unload leaked event handlers");
 
+  // A row-specific static reference keeps SiYuan's native behavior if the
+  // destination has yet to mount, then follows its marker once rendered.
+  const group = document.createElement("div");
+  group.className = "protyle-wysiwyg";
+  group.innerHTML = '<span data-type="block-ref" data-subtype="s" data-id="20261214100003-abcdefg">eq:b</span>' +
+    '<div data-type="NodeMathBlock" data-node-id="20261214100003-abcdefg"><div data-typst-preview="block"></div></div>';
+  document.body.append(group);
+  const row = group.firstElementChild;
+  const block = group.lastElementChild;
+  block.setAttribute("data-content", "a /* <eq:a> */ \\ b /* <eq:b> */");
+  const shadow = block.firstElementChild.attachShadow({ mode: "open" });
+  shadow.innerHTML = '<span data-typst-row-label="eq:a">(1)</span><span data-typst-row-label="eq:b">(2)</span>';
+  let visits = 0;
+  shadow.lastElementChild.scrollIntoView = () => visits++;
+  stop = install(document, options);
+  refresh(group, outline(group, () => true), () => true);
+  const click = ctrlKey => row.dispatchEvent(new MouseEvent("click", { bubbles:true, cancelable:true, ctrlKey }));
+  assert(row.getAttribute("data-typst-reference-text") === "式 (2)", "wrong row reference");
+  assert(click(true) && visits === 0, "intercepted modified click");
+  assert(!click(false) && visits === 1, "did not scroll to the correct row");
+  block.remove();
+  assert(click(false), "prevented the host from opening an unloaded block");
+  group.append(block);
+  await wait(160);
+  assert(visits === 2, "did not follow the newly loaded row");
+  block.remove();
+  click(false);
+  stop();
+  group.append(block);
+  await wait(160);
+  assert(visits === 2, "disposal left stale navigation");
+  group.remove();
+
   // Leave the final card in view for the optional screenshots.
   window.matchMedia = query => query.includes("prefers-reduced-motion") ? {matches:true} : nativeMatch(query);
   install(document, options);
@@ -151,10 +184,11 @@ if (!chrome) throw Error("Chrome or Chromium required");
 const bundle = await build({
   stdin: { resolveDir: root, contents: `
     import { installEquationPreview } from "./src/features/equation-reference/preview.ts";
-    import { equationLinksCss } from "./src/features/equation-reference/links.ts";
+    import { equationLinksCss, refreshEquationLinks } from "./src/features/equation-reference/links.ts";
+    import { readLoadedEquationOutline } from "./src/features/equation-reference/outline.ts";
     import { setLocaleForTesting } from "./src/i18n/index.ts";
     setLocaleForTesting("zh_CN");
-    (${verify})(installEquationPreview, equationLinksCss)
+    (${verify})(installEquationPreview, equationLinksCss, refreshEquationLinks, readLoadedEquationOutline)
       .then(() => document.body.dataset.result = "passed")
       .catch(error => document.body.dataset.result = encodeURIComponent(error.stack || String(error)));
   ` },

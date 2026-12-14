@@ -1,5 +1,5 @@
 import { t } from "../../i18n/index.ts";
-import { isEquationAnchor } from "./outline.ts";
+import { parseInlineEquationAnchor } from "./outline.ts";
 import { isReferenceTemplate } from "./template.ts";
 
 type Update = { action: "update"; id: string; data: string };
@@ -31,8 +31,9 @@ export function inlineTemplateTarget(element: HTMLElement, protyle: unknown): nu
   const id = block?.getAttribute("data-node-id");
   const target = element.getAttribute("data-id");
   const original = element.textContent;
+  const referenceAnchor = parseInlineEquationAnchor(original);
   if (!editor || !root || !instance || typeof instance.transaction !== "function" ||
-      !block || !id || !blockId.test(id) || !target || !blockId.test(target) || !isEquationAnchor(original)) return null;
+      !block || !id || !blockId.test(id) || !target || !blockId.test(target) || !referenceAnchor) return null;
 
   // The menu can outlive a tab, an editor refresh or a native edit of this link.
   const current = () => element.isConnected && !editor.disabled && !instance.destroyed &&
@@ -45,10 +46,13 @@ export function inlineTemplateTarget(element: HTMLElement, protyle: unknown): nu
   if (!current()) return null;
 
   return {
-    value: isReferenceTemplate(original) ? original : "",
+    value: referenceAnchor.template,
     save(template) {
       if (!current() || (template !== "" && !isReferenceTemplate(template))) return false;
-      const next = template || t("equation.anchor");
+      // Reset only the presentation. The label still selects the same row.
+      const next = referenceAnchor.label
+        ? referenceAnchor.label + (template ? " | " + template : "")
+        : template || t("equation.anchor");
       if (next === original) return true;
 
       // Snapshot at save time to preserve intervening edits. Even identical links

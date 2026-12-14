@@ -1,3 +1,4 @@
+import { installEquationRowNavigation } from "./links.ts";
 import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { t } from "../../i18n/index.ts";
 
@@ -44,6 +45,7 @@ export function installEquationPreview(document: Document, options: Options) {
   const style = document.createElement("style");
   style.textContent = css;
   document.head.append(style);
+  const navigation = installEquationRowNavigation(document);
   const motion = panelPopupMotion("typst-equation-preview");
   let active: {anchor: HTMLElement; card: HTMLElement; controller: AbortController; pinned: boolean} | undefined;
   let restoring = false;
@@ -112,7 +114,7 @@ export function installEquationPreview(document: Document, options: Options) {
     }
     const edit = options.edit?.(anchor);
     if (edit) button("format", t("refTemplate.edit"), "M4 5h16M4 12h6M4 19h4M13 16l6-6 3 3-6 6-4 1z", () => { close(); edit(); });
-    button("open", t("equation.openTarget"), "M14 4h6v6m0-6L10 14M10 5H5v14h14v-5", () => { close(); options.open(id); });
+    button("open", t("equation.openTarget"), "M14 4h6v6m0-6L10 14M10 5H5v14h14v-5", () => { close(); if (!navigation.jump(anchor)) options.open(id); });
     const pin = button("pin", t("settings.editor.shortcut.pin"), "M7 4h10l-2 3v4l4 4H5l4-4V7zM12 15v6", () => {
       if (!active || active !== state) return;
       active.pinned = !active.pinned;
@@ -181,6 +183,7 @@ export function installEquationPreview(document: Document, options: Options) {
     win.removeEventListener("resize",position);
     win.visualViewport?.removeEventListener("resize",position);
     close(true);
+    navigation.dispose();
     motion.reset();
     style.remove();
   };

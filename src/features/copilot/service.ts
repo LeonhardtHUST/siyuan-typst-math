@@ -2,7 +2,7 @@ import { searchSymbols } from "../completion/symbol-search.ts";
 import { createSettingsTools, settingsSchemas } from "./settings.ts";
 import type { ExportJob, ExportResult } from "./export-bridge.ts";
 import { saveEquationLabel } from "../equation-reference/attributes.ts";
-import { defaultEquationStyle, equationStyleAttribute, equationStyles, parseEquationReference, type EquationStyle } from "../equation-reference/outline.ts";
+import { defaultEquationStyle, equationStyleAttribute, equationStyles, formatEquationNumber, parseEquationReference, type EquationStyle } from "../equation-reference/outline.ts";
 import { conversionPreview, formatPreview, numberingIssues, referenceLocations } from "./inspection.ts";
 import { editMarkdown, verifyMarkdown } from "./edit.ts";
 import { parseSnapshot, type SnapshotRow } from "./snapshot.ts";
@@ -59,7 +59,7 @@ export const schemas = {
     required: ["blockId"],
   },
   formula_references: {
-    properties: { ...target, ...pagination, label: { type: "string", description: "与 documentId 一起使用的完整标签" } },
+    properties: { ...target, ...pagination, label: { type: "string", description: "完整公式标签。同一块有多个编号时，请指定要查询的行标签。" } },
     required: [],
   },
   formula_audit: {
@@ -171,21 +171,24 @@ export function createFormulaService(host: FormulaHost) {
         const label = args.label;
         check(blockId || label !== undefined);
         if (label !== undefined) check(typeof label === "string" && parseEquationReference(label)?.label === label);
-        const candidates = rows.filter(row => row.kind === "block" && (label === undefined || row.label === label));
-        check(candidates.length, "missing-target");
-        check(candidates.length === 1, "duplicate-label");
-        const row = candidates[0];
-        check(row.label && parseEquationReference(row.label)?.label === row.label, "unnumbered-target");
-        check(row.number, "duplicate-label");
-        const all = referenceLocations(snapshot, row.blockId);
+        const candidates = snapshot.outline.targets.filter(target =>
+          (!blockId || target.blockId === blockId) && (label === undefined || target.label === label));
+        check(candidates.length, label === undefined && rows.some(row => row.kind === "block") ? "unnumbered-target" : "missing-target");
+        check(candidates.length === 1, label === undefined ? "ambiguous-target" : "duplicate-label");
+        const target = candidates[0];
+        check(target.state === "unique", "duplicate-label");
+        const all = referenceLocations(snapshot, target.blockId, target.label);
         const backlinks = all.slice(offset, offset + limit);
-        return { ok: true, documentId: doc, blockId: row.blockId, label: row.label, number: row.number,
-          reference: '((' + row.blockId + ' "式"))', backlinks, ...pageInfo(all.length, backlinks.length) };
+        const anchor = target.line === undefined ? "式" : target.label;
+        return { ok: true, documentId: doc, blockId: target.blockId, label: target.label, number: formatEquationNumber(target.number),
+          ...(target.line === undefined ? {} : { line: target.line }),
+          reference: '((' + target.blockId + ' "' + anchor + '"))', backlinks, ...pageInfo(all.length, backlinks.length) };
       }
       if (tool === "formula_context") {
         const { query = "" } = args;
         check(typeof query === "string" && query.length <= 256);
-        const hits = rows.filter(row => [row.source, row.label, row.number].some(value => value?.includes(query)));
+        const hits = rows.filter(row => [row.source, row.label, row.number].some(value => value?.includes(query)) ||
+          row.lineNumbers?.some(item => item.number?.includes(query)));
         const page = [];
         let length = 0;
         for (const row of hits.slice(offset, offset + limit)) {
@@ -231,6 +234,7 @@ export function createFormulaService(host: FormulaHost) {
         check(typeof scale === "number" && Number.isInteger(scale) && scale >= 1 && scale <= 4);
         check(typeof background === "string" && /^(?:transparent|white|#[a-fA-F0-9]{3}(?:[a-fA-F0-9]{3})?)$/.test(background));
         check(typeof includeNumber === "boolean");
+        check(!includeNumber || !row.lineNumbers, "line-numbered-block");
         check(!includeNumber || row.number, "unnumbered-target");
         const job: ExportJob = { documentId: doc, blockId, slot, revision: observed, display: row.kind,
           engine: row.engine, source: row.source, format, scale, background: background === "transparent" ? null : background,
@@ -277,15 +281,19 @@ export function createFormulaService(host: FormulaHost) {
         }
       } else {
         check(row.kind === "block", "block-only");
+        check(!row.lineNumbers, "line-numbered-block");
         check(args.label !== undefined || args.style !== undefined);
         const label = args.label === undefined ? row.label ?? "eq:b" + blockId : args.label;
         const style = (args.style === undefined ? row.style ?? defaultEquationStyle : args.style) as EquationStyle;
         check(typeof label === "string" && (label ? parseEquationReference(label)?.label === label : args.style === undefined));
         check(equationStyles.includes(style));
-        const unique = (state: Snapshot) => !label || !state.rows.some(other => other.blockId !== blockId && other.label === label);
+        const unique = (state: Snapshot) => !label || !state.outline.targets.some(other => other.blockId !== blockId && other.label === label);
         check(unique(snapshot), "duplicate-label");
         const reference = label ? '((' + blockId + ' "式"))' : null;
-        const affectedReferences = row.label && row.label !== label ? snapshot.outline.backlinks.get(blockId)?.length ?? 0 : 0;
+        const affectedReferences = row.label && row.label !== label
+          ? (snapshot.outline.backlinks.get(blockId)?.length ?? 0) +
+            snapshot.nativeReferences.filter(ref => ref.targetBlockId === blockId && (ref.label === row.label || (!label && !ref.label))).length
+          : 0;
         if (!args.apply) return { ok: true, applied: false, label: label || null, style: label ? style : null, reference, affectedReferences };
         const fresh = await recheck();
         check(unique(fresh), "duplicate-label");
