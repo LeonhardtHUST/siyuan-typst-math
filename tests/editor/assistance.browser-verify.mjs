@@ -106,6 +106,9 @@ async function main() {
   await attempt("folded source preserves nested ranges, coloring, offsets and keyboard access", () => withFixture(async f => {
     const source = f.box.value;
     f.box.parentElement.setAttribute("data-type", "NodeMathBlock");
+    const numbering = document.createElement("button");
+    numbering.dataset.typstNativeNumbering = "1";
+    f.panel.append(numbering);
     f.api.render(f.tokens);
     const folded = f.panel.querySelector(".typst-assist-folded");
     const all = f.panel.querySelector('[data-typst-assist-action="fold"]');
@@ -117,6 +120,15 @@ async function main() {
     await new Promise(resolve => requestAnimationFrame(resolve));
     const gutter = f.panel.querySelector('[data-typst-fold-start="' + inner + '"]');
     assert(gutter, "inner gutter control missing");
+    const rail = f.panel.querySelector(".typst-ide-gutter");
+    const number = rail.querySelector('[data-typst-number-row="0"]');
+    assert(number.textContent === "3" && !rail.textContent.includes("#"), "number button must reuse the source line");
+    assert(number.dataset.numbered === "eq:sample" && getComputedStyle(number,"::before").width === "3px", "missing number stripe");
+    assert(number.offsetWidth >= 24 && rail.offsetWidth === number.offsetWidth + gutter.offsetWidth, "extra numbering column");
+    let selected = null;
+    f.box.addEventListener("typst-number-row", e => selected = e.detail, {once:true});
+    number.click();
+    assert(selected === 0, "line number did not open the equation row");
     gutter.click();
     assert(!folded.hidden && folded.querySelector("button").dataset.sourceStart === String(inner), "wrong gutter target");
     assert(!folded.querySelector("small") && !folded.textContent.includes("eq:"), "single-line hint or marker leaked");

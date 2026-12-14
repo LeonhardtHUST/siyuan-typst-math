@@ -57,21 +57,30 @@ export function gutterLines(
 
 const css = `
 /* SiYuan uses the native row spans to size the textarea. Keep them in flow. */
-.typst-ide-surface { --rail:18px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail) * 2)!important; }
+.typst-ide-surface { --rail:18px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail))!important; }
 .protyle-linenumber__rows:has(+ .typst-ide-surface) {
   visibility:hidden; width:0!important; min-width:0!important; flex:0 0 0!important; padding-inline:0!important;
 }
-.typst-ide-gutter { position:absolute; top:0; right:100%; height:100%; width:calc(var(--digits) + var(--rail) * 2);
+.typst-ide-gutter { position:absolute; top:0; right:100%; height:100%; width:calc(var(--digits) + var(--rail));
   box-sizing:border-box; overflow:hidden; user-select:none; color:var(--b3-theme-on-surface,#888);
   box-shadow:inset -1px 0 var(--b3-border-color,#8883); background:color-mix(in srgb,currentColor 4%,transparent); }
-.typst-ide-gutter > div { position:absolute; width:100%; display:grid; grid-template-columns:var(--rail) var(--digits) var(--rail);
+.typst-ide-gutter > div { position:absolute; width:100%; display:grid; grid-template-columns:var(--digits) var(--rail);
   align-items:center; text-align:center; font:12px/1 var(--b3-font-family-code,monospace); font-variant-numeric:tabular-nums; }
 .typst-ide-gutter [data-active] { color:var(--b3-theme-on-background); background:color-mix(in srgb,var(--b3-theme-primary) 10%,transparent); }
 .typst-ide-gutter button { display:grid; place-items:center; appearance:none; padding:0; border:0; border-radius:4px; background:transparent;
   cursor:pointer; height:100%; width:100%; color:inherit; opacity:.52; font:500 14px/1 monospace; }
-.typst-ide-gutter button[aria-expanded=false], .typst-ide-gutter button[data-numbered], .typst-ide-gutter:hover button,
+.typst-ide-gutter button[aria-expanded=false], .typst-ide-gutter button[data-typst-number-row], .typst-ide-gutter:hover button,
 .typst-ide-gutter button:focus-visible { opacity:1; }
-.typst-ide-gutter button[data-numbered] { color:var(--b3-theme-primary); background:color-mix(in srgb,currentColor 12%,transparent); }
+/* Use the line number as the hit target. The marker takes no layout space. */
+.typst-ide-gutter [data-typst-number-row] { position:relative; font:inherit; }
+.typst-ide-gutter [data-typst-number-row]::before {
+  content:""; position:absolute; inset:25% auto 25% 2px; width:2px; border-radius:2px;
+  background:var(--b3-theme-on-surface,#888); opacity:.38;
+}
+.typst-ide-gutter [data-numbered]::before,
+.typst-ide-gutter [data-typst-number-row]:is(:hover,:focus-visible)::before {
+  inset-block:12%; width:3px; background:var(--b3-theme-primary,#4285cc); opacity:1;
+}
 .typst-ide-gutter button:hover { background:var(--b3-list-hover,#8883); }
 .typst-ide-gutter button:focus-visible { outline:2px solid var(--b3-theme-primary); outline-offset:-2px; }
 .typst-ide-gutter [data-typst-fold-start]::before { content:""; width:5px; height:5px; border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:translateY(-1px) rotate(45deg); }
@@ -133,6 +142,7 @@ export function installGutter(
   highlight.className = "typst-ide-line";
   doc.head.append(style);
   surface.prepend(highlight, gutter);
+  const phone = win.matchMedia?.(phoneTouchMedia);
   let frame = 0;
   let current:
     | { source: string; pairs: Pairs; collapsed: Set<number>; palette: string[]; math: boolean }
@@ -172,7 +182,7 @@ export function installGutter(
       collapsed,
       element.getAttribute("custom-typst-equation-label"),
     );
-    const digits = 16 + String(lines.length).length * 8 + "px";
+    const digits = Math.max(16 + String(lines.length).length * 8, phone?.matches ? 26 : 0) + "px";
     if (surface.style.getPropertyValue("--digits") !== digits)
       surface.style.setProperty("--digits", digits);
     const rect = surface.getBoundingClientRect();
@@ -195,10 +205,6 @@ export function installGutter(
         highlight.style.height = row.style.height;
         highlight.hidden = false;
       }
-      const num = doc.createElement("span");
-      num.textContent = String(i + 1);
-      num.style.gridColumn = "2";
-      row.append(num);
       const start = line.fold;
       if (start !== undefined) {
         const closed = collapsed.has(start);
@@ -208,7 +214,7 @@ export function installGutter(
         const fold = button(name, () => toggle(start));
         fold.dataset.typstFoldStart = String(start);
         fold.setAttribute("aria-expanded", String(!closed));
-        fold.style.gridColumn = "3";
+        fold.style.gridColumn = "2";
         fold.style.color = palette[pairs.get(start)!.depth % palette.length];
         row.append(fold);
       }
@@ -225,10 +231,13 @@ export function installGutter(
         });
         action.dataset.typstNumberRow = String(id);
         if (existing) action.dataset.numbered = existing;
-        action.textContent = "#";
-        action.style.gridColumn = "1";
+        action.textContent = String(i + 1);
         action.setAttribute("aria-haspopup", "dialog");
         row.prepend(action);
+      } else {
+        const num = doc.createElement("span");
+        num.textContent = String(i + 1);
+        row.prepend(num);
       }
       fragment.append(row);
     });
