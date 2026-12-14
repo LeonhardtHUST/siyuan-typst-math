@@ -197,3 +197,20 @@ test("capture keeps nearby text on both sides and accepts inline text nodes", ()
   assert.equal(read().before, "更近的前文");
   assert.equal(read().after, "更近的后文");
 });
+
+test("DOM captures unescape one layer without parsing markup or changing literal entities", () => {
+  const block = new FakeElement("div", {
+    "data-node-id": "math-1", "data-type": "NodeMathBlock",
+    "data-content": String.raw`g_T (u) :=&amp; &quot;L&apos;Hopital &amp;amp;&quot; \\ x &lt; y &gt; z &#38; &#x22; &alpha;`,
+  });
+  const request = readFormulaCapture(block, {}, { docId: "doc-1" });
+  assert.equal(request.source, String.raw`g_T (u) :=& "L'Hopital &amp;" \\ x < y > z & " &alpha;`);
+});
+
+test("inline capture uses the same source representation for the target and sibling checks", () => {
+  const target = inlineMath("x &lt; y");
+  paragraph([inlineMath("a &amp; b"), target, inlineMath("&quot;&amp;lt;&quot;")]);
+  const request = readFormulaCapture(target, {}, { docId: "doc-1" });
+  assert.equal(request.source, "x < y");
+  assert.deepEqual(JSON.parse(request.context.inlineSiblings), ["a & b", '"&lt;"']);
+});
