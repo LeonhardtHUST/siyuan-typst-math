@@ -1,5 +1,10 @@
 name: Verify publication (read only)
 on:
+  workflow_call:
+    inputs:
+      run_id:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       run_id:
@@ -33,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: independent-publication-readback
+          name: independent-publication-readback-${{ github.run_attempt }}
           path: |
             npm-expected.json
             publication-report.json

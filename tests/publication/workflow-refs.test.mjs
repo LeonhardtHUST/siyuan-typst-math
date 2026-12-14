@@ -1,3 +1,4 @@
+import { load } from 'js-yaml';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,15 @@ test('publishing moves the latest dist-tag and proves it moved', () => {
   const publishAt = workflow.indexOf('npm publish --provenance');
   const verifyAt = workflow.indexOf('Verify published npm bytes and latest');
   assert.ok(publishAt !== -1 && verifyAt > publishAt, 'the dist-tag check must follow the publish');
-  assert.match(workflow, /verify-publication\.mjs --expected npm-expected\.json/);
+  const { jobs } = load(workflow);
+  const verify = jobs['verify-publication'];
+  assert.equal(verify.needs, 'publish');
+  assert.equal(verify.if, undefined);
+  assert.deepEqual(verify.permissions, { contents: 'read', actions: 'read' });
+  assert.equal(verify.uses, './.github/workflows/verify-publication.yml');
+  assert.equal(verify.with.run_id, '${{ github.run_id }}');
+  const receipt = jobs.publish.steps.find(step => step.with?.name === 'publication-readback');
+  assert.equal(receipt.with.path, 'npm-expected.json');
 });
 
 test('the publish job quotes the stage verification command exactly once', () => {
@@ -43,9 +52,17 @@ test('every release carries the corresponding source offer', () => {
   assert.match(workflow, /gh release create "\$\{RELEASE_TAG\}" package\.zip SHA256SUMS source-supplement\.tar\.gz/);
 });
 
-test('the dist-tag check gives the registry a real window', () => {
-  const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
-  assert.match(workflow, /verify-publication\.mjs/);
-  const checker = readFileSync(join(repositoryRoot, 'scripts/publication/verify-publication.mjs'), 'utf8');
-  assert.match(checker, /attempts = 60, interval = 10000/);
+test('automatic and manual acceptance share the same receipt, timeout and read-only verifier', () => {
+  const workflow = load(readFileSync(join(repositoryRoot, '.github/workflows/verify-publication.yml'), 'utf8'));
+  for (const trigger of ['workflow_call', 'workflow_dispatch']) {
+    assert.equal(workflow.on[trigger].inputs.run_id.type, 'string');
+    assert.equal(workflow.on[trigger].inputs.run_id.required, true);
+  }
+  const verify = workflow.jobs.verify;
+  assert.ok(verify['timeout-minutes'] > 30);
+  const download = verify.steps.find(step => step.uses?.startsWith('actions/download-artifact'));
+  assert.equal(download.with.name, 'publication-readback');
+  assert.equal(download.with['run-id'], '${{ inputs.run_id }}');
+  assert.ok(verify.steps.some(step => step.run?.includes('verify-publication.mjs --expected npm-expected.json')));
+  assert.ok(verify.steps.some(step => step.with?.name?.includes('${{ github.run_attempt }}')));
 });

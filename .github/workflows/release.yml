@@ -494,15 +494,20 @@ jobs:
         # dist-tag, and a stale default would leave users on the previous version.
         run: npm publish --provenance --access public --tag latest ../npm-candidate.tgz
 
-      - name: Verify published npm bytes and latest
-        run: node scripts/publication/verify-publication.mjs --expected npm-expected.json --report publication-report.json
-
-      - name: Preserve post-publication evidence
+      - name: Preserve expected npm identity for read-only verification
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: publication-readback
-          path: |
-            npm-expected.json
-            publication-report.json
+          path: npm-expected.json
           if-no-files-found: error
+
+  verify-publication:
+    name: Verify published npm bytes and latest
+    needs: publish
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/verify-publication.yml
+    with:
+      run_id: ${{ github.run_id }}
