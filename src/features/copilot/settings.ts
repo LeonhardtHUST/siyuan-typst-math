@@ -169,7 +169,9 @@ async function mode(host: FormulaHost, args: Args, sending: () => void) {
   const blockId = args.blockId === undefined ? undefined : id(args.blockId);
   const documentId = args.documentId !== undefined ? id(args.documentId) : blockId && id(await host.root(blockId));
   check(documentId && (!args.apply || args.mode !== undefined));
-  const target = args.mode;
+  // Keep the runtime allowlist below. With strictNullChecks off, the undefined
+  // branch prevents TypeScript from narrowing an unknown value to this union.
+  const target = args.mode as DocumentMode | undefined;
   check(target === undefined || target === "follow" || target === "typst" || target === "katex");
   const { revision, current, preview } = await readTarget(host, documentId, blockId);
   checkRevision(args, revision);
