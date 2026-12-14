@@ -214,6 +214,7 @@ import {
   ensureEditingPreview as mountEditingPreview,
   ensureRenderPreview as mountRenderPreview,
   isOwnedPreviewMutation,
+  observePreviewSelection,
   renderPreviewOutputOf,
   renderPreviewRootOf,
 } from "./renderer/render-preview.ts";
@@ -1167,6 +1168,7 @@ export default class TypstPlugin extends Plugin {
     let dblclick_listener: ((event: MouseEvent) => void) | null = null;
     /** E3-06 代码块源/预览切换的点击处理器（onunload 时移除）。 */
     let typst_block_click_handler: ((event: Event) => void) | null = null;
+    let stopPreviewSelection: (() => void) | undefined;
     /** 键盘入口监听器（document 级）。 */
     let keydown_listener: ((event: KeyboardEvent) => void) | null = null;
     /** 文档 id → 视图根；跨标签同步时用它定位要重扫的视图（DOM 里拿不到可靠的 doc id 选择器）。 */
@@ -1476,6 +1478,7 @@ export default class TypstPlugin extends Plugin {
         if ((window as any)[name] === api) delete (window as any)[name];
       }
       window_apis.clear();
+      stopPreviewSelection?.();
       stop_light_load?.();
       for (const restore of [restore_color_theme_observer, restore_color_scheme_vars, restore_inline_margins]) {
         try { restore?.(); } catch (error) { console.warn("[typst] 清理主题或行内间距失败:", error); }
@@ -8938,6 +8941,8 @@ export default class TypstPlugin extends Plugin {
       keydown_listener = on_math_keydown;
     }
 
+    stopPreviewSelection = observePreviewSelection(document);
+
     // 跨标签同步：收到同 origin 的档位信号后，**重新向内核读取属性**再重扫（信号不承载真相）。
     const on_document_mode_storage = (event: StorageEvent) => {
       if (stopped || event.key !== documentModeSignalKey) {
@@ -9056,10 +9061,8 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-preview]:has(> [data-typst-source]) { position: relative; user-select: all; }
 [data-typst-preview] > [data-typst-source] {
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
-  color: transparent !important; white-space: pre; user-select: all;
+  opacity: 0 !important; white-space: pre; user-select: all;
 }
-[data-typst-preview="block"] > [data-typst-source] { display: flex; align-items: center; justify-content: center; }
-[data-typst-source]::selection { color: transparent; background: var(--b3-theme-primary-light, Highlight); }
 [data-typst-preview]:focus { outline: none; }
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
 ${equationLinksCss}
