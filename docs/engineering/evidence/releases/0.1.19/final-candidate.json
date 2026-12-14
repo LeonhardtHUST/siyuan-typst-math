@@ -1,0 +1,54 @@
+{
+  "schema": "typst-final-candidate/1",
+  "releaseVersion": "0.1.19",
+  "preparedAt": "2026-12-14T02:17:39.253Z",
+  "archive": {
+    "path": "/root/.codex/worktrees/release-0.1.19/siyuan-typst-plugin/tmp/release-0119-paired/package.zip",
+    "sha256": "afc2f2c7521534fac1a0514beac6ee50d5dbb60b122ac9095da6d057bcfc6e5f",
+    "bytes": 28861922,
+    "files": 80
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish"
+    ]
+  },
+  "npmStage": {
+    "files": 80,
+    "bytes": 34008438,
+    "assets": "packed"
+  },
+  "npmStageDigest": "7ebd25bb70bfd79234533873cd99234a38570e96b0f1b0209b28aee32e7295dc",
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "afc2f2c7521534fac1a0514beac6ee50d5dbb60b122ac9095da6d057bcfc6e5f",
+    "assetsStorage": "packed"
+  },
+  "sbom": {
+    "path": "docs/engineering/evidence/releases/0.1.19/sbom.json",
+    "sha256": "b92cd8155b4052e5f2c69d930a9146e99dcad8f0656d9c495079207cafe6a057",
+    "packages": 5
+  },
+  "localVerify": {
+    "path": "/root/.codex/worktrees/release-0.1.19/siyuan-typst-plugin/tmp/release-0119-paired/local-verify.json",
+    "sha256": "cf10b1428b0183c16849b27b3aaa996b1258066a8d973db5058110916a09bdce"
+  },
+  "preparedBy": "scripts/publication/prepare-candidate.mjs",
+  "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
+  "commit": "78f22d14461ac5cf2cdf2bf9f2ca2a8c61cac3c2"
+}
