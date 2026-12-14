@@ -1,0 +1,278 @@
+{
+  "schema": "typst-host-upgrade-rollback-drill/1",
+  "releaseVersion": "0.1.22",
+  "recordedAt": "2026-12-14T12:08:24.233Z",
+  "passed": true,
+  "environment": {
+    "host": "Official stock SiYuan 3.8.12, Linux x86_64, browser-desktop via Chrome headless",
+    "scope": "host",
+    "isolation": "Separate PID, mount and loopback-only network namespaces; private synthetic workspaces, homes and fresh per-leg browser profiles; read-only stock resources; no existing instance contacted",
+    "stockVersion": "3.8.12",
+    "stockArchiveSha256": "a60bbba4f90d9bfc79a350bcfa2e1ecf422d5d423465efa62b4f18dd9a31f2f4",
+    "kernelSha256": "444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31",
+    "loopbackOnly": true
+  },
+  "artifact": {
+    "path": "package.zip",
+    "version": "0.1.22",
+    "sha256": "23c0d423224ad75a702133d4fd0d723a9ca94ec1fbec8c0c7a8d2b39091f96f6",
+    "bytes": 28894281,
+    "files": 84,
+    "indexSha256": "dc9d3f2d356dbfe9f670d10720860e28532d6b2b12cae8e4e72b3b409909ba09",
+    "workerSha256": "abdb823412943951a0a41f31f4b85fb221ff6e52c5f994ef00c53bbb5760ea09"
+  },
+  "previousArtifact": {
+    "path": "v0.1.21/package.zip",
+    "version": "0.1.21",
+    "sha256": "bedb3bc8e14061913d6bce4967c40dee617bc177483940dfbc40dab47616c802",
+    "bytes": 28884765,
+    "files": 80,
+    "indexSha256": "84262422ef70145cb3d6195727de5b61664cfe4610d8275dadda68d5ebdb11dc",
+    "workerSha256": "5744086c47df1d9a9a16d136cf0aa524b2220b505846f94150bb7d002d4c5150"
+  },
+  "steps": [
+    {
+      "id": "cold-install-candidate",
+      "ok": true,
+      "detail": {
+        "version": "0.1.22",
+        "installedFiles": 84,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "6aada927eca6756a0bab79d0088451981d3ea5f729020be80f6eb874521c8d59",
+        "archiveSHA256Rechecked": true,
+        "stockVersion": "3.8.12",
+        "privateWorkspaceConfirmed": true,
+        "initialTrustAndEnable": true
+      }
+    },
+    {
+      "id": "cold-load-candidate",
+      "ok": true,
+      "detail": {
+        "version": "0.1.22",
+        "enabled": true,
+        "incompatible": false,
+        "loadPetalsJsMatchesArchive": true,
+        "indexSha256": "dc9d3f2d356dbfe9f670d10720860e28532d6b2b12cae8e4e72b3b409909ba09",
+        "runtimeHttpVerified": 30,
+        "packedPathsVerified": 25,
+        "candidateOnlyPathsReturning404": 0
+      }
+    },
+    {
+      "id": "cold-render-candidate",
+      "ok": true,
+      "detail": {
+        "frontend": "browser-desktop",
+        "backend": "linux",
+        "browser": "Chrome/158.0.8127.107",
+        "inlineSvg": 1,
+        "blockSvg": 1,
+        "visibleWithGlyphs": true,
+        "savedSourcesMatched": true,
+        "petalLoads": 1,
+        "pageErrors": 0,
+        "pluginHttpErrors": 0,
+        "externalAttemptCount": 0,
+        "readyMilliseconds": 6708,
+        "syntheticNoteByteIdenticalOnDiskAndViaKernel": true,
+        "indexedContentUnchanged": true,
+        "indexedRows": 3
+      }
+    },
+    {
+      "id": "baseline-install-previous",
+      "ok": true,
+      "detail": {
+        "version": "0.1.21",
+        "installedFiles": 80,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "16a301143f37e8418e3f5935067d2688d2709f52d84b2d62046145481ea28846",
+        "archiveSHA256Rechecked": true,
+        "stockVersion": "3.8.12",
+        "privateWorkspaceConfirmed": true,
+        "initialTrustAndEnable": true
+      }
+    },
+    {
+      "id": "baseline-load-previous",
+      "ok": true,
+      "detail": {
+        "version": "0.1.21",
+        "enabled": true,
+        "incompatible": false,
+        "loadPetalsJsMatchesArchive": true,
+        "indexSha256": "84262422ef70145cb3d6195727de5b61664cfe4610d8275dadda68d5ebdb11dc",
+        "runtimeHttpVerified": 30,
+        "packedPathsVerified": 25,
+        "candidateOnlyPathsReturning404": 0
+      }
+    },
+    {
+      "id": "baseline-render-previous",
+      "ok": true,
+      "detail": {
+        "frontend": "browser-desktop",
+        "backend": "linux",
+        "browser": "Chrome/158.0.8127.107",
+        "inlineSvg": 1,
+        "blockSvg": 1,
+        "visibleWithGlyphs": true,
+        "savedSourcesMatched": true,
+        "petalLoads": 1,
+        "pageErrors": 0,
+        "pluginHttpErrors": 0,
+        "externalAttemptCount": 0,
+        "readyMilliseconds": 3517,
+        "settingsAppliedInRenderer": true,
+        "presetDependentFormulaRendered": true,
+        "configuredMarginsPx": [
+          9,
+          13
+        ],
+        "syntheticNoteByteIdenticalOnDiskAndViaKernel": true,
+        "indexedContentUnchanged": true,
+        "settingsByteIdenticalOnDiskAndViaKernel": true,
+        "presetsByteIdenticalOnDiskAndViaKernel": true,
+        "indexedRows": 3
+      }
+    },
+    {
+      "id": "upgrade-to-candidate",
+      "ok": true,
+      "detail": {
+        "version": "0.1.22",
+        "installedFiles": 84,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "6aada927eca6756a0bab79d0088451981d3ea5f729020be80f6eb874521c8d59",
+        "archiveSHA256Rechecked": true,
+        "sameWorkspace": true,
+        "pluginReenableNotCalled": true,
+        "syntheticNoteByteIdenticalOnDiskAndViaKernel": true,
+        "indexedContentUnchanged": true,
+        "settingsByteIdenticalOnDiskAndViaKernel": true,
+        "presetsByteIdenticalOnDiskAndViaKernel": true,
+        "indexedRows": 3
+      }
+    },
+    {
+      "id": "upgrade-load-candidate",
+      "ok": true,
+      "detail": {
+        "version": "0.1.22",
+        "enabled": true,
+        "incompatible": false,
+        "loadPetalsJsMatchesArchive": true,
+        "indexSha256": "dc9d3f2d356dbfe9f670d10720860e28532d6b2b12cae8e4e72b3b409909ba09",
+        "runtimeHttpVerified": 30,
+        "packedPathsVerified": 25,
+        "candidateOnlyPathsReturning404": 0
+      }
+    },
+    {
+      "id": "upgrade-render-candidate",
+      "ok": true,
+      "detail": {
+        "frontend": "browser-desktop",
+        "backend": "linux",
+        "browser": "Chrome/158.0.8127.107",
+        "inlineSvg": 1,
+        "blockSvg": 1,
+        "visibleWithGlyphs": true,
+        "savedSourcesMatched": true,
+        "petalLoads": 1,
+        "pageErrors": 0,
+        "pluginHttpErrors": 0,
+        "externalAttemptCount": 0,
+        "readyMilliseconds": 3378,
+        "settingsAppliedInRenderer": true,
+        "presetDependentFormulaRendered": true,
+        "configuredMarginsPx": [
+          9,
+          13
+        ],
+        "syntheticNoteByteIdenticalOnDiskAndViaKernel": true,
+        "indexedContentUnchanged": true,
+        "settingsByteIdenticalOnDiskAndViaKernel": true,
+        "presetsByteIdenticalOnDiskAndViaKernel": true,
+        "indexedRows": 3
+      }
+    },
+    {
+      "id": "rollback-to-previous",
+      "ok": true,
+      "detail": {
+        "version": "0.1.21",
+        "installedFiles": 80,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "16a301143f37e8418e3f5935067d2688d2709f52d84b2d62046145481ea28846",
+        "archiveSHA256Rechecked": true,
+        "sameWorkspace": true,
+        "restoredExactPreviousTree": true,
+        "pluginReenableNotCalled": true,
+        "syntheticNoteByteIdenticalOnDiskAndViaKernel": true,
+        "indexedContentUnchanged": true,
+        "settingsByteIdenticalOnDiskAndViaKernel": true,
+        "presetsByteIdenticalOnDiskAndViaKernel": true,
+        "indexedRows": 3
+      }
+    },
+    {
+      "id": "rollback-load-previous",
+      "ok": true,
+      "detail": {
+        "version": "0.1.21",
+        "enabled": true,
+        "incompatible": false,
+        "loadPetalsJsMatchesArchive": true,
+        "indexSha256": "84262422ef70145cb3d6195727de5b61664cfe4610d8275dadda68d5ebdb11dc",
+        "runtimeHttpVerified": 30,
+        "packedPathsVerified": 25,
+        "candidateOnlyPathsReturning404": 4
+      }
+    },
+    {
+      "id": "render-after-rollback",
+      "ok": true,
+      "detail": {
+        "frontend": "browser-desktop",
+        "backend": "linux",
+        "browser": "Chrome/158.0.8127.107",
+        "inlineSvg": 1,
+        "blockSvg": 1,
+        "visibleWithGlyphs": true,
+        "savedSourcesMatched": true,
+        "petalLoads": 1,
+        "pageErrors": 0,
+        "pluginHttpErrors": 0,
+        "externalAttemptCount": 0,
+        "readyMilliseconds": 3077,
+        "settingsAppliedInRenderer": true,
+        "presetDependentFormulaRendered": true,
+        "configuredMarginsPx": [
+          9,
+          13
+        ],
+        "syntheticNoteByteIdenticalOnDiskAndViaKernel": true,
+        "indexedContentUnchanged": true,
+        "settingsByteIdenticalOnDiskAndViaKernel": true,
+        "presetsByteIdenticalOnDiskAndViaKernel": true,
+        "indexedRows": 3
+      }
+    }
+  ],
+  "limits": [
+    "One official stock Linux kernel/browser-desktop environment; no Electron, native mobile, production data or marketplace UI.",
+    "Offline tree replacements with kernel stopped; plugin enable and trust established on cold/baseline only, not on upgrade/rollback.",
+    "Tests formula SVGs, a synthetic note, current preset schema and known settings. Does not test PDF export, older preset-schema downgrade or arbitrary user data."
+  ],
+  "completedAllLegs": true,
+  "cleanup": {
+    "primaryProcessCount": 8,
+    "allPrimaryProcessesExitedZero": true,
+    "liveNamespacePidsAfterCleanup": 0,
+    "ownedSyntheticWorkspacesAndProfilesRemoved": true,
+    "privateNamespaceWrapperExited": true
+  },
+  "finishedAt": "2026-12-14T12:08:57.548Z"
+}
