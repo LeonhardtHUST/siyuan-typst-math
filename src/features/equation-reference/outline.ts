@@ -1,14 +1,25 @@
+import { isReferenceTemplate } from "./template.ts";
+
 export const equationLabelAttribute = 'custom-typst-equation-label';
 export const equationRefAttribute = 'custom-typst-equation-ref';
 export const equationStyleAttribute = 'custom-typst-equation-style';
-export const equationStyles = ['section', 'chapter', 'decimal', 'alphabetic', 'roman'] as const;
+export const equationStyles = ['decimal', 'chapter', 'section', 'roman', 'roman-upper', 'circled', 'alphabetic'] as const;
 export type EquationStyle = typeof equationStyles[number];
+// Persist the default on new labels. Older labels with no style were section-based.
+export const defaultEquationStyle: EquationStyle = 'decimal';
 export function equationStyle(value: string | null | undefined): EquationStyle {
   return equationStyles.find(style => style === value) ?? 'section';
 }
 
-/** The Typst prefix is presentation only. Never use display text as a link identity. */
-export const formatEquationNumber = (number: string) => `(T-${number})`;
+/** Keep series keys internal. Links resolve by ID or label, never by display text. */
+export function formatEquationNumber(number: string): string {
+  if (/^[①-⑳㉑-㉟㊱-㊿〔]/.test(number)) return number;
+  const value = /^C\d/.test(number) ? number.slice(1).replace(".", "-")
+    : /^N\d/.test(number) ? number.slice(1) : number;
+  return `(${value})`;
+}
+
+export const isEquationAnchor = (text: unknown) => text === "式" || text === "Typst" || text === "公式" || text === "Eq." || isReferenceTemplate(text);
 
 function alphabetic(n: number): string {
   let result = '';
@@ -20,13 +31,23 @@ function alphabetic(n: number): string {
   return result;
 }
 
-function roman(n: number): string {
+// The saved outline runs in both the SiYuan kernel and the editor, including
+// when no compiler is running. Emit the same Unicode numerals on either side.
+function roman(n: number, upper: boolean): string {
+  if (n <= 12) return String.fromCharCode((upper ? 0x2160 : 0x2170) + n - 1);
   let result = '';
-  for (const [value, token] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],
-    [50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']] as const) {
+  for (const [value, token] of [[1000,'Ⅿ'],[900,'ⅭⅯ'],[500,'Ⅾ'],[400,'ⅭⅮ'],[100,'Ⅽ'],[90,'ⅩⅭ'],
+    [50,'Ⅼ'],[40,'ⅩⅬ'],[10,'Ⅹ'],[9,'Ⅸ'],[5,'Ⅴ'],[4,'Ⅳ'],[1,'Ⅰ']] as const) {
     while (n >= value) { result += token; n -= value; }
   }
-  return result;
+  return upper ? result : result.toLowerCase();
+}
+
+function circled(n: number): string {
+  if (n <= 20) return String.fromCharCode(0x2460 + n - 1);
+  if (n <= 35) return String.fromCharCode(0x3251 + n - 21);
+  if (n <= 50) return String.fromCharCode(0x32b1 + n - 36);
+  return `〔${n}〕`;
 }
 
 const id = /^\d{14}-[a-z0-9]{7}$/;
@@ -58,7 +79,7 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
   const ids = new Map<string,Set<string>>();
   const sections:Array<{level:number;number:number;equations:number}> = [{level:0,number:0,equations:0}];
   // Each series has a disjoint spelling, even before the first heading.
-  let chapter = 0, inChapter = 0, decimal = 0, letters = 0, romans = 0;
+  let chapter = 0, inChapter = 0, decimal = 0, letters = 0, romans = 0, upperRomans = 0, circles = 0;
   const nextByParent = new Map<string,number>();
   const drafts: Array<Omit<EquationTarget,'state'>> = [];
   const refs: Array<Readonly<{blockId:string;label:string;targetDocumentId?:string}>> = [];
@@ -92,7 +113,9 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
       case 'decimal': number = `N${++decimal}`; break;
       case 'chapter': number = `C${chapter}.${++inChapter}`; break;
       case 'alphabetic': number = alphabetic(++letters); break;
-      case 'roman': number = `R.${roman(++romans)}`; break;
+      case 'roman': number = roman(++romans, false); break;
+      case 'roman-upper': number = roman(++upperRomans, true); break;
+      case 'circled': number = circled(++circles); break;
       default: number = [...sections.slice(1).map(s=>s.number),++active.equations].join('.');
     }
     drafts.push({blockId:event.blockId,label:event.label,number});
@@ -101,7 +124,11 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
   const counts = new Map<string,number>();
   for (const item of drafts) counts.set(item.label,(counts.get(item.label) ?? 0)+1);
   const targets = drafts.map<EquationTarget>(item=>{
-    const row = {...item,state:(counts.get(item.label) ?? 0)>1 ? 'conflict' : 'unique'} as const;
+    // Reserve bare integers for continuous numbering in a mixed document.
+    // Uppercase Roman Ⅰ and alphabetic I have the same glyph in math fonts.
+    const number = decimal && /^\d+$/.test(item.number) ? "0." + item.number
+      : upperRomans && /^[A-Z]+$/.test(item.number) ? `〔${item.number}〕` : item.number;
+    const row = {...item,number,state:(counts.get(item.label) ?? 0)>1 ? 'conflict' : 'unique'} as const;
     const list = byLabel.get(row.label);
     if (list) list.push(row); else byLabel.set(row.label,[row]);
     return row;

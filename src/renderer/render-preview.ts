@@ -3,6 +3,7 @@ import type { RenderRequest } from "./render-requests.ts";
 export type RenderPreviewDisplay = "block" | "inline";
 
 const previewOwnerAttribute = "data-typst-preview";
+const selectionSources = new WeakMap<Node, HTMLElement>();
 const ownedPreviewParents = new WeakMap<Node, Element>();
 /**
  * 接管前父节点原有的子节点。插件用自己的容器替换它们（宿主 KaTeX 等内容），
@@ -39,6 +40,17 @@ export type RenderPreviewOptions = {
 export function isOwnedPreviewMutation(mutation: MutationRecord): boolean {
   if (mutation.type !== "childList") {
     return false;
+  }
+  // Saving a neighbouring block can trigger a late native KaTeX pass. It
+  // writes into our light DOM even while the shadow SVG is still valid.
+  const source = selectionSources.get(mutation.target);
+  if (source && mutation.target.parentNode === ownedPreviewParents.get(mutation.target)) {
+    const container = mutation.target as HTMLElement;
+    if (container.firstElementChild !== source || container.childNodes.length !== 1) {
+      container.classList.remove("ft__error");
+      container.replaceChildren(source);
+    }
+    return true;
   }
   const addedNodes = Array.from(mutation.addedNodes ?? []);
   const removedNodes = Array.from(mutation.removedNodes ?? []);
@@ -113,6 +125,7 @@ export function clearRenderPreview(
   const anchors = retainedPreviewAnchors.get(container);
   pendingOwnedRemovals.add(container);
   container.remove();
+  selectionSources.delete(container);
   displacedPreviewChildren.delete(container);
   retainedPreviewAnchors.delete(container);
   // 原位恢复被接管时挤掉的宿主内容；顺序保持接管前状态。
@@ -239,10 +252,15 @@ function createPreviewContainer(
     const span = element.ownerDocument.createElement("span");
     span.setAttribute("data-typst-source", "");
     span.setAttribute("aria-hidden", "true");
+    // Never project arbitrary native text/error nodes alongside the formula.
+    span.setAttribute("slot", "typst-selection");
+    selectionSources.set(container, span);
     container.append(span);
     if (display === "block") container.setAttribute("contenteditable", "false");
     syncSelectionSource(element, container, display);
-    selectionSlots.set(shadowRoot, element.ownerDocument.createElement("slot"));
+    const slot = element.ownerDocument.createElement("slot");
+    slot.setAttribute("name", "typst-selection");
+    selectionSlots.set(shadowRoot, slot);
   }
   ownedPreviewParents.set(container, parent);
   // 先记住将被挤掉的宿主内容，再接管；清理时据此恢复（见 displacedPreviewChildren）。

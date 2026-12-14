@@ -163,6 +163,49 @@ function toBlockPresentationState(status: SvgLayoutStatus): BlockPresentationSta
 }
 
 const lastBlockPresentationWarning = new WeakMap<object, string>();
+const pendingMeasurements = new WeakMap<BlockPresentationElement, {
+  svg: BlockPresentationSvg;
+  observer: ResizeObserver;
+}>();
+
+function cancelMeasurement(element: BlockPresentationElement): void {
+  pendingMeasurements.get(element)?.observer.disconnect();
+  pendingMeasurements.delete(element);
+}
+
+// Folded blocks, background tabs and detached previews may all have zero ink.
+// Observe just the existing SVG, without remounting or compiling on every scan.
+function waitForLayout(
+  element: BlockPresentationElement,
+  shadowRoot: BlockPresentationShadowRoot,
+  svg: BlockPresentationSvg,
+  options: BlockPresentationOptions,
+): void {
+  const target = svg as SVGSVGElement;
+  const Observer = target.ownerDocument?.defaultView?.ResizeObserver;
+  if (!Observer) return; // A later host scan can still retry.
+  const holder = element.firstElementChild;
+  const key = element.getAttribute(blockPresentationRenderKeyAttribute);
+  const observer = new Observer(entries => {
+    if (pendingMeasurements.get(element)?.observer !== observer) return;
+    if (element.firstElementChild !== holder || shadowRoot.firstElementChild !== svg ||
+        element.getAttribute(blockPresentationRenderKeyAttribute) !== key ||
+        element.getAttribute(blockPresentationStateAttribute) !== "unmeasured") {
+      cancelMeasurement(element);
+      return;
+    }
+    if (!target.isConnected || !entries.some(({ contentRect }) => contentRect.width > 0 && contentRect.height > 0)) return;
+    const layout = layoutBlockMathSvg(svg, { unitsPerEm: blockPresentationUnitsPerEm });
+    if (layout.status === "unmeasured") return;
+    cancelMeasurement(element);
+    const state = toBlockPresentationState(layout.status);
+    element.setAttribute(blockPresentationStateAttribute, state);
+    if (state === "invalid") reportBlockPresentationWarning(element, options, state, layout.reason);
+    else lastBlockPresentationWarning.delete(element);
+  });
+  observer.observe(target);
+  pendingMeasurements.set(element, {svg, observer});
+}
 
 function reportBlockPresentationWarning(
   element: BlockPresentationElement,
@@ -220,7 +263,10 @@ export function guardBlockPresentationPreview(
 }
 
 export function shouldSkipBlockPresentation(
-  previous: { renderedKey: string | null; layoutState: string | null; hasShadowRoot: boolean; inFlight?: boolean },
+  previous: {
+    renderedKey: string | null; layoutState: string | null; hasShadowRoot: boolean; inFlight?: boolean;
+    element?: BlockPresentationElement; svg?: unknown;
+  },
   nextKey: string,
 ): boolean {
   if (previous.inFlight === true) {
@@ -232,11 +278,16 @@ export function shouldSkipBlockPresentation(
   if (previous.renderedKey !== nextKey) {
     return false;
   }
+  if (previous.layoutState === "unmeasured" && previous.element) {
+    const pending = pendingMeasurements.get(previous.element);
+    return pending !== undefined && pending.svg === previous.svg;
+  }
   return isBlockPresentationSettled(previous.layoutState);
 }
 
 /** 清理本插件加在 holder 上的呈现类；宿主自己加过的类不受影响。 */
 export function clearBlockPresentation(element: BlockPresentationElement): void {
+  cancelMeasurement(element);
   element.removeAttribute(blockPresentationRenderingAttribute);
   const holder = element.firstElementChild;
   if (holder === null || holder === undefined) {
@@ -253,6 +304,7 @@ export function beginBlockPresentation(
   element: BlockPresentationElement,
   nextKey: string,
 ): void {
+  cancelMeasurement(element);
   // 不在编译开始时摘掉 data-typst-layout：否则每次输入都会先退回宿主 62px
   // 默认高度、渲染完成再缩回 measured，公式块上下跳。保留上一帧状态，
   // 另设 in-flight 标记，让 shouldSkipBlockPresentation 知道新 key 尚未完成。
@@ -267,6 +319,7 @@ export function presentBlockMath(
   shadowRoot: BlockPresentationShadowRoot,
   options: BlockPresentationOptions,
 ): BlockPresentationResult {
+  cancelMeasurement(element);
   const svg = asBlockPresentationSvg(shadowRoot.firstElementChild);
   if (svg === null) {
     element.removeAttribute(blockPresentationStateAttribute);
@@ -286,7 +339,7 @@ export function presentBlockMath(
   applyBlockPresentationSize(svg);
   if (options.raw) {
     element.removeAttribute(blockPresentationRenderingAttribute);
-  element.setAttribute(blockPresentationStateAttribute, "skipped");
+    element.setAttribute(blockPresentationStateAttribute, "skipped");
     lastBlockPresentationWarning.delete(element);
     return {
       state: "skipped",
@@ -301,7 +354,9 @@ export function presentBlockMath(
   const state = toBlockPresentationState(layout.status);
   element.removeAttribute(blockPresentationRenderingAttribute);
   element.setAttribute(blockPresentationStateAttribute, state);
-  if (state === "measured" || state === "skipped") {
+  if (state === "unmeasured") {
+    waitForLayout(element, shadowRoot, svg, options);
+  } else if (state === "measured" || state === "skipped") {
     lastBlockPresentationWarning.delete(element);
   } else {
     reportBlockPresentationWarning(element, options, state, layout.reason);

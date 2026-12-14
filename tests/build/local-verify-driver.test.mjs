@@ -14,6 +14,7 @@ const source = readFileSync(join(repositoryRoot, 'scripts', 'test', 'local-verif
 test('the driver still runs every step it advertises', () => {
   for (const step of [
     "run('strict-types'",
+    "run('build-types'",
     "run('verify-assets'",
     "run('offline-build'",
     "run('check-abi'",

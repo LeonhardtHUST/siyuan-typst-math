@@ -451,7 +451,7 @@ test("entry owns one lazy native-editor enhancer and its exact event subscriptio
 test("entry wires the version-pinned static asset source before creating the compiler service", () => {
   assert.match(source, /assetSource: startup_asset_source/);
   assert.match(source, /parseAssetSettings\(\(startup_settings as Record<string, unknown>\)\.assets\)/);
-  assert.match(source, /onAssetSourceFallback: \(\{ reason \}/);
+  assert.match(source, /onAssetSourceFallback: \(\{ reason, detail \}/);
   assert.ok(source.indexOf("startup_asset_source") < source.indexOf("const compile_options"), "the setting is read before the service is created");
 });
 

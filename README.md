@@ -4,7 +4,7 @@
 
 在思源笔记的数学公式里写 Typst。可以只给一条公式用 Typst，也可以整篇笔记切换，其他笔记继续用 KaTeX。
 
-[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
+[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.23/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.23/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
 
 ## 快速开始
 
@@ -47,9 +47,9 @@ $$
 
 - **桌面编辑器**里输入 `inf` 试试补全。按住 Ctrl（Mac 也可用 ⌘）悬停查看关键词说明，单击自定义标识符跳到第一次出现的位置。右键点击「代码美化」可选排版规则。
 - **历史记录**里点「复制」取出源码，点「填入」才会替换编辑框内容。按 Ctrl/Cmd + Z 可撤销。若同一段里的公式换过顺序，请先核对前后文。
-- **给公式编号**时，点块公式编辑器的 **#**，选择按节、按章、全文数字、字母或罗马数字，保存标签即可。编号带 `T-` 前缀，按已保存的全文顺序计算。清空标签后保存可取消编号。
-- **在同一段引用多条公式**时，分别在公式块菜单中选「复制 Typst 公式 Markdown 引用」，用思源的 Markdown 粘贴插入。单击编号可跳回公式。
-- **使用 SiYuan Copilot** 时，可先让助手解释这条公式为什么用 Typst 或 KaTeX，再预览源码或编号的修改。需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/COPILOT.md)。
+- **给公式编号**时，点块公式编辑器的 **#** 并保存标签。默认按全文顺序从 (1) 开始，也可按章、节编号，或用罗马数字、带圈数字和字母。清空标签后保存可取消编号。
+- **在同一段引用多条公式**时，分别在公式块菜单中选「复制 Typst 公式 Markdown 引用」，用思源的 Markdown 粘贴插入。中文引用默认显示为「式 (1)」。单击可跳回公式，悬停可预览并选择「编辑引用格式」。要统一修改默认模板，请打开插件设置。
+- **使用 SiYuan Copilot** 时，可以查找符号、检查失效引用、导出公式，也可以预览并修改公式或插件设置。需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.23/docs/COPILOT.md)。
 
 ## 导出
 
@@ -68,4 +68,4 @@ $$
 
 升级或回滚前，在「设置 → 预设」导出备份。退出思源后替换插件目录，再重启并确认已启用。恢复预设会整体替换现有预设，包括文档和公式的单独设置。旧插件的设置不会自动迁移。卸载时停用插件并删除插件目录即可。
 
-批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.22/docs/USAGE.md#2d-统一公式写法)。
+批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.23/docs/USAGE.md#2d-统一公式写法)。

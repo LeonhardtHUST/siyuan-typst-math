@@ -9,6 +9,7 @@
 // The whitelist mirrors scripts/check-release.mjs, which remains the source of
 // truth for a releasable dist tree; tests/publication/npm-stage.test.mjs fails
 // if the two lists drift apart.
+import { copilotFiles } from "../copilot-tools.mjs";
 import {
   chmodSync,
   copyFileSync,
@@ -40,8 +41,6 @@ export const REQUIRED_ROOT_FILES = ['index.js', 'LICENSE', 'CREDITS.md', 'MARKET
 // license/budget panel); omitting them from the npm package breaks both silently.
 export const RUNTIME_ROOT_ASSETS = ['font-coverage.json', 'font-manifest.json'];
 // Built runtime entries: index.js loads typst-worker.mjs as its worker.
-const copilotFiles = plugin => plugin.kernels?.length
-  ? ['kernel.js', 'skills/formula_context/SKILL.md', 'skills/formula_edit/SKILL.md', 'skills/formula_number/SKILL.md'] : [];
 export const RUNTIME_ENTRY_FILES = ['typst-worker.mjs'];
 // OPT-TYPLET-01：轻量数学路径的同源发行文件（typlet mathml-only，运行期按需 import）。
 // 不放进 assets-lock（那张表是 Worker 的字体+WASM 运行资产），但必须随包，

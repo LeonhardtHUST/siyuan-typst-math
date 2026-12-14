@@ -1,3 +1,4 @@
+import { copilotFiles } from "./copilot-tools.mjs";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
@@ -1064,11 +1065,8 @@ async function checkRootDocuments(context) {
   for (const relativePath of REQUIRED_ROOT_FILES) {
     await requireDistFile(context, relativePath, { check: "files", flat: true });
   }
-  if (Array.isArray(plugin?.kernels) && plugin.kernels.length) {
-    await requireDistFile(context, "kernel.js", { check: "files", flat: true });
-    for (const name of ["formula_context", "formula_edit", "formula_number"]) {
-      await requireDistFile(context, "skills/" + name + "/SKILL.md");
-    }
+  for (const path of copilotFiles(plugin)) {
+    await requireDistFile(context, path, { check: "files" });
   }
   await requireDistFile(context, "index.css", { check: "files", flat: true, allowEmpty: true });
   for (const relativePath of ["MARKETPLACE.md", "RELEASE_NOTES.md"]) {

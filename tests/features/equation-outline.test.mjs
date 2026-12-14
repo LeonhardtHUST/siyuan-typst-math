@@ -85,11 +85,40 @@ test('mixed series count independently and cannot collide with native or sibling
   for (let i=0;i<27;i++) events.push(styled(14+i,'alphabetic'),styled(41+i,'roman'));
   const outline = buildEquationOutline(events);
   const numbers = outline.targets.map(row => formatEquationNumber(row.number));
-  assert.deepEqual(numbers.slice(0,11), ['(T-C0.1)','(T-1)','(T-C1.1)','(T-1.1)','(T-N1)','(T-1.1.1)',
-    '(T-C1.2)','(T-C2.1)','(T-N2)','(T-A)','(T-R.I)']);
-  assert.equal(numbers.at(-2), '(T-AA)');
-  assert.equal(numbers.at(-1), '(T-R.XXVII)');
+  assert.deepEqual(numbers.slice(0,11), ['(0-1)','(0.1)','(1-1)','(1.1)','(1)','(1.1.1)',
+    '(1-2)','(2-1)','(2)','(A)','(ⅰ)']);
+  assert.equal(numbers.at(-2), '(AA)');
+  assert.equal(numbers.at(-1), '(ⅹⅹⅴⅰⅰ)');
   assert.equal(new Set(numbers).size,numbers.length);
   assert.equal(outline.references[0].target.blockId,id(11));
   assert.equal(outline.references[0].target.number,'C2.1');
+});
+
+test('Unicode numeral series count independently and remain distinct at range boundaries', () => {
+  const numbers = style => buildEquationOutline(Array.from({length: 51}, (_, i) =>
+    ({...e(i, 'eq:n' + i), style}))).targets.map(row => formatEquationNumber(row.number));
+  const lower = numbers('roman'), upper = numbers('roman-upper'), circles = numbers('circled');
+  assert.deepEqual(lower.slice(0, 4), ['(ⅰ)', '(ⅱ)', '(ⅲ)', '(ⅳ)']);
+  assert.deepEqual(upper.slice(0, 4), ['(Ⅰ)', '(Ⅱ)', '(Ⅲ)', '(Ⅳ)']);
+  assert.deepEqual(upper.slice(11, 14), ['(Ⅻ)', '(ⅩⅠⅠⅠ)', '(ⅩⅣ)']);
+  assert.equal(lower[48], '(ⅹⅼⅸ)');
+  assert.deepEqual([1, 2, 3, 20, 21, 35, 36, 50, 51].map(n => circles[n - 1]),
+    ['①', '②', '③', '⑳', '㉑', '㉟', '㊱', '㊿', '〔51〕']);
+  assert.equal(new Set([...lower, ...upper, ...circles]).size, 153);
+  assert.ok([...upper, ...lower].every(text => !/[a-z]/i.test(text)));
+});
+
+test('continuous numbering ignores headings and section numbers follow the full hierarchy', () => {
+  const styled = (n, style) => ({...e(n,'eq:n'+n), style});
+  const result = buildEquationOutline([h(1,1), styled(2,'decimal'), styled(3,'section'), styled(4,'section'),
+    h(5,2), h(6,2), styled(7,'section'), styled(8,'section'), styled(9,'section'), styled(10,'decimal')]);
+  assert.deepEqual(result.targets.map(row=>formatEquationNumber(row.number)),
+    ['(1)', '(1.1)', '(1.2)', '(1.2.1)', '(1.2.2)', '(1.2.3)', '(2)']);
+});
+
+test('uppercase Roman and letter I remain visually distinct in a mixed outline', () => {
+  const result = buildEquationOutline([{...e(0,'eq:first'), style:'roman-upper'},
+    ...Array.from({length:9}, (_,i)=>({...e(i+1,'eq:l'+i),style:'alphabetic'}))]);
+  assert.equal(formatEquationNumber(result.targets[0].number), '(Ⅰ)');
+  assert.equal(formatEquationNumber(result.targets[9].number), '〔I〕');
 });
