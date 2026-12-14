@@ -13,6 +13,14 @@
     "android",
     "ios"
   ],
+  "kernels": [
+    "linux",
+    "docker",
+    "windows",
+    "darwin",
+    "android",
+    "ios"
+  ],
   "frontends": [
     "desktop",
     "browser-desktop",
