@@ -13,4 +13,6 @@
 
 记录包含 `documentId`、`blockId`、`source`、块/行内类型、行内定位、歧义状态及版本摘要。摘要绑定所属块内观察到的公式源码序列，不是持久化行内 ID、实时主机修订或写入 CAS。`engine` 只报告明确的 Typst 前缀，否则为 `unverified`。查询开始时，若已保存定位与当前加载节点的所属块公式序列、槽位及原文完全相符，且节点仍持有该次编译的错误面板，才记录 `diagnostics.status: "observed-compile-error"`、错误数与最多 8 个公式相对行列。其余为 `not-captured`，并不表示编译成功。查询不会重新编译，也不返回编译器原始消息、模板或文件路径。`referencedBlocks` 仅含本快照内可唯一解析的编号目标；不猜测未观察的引用。
 
-转换建议包含 `writeAuthority: "none"` 与 `semanticEquivalence: "unverified"`。不接受调用方替换源码或确认写回。无文件路径、凭据、任意宿主调用或写回能力。未发布窗口全局 API、MCP/HTTP/RPC 端口或外部 Agent 授权通道。该接口不能作为外部 Agent 集成或写回验收的替代品。
+转换建议包含 `writeAuthority: "none"` 与 `semanticEquivalence: "unverified"`。不接受调用方替换源码或确认写回。无文件路径、凭据、任意宿主调用或写回能力。此前端接口未发布窗口全局 API、MCP/HTTP/RPC 端口或外部 Agent 授权通道。该接口不能作为外部 Agent 集成或写回验收的替代品。
+
+思源内核另有独立的 [Copilot 公式工具](../COPILOT.md)，通过宿主 MCP 提供查询、编辑和编号功能。其写入检查与上面的只读接口相互独立。

@@ -1,8 +1,9 @@
 # 使用文档 · Usage
 
-> 本指南适用于 `siyuan-typst-math` 0.1.13。桌面端与移动端的操作不同，具体见各节。
+> 本指南介绍 `siyuan-typst-math` 的用法。桌面端与移动端的操作不同，具体见各节。
 > macOS、Android 和 iOS（含 iPadOS）仍属实验支持，未做真机测试。移动浏览器前端也属实验支持。
 > 安装与升级步骤见 [README 快速开始](../README.md#快速开始)。
+> 要让助手查询、编辑公式或调整编号，请看 [SiYuan Copilot 联动指南](COPILOT.md)。
 
 ---
 
