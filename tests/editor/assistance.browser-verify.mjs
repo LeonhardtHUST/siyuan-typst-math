@@ -358,6 +358,9 @@ async function main() {
       assert(getComputedStyle(token).color === "rgb(169, 183, 198)" &&
         getComputedStyle(box).backgroundColor === "rgb(43, 43, 43)" &&
         getComputedStyle(box).backgroundImage.includes("rgb(50, 50, 50)"), "live Darcula source colors");
+      const classic = parseColorScheme({editor:{follow:false,fixed:"idea-light",activeLine:true}});
+      for (const [key, value] of Object.entries(colorSchemeVariables(classic))) panel.style.setProperty(key, value);
+      assert(getComputedStyle(box, "::selection").backgroundColor.includes("0.25"), "Classic Light selection obscures syntax");
       paint(false);
       await place(2 + long.length);
       assert(depth() === full, "moving within a source line changed its band");

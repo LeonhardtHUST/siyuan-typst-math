@@ -172,13 +172,17 @@ export function colorSchemePatch(scheme: ColorScheme): { colorScheme: ColorSchem
 
 export function colorSchemeVariables(scheme: ColorScheme, dark = false): Readonly<Record<string, string>> {
   const editor = scheme.editor ?? editorDefaults;
-  const palette = editorPalettes[editor.follow ? (dark ? editor.dark : editor.light) : editor.fixed];
+  const id = editor.follow ? (dark ? editor.dark : editor.light) : editor.fixed;
+  const palette = editorPalettes[id];
   const tokens: Record<string, string> = {};
   for (const [key, value] of Object.entries(palette)) {
     if (key !== "name" && key !== "activeLine") tokens["--typst-editor-" + key] = value;
   }
   return {
     ...tokens,
+    // Classic Light normally paints selected glyphs white. The transparent
+    // textarea cannot recolor the syntax overlay, so soften only its backdrop.
+    "--typst-editor-selection-ink": id === "idea-light" ? "25%" : "100%",
     "--typst-editor-active-line": editor.activeLine ? palette.activeLine : "transparent",
     "--typst-math-fill": scheme.fill,
     "--typst-math-stroke": scheme.stroke,

@@ -24,6 +24,7 @@ textarea:has(~ [data-typst-highlight]) {
 }
 textarea:has(~ [data-typst-highlight])::selection {
   background-color:var(--typst-editor-selection,Highlight);
+  background-color:color-mix(in srgb, var(--typst-editor-selection,Highlight) var(--typst-editor-selection-ink,100%), transparent);
 }
 pre[data-typst-highlight] { background: transparent !important; }
 .protyle-util__scroll:has(~ .typst-editor-status) {
