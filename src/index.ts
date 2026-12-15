@@ -22,6 +22,7 @@ import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math
 import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
 import { createNativeMathEditorEnhancer, type NativeMathEditorEnterTarget } from "./editor/native-math-editor.ts";
 import { t, currentLocale } from "./i18n/index.ts";
+import { defaultFormat, readFormat } from "./features/structure-tags/template.ts";
 import { createTagSession } from "./features/structure-tags/session.ts";
 import { catalogDelta, maxCatalogBytes, readCatalog } from "./features/structure-tags/catalog.ts";
 import { mountTagSettings } from "./features/structure-tags/settings.ts";
@@ -1753,6 +1754,8 @@ export default class TypstPlugin extends Plugin {
     /** 公式颜色方案：auto 跟随宿主，light/dark/sepia/high-contrast 固定值，custom 可覆盖。 */
     let color_scheme = defaultColorScheme;
     const tagEnglish = currentLocale() === "en_US";
+    let tagFormat = defaultFormat(tagEnglish);
+    const tagEngine = () => render_mode === "typst-first" ? "typst" as const : "katex" as const;
     const catalogFile = "structure-tags.json";
     let tagTypes = readCatalog(await this.loadData(catalogFile).catch(() => undefined));
     if (!loadCurrent()) return;
@@ -1762,6 +1765,7 @@ export default class TypstPlugin extends Plugin {
       if (!loadCurrent()) return;
       if (saved !== null && saved !== undefined && typeof saved === "object") {
         initialUsage = saved.usage;
+        tagFormat = readFormat(saved.tagFormat,tagEnglish);
         if (isReferenceTemplate(saved.referenceTemplate)) referenceTemplate = saved.referenceTemplate;
         equationInsetEm = normalizeEquationInset(saved.equationInsetEm);
         editor_settings = parseEditorSettings((saved as Record<string, unknown>).editor);
@@ -2530,6 +2534,10 @@ export default class TypstPlugin extends Plugin {
     const apply_render_mode = (mode: RenderMode) => {
       render_mode = mode;
       copilotChat?.setTypst(mode === "typst-first");
+      tags?.reformat();
+      for (const section of document.querySelectorAll("[data-tag-template]")) {
+        section.dispatchEvent(new Event("typst-tag-engine-change"));
+      }
       // 先释放已认领节点（清插件标记 + data-render，并触发宿主重渲染），
       // 再按新档位重扫；否则从 typst-first 切回 katex-first 会留下空白节点（G4）。
       release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
@@ -2834,7 +2842,14 @@ export default class TypstPlugin extends Plugin {
         if (after.missing === true || JSON.stringify(after.data)!==text) throw Error(t("index.settingsReadback"));
         tagTypes = items;
         tags?.invalidate();
-      },tagEnglish);
+      },tagEnglish,{
+        engine:tagEngine, get:()=>tagFormat, render:renderTag,
+        async save(next) {
+          await write_settings_patch({tagFormat:next});
+          tagFormat=next;
+          tags?.reformat();
+        },
+      });
       add_setting_item("structure",{title:t("group.structure"),description:t("structure.description"),actionElement:tagPage});
       // 预设迁移 banner：只在设置面板出现，不再用启动 toast；迁移成功即 dismiss。
       const preset_banner = document.createElement("div");
@@ -7520,7 +7535,38 @@ export default class TypstPlugin extends Plugin {
       return docIdOf(element) ?? (root === null ? null : root_doc_ids.get(root) ?? null);
     };
 
+    async function renderDetached(content:string,display:"block"|"inline",signal:AbortSignal) {
+      // Standalone content has no notebook scope. Never resolve note assets or packages for it.
+      const {source} = prepareMathSource({content, display, raw:false, fonts:font_families});
+      const target = {};
+      try {
+        const scheduled = await compile_scheduler.compile({
+          target, revision:1, priority:"visible", source, key:JSON.stringify(["standalone", display, source]),
+          execute: owned => run_compile(source, display, display === "inline", "math", owned),
+        }, signal);
+        if (stopped || signal.aborted || scheduled.status !== "success" ||
+            scheduled.generation !== compile_scheduler.generation || scheduled.result.kind !== "success") return null;
+        const result = scheduled.result;
+        const svg = mountSanitizedSvg(document.createElement("div"), result.svg);
+        applyBlockPresentationTheme(svg);
+        apply_inline_svg_size(svg, display === "block",
+          result.inlineBaselineEm === null ? null : result.inlineBaselineEm * blockPresentationUnitsPerEm);
+        if (display === "block") svg.style.cssText = "display:block;margin:0 auto";
+        return svg;
+      } finally {
+        compile_scheduler.releaseConsumer(target);
+      }
+    }
+    async function renderTag(source:string,signal:AbortSignal) {
+      if (tagEngine()==="typst") return renderDetached(source,"inline",signal);
+      const renderer=await prepareNativeKatexExport(document,readExportKatexSettings(window),signal);
+      const fragment=document.createElement("template");
+      fragment.innerHTML=renderer.render(source,false).mathml;
+      for (const bold of fragment.content.querySelectorAll<MathMLElement>('[mathvariant="bold"]')) bold.style.fontWeight="700";
+      return fragment.content.firstElementChild;
+    }
     const structure = createTagSession({
+      format:()=>tagFormat, engine:tagEngine, render:renderTag,
       doc:document, catalog:()=>tagTypes, english:tagEnglish, docId:mode_document_id,
       jump:openEquationBlock, error:text=>showMessage(text,5000,"error"),
     });
@@ -7967,28 +8013,7 @@ export default class TypstPlugin extends Plugin {
         return fragment.content.firstElementChild;
       },
     }));
-    copilotChat = installCopilotChat(document, render_mode === "typst-first", async (content, display, signal) => {
-      // Chat text has no notebook scope. Never resolve note assets or packages for it.
-      const {source} = prepareMathSource({content, display, raw:false, fonts:font_families});
-      const target = {};
-      try {
-        const scheduled = await compile_scheduler.compile({
-          target, revision:1, priority:"visible", source, key:JSON.stringify(["copilot", display, source]),
-          execute: owned => run_compile(source, display, display === "inline", "math", owned),
-        }, signal);
-        if (stopped || signal.aborted || scheduled.status !== "success" ||
-            scheduled.generation !== compile_scheduler.generation || scheduled.result.kind !== "success") return null;
-        const result = scheduled.result;
-        const svg = mountSanitizedSvg(document.createElement("div"), result.svg);
-        applyBlockPresentationTheme(svg);
-        apply_inline_svg_size(svg, display === "block",
-          result.inlineBaselineEm === null ? null : result.inlineBaselineEm * blockPresentationUnitsPerEm);
-        if (display === "block") svg.style.cssText = "display:block;margin:0 auto";
-        return svg;
-      } finally {
-        compile_scheduler.releaseConsumer(target);
-      }
-    });
+    copilotChat = installCopilotChat(document,render_mode === "typst-first",renderDetached);
     const stopModeListener = listenForGlobalMode(this, async mode => {
       if (stopped || (mode !== "typst-first" && mode !== "katex-first")) return;
       // Ignore stale broadcasts and never write a received setting back to disk.

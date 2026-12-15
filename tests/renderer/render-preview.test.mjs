@@ -833,6 +833,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./renderer/render-failure.ts": renderFailure,
     "./i18n/index.ts": i18nModule,
     "./notifications.ts": notifications,
+    "./features/structure-tags/template.ts": await import("../../src/features/structure-tags/template.ts"),
     "./features/structure-tags/catalog.ts": await import("../../src/features/structure-tags/catalog.ts"),
     "./features/structure-tags/settings.ts": await import("../../src/features/structure-tags/settings.ts"),
     "./features/structure-tags/session.ts": await import("../../src/features/structure-tags/session.ts"),

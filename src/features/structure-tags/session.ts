@@ -1,4 +1,6 @@
 import { withAbortScope } from "../../libs/abort-compat.ts";
+import type { TagEngine, TagFormat } from "./template.ts";
+import { presentationCss, tagPresentation, type TagRenderer } from "./presentation.ts";
 import { type TagType } from "./catalog.ts";
 import { openTagDialog } from "./dialog.ts";
 import { blockIdPattern, documentStructure, planChange, tagAttribute, type Structure } from "./navigation.ts";
@@ -31,9 +33,11 @@ const css = `
 
 export function createTagSession(opts:{
   doc:Document; catalog:()=>TagType[]; english:boolean; docId:(node:HTMLElement)=>string|null;
+  engine:()=>TagEngine; format:()=>TagFormat; render:TagRenderer;
   jump:(id:string)=>void; error:(text:string)=>void;
 }) {
   const {doc,english} = opts;
+  const presentation = tagPresentation(opts.render);
   const lifetime = new AbortController();
   let dismiss:((immediate?:boolean)=>void)|undefined;
   let opening = 0;
@@ -46,26 +50,29 @@ export function createTagSession(opts:{
     if (info.rootID !== id || !blockIdPattern.test(info.box) || !/^(?:\/\d{14}-[a-z0-9]{7})+\.sy$/.test(info.path)
         || !info.path.endsWith("/"+id+".sy")) throw Error("document");
     const tree = await request("/api/file/getFile",{path:"/data/"+info.box+info.path},active);
-    return documentStructure(tree,id,opts.catalog(),english);
+    return documentStructure(tree,id,opts.catalog(),english,opts.format(),opts.engine());
   });
 
   // Decorate only already mounted blocks. Never mutate editable text or request additional editor pages.
-  const views = new Map<string,{titles:Map<string,string>;headings:Set<string>}>();
+  const views = new Map<string,{sources:Map<string,string[]>;titles:Map<string,string>;headings:Set<string>}>();
   const marked = new Set<HTMLElement>();
   const clear = (el:HTMLElement) => {
     el.removeAttribute(caption);
     el.removeAttribute(member);
+    presentation.clear(el);
     marked.delete(el);
   };
   function project(id:string,data:Structure) {
+    const sources = new Map<string,string[]>();
     const titles = new Map<string,string>();
     for (const group of data.groups.values()) {
       for (const key of group.members) if (!titles.has(key)) titles.set(key,"");
       const first = group.members[0];
+      sources.set(first,[...(sources.get(first) ?? []),group.source]);
       titles.set(first,[titles.get(first),group.caption].filter(Boolean).join("  /  "));
     }
     const headings = new Set([...data.blocks.values()].filter(b=>b.heading).map(b=>b.id));
-    views.set(id,{titles,headings});
+    views.set(id,{titles,headings,sources});
   }
   let revision = 0;
   let timer:ReturnType<typeof setTimeout>|undefined;
@@ -85,7 +92,7 @@ export function createTagSession(opts:{
         const version = revision;
         void load(id).then(data=>{
           if (version === revision) project(id,data);
-        }).catch(()=>{ if (version === revision) views.set(id,{titles:new Map(),headings:new Set()}); }).finally(()=>{
+        }).catch(()=>{ if (version === revision) views.set(id,{titles:new Map(),headings:new Set(),sources:new Map()}); }).finally(()=>{
           pending.delete(id);
           schedule();
         });
@@ -97,6 +104,7 @@ export function createTagSession(opts:{
       if (!el.hasAttribute(member)) el.setAttribute(member,"");
       if (title && el.getAttribute(caption)!==title) el.setAttribute(caption,title);
       if (!title && el.hasAttribute(caption)) el.removeAttribute(caption);
+      presentation.paint(el,opts.engine(),view.sources.get(el.dataset.nodeId ?? "") ?? []);
     }
     for (const id of views.keys()) if (!visible.has(id)) views.delete(id);
   }
@@ -133,18 +141,20 @@ export function createTagSession(opts:{
   }
   const win = doc.defaultView;
   const observer = win?.MutationObserver && doc.body ? new win.MutationObserver(records=>{
+    if (records.some(r=>r.type==="attributes")) return invalidate();
     for (const r of records) {
-      if (r.type==="attributes") return invalidate();
+      if ((r.target as Element).hasAttribute?.(tagAttribute)) return schedule();
       for (const node of [...r.addedNodes,...r.removedNodes]) {
         if (node.nodeType!==1) continue;
         const el = node as Element;
-        if (el.hasAttribute(tagAttribute) || el.querySelector("["+tagAttribute+"]")) return schedule();
+        if (el.hasAttribute(tagAttribute) || el.hasAttribute("data-typst-tag-render") && !el.isConnected ||
+            (el.childElementCount && el.querySelector("["+tagAttribute+"]"))) return schedule();
       }
     }
   }) : null;
   const style = observer ? doc.createElement("style") : null;
   if (style && observer) {
-    style.textContent = css;
+    style.textContent = css + presentationCss;
     doc.head.append(style);
     observer.observe(doc.body,{subtree:true,childList:true,attributeFilter:[tagAttribute]});
     schedule();
@@ -193,6 +203,7 @@ export function createTagSession(opts:{
   }
   return {
     open, invalidate, transaction,
+    reformat() { presentation.reset(); invalidate(); },
     async navigation(id:string,signal?:AbortSignal) {
       try { return (await load(id,signal)).navigation; }
       catch (error) {
@@ -207,6 +218,7 @@ export function createTagSession(opts:{
       observer?.disconnect();
       if (timer !== undefined) clearTimeout(timer);
       dismiss?.(true);
+      presentation.reset();
       style?.remove();
       for (const el of marked) clear(el);
       views.clear();

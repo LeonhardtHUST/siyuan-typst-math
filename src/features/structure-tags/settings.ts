@@ -2,6 +2,7 @@ import {
   counters, defaultCatalog, exportCatalog, fieldLimits, groups, importCatalog, isBuiltin,
   maxCatalogBytes, tagGroup, tagNote, validateCatalog, type TagType,
 } from "./catalog.ts";
+import { createTagTemplateEditor, type TemplateOptions } from "./template-settings.ts";
 
 const styles = `
 .typst-tag-settings {container-type:inline-size;width:100%;min-width:0;font-size:13px;line-height:1.5}
@@ -38,6 +39,7 @@ const styles = `
 
 export function mountTagSettings(
   root: HTMLElement, get: () => TagType[], save: (items: TagType[]) => Promise<void>, english: boolean,
+  options?: TemplateOptions,
 ): void {
   const doc = root.ownerDocument;
   const tr = (zh:string, en:string) => english ? en : zh;
@@ -82,7 +84,7 @@ export function mountTagSettings(
   const filters = el("div", "tag-filters");
   const query = el("input", "b3-text-field b3-text-field--text");
   query.type = "search";
-  query.placeholder = tr("搜索名称、简写或备注", "Search tags and notes");
+  query.placeholder = tr("搜索名称、简称或备注", "Search tags and notes");
   query.setAttribute("aria-label", query.placeholder);
   const group = select(tr("标签分类", "Category"), ["", ...groups], english ?
     ["All tags", "Concepts", "Results", "Proofs", "Examples", "Engineering", "Custom"] :
@@ -93,8 +95,8 @@ export function mountTagSettings(
 
   const fields = el("div", "tag-fields");
   const names = {
-    zh:tr("中文全称", "Chinese name"), en:tr("英文全称", "English name"),
-    short:tr("简写", "Short form"), note:tr("备注", "Note"), counter:tr("编号方式", "Numbering"),
+    en:tr("英文全称", "Full English name"), zh:tr("中文名", "Chinese name"),
+    short:tr("英文简称", "English abbreviation"), note:tr("备注", "Note"), counter:tr("编号方式", "Numbering"),
   };
   const input = (key:keyof typeof fieldLimits) => {
     const field = el("input", "b3-text-field b3-text-field--text");
@@ -104,7 +106,7 @@ export function mountTagSettings(
     return field;
   };
   const controls = {
-    zh:input("zh"), en:input("en"), short:input("short"),
+    en:input("en"), short:input("short"), zh:input("zh"),
     counter:select(names.counter, counters, english ?
       ["Unnumbered", "Shared results", "Examples", "Exercises", "Claims per proof", "Steps per proof", "Assumptions (H)"] :
       ["不编号", "定义与结果共用", "例题", "练习", "证明内的断言", "证明内的步骤", "假设 (H)"]),
@@ -112,7 +114,7 @@ export function mountTagSettings(
   };
   const keys = Object.keys(controls) as (keyof typeof controls)[];
   for (const key of keys) {
-    const label = el("label", ["zh", "en", "note"].includes(key) ? "tag-wide" : "", names[key]);
+    const label = el("label", ["en", "note", "counter"].includes(key) ? "tag-wide" : "", names[key]);
     controls[key].name = key;
     label.append(controls[key]);
     fields.append(label);
@@ -131,10 +133,13 @@ export function mountTagSettings(
   const confirm = button("confirm", tr("确认", "Confirm"), true);
   const cancel = button("cancel", tr("取消", "Cancel"));
   footer.append(message, confirm, cancel);
-  page.append(el("style", "", styles), actions, body, footer);
-  root.replaceChildren(page);
-
   let items = get();
+  page.append(el("style", "", styles));
+  const editor = options && createTagTemplateEditor(doc, english,
+    () => items.find(item => item.id === "theorem")!, options);
+  if (editor) page.append(editor.section);
+  page.append(actions, body, footer);
+  root.replaceChildren(page);
   let selected: TagType | undefined;
   let baseline: string[];
   const dirty = () => keys.some((key,i) => controls[key].value !== baseline[i]);
@@ -222,6 +227,7 @@ export function mountTagSettings(
       return;
     }
     items = clean;
+    editor?.refresh();
     query.value = group.value = "";
     edit(items.find(row => row.id === focus) ?? items[0]);
     list.querySelector<HTMLElement>('[aria-pressed=true]')?.scrollIntoView({block:"nearest"});
@@ -236,7 +242,7 @@ export function mountTagSettings(
     for (const field of [zh, en, short]) {
       if (field.value.trim()) continue;
       field.focus();
-      report(tr("请填写中英文全称和简写。无需缩写时，可用全称。", "Enter both names and a short form. Use the full name if appropriate."), true);
+      report(tr("请填写英文全称、英文简称和中文名。无需缩写时，简称可填全称。", "Enter both names and a short form. Use the full name if appropriate."), true);
       return;
     }
     const tag:TagType = {
