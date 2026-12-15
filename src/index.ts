@@ -151,6 +151,7 @@ import { parseEquationRows } from "./features/equation-reference/row-labels.ts";
 import { backlinkCss, installBacklinkCounter, openLabelDialog, saveEquationLabel, saveEquationReference } from "./features/equation-reference/label.ts";
 import { equationSource, parseEquationReference, parseInlineEquationAnchor, defaultEquationStyle, formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
+import { installCopilotChat, listenForGlobalMode } from "./features/copilot/chat.ts";
 import { installFormulaExportClient } from "./features/copilot/export-client.ts";
 import { createPortableDocumentExporter, type ExportPipelineOptions } from "./features/formula-export/document-export-pipeline.ts";
 import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
@@ -1479,6 +1480,7 @@ export default class TypstPlugin extends Plugin {
       }
       return false;
     };
+    let copilotChat: ReturnType<typeof installCopilotChat> | undefined;
     let stop_document_export: (() => void) | null = null;
     let close_formula_editor: (() => void) | null = null;
     let equationSession: ReturnType<typeof createEquationSession> | undefined;
@@ -2516,6 +2518,21 @@ export default class TypstPlugin extends Plugin {
     };
 
     // 切换档位：保存 + 重扫所有已打开文档
+    const apply_render_mode = (mode: RenderMode) => {
+      render_mode = mode;
+      copilotChat?.setTypst(mode === "typst-first");
+      // 先释放已认领节点（清插件标记 + data-render，并触发宿主重渲染），
+      // 再按新档位重扫；否则从 typst-first 切回 katex-first 会留下空白节点（G4）。
+      release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
+      document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((w) => {
+        sync_typst_math_flag(w);
+        scan_element(w);
+      });
+      document
+        .querySelectorAll<HTMLSelectElement>("#typst-mode-select")
+        .forEach((el) => (el.value = mode));
+      showMessage(t("index.renderModeNotice", { mode: mode === "typst-first" ? "Typst" : "KaTeX" }));
+    };
     const set_render_mode = async (mode: RenderMode) => {
       if (stopped) {
         return;
@@ -2536,18 +2553,7 @@ export default class TypstPlugin extends Plugin {
       if (stopped) {
         return;
       }
-      render_mode = mode;
-      // 先释放已认领节点（清插件标记 + data-render，并触发宿主重渲染），
-      // 再按新档位重扫；否则从 typst-first 切回 katex-first 会留下空白节点（G4）。
-      release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
-      document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((w) => {
-        sync_typst_math_flag(w);
-        scan_element(w);
-      });
-      document
-        .querySelectorAll<HTMLSelectElement>("#typst-mode-select")
-        .forEach((el) => (el.value = mode));
-      showMessage(t("index.renderModeNotice", { mode: mode === "typst-first" ? "Typst" : "KaTeX" }));
+      apply_render_mode(mode);
     };
     const set_light_math = async (mode: LightMathMode) => {
       if (stopped || (mode !== "off" && mode !== "on")) {
@@ -7930,6 +7936,34 @@ export default class TypstPlugin extends Plugin {
         return fragment.content.firstElementChild;
       },
     }));
+    copilotChat = installCopilotChat(document, render_mode === "typst-first", async (content, display, signal) => {
+      // Chat text has no notebook scope. Never resolve note assets or packages for it.
+      const {source} = prepareMathSource({content, display, raw:false, fonts:font_families});
+      const target = {};
+      try {
+        const scheduled = await compile_scheduler.compile({
+          target, revision:1, priority:"visible", source, key:JSON.stringify(["copilot", display, source]),
+          execute: owned => run_compile(source, display, display === "inline", "math", owned),
+        }, signal);
+        if (stopped || signal.aborted || scheduled.status !== "success" ||
+            scheduled.generation !== compile_scheduler.generation || scheduled.result.kind !== "success") return null;
+        const result = scheduled.result;
+        const svg = mountSanitizedSvg(document.createElement("div"), result.svg);
+        applyBlockPresentationTheme(svg);
+        apply_inline_svg_size(svg, display === "block",
+          result.inlineBaselineEm === null ? null : result.inlineBaselineEm * blockPresentationUnitsPerEm);
+        if (display === "block") svg.style.cssText = "display:block;margin:0 auto";
+        return svg;
+      } finally {
+        compile_scheduler.releaseConsumer(target);
+      }
+    });
+    const stopModeListener = listenForGlobalMode(this, async mode => {
+      if (stopped || (mode !== "typst-first" && mode !== "katex-first")) return;
+      // Ignore stale broadcasts and never write a received setting back to disk.
+      const saved = await this.loadData("settings.json").catch(() => null);
+      if (!stopped && saved?.mode === mode) apply_render_mode(mode);
+    });
     const stopCopilotExports = installFormulaExportClient(this, async (job, signal) => {
       // Saved tree text is already decoded. The kernel resolved all document and block overrides.
       const plan = await createExportPlan(job.documentId, {}, false, new Set(), signal, true);
@@ -7942,7 +7976,7 @@ export default class TypstPlugin extends Plugin {
     let dismissDocumentExport: (()=>void)|null=null;
     let dismissFormulaIndex: (()=>void)|null=null;
     let indexedFormulaRoot: HTMLElement|null=null;
-    stop_document_export=()=>{stopCopilotExports();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
+    stop_document_export=()=>{stopModeListener();copilotChat?.dispose();stopCopilotExports();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
     const addDocumentExportMenu = createDocumentExportMenuInstaller();
     const on_document_mode_menu = (event: any) => {
       if (stopped) {

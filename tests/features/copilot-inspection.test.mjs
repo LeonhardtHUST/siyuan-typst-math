@@ -151,3 +151,47 @@ test("renaming an ordinary label affects explicit anchors, clearing it also affe
   assert.equal((await preview("eq:y")).affectedReferences, 2);
   assert.equal((await preview("")).affectedReferences, 3);
 });
+
+test("document analysis follows a specific definition across blocks and shares editor tools without writes", async () => {
+  const call = reader([
+    math(1, "\\t{f(x) := x + infinity}"),
+    paragraph(2, [inline("f(x)"), inline("\\t{f(z)}"), inline("\\t{f}")]),
+    math(3, "\\t{f(y) := y + infinity}"), math(4, "\\t{f(2)}"),
+  ]);
+  const documentId = doc;
+  const outline = await call("formula_outline", { documentId, query: "f", kind: "function" });
+  assert.equal(outline.total, 1);
+  const [f] = outline.symbols;
+  assert.deepEqual([f.definitions, f.calls, f.references], [2, 2, 1]);
+  assert.equal(f.firstDefinition.blockId, id(1));
+  const trace = args => call("formula_trace", args);
+  const first = await trace({ documentId, name: "f", role: "call", limit: 1 });
+  assert.equal(first.nextOffset, 1);
+  assert.equal(first.occurrences[0].definition.blockId, id(1));
+  assert.equal(first.occurrences[0].column, 4);
+  assert.equal(first.occurrences[0].source, undefined);
+  const next = await trace({ documentId, name: "f", role: "call", offset: first.nextOffset });
+  assert.equal(next.occurrences[0].definition.blockId, id(3));
+  const bound = await trace({ blockId: id(2), slot: 1, position: 3 });
+  assert.deepEqual(bound.occurrences.map(hit => hit.role), ["definition", "call", "reference"]);
+  assert.equal((await trace({ blockId: id(2), position: 0 })).error, "unsupported-engine");
+  assert.equal((await trace({ documentId, position: 0 })).error, "invalid-arguments");
+  assert.equal((await trace({ blockId: id(2), slot: 1, position: 4 })).error, "missing-target");
+  assert.equal((await trace({ documentId, name: "f", role: "unknown" })).error, "invalid-arguments");
+  const usage = await call("formula_usage", { documentId, limit: 1 });
+  assert.equal(usage.counts.infinity, 2);
+  assert.equal(usage.skipped, 1);
+  assert.equal(usage.nextOffset, 1);
+  assert.equal(usage.changes[0].target, "\\t{f(x) := x + oo}");
+  const target = { blockId: id(2), slot: 1 };
+  const diagnostics = await call("formula_check", { ...target, source: "\\t{\\infty}" });
+  assert.equal(diagnostics.issues[0].start, 3);
+  assert.equal(diagnostics.issues[0].fix, "infinity");
+  assert.equal((await call("formula_check", { blockId: id(2) })).error, "unsupported-engine");
+  const completions = await call("formula_complete", { ...target, source: "\\t{inf}" });
+  assert.equal(completions.position, 6);
+  assert.ok(completions.matches.some(m => m.from === 3 && m.insertText === "oo"));
+  assert.equal((await call("formula_complete", { ...target, position: -1 })).error, "invalid-arguments");
+  assert.ok((await call("formula_help", { blockId: id(2), keyword: "\\frac", lang: "en_US" })).help);
+  assert.equal((await call("formula_help", { ...target, keyword: "frac", lang: "de" })).error, "invalid-arguments");
+});

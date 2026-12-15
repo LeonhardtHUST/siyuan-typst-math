@@ -124,6 +124,7 @@ async function settings(host: FormulaHost, args: Args, sending: () => void) {
     sending();
     await host.writeSettings(text);
     check(await host.readSettings() === text, "unconfirmed");
+    if (current.mode !== next.mode) host.modeChanged?.(next.mode);
   }
   return { ok: true, applied: Boolean(args.apply), current, next, reloadRequired: changed,
     revision: args.apply && changed ? await digest(["formula_settings", text]) : revision };

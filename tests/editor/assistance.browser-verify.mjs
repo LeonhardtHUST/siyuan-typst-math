@@ -516,7 +516,7 @@ async function main() {
     f.release();
     assert(f.box.dispatchEvent(wheel(true)), "zoom blocked after closing");
   }));
-  await attempt("Ctrl-hover finds unloaded earlier occurrences, cross-block jump, stale cleanup", () => withFixture(async f => {
+  await attempt("Ctrl-hover prefers definitions, lists later references and cleans up stale results", () => withFixture(async f => {
     const root = document.createElement("div");
     root.className = "protyle-wysiwyg";
     const element = document.createElement("div");
@@ -527,11 +527,15 @@ async function main() {
     root.append(element);
     document.body.append(root);
     const firstId = "20261214110000-aaaaaaa", opened = [];
-    const rows = [{ locator: { blockId: firstId, slot: 0, source: "f(x) + ".repeat(20) } },
-      { locator: { blockId: element.dataset.nodeId, slot: 0, source: f.box.value } }];
+    const rows = [{ locator: { blockId: "20261214110000-ddddddd", slot: 0, source: "f(0)" } },
+      { locator: { blockId: firstId, slot: 0, source: "f(x) := x^2 \\ g_T(t) := t" } },
+      { locator: { blockId: firstId, slot: 1, source: "f(x) + ".repeat(18) } },
+      { locator: { blockId: element.dataset.nodeId, slot: 0, source: f.box.value } },
+      { locator: { blockId: "20261214110000-eeeeeee", slot: 0, source: "f + a" } }];
     let reads = 0;
     const tracker = installKeywordTracker(document, {
       admit: () => true, defaultTypst: () => true, decode: x => x,
+      preview: node => ({ output:node.firstChild, source:"g_T(t)" }),
       documentId: () => "20261214110000-ccccccc", openBlock: id => opened.push(id),
     }, async () => { reads++; return { ok: true, overrides: new Map(), formulas: { rows } }; });
     const life = new AbortController();
@@ -541,16 +545,26 @@ async function main() {
       f.box.dispatchEvent(new KeyboardEvent("keydown", { key: "Control", ctrlKey: true, bubbles: true }));
       await wait(200);
       const card = document.querySelector("[data-typst-keywords]");
-      assert(card?.querySelectorAll("button").length === 20, "prior locations missing");
+      assert(card?.querySelectorAll("button").length === 20, "related locations missing");
+      assert(card.querySelector("button").dataset.role === "definition" &&
+        card.querySelectorAll('button[data-role="call"]').length === 18 &&
+        card.querySelector('button[data-role="reference"]').textContent.includes("f + a"), "wrong symbol roles");
       assert(f.overlay.querySelector("[data-typst-tracked]"), "no highlight");
       const wheel = new WheelEvent("wheel", { ctrlKey:true, bubbles:true, cancelable:true, deltaY:80 });
       assert(!card.dispatchEvent(wheel) && card.scrollTop > 0, "card did not scroll");
       f.click("f", { ctrlKey:true });
-      assert(opened[0] === firstId && card.inert, "first occurrence did not open");
+      assert(opened[0] === firstId && card.inert, "definition did not open");
       f.move("f", { ctrlKey: true }); await wait(160);
       assert(reads === 1 && !card.inert, "failed rapid reopen or cache reuse");
       life.abort();
       assert(!card.isConnected && !f.overlay.querySelector("[data-typst-tracked]"), "leaked on dispose");
+      element.dataset.content = "\\t{g_T(t)}";
+      element.innerHTML = "<math><msub><mi>g</mi><mi>T</mi></msub><mo>(</mo><mi>t</mi><mo>)</mo></math>";
+      const sub = element.querySelector("msub");
+      const rect = sub.getBoundingClientRect();
+      sub.dispatchEvent(new MouseEvent("mousemove", { bubbles:true, ctrlKey:true, clientX:rect.left + 2, clientY:rect.top + 2 }));
+      await wait(300);
+      assert(card.isConnected && card.querySelector("button strong")?.textContent === "g_T", "subscript binding in preview");
     } finally { life.abort(); tracker.dispose(); root.remove(); }
   }, "typst", "f(y)"));
   await attempt("touch editing actions, formatting rules and wide targets in a narrow panel", () => withFixture(async f => {

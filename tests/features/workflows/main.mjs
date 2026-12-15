@@ -1,3 +1,4 @@
+import { copilotChat } from "./copilot.mjs";
 import { draftEditing, draftLifecycle, draftCompletion, draftSnippets, snippetBindings, snippetDeadline } from "./draft.mjs";
 import { historyDraft, historyBrowser, inlineRecovery } from "./history.mjs";
 import { editorColors, preferences, toolbar } from "./settings.mjs";
@@ -22,7 +23,7 @@ async function run(workflows) {
   document.title = "PASS " + Object.keys(workflows).join(", ");
 }
 run({
-  shortcuts, exportMenu, editorColors, preferences, toolbar,
+  copilotChat, shortcuts, exportMenu, editorColors, preferences, toolbar,
   historyDraft, historyBrowser, inlineRecovery,
   draftLifecycle, draftEditing, draftCompletion, draftSnippets,
   snippetBindings, snippetDeadline,

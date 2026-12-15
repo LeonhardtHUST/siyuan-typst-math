@@ -831,6 +831,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./renderer/render-failure.ts": renderFailure,
     "./i18n/index.ts": i18nModule,
     "./notifications.ts": notifications,
+    "./features/copilot/chat.ts": await import("../../src/features/copilot/chat.ts"),
     "./features/copilot/export-client.ts": exportClient,
     "./features/export-notices.ts": exportNotices,
     "./renderer/failure-policy.ts": failurePolicy,

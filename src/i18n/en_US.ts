@@ -2,6 +2,7 @@
  * English messages. Keys must match zh_CN exactly; see tests/i18n/i18n.test.mjs.
  */
 export const en_US: Readonly<Record<string, string>> = Object.freeze({
+  "copilot.chat.switch": "Switch chat formulas to {engine}",
   "export.reason.no-render": "The formula has no current preview. Check the formula and wait for its preview to update.",
   "export.reason.no-preview": "Switch the code block to preview and wait for the image to appear before downloading.",
   "export.reason.not-typst-block": "The original Typst block is unavailable. Check that its language is typst and reopen the block menu.",

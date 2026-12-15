@@ -3,6 +3,7 @@
  * 规则：单语、可直接读；不要在这里拼接其它语言。
  */
 export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
+  "copilot.chat.switch": "对话公式切换到 {engine}",
   "export.reason.no-render": "当前公式没有可导出的预览。请检查公式并等到预览更新后再试。",
   "export.reason.no-preview": "代码块还没有可导出的图片。请切换到预览，等图片显示后再下载。",
   "export.reason.not-typst-block": "找不到原来的 Typst 代码块。请确认代码语言为 typst，再重新打开块菜单。",
