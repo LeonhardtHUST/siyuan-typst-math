@@ -3,7 +3,7 @@
 export function drawFoldView(
   folded: HTMLElement, overlay: HTMLElement, source: string,
   pairs: ReadonlyMap<number, {end: number}>, collapsed: ReadonlySet<number>, zh: boolean,
-  toggle: (start: number) => void, edit: (position: number, scrollDelta: number) => void,
+  toggle: (start: number) => void, edit: (position: number, scrollDelta: number, horizontalDelta: number) => void,
 ) {
   const doc = folded.ownerDocument;
   const fragment = doc.createDocumentFragment();
@@ -26,8 +26,7 @@ export function drawFoldView(
       button.setAttribute("aria-expanded", "false");
       const lines = source.slice(from, skip).split("\n").length;
       const count = zh ? lines + " 行" : lines + " lines";
-      const title = zh ? "展开括号内容" : "Expand bracket contents";
-      button.title = lines > 1 ? title + " (" + count + ")" : title;
+      button.title = zh ? "展开" : "Expand";
       button.setAttribute("aria-label", button.title);
       button.style.cssText = "display:inline-block;vertical-align:baseline;padding:0 .3em;margin:0 .08em;" +
         "background:var(--b3-theme-primary-lightest,#3975cf1a);border:0;border-radius:5px;" +
@@ -75,7 +74,8 @@ export function drawFoldView(
       point.setStart(part.firstChild!, pos);
       point.collapse(true);
       const visible = point.getBoundingClientRect();
-      edit(from + pos, original.height && visible.height ? original.top - visible.top : 0);
+      const measured = original.height && visible.height;
+      edit(from + pos, measured ? original.top - visible.top : 0, measured ? original.left - visible.left : 0);
     };
     fragment.append(part);
   }

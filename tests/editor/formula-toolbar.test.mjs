@@ -79,6 +79,11 @@ test("reorder updates live controls without taking over the drag handle, close b
   layout.update(["refresh", "format", "find"]);
   assert.equal(refresh.hasAttribute("data-typst-toolbar-hidden"), false);
   assert.equal(find.style.order, "2");
+  assert.equal(refresh.hasAttribute("data-typst-group-start"), false);
+  assert.equal(format.hasAttribute("data-typst-group-start"), true);
+  assert.equal(find.hasAttribute("data-typst-group-start"), true);
+  layout.update(["find"]);
+  assert.equal(find.hasAttribute("data-typst-group-start"), false);
   assert.equal(find.title, "Ctrl+F");
   layout.update([]);
   assert.equal(strip.querySelectorAll("[data-typst-toolbar-hidden]").length, 4);

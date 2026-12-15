@@ -1,9 +1,13 @@
-import { installGutter } from "./ide-gutter.ts";
+import { revealEditorCaret } from "./editor-caret.ts";
+import { installEditorStatus } from "./editor-status.ts";
+import { installFoldMotion } from "./fold-motion.ts";
+import { foldGroups, installGutter } from "./ide-gutter.ts";
 import { installNumberInlays } from "./number-inlays.ts";
 import { drawFoldView } from "./fold-view.ts";
 import { scrollHover } from "./hover-scroll.ts";
 import { docsActionHint, fillHelpCard, matchesDocsTrigger, type HelpRenderer } from "./help-card.ts";
 import { currentLocale, t } from "../i18n/index.ts";
+import { motionDuration } from "./motion.ts";
 import { animatePanelIn, animatePanelOut } from "./panel-motion.ts";
 import { editorViewport } from "./panel-viewport.ts";
 import { resolveDiagnosticTargets } from "../features/formula-editor/diagnostics.ts";
@@ -80,8 +84,13 @@ const formatRulesCss = `
 .typst-format-rules [aria-checked=true] > span { background: var(--b3-theme-primary, #4285cc); }
 .typst-format-rules [aria-checked=true] > span::before { transform: translateX(12px); }
 @media (prefers-reduced-motion: no-preference) {
-  .typst-format-rules [role=switch] > span { transition: background-color 120ms ease; }
-  .typst-format-rules [role=switch] > span::before { transition: transform 120ms ease; }
+  .typst-format-rules [role=switch] > span,
+  .typst-format-rules [role=switch] > span::before {
+    transition-duration: calc(120ms * var(--typst-motion-factor, 1));
+    transition-timing-function: cubic-bezier(.2, 0, 0, 1);
+  }
+  .typst-format-rules [role=switch] > span { transition-property: background-color; }
+  .typst-format-rules [role=switch] > span::before { transition-property: transform; }
 }
 `;
 
@@ -158,6 +167,7 @@ export function installAssistance(
   let issues: MathIssue[] = [];
   let source = "";
   let pairs = bracketPairs([]);
+  let groups = foldGroups(source, pairs);
   const rules = { spaces: true, lines: true };
   const folded = doc.createElement("div");
   folded.className = "typst-assist-folded";
@@ -165,7 +175,7 @@ export function installAssistance(
   folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--b3-theme-background,#fff);padding:8px;cursor:text";
   box.parentElement!.appendChild(folded);
 
-  const motionEnabled = () => !win.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  const motionEnabled = () => motionDuration(1, win) > 0
     && typeof popup.animate === "function";
   function clearMotion() {
     win.clearTimeout(departureTimer);
@@ -182,7 +192,7 @@ export function installAssistance(
   function hide() {
     win.clearTimeout(timer);
     win.removeEventListener("wheel", wheel, true);
-    if ((mode === "help" || mode === "rules" || mode === "menu") && !popup.hidden && !signal.aborted && motionEnabled()) {
+    if ((mode === "help" || mode === "rules" || mode === "menu" || mode === "issues") && !popup.hidden && !signal.aborted && motionEnabled()) {
       // Keep only an inert visual copy for the exit. The live card closes and
       // cancels compilation immediately, just like the editor closes its input.
       const style = win.getComputedStyle(popup);
@@ -200,9 +210,10 @@ export function installAssistance(
       try {
         departure = animatePanelOut(departing, `typst-${mode}-close`, start);
         departure.onfinish = clearMotion;
-        departureTimer = win.setTimeout(clearMotion, 220);
+        departureTimer = win.setTimeout(clearMotion, motionDuration(140, win) + 80);
       } catch { clearMotion(); }
     }
+    if (mode === "issues") issueButton.setAttribute("aria-expanded", "false");
     mode = "";
     editMenu.setAttribute("aria-expanded", "false");
     helpRender?.abort();
@@ -238,7 +249,7 @@ export function installAssistance(
     popup.hidden = false;
     popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
     place(x, y);
-    if (opening && (kind === "help" || kind === "rules" || kind === "menu") && motionEnabled()) {
+    if (opening && (kind === "help" || kind === "rules" || kind === "menu" || kind === "issues") && motionEnabled()) {
       try {
         entrance = animatePanelIn(popup, `typst-${kind}-open`);
       } catch { /* Motion is optional; the card remains usable. */ }
@@ -335,67 +346,106 @@ export function installAssistance(
 
   const collapsed = new Set<number>();
   const inlays = installNumberInlays(box, overlay, signal);
-  const gutter = installGutter(box, overlay, folded, panel, element, signal, toggleRange, unfold, zh);
+  const foldMotion = installFoldMotion(overlay, folded, signal);
+  const gutter = installGutter(box, overlay, folded, panel, element, signal, toggleRanges, unfold, zh);
   function refreshGutter() {
-    gutter({source, pairs, collapsed, palette, math: math()});
+    gutter({source, pairs, collapsed, groups, math: math()});
   }
   function unfold() {
+    foldMotion.clear();
     folded.hidden = true;
     folded.replaceChildren();
     collapsed.clear();
-    foldButton.setAttribute("aria-pressed", "false");
+    syncFoldButton();
     refreshGutter();
   }
   function syncLayout() {
     const style = win.getComputedStyle(box);
-    folded.style.font = style.font;
-    folded.style.lineHeight = style.lineHeight;
-    folded.style.letterSpacing = style.letterSpacing;
-    folded.style.tabSize = style.tabSize;
-    folded.style.padding = style.padding;
+    folded.style.whiteSpace = box.wrap === "off" ? "pre" : "pre-wrap";
+    folded.style.overflowWrap = box.wrap === "off" ? "normal" : "break-word";
+    if (box.wrap !== "off") folded.scrollLeft = 0;
+    // The computed font shorthand is empty for e.g. disabled ligatures.
+    // Copy longhands so the folded view keeps the editor's code font.
+    for (const property of [
+      "font-family", "font-size", "font-weight", "font-style", "font-variant-ligatures",
+      "line-height", "letter-spacing", "word-spacing", "tab-size", "padding",
+    ]) folded.style.setProperty(property, style.getPropertyValue(property));
   }
   function drawFolded() {
     const top = folded.hidden ? box.scrollTop : folded.scrollTop;
+    const left = folded.hidden ? box.scrollLeft : folded.scrollLeft;
     syncLayout();
-    drawFoldView(folded, overlay, source, pairs, collapsed, zh, toggleRange, (position, scrollDelta) => {
+    drawFoldView(folded, overlay, source, pairs, collapsed, zh, start => toggleRanges([start]), (position, scrollDelta, horizontalDelta) => {
       const scrollTop = box.scrollTop + scrollDelta;
+      const scrollLeft = box.scrollLeft + horizontalDelta;
       unfold();
       box.focus({ preventScroll: true });
       box.setSelectionRange(position, position);
       box.scrollTop = scrollTop;
+      if (box.wrap === "off") box.scrollLeft = scrollLeft;
     });
     folded.hidden = false;
     folded.scrollTop = top;
-    foldButton.setAttribute("aria-pressed", "true");
+    if (box.wrap === "off") folded.scrollLeft = left;
+    syncFoldButton();
     refreshGutter();
   }
-  function toggleRange(start: number) {
-    const pair = pairs.get(start);
-    if (composing || !pair || pair.end <= start + 1 || source !== box.value) return;
+  function toggleRanges(starts: readonly number[]) {
+    if (composing || !starts.length || source !== box.value) return;
     resetHover();
     hide();
     closeSuggestions();
-    if (!collapsed.delete(start)) collapsed.add(start);
-    if (collapsed.size) drawFolded();
-    else unfold();
-    box.focus({ preventScroll: true });
+    const closed = starts.filter(start => collapsed.has(start));
+    const expanding = closed.length > 0;
+    const changed = expanding ? closed : starts;
+    foldMotion.transition(changed, pairs, () => {
+      for (const start of changed) {
+        if (expanding) collapsed.delete(start);
+        else collapsed.add(start);
+      }
+      const at = changed[0] + 1;
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(at, at);
+      if (collapsed.size) {
+        drawFolded();
+        if (expanding) {
+          // The native caret is under the read-only projection until the
+          // next keystroke. Show its position after the opening delimiter.
+          const caret = folded.querySelector('[data-source-start="' + changed[0] + '"]');
+          caret?.setAttribute("data-fold-caret", "");
+          caret?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      } else {
+        unfold();
+        revealEditorCaret(box, overlay);
+      }
+      status.update();
+    });
+  }
+  function foldTargets() {
+    const caret = box.selectionDirection === "backward" ? box.selectionStart : box.selectionEnd;
+    const line = caret ? source.lastIndexOf("\n", caret - 1) + 1 : 0;
+    return groups.get(line);
   }
   function toggleFold() {
-    if (composing || source !== box.value) return;
-    resetHover();
-    hide();
-    closeSuggestions();
-    if (!folded.hidden) { unfold(); box.focus(); return; }
-    for (const [i, pair] of pairs) if (pair.end > i + 1) collapsed.add(i);
-    if (collapsed.size) {
-      drawFolded();
-      box.focus({ preventScroll: true });
-    }
+    const starts = foldTargets();
+    if (starts) toggleRanges(starts);
   }
-  const foldTitle = label("折叠或展开括号内的内容", "Fold or expand bracket contents");
-  const foldButton = button(controls, foldTitle, toggleFold, "iconContract");
+  const foldButton = button(controls, label("折叠", "Fold"), toggleFold, "iconContract");
   foldButton.setAttribute("data-typst-assist-action", "fold");
-  foldButton.setAttribute("aria-pressed", "false");
+  function syncFoldButton() {
+    const starts = foldTargets();
+    foldButton.disabled = !starts;
+    const expand = starts?.some(start => collapsed.has(start)) ?? false;
+    const title = expand ? label("展开", "Expand") : label("折叠", "Fold");
+    if (foldButton.getAttribute("aria-pressed") === String(expand)) return;
+    foldButton.title = title;
+    foldButton.setAttribute("aria-label", title);
+    foldButton.setAttribute("aria-pressed", String(expand));
+    const path = expand ? "M6 9l6-6 6 6M6 15l6 6 6-6" : "M6 3l6 6 6-6M6 21l6-6 6 6";
+    foldButton.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="' + path + '"/></svg>';
+  }
+  for (const type of ["selectionchange", "select", "keyup", "click"]) box.addEventListener(type, syncFoldButton, {signal});
   const unfoldForInput = () => { if (!folded.hidden) unfold(); };
   box.addEventListener("beforeinput", unfoldForInput, { signal });
   box.addEventListener("input", unfoldForInput, { signal });
@@ -403,9 +453,10 @@ export function installAssistance(
     if ((event.target as Element).closest?.("[data-typst-find]")) unfoldForInput();
   }, { signal });
   const issueTitle = label("语法检查", "Problems");
-  function listIssues(x?: number, y?: number) {
-    if (mode === "issues") { hide(); return; }
-    hide();
+  function listIssues(x?: number, y?: number, refresh = false) {
+    if (mode === "issues" && !refresh) { hide(); return; }
+    if (refresh) popup.replaceChildren();
+    else hide();
     closeSuggestions();
     if (!issues.length) popup.textContent = label("暂未发现问题", "No problems found");
     for (const item of issues) {
@@ -430,11 +481,19 @@ export function installAssistance(
     }
     const r = issueButton.getBoundingClientRect();
     show("issues", x ?? r.left, y ?? r.bottom + 4);
+    issueButton.setAttribute("aria-expanded", "true");
+    popup.setAttribute("aria-label", issueTitle);
+    if (y === undefined && popup.offsetTop < r.bottom && r.top - popup.offsetHeight - 4 >= editorViewport(win).top) {
+      place(r.left, r.top - popup.offsetHeight - 4);
+    }
   }
-  const issueButton = button(controls, issueTitle, listIssues, "iconInfo");
+  const status = installEditorStatus(box, toolbar === panel ? panel : toolbar.parentElement ?? panel, zh, signal);
+  const issueButton = button(status.bar, issueTitle, listIssues, "iconInfo");
   issueButton.setAttribute("data-typst-assist-action", "issues");
+  issueButton.setAttribute("aria-expanded", "false");
   const count = doc.createElement("span");
   issueButton.append(count);
+  status.bar.prepend(issueButton);
   // The toolbar strip keeps this touch-only entry independent of which
   // individual commands the user chose to show.
   const editTitle = label("更多编辑操作", "More editing actions");
@@ -474,7 +533,7 @@ export function installAssistance(
       button(popup, rulesTitle, () => formatRules(x, y));
       if (read().checkSyntax) button(popup, issueTitle, () => listIssues(x, y));
     }
-    if (!foldButton.disabled) button(popup, foldTitle, toggleFold);
+    if (!foldButton.disabled) button(popup, foldButton.title, toggleFold);
     if (editing) {
       for (const [command, title] of [
         ["undo", label("撤销", "Undo")], ["redo", label("重做", "Redo")],
@@ -565,7 +624,7 @@ export function installAssistance(
   }
   function key(e: KeyboardEvent) {
     if (!panel.contains(e.target as Node) && !hovered) return;
-    if ((mode === "rules" || mode === "menu") && popup.contains(e.target as Node) && e.key !== "Escape") return;
+    if ((mode === "rules" || mode === "menu" || mode === "issues") && popup.contains(e.target as Node) && e.key !== "Escape") return;
     if (e.key === "Escape" && (mode || !folded.hidden)) {
       e.preventDefault();
       e.stopPropagation();
@@ -578,7 +637,7 @@ export function installAssistance(
       updateHover(hovered, e.ctrlKey || e.metaKey);
     } else if (e.type === "keydown") {
       if (["Enter", " ", "Tab"].includes(e.key) && (folded.contains(e.target as Node) ||
-          foldButton.contains(e.target as Node) || (e.target as Element).closest?.(".typst-ide-gutter"))) return;
+          issueButton.contains(e.target as Node) || foldButton.contains(e.target as Node) || (e.target as Element).closest?.(".typst-ide-gutter"))) return;
       resetHover();
       hide();
       if (!folded.hidden) unfold();
@@ -587,7 +646,7 @@ export function installAssistance(
   doc.addEventListener("keydown", key, { signal, capture: true });
   doc.addEventListener("keyup", key, { signal, capture: true });
   doc.addEventListener("pointerdown", e => {
-    if (!popup.contains(e.target as Node) && !controls.contains(e.target as Node)) { resetHover(); hide(); }
+    if (!popup.contains(e.target as Node) && !controls.contains(e.target as Node) && !status.bar.contains(e.target as Node)) { resetHover(); hide(); }
     if (!panel.contains(e.target as Node) && !folded.hidden) unfold();
   }, { signal, capture: true });
   box.addEventListener("mousemove", e => {
@@ -674,7 +733,7 @@ export function installAssistance(
     const reopen = mode === "issues";
     const hoverStart = source === box.value ? hovered?.dataset.start : undefined;
     resetHover();
-    if (reopen || source !== box.value) hide();
+    if (!reopen && source !== box.value) hide();
     if (source !== box.value) {
       unfold();
       compiled = [];
@@ -699,7 +758,9 @@ export function installAssistance(
     if (wrapper && pairs.get(wrapper[0].length - 1)?.end === source.trimEnd().length - 1) {
       pairs.delete(wrapper[0].length - 1);
     }
-    foldButton.disabled = !Array.from(pairs).some(([i,p]) => p.end > i + 1);
+    groups = foldGroups(source, pairs);
+    syncFoldButton();
+    status.update();
     const colors = new Map<number,string>();
     if (settings.rainbow && enabled) {
       for (const [start, { end, depth }] of pairs) {
@@ -744,7 +805,10 @@ export function installAssistance(
     inlays.render(enabled && element.getAttribute("data-type") === "NodeMathBlock");
     if (!folded.hidden) drawFolded();
     else refreshGutter();
-    if (reopen && !issueButton.hidden) listIssues();
+    if (reopen) {
+      if (issueButton.hidden) hide();
+      else listIssues(undefined, undefined, true);
+    }
     else if (hoverStart !== undefined) {
       updateHover(overlay.querySelector<HTMLElement>('[data-start="' + hoverStart + '"]'), modified);
     }

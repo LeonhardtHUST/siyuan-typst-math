@@ -37,6 +37,7 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   block.dataset.content = source;
   const paint = () => refresh(root, () => true);
   paint();
+  assert(getComputedStyle(viewport).isolation === "isolate", "the hover backdrop must stay above the page background");
   const badge = label => shadow.querySelector('[data-typst-row-label="eq:' + label + '"]');
   const center = el => { const r=el.getBoundingClientRect();return r.top+r.height/2; };
   const gap = () => holder.getBoundingClientRect().right - badge("c").getBoundingClientRect().right;
@@ -89,19 +90,44 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   assert(!remove.hidden,"missing remove action");
   remove.click();
   assert(box.value===block.dataset.content,"remove marker");
+
+  let reads=0, jumped="", closed=false;
+  const backlinks = {
+    blockId:block.dataset.nodeId, documentId:"20261129182053-doc0001", showFirst:false, rowsOnly:false,
+    targets:async()=>[{blockId:block.dataset.nodeId,label:"eq:base",state:"unique",number:"4"}],
+    post:async()=>{reads++;return {code:0,data:[{id:"20261129182053-src0001",anchor:"式",hpath:"/Doc",excerpt:"<i>excerpt</i>"}]};},
+    open:id=>{jumped=id;return true;},
+  };
+  open(document,"eq:base",async()=>{},()=>false,()=>{closed=true;},"decimal",undefined,undefined,
+    {box,panel:box.parentElement,toggle:document.querySelector("button")}, undefined, backlinks);
+  const manage=document.querySelector("dialog:last-of-type");
+  const draft=manage.querySelector("input");
+  draft.value="eq:unsaved";
+  assert(reads===0,"backlinks fetched before opening the tab");
+  manage.querySelector("[data-equation-backlinks]").click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const jump=manage.querySelector("[data-equation-jump]");
+  assert(reads===1 && jump && jump.textContent.includes("(4)") && !jump.querySelector("i"),"backlink text and number");
+  assert(getComputedStyle(manage.querySelector("section")).display==="none","numbering form is hidden");
+  manage.querySelector("[data-equation-tabs] button").click();
+  assert(draft.value==="eq:unsaved" && !manage.querySelector("section").hidden,"number draft survives switching tabs");
+  manage.querySelector("[data-equation-backlinks]").click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  manage.querySelector("[data-equation-jump]").click();
+  assert(closed && jumped==="20261129182053-src0001","source jump closes the dialog");
 }
 try {
   await build({ stdin:{resolveDir:process.cwd(),contents:`
     import {sanitizeSvg} from "./src/renderer/svg-sanitizer.ts";
     import {refreshEquationDisplay,clearEquationDisplay} from "./src/features/equation-reference/display.ts";
-    import {openLabelDialog} from "./src/features/equation-reference/label.ts";
+    import {openLabelDialog,backlinkCss} from "./src/features/equation-reference/label.ts";
     import {toolPopupCss} from "./src/editor/tool-popup.ts";
-    (${verify})(${JSON.stringify(css)},${JSON.stringify(fixture)},sanitizeSvg,refreshEquationDisplay,clearEquationDisplay,openLabelDialog,toolPopupCss)
+    (${verify})(${JSON.stringify(css)},${JSON.stringify(fixture)},sanitizeSvg,refreshEquationDisplay,clearEquationDisplay,openLabelDialog,toolPopupCss+backlinkCss)
       .then(()=>document.title="PASS",err=>document.title=err.stack);
   `}, bundle:true, outfile:join(page,"app.js") });
   writeFileSync(join(page,"index.html"),'<!doctype html><meta charset="utf-8"><main class="protyle-wysiwyg"><div data-node-id="20261129182053-eq00001" data-type="NodeMathBlock"><div class="katex-display"><div data-typst-preview="block"></div></div></div></main><section><button>#</button><textarea></textarea></section><script src="app.js"></script>');
   const html=execFileSync(chrome,["--no-sandbox","--headless=new","--disable-gpu","--user-data-dir="+join(page,"profile"),"--dump-dom",pathToFileURL(join(page,"index.html")).href],{encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:25000});
   const result=html.match(/<title>([\s\S]*?)<\/title>/)?.[1];
   if(result!=="PASS") throw Error(result ?? "Missing test result");
-  console.log("PASS: selective numbering, unequal row heights, inset, scroll, rerender, toolbar, undo");
+  console.log("PASS: selective numbering, unequal row heights, inset, scroll, rerender, toolbar, undo, backlink navigation");
 } finally { rmSync(page,{recursive:true,force:true}); }

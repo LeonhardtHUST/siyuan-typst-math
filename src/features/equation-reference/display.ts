@@ -34,8 +34,8 @@ export function affectsEquationDisplay(change: MutationRecord): boolean {
     ((node as Element).matches?.(relevant) || !!(node as Element).querySelector?.(relevant)));
 }
 
-export function clearEquationDisplay(root: HTMLElement): void {
-  clearEquationLinks(root);
+export function clearEquationDisplay(root: HTMLElement, keepInline = false): void {
+  clearEquationLinks(root, keepInline);
   for (const holder of root.querySelectorAll(marked)) {
     clearRowNumbers(holder);
     holder.removeAttribute(displayAttribute);

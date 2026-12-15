@@ -18,6 +18,7 @@ export function createUsageController(options: Options) {
     status.setAttribute("aria-live","polite");
     const confirm = doc.createElement("div");
     const rows = doc.createElement("div");
+    rows.setAttribute("data-typst-scroll", "");
     rows.setAttribute("style","max-height:15rem;overflow:auto;margin:8px 0");
     const hint = doc.createElement("p");
     hint.textContent = tr(

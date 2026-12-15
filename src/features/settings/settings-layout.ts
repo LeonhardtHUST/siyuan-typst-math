@@ -461,7 +461,6 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  scrollbar-width: thin;
   overscroll-behavior-x: contain;
 }
 .typst-toolbar-symbol {
@@ -623,7 +622,8 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
   .typst-settings-search { margin: 10px 12px 8px; }
   .typst-settings-browser > nav { padding: 0 12px 8px; border: 0; }
   .typst-settings-browser > nav > div { display: none; }
-  .typst-settings-browser > nav > select { display: block; width: 100%; }
+  /* Restore the browser's select layout (inline-flex for base-select). */
+  .typst-settings-browser > nav > select { display: revert; width: 100%; }
   .typst-settings-pages { padding-inline: 4px; }
   .typst-settings-pages h3 { font-size: 18px; margin: 6px 8px; }
   .typst-settings-pages .b3-label.config-item { padding: 10px 8px; }

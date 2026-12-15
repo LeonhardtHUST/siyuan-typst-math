@@ -90,6 +90,8 @@ test("default editor preferences include host font size and relaxed line spacing
     shortcutPin: "Ctrl+Alt+P",
     shortcutClose: "Escape",
     blurCloseEnabled: false,
+    wordWrap: true,
+    motionFactor: 1,
     autoSaveEnabled: false,
     editorFontSize: 0,
     editorLineHeight: 1.6,
@@ -221,6 +223,8 @@ test("valid values are kept exactly and only `editor` is patched", () => {
     shortcutPin: "Ctrl+Alt+P",
     shortcutClose: "Escape",
     blurCloseEnabled: false,
+    wordWrap: true,
+    motionFactor: 1,
     autoSaveEnabled: false,
     editorFontSize: 0,
     editorLineHeight: 1.6,
@@ -319,7 +323,7 @@ test("panel includes the toolbar and persists Enter and inline margin preference
     async (patch) => { writes.push(patch); },
   );
   const items = buildEditorSettingsItems({ createElement }, store);
-  assert.equal(items.length, 21);
+  assert.equal(items.length, 22);
   const assistance = items.filter(item => item.section === "assistance");
   assert.equal(assistance.length, 9);
   for (const item of assistance) {
@@ -666,11 +670,13 @@ test("documentation trigger saves confirmed values and restores the previous val
 
 test("toolbar settings preserve an intentional empty layout and strip unknown, fixed and repeated controls", () => {
   assert.deepEqual(defaultToolbarButtons, [
-    "autosave", "refresh", "before", "after", "format", "fold", "issues", "find", "numbering", "history", "export", "pin",
+    "autosave", "refresh", "before", "after", "format", "fold", "wrap", "find", "numbering", "history", "export", "pin",
   ]);
   const warnings = [];
   const parse = toolbarButtons => parseEditorSettings({toolbarButtons}, msg => warnings.push(msg)).toolbarButtons;
   assert.deepEqual(parse([]), []);
+  assert.deepEqual(parse(["fold", "issues", "pin"]), ["fold", "wrap", "pin"]);
+  assert.equal(parseEditorSettings({wordWrap:false}).wordWrap, false);
   assert.deepEqual(parse(undefined), defaultToolbarButtons);
   assert.equal(warnings.length, 0);
   assert.deepEqual(parse(["pin", "find", "close", "unknown", "find", "format", true]), ["pin", "find", "format"]);
@@ -730,4 +736,33 @@ test("toolbar controls add, remove, reorder, drag and reset, and cancelled setti
   page.syncPreview();
   assert.deepEqual(visible(), ["find"]);
   assert.equal(preview.children[0].children.length, 1);
+});
+
+test("animation duration slider accepts fractional values, resets and rolls back a failed write", async () => {
+  for (const motionFactor of [0, 0.375, 1, 2]) {
+    assert.equal(parseEditorSettings({motionFactor}).motionFactor, motionFactor);
+  }
+  for (const motionFactor of [-1, "2", null, NaN, Infinity, 3]) {
+    assert.equal(parseEditorSettings({motionFactor}, () => {}).motionFactor, 1);
+  }
+  const store = createEditorSettingsStore(defaultEditorSettings, async ({editor}) => {
+    if (editor.motionFactor === 2) throw Error("write failed");
+  });
+  const items = buildEditorSettingsItems(createFakeDocument(), store);
+  const slider = bySetting(items, "motionFactor");
+  assert.equal(slider.getAttribute("step"), "any");
+  assert.equal(slider.value, "1");
+  const [, output, reset] = slider.parentNode.children;
+  for (const value of ["0.375", "0", "2"]) {
+    slider.value = value;
+    slider.fire("input");
+    assert.ok(output.textContent.startsWith(value + "×"));
+    slider.fire("change");
+    await new Promise(setImmediate);
+    assert.equal(store.get().motionFactor, value === "2" ? 0 : Number(value));
+    assert.equal(slider.value, String(store.get().motionFactor));
+  }
+  reset.fire("click");
+  await new Promise(setImmediate);
+  assert.equal(store.get().motionFactor, 1);
 });

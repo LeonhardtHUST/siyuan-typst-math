@@ -60,6 +60,7 @@ type CacheOptions = Readonly<{
 }>;
 
 type Entry = {
+  pendingDisplay: EquationOutline | null;
   outline: EquationOutline | null;
   retryAfter: number;
   ready: Promise<void>;
@@ -80,6 +81,8 @@ export function createDocumentEquationCache(document: Document, onChange: (docum
   }
 
   function schedule(id: string, delay: number) {
+    const prior = entries.get(id);
+    const pendingDisplay = prior?.outline ?? prior?.pendingDisplay ?? null;
     release(id);
     if (entries.size >= capacity) {
       const oldest = entries.keys().next().value!;
@@ -91,7 +94,7 @@ export function createDocumentEquationCache(document: Document, onChange: (docum
     let resolve!: () => void;
     const ready = new Promise<void>(done => { resolve = done; });
     const entry: Entry = {
-      outline: null, retryAfter: Infinity, ready,
+      pendingDisplay, outline: null, retryAfter: Infinity, ready,
       cancel() {
         clearTimeout(timer);
         controller.abort();
@@ -104,6 +107,7 @@ export function createDocumentEquationCache(document: Document, onChange: (docum
       // An aborted fetch may still complete after invalidation, eviction or reopening the same note.
       if (entries.get(id) !== entry || controller.signal.aborted) return;
       clearTimeout(timer);
+      entry.pendingDisplay = null;
       entry.outline = outline;
       entry.retryAfter = outline === null ? Date.now() + retryCooldownMs : Infinity;
       entry.cancel = () => {};
@@ -133,6 +137,8 @@ export function createDocumentEquationCache(document: Document, onChange: (docum
 
   return {
     has: (id: string) => entries.has(id),
+    // Presentation only. Never expose the previous snapshot to navigation or editing.
+    pendingDisplay: (id: string) => entries.get(id)?.pendingDisplay ?? null,
     get: (id: string) => entries.get(id)?.outline ?? null,
     ensure(id: string): Promise<void> {
       if (disposed || !nativeId.test(id)) return Promise.resolve();

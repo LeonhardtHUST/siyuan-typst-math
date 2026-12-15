@@ -24,7 +24,9 @@ const dir = await mkdtemp(path.join(tmpdir(), "assistance-browser-"));
 const entry = String.raw`
 import { installKeywordTracker } from ${JSON.stringify(path.join(root, "src/editor/keyword-tracker.ts"))};
 import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/assistance.ts"))};
+import { createNativeMathEditorEnhancer } from ${JSON.stringify(path.join(root, "src/editor/native-math-editor.ts"))};
 import { formulaToolbarCss, installFormulaToolbar } from ${JSON.stringify(path.join(root, "src/editor/formula-toolbar.ts"))};
+import { installFormulaPanelTools } from ${JSON.stringify(path.join(root, "src/editor/formula-panel-tools.ts"))};
 import { installFormulaFind } from ${JSON.stringify(path.join(root, "src/editor/formula-find.ts"))};
 import { typstSettingsStyles } from ${JSON.stringify(path.join(root, "src/features/settings/settings-layout.ts"))};
 import { defaultEditorSettings } from ${JSON.stringify(path.join(root, "src/features/settings/editor-settings.ts"))};
@@ -102,7 +104,93 @@ function fixture(dialect = "typst", text = "integral + frac(a, b)", overrides = 
   };
 }
 async function withFixture(fn, ...args) { const f = fixture(...args); try { await fn(f); } finally { f.dispose(); } }
+// Headless Chrome's virtual clock advances timers even when the compositor
+// skips a frame. Keep gutter redraws asynchronous and deterministic here.
+async function withFrames(run) {
+  const {requestAnimationFrame, cancelAnimationFrame} = window;
+  window.requestAnimationFrame = fn => window.setTimeout(() => fn(performance.now()), 16);
+  window.cancelAnimationFrame = id => window.clearTimeout(id);
+  try { await run(); } finally { Object.assign(window, {requestAnimationFrame, cancelAnimationFrame}); }
+}
 async function main() {
+  await attempt("word wrap preserves the caret, horizontal scroll and folded text", async () => {
+    const panel = document.createElement("div"), element = document.createElement("div");
+    panel.className = "protyle-util";
+    panel.style.cssText = "position:fixed;left:16px;top:16px;width:360px";
+    panel.innerHTML = '<div><button data-type="export"></button></div>' +
+      '<div class="protyle-util__scroll" style="height:108px;overflow:auto">' +
+      '<div class="fn__flex" style="display:flex"><div class="protyle-linenumber__rows" style="line-height:24px">' +
+      '<span style="display:block;height:384px"></span><span style="display:block;height:24px"></span></div>' +
+      '<textarea style="font:16px/24px monospace;white-space:pre-wrap;overflow:hidden"></textarea></div></div>';
+    element.dataset.type = "NodeMathBlock";
+    element.dataset.subtype = "math";
+    document.body.append(element, panel);
+    const box = panel.querySelector("textarea");
+    const source = "f(" + "y".repeat(24) + ") = " + "x + ".repeat(60) + "alpha\nbeta";
+    box.value = source;
+    let current = defaultEditorSettings;
+    const editor = createNativeMathEditorEnhancer({
+      onPanelReady() {
+        const header = panel.firstElementChild;
+        header.className = "block__icons";
+        const history = document.createElement("button");
+        header.append(history);
+        const tools = installFormulaPanelTools(panel, box, history, {
+          read: () => current, subscribe: () => () => {},
+          async setWordWrap(wordWrap) { current = {...current, wordWrap}; },
+        }, null);
+        return () => tools.dispose();
+      },
+      resolveDialect: () => "typst", assistance: { read: () => defaultEditorSettings, preferred: word => word },
+    });
+    try {
+      assert(editor.enhance({ toolbar: { subElement: panel }, renderElement: element }), "enhance failed");
+      const overlay = panel.querySelector("pre[data-typst-highlight]");
+      const folded = panel.querySelector(".typst-assist-folded");
+      const pos = source.indexOf("alpha");
+      box.focus();
+      box.setSelectionRange(pos, pos + 2, "backward");
+      const pane = panel.querySelector(".protyle-util__scroll");
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      assert(box.scrollWidth === box.clientWidth && pane.scrollHeight > pane.clientHeight, "default wrap");
+      const wrap = panel.querySelector("[data-typst-native-wrap]");
+      assert(wrap.getAttribute("aria-pressed") === "true" && box.wrap === "soft", "default wrap button");
+      assert(panel.querySelector('.typst-editor-status [data-typst-assist-action="issues"]') &&
+        !panel.querySelector('.block__icons [data-typst-assist-action="issues"]'), "syntax status missing");
+      const issues = panel.querySelector('.typst-editor-status [data-typst-assist-action="issues"]');
+      issues.click();
+      assert(issues.getAttribute("aria-expanded") === "true", "syntax popup did not open");
+      issues.click();
+      assert(issues.getAttribute("aria-expanded") === "false", "syntax popup did not close");
+      wrap.click();
+      assert(!current.wordWrap && wrap.getAttribute("aria-pressed") === "false", "wrap state not saved");
+      await Promise.resolve();
+      assert(box.scrollLeft > 0 && overlay.scrollLeft === box.scrollLeft, "caret lost after disabling wrap");
+      assert(box.selectionStart === pos && box.selectionEnd === pos + 2 && box.selectionDirection === "backward", "selection lost");
+      assert(getComputedStyle(box).overflowX === "auto" && getComputedStyle(overlay).whiteSpace === "pre", "unwrapped overlay");
+      assert(pane.scrollHeight === pane.clientHeight, "host mirror left phantom wrapped rows");
+      box.scrollLeft = box.scrollWidth;
+      box.dispatchEvent(new Event("scroll"));
+      assert(Math.abs(box.scrollLeft - overlay.scrollLeft) <= 1, "scroll drift near line end");
+      box.wrap = "soft";
+      await Promise.resolve();
+      assert(pane.scrollTop > 0 && box.scrollLeft === 0, "wrapped caret hidden outside host scroll pane");
+      box.wrap = "off";
+      await Promise.resolve();
+      box.setSelectionRange(2, 2);
+      panel.querySelector('[data-typst-assist-action="fold"]').click();
+      assert(!folded.hidden && folded.scrollWidth > folded.clientWidth && folded.scrollLeft > 0, "unwrapped fold");
+      wrap.click();
+      await Promise.resolve();
+      assert(box.scrollLeft === 0 && overlay.scrollLeft === 0 && folded.scrollLeft === 0 &&
+        folded.scrollWidth === folded.clientWidth && box.value === source, "restoring wrap");
+    } finally {
+      editor.dispose();
+      panel.remove();
+      element.remove();
+    }
+    assert(box.style.whiteSpace === "pre-wrap" && box.style.overflowX === "hidden", "host styles not restored");
+  });
   await attempt("folded source preserves nested ranges, coloring, offsets and keyboard access", () => withFixture(async f => {
     const source = f.box.value;
     f.box.parentElement.setAttribute("data-type", "NodeMathBlock");
@@ -117,27 +205,58 @@ async function main() {
     assert(marker && f.overlay.textContent === source, "missing full inlay source");
     const word = [...f.overlay.children].find(node => node.textContent === "alpha");
     word.style.color = "rgb(12, 34, 56)";
+    f.box.style.fontVariantLigatures = "none";
+    f.box.focus();
+    f.box.setSelectionRange(0, 0);
     await new Promise(resolve => requestAnimationFrame(resolve));
     const gutter = f.panel.querySelector('[data-typst-fold-start="' + inner + '"]');
     assert(gutter, "inner gutter control missing");
     const rail = f.panel.querySelector(".typst-ide-gutter");
+    assert(rail.querySelector("[data-active]") && !f.panel.querySelector(".typst-ide-line"),
+      "active line should only be marked in the gutter");
     const number = rail.querySelector('[data-typst-number-row="0"]');
     assert(number.textContent === "3" && !rail.textContent.includes("#"), "number button must reuse the source line");
+    assert(number.title === "L3 轻触选中 长按管理编号与引用" && number.getAttribute("aria-label") === number.title,
+      "number tooltip must use the source line rather than the equation index");
     assert(number.dataset.numbered === "eq:sample" && getComputedStyle(number,"::before").width === "3px", "missing number stripe");
+    assert(parseFloat(getComputedStyle(number).paddingLeft) >= 4, "line number overlaps bar");
     assert(number.offsetWidth >= 24 && rail.offsetWidth === number.offsetWidth + gutter.offsetWidth, "extra numbering column");
     let selected = null;
     f.box.addEventListener("typst-number-row", e => selected = e.detail, {once:true});
     number.click();
-    assert(selected === 0, "line number did not open the equation row");
+    assert(selected === null && f.box.selectionStart === source.lastIndexOf("\n") + 1 &&
+      f.box.selectionEnd === source.length, "click should select just the last source line");
+    const context = new MouseEvent("contextmenu", {bubbles:true, button:2, cancelable:true});
+    assert(!number.dispatchEvent(context) && selected === 0, "right-click did not manage the equation row");
     gutter.click();
     assert(!folded.hidden && folded.querySelector("button").dataset.sourceStart === String(inner), "wrong gutter target");
+    const original = getComputedStyle(f.box);
+    for (const node of [folded, folded.querySelector("span"), folded.querySelector("button")]) {
+      const style = getComputedStyle(node);
+      assert(style.fontFamily === original.fontFamily && style.fontSize === original.fontSize &&
+        style.fontVariantLigatures === original.fontVariantLigatures, "folded text lost editor font");
+    }
+    assert(all.title === "展开", "gutter did not update fold action");
+    const expandIcon = all.innerHTML;
     assert(!folded.querySelector("small") && !folded.textContent.includes("eq:"), "single-line hint or marker leaked");
     f.box.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true,cancelable:true}));
     assert(folded.hidden && document.activeElement === f.box, "Escape did not restore editing");
+    assert(all.title === "折叠" && all.innerHTML !== expandIcon, "fold action did not reset");
+    f.box.setSelectionRange(inner + 1, inner + 1);
+    f.box.dispatchEvent(new Event("selectionchange"));
+    const bar = f.panel.querySelector(".typst-editor-status");
+    assert(bar.textContent.includes("L2, C8") && bar.textContent.includes("3 行  " + Array.from(source).length + " 字符"), "bad status " + bar.textContent);
+    all.click();
+    assert(folded.querySelector("button").dataset.sourceStart === String(inner) && all.title === "展开", "expected innermost fold");
+    f.box.setSelectionRange(0,0);
+    f.box.dispatchEvent(new Event("selectionchange"));
     all.click();
     assert(folded.querySelector("button").dataset.sourceStart === String(outer) &&
       folded.querySelector("small").textContent === "3 行", "outer fold metadata");
+    assert(folded.querySelector("button").title === "展开", "folded tooltip");
     folded.querySelector("button").click();
+    assert(f.box.selectionStart === outer+1 && f.box.selectionEnd === outer+1 && document.activeElement === f.box,
+      "expansion did not move the caret inside the brackets");
     assert(folded.querySelector("button").dataset.sourceStart === String(inner) &&
       !folded.textContent.includes("x + y"), "expanding parent lost nested fold");
     const part = folded.querySelector('[data-source-start="' + source.indexOf("alpha") + '"]');
@@ -149,7 +268,10 @@ async function main() {
     part.dispatchEvent(new MouseEvent("click", {bubbles:true,clientX:rect.left,clientY:rect.top+rect.height/2}));
     assert(folded.hidden && f.box.selectionStart === source.indexOf("alpha") + 2 &&
       f.box.selectionEnd === f.box.selectionStart, "click lost UTF-16 offset " + f.box.selectionStart);
+    f.box.setSelectionRange(0,0);
+    f.box.dispatchEvent(new Event("selectionchange"));
     all.click();
+    assert(!folded.hidden, "folding before edit");
     f.box.dispatchEvent(new InputEvent("beforeinput", {inputType:"insertText",data:"x"}));
     assert(folded.hidden, "folded view blocked input");
     all.click();
@@ -159,7 +281,97 @@ async function main() {
       assert(folded.hidden && all.getAttribute("aria-pressed") === "false", "search left folded view visible");
     } finally { find.dispose(); }
     assert(f.box.value === source && f.overlay.textContent === source, "folding modified source");
-  }, "typst", "frac(\n  sqrt(x + y),\n  z) + 𝛼 + alpha /* <eq:sample> */", {checkSyntax:false}));
+  }, "typst", "frac(\n  sqrt(x + y + 1234567890123456789),\n  z) + 𝛼 + alpha /* <eq:sample> */", {checkSyntax:false}));
+  await attempt("fold groups share a line action, animate locally and leave short scripts alone", () => withFrames(() => withFixture(async f => {
+    const fold = f.panel.querySelector('[data-typst-assist-action="fold"]');
+    const view = f.panel.querySelector(".typst-assist-folded");
+    const chevron = () => f.panel.querySelector("[data-typst-fold-start]");
+    const paint = () => f.panel.querySelector("[data-typst-fold-motion]");
+    f.box.focus();
+    f.box.setSelectionRange(0, 0);
+    f.box.dispatchEvent(new Event("selectionchange"));
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    assert(fold.disabled && f.panel.querySelectorAll("[data-typst-fold-start]").length === 1,
+      "short super/subscripts must not be foldable");
+    const color = getComputedStyle(chevron()).color;
+    assert(chevron().tabIndex === 0 && getComputedStyle(chevron()).backgroundColor === "rgba(0, 0, 0, 0)",
+      "chevron keyboard or styling");
+    const start = f.box.value.indexOf("\n") + 1;
+    f.box.setSelectionRange(start, start);
+    f.box.dispatchEvent(new Event("selectionchange"));
+    assert(!fold.disabled, "toolbar ignored active line");
+    fold.click();
+    assert(view.querySelectorAll("button").length === 2 && paint()?.childElementCount === 2, "did not fold both siblings");
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    assert(getComputedStyle(chevron()).color !== color, "folded chevron color unchanged");
+    const second = view.querySelectorAll("button")[1];
+    const at = Number(second.dataset.sourceStart) + 1;
+    second.click();
+    assert(f.box.selectionStart === at && view.querySelectorAll("button").length === 1 && paint()?.childElementCount === 1,
+      "clicked placeholder failed to select only its group");
+    document.documentElement.style.setProperty("--typst-motion-factor", "0");
+    try {
+      chevron().click();
+      assert(view.hidden && !paint(), "zero-duration transition leaked");
+    } finally { document.documentElement.style.removeProperty("--typst-motion-factor"); }
+    fold.click();
+    f.api.dispose();
+    assert(!paint(), "fold animation leaked on dispose");
+  }, "typst", "x^(2) + x_(i)\na^(" + "x".repeat(24) + ")_(" + "𝛼".repeat(24) + ")", {checkSyntax:false})));
+  await attempt("desktop line numbers expose mouse actions and preserve a continuation's equation", () => withFrames(async () => {
+    Object.defineProperty(navigator, "userAgent", {value:"Mozilla/5.0 (X11; Linux x86_64)", configurable:true});
+    try {
+      await withFixture(async f => {
+        const shortcut = document.createElement("button");
+        shortcut.dataset.typstNativeNumbering = "1";
+        f.panel.append(shortcut);
+        f.api.render(f.tokens);
+        await wait(35);
+        const line = f.panel.querySelector('[data-typst-source-line="4"]');
+        assert(line.title === "L4 左键单击选中 右键单击管理编号与引用", "wrong desktop tooltip " + line.title);
+        let selected;
+        f.box.addEventListener("typst-number-row", e => selected = e.detail);
+        line.click();
+        assert(f.box.value.slice(f.box.selectionStart, f.box.selectionEnd) === " + x" && selected === undefined, "wrong source selection");
+        line.dispatchEvent(new MouseEvent("contextmenu", {button:2, bubbles:true, cancelable:true}));
+        assert(selected === 1, "wrong equation for continuation");
+      }, "typst", "a\n + b \\\nc\n + x\n + y");
+    } finally { delete navigator.userAgent; }
+  }));
+  await attempt("line numbers select source lines and long-press opens numbering once", () => withFrames(() => withFixture(async f => {
+    const action = document.createElement("button");
+    action.dataset.typstNativeNumbering = "1";
+    f.panel.append(action);
+    f.api.render(f.tokens);
+    const calls = [];
+    f.box.addEventListener("typst-number-row", e => calls.push(e.detail));
+    const num = () => f.panel.querySelector('[data-typst-source-line="2"]');
+    const pointer = (type, x = 8) => num().dispatchEvent(new PointerEvent(type, {
+      pointerId:7, pointerType:"touch", isPrimary:true, bubbles:true, clientX:x, clientY:5,
+    }));
+    await wait(60);
+    pointer("pointerdown");
+    pointer("pointerup");
+    num().click();
+    assert(f.box.value.slice(f.box.selectionStart, f.box.selectionEnd) === "  + b" &&
+      !calls.length, "tap did not select continuation line");
+    f.box.setSelectionRange(0,0);
+    pointer("pointerdown");
+    pointer("pointermove",40);
+    await wait(530);
+    pointer("pointerup");
+    assert(!calls.length, "pan opened menu");
+    pointer("pointerdown");
+    await wait(530);
+    num().dispatchEvent(new MouseEvent("contextmenu", {bubbles:true,cancelable:true}));
+    pointer("pointerup");
+    num().click();
+    assert(calls.length === 1 && calls[0] === 0 && !f.box.selectionEnd, "long press leaked a click or duplicated the dialog");
+    pointer("pointerdown");
+    pointer("pointerup");
+    num().click();
+    assert(f.box.selectionEnd === 7, "next tap was swallowed");
+  }, "typst", "a\n  + b\n  + c")));
   await attempt("Ctrl wheel belongs only to an open help card, even at the scroll boundary", () => withFixture(async f => {
     const wheel = ctrlKey => new WheelEvent("wheel", { ctrlKey, deltaY: 70, bubbles: true, cancelable: true });
     assert(f.box.dispatchEvent(wheel(true)), "zoom blocked before hover");
@@ -287,6 +499,25 @@ async function main() {
     assert(entrance?.effect.getTiming().duration === 180, "missing panel entrance");
     assert(items.length === 2 && [...items].every(item => item.getAttribute("aria-checked") === "true"), "initial rule state");
     assert(document.activeElement === items[0], "first switch should receive focus");
+    const track = items[0].querySelector("span");
+    const rule = [...popup.querySelector("style").sheet.cssRules].find(r => r.conditionText?.includes("prefers-reduced-motion"));
+    assert(rule, "format switch lacks reduced motion guard");
+    const originalMedia = rule.media.mediaText;
+    rule.media.mediaText = "all";
+    for (const factor of [1, .375, 2, 0]) {
+      popup.style.setProperty("--typst-motion-factor", String(factor));
+      for (const pseudo of [null, "::before"]) {
+        const style = getComputedStyle(track, pseudo);
+        assert(Math.abs(parseFloat(style.transitionDuration) * 1000 - 120 * factor) < .01 &&
+          style.transitionTimingFunction.startsWith("cubic-bezier"), "incorrect format switch motion");
+      }
+    }
+    popup.style.setProperty("--typst-motion-factor", "2");
+    rule.media.mediaText = "not all";
+    assert(getComputedStyle(track).transitionDuration === "0s" &&
+      getComputedStyle(track, "::before").transitionDuration === "0s", "format switch ignores reduced motion");
+    rule.media.mediaText = originalMedia;
+    popup.style.removeProperty("--typst-motion-factor");
     items[0].click();
     assert(items[0].isConnected && items[0].getAttribute("aria-checked") === "false", "rule did not toggle in place");
     assert(popup.getAnimations().includes(entrance), "toggle restarted entrance");
@@ -475,7 +706,7 @@ try {
   await run(esbuild, [entryPath, "--bundle", "--format=iife", "--platform=browser", "--target=chrome120", "--outfile=" + bundlePath]);
   const bundle = await readFile(bundlePath, "utf8");
   await writeFile(htmlPath, '<!doctype html><meta charset="utf-8"><title>Assistance browser verification</title><body><script>' + bundle.replace(/<\/script/gi, "<\\/script") + "</script>");
-  const { stdout } = await run(chrome, ["--headless=new", "--user-agent=Mozilla/5.0 (Linux; Android 14) Mobile", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=12000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
+  const { stdout } = await run(chrome, ["--headless=new", "--user-agent=Mozilla/5.0 (Linux; Android 14) Mobile", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--user-data-dir=" + path.join(dir, "profile"), "--virtual-time-budget=15000", "--dump-dom", pathToFileURL(htmlPath).href], { timeout: 45000, maxBuffer: 4 * 1024 * 1024 });
   const output = /<pre id="assistance-results">([^<]+)<\/pre>/.exec(stdout);
   if (!output) throw new Error("Browser produced no test report: " + stdout.slice(-3000));
   const payload = JSON.parse(decodeURIComponent(output[1]));
@@ -483,7 +714,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 14 && passed === 14 ? 0 : 1;
+  exitCode = payload.results.length === 18 && passed === 18 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

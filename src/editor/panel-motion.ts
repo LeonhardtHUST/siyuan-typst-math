@@ -1,9 +1,11 @@
+import { motionDuration } from "./motion.ts";
+
 // Keep the editor's first-frame character measurements free of scale distortion.
 export function animatePanelIn(element: Element, id: string): Animation {
   const animation = element.animate([
     { opacity: 0, transform: "translateY(6px)" },
     { opacity: 1, transform: "translateY(0)" },
-  ], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" });
+  ], { duration: motionDuration(180, element.ownerDocument?.defaultView), easing: "cubic-bezier(.2,0,0,1)" });
   animation.id = id;
   return animation;
 }
@@ -13,7 +15,7 @@ export function animatePanelOut(element: Element, id: string,
   const animation = element.animate([
     start,
     { opacity: 0, transform: "translateY(4px) scale(.985)" },
-  ], { duration: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+  ], { duration: motionDuration(140, element.ownerDocument?.defaultView), easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
   animation.id = id;
   return animation;
 }
@@ -23,7 +25,7 @@ export function panelPopupMotion(id: string) {
   let entrance: Animation | undefined;
   let finishExit: (() => void) | undefined;
   const enabled = (el: HTMLElement) => typeof el.animate === "function" &&
-    !el.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    motionDuration(1, el.ownerDocument.defaultView) > 0;
   function reset() {
     finishExit?.();
     entrance?.cancel();
@@ -56,7 +58,7 @@ export function panelPopupMotion(id: string) {
           exit.cancel();
           remove();
         };
-        const timer = win.setTimeout(finish, 220);
+        const timer = win.setTimeout(finish, motionDuration(140, win) + 80);
         finishExit = exit.onfinish = finish;
       } catch { remove(); }
     },
