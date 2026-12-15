@@ -193,7 +193,7 @@
 - **直接下载 PDF（固定排版）**：在浏览器内使用已有的 Typst Worker 生成文件，不打开打印对话框。不复刻思源主题；较宽表格、受限的图片格式和复杂 KaTeX 等可能降级，请看导出报告。
 - 同菜单并列提供**便携 HTML**与**紧凑 ZIP**。各项带 **(Provided by Typst Math)**，并使用本插件独立 ID；不插入或替换思源原生「导出」，也不接管其他插件菜单。
 
-两种 PDF 均处理单篇已保存笔记，不写回，不向外部 PDF 服务发送内容。原生桌面导出和移动 App 打印入口不变。测试范围和 Firefox 的宿主提示等限制见 [Web PDF 验收](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/WEB-PDF/REPORT.md)。浏览器打印适配 JeffeyChou 的 `siyuan-print-pdf`，原 MIT 许可随包。
+两种 PDF 均处理单篇已保存笔记，不写回，不向外部 PDF 服务发送内容。原生桌面导出和移动 App 打印入口不变。测试范围和 Firefox 的宿主提示等限制见 [Web PDF 验收](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/docs/engineering/evidence/WEB-PDF/REPORT.md)。浏览器打印适配 JeffeyChou 的 `siyuan-print-pdf`，原 MIT 许可随包。
 
 **升级前**请先导出预设备份。回滚时先备份当前设置，再退出思源、换回旧插件目录并重启。
 
@@ -209,13 +209,13 @@ From the note title menu, open **Plugins → Document export (Provided by Typst 
 
 - **清单**：`plugin.json` 的 `backends` 增加 `"windows"`。此前 Windows 内核按 `runtime.GOOS == "windows"` 判定插件不兼容，`/api/petal/loadPetals` 返回空数组，思源不加载插件——这不是运行期崩溃，而是清单门槛。
 - **真机实测**：在用户机器的 **Microsoft Store 版思源 3.8.12.0**（x64 Electron，`frontend=desktop`、`os=windows`）隔离工作区完成 A/B：未声明 `windows` 时列表为空；同一构建只加入 `"windows"` 后插件加载，2 条行内 + 1 条块级公式均渲染为 Typst SVG，零 KaTeX 回退、零诊断。
-- **无需 Windows 专属分支**：插件主线程与 Worker 均为 JS/WASM，资源按插件 URL 加载。加载验证见 [E5-07](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-07/REPORT.md)。
+- **无需 Windows 专属分支**：插件主线程与 Worker 均为 JS/WASM，资源按插件 URL 加载。加载验证见 [E5-07](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/docs/engineering/evidence/E5-07/REPORT.md)。
 - **未覆盖**：Windows 便携版/其它思源版本、真实 IME、物理打印机。
 
 ## 原生导出
 
 - 思源菜单的 PDF 与 HTML (SiYuan) 导出可嵌入 Typst SVG，包括带引号的中文公式；KaTeX 和未匹配的公式继续走原生路径。保留思源原有菜单、预览选项和保存流程。插件「导出」设置可关闭接管，重载后生效。
-- Windows Store 与 Linux 桌面版思源 3.8.12 均通过原生菜单保存了 PDF 和 HTML (SiYuan)，两种成品各读回 4/4 条公式。桌面 Chrome 验证了宿主生成的 HTML ZIP；未确认浏览器自动保存。详见 [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E5-09/REPORT.md)。Word 与 Markdown ZIP 不接管。
+- Windows Store 与 Linux 桌面版思源 3.8.12 均通过原生菜单保存了 PDF 和 HTML (SiYuan)，两种成品各读回 4/4 条公式。桌面 Chrome 验证了宿主生成的 HTML ZIP；未确认浏览器自动保存。详见 [E5-09](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/docs/engineering/evidence/E5-09/REPORT.md)。Word 与 Markdown ZIP 不接管。
 - macOS 复用桌面 Electron 导出。Android/iOS 使用原生公式编辑；打印在宿主交给系统前嵌入公式 SVG，HTML (SiYuan) 仍由宿主打包。移动浏览器可走宿主 HTML，不能调用 App 打印桥。macOS、Android 和 iOS 均为实验支持，开发时未做真机测试。
 
 **升级前**请在插件「预设」设置中导出备份。若要回滚，先备份当前设置；建议在验证新版之前少改预设，再退出思源、替换为旧版插件目录并重启。

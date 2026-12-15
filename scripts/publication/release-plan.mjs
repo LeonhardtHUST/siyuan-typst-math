@@ -18,7 +18,7 @@ export const TARGET_PACKAGE = 'siyuan-typst-math';
 export const TARGET_REPOSITORY = 'LeonhardtHUST/siyuan-typst-math';
 export const TARGET_REPOSITORY_URL = `https://github.com/${TARGET_REPOSITORY}`;
 
-const MAIN_REF = 'refs/heads/main';
+const MAIN_REF = 'refs/heads/master';
 const EVENTS = new Set(['push', 'workflow_dispatch', 'pull_request']);
 // Strict core version only: no "v" prefix, spaces, prerelease/build, leading zeros.
 const SEMVER = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;

@@ -68,7 +68,7 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
 
 1. **策略闸门**：由发布者更新 `PUBLICATION_POLICY.json`——`publicReleaseApproved: true`、`acceptedTasks + exemptedTasks` 等于 `requiredTasks`（豁免条数须等于逐项记录数）、`openObligations` 清空、`baselineReviewEvidence` 指向 `docs/engineering/evidence/**` 下一份 `conclusion` 为 `pass`、`findings` 为空、且非 `fixture` 的独立复核记录（或后续复核）、`trustedPublisherConfigured: true`。**这不是我可以代做的决定。**
 2. **动作序列**（`.github/workflows/release.yml`）
-   - 把包含版本变更的提交推送到 `main` 会触发 `plan`/`validate`，策略与发布门禁满足后可自动进入 `publish`。不要把该推送当成干跑；
+   - 把包含版本变更的提交推送到 `master` 会触发 `plan`/`validate`，策略与发布门禁满足后可自动进入 `publish`。不要把该推送当成干跑；
    - 手动触发不带 `publish=true` 只做校验；若需手动发布，先确认同版本没有活跃运行、远端 tag、Release 或 npm 版本，再用 `workflow_dispatch` 显式设置 `publish=true`、`tag=v<version>`；
    - 发布作业**只下载** `release-artifacts`，从不重建；npm 使用 `--provenance --access public`。
 3. **发布后回读**（缺一不可）
@@ -186,7 +186,7 @@ npm trust github siyuan-typst-math \
 1. 在发布分支同步修改两个 manifest、更新随包文档并提交。以这棵树运行 `prepare-candidate.mjs`，先产出临时候选、SBOM 和对应源码配对；保存真实摘要，勿覆盖旧版证据。
 2. 用明确校验过的前版公开包和这次候选跑 `package-upgrade-drill.mjs`，再用原版隔离宿主、全新合成工作区进行安装→加载→渲染→升级→回滚。两类回执绑定本版和同一 ZIP。文档导出另从真实菜单实际落盘并回读。
 3. 把脱敏记录放入 `docs/engineering/evidence/releases/<version>/`。复用制备候选时 `npm-stage --verify` 实算并记入 `final-candidate.json` 的 `npmStageDigest`。暂存树有变化或记录不可核验时重新验证，并执行 `release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact <候选 ZIP> --stage-digest <实算摘要>`，要求 READY (15/15)。
-4. 创建发布分支到 `main` 的合并请求。只有独立评审明确通过同一 head，且 Unit / Locked P0 成功，才能以保留候选祖先的 **merge commit** 合入；不直接推 `main`，不使用 squash/rebase，不绕过未通过的检查。
+4. 创建发布分支到 `master` 的合并请求。只有独立评审明确通过同一 head，且 Unit / Locked P0 成功，才能以保留候选祖先的 **merge commit** 合入；不直接推 `master`，不使用 squash/rebase，不绕过未通过的检查。
 5. 版本合入会触发自动可信发布。完成后独立回读版本、提交、GitHub 附件字节、npm 暂存树／provenance 和集市版本。失败先查询实际远端状态，不盲重试。
 
 **为什么第 2–4 步不能省**：publish 作业的就绪闸门要求候选归档与 CI 本次构建**逐字节相同**，并要求宿主演练绑定同一归档。跳过任何一步都会让闸门在 CI 上失败（这正是它存在的意义）。

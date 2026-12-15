@@ -19,7 +19,7 @@ const SHA = 'a'.repeat(40);
 const SHA_64 = 'b'.repeat(64);
 const ZERO = '0'.repeat(40);
 const ZERO_64 = '0'.repeat(64);
-const MAIN_REF = 'refs/heads/main';
+const MAIN_REF = 'refs/heads/master';
 const SCRIPT = fileURLToPath(new URL('../../scripts/publication/release-plan.mjs', import.meta.url));
 const POLICY_PATH = fileURLToPath(new URL('../../docs/engineering/PUBLICATION_POLICY.json', import.meta.url));
 const EXECUTION_LEDGER_PATH = fileURLToPath(new URL('../../docs/engineering/EXECUTION_STATE.md', import.meta.url));
@@ -179,7 +179,7 @@ test('both manifests must agree on version, identity and repository', () => {
   }
 });
 
-test('only main on the target repository accepts push or dispatch events with a real commit', () => {
+test('only master on the target repository accepts push or dispatch events with a real commit', () => {
   for (const event of [pushEvent, manualEvent]) {
     invalid({event:event({repository:'Evil/fork'})}, 'repository-mismatch');
     invalid({event:event({ref:'refs/heads/dev'})}, 'invalid-ref');

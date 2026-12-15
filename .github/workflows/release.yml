@@ -1,13 +1,13 @@
 name: Release
 
-# Version bumps on main are validated and, only when the checked-in policy in
+# Version bumps on master are validated and, only when the checked-in policy in
 # docs/engineering/PUBLICATION_POLICY.json allows it, published through OIDC.
 # Manual dispatch is the validation/retry entry point: without explicit
 # publish=true it stops after validation.
 on:
   push:
     branches:
-      - main
+      - master
     paths:
       - package.json
       - plugin.json

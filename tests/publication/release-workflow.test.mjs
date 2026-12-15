@@ -34,10 +34,10 @@ const plan = jobBlock('plan');
 const validate = jobBlock('validate');
 const publish = jobBlock('publish');
 
-test('push to main on manifest changes and manual dispatch are the only triggers', () => {
+test('push to master on manifest changes and manual dispatch are the only triggers', () => {
   const trigger = blockBetween(/^on:/m, /^permissions:/m);
   assert.match(trigger, /push:/);
-  assert.match(trigger, /branches:\s*\n\s+- main/);
+  assert.match(trigger, /branches:\s*\n\s+- master/);
   assert.match(trigger, /paths:\s*\n\s+- package\.json\s*\n\s+- plugin\.json/);
   assert.match(trigger, /workflow_dispatch:/);
   assert.match(trigger, /publish:[\s\S]*?type: boolean[\s\S]*?default: false/);

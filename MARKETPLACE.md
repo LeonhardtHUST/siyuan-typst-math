@@ -44,16 +44,16 @@ licenses/
 i18n/
 ```
 
-用 Node 24/Bun 锁定依赖。`build:offline` 只用已验证的本地资产，不补下载。完整候选按[发布手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/RELEASE-RUNBOOK.md)做 ABI、离线构建、npm 暂存、SBOM、对应源码配对及升级/回滚演练。打印部分改编自第三方 MIT 源码，完整原始许可随包；它不是新增 npm 依赖。
+用 Node 24/Bun 锁定依赖。`build:offline` 只用已验证的本地资产，不补下载。完整候选按[发布手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/docs/engineering/RELEASE-RUNBOOK.md)做 ABI、离线构建、npm 暂存、SBOM、对应源码配对及升级/回滚演练。打印部分改编自第三方 MIT 源码，完整原始许可随包；它不是新增 npm 依赖。
 
 ## GitHub、npm 和集市回读
 
-通过仓库 Release 工作流做可信发布，不在本机执行 `npm publish`，也不手工创建 tag。版本 MR 须先完成独立评审：合入 `main` 会触发验证，且在发布策略与候选门禁通过时自动发布。不要把合入当作干跑。
+通过仓库 Release 工作流做可信发布，不在本机执行 `npm publish`，也不手工创建 tag。版本 MR 须先完成独立评审：合入 `master` 会触发验证，且在发布策略与候选门禁通过时自动发布。不要把合入当作干跑。
 
 1. GitHub Latest Release 检查 tag 的实际提交，以及 `package.zip`、`SHA256SUMS` 和对应源码补充包；从公开 URL 重新下载并校验字节。
 2. npm 检查指定版本的 `dist.integrity`、tarball、provenance 和 `latest`，并与候选暂存树对照。
 3. [Bazaar Stage](https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json) 定期读取 GitHub Latest Release 内精确命名的 `package.zip`，不读 npm，也不需要再次提交登记 PR。等待 Stage 索引更新，核对其版本、`repoRef` 与 `packageZipSha256`；客户端/CDN 缓存可能继续滞后，不因为滞后而重发。
 
-已发布的 v0.1.9 回读取证见[历史收据](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/main/docs/engineering/evidence/E6-02/public-v0.1.9-readback.json)。本文的候选版本字段不是已发布或集市已同步的声明。
+已发布的 v0.1.9 回读取证见[历史收据](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/docs/engineering/evidence/E6-02/public-v0.1.9-readback.json)。本文的候选版本字段不是已发布或集市已同步的声明。
 
 参考：[Bazaar 指南](https://github.com/siyuan-note/bazaar/blob/main/README.zh-CN.md) · [登记列表](https://github.com/siyuan-note/bazaar/blob/main/plugins.txt) · [插件示例](https://github.com/siyuan-note/plugin-sample/blob/main/README.md)
