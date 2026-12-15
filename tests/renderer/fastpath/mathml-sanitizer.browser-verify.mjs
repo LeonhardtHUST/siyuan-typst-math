@@ -1,14 +1,5 @@
-// OPT-FP-01 · MathML 净化 profile 的真浏览器验证（辅助脚本，非 node --test 用例）。
-//
-// 为什么需要它：本仓库的 `node --test` 环境没有 `document`，净化与挂载路径的
-// 「仅浏览器可验」部分在单测里只能 skip，而架构冻结 §7 明确要求「不得用正则伪造安全」。
-// 这个脚本把 `src/renderer/fastpath/mathml-sanitizer.ts` 打成浏览器 bundle，在
-// headless Chromium 里跑同一批 NM-01…NM-12 断言，并顺带测量 MathML 的真实排版框
-// （SA-06 U-05/U-06 的「目标 Chromium 下 MathML 行为」）。
-//
-// 它**不**进 `npm test`（文件名不匹配 `*.test.mjs`），依赖本机 esbuild 与
-// google-chrome-stable；任一不可用时打印原因并以 2 退出（不算失败）。
-//
+// Chrome exercises the MathML DOM profile, round trip and native layout.
+// Run with node --run test:e2e. Missing Chrome or esbuild fails the gate.
 // 用法：
 //   node tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs
 //   TYPST_FASTPATH_TYPLET=tmp/opt-research/unpacked/typlet-0.2.0/package \
@@ -101,7 +92,7 @@ function expectFailure(id, fn, expectedCode) {
 }
 
 const results = [];
-const tidy = (result) => result;
+
 
 results.push(attempt("NM-01/typlet-like", () => {
   const sanitized = sanitizeMathMlFragment(document, samples[0].markup);
@@ -289,7 +280,7 @@ function report(payload) {
     const extra = result.ok ? "" : ` — ${result.detail ?? result.error?.message}`;
     console.log(`[browser-verify] ${status} ${result.id}${extra}`);
   }
-  const failures = [];
+  const failures = payload.results.filter(r => !r.ok).map(r => r.id);
   const check = (condition, message) => {
     if (!condition) failures.push(message);
   };
@@ -302,6 +293,7 @@ function report(payload) {
     check((value.markup.match(/<math[\s>]/g) ?? []).length === 1, "NM-01 必须恰好一个 math 根");
     check(!/<span/.test(value.markup), "NM-01 包装 span 必须被丢弃");
     check(/<annotation encoding="application\/x-typst">/.test(value.markup), "NM-07 annotation encoding 必须保留");
+    check(value.profileVersion === "fastpath-mathml-v1" && value.elements > 0 && value.textNodes > 0, "NM-01 profile and node counts");
     check(value.removedElements === 0, "NM-02 真实 Typlet 输出不应有元素被丢弃");
     check(value.removedAttributes === 0, "NM-03 真实 Typlet 输出不应有属性被丢弃");
   }
@@ -318,6 +310,7 @@ function report(payload) {
   if (byId.get("NM-02/unknown-element")?.ok === true) {
     const value = byId.get("NM-02/unknown-element").value;
     check(!/<merror>/.test(value.markup), "NM-02 白名单外的 MathML 元素必须不出现在输出里");
+    check(value.markup.includes("<mi>x</mi>"), "NM-02 preserve allowed siblings");
     check(value.removedElements >= 1, "NM-02 未知元素必须被计数");
   }
   if (byId.get("NM-02/breakout-element")?.ok === true) {
@@ -334,6 +327,7 @@ function report(payload) {
   }
   if (byId.get("NM-07/annotation-with-element")?.ok === true) {
     const value = byId.get("NM-07/annotation-with-element").value;
+    check(value.removedElements >= 1, "NM-07 count removed annotations");
     check(/>ok</.test(value.markup), "NM-07 纯文本 annotation 必须保留");
     check(!/nested/.test(value.markup), "NM-07 含元素的 annotation 必须整棵丢弃");
   }

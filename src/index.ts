@@ -1847,10 +1847,17 @@ export default class TypstPlugin extends Plugin {
         muted: safe(dark ? "#8b949e" : "#6b7280"),
       };
     };
+    const follows_host_theme = () => color_scheme.preset === "auto" || color_scheme.editor?.follow !== false;
+    const editor_dark_mode = () => {
+      const mode = document.documentElement?.getAttribute?.("data-theme-mode");
+      if (mode === "light" || mode === "dark") return mode === "dark";
+      const configured = (window as any).siyuan?.config?.appearance?.mode;
+      return configured === 1 || configured === "dark";
+    };
     const apply_color_scheme = (scheme: ColorScheme): void => {
       const resolved = resolve_auto_color_scheme(scheme);
       const root = document.documentElement;
-      for (const [name, value] of Object.entries(colorSchemeVariables(resolved))) {
+      for (const [name, value] of Object.entries(colorSchemeVariables(resolved, editor_dark_mode()))) {
         if (!previous_color_vars.has(name)) previous_color_vars.set(name, root.style.getPropertyValue(name));
         root.style.setProperty(name, value);
       }
@@ -1866,7 +1873,7 @@ export default class TypstPlugin extends Plugin {
         const rootStyle = getComputedStyle(root);
         const bodyStyle = getComputedStyle(body);
         return [
-          root.getAttribute("data-theme-mode") ?? "",
+          editor_dark_mode() ? "dark" : "light",
           rootStyle.getPropertyValue("--b3-theme-on-background").trim(),
           bodyStyle.color,
           bodyStyle.backgroundColor,
@@ -1877,7 +1884,7 @@ export default class TypstPlugin extends Plugin {
     };
     let last_theme_signature = theme_signature();
     const refresh_auto_theme = (): void => {
-      if (stopped || color_scheme.preset !== "auto") return;
+      if (stopped || !follows_host_theme()) return;
       const signature = theme_signature();
       if (signature.length === 0 || signature === last_theme_signature) return;
       last_theme_signature = signature;
@@ -1886,7 +1893,7 @@ export default class TypstPlugin extends Plugin {
     // 宿主主题可能在插件 onload 之后才写入 body；补一次 load/延迟重算，
     // 避免启动瞬间用白底算出深色公式后一直不刷新。
     const reapply_auto_colors = (): void => {
-      if (!stopped && color_scheme.preset === "auto") apply_color_scheme(color_scheme);
+      if (!stopped && follows_host_theme()) apply_color_scheme(color_scheme);
     };
     if (document.readyState === "complete") reapply_auto_colors();
     else if (typeof window.addEventListener === "function") {
@@ -1900,7 +1907,7 @@ export default class TypstPlugin extends Plugin {
     if (typeof MutationObserver === "function" && typeof document.defaultView?.getComputedStyle === "function" && document.body !== null && document.body !== undefined) {
       let queued = false;
       const observer = new MutationObserver(() => {
-        if (queued || color_scheme.preset !== "auto") return;
+        if (queued || !follows_host_theme()) return;
         queued = true;
         queueMicrotask(() => {
           queued = false;

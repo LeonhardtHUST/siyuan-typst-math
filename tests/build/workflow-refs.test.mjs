@@ -59,16 +59,15 @@ test('plugin CI compiles presets in both locales and runs the DOM checks offline
   const isolated = jobs.p0.steps.find(step => step.run?.includes('unshare --net'));
   assert.ok(isolated && !isolated.if && !isolated['continue-on-error']);
   assert.match(isolated.run, /set -euo pipefail/);
-  assert.match(isolated.run, /\n\s*runuser --user .* scripts\/test\/ci-p0\.mjs .*\n\s*exec runuser --user .* tests\/renderer\/fastpath\/mathml-sanitizer\.browser-verify\.mjs\n/);
+  assert.match(isolated.run, /\n\s*runuser --user .* scripts\/test\/ci-p0\.mjs .*\n\s*exec runuser --user .* --run test:e2e\n/);
 });
 
 test('documentation previews keep real compilation and browser interaction gates in CI', () => {
   const { jobs } = load(workflows.find(({ name }) => name === 'test.yml').text);
   const examples = jobs.unit.steps.find(step => step.run === 'node scripts/test/math-help-compile.mjs');
   assert.ok(examples && !examples.if && !examples['continue-on-error']);
-  const offline = jobs.p0.steps.find(step => step.run?.includes('unshare --net'));
-  assert.ok(offline && !offline.if && !offline['continue-on-error']);
-  assert.match(offline.run, /runuser --user .* tests\/editor\/assistance\.browser-verify\.mjs/);
+  const script = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url))).scripts["test:e2e"];
+  for (const target of ["tests/**/*.browser-verify.mjs", "tests/**/*.e2e.mjs"]) assert.ok(script.includes(target));
 });
 
 test('the release workflow still gates on the checks this repository strengthened', () => {
@@ -80,6 +79,7 @@ test('the release workflow still gates on the checks this repository strengthene
     'scripts/publication/npm-stage.mjs',
     'scripts/publication/release-plan.mjs',
     'node --test',
+    'node --run test:e2e',
   ]) {
     assert.equal(hasCode(release.text, required, 'yaml'), true, `release workflow must still run ${required}`);
   }

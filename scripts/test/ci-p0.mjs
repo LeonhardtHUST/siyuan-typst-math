@@ -58,14 +58,12 @@ try {
   const passed=Number(/^# pass (\d+)$/m.exec(tap)?.[1]);
   const skipped=Number(/^# skipped (\d+)$/m.exec(tap)?.[1]);
   assert.ok(passed>0&&Number(/^# tests (\d+)$/m.exec(tap)?.[1])===passed+skipped);
-  // Some tests are environment-conditional by design (browser-only DOM checks, an
-  // optional TeX backend). They may skip, but every skip has to say why, and the
-  // count is bounded so a broad condition cannot silently hide the suite.
+  // DOM tests run in Chrome. Only the optional Temml backend may be absent.
   const skipLines=[...tap.matchAll(/^ok \d+ - .+ # SKIP (.+)$/gm)].map(m=>m[1].trim());
   assert.equal(skipLines.length,skipped,'every skipped test must carry an explicit reason');
   assert.ok(skipLines.every(reason=>reason.length>0),'a skip without a reason is a silent hole');
-  assert.ok(skipped<=20,`unexpected number of skips: ${skipped}`);
-  for(const reason of skipLines){assert.ok(/浏览器|document|TYPST_TEX_TEMML|temml/.test(reason),`undeclared skip reason: ${reason}`);}
+  assert.ok(skipped<=1,`unexpected number of skips: ${skipped}`);
+  for(const reason of skipLines){assert.ok(/TYPST_TEX_TEMML/.test(reason),`undeclared skip reason: ${reason}`);}
   report.tests={passed,failed:0,skipped};
   const smokeDir=join(out,'compiler-smoke');
   run('real-compiler-smoke',['scripts/test/compiler-smoke.mjs','--out-dir',smokeDir]);

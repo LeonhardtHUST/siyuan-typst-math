@@ -87,7 +87,7 @@ export function gutterLines(
 
 const css = `
 /* SiYuan uses the native row spans to size the textarea. Keep them in flow. */
-.typst-ide-surface { --rail:13px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail))!important; }
+.typst-ide-surface { --rail:17px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail))!important; }
 .protyle-linenumber__rows:has(+ .typst-ide-surface) {
   visibility:hidden; width:0!important; min-width:0!important; flex:0 0 0!important; padding-inline:0!important;
 }
@@ -102,33 +102,50 @@ const css = `
   flex:1 1 auto; min-height:0;
 }
 .typst-ide-surface:focus-within [data-fold-caret] { box-shadow:1px 0 currentColor; }
+/* Paint below the native selection, caret and syntax tokens. A scrollport
+   background is clipped to its viewport without adding scrollable content. */
+.typst-ide-gutter ~ textarea:focus:not(:has(~ .typst-assist-folded:not([hidden]))),
+.typst-ide-gutter ~ textarea:focus ~ .typst-assist-folded:not([hidden]) {
+  background-image:linear-gradient(transparent var(--typst-line-top,0px),
+    var(--typst-editor-active-line,transparent) var(--typst-line-top,0px) var(--typst-line-bottom,0px),
+    transparent var(--typst-line-bottom,0px))!important;
+  background-origin:border-box!important;
+  background-attachment:scroll!important;
+}
 .typst-ide-gutter { position:absolute; top:0; right:100%; height:100%; width:calc(var(--digits) + var(--rail));
-  box-sizing:border-box; overflow:hidden; user-select:none; color:var(--b3-theme-on-surface,#888);
+  box-sizing:border-box; overflow:hidden; user-select:none; color:var(--typst-editor-gutter,var(--b3-theme-on-surface,#888));
   box-shadow:inset -1px 0 var(--b3-border-color,#8883); background:color-mix(in srgb,currentColor 4%,transparent); }
 .typst-ide-gutter > div { position:absolute; width:100%; display:grid; grid-template-columns:var(--digits) var(--rail);
   align-items:center; text-align:center; font:12px/1 var(--b3-font-family-code,monospace); font-variant-numeric:tabular-nums; }
-.typst-ide-gutter [data-active] > :first-child { color:var(--b3-theme-on-background); background:color-mix(in srgb,var(--b3-theme-primary) 10%,transparent); }
+.typst-ide-gutter [data-active] > :first-child { color:var(--typst-editor-foreground,var(--b3-theme-on-background)); }
 .typst-ide-gutter button { display:grid; place-items:center; appearance:none; padding:0; border:0; border-radius:4px; background:transparent;
   cursor:pointer; height:100%; width:100%; min-width:0; box-sizing:border-box; color:inherit; font:500 14px/1 monospace; }
 .typst-ide-gutter [data-typst-source-line] { font:inherit; -webkit-touch-callout:none; touch-action:pan-y pinch-zoom; }
 /* Use the line number as the hit target. The marker takes no layout space. */
 .typst-ide-gutter [data-typst-number-row] { position:relative; font:inherit; padding-inline-start:5px; }
 .typst-ide-gutter [data-typst-number-row]::before {
-  content:""; position:absolute; inset:25% auto 25% 2px; width:2px; border-radius:2px;
+  content:""; position:absolute; inset:12% auto 12% 2px; width:3px; transform:scale(.67,.66); transform-origin:left center; border-radius:2px;
   background:var(--b3-theme-on-surface,#888); opacity:.38;
 }
 .typst-ide-gutter [data-numbered]::before,
 .typst-ide-gutter [data-typst-number-row]:is(:hover,:focus-visible)::before {
-  inset-block:12%; width:3px; background:var(--b3-theme-primary,#4285cc); opacity:1;
+  transform:scale(1); background:var(--b3-theme-primary,#4285cc); opacity:1;
 }
 .typst-ide-gutter [data-typst-number-row]:hover { background:var(--b3-list-hover,#8883); }
 .typst-ide-gutter button:focus-visible { outline:2px solid var(--b3-theme-primary); outline-offset:-2px; }
 .typst-ide-gutter button[data-typst-fold-start] {
-  color:var(--b3-theme-on-surface,#888); background:none!important; box-shadow:none!important;
+  color:var(--typst-editor-gutter,var(--b3-theme-on-surface,#888)); background:none!important; box-shadow:none!important;
 }
 .typst-ide-gutter button[data-typst-fold-start][aria-expanded=false] { color:var(--b3-theme-primary,#3975cf); }
 .typst-ide-gutter [data-typst-fold-start]::before { content:""; width:5px; height:5px; border:solid currentColor; border-width:0 1.6px 1.6px 0; transform:translateY(-1px) rotate(45deg); }
 .typst-ide-gutter [aria-expanded=false]::before { transform:translateX(-1px) rotate(-45deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .typst-ide-gutter button, .typst-ide-gutter button::before {
+    transition-property:color, background-color, opacity, transform;
+    transition-duration:calc(140ms * var(--typst-motion-factor, 1));
+    transition-timing-function:cubic-bezier(.2,0,0,1);
+  }
+}
 @media ${phoneTouchMedia} { .typst-ide-surface { --rail:26px; } }
 `;
 
@@ -163,6 +180,27 @@ function positions(view: HTMLElement, folded: boolean, lines: Line[]) {
   return result;
 }
 
+// The next visible source line supplies the bottom even if this one has
+// wrapped or includes a folded range. Only the final line needs an end probe.
+function lineBand(view: HTMLElement, centers: Map<Line, number>, caret: number, height: number) {
+  let first: number | undefined;
+  for (const [line, center] of centers) {
+    if (line.start <= caret) first = center;
+    else if (first !== undefined) return [first - height / 2, center - height / 2];
+  }
+  if (first === undefined) return [0, 0];
+  const doc = view.ownerDocument;
+  const last = doc.createTreeWalker(view, 4).lastChild() as Text | null;
+  if (last?.length) {
+    const range = doc.createRange();
+    range.setStart(last, last.length - 1);
+    range.setEnd(last, last.length);
+    const rect = range.getBoundingClientRect();
+    if (rect.height) return [first - height / 2, Math.max(first, rect.top + rect.height / 2) + height / 2];
+  }
+  return [first - height / 2, first + height / 2];
+}
+
 export function installGutter(
   box: HTMLTextAreaElement,
   overlay: HTMLElement,
@@ -192,8 +230,7 @@ export function installGutter(
     if (hold) win.clearTimeout(hold.timer);
     hold = undefined;
   }
-  // The gutter is redrawn on selection changes, so own the gesture here,
-  // independently of the short-lived line button.
+  // A line can scroll out of view during a hold. Track the gesture on the gutter.
   const beginGesture = () => { cancelHold(); consumed = false; };
   gutter.addEventListener("pointerdown", beginGesture, {capture:true, signal});
   gutter.addEventListener("keydown", beginGesture, {capture:true, signal});
@@ -214,8 +251,7 @@ export function installGutter(
   let current:
     | { source: string; pairs: Pairs; collapsed: Set<number>; groups: ReturnType<typeof foldGroups>; math: boolean }
     | undefined;
-  const button = (title: string, action: () => void) => {
-    const node = doc.createElement("button");
+  const button = (node: HTMLButtonElement, title: string, action: () => void) => {
     node.type = "button";
     node.title = title;
     node.setAttribute("aria-label", title);
@@ -234,12 +270,25 @@ export function installGutter(
     // measuring thousands of DOM ranges on each caret move.
     const plain = overlay.getAttribute("data-typst-highlight") === "plain";
     surface.classList.toggle("typst-ide-surface", !plain);
-    if (plain) {
-      gutter.replaceChildren();
-      return;
-    }
     const shortcut = panel.querySelector<HTMLElement>("[data-typst-native-numbering]");
     const caret = box.selectionDirection === "backward" ? box.selectionStart : box.selectionEnd;
+    const view = folded.hidden ? overlay : folded;
+    const computed = win.getComputedStyle(box);
+    const height = parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.5;
+    const paintBand = (centers: Map<Line, number>, top: number) => {
+      if (doc.activeElement !== box) return;
+      const [start, end] = lineBand(view, centers, caret, height);
+      surface.style.setProperty("--typst-line-top", start - top + "px");
+      surface.style.setProperty("--typst-line-bottom", end - top + "px");
+    };
+    if (plain) {
+      gutter.replaceChildren();
+      const start = caret ? source.lastIndexOf("\n", caret - 1) + 1 : 0;
+      const next = source.indexOf("\n", caret);
+      paintBand(positions(view, false, next < 0 ? [{ start }] : [{ start }, { start: next + 1 }]),
+        view.getBoundingClientRect().top);
+      return;
+    }
     const { lines, active } = gutterLines(
       source,
       pairs,
@@ -253,50 +302,58 @@ export function installGutter(
     if (surface.style.getPropertyValue("--digits") !== digits)
       surface.style.setProperty("--digits", digits);
     const rect = surface.getBoundingClientRect();
-    const computed = win.getComputedStyle(box);
-    const height = parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.5;
-    const centers = positions(folded.hidden ? overlay : folded, !folded.hidden, lines);
+    const centers = positions(view, !folded.hidden, lines);
     const selectHint = touchHints ? (zh ? "轻触选中" : "Tap to select") : (zh ? "左键单击选中" : "Click to select");
     const manageHint = touchHints ? (zh ? "长按管理编号与引用" : "Hold to manage numbering and references")
       : (zh ? "右键单击管理编号与引用" : "Right-click to manage numbering and references");
-    const fragment = doc.createDocumentFragment();
+    // Preserve focus and running CSS transitions on unchanged line controls.
+    const previous = new Map(Array.from(gutter.children, node =>
+      [Number((node as HTMLElement).dataset.line), node as HTMLElement] as const));
+    let last: HTMLElement | undefined;
     if (!source) centers.set(lines[0], rect.top + parseFloat(computed.paddingTop) + height / 2);
+    paintBand(centers, rect.top);
     lines.forEach((line, i) => {
       const center = centers.get(line);
       if (center === undefined || center + height < rect.top || center - height > rect.bottom)
         return;
-      const row = doc.createElement("div");
+      const row = previous.get(i) ?? doc.createElement("div");
+      previous.delete(i);
+      row.dataset.line = String(i);
       row.style.top = center - rect.top - height / 2 + "px";
       row.style.height = height + "px";
-      if (line === active && folded.hidden && doc.activeElement === box) {
-        row.dataset.active = "";
-      }
+      row.toggleAttribute("data-active", line === active && folded.hidden && doc.activeElement === box);
+      const existingFold = row.querySelector<HTMLButtonElement>("[data-typst-fold-start]");
       const starts = line.folds;
       if (starts) {
         const closed = starts.some(start => collapsed.has(start));
         const name = zh
           ? (closed ? "展开" : "折叠") + "第 " + (i + 1) + " 行"
           : (closed ? "Expand" : "Fold") + " line " + (i + 1);
-        const fold = button(name, () => { if (box.value === source) toggle(starts); });
+        const fold = button(existingFold ?? doc.createElement("button"), name, () => { if (box.value === source) toggle(starts); });
         fold.dataset.typstFoldStart = String(starts[0]);
         fold.setAttribute("aria-expanded", String(!closed));
         fold.style.gridColumn = "2";
-        row.append(fold);
-      }
+        if (!existingFold) row.append(fold);
+      } else existingFold?.remove();
       const id = line.row ?? line.manageRow;
       const canManage = !!shortcut && math;
       const title = "L" + (i + 1) + " " + selectHint + (canManage ? " " + manageHint : "");
-      const action = button(title, () => {
+      const existingLine = row.querySelector<HTMLButtonElement>("[data-typst-source-line]");
+      const action = button(existingLine ?? doc.createElement("button"), title, () => {
         if (consumed || signal.aborted || box.value !== source) return;
         if (!folded.hidden) unfold();
         box.focus({preventScroll:true});
         const end = lines[i + 1]?.start;
         box.setSelectionRange(line.start, end === undefined ? source.length : end - 1);
       });
-      action.textContent = String(i + 1);
+      if (!existingLine) action.textContent = String(i + 1);
       action.dataset.typstSourceLine = String(i + 1);
       if (line.row !== undefined) action.dataset.typstNumberRow = String(line.row);
+      else delete action.dataset.typstNumberRow;
       if (line.label) action.dataset.numbered = line.label;
+      else delete action.dataset.numbered;
+      action.oncontextmenu = null;
+      action.onpointerdown = null;
       if (canManage) {
         const manage = () => {
           cancelHold();
@@ -321,20 +378,11 @@ export function installGutter(
           }, 500)};
         };
       }
-      row.prepend(action);
-      fragment.append(row);
+      if (!existingLine) row.prepend(action);
+      if (!row.parentNode) gutter.insertBefore(row, last ? last.nextSibling : gutter.firstChild);
+      last = row;
     });
-    const focus = gutter.contains(doc.activeElement)
-      ? (doc.activeElement as HTMLElement).dataset
-      : null;
-    gutter.replaceChildren(fragment);
-    if (focus) {
-      const match =
-        focus.typstFoldStart !== undefined
-          ? '[data-typst-fold-start="' + focus.typstFoldStart + '"]'
-          : '[data-typst-source-line="' + focus.typstSourceLine + '"]';
-      gutter.querySelector<HTMLElement>(match)?.focus({ preventScroll: true });
-    }
+    for (const stale of previous.values()) stale.remove();
   }
   const schedule = () => {
     if (!frame && !signal.aborted) frame = win.requestAnimationFrame(draw);
@@ -354,6 +402,8 @@ export function installGutter(
     style.remove();
     surface.classList.remove("typst-ide-surface");
     surface.style.removeProperty("--digits");
+    surface.style.removeProperty("--typst-line-top");
+    surface.style.removeProperty("--typst-line-bottom");
   });
   surface.classList.add("typst-ide-surface");
   return (data: NonNullable<typeof current>) => {

@@ -459,7 +459,7 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 }
 .typst-toolbar-preview > div {
   display: flex;
-  gap: 8px;
+  gap: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -474,8 +474,6 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 .typst-toolbar-symbol svg { width: 16px; height: 16px; fill: currentColor; }
 .typst-toolbar-preview > .typst-toolbar-symbol {
   margin-inline-start: auto;
-  border-inline-start: 1px solid var(--toolbar-line);
-  padding-inline-start: 8px;
   background: var(--b3-theme-background);
 }
 .typst-toolbar-heading {

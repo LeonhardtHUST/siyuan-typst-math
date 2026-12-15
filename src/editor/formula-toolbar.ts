@@ -1,4 +1,4 @@
-import { toolbarGroup } from "../features/settings/toolbar-settings.ts";
+import { createToolbarDivider, toolbarGroup } from "../features/settings/toolbar-settings.ts";
 import { phoneTouchMedia } from "./control-density.ts";
 // The title remains a native drag handle and the close button never scrolls.
 // display:contents keeps assistance's event boundary without grouping its buttons.
@@ -12,6 +12,24 @@ export const formulaToolbarCss = `
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+/* The paint layer must stay transparent above native selection and line shading. */
+.protyle-util__scroll:has([data-typst-highlight]),
+.typst-ide-surface, textarea:has(~ [data-typst-highlight]) {
+  background-color:var(--typst-editor-background,var(--b3-theme-background)) !important;
+  color:var(--typst-editor-foreground,var(--b3-theme-on-background));
+}
+textarea:has(~ [data-typst-highlight]) {
+  caret-color:var(--typst-editor-foreground,currentColor);
+}
+textarea:has(~ [data-typst-highlight])::selection {
+  background-color:var(--typst-editor-selection,Highlight);
+  background-color:color-mix(in srgb, var(--typst-editor-selection,Highlight) var(--typst-editor-selection-ink,100%), transparent);
+}
+pre[data-typst-highlight] { background: transparent !important; }
+.protyle-util__scroll:has(~ .typst-editor-status) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 .protyle-util__scroll > .fn__flex:has(> .typst-ide-surface) {
   min-height: 100%;
@@ -56,24 +74,17 @@ export const formulaToolbarCss = `
   flex: none;
   white-space: nowrap;
 }
-[data-typst-formula-toolbar] button[data-typst-group-start],
-.typst-toolbar-preview [data-typst-group-start] {
-  position: relative;
-  margin-inline-start: 7px;
-}
-[data-typst-formula-toolbar] button[data-typst-group-start]::before,
-.typst-toolbar-preview [data-typst-group-start]::before {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 50% auto auto -6px;
-  transform: translateY(-50%);
-  width: 1px;
+[data-typst-formula-toolbar] > [data-typst-divider],
+.typst-toolbar-preview > div > [data-typst-divider] {
+  align-self: center;
+  flex: 0 0 1px;
   height: 13px;
-  background: currentColor;
+  margin-inline: 1px;
+  pointer-events: none;
+  background: var(--b3-theme-on-surface, currentColor);
   opacity: .28;
-  border: 0;
 }
+[data-typst-formula-toolbar] .b3-tooltips::before,
 [data-typst-formula-toolbar] > .fn__space,
 [data-typst-formula-toolbar] [data-typst-toolbar-hidden],
 [data-typst-formula-toolbar] [data-typst-toolbar-item][hidden],
@@ -94,6 +105,15 @@ export const formulaToolbarCss = `
 }
 .typst-editor-status button[hidden] { display:none !important; }
 .typst-editor-status button svg { width:13px; height:13px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-typst-formula-toolbar] button, .typst-editor-status button,
+  .typst-find-widget button, .typst-format-rules > button,
+  [data-typst-tool-popup] button, .typst-equation-card button, .typst-ref-template button {
+    transition-property: background-color, color, box-shadow;
+    transition-duration: calc(120ms * var(--typst-motion-factor, 1));
+    transition-timing-function: cubic-bezier(.2, 0, 0, 1);
+  }
+}
 @media ${phoneTouchMedia} {
   .typst-editor-status { gap:8px; padding:0 6px; }
   .typst-editor-status button:not([hidden]) { min-height:40px; min-width:44px; }
@@ -183,21 +203,32 @@ export function installFormulaToolbar(panel: Element, visible: readonly string[]
       button.style.order = order;
       button.removeAttribute("data-typst-toolbar-item");
       button.removeAttribute("data-typst-toolbar-hidden");
-      button.removeAttribute("data-typst-group-start");
     });
   }
 
   let disposed = false;
   let order = visible;
+  const dividers: HTMLElement[] = [];
   function separators() {
+    let count = 0;
     let previous: string | undefined;
     for (const id of order) {
       const button = buttons.get(id);
       if (!button || button.hasAttribute("hidden") || button.classList.contains("fn__none")) continue;
       const group = toolbarGroup(id);
-      button.toggleAttribute("data-typst-group-start", !!previous && group !== previous);
+      if (previous && group !== previous) {
+        // Same flex order as the following button, earlier in DOM order.
+        // Keep dividers outside SiYuan's hover and tooltip pseudo-elements.
+        if (!dividers[count]) {
+          const line = createToolbarDivider(panel.ownerDocument);
+          strip.insertBefore(line, strip.children[0]);
+          dividers.push(line);
+        }
+        dividers[count++].style.order = button.style.order;
+      }
       previous = group;
     }
+    while (dividers.length > count) dividers.pop()!.remove();
   }
   const Observer = panel.ownerDocument.defaultView?.MutationObserver;
   const observer = Observer && new Observer(separators);

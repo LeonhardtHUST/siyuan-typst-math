@@ -5235,71 +5235,35 @@ test("cache key binds runtime asset identity and the presentation context", asyn
   assert.equal(host.element.getAttribute("data-render-typst"), created.key);
 });
 
-test("export-bake maxWidth does not satisfy the editor cache entry", async () => {
+test("cache replay separates editor sizing from detached export of the same formula", async (t) => {
   const host = await createHost("block", false, true, { content: "plain katex source" });
-  assert.equal(host.jobs.length, 0);
-
-  const exportTarget = host.detachedElement("block", "\\t{x^2}");
-  const exportPending = host.registryRenderFor(exportTarget, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-  });
-  await host.tick();
-  assert.equal(host.jobs.length, 1);
-  await settleJob(host, 0);
-  assert.equal(await exportPending, true);
-  const exportKey = exportTarget.getAttribute("data-render-typst");
-  const exportShadow = exportTarget.firstElementChild.firstElementChild.shadowRoot;
-  assert.match(exportShadow.firstElementChild.getAttribute("style"), /max-width:100%/);
-
-  host.element.setAttribute("data-content", "\\t{x^2}");
-  const editorPending = host.registryRender({ surface: "editor", docMode: "editable", maxWidth: false });
-  await host.tick();
-  assert.equal(host.jobs.length, 2, "editor must not reuse the export-bake maxWidth entry");
-  await settleJob(host, 1);
-  assert.equal(await editorPending, true);
-  const editorKey = host.element.getAttribute("data-render-typst");
-  assert.notEqual(editorKey, exportKey);
-  assert.doesNotMatch(host.shadow().firstElementChild.getAttribute("style") ?? "", /max-width:100%/);
-
-  host.registry().release(host.element);
-  const editorRepeat = host.registryRender({ surface: "editor", docMode: "editable", maxWidth: false });
-  await new Promise(setImmediate);
-  assert.equal(host.jobs.length, 2, "the editor context must hit its own entry");
-  assert.equal(await editorRepeat, true);
-
-  host.registry().release(exportTarget);
-  const exportRepeat = host.registryRenderFor(exportTarget, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-  });
-  await new Promise(setImmediate);
-  assert.equal(host.jobs.length, 2, "the export-bake context must hit its own entry");
-  assert.equal(await exportRepeat, true);
-  const repeatedShadow = exportTarget.firstElementChild.firstElementChild.shadowRoot;
-  assert.match(repeatedShadow.firstElementChild.getAttribute("style"), /max-width:100%/);
-});
-
-test("maxWidth false and true use separate editor cache entries", async () => {
-  const host = await createHost("block", false, true, { content: "\\t{x^2}" });
-  assert.equal(host.jobs.length, 1);
-  await settleJob(host, 0);
-
-  host.registry().release(host.element);
-  const wide = host.registryRender({ surface: "editor", maxWidth: true });
-  await host.tick();
-  assert.equal(host.jobs.length, 2, "a maxWidth change must not reuse the narrow entry");
-  await settleJob(host, 1);
-  assert.equal(await wide, true);
-  assert.match(host.shadow().firstElementChild.getAttribute("style") ?? "", /max-width:100%/);
-
-  host.registry().release(host.element);
-  const narrow = host.registryRender({ surface: "editor", maxWidth: false });
-  assert.equal(await narrow, true);
-  assert.equal(host.jobs.length, 2, "the narrow entry was cached before the wide render");
-  assert.doesNotMatch(host.shadow().firstElementChild.getAttribute("style") ?? "", /max-width:100%/);
+  t.after(() => host.plugin.onunload());
+  const source = "\\t{x^2}";
+  const exported = host.detachedElement("block", source);
+  const keys = new Set();
+  for (const replay of [false, true]) {
+    for (const [target, surface, maxWidth] of [
+      [exported, "export-bake", true],
+      [host.element, "editor", false],
+      [host.element, "editor", true],
+    ]) {
+      target.setAttribute("data-content", source);
+      const pending = host.registryRenderFor(target, {
+        surface, maxWidth, docMode: target === exported ? "detached" : "editable",
+      });
+      await host.tick();
+      assert.equal(host.jobs.length, replay ? 3 : keys.size + 1, surface + " maxWidth=" + maxWidth);
+      if (!replay) await settleJob(host, keys.size);
+      assert.equal(await pending, true);
+      const key = target.getAttribute("data-render-typst");
+      assert.ok(key);
+      assert.equal(keys.has(key), replay);
+      keys.add(key);
+      const style = previewOf(host, target).firstElementChild.getAttribute("style");
+      assert.equal(/max-width:100%/.test(style), maxWidth);
+      host.registry().release(target);
+    }
+  }
 });
 
 for (const timeoutCode of ["compile-timeout", "initialization-timeout"]) {
@@ -5783,45 +5747,22 @@ test('settings confirmation skips unchanged presets and tells the user if save i
   assert.equal(field.value,'#let g = 32');
 });
 
-test("a healthy startup says nothing to the user", async (t) => {
-  // Notices are only useful if they stay rare. A clean host with no saved data must
-  // not produce any — noise is how users learn to ignore real warnings.
-  const host = await createHost("block", false, false, {});
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.deepEqual(host.notices, []);
-});
-
-test("an unreadable package registry stops loading and tells the user", async (t) => {
-  // Packages affect compilation, so an unreadable registry must not look like "no
-  // packages installed". Before the notice-channel fix this message never reached
-  // the user at all (it was looked up on globalThis).
-  const host = await createHost("block", false, false, { dataStore: { "packages.json": "not a registry" } });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.notices.some(([message]) => String(message).includes("包注册表")), true, JSON.stringify(host.notices));
-  assert.equal(host.dataWrites().filter(([key]) => key === "packages.json").length, 0, "an unreadable registry must not be rewritten");
-});
-
-test("an unusable render mode in settings is reported instead of silently switching engines", async (t) => {
-  // A settings file whose `mode` cannot be honoured would otherwise change how every
-  // formula renders with no explanation. The file must also stay untouched.
-  const host = await createHost("block", false, false, { dataStore: { "settings.json": { mode: "somenewmode" } } });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.notices.some(([message]) => String(message).includes("渲染档位无法识别")), true, JSON.stringify(host.notices));
-  assert.equal(host.dataWrites().filter(([key]) => key === "settings.json").length, 0, "an unusable setting must not be rewritten");
-});
-
-test("an unreadable font registry is reported instead of looking empty", async (t) => {
-  // Imported fonts live in fonts.json. If that file cannot be parsed, the list would
-  // simply look empty; the user must be told the file was not read and will not be
-  // overwritten, otherwise the only visible fact is "my fonts are gone".
-  const host = await createHost("block", false, false, { dataStore: { "fonts.json": "not a registry" } });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.notices.some(([message]) => String(message).includes("字体注册表无法识别")), true);
-  assert.equal(host.dataWrites().filter(([key]) => key === "fonts.json").length, 0, "an unreadable registry must not be rewritten");
+test("startup reports corrupt settings without rewriting them and stays quiet on a clean host", async (t) => {
+  for (const [key, value, notice] of [
+    [null],
+    ["packages.json", "not a registry", "包注册表"],
+    ["settings.json", { mode: "somenewmode" }, "渲染档位无法识别"],
+    ["fonts.json", "not a registry", "字体注册表无法识别"],
+  ]) {
+    const host = await createHost("block", false, false, { dataStore: key ? { [key]: value } : {} });
+    t.after(() => host.plugin.onunload());
+    await host.flush();
+    if (!key) assert.deepEqual(host.notices, []);
+    else {
+      assert.ok(host.notices.some(([message]) => String(message).includes(notice)), key);
+      assert.ok(!host.dataWrites().some(([file]) => file === key), key);
+    }
+  }
 });
 
 test("a preset document from a newer version is ignored at startup and never overwritten", async (t) => {
@@ -8106,7 +8047,7 @@ test('a pre-v2 scoped record that cannot be verified fails that document instead
 });
 
 
-test("preset backup: export downloads the canonical presets document without writing", async (t) => {
+test("preset backup: download, reject corrupt files, then restore the visible settings", async (t) => {
   const stored = '{"version":4,"layers":{"global":{"preamble":"#let g = 1"}}}';
   const host = await createHost("block", false, false, { debug: true, dataStore: { "presets.json": stored } });
   t.after(() => host.plugin.onunload());
@@ -8128,13 +8069,7 @@ test("preset backup: export downloads the canonical presets document without wri
   assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 0, "export never writes");
   const status = findInTree(action, (node) => node.getAttribute("role") === "status")[0];
   assert.match(status.textContent, /已请求下载备份/);
-});
 
-test("preset backup: a refused restore reports the reason and leaves presets untouched", async (t) => {
-  const stored = '{"version":4,"layers":{"global":{"preamble":"#let g = 1"}}}';
-  const host = await createHost("block", false, false, { debug: true, dataStore: { "presets.json": stored } });
-  t.after(() => host.plugin.onunload());
-  const action = host.plugin.setting.items.find((item) => item.actionElement?.id === "typst-preset-backup").actionElement;
   const input = findInTree(action, (node) => node.getAttribute("data-preset-backup-file") === "1")[0];
   const file = (text) => ({ name: "backup.json", async arrayBuffer() { return new TextEncoder().encode(text).buffer; } });
   for (const [text, pattern] of [
@@ -8146,26 +8081,17 @@ test("preset backup: a refused restore reports the reason and leaves presets unt
     input.listeners.find((row) => row.type === "change").listener();
     await host.flush();
     assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 0, `no write for ${text}`);
-    const status = findInTree(action, (node) => node.getAttribute("role") === "status")[0];
     assert.match(status.textContent, pattern);
   }
-});
 
-test("preset backup: a valid restore writes, reads back and updates the visible fields", async (t) => {
-  const stored = '{"version":4,"layers":{"global":{"preamble":"#let g = 1"}}}';
-  const host = await createHost("block", false, false, { debug: true, dataStore: { "presets.json": stored } });
-  t.after(() => host.plugin.onunload());
-  const action = host.plugin.setting.items.find((item) => item.actionElement?.id === "typst-preset-backup").actionElement;
-  const input = findInTree(action, (node) => node.getAttribute("data-preset-backup-file") === "1")[0];
   const backup = '{"version":4,"layers":{"global":{"preamble":"#let restored = 2","macros":{"m":"7"}}}}';
-  input.files = [{ name: "backup.json", async arrayBuffer() { return new TextEncoder().encode(backup).buffer; } }];
+  input.files = [file(backup)];
   input.listeners.find((row) => row.type === "change").listener();
   await host.flush();
   assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 1, "a restore writes once");
   const field = (id) => host.plugin.setting.items.find((item) => item.actionElement?.id === id).actionElement;
   assert.equal(field("typst-preset-preamble").value, "#let restored = 2", "the visible form follows the restored state");
   assert.equal(field("typst-preset-macros").value, "m = 7");
-  const status = findInTree(action, (node) => node.getAttribute("role") === "status")[0];
   assert.match(status.textContent, /已恢复 1 个作用域/);
 });
 
@@ -8221,124 +8147,63 @@ test("registry empty page info keeps the claim and does not write an empty KaTeX
   host.plugin.onunload();
 });
 
-test("registry keeps last-good for an unclosed source while editing instead of falling back to KaTeX", async (t) => {
-  const host = await createHost("block", false, true);
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  const first = host.registryRender();
-  await host.tick();
-  host.jobs[0].resolve(success);
-  assert.equal(await first, true);
-  await host.flush();
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-  const key = host.element.getAttribute("data-render-typst");
-
-  host.element.setAttribute("data-editing", "true");
-  host.element.setAttribute("data-content", "\\t{");
-  const partial = host.registryRender();
-  assert.equal(await partial, true, "a claimed formula must not decline into KaTeX for a half-open source");
-  await host.flush();
-  assert.equal(host.element.querySelector(".katex"), null);
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-  assert.equal(host.element.getAttribute("data-render-typst"), key, "the last-good key is retained");
-  host.plugin.onunload();
-});
-
-test("ghost restores the last-good SVG after a host repaint even when a new key is in flight", async (t) => {
-  const host = await createHost("block", false, true);
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  const first = host.registryRender();
-  await host.tick();
-  host.jobs[0].resolve(success);
-  await first;
-  await host.flush();
-  const lastGood = host.shadow().firstElementChild;
-
-  host.element.setAttribute("data-editing", "true");
-  host.element.setAttribute("data-content", "\\t{y}");
-  const next = host.registryRender();
-  await host.tick();
-  assert.equal(host.jobs.length, 2, "live rendering starts a new compile");
-
-  const parent = host.element.firstElementChild;
-  const removed = parent.firstElementChild;
-  const katex = host.document.createElement("span");
-  katex.setAttribute("class", "katex");
-  parent.replaceChildren(katex);
-  host.document.mutations.push({ type: "childList", target: parent, addedNodes: [katex], removedNodes: [removed] });
-  await host.flush();
-  assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "last-good is restored from its own key");
-  assert.equal(host.shadow()?.firstElementChild?.outerHTML, lastGood.outerHTML);
-
-  host.jobs[1].resolve(compileError);
-  await next;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-ghost"), "1");
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-  host.plugin.onunload();
-});
-
-test("warning-only last-good removed by a host repaint falls back to a placeholder, never blank", async (t) => {
-  const host = await createHost("block", false, true);
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  const first = host.registryRender();
-  await host.tick();
-  host.jobs[0].resolve({ ...success, diagnostics: [{ severity: "warning", message: "warn only" }] });
-  await first;
-  await host.flush();
-
-  host.element.setAttribute("data-editing", "true");
-  host.element.setAttribute("data-content", "\\t{y}");
-  // Host repaint removes the warning-only SVG before the new compile rejects with empty output.
-  const parent = host.element.firstElementChild;
-  const removed = parent.firstElementChild;
-  const katex = host.document.createElement("span");
-  katex.setAttribute("class", "katex");
-  parent.replaceChildren(katex);
-  host.document.mutations.push({ type: "childList", target: parent, addedNodes: [katex], removedNodes: [removed] });
-  const pending = host.registryRender();
-  await host.tick();
-  host.jobs[1].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose positive point sizes"));
-  await host.jobs[1].promise.catch(() => undefined);
-  assert.equal(await pending, true);
-  await host.flush();
-  assert.equal(host.element.querySelector(".katex"), null);
-  assert.equal(host.shadow()?.firstElementChild?.tagName?.toLowerCase(), "svg", "cached warning SVG is remounted");
-  assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "warning-only last-good still ghosts");
-  host.plugin.onunload();
-});
-
-test("empty output with last-good is not locked by the empty-output negative cache", async (t) => {
-  const host = await createHost("block", false, true);
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  const first = host.registryRender();
-  await host.tick();
-  host.jobs[0].resolve(success);
-  await first;
-  await host.flush();
-  const goodKey = host.element.getAttribute("data-render-typst");
-
-  host.element.setAttribute("data-editing", "true");
-  host.element.setAttribute("data-content", "\\t{y}");
-  const emptyPending = host.registryRender();
-  await host.tick();
-  host.jobs[1].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
-  await host.jobs[1].promise.catch(() => undefined);
-  assert.equal(await emptyPending, true);
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-ghost"), "1");
-  assert.equal(host.element.getAttribute("data-typst-empty-output"), null, "old SVG must not be cached as empty output");
-
-  host.element.removeAttribute("data-editing");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
-  await host.flush();
-  await waitForJob(host, 2 + 1, 60);
-  assert.ok(host.jobs.length >= 3, "closing the editor retries the final source");
-  host.plugin.onunload();
+test("editing through a host repaint retains the last good registry preview until close", async (t) => {
+  for (const failure of ["compile", "empty", "empty-after-warning"]) {
+    const host = await createHost("block", false, true);
+    t.after(() => host.plugin.onunload());
+    const warning = failure === "empty-after-warning";
+    const first = host.registryRender();
+    await host.tick();
+    await settleJob(host, 0, warning ? { ...success, diagnostics: [{ severity: "warning", message: "warn only" }] } : success);
+    assert.equal(await first, true);
+    const lastGood = host.shadow().firstElementChild;
+    assert.equal(lastGood.tagName, "SVG");
+    const key = host.element.getAttribute("data-render-typst");
+    host.element.setAttribute("data-editing", "true");
+    if (failure === "compile") {
+      host.element.setAttribute("data-content", "\\t{");
+      assert.equal(await host.registryRender(), true, "retain the registry claim for an unclosed source");
+      await host.flush();
+      assert.equal(host.element.getAttribute("data-render-typst"), key);
+      assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    }
+    function repaint() {
+      const parent = host.element.firstElementChild;
+      const removed = parent.firstElementChild;
+      const katex = host.document.createElement("span");
+      katex.setAttribute("class", "katex");
+      parent.replaceChildren(katex);
+      host.document.mutations.push({ type: "childList", target: parent, addedNodes: [katex], removedNodes: [removed] });
+    }
+    host.element.setAttribute("data-content", "\\t{y}");
+    if (warning) repaint();
+    const pending = host.registryRender();
+    await host.tick();
+    assert.equal(host.jobs.length, 2, failure);
+    if (failure === "compile") {
+      repaint();
+      await host.flush();
+      assert.equal(host.shadow()?.firstElementChild?.outerHTML, lastGood.outerHTML);
+      host.jobs[1].resolve(compileError);
+    } else {
+      host.jobs[1].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
+    }
+    assert.equal(await pending, true);
+    await host.flush();
+    assert.equal(host.element.querySelector(".katex"), null);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    assert.equal(host.element.getAttribute("data-typst-ghost"), "1");
+    assert.equal(host.element.getAttribute("data-typst-empty-output"), null);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    if (failure === "empty") {
+      host.element.removeAttribute("data-editing");
+      host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
+      await host.flush();
+      await waitForJob(host, 3, 60);
+      await settleJob(host, 2);
+      assert.equal(host.element.getAttribute("data-typst-ghost"), null);
+    }
+  }
 });
 
 test("registry multipage presentation failure shows a diagnostic instead of an empty KaTeX holder", async (t) => {
@@ -8391,151 +8256,60 @@ test("invalid page info keeps a placeholder instead of falling back to an empty 
   host.plugin.onunload();
 });
 
-test("editing renders live: success replaces the preview immediately without waiting for close", async (t) => {
-  const host = await createHost("block");
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  host.jobs[0].resolve(success);
-  await host.jobs[0].promise;
-  await host.flush();
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-
-  host.element.setAttribute("data-editing", "true");
-  host.element.setAttribute("data-content", "\\t{y}");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
-  await host.flush();
-  await host.tick();
-  assert.equal(host.jobs.length, 2, "editing must start a new render");
-  host.jobs[1].resolve(success);
-  await host.jobs[1].promise;
-  await host.flush();
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG", "the new success is shown while still editing");
-  assert.equal(host.element.getAttribute("data-typst-ghost"), null);
-  host.plugin.onunload();
+test("live rendering replaces a successful preview, ghosts failures, then shows the final diagnostic", async (t) => {
+  for (const opensDuringCompile of [false, true]) {
+    const host = await createHost("block", false, false, opensDuringCompile
+      ? { dataStore: { "settings.json": { editor: { renderFailure: "ghost" } } } } : {});
+    t.after(() => host.plugin.onunload());
+    const change = async (attributeName, value) => {
+      if (value === null) host.element.removeAttribute(attributeName);
+      else host.element.setAttribute(attributeName, value);
+      host.document.mutations.push({ type: "attributes", target: host.element, attributeName });
+      await host.flush();
+    };
+    await settleJob(host, 0);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    if (!opensDuringCompile) {
+      await change("data-editing", "true");
+      await change("data-content", "\\t{y}");
+      await waitForJob(host, 2);
+      await settleJob(host, 1);
+      assert.equal(host.element.getAttribute("data-typst-ghost"), null);
+    }
+    const lastGood = host.shadow().firstElementChild;
+    assert.equal(lastGood.tagName, "SVG");
+    const next = host.jobs.length;
+    await change("data-content", "\\t{z}");
+    await waitForJob(host, next + 1);
+    if (opensDuringCompile) await change("data-editing", "true");
+    await settleJob(host, next, compileError);
+    assert.equal(host.element.getAttribute("data-typst-ghost"), "1");
+    assert.equal(host.shadow().firstElementChild, lastGood);
+    assert.equal(host.shadow().querySelector("[data-typst-diagnostic]"), null);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    await change("data-editing", null);
+    await waitForJob(host, next + 2, 60);
+    await settleJob(host, next + 1, compileError);
+    assert.equal(host.element.getAttribute("data-typst-ghost"), null);
+    assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
+  }
 });
 
-test("default policy is ghost: an editing compile error greys last-good and never blanks the block", async (t) => {
-  const host = await createHost("block");
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  host.jobs[0].resolve(success);
-  await host.jobs[0].promise;
-  await host.flush();
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-
-  host.element.setAttribute("data-editing", "true");
-  host.element.setAttribute("data-content", "\\t{y}");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
-  await host.flush();
-  await host.tick();
-  assert.equal(host.jobs.length, 2, "editing must compile live");
-  host.jobs[1].resolve(compileError);
-  await host.jobs[1].promise;
-  await host.flush();
-
-  assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "failure while editing uses grey last-good");
-  assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "the last good SVG is not replaced by an empty holder");
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-
-  host.element.removeAttribute("data-editing");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
-  await host.flush();
-  await waitForJob(host, 3, 40);
-  host.jobs[2].resolve(compileError);
-  await host.jobs[2].promise;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "after close the final error is visible");
-  const finalOutput = host.shadow()?.firstElementChild;
-  assert.ok(finalOutput?.getAttribute("data-typst-diagnostic"), "a visible diagnostic remains after close");
-  host.plugin.onunload();
-});
-
-test("ghost policy keeps the last good SVG while editing and presents the error after close", async (t) => {
-  const host = await createHost("block", false, false, {
-    dataStore: { "settings.json": { editor: { renderFailure: "ghost" } } },
-  });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  host.jobs[0].resolve(success);
-  await host.jobs[0].promise;
-  await host.flush();
-  const lastGood = host.shadow().firstElementChild;
-  assert.equal(lastGood.tagName, "SVG");
-
-  // 新的源开始编译后编辑器才打开：失败必须保留 last-good 并置灰，而不是挂诊断。
-  host.element.setAttribute("data-content", "\\t{y}");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-content" });
-  await host.flush();
-  await waitForJob(host, 2);
-  host.element.setAttribute("data-editing", "true");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
-  await host.flush();
-  host.jobs[1].resolve(compileError);
-  await host.jobs[1].promise;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-ghost"), "1", "last-good is marked as ghost");
-  assert.equal(host.shadow().firstElementChild, lastGood, "the previous SVG is kept");
-  assert.equal(host.shadow().querySelector("[data-typst-diagnostic]"), null, "no diagnostic panel replaces the formula");
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "ghost never falls back to KaTeX");
-
-  // 关闭编辑器：清余辉、重扫最终源，错误按 immediate 呈现。
-  host.element.removeAttribute("data-editing");
-  host.document.mutations.push({ type: "attributes", target: host.element, attributeName: "data-editing" });
-  await host.flush();
-  await waitForJob(host, 3, 60);
-  host.jobs[2].resolve(compileError);
-  await host.jobs[2].promise;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "closing the editor clears the ghost mark");
-  assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
-  host.plugin.onunload();
-});
-
-test("ghost policy without a last good rendering presents the error immediately", async (t) => {
-  const host = await createHost("block", false, false, {
-    dataStore: { "settings.json": { editor: { renderFailure: "ghost" } } },
-  });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  host.jobs[0].resolve(compileError);
-  await host.jobs[0].promise;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-ghost"), null, "there is nothing to keep grey");
-  assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
-  host.plugin.onunload();
-});
-
-test("fallback policy does not mask explicit Typst errors behind KaTeX parse errors", async (t) => {
-  const host = await createHost("block", false, false, {
-    dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } },
-  });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.jobs.length, 1);
-  // 默认内容是 `\t{x}`，属于显式 Typst：KaTeX 无法解析，回退只会掩盖真实诊断。
-  host.jobs[0].resolve(compileError);
-  await host.jobs[0].promise;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "explicit Typst keeps its diagnostic");
-  assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
-  host.plugin.onunload();
-});
-
-test("fallback policy still falls back for non-explicit sources that may be LaTeX", async (t) => {
-  const host = await createHost("block", false, false, {
-    content: "\\frac{1}{2}", mode: "typst-first",
-    dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } },
-  });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.jobs.length, 1);
-  host.jobs[0].resolve(compileError);
-  await host.jobs[0].promise;
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
-  assert.equal(host.rerenders.length, 1);
-  host.plugin.onunload();
+test("only ambiguous source may fall back to KaTeX on initial compile failure", async (t) => {
+  for (const [renderFailure, content, fallback] of [
+    ["ghost", "\\t{x}", false], ["fallback", "\\t{x}", false], ["fallback", "\\frac{1}{2}", true],
+  ]) {
+    const host = await createHost("block", false, false, {
+      content, ...(fallback ? { mode: "typst-first" } : {}), dataStore: { "settings.json": { editor: { renderFailure } } },
+    });
+    t.after(() => host.plugin.onunload());
+    assert.equal(host.jobs.length, 1);
+    await settleJob(host, 0, compileError);
+    assert.equal(host.element.getAttribute("data-typst-ghost"), null);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), fallback ? "1" : null);
+    if (fallback) assert.equal(host.rerenders.length, 1);
+    else assert.equal(host.shadow().querySelectorAll("[data-typst-diagnostic]").at(-1)?.getAttribute("data-typst-diagnostic"), "compile-error");
+  }
 });
 
 test("native syntax check compiles the uncommitted draft and drops aborted work", async () => {

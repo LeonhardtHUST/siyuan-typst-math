@@ -1,3 +1,4 @@
+import { installTypingFocus } from "./typing-focus.ts";
 import { revealEditorCaret } from "./editor-caret.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { installPanelViewport, revealOption, trackPanelPopup } from "./panel-viewport.ts";
@@ -197,6 +198,7 @@ type NativeMathEditor = {
   styleFields: StyleField[];
   listeners: ListenerRecord[];
   attributes: Map<string, AttributeField>;
+  disposeTypingFocus?: () => void;
   disposeHover?: () => void;
   disposeViewport?: () => void;
   completionMotion: ReturnType<typeof panelPopupMotion>;
@@ -953,7 +955,8 @@ export function createNativeMathEditorEnhancer(
         const span = editor.document.createElement("span");
         span.setAttribute("data-typst-token", token.kind);
         span.textContent = token.text;
-        span.style.setProperty("color", tokenColors[token.kind]);
+        const role = token.kind === "plain" ? "foreground" : token.kind;
+        span.style.setProperty("color", `var(--typst-editor-${role}, ${tokenColors[token.kind]})`);
         overlay.appendChild(span);
       }
     }
@@ -1596,7 +1599,7 @@ export function createNativeMathEditorEnhancer(
       setStyle(overlay, "overflow", "hidden");
       setStyle(overlay, "pointer-events", "none");
       syncWrap(editor);
-      setStyle(overlay, "color", "var(--b3-theme-on-background, #1f2328)");
+      setStyle(overlay, "color", "var(--typst-editor-foreground, var(--b3-theme-on-background, #1f2328))");
       originalParent.insertBefore(wrapper, textarea);
       // 普通 appendChild 会让宿主刚 select() 的输入框失焦，事后 focus 无法撤销 blur。
       const movable = wrapper as HTMLElement & { moveBefore?: (node: Node, before: Node | null) => void };
@@ -1691,16 +1694,7 @@ export function createNativeMathEditorEnhancer(
       addTrackedListener(editor, wrapper, "keydown", (event) => {
         onKeyDownCapture(editor, event as KeyboardEvent);
       }, true);
-      // Keep the existing selection while the host moves the panel. Never
-      // redirect a later document key or paste into a previously active editor.
-      const dragHandle = panel.querySelector(".resize__move");
-      if (dragHandle) {
-        addTrackedListener(editor, dragHandle, "mousedown", event => {
-          if ((event as MouseEvent).button === 0 && ownerDocument.activeElement === textarea) {
-            event.preventDefault();
-          }
-        }, false);
-      }
+      editor.disposeTypingFocus = installTypingFocus(panel, textarea, () => isEditorAlive(editor));
       addTrackedListener(editor, textarea, "input", (event) => {
         onInput(editor, event);
       }, false);
@@ -1865,6 +1859,7 @@ export function createNativeMathEditorEnhancer(
     closeSuggestions(editor);
     editor.completionMotion.reset();
     editor.disposeViewport?.();
+    editor.disposeTypingFocus?.();
     editor.disposeHover?.();
     editor.assist?.dispose();
     editor.guides?.dispose();

@@ -4,7 +4,7 @@
 
 Write Typst in SiYuan’s native math editor. Use it for one expression, an entire document or all new formulas while keeping KaTeX available for existing notes.
 
-[User guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.25/docs/USAGE.md) · [Copilot setup](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.25/docs/COPILOT.md) · [Release notes](./RELEASE_NOTES.md) · [Credits](./CREDITS.md)
+[User guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/USAGE.md) · [Copilot setup](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/COPILOT.md) · [Release notes](./RELEASE_NOTES.md) · [Credits](./CREDITS.md)
 
 ## Quick start
 
@@ -44,6 +44,8 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 ## Edit and reference equations
 
 - **Desktop editor** — Type `inf` for completions. Hold Ctrl (or ⌘ on Mac) and hover for help. Click a custom identifier with the modifier held to jump to its first occurrence. Right-click the code formatter to choose formatting rules.
+- **Editor colors** Under Formulas → Editor colors, assign VS Code Light+, Dark+, IntelliJ IDEA Classic Light or Darcula to each SiYuan appearance. By default the editor follows SiYuan with Light+ and Dark+. Turn on Highlight current source line to shade the entire logical line, including wrapped text. This option is off by default.
+- **Drag the title bar** and keep typing at your previous caret or selection. If you have not placed the caret, typing starts at the end. Hover over Syntax Check for separate error and warning counts.
 - **Long equations** Turn off Word wrap to scroll horizontally. The status bar shows syntax problems, the current line and column, and total lines and characters.
 - **Folding** Bracket pairs can fold if they span lines or contain at least 24 characters. Click the arrow on the opening line to fold eligible groups together. Click a placeholder to expand that group and move the caret inside.
 - **Animation duration** Set the multiplier from 0× to 2× in appearance settings. The default is 1×. Set it to 0× or enable Reduce Motion to turn animations off.
@@ -52,7 +54,7 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 - **Number selected rows** Right-click a line number or long-press it on a touchscreen, choose a style and save. Click the number to select the entire source line. The editor can generate the label for you. A single block number aligns with the last row. Adjust its right inset in the reference settings.
 - **Find citations** Click the reference count beside a numbered equation or open the References tab in Numbering and references. Click a paragraph to jump to it.
 - **References** Copy a Typst Markdown reference from the block menu and paste it as Markdown in SiYuan. Repeat for multiple references in a paragraph. Click to jump to the equation or hover to preview it and edit the reference format. Change the default template in plugin settings.
-- **SiYuan Copilot** Find symbols, check broken references, export formulas or preview changes to formulas and settings. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.25/docs/COPILOT.md).
+- **SiYuan Copilot** Find symbols, check broken references, export formulas or preview changes to formulas and settings. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/COPILOT.md).
 
 ## Export
 
@@ -71,4 +73,4 @@ Use `https://` or `http://localhost` in a browser. Plain HTTP over a LAN address
 
 Before upgrading or rolling back, export a preset backup in settings. Quit SiYuan, replace the plugin directory, restart and check that the plugin is enabled. Restoring replaces all presets, including document and formula overrides. Settings from the old plugin do not migrate automatically. To uninstall, disable the plugin and delete its directory.
 
-Before normalizing notation such as `oo` and `infinity` in bulk, close affected notes, pause sync and review the preview. Each workspace keeps only the latest local batch backup. See the [recovery guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.25/docs/USAGE.md#2d-统一公式写法).
+Before normalizing notation such as `oo` and `infinity` in bulk, close affected notes, pause sync and review the preview. Each workspace keeps only the latest local batch backup. See the [recovery guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/USAGE.md#2d-统一公式写法).

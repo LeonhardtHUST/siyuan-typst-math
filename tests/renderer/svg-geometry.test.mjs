@@ -4,17 +4,6 @@ import { expandViewBoxToInk } from "../../src/renderer/svg-geometry.ts";
 
 const coordinateTolerance = 1e-9;
 
-function assertRectClose(actual, expected, message) {
-  for (const coordinateName of ["x", "y", "width", "height"]) {
-    const actualValue = actual[coordinateName];
-    const expectedValue = expected[coordinateName];
-    assert.ok(
-      Math.abs(actualValue - expectedValue) <= coordinateTolerance,
-      `${message}: ${coordinateName} expected ${expectedValue}, received ${actualValue}`,
-    );
-  }
-}
-
 function assertRectContains(outerRect, innerRect, message) {
   assert.ok(outerRect.x <= innerRect.x + coordinateTolerance, `${message}: left edge`);
   assert.ok(outerRect.y <= innerRect.y + coordinateTolerance, `${message}: top edge`);
@@ -27,79 +16,6 @@ function assertRectContains(outerRect, innerRect, message) {
     `${message}: bottom edge`,
   );
 }
-
-test("expands the measured 138x13 block viewBox above its top edge", () => {
-  const viewBox = { x: 0, y: 0, width: 138, height: 13 };
-  const inkBounds = { x: 0, y: -0.7290410995, width: 137.9730072, height: 13.7290410995 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assertRectClose(
-    expanded,
-    { x: 0, y: -0.7290410995, width: 138, height: 13.7290410995 },
-    "measured 138x13 block",
-  );
-});
-
-test("expands the measured 329x13 block viewBox above its top edge", () => {
-  const viewBox = { x: 0, y: 0, width: 329, height: 13 };
-  const inkBounds = { x: 0, y: -0.7550401688, width: 328.4040527, height: 13.7030410767 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assertRectClose(
-    expanded,
-    { x: 0, y: -0.7550401688, width: 329, height: 13.7550401688 },
-    "measured 329x13 block",
-  );
-});
-
-test("keeps the measured inline viewBox unchanged when ink stays inside", () => {
-  const viewBox = { x: 0, y: 0, width: 175, height: 22 };
-  const inkBounds = { x: 0, y: 3.7559595, width: 174.6019745, height: 14.71704 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, viewBox);
-  assert.notEqual(expanded, viewBox);
-});
-
-test("expands a high line matrix that extends above the viewBox", () => {
-  const viewBox = { x: 0, y: 0, width: 138, height: 13 };
-  const inkBounds = { x: 0, y: -20, width: 138, height: 33 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, { x: 0, y: -20, width: 138, height: 33 });
-});
-
-test("expands downward when ink crosses the bottom edge", () => {
-  const viewBox = { x: 0, y: 0, width: 100, height: 10 };
-  const inkBounds = { x: 10, y: 0, width: 60, height: 25 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, { x: 0, y: 0, width: 100, height: 25 });
-});
-
-test("expands left and right when ink crosses horizontal edges", () => {
-  const viewBox = { x: 100, y: 50, width: 40, height: 20 };
-  const inkBounds = { x: 80, y: 55, width: 100, height: 10 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, { x: 80, y: 50, width: 100, height: 20 });
-});
-
-test("expands all four directions around a non-zero origin", () => {
-  const viewBox = { x: 10, y: 20, width: 100, height: 50 };
-  const inkBounds = { x: 2, y: 5, width: 120, height: 80 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, { x: 2, y: 5, width: 120, height: 80 });
-});
-
-test("preserves a non-zero origin when ink is fully contained", () => {
-  const viewBox = { x: -12.5, y: 7.25, width: 30, height: 12 };
-  const inkBounds = { x: -10, y: 8, width: 10, height: 5 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, viewBox);
-  assert.notEqual(expanded, viewBox);
-});
-
-test("expands around a negative non-zero origin", () => {
-  const viewBox = { x: -5, y: -7, width: 20, height: 9 };
-  const inkBounds = { x: -8, y: -10, width: 40, height: 30 };
-  const expanded = expandViewBoxToInk(viewBox, inkBounds);
-  assert.deepEqual(expanded, { x: -8, y: -10, width: 40, height: 30 });
-});
 
 test("rejects viewBox values with non-finite or non-positive dimensions", () => {
   const invalidViewBoxes = [

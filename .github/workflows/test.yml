@@ -100,9 +100,8 @@ jobs:
           sudo unshare --net -- bash -c '
             set -euo pipefail
             ip link set lo up
-            runuser --user "$1" -- env PATH="$2" "$3" tests/editor/assistance.browser-verify.mjs
             runuser --user "$1" -- env PATH="$2" "$3" scripts/test/ci-p0.mjs tmp/e108-ci-hosted
-            exec runuser --user "$1" -- env PATH="$2" "$3" tests/renderer/fastpath/mathml-sanitizer.browser-verify.mjs
+            exec runuser --user "$1" -- env PATH="$2" "$3" --run test:e2e
           ' bash "$(id -un)" "$PATH" "$(command -v node)"
 
       - name: Reproduce the release archive and npm stage on version-bump PRs
