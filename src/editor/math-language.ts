@@ -358,7 +358,7 @@ const typstSymbols = new Set([
   "omega",
 ]);
 
-const classifyTypstIdentifier = (name: string): MathTokenKind => {
+export const classifyTypstIdentifier = (name: string): MathTokenKind => {
   if (typstKeywords.has(name)) {
     return "keyword";
   }

@@ -207,6 +207,12 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   const initial = await context({ limit: 20 });
   assert.equal(initial.documentEngine, 'typst');
   assert.equal(initial.total, 10);
+  assert.ok(initial.typstEditing.join(" ").includes("W_T (0)"));
+  assert.ok(defaults.typstEditing.length);
+  assert.equal((await call("context", {blockId:block})).typstEditing, undefined);
+  const scripts = await call('check', { source: 'W_T(0) + x^2(y) + X_alpha[k]', engine: 'typst' });
+  assert.deepEqual(scripts.issues.map(i => i.start), [3, 25]);
+  passed("Typst editing guidance and script attachment checks");
   const first = await read(block);
   assert.equal(first.engine, 'katex');
   assert.equal(first.label, 'eq:first');
@@ -335,6 +341,9 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   await call('edit', { ...fresh, engine: 'katex', apply: true }, 'language-mismatch');
   assert.equal((await call('edit', fresh)).applied, false);
   assert.equal(await kramdown(other), before);
+  const preview = await call('edit', { ...fresh, source: 'W_T(0)' });
+  assert.equal(preview.source, 'W_T(0)');
+  assert.equal(preview.warnings[0].start, 3);
   assert.equal((await call('edit', { ...fresh, apply: true })).applied, true);
   assert.equal((await read(other)).source, 'y = 42');
   await call('edit', { ...fresh, apply: true }, 'stale');

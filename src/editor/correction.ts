@@ -46,7 +46,7 @@ function literal(source: string, start: number): Span | undefined {
 
 /** Treat code calls and their trailing content blocks as opaque. A markup
  * paragraph may contain unmatched parentheses, so only count [] inside it. */
-function protectedSpan(source: string, start: number): Span | undefined {
+export function protectedSpan(source: string, start: number): Span | undefined {
   const simple = literal(source, start);
   if (simple) return simple;
   if (source[start] !== "#" && !source.startsWith("text[", start) && !source.startsWith("text(", start)) return;

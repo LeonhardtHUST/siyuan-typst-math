@@ -184,6 +184,21 @@ test("document analysis follows a specific definition across blocks and shares e
   assert.equal(usage.nextOffset, 1);
   assert.equal(usage.changes[0].target, "\\t{f(x) := x + oo}");
   const target = { blockId: id(2), slot: 1 };
+  const mixed = await call("formula_context", {blockId:id(2)});
+  assert.match(mixed.typstEditing.join(" "), /W_T \(0\)/);
+  assert.equal((await call("formula_context", {blockId:id(2),limit:1})).typstEditing, undefined);
+  assert.equal((await call("formula_context", {})).typstEditing, undefined);
+  const raw = await reader([math(1,"\\traw{#let x = 1}")])("formula_context", {documentId});
+  assert.match(raw.typstEditing.join(" "), /traw/);
+  assert.doesNotMatch(raw.typstEditing.join(" "), /W_T/);
+  const source = String.raw`\t{W_T(0) + x^n(y) + X_α[k] + W_"T"(0)}`;
+  const {issues} = await call("formula_check", {...target, source});
+  let corrected = source;
+  for (const {start,end,fix} of issues.reverse()) corrected = corrected.slice(0,start)+fix+corrected.slice(end);
+  assert.equal(corrected, String.raw`\t{W_T (0) + x^n (y) + X_α [k] + W_"T" (0)}`);
+  const safe = String.raw`\t{W_T (0) + W_(T)(0) + W_(T(0)) + x^2(y) + W_0(0) + W_sqrt(x) + W_frac(a,b)
+    + "W_T(x)" + #text[W_T(x)] + W\_T(x) /* W_T(x) */}`;
+  assert.deepEqual((await call("formula_check", {...target,source:safe})).issues, []);
   const diagnostics = await call("formula_check", { ...target, source: "\\t{\\infty}" });
   assert.equal(diagnostics.issues[0].start, 3);
   assert.equal(diagnostics.issues[0].fix, "infinity");

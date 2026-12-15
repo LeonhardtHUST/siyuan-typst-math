@@ -1,3 +1,4 @@
+import { installFormulaCopy } from "../../src/editor/formula-copy.ts";
 // Real DOM, native editing/selection, composition and mutation observers.
 // The host supplies an editor subtree and the documented protyle hooks.
 import { createNativeMathEditorEnhancer } from "../../src/editor/native-math-editor.ts";
@@ -60,6 +61,48 @@ export async function verifyEditing(report) {
       check(errors.length === 0, errors.join("\n"));
     } finally { window.removeEventListener("error", capture); }
   });
+
+  await attempt("copy whole formulas as Markdown without disturbing partial or rich selections", () =>
+    session(({box, block, type}) => {
+      const copy = target => {
+        const clipboardData = new DataTransfer();
+        target.dispatchEvent(new ClipboardEvent("copy", {clipboardData, bubbles:true, cancelable:true}));
+        return clipboardData;
+      };
+      const dispose = installFormulaCopy(document);
+      try {
+        type("x + y");
+        box.select();
+        check(copy(box).getData("text/plain") === "$$\nx + y\n$$", "block draft");
+        box.setSelectionRange(0,1);
+        check(!copy(box).types.length, "intercepted partial selection");
+        const root = block.parentElement;
+        root.addEventListener("copy", event => {
+          event.clipboardData.setData("text/plain", "host");
+          event.clipboardData.setData("text/siyuan", "native");
+          event.stopPropagation();
+          event.preventDefault();
+        });
+        const inline = document.createElement("span");
+        inline.dataset.type = "strong inline-math";
+        inline.dataset.content = String.raw`\t{x &amp;= &quot;a&quot;}`;
+        root.append("before",inline,"after");
+        const range = document.createRange();
+        range.selectNode(inline);
+        const sel = document.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        const data=copy(root);
+        check(data.getData("text/plain") === String.raw`$\t{x &= "a"}$` && data.getData("text/siyuan") === "native", "rich inline");
+        range.setStartBefore(inline.previousSibling);
+        check(copy(root).getData("text/plain") === "host", "mixed selection");
+        sel.removeAllRanges();
+        block.classList.add("protyle-wysiwyg--select");
+        check(copy(root).getData("text/plain") === "$$\nx + y\n$$", "selected block");
+        dispose();
+        check(copy(root).getData("text/plain") === "host", "copy handler survived teardown");
+      } finally { dispose(); }
+    }));
 
   await attempt("typing returns to the source after a drag without stealing popup or document input", () =>
     session(async ({panel, root, box, editor}) => {

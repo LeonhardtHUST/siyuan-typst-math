@@ -1,9 +1,46 @@
 import { analyzeDocumentSymbols, keywords, type Occurrence } from "../../editor/keyword-analysis.ts";
-import { checkMath, isMathText } from "../../editor/correction.ts";
-import { getMathCompletions, mathScanBudget } from "../../editor/math-language.ts";
+import { operators } from "../../editor/typst-terms.ts";
+import { checkMath, isMathText, protectedSpan, type MathIssue } from "../../editor/correction.ts";
+import { classifyTypstIdentifier, getMathCompletions, mathScanBudget } from "../../editor/math-language.ts";
 import { resolveEditorTypstDraft } from "../formula-editor/preview-source.ts";
 import { preferred, rewrite, type Choices, type Counts } from "../usage/aliases.ts";
 import type { SnapshotRow } from "./snapshot.ts";
+
+// In math mode a bare letter can take an adjacent argument into its script.
+// Numbers and grouped scripts behave differently. Leave named calls alone.
+export function scriptWarnings(source: string): MathIssue[] {
+  const draft = resolveEditorTypstDraft(source, "typst");
+  if (!draft || draft.raw) return [];
+  const { content, offset } = draft;
+  const issues: MathIssue[] = [];
+  const name = /[\p{L}]+/uy;
+  for (let i = 0; i < content.length && issues.length < 20;) {
+    const span = protectedSpan(content, i);
+    if (span) { i = span.end; continue; }
+    const op = content[i++];
+    if (op !== "^" && op !== "_") continue;
+    let end: number;
+    if (content[i] === '"') {
+      const quoted = protectedSpan(content, i);
+      if (!quoted || quoted.open) continue;
+      end = quoted.end;
+    } else {
+      name.lastIndex = i;
+      const token = name.exec(content)?.[0];
+      if (!token) continue;
+      const namedSymbol = classifyTypstIdentifier(token) === "symbol" &&
+        !Object.prototype.hasOwnProperty.call(operators, token);
+      if (!namedSymbol && Array.from(token).length !== 1) continue;
+      end = name.lastIndex;
+    }
+    if (!"([{".includes(content[end])) continue;
+    const start = end + offset;
+    const script = op === "_" ? "下标" : "上标";
+    issues.push({ start, end: start, severity: "warning", fix: " ",
+      message: `括号可能被排进${script}。若括号属于主式，在它前面插入空格。若整个调用属于${script}，保留原样。` });
+  }
+  return issues;
+}
 
 export function inspectSource(tool: "formula_complete" | "formula_check", source: string, engine: "typst" | "katex",
   position: number | undefined, lang: string, limit: number, choices: Choices) {
@@ -12,7 +49,10 @@ export function inspectSource(tool: "formula_complete" | "formula_check", source
     if (engine !== "typst" || !draft || draft.raw) return { ok: false, error: "unsupported-engine" };
     const issues = checkMath(draft.content).map(({ start, end, ...issue }) =>
       ({ ...issue, start: start + draft.offset, end: end + draft.offset }));
-    return { ok: true, engine, issues, capped: issues.length >= 100 };
+    const warnings = scriptWarnings(source);
+    issues.push(...warnings);
+    issues.sort((a, b) => a.start - b.start);
+    return { ok: true, engine, issues: issues.slice(0, 100), capped: issues.length >= 100 || warnings.length === 20 };
   }
   const cursor = position ?? (draft ? draft.offset + draft.content.length : source.length);
   const muted = engine === "typst" && (source.startsWith("\\traw{") || isMathText(source, cursor));
