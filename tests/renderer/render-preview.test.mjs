@@ -168,6 +168,8 @@ test("entry VM bootstrap uses builtin stripping and rejects unsupported module s
 class FakeElement {
   constructor(tagName, ownerDocument) {
     this.tagName = tagName.toUpperCase();
+    this.dataset = {};
+    this.value = "";
     this.ownerDocument = ownerDocument;
     this.nodeType = 1;
     this.parentElement = null;
@@ -831,6 +833,11 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./renderer/render-failure.ts": renderFailure,
     "./i18n/index.ts": i18nModule,
     "./notifications.ts": notifications,
+    "./features/structure-tags/catalog.ts": await import("../../src/features/structure-tags/catalog.ts"),
+    "./features/structure-tags/settings.ts": await import("../../src/features/structure-tags/settings.ts"),
+    "./features/structure-tags/session.ts": await import("../../src/features/structure-tags/session.ts"),
+    "./features/native-export/markdown.ts": await import("../../src/features/native-export/markdown.ts"),
+    "./features/copilot/chat.ts": await import("../../src/features/copilot/chat.ts"),
     "./features/copilot/export-client.ts": exportClient,
     "./features/export-notices.ts": exportNotices,
     "./renderer/failure-policy.ts": failurePolicy,

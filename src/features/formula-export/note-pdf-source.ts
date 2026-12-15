@@ -3,7 +3,7 @@ import { defaultSvgLayoutUnitsPerEm } from "../../renderer/svg-layout.ts";
 import { sha256Hex } from "../../typst/runtime-assets.ts";
 import { protocolLimits } from "../../typst/worker-protocol.ts";
 import type { DocumentDependency, DocumentDependencies } from "../typst-document/dependencies.ts";
-import { isSerializedPortableDocument, isSerializedPortableImageSource, type PackagedDocument } from "./document-export-files.ts";
+import { isSerializedPortableDocument, isSerializedPortableImageSource, readPdfTargets, type PackagedDocument } from "./document-export-files.ts";
 import { FormulaExportFailure, runWithExportSignal } from "./document-export-job.ts";
 
 export type GeneratedNotePdfInput = Readonly<{ report: PackagedDocument["report"]; filename: string }>;
@@ -224,6 +224,13 @@ export async function prepareNotePdfSource(document: Document, artifact: Package
   const mains = top.filter(node => isHtml(node, "main")), titles = top.filter(node => isHtml(node, "title"));
   if (mains.length !== 1 || titles.length !== 1) throw new FormulaExportFailure("presentation");
   const main = mains[0], title = titles[0].textContent ?? "";
+  const targets = readPdfTargets(artifact);
+  const bookmarks = new Map<string, (typeof targets)[number][]>();
+  for (const target of targets) {
+    const group = bookmarks.get(target.id) ?? [];
+    group.push(target);
+    bookmarks.set(target.id, group);
+  }
   const chunks: string[] = [];
   const resources: DocumentDependency[] = [];
   const layouts: PackagedDocument["report"]["failures"][number][] = [];
@@ -415,6 +422,12 @@ export async function prepareNotePdfSource(document: Document, artifact: Package
     if (node.namespaceURI !== htmlNs || ignoredTags.has(tag)) {
       report(id, "pdf-element-as-content"); emit('#text("[Unsupported element]")'); return;
     }
+    for (const entry of bookmarks.get(node.getAttribute("id") ?? "") ?? []) {
+      // Keep named destinations attached to the start of the exported block.
+      // Numbered equations already carry their visible caption in the body.
+      emit(`#heading(level: 7)[#${text(entry.title)}]\n`);
+      if (entry.kind === "tag") emit(`#block(sticky: true, below: 0.3em, strong(${text(entry.title)}))\n`);
+    }
     const formulaBlock = (node.getAttribute("class") ?? "").split(/\s+/).includes("formula--block");
     const inner = () => readChildren(node, depth, ownId ? id : formulaId, formulaBlock || displayMath);
     if (tag === "colgroup" || tag === "col") return; // table() accounts for column layout once
@@ -479,6 +492,9 @@ export async function prepareNotePdfSource(document: Document, artifact: Package
   }
 
   emit(header);
+  // Real headings occupy levels 1–6. A zero-size heading is still a PDF
+  // outline entry in Typst and sits under the nearest preceding section.
+  if (targets.length) emit("#show heading.where(level: 7): it => block(height: 0pt, above: 0pt, below: 0pt, sticky: true)[]\n");
   emit(`#set document(title: ${literal(title)})\n`);
   const first = children(main).find(node => !blank(node));
   if (title.trim() && !(first && isElement(first) && isHtml(first, "h1") && compactSpace(first.textContent ?? "").trim() === compactSpace(title).trim())) {

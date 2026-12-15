@@ -97,15 +97,15 @@
   "workflows": [
     {
       "name": "release.yml",
-      "sha256": "667b502ed0f5786c4f8cf898295429bc7c4267cef96908d1a193b85a1ff93b5f"
+      "sha256": "fef08192a567818b02d4680adf54fc8de4d1b10596120d87812634bfc9c7d7e3"
     },
     {
       "name": "sync-bazaar-version.yml",
-      "sha256": "1b4bdaa39accc8c260d05a9db4c2262c3189857ad66d2bdba941f36f94b2818c"
+      "sha256": "07dfe114580902291ffaa6805c840eefe2632e84915ce880242ecb56364cb63e"
     },
     {
       "name": "test.yml",
-      "sha256": "016a4370936f02574331cf0b7845caf6a246a727029dcb59e3d85e49ed8e7e6c"
+      "sha256": "c80086943b3a4ad7065fbaf8a4f45d5f6e784230aeef632c3748b570e82b32ac"
     },
     {
       "name": "verify-publication.yml",

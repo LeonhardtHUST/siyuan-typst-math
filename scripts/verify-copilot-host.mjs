@@ -124,7 +124,7 @@ async function run() {
     const notebook = (await api('/api/notebook/createNotebook', { name: 'Synthetic formulas' })).notebook.id;
     const markdown = String.raw`# Chapter
 
-Test $a+b$ and $c_d$ here. $x<y$ and $"text"$ and $x&y$ and $x > y$ and $\t{f(x)}$.
+Test $a+b$ and $c_d$ here. $x<y$ and $f(x) := x + infinity + "text"$ and $x&y$ and $x > y$ and $\t{f(x)}$.
 
 $$
 \infty
@@ -137,7 +137,7 @@ y = 3
 $$
 
 $$
-\t{z+1}
+\t{f(z)+f}
 $$`;
     const doc = await waitFor(() => api('/api/filetree/createDocWithMd', { notebook, path: '/Formula fixtures', markdown, withMath: true }));
     const id = typeof doc === 'string' ? doc : doc.id;
@@ -168,7 +168,8 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   const cases = [];
   const passed = name => { console.log('PASS', name); cases.push(name); };
   const expected = ['formula_context', 'formula_edit', 'formula_number', 'formula_convert', 'formula_format', 'formula_references', 'formula_audit',
-    'formula_settings', 'formula_mode', 'formula_export', 'formula_symbols'];
+    'formula_settings', 'formula_mode', 'formula_export', 'formula_symbols',
+    'formula_outline', 'formula_trace', 'formula_usage', 'formula_complete', 'formula_check', 'formula_help'];
   const byName = {};
   for (const name of expected) {
     const matches = tools.filter(t => t.name.startsWith('plugin__siyuan_typst_math__' + name + '__'));
@@ -179,7 +180,7 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
     assert.doesNotMatch(tool.title ?? '', /^Typst Math · /);
     byName[name] = tool.name;
   }
-  passed('Copilot 2.8.24 discovers all eleven tools via tools/list');
+  passed('Copilot 2.8.24 discovers all registered formula tools via tools/list');
   const call = async (name, args, error) => {
     ++calls;
     const text = await callSiyuanMcpTool(byName['formula_' + name], args);
@@ -217,6 +218,20 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   assert.equal((await context({ offset: 2, limit: 2 })).rows[0].source, 'x<y');
   for (let i = 0; i < 3; i++) assert.equal((await read(block)).revision, first.revision);
   passed('block language override, stored numbering, source filtering, paging, stable revisions');
+  const overview = await call('outline', {documentId: id, kind: 'function'});
+  assert.ok(overview.symbols.some(s => s.name === 'f' && s.definitions === 1 && s.calls === 2));
+  const trace = await call('trace', {blockId: inline, slot: 6, position: 3});
+  assert.equal(trace.definition.blockId, inline);
+  assert.equal(trace.definition.slot, 3);
+  assert.deepEqual(trace.occurrences.map(hit => hit.role), ['definition', 'call', 'call', 'reference']);
+  assert.equal(trace.occurrences[3].blockId, prefix);
+  const usage = await call('usage', {documentId: id});
+  assert.equal(usage.counts.infinity, 1);
+  assert.equal(usage.changes[0].target, 'f(x) := x + oo + "text"');
+  assert.ok((await call('help', {keyword: 'frac'})).help);
+  assert.ok((await call('complete', {source: 'al'})).matches.some(m => m.label === 'alpha'));
+  assert.ok((await call('check', {source: '(x'})).issues.length);
+  passed('document definitions, calls, alias preview, help, completion and diagnostics');
   const savedInline = await kramdown(inline);
   const converted = await call('convert', { blockId: inline, slot: 1 });
   assert.equal(converted.direction, 'typst-to-latex');

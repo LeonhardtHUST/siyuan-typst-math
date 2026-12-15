@@ -1,3 +1,4 @@
+import type { NavEntry } from "../structure-tags/navigation.ts";
 /**
  * Native export takeover, renderer-level and host-agnostic.
  *
@@ -28,6 +29,7 @@ export type NativeExportHookStats = Readonly<{
 }>;
 
 export type NativeExportHookOptions = Readonly<{
+  navigation?(docId:string, signal:AbortSignal):Promise<readonly NavEntry[]>;
   bake: NativeExportBake;
   document: NativeExportDocument;
   /** Origin used to classify same-origin export calls; production uses location.origin. */
@@ -150,7 +152,8 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
       ...(options.sanitize === undefined ? {} : { sanitize: options.sanitize }),
       ...(options.maxMapBytes === undefined ? {} : { maxBytes: options.maxMapBytes }),
     });
-    return mapped.stats.entries === 0 ? null : mapped;
+    const navigation = await options.navigation?.(docId,signal);
+    return mapped.stats.entries === 0 && !navigation?.length ? null : {...mapped,navigation};
   };
 
   const wrapped = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -185,9 +188,9 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
           counters.htmlFallback += 1;
           return response;
         }
-        const transformed = transformNativeExportMath(json.data.content, mapped.map, options.document);
+        const transformed = transformNativeExportMath(json.data.content, mapped.map, options.document, mobilePrint ? mapped.navigation : undefined);
         counters.formulasMissing += transformed.missing;
-        if (transformed.replaced === 0) {
+        if (transformed.replaced === 0 && !transformed.navigated) {
           counters.htmlFallback += 1;
           return response;
         }
@@ -215,7 +218,7 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
       try {
         const mapped = await withTimeout((signal) => bakeMap(docId, signal), timeoutMs, init.signal, lifecycle.signal);
         if (mapped !== null) {
-          const nextBody = JSON.stringify({ ...body, content: injectPreviewTransform(content, buildPreviewTransformScript(mapped.map)) });
+          const nextBody = JSON.stringify({ ...body, content: injectPreviewTransform(content, buildPreviewTransformScript(mapped.map,mapped.navigation)) });
           const headers = new Headers(init.headers);
           headers.delete("content-length");
           nextInit = { ...init, body: nextBody, headers };

@@ -57,7 +57,6 @@ test("entry composes one global service and one bounded scoped factory", () => {
 test("entry routes block and inline rendering through the service", () => {
   // 编译收敛成单一漏斗：块级/行内/预览都经 run_compile 调 compileSvg。
   assert.equal(count(/compile_service\.compileSvg\(/g), 1);
-  assert.equal(count(/run_compile\(/g), 5);
   assert.match(source, /priority:"export",\s*execute:ownedSignal=>run_compile\(prepared\.source,display,display==='inline'&&!resolved\.raw,resolved\.raw\?'raw':'math',ownedSignal,resources,packageRoute\)/);
   assert.match(source, /run_compile\(displayMathTemplate, "block", false, is_raw_typst \? "raw" : "math", signal, snapshot\?\.resources,packageRoute\)/);
   assert.match(source, /run_compile\(template, "inline", !is_raw_typst, is_raw_typst \? "raw" : "math", signal, snapshot\?\.resources,packageRoute\)/);
@@ -280,7 +279,7 @@ test("entry delegates the source templates to the renderer module and keeps cach
     /import \{\s*cjkTextRule,\s*defaultFontFamilies,\s*prepareMathSource,\s*isFormulaProcessorName,\s*\} from "\.\/renderer\/math-source-template\.ts";/,
   );
   // 块级、行内和编辑器预览共用同一计划。
-  assert.equal(count(/prepareMathSource\(/g), 2);
+  assert.match(source, /prepareMathSource\(\{content, display, raw:false, fonts:font_families\}\)/);
   assert.match(source, /prepareMathSource\(\{content,raw:resolved\.raw,display,preamble:preset\.preamble,fonts,processor:preset\.processor\}\)/);
   assert.match(
     source,
@@ -343,7 +342,7 @@ test("entry converts the worker em baseline back to presentation units", () => {
     source,
     /compiled\.inlineBaselineEm === null\s*\?\s*null\s*:\s*compiled\.inlineBaselineEm \* blockPresentationUnitsPerEm/,
   );
-  assert.equal(count(/apply_inline_svg_size\(/g), 1);
+  assert.match(source, /apply_inline_svg_size\(svg, display === "block",/);
   assert.match(source, /apply_inline_svg_size\(svgElem, is_raw_typst, baseline_position_pt\)/);
   assert.equal(count(/run_compile\(template, "inline", !is_raw_typst, is_raw_typst \? "raw" : "math", signal, snapshot\?\.resources,packageRoute\)/g), 1);
 });

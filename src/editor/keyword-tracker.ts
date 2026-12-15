@@ -2,7 +2,7 @@ import { resolveEditorTypstDraft } from "../features/formula-editor/preview-sour
 import { currentLocale } from "../i18n/index.ts";
 import { collectFormulaCandidates, indexFormulaSnapshot } from "../features/formula-index/index.ts";
 import { loadSavedFormulaIndex } from "../features/formula-index/saved.ts";
-import { earlier, keywordProbe, keywords, mapPaint, type Keyword, type Location, type Occurrence } from "./keyword-index.ts";
+import { traceKeyword, keywordProbe, keywords, mapPaint, type Keyword, type Location, type Occurrence } from "./keyword-index.ts";
 import { backdrop } from "./expression-hover.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { editorViewport } from "./panel-viewport.ts";
@@ -27,6 +27,13 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
   const editors = new WeakMap<EventTarget, Editor>();
   const zh = currentLocale() === "zh_CN";
   const label = (cn: string, en: string) => zh ? cn : en;
+  function describe(hit: Occurrence) {
+    if (hit.role === "call") return label("调用", "Call");
+    if (hit.role === "reference") return label("引用", "Reference");
+    if (hit.kind === "function") return label("函数定义", "Function definition");
+    if (hit.kind === "parameter") return label("参数", "Parameter");
+    return label("变量定义", "Variable definition");
+  }
   let cache: { id: string; typst: boolean; controller: AbortController; rows: Promise<Location[]> } | undefined;
   function invalidate() {
     cache?.controller.abort();
@@ -96,7 +103,7 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
     card.replaceChildren();
     const title = doc.createElement("div");
     title.style.cssText = "padding:3px 7px 6px;font-weight:600";
-    title.textContent = target.word.name + " · " + message;
+    title.textContent = target.word.name + "  " + message;
     card.setAttribute("aria-label", title.textContent);
     card.append(title);
     for (const row of hits.slice(0, 100)) {
@@ -104,10 +111,15 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
       item.type = "button";
       item.className = "b3-button b3-button--text";
       item.style.cssText = "display:block;width:100%;text-align:start;padding:7px;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;font-family:var(--b3-font-family-code,monospace)";
+      const location = doc.createElement("span");
+      location.style.cssText = "display:block;font:12px/1.6 var(--b3-font-family,system-ui);color:var(--b3-theme-on-surface)";
+      location.textContent = describe(row) + "  №" + row.ordinal + "  L" + row.line + ", C" + row.column;
+      item.dataset.role = row.role;
+      item.append(location);
       const name = doc.createElement("strong");
       name.style.color = "var(--b3-theme-primary)";
       name.textContent = row.source.slice(row.from, row.to);
-      item.append((row.ordinal ? "№" + row.ordinal + "   " : "") + row.source.slice(Math.max(0, row.from - 32), row.from),
+      item.append(row.source.slice(Math.max(0, row.from - 32), row.from),
         name, row.source.slice(row.to, row.to + 48));
       item.onmousedown = event => event.preventDefault();
       item.onclick = event => { event.stopPropagation(); navigate?.(row); };
@@ -140,7 +152,15 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
     const rows = await saved(id, root).catch(() => []);
     if (active !== target) return;
     if (!valid(target) || options.documentId(target.element) !== id) return clear();
-    const { hits, complete } = earlier(rows, { blockId, slot, source: target.source }, target.word);
+    // The rendered preview exposes the wrapper body, while the saved index
+    // and the editor use coordinates in the original formula source.
+    const original = options.decode(current.source);
+    const wrapper = resolveEditorTypstDraft(original, "typst");
+    const offset = !target.editor && wrapper?.content === target.source ? wrapper.offset : 0;
+    const {hits, focus, complete, truncated} = traceKeyword(rows,
+      {blockId, slot, source: offset ? original : target.source},
+      {...target.word, from: target.word.from + offset, to: target.word.to + offset});
+    if (!focus) return clear();
     function navigate(row: Occurrence) {
       if (!valid(target) || options.documentId(target.element) !== id) return;
       clear();
@@ -155,13 +175,16 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
         void markDestination(node, row).catch(() => { /* The formula is already in view. */ });
       } else options.openBlock(row.blockId);
     }
-    jump = hits.length ? () => navigate(hits[0]) : undefined;
+    const destination = focus.role !== "definition" && hits.find(hit =>
+      hit.role === "definition" || hit.ordinal < focus.ordinal || (hit.ordinal === focus.ordinal && hit.from < focus.from));
+    jump = destination ? () => navigate(destination) : undefined;
     loading = false;
     if (requested && jump) return jump();
     requested = false;
-    const message = !complete ? label("仅当前公式", "Current formula only") :
-      hits.length ? label("此前出现", "Earlier occurrences") + " · " + (hits.length > 100 ? "100+" : hits.length)
-        : label("首次出现", "First occurrence");
+    const count = hits.length > 100 ? "100+" : hits.length;
+    const scope = !complete ? label("仅当前公式", "Current formula only") :
+      truncated ? label("部分结果", "Partial results") : "";
+    const message = [describe(focus), label("相关位置 " + count, "Related locations " + count), scope].filter(Boolean).join("  ");
     show(target, message, hits, navigate);
   }
   function activate(target: Target) {
@@ -170,17 +193,22 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
     active = target;
     loading = true;
     if (target.editor) {
-      const span = target.ink[0] as HTMLElement;
-      const { backgroundColor, borderRadius } = span.style;
       const box = target.editor.box;
       const cursor = box.style.cursor;
-      span.setAttribute("data-typst-tracked", "");
-      span.style.backgroundColor = "var(--b3-theme-primary-lightest,#cce2ff)";
-      span.style.borderRadius = "4px";
+      const restore = target.ink.map(node => {
+        const span = node as HTMLElement;
+        const { backgroundColor, borderRadius } = span.style;
+        span.setAttribute("data-typst-tracked", "");
+        span.style.backgroundColor = "var(--b3-theme-primary-lightest,#cce2ff)";
+        span.style.borderRadius = "4px";
+        return () => {
+          span.removeAttribute("data-typst-tracked");
+          Object.assign(span.style, { backgroundColor, borderRadius });
+        };
+      });
       box.style.cursor = "pointer";
       highlight = () => {
-        span.removeAttribute("data-typst-tracked");
-        Object.assign(span.style, { backgroundColor, borderRadius });
+        for (const undo of restore) undo();
         box.style.cursor = cursor;
       };
     } else if (target.output) {
@@ -200,9 +228,25 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
     const map = new Map<Keyword, Element[]>();
     if (words.length > 128) { paints.set(output, map); return map; }
     if (output.localName === "math") {
-      const identifiers = [...output.querySelectorAll("mi")];
-      for (const name of new Set(words.map(w => w.name))) {
-        const nodes = identifiers.filter(el => el.textContent?.normalize("NFKC") === name);
+      const identifiers = new Map<string, Element[]>();
+      const names = new Set(words.map(w => w.name));
+      const grouped = new Set<Element>();
+      for (const node of output.querySelectorAll("mi,msub,msubsup")) {
+        if (grouped.has(node)) continue;
+        const subscript = node.localName !== "mi";
+        const name = subscript
+          ? (node.children[0]?.textContent + "_" + node.children[1]?.textContent).normalize("NFKC")
+          : node.textContent?.normalize("NFKC");
+        if (!name || !names.has(name)) continue;
+        if (subscript) {
+          grouped.add(node.children[0]);
+          grouped.add(node.children[1]);
+        }
+        const nodes = identifiers.get(name) ?? [];
+        nodes.push(node);
+        identifiers.set(name, nodes);
+      }
+      for (const [name, nodes] of identifiers) {
         const named = words.filter(w => w.name === name);
         if (nodes.length === named.length) nodes.forEach((node, i) => map.set(named[i], [node]));
       }
@@ -302,10 +346,13 @@ export function installKeywordTracker(doc: Document, options: Options, readSaved
         el.parentElement === overlay && el.matches("[data-typst-token],[data-token]")) as HTMLElement | undefined;
     } finally { overlay.style.pointerEvents = previous; }
     if (!span || span.dataset.start === undefined) return clear();
-    if (active?.ink[0] === span && active.source === box.value) return;
-    const word = keywords(box.value).find(w => w.from === Number(span.dataset.start));
-    if (word) activate({ element, word, source: box.value, editor, ink: [span] });
-    else clear();
+    if (active?.ink.includes(span) && active.source === box.value) return;
+    const at = Number(span.dataset.start);
+    const word = keywords(box.value).find(w => w.from <= at && w.to > at);
+    if (!word) return clear();
+    const ink = [...overlay.querySelectorAll<HTMLElement>("[data-start]")].filter(node =>
+      Number(node.dataset.start) >= word.from && Number(node.dataset.start) < word.to);
+    activate({element, word, source: box.value, editor, ink});
   }
   const capture = { signal, capture: true };
   doc.addEventListener("mousemove", e => {

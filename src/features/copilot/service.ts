@@ -1,3 +1,5 @@
+import { lookupMathHelp } from "../../editor/math-language.ts";
+import { inspectSource, previewUsage, symbolOutline, symbolTrace } from "./analysis.ts";
 import { searchSymbols } from "../completion/symbol-search.ts";
 import { createSettingsTools, settingsSchemas } from "./settings.ts";
 import type { ExportJob, ExportResult } from "./export-bridge.ts";
@@ -12,6 +14,7 @@ type Args = Record<string, unknown>;
 export interface FormulaHost {
   readSettings?(): Promise<string | null>;
   writeSettings?(text: string): Promise<void>;
+  modeChanged?(mode: string): void;
   exportFile?(job: ExportJob, validate: () => Promise<boolean>): Promise<ExportResult>;
   settings(): Promise<Settings>;
   root(id: string): Promise<string>;
@@ -34,6 +37,11 @@ const change = {
   revision: { type: "string", description: "从 formula_context 复制目标行的 revision" },
   apply: { type: "boolean", description: "默认 false 仅预览，明确指定 true 才保存" },
 };
+const documentPage = { documentId: target.documentId, ...pagination };
+const position = { type: "integer", minimum: 0, description: "原始源码中的 UTF-16 偏移，从 0 开始" };
+const language = { ...target, slot, engine: { type: "string", enum: ["typst", "katex"] } };
+const source = { type: "string", maxLength: 8192, description: "公式源码。省略时读取指定块的公式" };
+const lang = { type: "string", enum: ["zh_CN", "en_US"] };
 export const schemas = {
   formula_context: {
     properties: { ...target, ...pagination,
@@ -79,6 +87,19 @@ export const schemas = {
     properties: { ...target, slot, query: { type: "string" }, limit: pagination.limit },
     required: ["query"],
   },
+  formula_outline: {
+    properties: { ...documentPage, query: { type: "string" }, kind: { type: "string", enum: ["function", "variable", "parameter"] } },
+    required: ["documentId"],
+  },
+  formula_trace: {
+    properties: { ...target, ...pagination, slot, position, name: { type: "string" },
+      role: { type: "string", enum: ["definition", "call", "reference"] } },
+    required: [],
+  },
+  formula_usage: { properties: documentPage, required: ["documentId"] },
+  formula_complete: { properties: { ...language, source, position, lang, limit: pagination.limit }, required: [] },
+  formula_check: { properties: { ...language, source }, required: [] },
+  formula_help: { properties: { ...language, keyword: { type: "string" }, lang }, required: ["keyword"] },
 };
 type Tool = keyof typeof schemas;
 type Snapshot = ReturnType<typeof parseSnapshot>;
@@ -86,6 +107,12 @@ type Snapshot = ReturnType<typeof parseSnapshot>;
 class Refusal extends Error {}
 function check(ok: unknown, reason = "invalid-arguments"): asserts ok {
   if (!ok) throw new Refusal(reason);
+}
+function optionalChoice<T extends string>(value: unknown, ...choices: T[]): T | undefined {
+  if (value === undefined) return;
+  const match = choices.find(choice => choice === value);
+  check(match);
+  return match;
 }
 function id(value: unknown) {
   check(typeof value === "string" && validId.test(value));
@@ -135,15 +162,30 @@ export function createFormulaService(host: FormulaHost) {
       }
       const settings = await host.settings();
       const { globalMode } = settings;
-      if (tool === "formula_symbols") {
-        const { query, limit = 10, slot = 0 } = args;
-        check(typeof query === "string" && query.trim() && query.length <= 80);
+      if (tool === "formula_symbols" || tool === "formula_complete" || tool === "formula_check" || tool === "formula_help") {
+        const { query, limit = 10, slot = 0, lang = "zh_CN", keyword, position } = args;
+        check(lang === "zh_CN" || lang === "en_US");
+        const requested = optionalChoice(args.engine, "typst", "katex");
         check(typeof limit === "number" && Number.isInteger(limit) && limit > 0 && limit <= 20);
         check(typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0 && (blockId || args.slot === undefined));
         const snapshot = doc ? parseSnapshot(await host.tree(doc), doc, globalMode) : null;
-        const row = blockId && snapshot?.rows.find(item => item.blockId === blockId && item.slot === slot);
+        const row = snapshot?.rows.find(item => item.blockId === blockId && item.slot === slot);
         check(!blockId || row, "missing-target");
-        const engine = (row && row.engine) || snapshot?.documentEngine || (globalMode === "typst-first" ? "typst" : "katex");
+        check(!row || !args.engine || args.engine === row.engine, "unsupported-engine");
+        const wrapped = typeof args.source === "string" && /^\\t(?:raw)?\{/.test(args.source);
+        const engine = row?.engine ?? requested ?? (wrapped ? "typst" : snapshot?.documentEngine) ?? (globalMode === "typst-first" ? "typst" : "katex");
+        if (tool === "formula_help") {
+          check(typeof keyword === "string" && keyword.trim() && keyword.length <= 128);
+          return { ok: true, engine, help: lookupMathHelp(keyword, lang, engine) };
+        }
+        if (tool !== "formula_symbols") {
+          const source = args.source === undefined ? row?.source : args.source;
+          check(typeof source === "string" && source.length <= 8192, "missing-or-oversize");
+          check(position === undefined || (typeof position === "number" && Number.isSafeInteger(position) &&
+            position >= 0 && position <= source.length));
+          return inspectSource(tool, source, engine, typeof position === "number" ? position : undefined, lang, limit, settings.typstPreferences);
+        }
+        check(typeof query === "string" && query.trim() && query.length <= 80);
         const matches = searchSymbols(query, { limit, dialect: engine }).map(({ entry }) => ({
           typst: entry.typst, latex: entry.latex, typstExample: entry.signature,
           insert: engine === "katex" ? entry.latex : settings.typstPreferences[entry.typst] ?? entry.typst,
@@ -162,6 +204,39 @@ export function createFormulaService(host: FormulaHost) {
       const pageInfo = (total: number, size: number) => ({
         total, nextOffset: offset + size < total ? offset + size : null,
       });
+      if (tool === "formula_outline") {
+        const { query = "" } = args;
+        check(typeof query === "string" && query.length <= 128);
+        const kind = optionalChoice(args.kind, "function", "variable", "parameter");
+        const { symbols: all, truncated } = symbolOutline(rows, query, kind);
+        const symbols = all.slice(offset, offset + limit);
+        return { ok: true, documentId: doc, symbols, truncated, ...pageInfo(all.length, symbols.length) };
+      }
+      if (tool === "formula_trace") {
+        const { name, position, slot = 0 } = args;
+        check(name === undefined || (typeof name === "string" && name.trim() && name.length <= 128));
+        const role = optionalChoice(args.role, "definition", "call", "reference");
+        check(typeof slot === "number" && Number.isSafeInteger(slot) && slot >= 0);
+        const row = blockId ? rows.find(item => item.slot === slot) : undefined;
+        if (blockId) {
+          check(typeof position === "number" && Number.isSafeInteger(position) && position >= 0);
+          check(row && position < row.source.length, "missing-target");
+          check(row.engine === "typst", "unsupported-engine");
+        } else check(name && args.slot === undefined && position === undefined);
+        const result = symbolTrace(snapshot.rows, typeof name === "string" ? name : undefined, row,
+          typeof position === "number" ? position : undefined, role);
+        check(result, "missing-target");
+        const { hits, ...summary } = result;
+        const occurrences = hits.slice(offset, offset + limit).map(({ source, ...hit }) => {
+          const excerptFrom = Math.max(0, hit.from - 60);
+          return { ...hit, excerptFrom, excerpt: source.slice(excerptFrom, excerptFrom + 180) };
+        });
+        return { ok: true, documentId: doc, ...summary, occurrences, ...pageInfo(hits.length, occurrences.length) };
+      }
+      if (tool === "formula_usage") {
+        const preview = previewUsage(rows, settings.typstPreferences, offset, limit);
+        return { ok: true, documentId: doc, ...preview, ...pageInfo(preview.total, preview.changes.length) };
+      }
       if (tool === "formula_audit") {
         const all = numberingIssues(snapshot);
         const issues = all.slice(offset, offset + limit);

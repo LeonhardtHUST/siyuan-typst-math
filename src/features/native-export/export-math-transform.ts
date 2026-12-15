@@ -15,6 +15,8 @@
 
 import { nativeBlockIdPattern, nativeFormulaKey, nativeImageBudget, type NativeFormulaMap } from "./formula-image-map.ts";
 import { repairMathContentAttributes } from "../formula-export/repair-math-content.ts";
+import type { NavEntry } from "../structure-tags/navigation.ts";
+import { addPdfNavigation } from "./pdf-navigation.ts";
 
 export type NativeExportElement = {
   tagName: string;
@@ -36,6 +38,7 @@ export type NativeExportDocument = Readonly<{
 
 export type TransformMathResult = Readonly<{
   html: string;
+  navigated?: boolean;
   total: number;
   replaced: number;
   missing: number;
@@ -88,6 +91,7 @@ export function transformNativeExportMath(
   html: string,
   map: NativeFormulaMap,
   document: NativeExportDocument,
+  navigation: readonly NavEntry[] = [],
 ): TransformMathResult {
   const template = document.createElement("template");
   template.innerHTML = repairMathContentAttributes(html);
@@ -116,5 +120,6 @@ export function transformNativeExportMath(
     bytes += image.src.length;
     replaced += 1;
   }
-  return Object.freeze({ html: template.innerHTML, total, replaced, missing, malformed });
+  const navigated = navigation.length && addPdfNavigation(template.content as DocumentFragment, navigation, false);
+  return Object.freeze({ html: template.innerHTML, total, replaced, missing, malformed, ...(navigated ? {navigated:true} : {}) });
 }

@@ -14,6 +14,8 @@
  */
 
 import { mathContentRepairPattern } from "../formula-export/repair-math-content.ts";
+import type { NavEntry } from "../structure-tags/navigation.ts";
+import { addPdfNavigation } from "./pdf-navigation.ts";
 import { nativeBlockIdPattern, nativeImageBudget, type NativeFormulaMap } from "./formula-image-map.ts";
 
 const scriptEndTag = /<\/script/gi;
@@ -35,12 +37,21 @@ function repair(html){
   });
 }`;
 
-export function buildPreviewTransformScript(map: NativeFormulaMap): string {
+export function buildPreviewTransformScript(map: NativeFormulaMap, navigation: readonly NavEntry[] = []): string {
   const serialized = escapeInlineScriptJson(map);
+  const outline = navigation.length ? `
+var TYPST_PDF_OUTLINE=false;
+var addNavigation=(${addPdfNavigation.toString()});
+var entries=JSON.parse(${JSON.stringify(escapeInlineScriptJson(navigation))});
+function navigate(root){
+  var version=Number(String(window.process?.versions?.electron || "").split(".")[0]);
+  return addNavigation(root,entries,TYPST_PDF_OUTLINE && version>=36);
+}` : "function navigate(){return false;}";
   return `<script>(function(){
 "use strict";
+${outline}
 var MAP=JSON.parse(${JSON.stringify(serialized)});
-var TOTAL=0,REPLACED=0,MISSING=0;
+var TOTAL=0,REPLACED=0,MISSING=0,NAVIGATED=false;
 var blockIdPattern=new RegExp(${JSON.stringify(nativeBlockIdPattern.source)});
 var selector='span[data-subtype="math"][data-content],div[data-subtype="math"][data-content]';
 function findBlockId(node){
@@ -82,6 +93,7 @@ function transform(html){
   var template=document.createElement("template");template.innerHTML=repair(html);
   var nodes=template.content.querySelectorAll(selector),budget={remaining:${nativeImageBudget}};
   for(var i=0;i<nodes.length;i++){TOTAL++;if(replaceNode(nodes[i],budget))REPLACED++;else MISSING++;}
+  NAVIGATED=navigate(template.content);
   return template.innerHTML;
 }
 var domBudget={remaining:${nativeImageBudget}};
@@ -90,6 +102,8 @@ function replaceInDom(root){
   if(!preview)return;
   var nodes=preview.querySelectorAll(selector);
   for(var i=0;i<nodes.length;i++){if(replaceNode(nodes[i],domBudget)){REPLACED++;}}
+  var content=preview.querySelector(".protyle-wysiwyg");
+  if(content)navigate(content);
 }
 try{
   var nativeFetch=window.fetch;
@@ -107,7 +121,7 @@ try{
           if(!json||json.code!==0||!json.data||typeof json.data.content!=="string")return response;
           var before=REPLACED;
           var html=transform(json.data.content);
-          if(REPLACED===before)return response;
+          if(REPLACED===before&&!NAVIGATED)return response;
           json.data.content=html;
           var headers=new Headers(response.headers);headers.set("content-type","application/json");
           headers.delete("content-length");headers.delete("content-encoding");
@@ -137,6 +151,13 @@ window.__typstNativeExport={get stats(){return {total:TOTAL,replaced:REPLACED,mi
 
 export function injectPreviewTransform(html: string, script: string): string {
   if (script.length === 0) return html;
+  // Match only the stock Electron preview's config. Unknown templates keep
+  // their own PDF postprocessing and still get the linked contents list.
+  const config = /(const buildExportConfig\s*=\s*\(unPagedPageSize\)\s*=>\s*\{[^<]{0,2048}?pdfOptions:\s*\{)(?=\s*printBackground:\s*true,)/;
+  if (script.includes("var TYPST_PDF_OUTLINE=false;") && config.test(html)) {
+    html = html.replace(config, "$1generateTaggedPDF:true,generateDocumentOutline:true,");
+    script = script.replace("var TYPST_PDF_OUTLINE=false;", "var TYPST_PDF_OUTLINE=true;");
+  }
   const head = /<head(?:\s[^>]*)?>/i.exec(html);
   if (head !== null && head.index !== undefined) {
     const at = head.index + head[0].length;

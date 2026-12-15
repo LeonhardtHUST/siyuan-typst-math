@@ -3,8 +3,9 @@ import test from "node:test";
 import { createSettingsTools } from "../../src/features/copilot/settings.ts";
 
 function storage(initial) {
-  const state = { text: initial, writes: 0 };
+  const state = { text: initial, writes: 0, modes: [] };
   const host = {
+    modeChanged: mode => state.modes.push(mode),
     readSettings: async () => state.text,
     writeSettings: async text => { state.writes++; state.text = text; },
   };
@@ -35,6 +36,7 @@ test("settings expose only named preferences and merge deeply without changing u
   assert.deepEqual(cleared.next.usage, { nabla: "gradient" });
   assert.equal((await settings({ ...patch, apply: true, revision: preview.revision })).error, "stale");
   assert.equal(state.writes, 2);
+  assert.deepEqual(state.modes, ["typst-first"]);
 });
 
 test("settings refuse unsupported fields, corrupted data, byte overflow, stale edits and uncertain writes", async () => {
@@ -60,6 +62,7 @@ test("settings refuse unsupported fields, corrupted data, byte overflow, stale e
   assert.equal(state.writes, 0);
   host.writeSettings = async () => { state.text = "{}"; };
   assert.equal((await settings({ ...args, revision: initial.revision })).error, "unconfirmed");
+  assert.deepEqual(state.modes, []);
   host.writeSettings = async () => { throw new Error("private note data"); };
   assert.deepEqual(await settings({ ...args, revision: (await settings()).revision }), { ok: false, error: "unconfirmed" });
 });

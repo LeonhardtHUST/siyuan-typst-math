@@ -5,6 +5,7 @@ import { FormulaExportFailure, runWithExportSignal, type ExportResult } from "./
 import { buildPortableZip } from "./portable-zip.ts";
 import { safeExportMathMl } from "./export-mathml.ts";
 import { isOwnedRasterAssetPath, type CapturedMarkup } from "./document-export-host.ts";
+import type { NavEntry } from "../structure-tags/navigation.ts";
 
 export type DocumentExportFormat = "portable" | "compact";
 export type ExportRaster = Readonly<{ bytes: Uint8Array; mime: "image/png" | "image/jpeg" | "image/webp" | "image/gif" }>;
@@ -15,6 +16,12 @@ export type PackagedDocument = Readonly<{ format: DocumentExportFormat; blob: Bl
 // Brand artifacts authored by the inert serializer. A caller cannot obtain a
 // printable frame by passing an arbitrary Blob, even if it labels it text/html.
 const portableArtifacts = new WeakMap<PackagedDocument, ReadonlySet<string>>();
+// Keep the block ID mapping private. Only generated document anchors leave SiYuan.
+type PdfTarget = Readonly<Pick<NavEntry, "kind" | "title"> & {id:string}>;
+const pdfTargets = new WeakMap<PackagedDocument, readonly PdfTarget[]>();
+export function readPdfTargets(artifact: PackagedDocument): readonly PdfTarget[] {
+  return pdfTargets.get(artifact) ?? [];
+}
 export function isSerializedPortableDocument(artifact: PackagedDocument): boolean {
   return portableArtifacts.has(artifact);
 }
@@ -24,6 +31,7 @@ export function isSerializedPortableImageSource(artifact: PackagedDocument, src:
 }
 
 export type DocumentPackagingOptions = Readonly<{ signal: AbortSignal; format: DocumentExportFormat;
+  navigation?: readonly NavEntry[];
   loadAsset?: (path: string, signal: AbortSignal, limitBytes: number) => Promise<ExportRaster | null>;
   /** Private receipt of emitted members, not part of the artifact or its report. */
   onMembership?: (members: Readonly<{ svgFormulaIds: readonly string[]; rasterPaths: readonly string[] }>) => void;
@@ -271,8 +279,17 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
     cachedOrRepeated:result.stats.reused, rendered:result.stats.rendered, uniqueSvgFiles, failures:Object.freeze(issues)});
   const failuresSection = issues.length === 0 ? "" : `<section class="export-report"><h2>Export issues</h2><ul>${issues.map(
     f=>`<li>${escape(f.id)}: ${escape(f.code)}</li>`).join("")}</ul></section>`;
+  const targets: PdfTarget[] = [];
+  for (const {blockId, title, kind} of options.navigation ?? []) {
+    const id = capture.anchors?.get(blockId);
+    // Duplicate anchors are ambiguous, especially in embedded copies of a note.
+    if (!id || !/^doc-anchor-\d+$/.test(id)) continue;
+    targets.push(Object.freeze({id, title, kind}));
+  }
+  const toc = !targets.length ? "" : `<nav class="export-outline" style="margin-bottom:1.5em">${targets.map(({id, title}) =>
+    `<a href="#${id}" style="display:block;color:inherit;overflow-wrap:anywhere">${escape(title)}</a>`).join("")}</nav>`;
   const imgCsp = compact ? "data: 'self' file:" : "data:";
-  const html = `<!doctype html><html lang="und"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${imgCsp}; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${escape(result.snapshot.title)}</title><style>${css}</style></head><body><main>${body.join("")}</main>${failuresSection}</body></html>`;
+  const html = `<!doctype html><html lang="und"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${imgCsp}; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${escape(result.snapshot.title)}</title><style>${css}</style></head><body>${toc}<main>${body.join("")}</main>${failuresSection}</body></html>`;
   const bytes = encoder.encode(html);
   if (bytes.byteLength > maxMarkupBytes) throw new FormulaExportFailure("budget");
   const filename = `${safeName(result.snapshot.title)}.${compact ? "zip" : "html"}`;
@@ -289,5 +306,6 @@ export async function packageDocumentExport(capture: CapturedMarkup, result: Exp
     rasterPaths:[...acceptedAssetPaths].flatMap(([path,src])=>src===null ? [] : [path])});
   const artifact = Object.freeze({format, filename, blob, report});
   if (!compact) portableArtifacts.set(artifact, ownImageSources);
+  if (!compact && targets.length) pdfTargets.set(artifact, Object.freeze(targets));
   return artifact;
 }

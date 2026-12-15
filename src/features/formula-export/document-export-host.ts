@@ -3,6 +3,7 @@ import { captureExportSnapshot, FormulaExportFailure, type ExportFormula, type E
 import { createSavedEquationCollector, savedOutlineProjectedTypes } from "../equation-reference/saved-outline.ts";
 
 export type CapturedMarkup = Readonly<{
+  anchors?: ReadonlyMap<string,string | null>;
   snapshot: ExportSnapshot;
   parts: readonly (string | { readonly formulaId: string } | { readonly assetId: string })[];
   assets: readonly Readonly<{ id: string; path: string; alt: string }>[];
@@ -169,7 +170,7 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
   };
   const addIssue = (id: string, code: string) => issues.push(Object.freeze({ id, code }));
   function targetAttr(node: Element, issue: (code: string) => void): string {
-    const id = node.getAttribute("id");
+    const id = node.getAttribute("id") ?? node.getAttribute("data-node-id");
     if (id === null) return "";
     if (!anchorName.test(id)) { issue("unsupported-anchor"); return ""; }
     if (anchors.has(id)) { anchors.set(id, null); issue("duplicate-anchor"); return ""; }
@@ -383,6 +384,6 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
     }
   }
   flush();
-  return Object.freeze({ snapshot: captureExportSnapshot({ docId, title, formulas }), parts: Object.freeze(parts),
+  return Object.freeze({ anchors, snapshot: captureExportSnapshot({ docId, title, formulas }), parts: Object.freeze(parts),
     assets: Object.freeze(assets), issues: Object.freeze(issues), ...(typstMarker ? { typstMarker } : {}) });
 }

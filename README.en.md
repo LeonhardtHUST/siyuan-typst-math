@@ -43,7 +43,7 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 
 ## Edit and reference equations
 
-- **Desktop editor** — Type `inf` for completions. Hold Ctrl (or ⌘ on Mac) and hover for help. Click a custom identifier with the modifier held to jump to its first occurrence. Right-click the code formatter to choose formatting rules.
+- **Desktop editor** — Type `inf` for completions. Hold Ctrl (or ⌘ on Mac) and hover for help. Hover over a function or variable to see definitions, calls and references. Ctrl-click to jump to its definition. Right-click the code formatter to choose formatting rules.
 - **Editor colors** Under Formulas → Editor colors, assign VS Code Light+, Dark+, IntelliJ IDEA Classic Light or Darcula to each SiYuan appearance. By default the editor follows SiYuan with Light+ and Dark+. Highlight current source line is on by default and covers the entire logical line, including wrapped text.
 - **Drag the title bar** and keep typing at your previous caret or selection. If you have not placed the caret, typing starts at the end. Hover over Syntax Check for separate error and warning counts.
 - **Long equations** Turn off Word wrap to scroll horizontally. The status bar shows syntax problems, the current line and column, and total lines and characters.
@@ -54,13 +54,18 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 - **Number selected rows** Right-click a line number or long-press it on a touchscreen, choose a style and save. Click the number to select the entire source line. The editor can generate the label for you. A single block number aligns with the last row. Adjust its right inset in the reference settings.
 - **Find citations** Click the reference count beside a numbered equation or open the References tab in Numbering and references. Click a paragraph to jump to it.
 - **References** Copy a Typst Markdown reference from the block menu and paste it as Markdown in SiYuan. Repeat for multiple references in a paragraph. Click to jump to the equation or hover to preview it and edit the reference format. Change the default template in plugin settings.
-- **SiYuan Copilot** Find symbols, check broken references, export formulas or preview changes to formulas and settings. This requires a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.27/docs/COPILOT.md).
+- **SiYuan Copilot** Chat starts with the global math engine. Use the toolbar to switch temporarily. Changing the global engine resets chat to match. The assistant can trace functions and variables, check references, export formulas and preview edits. These tools require a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.27/docs/COPILOT.md).
+
+## Structure tags
+
+Select one or more blocks and choose **Structure tags** from the block menu. Group a theorem with its equations and label the proof separately. Use the document title menu to find a group, jump to it or edit its members. The plugin settings include 93 built-in tags. Edit names, short forms, notes and numbering, add or remove custom tags, or import, export and reset the catalog.
 
 ## Export
 
 | Goal | Steps |
 | --- | --- |
 | Formula image | Export SVG, PNG or WebP. PNG can include a unique equation number. The full compiler may produce a different layout from the lightweight preview. |
+| Tags and equation numbers | Native Markdown exports include a linked table of contents. Direct Typst PDF downloads include bookmarks. Browser printing adds an in-page index. |
 | Native PDF or HTML | Save first, then use Export → PDF or HTML (SiYuan). Matched formulas that compile become SVG images. SiYuan handles the rest. |
 | Offline note | Open the document title’s plugin menu and choose portable HTML or compact ZIP. Extract the entire ZIP before opening `index.html`. |
 | Desktop browser PDF | Under document export (Typst), print through the browser or download a fixed-layout PDF. |

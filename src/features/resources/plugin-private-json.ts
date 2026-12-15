@@ -4,9 +4,9 @@ export type PluginPrivateJsonRead = { readonly missing: true } | { readonly miss
 export const privatePackageRegistryMaxBytes = 64*1024*1024;
 export const privateFontRegistryMaxBytes = 48*1024*1024;
 export const privateSettingsMaxBytes = 64*1024;
-type PrivateJsonFilename = "settings.json" | "snippet-preferences.json" | "presets.json" | "packages.json" | "fonts.json";
+type PrivateJsonFilename = "structure-tags.json" | "settings.json" | "snippet-preferences.json" | "presets.json" | "packages.json" | "fonts.json";
 const privateJsonLimits: Readonly<Record<PrivateJsonFilename,number>> = {
-  "settings.json":privateSettingsMaxBytes,"snippet-preferences.json":8192,"presets.json":1024*1024,
+  "structure-tags.json":512*1024,"settings.json":privateSettingsMaxBytes,"snippet-preferences.json":8192,"presets.json":1024*1024,
   "packages.json":privatePackageRegistryMaxBytes,"fonts.json":privateFontRegistryMaxBytes,
 };
 // These files carry raw content, so a 200 response is the file even when it

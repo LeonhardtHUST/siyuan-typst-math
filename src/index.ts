@@ -21,7 +21,11 @@ import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
 import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
 import { createNativeMathEditorEnhancer, type NativeMathEditorEnterTarget } from "./editor/native-math-editor.ts";
-import { t } from "./i18n/index.ts";
+import { t, currentLocale } from "./i18n/index.ts";
+import { createTagSession } from "./features/structure-tags/session.ts";
+import { catalogDelta, maxCatalogBytes, readCatalog } from "./features/structure-tags/catalog.ts";
+import { mountTagSettings } from "./features/structure-tags/settings.ts";
+import { installMarkdownNavigation } from "./features/native-export/markdown.ts";
 import type { ConversionDirection } from "./features/conversion/plan.ts";
 import { previewFormulaConversion } from "./features/conversion/preview.ts";
 import { buildDiffRows, renderDiff } from "./features/conversion/diff-view.ts";
@@ -151,6 +155,7 @@ import { parseEquationRows } from "./features/equation-reference/row-labels.ts";
 import { backlinkCss, installBacklinkCounter, openLabelDialog, saveEquationLabel, saveEquationReference } from "./features/equation-reference/label.ts";
 import { equationSource, parseEquationReference, parseInlineEquationAnchor, defaultEquationStyle, formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
+import { installCopilotChat, listenForGlobalMode } from "./features/copilot/chat.ts";
 import { installFormulaExportClient } from "./features/copilot/export-client.ts";
 import { createPortableDocumentExporter, type ExportPipelineOptions } from "./features/formula-export/document-export-pipeline.ts";
 import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
@@ -1479,6 +1484,7 @@ export default class TypstPlugin extends Plugin {
       }
       return false;
     };
+    let copilotChat: ReturnType<typeof installCopilotChat> | undefined;
     let stop_document_export: (() => void) | null = null;
     let close_formula_editor: (() => void) | null = null;
     let equationSession: ReturnType<typeof createEquationSession> | undefined;
@@ -1746,6 +1752,11 @@ export default class TypstPlugin extends Plugin {
     let asset_settings = defaultAssetSettings;
     /** 公式颜色方案：auto 跟随宿主，light/dark/sepia/high-contrast 固定值，custom 可覆盖。 */
     let color_scheme = defaultColorScheme;
+    const tagEnglish = currentLocale() === "en_US";
+    const catalogFile = "structure-tags.json";
+    let tagTypes = readCatalog(await this.loadData(catalogFile).catch(() => undefined));
+    if (!loadCurrent()) return;
+    let tags:ReturnType<typeof createTagSession> | undefined;
     try {
       const saved = await this.loadData("settings.json");
       if (!loadCurrent()) return;
@@ -2516,6 +2527,21 @@ export default class TypstPlugin extends Plugin {
     };
 
     // 切换档位：保存 + 重扫所有已打开文档
+    const apply_render_mode = (mode: RenderMode) => {
+      render_mode = mode;
+      copilotChat?.setTypst(mode === "typst-first");
+      // 先释放已认领节点（清插件标记 + data-render，并触发宿主重渲染），
+      // 再按新档位重扫；否则从 typst-first 切回 katex-first 会留下空白节点（G4）。
+      release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
+      document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((w) => {
+        sync_typst_math_flag(w);
+        scan_element(w);
+      });
+      document
+        .querySelectorAll<HTMLSelectElement>("#typst-mode-select")
+        .forEach((el) => (el.value = mode));
+      showMessage(t("index.renderModeNotice", { mode: mode === "typst-first" ? "Typst" : "KaTeX" }));
+    };
     const set_render_mode = async (mode: RenderMode) => {
       if (stopped) {
         return;
@@ -2536,18 +2562,7 @@ export default class TypstPlugin extends Plugin {
       if (stopped) {
         return;
       }
-      render_mode = mode;
-      // 先释放已认领节点（清插件标记 + data-render，并触发宿主重渲染），
-      // 再按新档位重扫；否则从 typst-first 切回 katex-first 会留下空白节点（G4）。
-      release_claims({ removeHostClaim: true, rerender: true, clearFallbackExemption: true });
-      document.querySelectorAll<HTMLElement>(".protyle-wysiwyg").forEach((w) => {
-        sync_typst_math_flag(w);
-        scan_element(w);
-      });
-      document
-        .querySelectorAll<HTMLSelectElement>("#typst-mode-select")
-        .forEach((el) => (el.value = mode));
-      showMessage(t("index.renderModeNotice", { mode: mode === "typst-first" ? "Typst" : "KaTeX" }));
+      apply_render_mode(mode);
     };
     const set_light_math = async (mode: LightMathMode) => {
       if (stopped || (mode !== "off" && mode !== "on")) {
@@ -2790,9 +2805,9 @@ export default class TypstPlugin extends Plugin {
           navigation.mount();
         };
       }
-      type SettingsGroup = "references" | "rendering" | "editing" | "toolbar" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
+      type SettingsGroup = "structure" | "references" | "rendering" | "editing" | "toolbar" | "appearance" | "assistance" | "presets" | "resources" | "export" | "history";
       const categories: Record<SettingsGroup, string> = {
-        references: "formulas", rendering: "formulas", presets: "formulas", resources: "formulas",
+        structure: "formulas", references: "formulas", rendering: "formulas", presets: "formulas", resources: "formulas",
         editing: "editor", toolbar: "editor", appearance: "editor", assistance: "editor",
         history: "data", export: "data",
       };
@@ -2805,6 +2820,22 @@ export default class TypstPlugin extends Plugin {
         navigation.register(control, t("group." + group), item.title, item.description, t("category." + categories[group]));
         setting.addItem({ ...item, direction: "row" });
       };
+      const tagPage = document.createElement("div");
+      mountTagSettings(tagPage, () => tagTypes, async items => {
+        const delta = catalogDelta(items);
+        const text = JSON.stringify(delta);
+        if (new Blob([text]).size > maxCatalogBytes) throw Error(t("index.settingsTooLarge"));
+        const before = await readPluginPrivateJson(fetch,this.name,catalogFile);
+        if (stopped || JSON.stringify(readCatalog(before.missing === true ? undefined : before.data)) !== JSON.stringify(tagTypes))
+          throw Error(t("index.settingsUnconfirmed"));
+        const receipt:unknown = await this.saveData(catalogFile,delta);
+        if ((receipt as {code?:unknown} | null)?.code !== 0) throw Error(t("index.settingsWriteUnconfirmed"));
+        const after = await readPluginPrivateJson(fetch,this.name,catalogFile);
+        if (after.missing === true || JSON.stringify(after.data)!==text) throw Error(t("index.settingsReadback"));
+        tagTypes = items;
+        tags?.invalidate();
+      },tagEnglish);
+      add_setting_item("structure",{title:t("group.structure"),description:t("structure.description"),actionElement:tagPage});
       // 预设迁移 banner：只在设置面板出现，不再用启动 toast；迁移成功即 dismiss。
       const preset_banner = document.createElement("div");
       preset_banner.setAttribute("data-typst-preset-banner", "1");
@@ -7489,6 +7520,12 @@ export default class TypstPlugin extends Plugin {
       return docIdOf(element) ?? (root === null ? null : root_doc_ids.get(root) ?? null);
     };
 
+    const structure = createTagSession({
+      doc:document, catalog:()=>tagTypes, english:tagEnglish, docId:mode_document_id,
+      jump:openEquationBlock, error:text=>showMessage(text,5000,"error"),
+    });
+    tags = structure;
+    stop_event_subscriptions.add(()=>structure.dispose());
     const equations = createEquationSession({document, referenceTemplate, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
     equationSession = equations;
     if (document.defaultView?.addEventListener) {
@@ -7509,12 +7546,12 @@ export default class TypstPlugin extends Plugin {
       });
     }
     const onEquationTransaction = (event: CustomEvent) => {
-      if (event.detail?.cmd === "transactions") tracker?.invalidate();
+      if (event.detail?.cmd === "transactions") { tracker?.invalidate(); structure.transaction(event.detail); }
       equations.transaction(event.detail);
     };
     this.eventBus.on("ws-main", onEquationTransaction);
     track_event_unsubscribe("ws-main", onEquationTransaction);
-    const syncIndexes = () => { tracker?.invalidate(); equations.sync(); };
+    const syncIndexes = () => { tracker?.invalidate(); structure.invalidate(); equations.sync(); };
     this.eventBus.on("sync-end", syncIndexes);
     track_event_unsubscribe("sync-end", syncIndexes);
 
@@ -7828,7 +7865,7 @@ export default class TypstPlugin extends Plugin {
         },
       };
     };
-    const exporter = createPortableDocumentExporter({document, createPlan: (capture, attrs, signal) =>
+    const exporter = createPortableDocumentExporter({document, navigation:structure.navigation, createPlan: (capture, attrs, signal) =>
       createExportPlan(capture.snapshot.docId, attrs, !!capture.typstMarker,
         new Set(capture.issues.filter(x=>x.code==='math-source-encoding').map(x=>x.id)), signal)});
     // A native inline reference owns its template. The older paragraph-level
@@ -7930,6 +7967,34 @@ export default class TypstPlugin extends Plugin {
         return fragment.content.firstElementChild;
       },
     }));
+    copilotChat = installCopilotChat(document, render_mode === "typst-first", async (content, display, signal) => {
+      // Chat text has no notebook scope. Never resolve note assets or packages for it.
+      const {source} = prepareMathSource({content, display, raw:false, fonts:font_families});
+      const target = {};
+      try {
+        const scheduled = await compile_scheduler.compile({
+          target, revision:1, priority:"visible", source, key:JSON.stringify(["copilot", display, source]),
+          execute: owned => run_compile(source, display, display === "inline", "math", owned),
+        }, signal);
+        if (stopped || signal.aborted || scheduled.status !== "success" ||
+            scheduled.generation !== compile_scheduler.generation || scheduled.result.kind !== "success") return null;
+        const result = scheduled.result;
+        const svg = mountSanitizedSvg(document.createElement("div"), result.svg);
+        applyBlockPresentationTheme(svg);
+        apply_inline_svg_size(svg, display === "block",
+          result.inlineBaselineEm === null ? null : result.inlineBaselineEm * blockPresentationUnitsPerEm);
+        if (display === "block") svg.style.cssText = "display:block;margin:0 auto";
+        return svg;
+      } finally {
+        compile_scheduler.releaseConsumer(target);
+      }
+    });
+    const stopModeListener = listenForGlobalMode(this, async mode => {
+      if (stopped || (mode !== "typst-first" && mode !== "katex-first")) return;
+      // Ignore stale broadcasts and never write a received setting back to disk.
+      const saved = await this.loadData("settings.json").catch(() => null);
+      if (!stopped && saved?.mode === mode) apply_render_mode(mode);
+    });
     const stopCopilotExports = installFormulaExportClient(this, async (job, signal) => {
       // Saved tree text is already decoded. The kernel resolved all document and block overrides.
       const plan = await createExportPlan(job.documentId, {}, false, new Set(), signal, true);
@@ -7942,7 +8007,7 @@ export default class TypstPlugin extends Plugin {
     let dismissDocumentExport: (()=>void)|null=null;
     let dismissFormulaIndex: (()=>void)|null=null;
     let indexedFormulaRoot: HTMLElement|null=null;
-    stop_document_export=()=>{stopCopilotExports();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
+    stop_document_export=()=>{stopModeListener();copilotChat?.dispose();stopCopilotExports();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
     const addDocumentExportMenu = createDocumentExportMenuInstaller();
     const on_document_mode_menu = (event: any) => {
       if (stopped) {
@@ -7994,6 +8059,9 @@ export default class TypstPlugin extends Plugin {
         if (indexRoot instanceof HTMLElement && indexRoot.matches('.protyle-wysiwyg')) {
           const current = () => !stopped && indexRoot.isConnected && !is_retired_scan_root(indexRoot) &&
             protyle.wysiwyg?.element === indexRoot && protyle.block?.rootID === doc_id && mode_document_id(indexRoot) === doc_id;
+          if (current()) menu.addItem({label:t("group.structure"),icon:"iconTags",click:()=>{
+            if (current()) void structure.open(doc_id,[]);
+          }});
           if (current()) addIndexMenu=()=>menu.addItem({label:t("index.searchLoadedFormulas"),click:()=>{
             if (!current() || dismissFormulaIndex !== null || dismissDocumentExport !== null) return;
             indexedFormulaRoot = indexRoot;
@@ -8077,6 +8145,7 @@ export default class TypstPlugin extends Plugin {
         const native_export_hook = installNativeExportTakeoverOn(
           window as unknown as { fetch: typeof fetch },
           {
+            navigation:structure.navigation,
             bake: (docId, title, signal) => exporter.bake(docId, title, signal),
             document: document as unknown as NativeExportDocument,
             origin: location.origin,
@@ -8085,6 +8154,8 @@ export default class TypstPlugin extends Plugin {
           },
         );
         this.nativeExportStop = () => native_export_hook.dispose();
+        const markdown = installMarkdownNavigation(window,structure.navigation,tagEnglish);
+        this.nativeExportStop = () => { markdown.dispose(); native_export_hook.dispose(); };
       }
     } catch (error) {
       console.warn("[typst] 原生导出接管安装失败，保持宿主原样:", error);
@@ -8996,6 +9067,14 @@ export default class TypstPlugin extends Plugin {
       const elements: HTMLElement[] = event?.detail?.blockElements ?? [];
       if (!menu || typeof menu.addItem !== "function") {
         return;
+      }
+      const owner = elements[0] && mode_document_id(elements[0]);
+      const ids = elements.map(el=>el.getAttribute("data-node-id") ?? "");
+      if (owner && ids.every(id=>/^\d{14}-[a-z0-9]{7}$/.test(id)) &&
+          elements.every(el=>mode_document_id(el)===owner && !el.closest(".protyle-wysiwyg__embed"))) {
+        menu.addItem({label:t("group.structure"),icon:"iconTags",click:()=>{
+          if (!stopped) void structure.open(owner,ids);
+        }});
       }
       if (elements.length === 1 && elements[0].getAttribute("data-type") === "NodeParagraph") {
         add_reference_menu(menu, elements[0]);

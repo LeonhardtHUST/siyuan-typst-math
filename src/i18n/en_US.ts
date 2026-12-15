@@ -2,6 +2,7 @@
  * English messages. Keys must match zh_CN exactly; see tests/i18n/i18n.test.mjs.
  */
 export const en_US: Readonly<Record<string, string>> = Object.freeze({
+  "copilot.chat.switch": "Switch chat formulas to {engine}",
   "export.reason.no-render": "The formula has no current preview. Check the formula and wait for its preview to update.",
   "export.reason.no-preview": "Switch the code block to preview and wait for the image to appear before downloading.",
   "export.reason.not-typst-block": "The original Typst block is unavailable. Check that its language is typst and reopen the block menu.",
@@ -70,6 +71,8 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "group.presets": "Presets & macros",
   "group.resources": "Fonts & resources",
   "group.export": "Export",
+  "group.structure": "Structure tags",
+  "structure.description": "Use the block menu to label one or more blocks. Changes here apply to all documents.",
   "group.history": "History",
   "appearance.showGuides": "Show guides",
   "appearance.motion": "Animation duration",
@@ -933,7 +936,7 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.export.shortcutMode.description": "When several formats are enabled, choose whether the shortcut opens the menu or exports directly.",
   "settings.export.preferredFormat.description": "Use this format for direct export. If it is disabled, the shortcut uses the first enabled format.",
   "settings.export.nativeExport": "Native document export",
-  "settings.export.nativeExportHint": "When enabled, SiYuan's own PDF/HTML export replaces \\t{} formulas with Typst images; failures fall back to native rendering. Reload the plugin or restart the app after toggling for it to take effect.",
+  "settings.export.nativeExportHint": "Render Typst formulas in PDF and HTML exports. Include tags and equations in PDF and Markdown navigation. Reload the plugin after changing this setting.",
   "index.exportCopied": "Exported result copied to clipboard",
   "index.exportCopyFailed": "The formula was exported, but copying failed. Check your downloads or review clipboard permissions.",
   "settings.export.shortcutMode": "Export shortcut",

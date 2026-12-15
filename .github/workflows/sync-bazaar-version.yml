@@ -22,14 +22,14 @@ concurrency:
 jobs:
   sync:
     name: Sync MARKETPLACE.md version
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout main
+      - name: Checkout master
         uses: actions/checkout@v6
         with:
-          ref: main
+          ref: master
           fetch-depth: 0
           persist-credentials: false
 
@@ -83,11 +83,11 @@ jobs:
           git push origin "HEAD:${branch}"
           pr_url="$(gh pr create \
             --repo "${GITHUB_REPOSITORY}" \
-            --base main \
+            --base master \
             --head "$branch" \
             --title "chore: sync bazaar declaration to v${version}" \
             --body "Automated post-release sync of MARKETPLACE.md's current bazaar version declaration to v${version}. The bazaar itself indexes plugin.json from the published Latest Release; this PR only keeps the in-repo declaration and checklist current.")"
           # Direct squash merge: a GITHUB_TOKEN-created PR does not trigger
           # pull_request workflows, so waiting for checks would deadlock. If the
-          # repository protects main, leave the PR for a maintainer instead.
+          # repository protects master, leave the PR for a maintainer instead.
           gh pr merge "$pr_url" --repo "${GITHUB_REPOSITORY}" --squash --delete-branch

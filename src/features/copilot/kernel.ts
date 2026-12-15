@@ -25,6 +25,12 @@ const titles: Record<Tool, string> = {
   formula_mode: "设置文档或公式语言",
   formula_export: "导出公式",
   formula_symbols: "查找数学符号",
+  formula_outline: "查看文档符号",
+  formula_trace: "追踪文档符号",
+  formula_usage: "统计公式写法",
+  formula_complete: "补全公式",
+  formula_check: "检查公式语法",
+  formula_help: "查看公式帮助",
 };
 
 async function request(path: string, body: object) {
@@ -41,6 +47,11 @@ const host: FormulaHost = {
   async readSettings() {
     if (!(await siyuan.storage.list(".")).some(entry => entry.name === "settings.json")) return null;
     return (await siyuan.storage.get("settings.json")).text();
+  },
+  modeChanged(mode) {
+    // Saving is already confirmed. Offline windows will read the mode on startup.
+    try { void siyuan.rpc?.broadcast("formulaGlobalMode", [mode]).catch(() => {}); }
+    catch { /* Older hosts can lack broadcast. */ }
   },
   writeSettings: text => siyuan.storage.put("settings.json", text),
   async settings() {

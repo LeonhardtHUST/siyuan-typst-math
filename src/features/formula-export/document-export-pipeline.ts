@@ -1,3 +1,4 @@
+import type { NavEntry } from "../structure-tags/navigation.ts";
 import { createAbortScope, throwIfAborted } from "../../libs/abort-compat.ts";
 import { captureDocumentMarkup, type CapturedMarkup } from "./document-export-host.ts";
 import { createDocumentExportRunner, FormulaExportFailure, runWithExportSignal, type ExportJobOptions, type ExportProgress, type ExportResult } from "./document-export-job.ts";
@@ -15,6 +16,7 @@ type EnginePlan = Readonly<{ prepare: ExportJobOptions["prepare"];
   resourceVersions?: (formulaIds: readonly string[]) => Iterable<readonly [workspacePath: string, sha256: string]> }>;
 export type ExportPipelineProgress = Readonly<{ stage: "read" | "compile" | "assemble" | "verify" } & Partial<ExportProgress>>;
 export type ExportPipelineOptions = Readonly<{
+  navigation?(docId:string, signal:AbortSignal):Promise<readonly NavEntry[]>;
   document: Document;
   input?: Input;
   createPlan: (capture: CapturedMarkup, attrs: Awaited<ReturnType<Input["attrs"]>>, signal: AbortSignal) => Promise<EnginePlan> | EnginePlan;
@@ -102,7 +104,8 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
         let svgFormulaIds: readonly string[] = [], rasterPaths: readonly string[] = [];
         const sha = async (bytes:Uint8Array) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new Uint8Array(bytes))),
           x=>x.toString(16).padStart(2,"0")).join("");
-        const artifact = await packageDocumentExport(markup,rendered,{signal,format,
+        const navigation = markup.anchors?.size ? await options.navigation?.(docId,signal) : undefined;
+        const artifact = await packageDocumentExport(markup,rendered,{signal,format,navigation,
           async loadAsset(path, taskSignal, ceiling) {
             const asset = await input.asset(path,taskSignal,ceiling);
             if (asset && asset.bytes.byteLength > 0 && asset.bytes.byteLength <= ceiling) {
