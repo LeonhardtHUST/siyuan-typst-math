@@ -43,10 +43,10 @@ function fixture() {
 /** @param {Fixture} f @returns {Receipts} */
 const receipts = ({ capture, ci, release }) => [capture, ci, release];
 
-/** @param {Code} code @param {Receipts} inputs */
-function rejects(code, inputs) {
+/** @param {Code} code @param {Receipts} inputs @param {string} [label] */
+function rejects(code, inputs, label) {
   // Exact shape: no archive/artifact ID, path, digest, or free-form diagnostic.
-  assert.deepEqual(reconcile(...inputs), { ok: false, code });
+  assert.deepEqual(reconcile(...inputs), { ok: false, code }, label);
 }
 
 /** @param {unknown} value */
@@ -57,16 +57,16 @@ function freezeData(value) {
   }
 }
 
-/** @param {string} name @param {Code} code @param {(f: Fixture) => void} mutate */
-function control(name, code, mutate) {
-  test(name, () => {
-    const f = fixture();
-    mutate(f);
-    const before = structuredClone(f);
-    freezeData(f);
-    rejects(code, receipts(f));
-    assert.deepEqual(f, before);
-  });
+// Keep the common receipts frozen. Each probe replaces only the affected
+// records, so one failed check cannot contaminate the next comparison.
+/** @param {Fixture} base */
+function checkReceipts(base) {
+  freezeData(base);
+  /** @param {Code} code @param {Partial<Fixture>} changes @param {string} label */
+  return (code, changes, label) => {
+    freezeData(changes);
+    rejects(code, receipts({ ...base, ...changes }), label);
+  };
 }
 
 test('binds both outputs and all submitted assets, independent of property and row order', () => {
@@ -154,106 +154,114 @@ test('does not accept out-of-scope fields on capture or individual member rows',
   }]);
 });
 
-control('invalid capture digest', 'invalid', ({ capture }) => { capture.bunLock = sha('A'); });
-control('invalid P0 lock digest', 'invalid', ({ ci }) => { ci.inputs.assetLock = 'x'; });
-control('invalid P0 entry digest', 'invalid', ({ ci }) => { ci.artifact.entry = sha('e') + '\n'; });
-control('invalid archive digest', 'invalid', ({ release }) => { release.archive.sha256 = sha('z'); });
-control('invalid member digest', 'invalid', ({ release }) => { release.archive.fileMembers[0].sha256 = ''; });
-control('unknown output stage', 'invalid', ({ capture }) => { capture.outputs[0].stage = 'main'; });
-control('known stage at the other prescribed path', 'invalid', ({ capture }) => { capture.outputs[0].path = 'typst-worker.mjs'; });
-control('case variant is not the prescribed output path', 'invalid', ({ capture }) => { capture.outputs[0].path = 'INDEX.js'; });
-
-for (const size of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity, '17']) {
-  test(`invalid member size: ${size} (${typeof size})`, () => {
-    const { capture, ci, release } = fixture();
-    rejects('invalid', [{ ...capture, assetsBefore: [{ ...capture.assetsBefore[0], size }] }, ci, release]);
-  });
-}
-
-for (const path of [
-  '', '/root.bin', '//server/asset.bin', 'C:asset.bin', 'C:/asset.bin', 'assets\\file', 'assets/',
-  'assets//file', './assets/file', 'assets/../file', 'assets\u0000/file', 'assets/evil\nfile', 'file\ud800',
-  'assets/file?raw', 'assets/file#id', 'https://example.test/file', 'assets./file',
-]) {
-  test(`invalid receipt path: ${JSON.stringify(path)}`, () => {
-    const { capture, ci, release } = fixture();
-    capture.assetsBefore[0].path = path;
-    rejects('invalid', [capture, ci, release]);
-    capture.assetsBefore[0].path = 'wasm/compiler.wasm';
-    release.archive.fileMembers[2].path = path;
-    rejects('invalid', [capture, ci, release]);
-  });
-}
-
-control('UTF-8 ZIP name length bound', 'invalid', ({ release }) => {
-  release.archive.fileMembers[4].path = 'é'.repeat(32768);
-});
-control('asset lock row bound', 'invalid', ({ capture }) => {
-  capture.assetsBefore = Array.from({ length: 513 }, () => capture.assetsBefore[0]);
-});
-control('ZIP file-member row bound', 'invalid', ({ release }) => {
-  release.archive.fileMembers = Array.from({ length: 257 }, () => release.archive.fileMembers[0]);
+test('validate each digest, output identity and table bound before matching receipts', () => {
+  const base = fixture();
+  const { capture, ci, release: { archive } } = base;
+  const check = checkReceipts(base);
+  check('invalid', { capture: { ...capture, bunLock: sha('A') } }, 'capture digest');
+  check('invalid', { ci: { ...ci, inputs: { ...ci.inputs, assetLock: 'x' } } }, 'P0 lock digest');
+  check('invalid', { ci: { ...ci, artifact: { ...ci.artifact, entry: sha('e') + '\n' } } }, 'P0 entry digest');
+  check('invalid', { release: { ok: true, archive: { ...archive, sha256: sha('z') } } }, 'archive digest');
+  for (const change of [{ stage: 'main' }, { path: 'typst-worker.mjs' }, { path: 'INDEX.js' }]) {
+    const outputs = [{ ...capture.outputs[0], ...change }, ...capture.outputs.slice(1)];
+    check('invalid', { capture: { ...capture, outputs } }, JSON.stringify(change));
+  }
+  const assetsBefore = Array(513).fill(capture.assetsBefore[0]);
+  const fileMembers = Array(257).fill(archive.fileMembers[0]);
+  check('invalid', { capture: { ...capture, assetsBefore } }, 'asset count');
+  check('invalid', { release: { ok: true, archive: { ...archive, fileMembers } } }, 'member count');
 });
 
-for (const stage of fixture().capture.outputs.map((row) => row.stage)) {
-  control(`missing ${stage}`, 'missing', ({ capture }) => {
-    capture.outputs = capture.outputs.filter((row) => row.stage !== stage);
-  });
-  control(`duplicate ${stage}`, 'duplicate', ({ capture }) => {
-    capture.outputs.push(capture.outputs.find((row) => row.stage === stage) ?? assert.fail('fixture stage missing'));
-  });
-  control(`${stage} size drifts`, 'drift', ({ capture }) => {
-    const row = capture.outputs.find((row) => row.stage === stage) ?? assert.fail('fixture stage missing');
-    row.size++;
-  });
-  control(`${stage} SHA-256 drifts`, 'drift', ({ capture }) => {
-    const row = capture.outputs.find((row) => row.stage === stage) ?? assert.fail('fixture stage missing');
-    row.sha256 = sha('f');
-  });
-}
-
-control('no captured assets', 'missing', ({ capture }) => { capture.assetsBefore = []; });
-control('no archive members', 'missing', ({ release }) => { release.archive.fileMembers = []; });
-for (const path of ['index.js', 'typst-worker.mjs', 'wasm/compiler.wasm', 'fonts/Café.otf']) {
-  control(`missing archive member: ${path}`, 'missing', ({ release }) => {
-    release.archive.fileMembers = release.archive.fileMembers.filter((row) => row.path !== path);
-  });
-}
-control('case folding is not used for lookup', 'missing', ({ release }) => { release.archive.fileMembers[3].path = 'fonts/CAFÉ.otf'; });
-control('parent directories are not stripped for lookup', 'missing', ({ release }) => { release.archive.fileMembers[0].path = 'dist/index.js'; });
-control('percent escapes are not decoded for lookup', 'missing', ({ release }) => { release.archive.fileMembers[0].path = '%69ndex.js'; });
-control('a lone decomposed spelling is not canonical even when its NFC counterpart is in the other receipt', 'invalid', ({ release }) => {
-  release.archive.fileMembers[3].path = 'fonts/Cafe\u0301.otf';
+test('asset and ZIP member paths and sizes must be valid on both sides of reconciliation', () => {
+  const { capture, ci, release } = fixture();
+  const asset = capture.assetsBefore[0];
+  const member = release.archive.fileMembers[2];
+  for (const size of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity, '17']) {
+    const label = `${size} (${typeof size})`;
+    rejects('invalid', [{ ...capture, assetsBefore: [{ ...asset, size }] }, ci, release], label);
+    const fileMembers = release.archive.fileMembers.with(2, { ...member, size });
+    rejects('invalid', [capture, ci, { ok: true, archive: { ...release.archive, fileMembers } }], label);
+  }
+  for (const path of [
+    '', '/root.bin', '//server/asset.bin', 'C:asset.bin', 'C:/asset.bin', 'assets\\file', 'assets/',
+    'assets//file', './assets/file', 'assets/../file', 'assets\u0000/file', 'assets/evil\nfile', 'file\ud800',
+    'assets/file?raw', 'assets/file#id', 'https://example.test/file', 'assets./file',
+  ]) {
+    rejects('invalid', [{ ...capture, assetsBefore: [{ ...asset, path }] }, ci, release], JSON.stringify(path));
+    const fileMembers = release.archive.fileMembers.with(2, { ...member, path });
+    rejects('invalid', [capture, ci, { ok: true, archive: { ...release.archive, fileMembers } }], JSON.stringify(path));
+  }
 });
 
-for (const [kind, name] of [
-  ['identical', 'fonts/Café.otf'],
-  ['case', 'fonts/CAFÉ.otf'],
-  ['NFC', 'fonts/Cafe\u0301.otf'],
-  ['case and NFC', 'fonts/CAFE\u0301.otf'],
-]) {
-  control(`duplicate asset path (${kind})`, 'duplicate', ({ capture }) => {
-    capture.assetsBefore.unshift({ ...capture.assetsBefore[1], path: name });
-  });
-  control(`duplicate archive path (${kind})`, 'duplicate', ({ release }) => {
-    release.archive.fileMembers.push({ ...release.archive.fileMembers[3], path: name });
-  });
-}
+test('every captured stage must occur exactly once and match both size and bytes', () => {
+  const base = fixture();
+  const { outputs } = base.capture;
+  const check = checkReceipts(base);
+  for (const [index, row] of outputs.entries()) {
+    const stage = row.stage;
+    const missing = outputs.filter(other => other !== row);
+    check('missing', { capture: { ...base.capture, outputs: missing } }, stage);
+    check('duplicate', { capture: { ...base.capture, outputs: [...outputs, row] } }, stage);
+    for (const change of [{ size: row.size + 1 }, { sha256: sha('f') }]) {
+      const changed = outputs.with(index, { ...row, ...change });
+      check('drift', { capture: { ...base.capture, outputs: changed } }, stage + ' ' + Object.keys(change));
+    }
+  }
+});
 
-control('ambiguous Unicode alias for the prescribed Worker member', 'duplicate', ({ release }) => {
-  release.archive.fileMembers.unshift({ ...release.archive.fileMembers[1], path: 'typst-worKer.mjs' });
+test('archive lookup requires complete canonical paths and rejects ambiguous aliases', () => {
+  const base = fixture();
+  const { capture, release: { archive } } = base;
+  const rows = archive.fileMembers;
+  const check = checkReceipts(base);
+  /** @param {typeof rows} fileMembers */
+  const zip = fileMembers => ({ release: { ok: true, archive: { ...archive, fileMembers } } });
+  check('missing', { capture: { ...capture, assetsBefore: [] } }, 'empty capture');
+  check('missing', zip([]), 'empty archive');
+  for (const row of rows.slice(0, 4)) {
+    check('missing', zip(rows.filter(other => other !== row)), row.path);
+  }
+  for (const path of ['dist/index.js', '%69ndex.js']) {
+    check('missing', zip(rows.with(0, { ...rows[0], path })), path);
+  }
+  check('missing', zip(rows.with(3, { ...rows[3], path: 'fonts/CAFÉ.otf' })), 'case');
+  check('invalid', zip(rows.with(3, { ...rows[3], path: 'fonts/Cafe\u0301.otf' })), 'NFC');
+  check('invalid', zip(rows.with(4, { ...rows[4], path: 'é'.repeat(32768) })), 'UTF-8 name limit');
+  check('invalid', zip(rows.with(0, { ...rows[0], sha256: '' })), 'empty digest');
+  for (const path of ['fonts/Café.otf', 'fonts/CAFÉ.otf', 'fonts/Cafe\u0301.otf', 'fonts/CAFE\u0301.otf']) {
+    const assetsBefore = [{ ...capture.assetsBefore[1], path }, ...capture.assetsBefore];
+    check('duplicate', { capture: { ...capture, assetsBefore } }, 'capture ' + path);
+    check('duplicate', zip([...rows, { ...rows[3], path }]), 'archive ' + path);
+  }
+  check('duplicate', zip([{ ...rows[1], path: 'typst-worKer.mjs' }, ...rows]), 'worker alias');
 });
-control('P0 entry digest drifts despite agreeing output and member rows', 'drift', ({ ci }) => { ci.artifact.entry = sha('f'); });
-control('P0 worker digest drifts despite agreeing Worker stages and member row', 'drift', ({ ci }) => { ci.artifact.worker = sha('f'); });
-control('main archive member size drifts', 'drift', ({ release }) => { release.archive.fileMembers[0].size++; });
-control('Worker archive member size drifts', 'drift', ({ release }) => { release.archive.fileMembers[1].size++; });
-control('Worker stages agree with each other but not with the archive and P0', 'drift', ({ ci, release }) => {
-  release.archive.fileMembers[1].sha256 = ci.artifact.worker = sha('f');
+
+test('detect drift between captured assets, both worker stages, CI and the raw archive', () => {
+  const base = fixture();
+  const { ci, capture, release: { archive } } = base;
+  const check = checkReceipts(base);
+  const rows = archive.fileMembers;
+  for (const key of ['entry', 'worker']) {
+    check('drift', { ci: { ...ci, artifact: { ...ci.artifact, [key]: sha('f') } } }, key);
+  }
+  for (const [i, row] of rows.entries()) {
+    if (row.path === 'docs/NOTICE') continue; // Not part of the build capture.
+    const fileMembers = rows.with(i, { ...row, size: row.size + 1 });
+    check('drift', { release: { ok: true, archive: { ...archive, fileMembers } } }, row.path);
+  }
+  const worker = rows.with(1, { ...rows[1], sha256: sha('f') });
+  check('drift', {
+    release: { ok: true, archive: { ...archive, fileMembers: worker } },
+    ci: { ...ci, artifact: { ...ci.artifact, worker: sha('f') } },
+  }, 'P0 and archive agree but worker stages differ');
+  const first = capture.assetsBefore[0];
+  const assetsBefore = capture.assetsBefore.with(0, { ...first, size: first.size + 1 });
+  check('drift', { capture: { ...capture, assetsBefore } }, 'first asset size');
+  const fileMembers = rows.with(3, { ...rows[3], sha256: sha('f') });
+  check('drift', { release: { ok: true, archive: { ...archive, fileMembers } } }, 'later asset digest');
+  check('drift', { ci: { ...ci, inputs: { ...ci.inputs, assetLock: sha('f') } } }, 'asset lock');
+  check('drift', { release: { ok: true, archive: { ...archive, sha256: sha('f') } } }, 'raw ZIP');
 });
-control('first asset size drifts without changing its name or digest', 'drift', ({ capture }) => { capture.assetsBefore[0].size++; });
-control('later asset digest drifts without changing its name or size', 'drift', ({ release }) => { release.archive.fileMembers[3].sha256 = sha('f'); });
-control('asset-lock digest drifts despite identical asset/member rows', 'drift', ({ ci }) => { ci.inputs.assetLock = sha('f'); });
-control('raw ZIP digest drifts despite identical inventory', 'drift', ({ release }) => { release.archive.sha256 = sha('f'); });
 
 test('Bun lock bytes are bound even with unchanged package IDs and archive inventory', () => {
   const f = fixture();
@@ -597,89 +605,30 @@ test('a packed archive binds the storage manifest and transports instead of raw 
     reconcileWithAssetLock(f.capture, f.ci, f.release, Buffer.from(lockBytes), Buffer.from(storageBytes)),
     expected,
   );
-  // Storage declaration row order is not significant; the archive is.
-  const reversed = fixture();
-  const reversedLock = bindAssetLock(reversed, assetLockBytes(declaredAssets(reversed)));
-  const reversedStorage = lockEncoder.encode(JSON.stringify({
-    schema: 1,
-    assets: [{
-      path: 'wasm/compiler.wasm',
-      rawSize: 17,
-      rawSha256: sha('3'),
-      transport: { path: TRANSPORT_PATH, codec: 'gzip', size: 9, sha256: sha('a') },
-    }],
-  }));
-  reversed.release.archive.fileMembers = reversed.release.archive.fileMembers
-    .filter((row) => row.path !== 'wasm/compiler.wasm')
-    .concat([TRANSPORT_MEMBER, { path: 'asset-storage.json', size: reversedStorage.length, sha256: digestBytes(reversedStorage) }]);
-  assert.deepEqual(reconcileWithAssetLock(reversed.capture, reversed.ci, reversed.release, reversedLock, reversedStorage), passResult(reversed));
-});
-
-test('a packed archive without asset-storage.json in the archive is missing', () => {
-  const f = fixture();
-  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
-  const storageBytes = packFixtureAssets(f);
-  f.release.archive.fileMembers = f.release.archive.fileMembers.filter((row) => row.path !== 'asset-storage.json');
-  rejectsPacked('missing', f, lockBytes, storageBytes);
-});
-
-test('a packed archive whose storage member bytes drift is drift', () => {
-  const f = fixture();
-  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
-  const storageBytes = packFixtureAssets(f);
-  const member = f.release.archive.fileMembers.find((row) => row.path === 'asset-storage.json');
-  assert.ok(member);
-  member.sha256 = sha('f');
-  rejectsPacked('drift', f, lockBytes, storageBytes);
-
-  const sized = fixture();
-  const sizedLock = bindAssetLock(sized, assetLockBytes(declaredAssets(sized)));
-  const sizedBytes = packFixtureAssets(sized);
-  const sizedMember = sized.release.archive.fileMembers.find((row) => row.path === 'asset-storage.json');
-  assert.ok(sizedMember);
-  sizedMember.size += 1;
-  rejectsPacked('drift', sized, sizedLock, sizedBytes);
-});
-
-test('a packed archive whose transport is missing or drifts is rejected', () => {
-  const missing = fixture();
-  const missingLock = bindAssetLock(missing, assetLockBytes(declaredAssets(missing)));
-  const missingStorage = packFixtureAssets(missing);
-  missing.release.archive.fileMembers = missing.release.archive.fileMembers.filter((row) => row.path !== TRANSPORT_PATH);
-  rejectsPacked('missing', missing, missingLock, missingStorage);
-
-  const shaDrift = fixture();
-  const shaDriftLock = bindAssetLock(shaDrift, assetLockBytes(declaredAssets(shaDrift)));
-  const shaDriftStorage = packFixtureAssets(shaDrift);
-  const shaDriftMember = shaDrift.release.archive.fileMembers.find((row) => row.path === TRANSPORT_PATH);
-  assert.ok(shaDriftMember);
-  shaDriftMember.sha256 = sha('f');
-  rejectsPacked('drift', shaDrift, shaDriftLock, shaDriftStorage);
-
-  const sizeDrift = fixture();
-  const sizeDriftLock = bindAssetLock(sizeDrift, assetLockBytes(declaredAssets(sizeDrift)));
-  const sizeDriftStorage = packFixtureAssets(sizeDrift);
-  const sizeDriftMember = sizeDrift.release.archive.fileMembers.find((row) => row.path === TRANSPORT_PATH);
-  assert.ok(sizeDriftMember);
-  sizeDriftMember.size += 1;
-  rejectsPacked('drift', sizeDrift, sizeDriftLock, sizeDriftStorage);
-});
-
-test('shipping both the raw asset and its transport is duplicate', () => {
-  const f = fixture();
-  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
-  const storageBytes = packFixtureAssets(f);
-  // Re-add the raw member the packed layout removed.
-  f.release.archive.fileMembers.push({ path: 'wasm/compiler.wasm', size: 17, sha256: sha('3') });
-  rejectsPacked('duplicate', f, lockBytes, storageBytes);
-});
-
-test('an undeclared packed-assets member is drift', () => {
-  const f = fixture();
-  const lockBytes = bindAssetLock(f, assetLockBytes(declaredAssets(f)));
-  const storageBytes = packFixtureAssets(f);
-  f.release.archive.fileMembers.push({ path: 'packed-assets/extra.gz.bin', size: 3, sha256: sha('b') });
-  rejectsPacked('drift', f, lockBytes, storageBytes);
+  // Clone the receipt before each edit. In particular TRANSPORT_MEMBER is shared
+  // by the fixture factory, so mutating it would poison subsequent cases.
+  const members = f.release.archive.fileMembers;
+  /** @param {typeof members} rows @param {Code} code @param {string} label */
+  const check = (rows, code, label) => {
+    const release = structuredClone(f.release);
+    release.archive.fileMembers = rows;
+    assert.deepEqual(reconcileWithAssetLock(f.capture, f.ci, release, lockBytes, storageBytes),
+      { ok:false, code }, label);
+  };
+  for (const path of ['asset-storage.json', TRANSPORT_PATH]) {
+    check(members.filter(row => row.path !== path), 'missing', path);
+    for (const field of ['size', 'sha256']) {
+      const rows = structuredClone(members);
+      const member = rows.find(row => row.path === path);
+      assert.ok(member);
+      if (field === 'size') member.size++;
+      else member.sha256 = sha('f');
+      check(rows, 'drift', path + ' ' + field);
+    }
+  }
+  check([...members, {path:'wasm/compiler.wasm', size:17, sha256:sha('3')}], 'duplicate', 'raw alongside packed');
+  check([...members, {path:'packed-assets/extra.gz.bin', size:3, sha256:sha('b')}], 'drift', 'unlisted transport');
+  assert.deepEqual(reconcileWithAssetLock(f.capture, f.ci, f.release, lockBytes, storageBytes), expected);
 });
 
 test('an invalid or non-byte storage witness is invalid', () => {

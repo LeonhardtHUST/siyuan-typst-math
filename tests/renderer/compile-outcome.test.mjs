@@ -17,99 +17,32 @@ function diagnostic(overrides = {}) {
   };
 }
 
-test("classifies missing diagnostics and non-empty bytes as a detached success", () => {
-  const inputBytes = bytes();
-  const outcome = classifyCompileOutcome({ result: inputBytes });
-  assert.equal(outcome.status, "success");
-  assert.deepEqual(outcome.result, bytes());
-  assert.notEqual(outcome.result, inputBytes);
-  assert.equal(outcome.diagnosticCount, 0);
-  assert.equal(outcome.errorCount, 0);
-  assert.equal(outcome.warningCount, 0);
-  assert.equal(outcome.infoCount, 0);
-  assert.equal(outcome.reason, null);
-  assert.match(outcome.message, /3 result bytes/);
-});
-
-test("classifies warning-only diagnostics with bytes as success", () => {
-  const outcome = classifyCompileOutcome({
-    result: bytes(),
-    diagnostics: [diagnostic()],
-  });
-  assert.equal(outcome.status, "success");
-  assert.equal(outcome.warningCount, 1);
-  assert.equal(outcome.errorCount, 0);
-  assert.deepEqual(outcome.diagnostics, [
-    {
-      severity: "warning",
-      message: "sample",
-      messageLength: 6,
-      messageTruncated: false,
-      package: "pkg",
-      path: "main.typ",
-      range: "1:1-1:2",
-    },
-  ]);
-});
-
-test("classifies info-only, empty array and empty Map diagnostics with bytes as success", () => {
-  const infoOutcome = classifyCompileOutcome({
-    result: bytes(),
-    diagnostics: [{ severity: "info", message: "note" }],
-  });
-  const arrayOutcome = classifyCompileOutcome({ result: bytes(), diagnostics: [] });
-  const mapOutcome = classifyCompileOutcome({ result: bytes(), diagnostics: new Map() });
-  assert.equal(infoOutcome.status, "success");
-  assert.equal(infoOutcome.infoCount, 1);
-  assert.equal(arrayOutcome.status, "success");
-  assert.equal(arrayOutcome.diagnosticCount, 0);
-  assert.equal(mapOutcome.status, "success");
-  assert.equal(mapOutcome.diagnosticCount, 0);
-});
-
-test("classifies an error diagnostic with bytes as compile-error and hides the bytes", () => {
-  const outcome = classifyCompileOutcome({
-    result: bytes(),
-    diagnostics: [diagnostic({ severity: "error", message: "bad math" })],
-  });
-  assert.equal(outcome.status, "compile-error");
-  assert.equal(outcome.result, null);
-  assert.equal(outcome.errorCount, 1);
-  assert.equal(outcome.diagnosticCount, 1);
-  assert.equal(outcome.reason, "compile-error");
-  assert.match(outcome.message, /1 error diagnostic/);
-});
-
-test("classifies an error diagnostic without bytes as compile-error instead of missing-result", () => {
-  const outcome = classifyCompileOutcome({
-    diagnostics: [diagnostic({ severity: "error", message: "no output" })],
-  });
-  assert.equal(outcome.status, "compile-error");
-  assert.equal(outcome.result, null);
-  assert.equal(outcome.errorCount, 1);
-});
-
-test("classifies no result bytes and no error diagnostics as missing-result", () => {
-  const inputs = [
-    {},
-    { result: null },
-    { result: undefined },
-    { result: new Uint8Array(0) },
-    { result: new Uint8Array(0), diagnostics: [] },
-  ];
-  for (const input of inputs) {
-    const outcome = classifyCompileOutcome(input);
-    assert.equal(outcome.status, "missing-result");
-    assert.equal(outcome.reason, "missing-result");
-    assert.equal(outcome.result, null);
+test("errors override bytes, while warnings and info preserve a detached result", () => {
+  const warning = diagnostic();
+  const error = diagnostic({severity:"error", message:"bad math"});
+  for (const [diagnostics, errors, warnings, info] of [
+    [undefined, 0, 0, 0], [[], 0, 0, 0], [new Map(), 0, 0, 0],
+    [[warning], 0, 1, 0], [[{severity:"info", message:"note"}], 0, 0, 1],
+    [[error], 1, 0, 0], [[warning, error], 1, 1, 0],
+  ]) {
+    for (const input of [{}, {result:null}, {result:undefined}, {result:bytes([])}, {result:bytes()}]) {
+      if (diagnostics !== undefined) input.diagnostics = diagnostics;
+      const outcome = classifyCompileOutcome(input);
+      const status = errors ? "compile-error" : input.result?.length ? "success" : "missing-result";
+      const context = JSON.stringify(input);
+      assert.equal(outcome.status, status, context);
+      assert.equal(outcome.reason, status === "success" ? null : status, context);
+      assert.deepEqual([outcome.errorCount, outcome.warningCount, outcome.infoCount, outcome.diagnosticCount],
+        [errors, warnings, info, errors + warnings + info], context);
+      if (warnings) assert.deepEqual(outcome.diagnostics[0], {...warning, messageLength:6, messageTruncated:false});
+      if (errors) assert.match(outcome.message, /1 error diagnostic/);
+      if (status === "success") {
+        assert.deepEqual(outcome.result, bytes());
+        assert.notEqual(outcome.result, input.result);
+        assert.match(outcome.message, /3 result bytes/);
+      } else assert.equal(outcome.result, null, context);
+    }
   }
-});
-
-test("classifies warnings without bytes as missing-result with warning counts", () => {
-  const outcome = classifyCompileOutcome({ diagnostics: [diagnostic()] });
-  assert.equal(outcome.status, "missing-result");
-  assert.equal(outcome.warningCount, 1);
-  assert.equal(outcome.errorCount, 0);
 });
 
 test("classifies Map diagnostics in insertion order and counts errors", () => {
@@ -136,7 +69,7 @@ test("rejects diagnostics that are neither arrays nor Maps", () => {
   }
 });
 
-test("rejects diagnostics with unknown severity or non-string messages", () => {
+test("rejects diagnostics with invalid severity, message or metadata", () => {
   const invalidEntries = [
     null,
     "diagnostic",
@@ -146,6 +79,10 @@ test("rejects diagnostics with unknown severity or non-string messages", () => {
     { severity: "warning", message: 42 },
     { severity: "warning", message: { toString() { throw new Error("toString must not run"); } } },
     Object.create(null),
+    diagnostic({ package: 5 }),
+    diagnostic({ path: {} }),
+    diagnostic({ range: [] }),
+    diagnostic({ package: new String("boxed") }),
   ];
   for (const entry of invalidEntries) {
     const outcome = classifyCompileOutcome({ result: bytes(), diagnostics: [entry] });
@@ -165,20 +102,6 @@ test('keeps Typst import trace hints as informational diagnostics without losing
   assert.equal(outcome.infoCount,2);
   assert.deepEqual(outcome.diagnostics.map(({severity})=>severity),['error','info','info']);
   assert.equal(outcome.diagnostics[0].path,'/project/nested/two.typ');
-});
-
-test("rejects diagnostics with non-string package, path or range values", () => {
-  const invalidEntries = [
-    diagnostic({ package: 5 }),
-    diagnostic({ path: {} }),
-    diagnostic({ range: [] }),
-    diagnostic({ package: new String("boxed") }),
-  ];
-  for (const entry of invalidEntries) {
-    const outcome = classifyCompileOutcome({ result: bytes(), diagnostics: [entry] });
-    assert.equal(outcome.status, "infrastructure-error");
-    assert.equal(outcome.reason, "invalid-diagnostic");
-  }
 });
 
 test("does not invoke iterators, toString or overridden Map methods", () => {

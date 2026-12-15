@@ -56,15 +56,73 @@ async function running(overrides = {}) { const state = harness(overrides); state
 function success(format = "svg") {
     return { type: "success", artifact: format === "pdf" ? { format, mediaType: "application/pdf", bytes: new ArrayBuffer(1), pageCount: 1 } : { format, pages: [{ pageIndex: 0, svg: "<svg/>", viewBox: { x: 0, y: 0, width: 1, height: 1 }, naturalSizePt: { width: 1, height: 1 }, inkBounds: null }] }, diagnostics: [], timings: { compileMs: 0, renderMs: 0, queryMs: 0 }, cache: { hit: false } };
 }
-test("source and inputs remain exact and are snapshotted", async () => { const state = harness(); const original = context(); const promise = state.client.execute(original); original.source = "mutated"; original.inputs.exact = "mutated"; await flush(); const worker = state.workers[0]; worker.ready(); assert.equal(worker.compile().job.context.source, context().source); assert.deepEqual(worker.compile().job.context.inputs, context().inputs); worker.result(); await promise; state.client.dispose(); });
-test("wrong instance and generation messages are ignored", async () => { const state = await running(); state.worker.result(undefined, { workerInstanceId: "wrong" }); state.worker.result(undefined, { generation: 999 }); assert.equal(state.client.snapshot().inFlight, 1); state.worker.result(); await state.promise; state.client.dispose(); });
-test("wrong job and duplicate terminal cannot settle next job", async () => { const state = await running(); const second = state.client.execute(context()); const old = state.worker.envelope("result", { jobId: state.worker.compile().job.jobId, outcome: success() }); state.worker.result(undefined, { jobId: 999 }); assert.equal(state.client.snapshot().inFlight, 1); state.worker.emit(old); await state.promise; state.worker.emit(old); assert.equal(state.client.snapshot().inFlight, 1); state.worker.result(); await second; assert.equal(state.client.snapshot().settledJobs, 2); state.client.dispose(); });
-test("format mismatch terminates session", async () => { const state = await running(); state.worker.result(success("pdf")); assert.equal((await state.promise).code, "format-mismatch"); assert.equal(state.worker.terminated, 1); state.client.dispose(); });
-for (const [name, message] of [["unknown kind", { protocolVersion: 1, kind: "unknown" }], ["unknown shape", null], ["wrong version", { protocolVersion: 2, kind: "ready" }], ["accessor", Object.defineProperty({}, "kind", { enumerable: true, get() { throw new Error("must not run"); } })]]) {
-    test(`${name} fails closed`, async () => { const state = await running(); state.worker.emit(message); assert.equal((await state.promise).type, "infrastructure-error"); assert.equal(state.worker.terminated, 1); state.client.dispose(); });
-}
-test("progress neither settles nor extends compile timeout", async () => { const state = await running({ jobTimeoutMs: 20 }); state.clock.advance(19); state.worker.emit(state.worker.envelope("progress", { jobId: state.worker.compile().job.jobId, phase: "rendering" })); state.clock.advance(1); assert.equal((await state.promise).code, "compile-timeout"); assert.equal(state.clock.tasks.size, 0); state.client.dispose(); });
-test("compile timeout rebuilds queued work with unique instance and job", async () => { const state = await running({ jobTimeoutMs: 20 }); const late = state.worker.listeners.get("message"); const old = state.worker.envelope("ready", { engine }); const second = state.client.execute(context()); state.clock.advance(20); assert.equal((await state.promise).code, "compile-timeout"); await flush(); const replacement = state.workers[1]; late({ data: old }); assert.equal(state.client.snapshot().workerGeneration, 2); assert.notEqual(replacement.init().workerInstanceId, old.workerInstanceId); replacement.ready(); assert.ok(replacement.compile().job.jobId > state.worker.compile().job.jobId); replacement.result(); await second; state.client.dispose(); });
+test("PDF round trip snapshots the engine, source, inputs, resources and returned buffer", async t => {
+    const identity = { ...engine };
+    const state = harness({ engineIdentity: identity });
+    t.after(() => state.client.dispose());
+    identity.fontDigest = "b".repeat(64);
+    const bytes = Uint8Array.of(4, 5, 6).buffer;
+    const original = context({ format: "pdf", resources: [
+        { virtualPath: "/project/image.bin", role: "asset", sizeBytes: 3, sha256: digest, payload: { type: "bytes", bytes } },
+    ] });
+    const promise = state.client.execute(original);
+    original.source = "mutated";
+    original.inputs.exact = "mutated";
+    new Uint8Array(bytes).fill(9);
+    await flush();
+    const worker = state.workers[0];
+    worker.ready();
+    const sent = worker.compile().job.context;
+    assert.equal(sent.source, context().source);
+    assert.deepEqual(sent.inputs, context().inputs);
+    assert.deepEqual([...new Uint8Array(sent.resources[0].payload.bytes)], [4, 5, 6]);
+    assert.equal(bytes.byteLength, 3);
+    const outcome = success("pdf");
+    worker.result(outcome);
+    const result = await promise;
+    assert.equal(result.type, "success");
+    assert.notEqual(result.artifact.bytes, outcome.artifact.bytes);
+    assert.equal(outcome.artifact.bytes.byteLength, 1);
+});
+
+test("stale sessions, incorrect jobs and duplicate results cannot drain the queue", async t => {
+    const state = await running();
+    t.after(() => state.client.dispose());
+    const second = state.client.execute(context());
+    const worker = state.worker;
+    const old = worker.envelope("result", {jobId: worker.compile().job.jobId, outcome: success()});
+    for (const stale of [{workerInstanceId:"wrong"}, {generation:999}, {jobId:999}]) {
+        worker.result(undefined, stale);
+        assert.equal(state.client.snapshot().inFlight, 1);
+        assert.equal(state.client.snapshot().settledJobs, 0);
+    }
+    worker.emit(old);
+    assert.equal((await state.promise).type, "success");
+    worker.emit(old);
+    assert.equal(state.client.snapshot().inFlight, 1);
+    worker.result();
+    assert.equal((await second).type, "compile-error");
+    assert.equal(state.client.snapshot().settledJobs, 2);
+});
+
+test("malformed and incompatible replies terminate the session", async () => {
+    for (const [name, message] of [
+        ["unknown kind", {protocolVersion: 1, kind: "unknown"}],
+        ["unknown shape", null],
+        ["wrong version", {protocolVersion: 2, kind: "ready"}],
+        ["accessor", Object.defineProperty({}, "kind", { enumerable:true, get() { throw new Error("must not run"); } })],
+        ["format-mismatch", undefined],
+    ]) {
+        const state = await running();
+        if (message === undefined) state.worker.result(success("pdf"));
+        else state.worker.emit(message);
+        const outcome = await state.promise;
+        assert.equal(outcome.type, "infrastructure-error", name);
+        if (name === "format-mismatch") assert.equal(outcome.code, name);
+        assert.equal(state.worker.terminated, 1, name);
+        state.client.dispose();
+    }
+});
 test("initialization timeout keeps the queue and retries once on a new session", async () => {
     const events = [];
     const state = harness({ initializationTimeoutMs: 10, onSessionEvent: (event) => events.push(event) });
@@ -99,7 +157,8 @@ test("initialization timeout keeps the queue and retries once on a new session",
     state.client.dispose();
 });
 test("a second initialization timeout fails the whole queue and resets the retry budget", async () => {
-    const state = harness({ initializationTimeoutMs: 10 });
+    const events = [];
+    const state = harness({ initializationTimeoutMs: 10, onSessionEvent: event => events.push(event) });
     const first = state.client.execute(context({ source: "first" }));
     const second = state.client.execute(context({ source: "second" }));
     await flush();
@@ -120,6 +179,11 @@ test("a second initialization timeout fails the whole queue and resets the retry
     state.clock.advance(10);
     await flush();
     assert.equal(state.workers.length, 4);
+    assert.deepEqual(events.map(event => [event.generation, event.reason ?? event.attempt, event.recoverable]), [
+        [1, 1, undefined], [1, "initialization-timeout", true],
+        [2, 2, undefined], [2, "initialization-timeout", false],
+        [3, 1, undefined], [3, "initialization-timeout", true], [4, 2, undefined],
+    ]);
     state.workers[3].ready();
     state.workers[3].result();
     assert.equal((await third).type, "compile-error");
@@ -142,10 +206,12 @@ test("a worker factory failure during the automatic retry restores the next requ
         },
     });
     const first = state.client.execute(context({ source: "first" }));
+    const queued = state.client.execute(context({source:"queued"}));
     await flush();
     assert.equal(calls, 1);
     state.clock.advance(10);
     assert.equal((await first).code, "worker-create-failed");
+    assert.equal((await queued).code, "worker-create-failed");
     await flush();
     assert.equal(calls, 2, "the automatic retry gets exactly one Worker creation attempt");
     assert.equal(workers.length, 1);
@@ -186,93 +252,41 @@ test("a worker factory failure during the automatic retry restores the next requ
     assert.equal(state.fetched.length, 1);
     state.client.dispose();
 });
-test("a create failure during the retried session drains the queue and still bounds the next episode", async () => {
-    const events = [];
-    const workers = [];
-    let calls = 0;
-    const state = harness({
-        initializationTimeoutMs: 10,
-        onSessionEvent: (event) => events.push(event),
-        workerFactory: () => {
-            calls += 1;
-            if (calls === 2)
-                throw new Error("worker factory failed during the automatic retry");
-            const worker = new FakeWorker();
-            workers.push(worker);
-            return worker;
-        },
-    });
-    const first = state.client.execute(context({ source: "first" }));
-    const second = state.client.execute(context({ source: "second" }));
-    await flush();
-    state.clock.advance(10);
-    assert.equal((await first).code, "worker-create-failed");
-    assert.equal((await second).code, "worker-create-failed");
-    assert.equal(calls, 2, "a create failure must never auto-trigger another Worker attempt");
-    assert.equal(state.clock.tasks.size, 0);
-    assert.equal(state.client.snapshot().jobs, 0);
-    // 下一回合：首次 init timeout 仍重试一次，但第二次超时照旧整队失败且事件 attempt 有界。
-    const third = state.client.execute(context({ source: "third" }));
-    await flush();
-    assert.equal(events.at(-1).type, "session-started");
-    assert.equal(events.at(-1).attempt, 1);
-    state.clock.advance(10);
-    await flush();
-    assert.equal(events.at(-1).type, "session-started");
-    assert.equal(events.at(-1).attempt, 2);
-    assert.equal(calls, 4);
-    state.clock.advance(10);
-    assert.equal((await third).code, "initialization-timeout");
-    await flush();
-    assert.equal(calls, 4, "the second initialization timeout must not create another session");
-    assert.equal(workers[2].terminated, 1);
-    assert.equal(state.clock.tasks.size, 0);
-    assert.equal(state.client.snapshot().jobs, 0);
-    assert.deepEqual(events.map((event) => [event.type, event.generation, event.reason ?? event.attempt, event.recoverable]), [
-        ["session-started", 1, 1, undefined],
-        ["session-closed", 1, "initialization-timeout", true],
-        ["session-closed", 1, "worker-create-failed", false],
-        ["session-started", 2, 1, undefined],
-        ["session-closed", 2, "initialization-timeout", true],
-        ["session-started", 3, 2, undefined],
-        ["session-closed", 3, "initialization-timeout", false],
-    ]);
-    // 第二次超时后预算再次复位：又一个显式请求从 attempt=1 开始。
-    const fourth = state.client.execute(context({ source: "fourth" }));
-    await flush();
-    assert.equal(events.at(-1).type, "session-started");
-    assert.equal(events.at(-1).generation, 4);
-    assert.equal(events.at(-1).attempt, 1);
-    assert.equal(state.client.snapshot().workerGeneration, 4);
-    workers[3].ready();
-    workers[3].result();
-    assert.equal((await fourth).type, "compile-error");
-    state.client.dispose();
-});
 test("active job timeout is fail-fast and never re-executes the timed-out request", async () => {
     const state = await running({ jobTimeoutMs: 20 });
     const oldWorker = state.worker;
     const firstJobId = oldWorker.compile().job.jobId;
     const second = state.client.execute(context({ source: "second" }));
-    state.clock.advance(20);
+    const late = oldWorker.listeners.get("message");
+    const old = oldWorker.envelope("ready", {engine});
+    state.clock.advance(19);
+    oldWorker.emit(oldWorker.envelope("progress", {jobId:firstJobId, phase:"rendering"}));
+    state.clock.advance(1);
     assert.equal((await state.promise).code, "compile-timeout");
     await flush();
     assert.equal(state.workers.length, 2, "a timed-out active job restarts the session for queued work");
     const replacement = state.workers[1];
     assert.equal(oldWorker.sent.filter((message) => message.kind === "compile").length, 1, "the timed-out job must not be re-sent");
+    late({data:old});
+    assert.equal(state.client.snapshot().workerGeneration, 2);
+    assert.notEqual(replacement.init().workerInstanceId, old.workerInstanceId);
     replacement.ready();
     assert.ok(replacement.compile().job.jobId > firstJobId);
     assert.equal(replacement.compile().job.context.source, "second");
     replacement.result();
     assert.equal((await second).type, "compile-error");
     assert.equal(state.client.snapshot().settledJobs, 2);
+    assert.equal(state.clock.tasks.size, 0);
     state.client.dispose();
 });
 test("recoverable session restarts are observable and do not drop the queue", async () => {
     const events = [];
-    const state = await running({ rotateAfter: 1, onSessionEvent: (event) => events.push(event) });
+    const state = await running({ rotateAfter: 2, onSessionEvent: (event) => events.push(event) });
     state.worker.result();
     await state.promise;
+    const warm = state.client.execute(context());
+    state.worker.result();
+    await warm;
     const second = state.client.execute(context({ source: "after-rotation" }));
     await flush();
     assert.equal(state.workers.length, 2);
@@ -285,6 +299,11 @@ test("recoverable session restarts are observable and do not drop the queue", as
         ],
     );
     assert.equal(events[1].recoverable, true);
+    assert.equal(state.fetched.length, 1);
+    assert.equal(state.client.snapshot().cachedAssetBytes, 3);
+    for (const worker of state.workers) {
+        assert.deepEqual([...new Uint8Array(worker.init().assets[0].payload.bytes)], [1, 2, 3]);
+    }
     state.workers[1].ready();
     state.workers[1].result();
     assert.equal((await second).type, "compile-error");
@@ -330,7 +349,6 @@ test("a rotation factory failure rejects the job without closing the already-ret
     client.dispose();
 });
 
-test("rotation reboots with transferred owned copies but never refetches", async () => { const state = await running({ rotateAfter: 2 }); assert.deepEqual([...new Uint8Array(state.worker.init().assets[0].payload.bytes)], [1, 2, 3]); state.worker.result(); await state.promise; const second = state.client.execute(context()); state.worker.result(); await second; const third = state.client.execute(context()); await flush(); const replacement = state.workers[1]; assert.equal(state.fetched.length, 1); assert.equal(state.client.snapshot().cachedAssetBytes, 3); assert.deepEqual([...new Uint8Array(replacement.init().assets[0].payload.bytes)], [1, 2, 3]); replacement.ready(); replacement.result(); await third; state.client.dispose(); });
 test("locked asset fetch carries same-origin credentials, rejects redirects, and keeps its abort signal", async () => {
     const state = await running();
     const request = state.fetched[0];
@@ -406,45 +424,6 @@ test("cancellation grace does not extend existing hard compile deadline", async 
     state.clock.advance(1);
     assert.equal((await promise).code, "compile-timeout");
     assert.equal(state.clock.tasks.size, 0);
-    state.client.dispose();
-});
-test("configured engine is snapshotted before async initialization", async () => {
-    const identity = { ...engine };
-    const state = harness({ engineIdentity: identity });
-    identity.fontDigest = "b".repeat(64);
-    const promise = state.client.execute(context());
-    await flush();
-    state.workers[0].ready();
-    state.workers[0].result();
-    assert.equal((await promise).type, "compile-error");
-    state.client.dispose();
-});
-test("PDF terminal remains an independent owned buffer", async () => {
-    const state = harness();
-    const promise = state.client.execute(context({ format: "pdf" }));
-    await flush();
-    const worker = state.workers[0];
-    worker.ready();
-    const outcome = success("pdf");
-    worker.result(outcome);
-    const result = await promise;
-    assert.equal(result.type, "success");
-    assert.notEqual(result.artifact.bytes, outcome.artifact.bytes);
-    assert.equal(outcome.artifact.bytes.byteLength, 1);
-    state.client.dispose();
-});
-test("compile resource transfers preserve caller bytes and input snapshot", async () => {
-    const bytes = Uint8Array.of(4, 5, 6).buffer;
-    const state = harness();
-    const promise = state.client.execute(context({ resources: [{ virtualPath: "/project/image.bin", role: "asset", sizeBytes: 3, sha256: digest, payload: { type: "bytes", bytes } }] }));
-    new Uint8Array(bytes).fill(9);
-    await flush();
-    const worker = state.workers[0];
-    worker.ready();
-    assert.deepEqual([...new Uint8Array(worker.compile().job.context.resources[0].payload.bytes)], [4, 5, 6]);
-    assert.equal(bytes.byteLength, 3);
-    worker.result();
-    await promise;
     state.client.dispose();
 });
 test("jobless worker error fails initialization and clears all queued promises", async () => {

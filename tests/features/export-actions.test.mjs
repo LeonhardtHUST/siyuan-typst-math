@@ -42,13 +42,10 @@ test("下载：空文件名或抛异常都返回显式失败（不静默）", ()
   assert.match(result.reason, /boom/);
 });
 
-for (const { stage, cleanupThrows, expectedOrder } of [
-  { stage: "click", cleanupThrows: false, expectedOrder: ["append", "click", "remove", "revoke"] },
-  { stage: "click", cleanupThrows: true, expectedOrder: ["append", "click", "remove", "revoke"] },
-  { stage: "append", cleanupThrows: false, expectedOrder: ["append", "remove", "revoke"] },
-  { stage: "remove", cleanupThrows: false, expectedOrder: ["append", "click", "remove", "revoke"] },
-]) {
-  test(`下载：${stage} 抛错${cleanupThrows ? "且清理也抛错" : ""}时保留原始错误并清理`, () => {
+test("下载失败后释放临时锚点和 URL，清理异常保留原错误", () => {
+  const blob = new Blob(["x"]);
+  for (const [stage, cleanupThrows] of [["append"], ["click"], ["click", true], ["remove"]]) {
+    const expectedOrder = stage === "append" ? ["append", "remove", "revoke"] : ["append", "click", "remove", "revoke"];
     const body = new Set();
     const order = [];
     const revoked = [];
@@ -67,7 +64,7 @@ for (const { stage, cleanupThrows, expectedOrder } of [
         if (cleanupThrows) throw new Error("sentinel-cleanup-remove");
       },
     };
-    const result = triggerDownload(new Blob(["x"]), "a.svg", {
+    const result = triggerDownload(blob, "a.svg", {
       createObjectUrl: () => "blob:fake-body",
       createAnchor: () => anchor,
       appendToBody(node) {
@@ -82,11 +79,11 @@ for (const { stage, cleanupThrows, expectedOrder } of [
       },
     });
     assert.deepEqual(result, { ok: false, reason: failure.message });
-    assert.deepEqual(order, expectedOrder);
+    assert.deepEqual(order, expectedOrder, stage);
     assert.equal(body.size, 0, "临时锚点不能留在 fake body 中");
     assert.deepEqual(revoked, ["blob:fake-body"]);
-  });
-}
+  }
+});
 
 const makeRasterDeps = (loaded, encodedMime = "image/png") => {
   const drawn = [];
@@ -155,10 +152,10 @@ const beforeDecode = ["createCanvas", "getContext", "createImage", "createBlobUr
 const revokeStep = "revoke:blob:png-test";
 const rasterOrder = [...beforeDecode, "load", revokeStep, "fillRect", "drawImage", "toBlob"];
 
-for (const stage of [...beforeDecode, "decode", "fillRect", "drawImage", "toBlob", "revoke", "ok"]) {
-  test(`PNG 栅格化：${stage} 场景的结果和 URL 释放顺序`, async () => {
+test("PNG 栅格化按失败阶段停止，已分配的 URL 恰好释放一次", async () => {
+  const png = new Blob(["png"], { type: "image/png" });
+  for (const stage of [...beforeDecode, "decode", "fillRect", "drawImage", "toBlob", "revoke", "ok"]) {
     const order = [];
-    const png = new Blob(["png"], { type: "image/png" });
     const step = (name) => {
       order.push(name);
       if (stage === name) throw new Error(`sentinel-${stage}`);
@@ -196,14 +193,14 @@ for (const stage of [...beforeDecode, "decode", "fillRect", "drawImage", "toBlob
     };
     const result = await rasterizePng("<svg/>", { width: 10, height: 20, background: "#ffffff" }, deps);
     const success = stage === "ok" || stage === "revoke";
-    assert.equal(result, success ? png : null);
+    assert.equal(result, success ? png : null, stage);
     const expected = success ? rasterOrder
       : stage === "decode" ? [...beforeDecode, "error", revokeStep]
       : stage === "src" ? [...beforeDecode, revokeStep]
       : rasterOrder.slice(0, rasterOrder.indexOf(stage) + 1);
-    assert.deepEqual(order, expected);
-  });
-}
+    assert.deepEqual(order, expected, stage);
+  }
+});
 
 test("PNG 栅格化：超过单边或总像素限制时不分配画布", async () => {
   const { deps } = makeRasterDeps(true);

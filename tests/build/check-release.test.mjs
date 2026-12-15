@@ -559,135 +559,54 @@ test("rejects drift between plugin, package, repository, author, and version", a
   assert.match(messages, /repository name/);
 });
 
-test("rejects invalid semantic versions and minAppVersion values", async () => {
+test("a matching package version still requires valid manifest values and BCP 47 locales", async () => {
   const fixture = await createReleaseFixture();
-  await updatePlugin(fixture, (plugin) => {
+  await updatePlugin(fixture, plugin => {
     plugin.version = "v0.1.0";
     plugin.minAppVersion = "3";
-  });
-  await updatePackage(fixture, (packageManifest) => {
-    packageManifest.version = "v0.1.0";
-  });
-  const report = await validateRelease(releaseOptions(fixture));
-  const messages = errorMessages(report).join("\n");
-  assert.match(messages, /simple semantic version/);
-  assert.match(messages, /dotted numeric app version/);
-});
-
-test("rejects unknown backends and frontends", async () => {
-  const fixture = await createReleaseFixture();
-  await updatePlugin(fixture, (plugin) => {
     plugin.backends = ["all", "symbian"];
     plugin.frontends = ["all", "terminal"];
-  });
-  const report = await validateRelease(releaseOptions(fixture));
-  const messages = errorMessages(report).join("\n");
-  assert.match(messages, /plugin\.backends contains an unknown value: "symbian"/);
-  assert.match(messages, /plugin\.frontends contains an unknown value: "terminal"/);
-});
-
-test("rejects underscore language tags in manifest maps", async () => {
-  const fixture = await createReleaseFixture();
-  await updatePlugin(fixture, (plugin) => {
     plugin.readme = { default: "README.md", zh_CN: "README_zh_CN.md" };
   });
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.match(errorMessages(report).join("\n"), /must use BCP 47 tags/);
-});
-
-test("rejects missing root README, marketplace, and release notes files", async () => {
-  const fixture = await createReleaseFixture();
-  await fixture.removeDistFile("README.md");
-  await fixture.rebuildArchive();
-  assert.match(errorMessages(await validateRelease(releaseOptions(fixture))).join("\n"), /README\.md/);
-  await fixture.writeDistFile("README.md", readmeText("en"));
-  await fixture.removeDistFile("MARKETPLACE.md");
-  await fixture.rebuildArchive();
-  assert.match(errorMessages(await validateRelease(releaseOptions(fixture))).join("\n"), /MARKETPLACE\.md/);
-  await fixture.writeDistFile("MARKETPLACE.md", "# Typst Next marketplace notes\n");
-  await fixture.removeDistFile("RELEASE_NOTES.md");
-  await fixture.rebuildArchive();
-  assert.match(errorMessages(await validateRelease(releaseOptions(fixture))).join("\n"), /RELEASE_NOTES\.md/);
-});
-
-test("rejects a README that does not declare the repository identity", async () => {
-  const fixture = await createReleaseFixture();
-  await fixture.writeDistFile("README.md", "# Legacy Typst Plugin\n");
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.match(errorMessages(report).join("\n"), /does not declare the repository identity/);
-});
-
-test("rejects missing CREDITS and drift from the source CREDITS", async () => {
-  const fixture = await createReleaseFixture();
-  await fixture.removeDistFile("CREDITS.md");
-  await fixture.rebuildArchive();
-  assert.match(errorMessages(await validateRelease(releaseOptions(fixture))).join("\n"), /CREDITS\.md/);
-  await fixture.writeDistFile("CREDITS.md", "# Credits\n\nDifferent credits.\n");
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.match(errorMessages(report).join("\n"), /does not match the source CREDITS\.md/);
-});
-
-test("rejects a tampered CSL attribution list even when only the packaged copy changed", async () => {
-  // Adversarial check run by hand against a real out-of-tree candidate on 2026-12-06:
-  // editing the packaged ATTRIBUTION.md made the gate fail. This keeps that property
-  // in the suite, because the CSL list is an OBL-14 obligation artefact.
-  const fixture = await createReleaseFixture();
-  await fixture.writeDistFile("licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md", "# CSL attribution\n\nTampered.\n");
-  await fixture.rebuildArchive();
+  await updatePackage(fixture, pkg => { pkg.version = "v0.1.0"; });
   const messages = errorMessages(await validateRelease(releaseOptions(fixture))).join("\n");
-  assert.match(messages, /packaged licenses\/wasm-third-party\/csl-attribution\/ATTRIBUTION\.md does not match the source/);
+  assert.match(messages, /simple semantic version/);
+  assert.match(messages, /dotted numeric app version/);
+  assert.match(messages, /plugin\.backends contains an unknown value: "symbian"/);
+  assert.match(messages, /plugin\.frontends contains an unknown value: "terminal"/);
+  assert.match(messages, /must use BCP 47 tags/);
 });
 
-test("rejects a packaged RELEASE_NOTES.md that differs from the source", async () => {
+test("rebuilding a ZIP cannot hide missing or stale release documents", async () => {
   const fixture = await createReleaseFixture();
-  const staleText = "# Typst Next release notes\n\nStale paragraph from an earlier release.\n";
-  await fixture.writeDistFile("RELEASE_NOTES.md", staleText);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, false);
-  const sourceBytes = await readFile(join(fixture.workspace, "RELEASE_NOTES.md"));
-  assert.ok(
-    errorMessages(report).includes(
-      `packaged RELEASE_NOTES.md does not match the source RELEASE_NOTES.md ` +
-        `(source ${sha256OfBytes(sourceBytes)}, package ${sha256OfBytes(Buffer.from(staleText))})`,
-    ),
-    errorMessages(report).join(" | "),
-  );
-});
-
-test("rejects a packaged MARKETPLACE.md that differs from the source", async () => {
-  const fixture = await createReleaseFixture();
-  const staleText = "# Typst Next marketplace notes\n\nStale listing copy.\n";
-  await fixture.writeDistFile("MARKETPLACE.md", staleText);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, false);
-  assert.match(
-    errorMessages(report).join("\n"),
-    /packaged MARKETPLACE\.md does not match the source MARKETPLACE\.md/,
-  );
-});
-
-test("rejects a packaged readme that differs from its source readme", async () => {
-  const fixture = await createReleaseFixture();
-  // The identity claim stays intact, so only the source-vs-packaged digest can object.
-  await fixture.writeDistFile("README.md", `${readmeText("en")}\nStale paragraph.\n`);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  const messages = errorMessages(report).join("\n");
-  assert.match(messages, /packaged README\.md does not match the source README\.md/);
-  assert.equal(messages.includes("does not declare the repository identity"), false);
-});
-
-test("rejects a packaged LICENSE that differs from the source LICENSE", async () => {
-  const fixture = await createReleaseFixture();
-  // Still a phrasal GPLv3 stub, so only the source-vs-packaged digest can object.
+  const validate = async () => {
+    await fixture.rebuildArchive();
+    const report = await validateRelease(releaseOptions(fixture));
+    assert.equal(report.ok, false);
+    return errorMessages(report);
+  };
+  const documents = ["README.md", "MARKETPLACE.md", "RELEASE_NOTES.md", "CREDITS.md"];
+  for (const path of documents) {
+    await fixture.removeDistFile(path);
+  }
+  const missing = await validate();
+  for (const path of documents) {
+    assert.ok(missing.some(message => message.includes(path)), path);
+    const original = await readFile(join(fixture.workspace, path));
+    await fixture.writeDistFile(path, original + "\nStale paragraph.\n");
+  }
   await fixture.writeDistFile("LICENSE", "GNU GENERAL PUBLIC LICENSE\nVersion 3\n\nTruncated.\n");
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.match(errorMessages(report).join("\n"), /packaged LICENSE does not match the source LICENSE/);
+  const stale = await validate();
+  for (const path of [...documents, "LICENSE"]) {
+    const source = await readFile(join(fixture.workspace, path));
+    const packaged = await readFile(join(fixture.distDirectory, path));
+    assert.ok(stale.includes(
+      `packaged ${path} does not match the source ${path} (source ${sha256OfBytes(source)}, package ${sha256OfBytes(packaged)})`,
+    ), stale.join(" | "));
+  }
+  assert.doesNotMatch(stale.join("\n"), /does not declare the repository identity/);
+  await fixture.writeDistFile("README.md", "# Legacy Typst Plugin\n");
+  assert.match((await validate()).join("\n"), /does not declare the repository identity/);
 });
 
 test("rejects a LICENSE that is identical in source and package but is not the GPLv3 text", async () => {
@@ -700,25 +619,16 @@ test("rejects a LICENSE that is identical in source and package but is not the G
   assert.match(errorMessages(report).join("\n"), /packaged LICENSE is not the GPL version 3 text/);
 });
 
-test("rejects a packaged legal text that differs from its source", async () => {
+test("reconcile legal texts, CSL attribution and Print to PDF metadata against public sources", async () => {
   const fixture = await createReleaseFixture();
-  await fixture.writeDistFile(
+  const paths = [
     "licenses/typst/LICENSE",
-    "Typst license text.\n\nTruncated after the first paragraph.\n",
-  );
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.match(
-    errorMessages(report).join("\n"),
-    /packaged licenses\/typst\/LICENSE does not match the source/,
-  );
-});
-
-test("rejects byte drift in the Print to PDF license and source metadata", async () => {
-  const fixture = await createReleaseFixture();
-  const paths = ["licenses/siyuan-print-pdf/LICENSE", "licenses/siyuan-print-pdf/SOURCE.json"];
-  // Even changing only a newline must fail while dist and the rebuilt ZIP agree.
-  for (const path of paths) await fixture.writeDistFile(path, `${legalTexts[path]}\n`);
+    "licenses/wasm-third-party/csl-attribution/ATTRIBUTION.md",
+    "licenses/siyuan-print-pdf/LICENSE",
+    "licenses/siyuan-print-pdf/SOURCE.json",
+  ];
+  // Even a newline matters when dist and the rebuilt ZIP agree.
+  for (const path of paths) await fixture.writeDistFile(path, legalTexts[path] + "\n");
   await fixture.rebuildArchive();
   const report = await validateRelease(releaseOptions(fixture));
   assert.equal(report.ok, false);
@@ -728,18 +638,10 @@ test("rejects byte drift in the Print to PDF license and source metadata", async
       check === "license" && message.startsWith(`packaged ${path} does not match the source ${path} (`),
     ), path);
   }
-});
-
-test("reports a missing public legal text source instead of throwing", async () => {
-  const fixture = await createReleaseFixture();
   await fixture.removePublicFile("licenses/typst/LICENSE");
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, false);
-  assert.match(
-    errorMessages(report).join("\n"),
-    /cannot read source licenses\/typst\/LICENSE/,
-  );
+  const missing = await validateRelease(releaseOptions(fixture));
+  assert.equal(missing.ok, false);
+  assert.match(errorMessages(missing).join("\n"), /cannot read source licenses\/typst\/LICENSE/);
 });
 
 test("rejects locked asset hash drift", async () => {
@@ -769,40 +671,24 @@ test("rejects README local image references missing from the package", async () 
   assert.match(errorMessages(report).join("\n"), /references local image "asset\/missing\.png"/);
 });
 
-test("accepts structurally valid README showcase images", async () => {
+test("check a referenced README image through valid, truncated and corrupt PNG revisions", async () => {
   const fixture = await createReleaseFixture();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, true);
-  assert.equal(
-    errorMessages(report).some((message) => message.includes("readme image")),
-    false,
-    errorMessages(report).join(" | "),
-  );
-});
-
-test("rejects a truncated local PNG referenced by a README", async () => {
-  const fixture = await createReleaseFixture();
-  // Header-only stub: the IHDR is intact but the chunk stream stops before IEND.
-  await fixture.writeDistFile("asset/showcase.png", createPng(64, 64).subarray(0, 33));
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  const messages = errorMessages(report).join("\n");
-  assert.match(messages, /readme image "\.\/asset\/showcase\.png" in README\.md/);
-  assert.match(messages, /does not end with an IEND chunk/);
-});
-
-test("rejects a local PNG referenced by a README with a corrupt IDAT CRC", async () => {
-  const fixture = await createReleaseFixture();
-  const image = Buffer.from(createPng(64, 64));
+  const valid = await validateRelease(releaseOptions(fixture));
+  assert.equal(valid.ok, true);
+  assert.deepEqual(errorMessages(valid), []);
+  const image = createPng(64, 64);
   const idatStart = 8 + 25;
-  const idatLength = image.readUInt32BE(idatStart);
-  image[idatStart + 8 + idatLength] ^= 0xff;
-  await fixture.writeDistFile("asset/showcase.png", image);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  const messages = errorMessages(report).join("\n");
-  assert.match(messages, /readme image "\.\/asset\/showcase\.png" in README\.md/);
-  assert.match(messages, /has a chunk with an invalid CRC: IDAT/);
+  image[idatStart + 8 + image.readUInt32BE(idatStart)] ^= 0xff;
+  for (const [png, reason] of [
+    [image.subarray(0, 33), /does not end with an IEND chunk/],
+    [image, /has a chunk with an invalid CRC: IDAT/],
+  ]) {
+    await fixture.writeDistFile("asset/showcase.png", png);
+    await fixture.rebuildArchive();
+    const messages = errorMessages(await validateRelease(releaseOptions(fixture))).join("\n");
+    assert.match(messages, /readme image "\.\/asset\/showcase\.png" in README\.md/);
+    assert.match(messages, reason);
+  }
 });
 
 test("rejects icon dimension and size budget violations", async () => {
@@ -925,8 +811,8 @@ test("every accompanied legal text and license metadata file is individually req
   assert.ok("licenses/noto-cjk/upstream/LICENSE" in legalTexts);
   assert.ok("licenses/typst/NOTICE" in legalTexts);
   assert.ok("licenses/wasm-third-party/THIRD-PARTY-LICENSES.txt" in legalTexts);
+  const fixture = await createReleaseFixture();
   for (const relativePath of Object.keys(legalTexts)) {
-    const fixture = await createReleaseFixture();
     await fixture.removeDistFile(relativePath);
     await fixture.rebuildArchive();
     const report = await validateRelease(releaseOptions(fixture));
@@ -935,6 +821,7 @@ test("every accompanied legal text and license metadata file is individually req
       errorMessages(report).includes(`required package file is missing: ${relativePath}`),
       `expected a missing-file error for ${relativePath}, saw ${errorMessages(report).join(" | ")}`,
     );
+    await fixture.writeDistFile(relativePath, legalTexts[relativePath]);
   }
 });
 
@@ -1239,9 +1126,9 @@ async function packFixture(fixture, { raw = Buffer.from("packed font payload ∫
   return { raw, transport, transportPath, storage, sha256 };
 }
 
-test("accepts a packed release that replays the locked bytes", async () => {
+test("validate packed bytes, then reject duplicate storage, damaged transport and its removal", async () => {
   const fixture = await createReleaseFixture();
-  await packFixture(fixture);
+  const packed = await packFixture(fixture);
   const report = await validateRelease(releaseOptions(fixture));
   assert.deepEqual(errorMessages(report), []);
   assert.equal(report.ok, true);
@@ -1249,36 +1136,20 @@ test("accepts a packed release that replays the locked bytes", async () => {
   assert.equal(report.assets.checked, 1);
   assert.equal(report.assets.packedAssets, 1);
   assert.equal(report.assets.rawAssets, 0);
-});
 
-test("rejects a packed release that also ships the raw asset", async () => {
-  const fixture = await createReleaseFixture();
-  const packed = await packFixture(fixture);
+  const reject = async pattern => {
+    await fixture.rebuildArchive();
+    const failed = await validateRelease(releaseOptions(fixture));
+    assert.equal(failed.ok, false);
+    assert.match(errorMessages(failed).join("\n"), pattern);
+  };
   await fixture.writeDistFile("fonts/Test-Regular.ttf", packed.raw);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, false);
-  assert.match(errorMessages(report).join("\n"), /duplicate-storage/);
-});
-
-test("rejects a transport whose bytes do not match the manifest", async () => {
-  const fixture = await createReleaseFixture();
-  const packed = await packFixture(fixture);
+  await reject(/duplicate-storage/);
+  await fixture.removeDistFile("fonts/Test-Regular.ttf");
   const tampered = Buffer.from(packed.transport);
   tampered[tampered.length - 1] ^= 0xff;
   await fixture.writeDistFile(packed.transportPath, tampered);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, false);
-  assert.match(errorMessages(report).join("\n"), /transport-(size|hash)-mismatch|transport-decode-error/);
-});
-
-test("rejects missing assets when the manifest covers a raw removal", async () => {
-  const fixture = await createReleaseFixture();
-  const packed = await packFixture(fixture);
+  await reject(/transport-(size|hash)-mismatch|transport-decode-error/);
   await fixture.removeDistFile(packed.transportPath);
-  await fixture.rebuildArchive();
-  const report = await validateRelease(releaseOptions(fixture));
-  assert.equal(report.ok, false);
-  assert.match(errorMessages(report).join("\n"), /transport-missing/);
+  await reject(/transport-missing/);
 });

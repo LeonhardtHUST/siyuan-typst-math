@@ -359,6 +359,8 @@ test("conformance · 真实 Typlet 渲染黄金公式（rendered + 无告警）"
   const backend = createTypletBackend({ load: async () => real.module });
   const preload = await backend.preload();
   assert.equal(preload.ok, true, JSON.stringify(preload));
+  const allowedElements = new Set(mathMlAllowedElements);
+  const allowedAttributes = new Set(mathMlAllowedAttributes);
   for (const source of cleanFormulaConversations) {
     const outcome = backend.render(source, { displayMode: false });
     assert.equal(outcome.kind, "rendered", `${JSON.stringify(source)} → ${JSON.stringify(outcome)}`);
@@ -367,71 +369,10 @@ test("conformance · 真实 Typlet 渲染黄金公式（rendered + 无告警）"
     assert.match(outcome.markup, /<math[\s>]/, "必须是 MathML 输出");
     assert.deepEqual(outcome.warnings, [], `${JSON.stringify(source)} 不应有告警`);
     assert.ok(outcome.markup.length > 0 && outcome.markup.length < 4096);
-  }
-});
-
-test("conformance · 真实 Typlet 的 markup 与 renderToString 逐字节一致", { skip: realSkip }, () => {
-  const backend = createTypletBackend({ load: async () => real.module });
-  return backend.preload().then(() => {
-    for (const source of cleanFormulaConversations) {
-      const fromBackend = backend.render(source, { displayMode: false });
-      assert.equal(fromBackend.kind, "rendered");
-      const direct = real.module.renderToString(source, {
-        displayMode: false,
-        output: "mathml",
-        strict: false,
-        throwOnError: true,
-      });
-      assert.equal(fromBackend.markup, direct, "renderToResult(...).markup 必须等于 renderToString 的结果");
-    }
-  });
-});
-
-test("conformance · displayMode 影响 display 属性（真实模块）", { skip: realSkip }, async () => {
-  const backend = createTypletBackend({ load: async () => real.module });
-  await backend.preload();
-  const inline = backend.render("x^2", { displayMode: false });
-  const display = backend.render("x^2", { displayMode: true });
-  assert.match(display.markup, /display="block"/);
-  assert.doesNotMatch(inline.markup, /display="block"/);
-});
-
-test("conformance · 真实 Typlet 的 #for 落到完整编译器（unsupported）", { skip: realSkip }, async () => {
-  const backend = createTypletBackend({ load: async () => real.module });
-  await backend.preload();
-  const outcome = backend.render("#for i in range(3) [#i]", { displayMode: false });
-  assert.equal(outcome.kind, "needs-full-compiler");
-  assert.equal(outcome.reason, "unsupported");
-  assert.match(outcome.detail, /loops/);
-});
-
-test("conformance · 真实 Typlet 的语法错误落到 invalid", { skip: realSkip }, async () => {
-  const backend = createTypletBackend({ load: async () => real.module });
-  await backend.preload();
-  const outcome = backend.render("x^", { displayMode: false });
-  assert.equal(outcome.kind, "needs-full-compiler");
-  assert.equal(outcome.reason, "invalid");
-});
-
-test("conformance · 真实告警（链接被 Typlet 丢弃）不丢", { skip: realSkip }, async () => {
-  const backend = createTypletBackend({ load: async () => real.module });
-  await backend.preload();
-  const outcome = backend.render('#link("https://example.com")[a]', { displayMode: false });
-  assert.equal(outcome.kind, "rendered");
-  assert.equal(outcome.warnings.length, 1, "Typlet 的 trust=false 降级必须作为告警保留");
-  assert.equal(outcome.warnings[0].kind, "mathml-fallback");
-  assert.match(outcome.warnings[0].message, /left out a link/);
-  assert.match(outcome.warnings[0].message, /\[typlet:other\]/, "原始 kind 必须保留");
-});
-
-test("conformance · 真实 Typlet 输出通过无 DOM 预检，且元素/属性全在白名单内", { skip: realSkip }, async () => {
-  const backend = createTypletBackend({ load: async () => real.module });
-  await backend.preload();
-  const allowedElements = new Set(mathMlAllowedElements);
-  const allowedAttributes = new Set(mathMlAllowedAttributes);
-  for (const source of cleanFormulaConversations) {
-    const outcome = backend.render(source, { displayMode: false });
-    assert.equal(outcome.kind, "rendered");
+    assert.equal(outcome.markup, real.module.renderToString(source, {
+      displayMode:false, output:"mathml", strict:false, throwOnError:true,
+    }), source);
+    assert.doesNotMatch(outcome.markup, /display="block"/, source);
     assert.doesNotThrow(() => assertMathMlSafeText(outcome.markup), `${JSON.stringify(source)} 的输出应通过预检`);
     for (const match of outcome.markup.matchAll(/<\s*([A-Za-z][A-Za-z0-9:_-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) {
       const tag = match[1].toLowerCase();
@@ -447,6 +388,24 @@ test("conformance · 真实 Typlet 输出通过无 DOM 预检，且元素/属性
       }
     }
   }
+  assert.match(backend.render("x^2", {displayMode:true}).markup, /display="block"/);
+});
+
+test("真实 Typlet 在循环和语法错误后仍能渲染并保留告警", {skip:realSkip}, async () => {
+  const backend = createTypletBackend({ load: async () => real.module });
+  await backend.preload();
+  for (const [source, reason] of [["#for i in range(3) [#i]", "unsupported"], ["x^", "invalid"]]) {
+    const result = backend.render(source, {displayMode:false});
+    assert.equal(result.kind, "needs-full-compiler", source);
+    assert.equal(result.reason, reason, source);
+    if (reason === "unsupported") assert.match(result.detail, /loops/);
+  }
+  const outcome = backend.render('#link("https://example.com")[a]', { displayMode: false });
+  assert.equal(outcome.kind, "rendered");
+  assert.equal(outcome.warnings.length, 1, "Typlet 的 trust=false 降级必须作为告警保留");
+  assert.equal(outcome.warnings[0].kind, "mathml-fallback");
+  assert.match(outcome.warnings[0].message, /left out a link/);
+  assert.match(outcome.warnings[0].message, /\[typlet:other\]/, "原始 kind 必须保留");
 });
 
 test("conformance · profile 边界：overbrace 带 style（拒绝）、underbrace 不带（通过）", { skip: realSkip }, async () => {

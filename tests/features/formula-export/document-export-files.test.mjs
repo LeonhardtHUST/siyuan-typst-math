@@ -56,18 +56,19 @@ const filenameCases = [
   ['BMP slug uses NFC and keeps allowed punctuation', '.-Cafe\u0301  中文_2.v1-.', 'Café-中文_2.v1'],
   ['empty slug uses the existing fallback', '.. --.', 'document'],
 ];
-for (const [format, extension] of [['portable', 'html'], ['compact', 'zip']]) {
+test('portable and compact exports preserve titles and use the same Unicode-safe filename', async () => {
   for (const [label, title, base] of filenameCases) {
-    test(`${format} suggested filename: ${label}`, async () => {
-      const capture = newCapture({title});
-      const output = await make(capture, undefined, {format});
+    const capture = newCapture({title});
+    const result = noFreshResult(capture);
+    for (const [format, extension] of [['portable', 'html'], ['compact', 'zip']]) {
+      const output = await make(capture, result, {format});
       const html = format === 'compact' ? await readStoredIndexHtml(output.blob) : await output.blob.text();
-      assert.equal(/<title>(.*?)<\/title>/.exec(html)?.[1], title);
-      assert.ok(output.filename.isWellFormed(), 'suggested filename must have no unpaired UTF-16 surrogates');
-      assert.equal(output.filename, `${base}-math.${extension}`);
-    });
+      assert.equal(/<title>(.*?)<\/title>/.exec(html)?.[1], title, label);
+      assert.ok(output.filename.isWellFormed(), label);
+      assert.equal(output.filename, base + '-math.' + extension, label);
+    }
   }
-}
+});
 
 test('refuses dropped, doubled or changed formula slots, including frozen scope context', async () => {
   const capture = newCapture();

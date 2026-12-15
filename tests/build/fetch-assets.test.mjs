@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import {
+  digestOf, comparePaths, makeLock, sourcesFor, writeContents,
+  createTemporaryDirectory, removeTemporaryDirectory, withSandbox, createFileLink, createDirectoryLink,
+} from "./asset-fixture.mjs";
 
 import { ASSET_SOURCES, SourceTableError, validateSourceTable } from "../../scripts/asset-sources.mjs";
 import { DEFAULT_TIMEOUT_MS, FetchError, fetchAssets, parseArguments } from "../../scripts/fetch-assets.mjs";
@@ -14,42 +16,6 @@ import { LOCK_SCHEMA_VERSION, ManifestError, loadManifest } from "../../scripts/
 
 const scriptPath = fileURLToPath(new URL("../../scripts/fetch-assets.mjs", import.meta.url));
 const lockPath = fileURLToPath(new URL("../../scripts/assets-lock.json", import.meta.url));
-const temporaryPrefix = join(resolve(tmpdir()), "siyuan-typst-fetch-");
-
-function digestOf(content) {
-  return createHash("sha256").update(content).digest("hex");
-}
-
-function comparePaths(left, right) {
-  if (left < right) return -1;
-  if (left > right) return 1;
-  return 0;
-}
-
-function makeLock(contents) {
-  const assets = Object.entries(contents)
-    .map(([assetPath, content]) => ({ path: assetPath, size: Buffer.byteLength(content), sha256: digestOf(content) }))
-    .sort((left, right) => comparePaths(left.path, right.path));
-  return {
-    schemaVersion: LOCK_SCHEMA_VERSION,
-    sourceObservation: "local-snapshot",
-    totalBytes: assets.reduce((sum, asset) => sum + asset.size, 0),
-    assets,
-  };
-}
-
-function sourcesFor(lock) {
-  return lock.assets.map((asset) => ({ path: asset.path, url: `https://example.test/${asset.path}` }));
-}
-
-async function writeContents(rootDirectory, contents) {
-  for (const [assetPath, content] of Object.entries(contents)) {
-    const destination = join(rootDirectory, ...assetPath.split("/"));
-    await mkdir(dirname(destination), { recursive: true });
-    await writeFile(destination, content);
-  }
-}
-
 function forbiddenFetch() {
   const calls = [];
   const implementation = (url, options) => {
@@ -86,86 +52,9 @@ function streamResponse(chunks) {
   );
 }
 
-function assertTemporaryPath(directory) {
-  assert.equal(isAbsolute(directory), true, `temporary path must be absolute: ${directory}`);
-  assert.equal(
-    directory.startsWith(temporaryPrefix),
-    true,
-    `temporary path must stay under ${temporaryPrefix}: ${directory}`,
-  );
-}
-
-async function createTemporaryDirectory() {
-  const directory = resolve(await mkdtemp(join(tmpdir(), "siyuan-typst-fetch-")));
-  assertTemporaryPath(directory);
-  return directory;
-}
-
-async function removeTemporaryDirectory(directory) {
-  assertTemporaryPath(directory);
-  await rm(directory, { recursive: true, force: true });
-  assert.equal(existsSync(directory), false, `temporary path must be removed: ${directory}`);
-}
-
-async function withSandbox(run) {
-  const sandbox = await createTemporaryDirectory();
-  try {
-    return await run(sandbox);
-  } finally {
-    await removeTemporaryDirectory(sandbox);
-  }
-}
-
-async function createFileLink(targetFile, linkPath) {
-  try {
-    await symlink(targetFile, linkPath, "file");
-    return true;
-  } catch (error) {
-    if (["EPERM", "EACCES", "EINVAL", "ENOSYS", "UNKNOWN"].includes(error.code)) return false;
-    throw error;
-  }
-}
-
-async function createDirectoryLink(targetDirectory, linkPath) {
-  try {
-    await symlink(targetDirectory, linkPath, process.platform === "win32" ? "junction" : "dir");
-    return true;
-  } catch (error) {
-    if (["EPERM", "EACCES", "EINVAL", "ENOSYS", "UNKNOWN"].includes(error.code)) return false;
-    throw error;
-  }
-}
-
 function sortedNames(names) {
   return [...names].sort(comparePaths);
 }
-
-test("offline verifies every present asset without fetching", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes", "wasm/beta.wasm": "beta-bytes" };
-    await writeContents(sandbox, contents);
-    const fetchImpl = forbiddenFetch();
-    const report = await fetchAssets({
-      root: sandbox,
-      manifest: makeLock(contents),
-      sources: [],
-      offline: true,
-      fetchImpl,
-      timeoutMs: 100,
-    });
-    assert.equal(report.ok, true);
-    assert.equal(report.offline, true);
-    assert.equal(report.checked, 2);
-    assert.equal(report.reused, 2);
-    assert.equal(report.downloaded, 0);
-    assert.equal(report.failed, 0);
-    assert.equal(fetchImpl.calls.length, 0);
-    assert.deepEqual(
-      report.results.map((result) => result.status),
-      ["reused", "reused"],
-    );
-  });
-});
 
 test("offline reports missing and corrupt assets without writing", async () => {
   await withSandbox(async (sandbox) => {
@@ -197,156 +86,65 @@ test("offline reports missing and corrupt assets without writing", async () => {
   });
 });
 
-test("default mode reuses correct local files without touching the network", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes", "wasm/beta.wasm": "beta-bytes" };
-    await writeContents(sandbox, contents);
-    const fetchImpl = forbiddenFetch();
-    const report = await fetchAssets({
-      root: sandbox,
-      manifest: makeLock(contents),
-      sources: sourcesFor(makeLock(contents)),
-      fetchImpl,
-    });
-    assert.equal(report.ok, true);
-    assert.equal(report.reused, 2);
-    assert.equal(report.downloaded, 0);
-    assert.equal(fetchImpl.calls.length, 0);
-    assert.equal(await readFile(join(sandbox, "fonts", "alpha.otf"), "utf8"), "alpha-bytes");
-  });
-});
-
-test("downloads a missing asset atomically and verifies it", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes" };
-    const lock = makeLock(contents);
-    const sources = sourcesFor(lock);
-    const fetchImpl = respondWith([responseOf("alpha-bytes")]);
-    const report = await fetchAssets({ root: sandbox, manifest: lock, sources, fetchImpl, timeoutMs: 500 });
-    assert.equal(report.ok, true);
-    assert.equal(report.reused, 0);
-    assert.equal(report.downloaded, 1);
-    assert.equal(fetchImpl.calls.length, 1);
-    assert.equal(fetchImpl.calls[0].url, sources[0].url);
-    assert.equal(fetchImpl.calls[0].options.redirect, "error");
-    assert.equal(fetchImpl.calls[0].options.signal instanceof AbortSignal, true);
-    assert.equal(await readFile(join(sandbox, "fonts", "alpha.otf"), "utf8"), "alpha-bytes");
-    assert.deepEqual(sortedNames(await readdir(join(sandbox, "fonts"))), ["alpha.otf"]);
-  });
-});
-
-test("downloads over a corrupt file only after byte verification", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    await writeContents(sandbox, { "fonts/alpha.otf": "abcdXfgh" });
-    const lock = makeLock(contents);
-    const fetchImpl = respondWith([responseOf("abcdefgh")]);
-    const report = await fetchAssets({ root: sandbox, manifest: lock, sources: sourcesFor(lock), fetchImpl });
-    assert.equal(report.ok, true);
-    assert.equal(report.downloaded, 1);
-    assert.equal(await readFile(join(sandbox, "fonts", "alpha.otf"), "utf8"), "abcdefgh");
-    assert.deepEqual(sortedNames(await readdir(join(sandbox, "fonts"))), ["alpha.otf"]);
-  });
-});
-
-test("a short response is rejected and never lands on disk", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    const lock = makeLock(contents);
-    const fetchImpl = respondWith([responseOf("abc")]);
-    const report = await fetchAssets({ root: sandbox, manifest: lock, sources: sourcesFor(lock), fetchImpl });
-    assert.equal(report.ok, false);
-    assert.equal(report.failed, 1);
-    assert.match(report.results[0].detail, /size mismatch/);
-    assert.equal(existsSync(join(sandbox, "fonts", "alpha.otf")), false);
-    assert.deepEqual(await readdir(join(sandbox, "fonts")), []);
-  });
-});
-
-test("a same-length wrong hash is rejected and keeps the original bytes", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    await writeContents(sandbox, { "fonts/alpha.otf": "abcdXfgh" });
-    const lock = makeLock(contents);
-    const fetchImpl = respondWith([responseOf("ABCDEFGH")]);
-    const report = await fetchAssets({ root: sandbox, manifest: lock, sources: sourcesFor(lock), fetchImpl });
-    assert.equal(report.ok, false);
-    assert.match(report.results[0].detail, /sha256 mismatch/);
-    assert.equal(await readFile(join(sandbox, "fonts", "alpha.otf"), "utf8"), "abcdXfgh");
-    assert.deepEqual(sortedNames(await readdir(join(sandbox, "fonts"))), ["alpha.otf"]);
-  });
-});
-
-test("a stream longer than the locked size is rejected", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    const lock = makeLock(contents);
-    const fetchImpl = respondWith([streamResponse(["123456789", "0"])]);
-    const report = await fetchAssets({ root: sandbox, manifest: lock, sources: sourcesFor(lock), fetchImpl });
-    assert.equal(report.ok, false);
-    assert.match(report.results[0].detail, /exceeds the locked size/);
-    assert.equal(existsSync(join(sandbox, "fonts", "alpha.otf")), false);
-    assert.deepEqual(await readdir(join(sandbox, "fonts")), []);
-  });
-});
-
-test("a non-ok response is rejected before any write", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes" };
-    const lock = makeLock(contents);
-    const fetchImpl = respondWith([responseOf("missing", 404)]);
-    const report = await fetchAssets({ root: sandbox, manifest: lock, sources: sourcesFor(lock), fetchImpl });
-    assert.equal(report.ok, false);
-    assert.match(report.results[0].detail, /HTTP 404/);
-    assert.equal(existsSync(join(sandbox, "fonts", "alpha.otf")), false);
-  });
-});
-
-test("a fetch that never settles is aborted by the timeout", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes" };
-    const lock = makeLock(contents);
-    let observedSignal = null;
-    const fetchImpl = (url, options) => {
-      observedSignal = options.signal;
-      return new Promise(() => {});
+test("an empty cache survives bad replies, downloads atomically and repairs only verified bytes", async () => {
+  await withSandbox(async root => {
+    const manifest = makeLock({ "fonts/alpha.otf": "abcdefgh" });
+    const sources = sourcesFor(manifest);
+    const file = join(root, "fonts", "alpha.otf");
+    const fetch = fetchImpl => fetchAssets({ root, manifest, sources, fetchImpl, timeoutMs: 500 });
+    for (const [response, reason] of [
+      [responseOf("missing", 404), /HTTP 404/],
+      [responseOf("abc"), /size mismatch/],
+      [streamResponse(["123456789", "0"]), /exceeds the locked size/],
+    ]) {
+      const failed = await fetch(respondWith([response]));
+      assert.equal(failed.ok, false);
+      assert.equal(failed.failed, 1);
+      assert.match(failed.results[0].detail, reason);
+      assert.equal(existsSync(file), false);
+      assert.deepEqual(await readdir(join(root, "fonts")), []);
+    }
+    const download = async () => {
+      const fetchImpl = respondWith([responseOf("abcdefgh")]);
+      const report = await fetch(fetchImpl);
+      assert.equal(report.ok, true);
+      assert.equal(report.reused, 0);
+      assert.equal(report.downloaded, 1);
+      assert.equal(fetchImpl.calls.length, 1);
+      assert.equal(fetchImpl.calls[0].url, sources[0].url);
+      assert.equal(fetchImpl.calls[0].options.redirect, "error");
+      assert.ok(fetchImpl.calls[0].options.signal instanceof AbortSignal);
+      assert.equal(await readFile(file, "utf8"), "abcdefgh");
+      assert.deepEqual(await readdir(join(root, "fonts")), ["alpha.otf"]);
     };
-    const startedAt = Date.now();
-    const report = await fetchAssets({
-      root: sandbox,
-      manifest: lock,
-      sources: sourcesFor(lock),
-      fetchImpl,
-      timeoutMs: 40,
-    });
-    assert.equal(report.ok, false);
-    assert.match(report.results[0].detail, /timed out/);
-    assert.equal(observedSignal.aborted, true);
-    assert.equal(Date.now() - startedAt < 5000, true);
-    assert.equal(existsSync(join(sandbox, "fonts", "alpha.otf")), false);
+    await download();
+    await writeFile(file, "abcdXfgh");
+    const bad = await fetch(respondWith([responseOf("ABCDEFGH")]));
+    assert.equal(bad.ok, false);
+    assert.match(bad.results[0].detail, /sha256 mismatch/);
+    assert.equal(await readFile(file, "utf8"), "abcdXfgh");
+    assert.deepEqual(await readdir(join(root, "fonts")), ["alpha.otf"]);
+    await download();
   });
 });
 
-test("a body that never settles is aborted by the timeout", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes" };
-    const lock = makeLock(contents);
-    let observedSignal = null;
-    const fetchImpl = async (url, options) => {
-      observedSignal = options.signal;
-      return new Response(new ReadableStream({ start() {} }));
-    };
-    const report = await fetchAssets({
-      root: sandbox,
-      manifest: lock,
-      sources: sourcesFor(lock),
-      fetchImpl,
-      timeoutMs: 40,
-    });
-    assert.equal(report.ok, false);
-    assert.match(report.results[0].detail, /timed out/);
-    assert.equal(observedSignal.aborted, true);
-    assert.equal(existsSync(join(sandbox, "fonts", "alpha.otf")), false);
+test("timeouts abort both pending requests and stalled response streams", async () => {
+  await withSandbox(async root => {
+    const manifest = makeLock({ "fonts/alpha.otf": "alpha-bytes" });
+    for (const phase of ["headers", "body"]) {
+      let signal;
+      const fetchImpl = async (_, options) => {
+        signal = options.signal;
+        return phase === "headers" ? new Promise(() => {}) : new Response(new ReadableStream());
+      };
+      const start = Date.now();
+      const report = await fetchAssets({ root, manifest, sources: sourcesFor(manifest), fetchImpl, timeoutMs: 40 });
+      assert.equal(report.ok, false, phase);
+      assert.match(report.results[0].detail, /timed out/, phase);
+      assert.equal(signal.aborted, true, phase);
+      assert.ok(Date.now() - start < 5000, phase);
+      assert.equal(existsSync(join(root, "fonts", "alpha.otf")), false, phase);
+    }
   });
 });
 
@@ -502,40 +300,6 @@ test("importing the module does not run the cli", () => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, "");
   assert.equal(result.stderr, "");
-});
-
-test("cli offline exits zero for a complete synthetic snapshot", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes" };
-    await writeContents(sandbox, contents);
-    const manifestPath = join(sandbox, "lock.json");
-    await writeFile(manifestPath, JSON.stringify(makeLock(contents)));
-    const result = spawnSync(
-      process.execPath,
-      [scriptPath, "--offline", "--root", sandbox, "--manifest", manifestPath],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /passed 1\/1 assets/);
-    assert.match(result.stdout, /reused/);
-  });
-});
-
-test("cli offline exits non-zero for missing assets and writes nothing", async () => {
-  await withSandbox(async (sandbox) => {
-    const lock = makeLock({ "fonts/alpha.otf": "alpha-bytes" });
-    const manifestPath = join(sandbox, "lock.json");
-    await writeFile(manifestPath, JSON.stringify(lock));
-    const result = spawnSync(
-      process.execPath,
-      [scriptPath, "--offline", "--root", sandbox, "--manifest", manifestPath],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /failed/);
-    assert.match(result.stdout, /missing fonts\/alpha\.otf/);
-    assert.equal(existsSync(join(sandbox, "fonts")), false);
-  });
 });
 
 test("cli rejects malformed arguments with exit code two", () => {

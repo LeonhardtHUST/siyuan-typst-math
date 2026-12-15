@@ -37,7 +37,7 @@ export function toolbarGroup(id: string) {
 
 export function createToolbarDivider(doc: Pick<Document, "createElement">) {
   const line = doc.createElement("span");
-  line.setAttribute("data-typst-divider", "");
+  line.setAttribute("class", "typst-toolbar-divider");
   line.setAttribute("aria-hidden", "true");
   return line;
 }

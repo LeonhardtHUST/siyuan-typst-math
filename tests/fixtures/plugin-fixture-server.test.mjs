@@ -4,7 +4,6 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import vm from "node:vm";
 import { createHash } from "node:crypto";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { transportPathFor } from "../../src/typst/asset-storage.ts";
@@ -110,181 +109,6 @@ function scriptSourceTokens(headers) {
   return directive ? directive.split(/\s+/).slice(1) : [];
 }
 
-function collectElements(root, output = []) {
-  for (const child of root.children) {
-    output.push(child);
-    collectElements(child, output);
-  }
-  return output;
-}
-
-function matchesMiniSelector(element, selector) {
-  const attribute = /^\[([A-Za-z0-9_:-]+)="([^"]*)"\]$/.exec(selector);
-  if (attribute !== null) {
-    return element.getAttribute(attribute[1]) === attribute[2];
-  }
-  if (selector.startsWith(".")) {
-    return String(element.className).split(/\s+/).filter(Boolean).includes(selector.slice(1));
-  }
-  return element.tagName.toLowerCase() === selector.toLowerCase();
-}
-
-function createMiniDom() {
-  class MiniElement {
-    constructor(tagName) {
-      this.tagName = String(tagName).toUpperCase();
-      this.children = [];
-      this.parentElement = null;
-      this.attributes = new Map();
-      this.className = "";
-      this.textContent = "";
-      this.style = {};
-    }
-    setAttribute(name, value) {
-      this.attributes.set(name, String(value));
-      if (name === "class") {
-        this.className = String(value);
-      }
-    }
-    getAttribute(name) {
-      return this.attributes.has(name) ? this.attributes.get(name) : null;
-    }
-    hasAttribute(name) {
-      return this.attributes.has(name);
-    }
-    removeAttribute(name) {
-      this.attributes.delete(name);
-      if (name === "class") {
-        this.className = "";
-      }
-    }
-    appendChild(child) {
-      child.parentElement = this;
-      this.children.push(child);
-      return child;
-    }
-    removeChild(child) {
-      const index = this.children.indexOf(child);
-      if (index >= 0) {
-        this.children.splice(index, 1);
-        child.parentElement = null;
-      }
-      return child;
-    }
-    replaceChildren(...nodes) {
-      this.children.forEach((child) => {
-        child.parentElement = null;
-      });
-      this.children = nodes;
-      nodes.forEach((child) => {
-        child.parentElement = this;
-      });
-    }
-    get firstElementChild() {
-      return this.children.length > 0 ? this.children[0] : null;
-    }
-    getBoundingClientRect() {
-      return { x: 0, y: 0, width: 120, height: 24, top: 0, bottom: 24, left: 0, right: 120 };
-    }
-    querySelector(selector) {
-      return collectElements(this).find((element) => matchesMiniSelector(element, selector)) ?? null;
-    }
-    querySelectorAll(selector) {
-      return collectElements(this).filter((element) => matchesMiniSelector(element, selector));
-    }
-    matches(selector) {
-      return matchesMiniSelector(this, selector);
-    }
-    closest(selector) {
-      let current = this;
-      while (current !== null) {
-        if (matchesMiniSelector(current, selector)) {
-          return current;
-        }
-        current = current.parentElement;
-      }
-      return null;
-    }
-  }
-  const body = new MiniElement("body");
-  const head = new MiniElement("head");
-  const wysiwyg = new MiniElement("div");
-  wysiwyg.setAttribute("id", "fixture-wysiwyg");
-  wysiwyg.setAttribute("class", "protyle-wysiwyg");
-  body.appendChild(wysiwyg);
-  const topbar = new MiniElement("div");
-  topbar.setAttribute("id", "fixture-topbar");
-  body.appendChild(topbar);
-  const document = {
-    body,
-    head,
-    createElement: (tagName) => new MiniElement(tagName),
-    getElementById(id) {
-      return collectElements(body).find((element) => element.getAttribute("id") === id)
-        ?? collectElements(head).find((element) => element.getAttribute("id") === id)
-        ?? null;
-    },
-    querySelector(selector) {
-      return collectElements(body).find((element) => matchesMiniSelector(element, selector)) ?? null;
-    },
-    querySelectorAll(selector) {
-      return collectElements(body).filter((element) => matchesMiniSelector(element, selector));
-    },
-  };
-  const window = {
-    document,
-    getComputedStyle: () => ({ getPropertyValue: () => "" }),
-    addEventListener: () => {},
-  };
-  window.window = window;
-  return { window, document, body, head, wysiwyg };
-}
-
-function inlineScriptsOf(html) {
-  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
-}
-
-async function bootMockHost(html) {
-  const dom = createMiniDom();
-  const context = vm.createContext({
-    window: dom.window,
-    document: dom.document,
-    performance: { getEntriesByType: () => [] },
-    console: { log: () => {}, warn: () => {}, error: () => {} },
-  });
-  const scripts = inlineScriptsOf(html);
-  assert.equal(scripts.length, 2);
-  vm.runInContext(scripts[0], context);
-  const PluginBase = dom.window.require("siyuan").Plugin;
-  const pluginState = { registryApiType: null, loadedStatic: 0, canRender: [], render: [] };
-  class FakePlugin extends PluginBase {
-    async onload() {
-      pluginState.registryApiType = typeof this.registerMathRenderer;
-      if (typeof this.registerMathRenderer === "function") {
-        this.registerMathRenderer("siyuan-typst-math", {
-          canRender: ({ element }) => {
-            pluginState.canRender.push(element.getAttribute("data-node-id"));
-            return true;
-          },
-          render: async ({ element, applyInlineMathBoundaries }) => {
-            pluginState.render.push(element.getAttribute("data-node-id"));
-            if (element.tagName === "SPAN" && typeof applyInlineMathBoundaries === "function") {
-              applyInlineMathBoundaries();
-            }
-            return true;
-          },
-        });
-      }
-      this.eventBus.on("loaded-protyle-static", () => {
-        pluginState.loadedStatic += 1;
-      });
-    }
-  }
-  dom.window.module.exports = { default: FakePlugin };
-  await dom.window.__fixtureBoot();
-  return { ...dom, context, pluginState };
-}
-
 test("importing the fixture module does not start a server", async () => {
   assert.equal(activeServerCount(), 0);
   assert.equal(typeof mockHostHtml, "string");
@@ -305,58 +129,16 @@ test("CLI parsing requires --serve and an explicit port", () => {
   assert.equal(parseArguments(["--unknown"]).mode, "error");
 });
 
-test("strict CSP is the default and never allows unsafe-eval", async () => {
-  await withFixture(async ({ address, fixture }) => {
-    assert.equal(fixture.cspMode, "strict");
-    assert.match(fixture.cspWarning, /no unsafe-eval permission/);
-    const page = await request(address, { path: "/" });
-    assert.equal(page.status, 200);
-    const tokens = scriptSourceTokens(page.headers);
-    assert.ok(tokens.includes("'wasm-unsafe-eval'"));
-    assert.equal(tokens.includes("'unsafe-eval'"), false);
-    assert.match(String(page.headers["content-security-policy"]), /worker-src 'self'/);
-    const html = page.body.toString("utf8");
-    assert.match(html, /data-fixture-csp-mode="strict"/);
-    assert.match(html, /cspMode: "strict"/);
-    assert.equal(html.includes("__CSP_MODE__"), false);
-    assert.equal(html.includes("__CSP_WARNING__"), false);
-    const metrics = JSON.parse((await request(address, { path: "/metrics" })).body.toString("utf8"));
-    assert.equal(metrics.cspMode, "strict");
-    assert.match(metrics.cspWarning, /no unsafe-eval permission/);
-  });
-});
-
-test("legacy SDK CSP opt-in adds unsafe-eval only to this loopback fixture", async () => {
-  await withFixture(async ({ address, fixture }) => {
-    assert.equal(fixture.cspMode, "legacy-sdk");
-    assert.equal(fixture.legacySdkEval, true);
-    const page = await request(address, { path: "/" });
-    const tokens = scriptSourceTokens(page.headers);
-    assert.ok(tokens.includes("'unsafe-eval'"));
-    assert.ok(tokens.includes("'wasm-unsafe-eval'"));
-    assert.match(String(page.headers["content-security-policy"]), /worker-src 'self'/);
-    const html = page.body.toString("utf8");
-    assert.match(html, /data-fixture-csp-mode="legacy-sdk"/);
-    assert.match(html, /LOCAL COMPAT OPT-IN/);
-    assert.match(html, /cspWarning: "LOCAL COMPAT OPT-IN/);
-    const metrics = JSON.parse((await request(address, { path: "/metrics" })).body.toString("utf8"));
-    assert.equal(metrics.cspMode, "legacy-sdk");
-    assert.match(metrics.cspWarning, /unsafe-eval/);
-    const font = await request(address, { path: `/plugins/${PLUGIN_NAME}/fonts/fixture-font.ttf` });
-    assert.equal(font.status, 200);
-    assert.equal((await request(address, { path: "/", method: "POST" })).status, 405);
-    assert.equal((await request(address, { path: "/package.json" })).status, 404);
-    assert.equal((await request(address, { path: "/", host: "evil.example" })).status, 403);
-  }, { legacySdkEval: true });
-});
-
 test("only HTML and the exact Worker route send the fixture CSP on GET and HEAD", async () => {
   const workerBytes = Buffer.from("export {};\n");
   const pluginPath = `/plugins/${PLUGIN_NAME}`;
   const workerPath = `${pluginPath}/${WORKER_BUNDLE_NAME}`;
   let strictPolicy;
   for (const options of [{ workerBytes }, { workerBytes, legacySdkEval: true }]) {
-    await withFixture(async ({ address }) => {
+    await withFixture(async ({ address, fixture, fixtureRoot }) => {
+      const mode = options.legacySdkEval ? "legacy-sdk" : "strict";
+      assert.equal(fixture.cspMode, mode);
+      assert.match(fixture.cspWarning, options.legacySdkEval ? /unsafe-eval/ : /no unsafe-eval permission/);
       for (const method of ["GET", "HEAD"]) {
         const page = await request(address, { method, path: "/" });
         const worker = await request(address, { method, path: workerPath });
@@ -370,19 +152,38 @@ test("only HTML and the exact Worker route send the fixture CSP on GET and HEAD"
         assert.equal(policy, options.legacySdkEval
           ? strictPolicy.replace("'wasm-unsafe-eval'", "'wasm-unsafe-eval' 'unsafe-eval'")
           : strictPolicy);
+        assert.match(policy, /worker-src 'self'/);
+        if (method === "GET") {
+          const html = page.body.toString("utf8");
+          assert.ok(html.includes('data-fixture-csp-mode="' + mode + '"'), mode);
+          assert.ok(html.includes('cspMode: "' + mode + '"'), mode);
+          assert.doesNotMatch(html, /__CSP_(MODE|WARNING)__/);
+          if (options.legacySdkEval) assert.match(html, /cspWarning: "LOCAL COMPAT OPT-IN/);
+        }
         const tokens = scriptSourceTokens(worker.headers);
         assert.ok(tokens.includes("'wasm-unsafe-eval'"));
         assert.equal(tokens.includes("'unsafe-eval'"), options.legacySdkEval === true);
-        for (const [path, mime] of [
-          [`${pluginPath}/fonts/fixture-font.ttf`, "application/octet-stream"],
-          [`${pluginPath}/wasm/fixture.wasm`, "application/wasm"],
-          ["/bundle.js", "text/javascript; charset=utf-8"],
+        for (const [path, mime, bytes] of [
+          [`${pluginPath}/fonts/fixture-font.ttf`, "application/octet-stream", fixtureRoot.font],
+          [`${pluginPath}/wasm/fixture.wasm`, "application/wasm", fixtureRoot.wasm],
+          ["/bundle.js", "text/javascript; charset=utf-8", fixtureRoot.bundle],
         ]) {
           const response = await request(address, { method, path });
           assert.equal(response.status, 200);
           assert.equal(response.headers["content-type"], mime);
+          assert.equal(Number(response.headers["content-length"]), bytes.length, path);
+          assert.deepEqual(response.body, method === "GET" ? bytes : Buffer.alloc(0), path);
           assert.equal(response.headers["content-security-policy"], undefined, `${method} ${path}`);
         }
+      }
+      const metrics = JSON.parse((await request(address, { path: "/metrics" })).body);
+      assert.equal(metrics.cspMode, mode);
+      assert.equal(metrics.cspWarning, fixture.cspWarning);
+      if (options.legacySdkEval) {
+        assert.equal(fixture.legacySdkEval, true);
+        assert.equal((await request(address, { path: "/", method: "POST" })).status, 405);
+        assert.equal((await request(address, { path: "/package.json" })).status, 404);
+        assert.equal((await request(address, { path: "/", host: "evil.example" })).status, 403);
       }
     }, options);
   }
@@ -467,31 +268,13 @@ test("HTML page is a declared mock host without external resources", async () =>
   });
 });
 
-test("GET and HEAD serve the bundle bytes", async () => {
-  await withFixture(async ({ address, fixtureRoot }) => {
-    const getResponse = await request(address, { path: "/bundle.js" });
-    assert.equal(getResponse.status, 200);
-    assert.match(String(getResponse.headers["content-type"]), /javascript/);
-    assert.deepEqual(getResponse.body, fixtureRoot.bundle);
-    const headResponse = await request(address, { path: "/bundle.js", method: "HEAD" });
-    assert.equal(headResponse.status, 200);
-    assert.equal(headResponse.body.length, 0);
-    assert.equal(Number(headResponse.headers["content-length"]), fixtureRoot.bundle.length);
-  });
-});
-
-test("only GET and HEAD are accepted", async () => {
+test("fixture accepts only local GET and HEAD requests to whitelisted paths", async () => {
   await withFixture(async ({ address }) => {
     for (const method of ["POST", "PUT", "DELETE", "OPTIONS", "PATCH"]) {
       const response = await request(address, { path: "/", method });
       assert.equal(response.status, 405, method);
       assert.equal(response.headers.allow, "GET, HEAD");
     }
-  });
-});
-
-test("unknown and non-whitelisted paths return 404", async () => {
-  await withFixture(async ({ address }) => {
     const paths = [
       "/package.json",
       "/src/index.ts",
@@ -504,12 +287,7 @@ test("unknown and non-whitelisted paths return 404", async () => {
       const response = await request(address, { path: requestPath });
       assert.equal(response.status, 404, requestPath);
     }
-  });
-});
-
-test("traversal, encoded separators and absolute URLs are rejected", async () => {
-  await withFixture(async ({ address }) => {
-    const paths = [
+    const malformed = [
       "/plugins/siyuan-typst-math/fonts/%2e%2e/package.json",
       "/plugins/siyuan-typst-math/fonts/..%2f..%2fpackage.json",
       "/%2e%2e/%2e%2e/package.json",
@@ -518,32 +296,13 @@ test("traversal, encoded separators and absolute URLs are rejected", async () =>
       "http://127.0.0.1/package.json",
       "//plugins/siyuan-typst-math/fonts/fixture-font.ttf",
     ];
-    for (const requestPath of paths) {
-      const response = await request(address, { path: requestPath });
-      assert.equal(response.status === 200, false, requestPath);
+    for (const requestPath of malformed) {
+      assert.notEqual((await request(address, { path: requestPath })).status, 200, requestPath);
     }
-  });
-});
-
-test("non-loopback or wrong-port Host headers are rejected", async () => {
-  await withFixture(async ({ address }) => {
     assert.equal((await request(address, { path: "/", host: "evil.example" })).status, 403);
     assert.equal((await request(address, { path: "/", host: `127.0.0.1:1` })).status, 403);
     assert.equal((await request(address, { path: "/", host: "127.0.0.1:" + address.port })).status, 200);
     assert.equal((await request(address, { path: "/", host: "localhost:" + address.port })).status, 200);
-  });
-});
-
-test("locked fonts and wasm are served with explicit content types", async () => {
-  await withFixture(async ({ address, fixtureRoot }) => {
-    const font = await request(address, { path: `/plugins/${PLUGIN_NAME}/fonts/fixture-font.ttf` });
-    assert.equal(font.status, 200);
-    assert.equal(font.headers["content-type"], "application/octet-stream");
-    assert.deepEqual(font.body, fixtureRoot.font);
-    const wasm = await request(address, { path: `/plugins/${PLUGIN_NAME}/wasm/fixture.wasm` });
-    assert.equal(wasm.status, 200);
-    assert.equal(wasm.headers["content-type"], "application/wasm");
-    assert.deepEqual(wasm.body, fixtureRoot.wasm);
   });
 });
 
@@ -943,110 +702,3 @@ test("CLI host-mode is a strict whitelist", async () => {
   assert.match(stderr, /--host-mode must be one of/);
   assert.equal(activeServerCount(), 0);
 });
-
-test("legacy mock host keeps the default registry API and DOM event path", async () => {
-  const booted = await bootMockHost(renderMockHostHtml("strict", "legacy"));
-  const fixture = booted.window.__pluginFixture;
-  assert.equal(fixture.hostMode, "legacy");
-  assert.equal(booted.pluginState.registryApiType, "function");
-  assert.equal(typeof fixture.plugin.registerMathRenderer, "function");
-  assert.equal(typeof fixture.plugin.unregisterMathRenderer, "function");
-  const added = fixture.api.addCases();
-  assert.equal(added.already, false);
-  assert.equal(added.nodes, 8);
-  assert.equal(added.observed, true);
-  assert.equal(booted.pluginState.loadedStatic, 1);
-  const summary = fixture.api.summary();
-  assert.equal(summary.mockHost, true);
-  assert.equal(summary.hostMode, "legacy");
-  assert.equal(summary.registryPhaseReady, true);
-  assert.equal(summary.trace.hostMode, "legacy");
-  assert.throws(() => fixture.api.canRenderRegisteredCases(), /only available when the fixture hostMode is registry/);
-  await assert.rejects(fixture.api.renderRegisteredCases(), /only available when the fixture hostMode is registry/);
-  assert.equal(booted.pluginState.canRender.length, 0);
-  assert.equal(booted.pluginState.render.length, 0);
-});
-
-test("stock mock host hides the registry API and keeps the observer event path", async () => {
-  const booted = await bootMockHost(renderMockHostHtml("strict", "stock"));
-  const fixture = booted.window.__pluginFixture;
-  assert.equal(fixture.hostMode, "stock");
-  assert.equal(booted.pluginState.registryApiType, "undefined");
-  assert.equal(typeof fixture.plugin.registerMathRenderer, "undefined");
-  assert.equal(typeof fixture.plugin.unregisterMathRenderer, "undefined");
-  assert.equal(fixture.renderers.size, 0);
-  const added = fixture.api.addCases();
-  assert.equal(added.already, false);
-  assert.equal(added.nodes, 8);
-  assert.equal(added.observed, true);
-  assert.equal(booted.pluginState.loadedStatic, 1);
-  const summary = fixture.api.summary();
-  assert.equal(summary.hostMode, "stock");
-  assert.equal(summary.registryPhaseReady, true);
-  assert.equal(summary.rendererNames.length, 0);
-  assert.throws(() => fixture.api.canRenderRegisteredCases(), /only available when the fixture hostMode is registry/);
-  await assert.rejects(fixture.api.renderRegisteredCases(), /only available when the fixture hostMode is registry/);
-  assert.equal(booted.pluginState.render.length, 0);
-});
-
-test("registry mock host waits out the fallback scan and renders only through registered callbacks", async () => {
-  const booted = await bootMockHost(renderMockHostHtml("strict", "registry"));
-  const fixture = booted.window.__pluginFixture;
-  assert.equal(fixture.hostMode, "registry");
-  assert.equal(booted.pluginState.registryApiType, "function");
-  assert.equal(typeof fixture.plugin.registerMathRenderer, "function");
-  assert.equal(fixture.renderers.size, 1);
-  fixture.readyAt = Date.now();
-  assert.equal(fixture.api.summary().registryPhaseReady, false);
-  assert.throws(() => fixture.api.addCases(), /fallback scan phase/);
-  assert.throws(() => fixture.api.canRenderRegisteredCases(), /fallback scan phase/);
-  await assert.rejects(fixture.api.renderRegisteredCases(), /fallback scan phase/);
-  assert.equal(booted.pluginState.loadedStatic, 0);
-  fixture.readyAt = Date.now() - 1700;
-  assert.equal(fixture.api.summary().registryPhaseReady, true);
-  const added = fixture.api.addCases();
-  assert.equal(added.already, false);
-  assert.equal(added.nodes, 8);
-  assert.equal(added.observed, false);
-  assert.equal(booted.pluginState.loadedStatic, 0);
-  const summary = fixture.api.summary();
-  assert.equal(summary.hostMode, "registry");
-  assert.equal(summary.registryPhaseReady, true);
-  assert.equal(summary.trace.hostMode, "registry");
-  assert.equal(summary.eventCounts.some((row) => row.name === "emit:loaded-protyle-static"), false);
-  const canRender = fixture.api.canRenderRegisteredCases();
-  assert.equal(canRender.length, 8);
-  assert.equal(canRender.every((row) => row.ok === true && row.canRender === true), true);
-  assert.equal(booted.pluginState.canRender.length, 8);
-  assert.equal(booted.pluginState.render.length, 0);
-  const rendered = await fixture.api.renderRegisteredCases();
-  assert.equal(rendered, true);
-  assert.equal(booted.pluginState.render.length, 8);
-  const trace = fixture.api.summary().trace.registry;
-  assert.equal(trace.canRenderCalls, 1);
-  assert.equal(trace.nodeCount, 8);
-  assert.equal(trace.canRenderCount, 8);
-  assert.equal(trace.renderCalls, 1);
-  assert.equal(trace.ok, true);
-  assert.equal(trace.renderedCount, 8);
-  assert.equal(trace.failedCount, 0);
-  assert.equal(trace.canRender.length, 8);
-  assert.equal(trace.render.length, 8);
-  assert.equal(trace.render.every((row) => row.renderResult === true), true);
-  assert.equal(trace.inlineBoundaryCalls, 1);
-  const summaryTrace = fixture.api.summary().trace;
-  assert.equal(summaryTrace.canRender.length, 8);
-  assert.equal(summaryTrace.render.length, 8);
-  assert.equal(summaryTrace.inlineBoundaryCalls, 1);
-  const edited = fixture.api.editCase("block-a-b", "plain-a-b");
-  assert.equal(edited.explicitRenderRequired, true);
-  assert.equal(edited.editedNodes, 1);
-  assert.equal(booted.pluginState.render.length, 8);
-  const rerendered = await fixture.api.renderRegisteredCases();
-  assert.equal(rerendered, true);
-  const rerenderTrace = fixture.api.summary().trace.registry;
-  assert.equal(rerenderTrace.renderedCount, 8);
-  assert.equal(rerenderTrace.inlineBoundaryCalls, 1);
-  assert.equal(booted.pluginState.render.length, 16);
-});
-

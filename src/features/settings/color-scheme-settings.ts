@@ -18,7 +18,7 @@ type EditorColors = Readonly<{
 }>;
 
 const editorDefaults: EditorColors = Object.freeze({
-  follow: true, activeLine: false, fixed: "vscode-light", light: "vscode-light", dark: "vscode-dark",
+  follow: true, activeLine: true, fixed: "vscode-light", light: "vscode-light", dark: "vscode-dark",
 });
 
 function parseEditorColors(raw: unknown): EditorColors {
@@ -27,7 +27,7 @@ function parseEditorColors(raw: unknown): EditorColors {
     typeof id === "string" && Object.prototype.hasOwnProperty.call(editorPalettes, id) ? id as PaletteId : fallback;
   return {
     follow: typeof raw.follow === "boolean" ? raw.follow : editorDefaults.follow,
-    activeLine: raw.activeLine === true,
+    activeLine: typeof raw.activeLine === "boolean" ? raw.activeLine : editorDefaults.activeLine,
     fixed: palette(raw.fixed, editorDefaults.fixed),
     light: palette(raw.light, editorDefaults.light),
     dark: palette(raw.dark, editorDefaults.dark),

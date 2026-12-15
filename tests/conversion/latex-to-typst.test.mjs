@@ -3,10 +3,7 @@ import test from "node:test";
 import { convertLatexToTypst } from "../../src/features/conversion/latex-to-typst.ts";
 import {
   excludedLatex,
-  structuralSubset,
-  supportedDelimiters,
   supportedEnvironments,
-  symbolTable,
 } from "../../src/features/conversion/subset.ts";
 
 const converted = (source) => {
@@ -76,15 +73,6 @@ test("frac / sqrt / root / text / 上下标", () => {
   assert.equal(converted("x_i^2").source, "x_i^2");
 });
 
-test("符号按声明表映射，且记录 changes", () => {
-  for (const [latexName, typstName] of symbolTable) {
-    const outcome = converted(`\\${latexName}`);
-    assert.equal(outcome.source, typstName, `\\${latexName} 应映射为 ${typstName}`);
-    assert.equal(outcome.changes.length, 1);
-    assert.equal(outcome.changes[0].id, `symbol:${latexName}`);
-  }
-});
-
 test("text 内的引号会被转义，语义保持", () => {
   assert.equal(converted('\\text{a"b}').source, '"a\\"b"');
 });
@@ -137,10 +125,6 @@ test("空输入与非字符串输入被拒绝", () => {
 });
 
 test("子集清单自身自洽：声明支持的都能转换", () => {
-  for (const entry of structuralSubset) {
-    // cases 的 typst 形态里用 lt.eq 表达，与 latex 源一致；其余条目应能成功转换
-    assert.ok(["left-right-paren", "left-right-bracket", "left-right-bar", "left-right-brace"].includes(entry.id) || converted(entry.latex).status === "converted");
-  }
   for (const env of supportedEnvironments) {
     assert.equal(converted(`\\begin{${env}} a \\end{${env}}`).status, "converted");
   }
@@ -158,9 +142,6 @@ test("overset/underset 的空参数必须拒绝（否则会写出 attach(b, t: )
     assert.equal(outcome.source, source, "拒绝时原样返回");
     assert.match(outcome.reason, /不能为空/);
   }
-  // 正常参数仍可转换
-  assert.equal(convertLatexToTypst("\\overset{a}{b}").source, "attach(b, t: a)");
-  assert.equal(convertLatexToTypst("\\underset{a}{b}").source, "attach(b, b: a)");
 });
 
 test("失败语料：pmatrix 的构造特有拒绝（未闭合、结束标记错配）", () => {

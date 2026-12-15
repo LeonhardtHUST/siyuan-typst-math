@@ -3,13 +3,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import ASSETS_LOCK from "../../scripts/assets-lock.json" with { type: "json" };
 import { createResourceProjectDataset } from "../../scripts/test/resource-project.mjs";
-import {
-  FIXTURE_DATASET_NAMES,
-  FIXTURE_SCHEMA_VERSION,
-  createFixtureDataset,
-  getFixtureDataset,
-  listFixtureDatasets,
-} from "../../scripts/test/fixtures.mjs";
+import { createFixtureDataset } from "../../scripts/test/fixtures.mjs";
 
 const EXPECTED_CASE_SPECS = [
   ["resource-project-relative-import", "relative-import", "design-pass"],
@@ -27,10 +21,6 @@ function readUtf8Sha256(text) {
   return createHash("sha256").update(Buffer.from(text, "utf8")).digest("hex");
 }
 
-function readBufferSha256(buffer) {
-  return createHash("sha256").update(buffer).digest("hex");
-}
-
 function findFile(dataset, relativePath) {
   return dataset.projectFiles.find((fileEntry) => fileEntry.relativePath === relativePath);
 }
@@ -41,13 +31,8 @@ test("covers every required resource project design case", () => {
   assert.equal(dataset.cases.length, EXPECTED_CASE_SPECS.length);
   assert.equal(dataset.metadata.caseCount, EXPECTED_CASE_SPECS.length);
   assert.deepEqual(dataset.metadata.categories, [...new Set(EXPECTED_CASE_SPECS.map((specification) => specification[1]))]);
-});
-
-test("marks the dataset uncompiled, design-only and free of runtime claims", () => {
-  const dataset = createResourceProjectDataset();
-  assert.deepEqual([dataset.schemaVersion, dataset.datasetId, dataset.validationState, dataset.compilerValidation, dataset.expectedKind], [FIXTURE_SCHEMA_VERSION, "resource-project", "uncompiled", "not-run", "design"]);
-  assert.deepEqual([dataset.metadata.schemaVersion, dataset.metadata.datasetId, dataset.metadata.validationState, dataset.metadata.compilerValidation, dataset.metadata.expectedKind], [FIXTURE_SCHEMA_VERSION, "resource-project", "uncompiled", "not-run", "design"]);
-  assert.deepEqual([dataset.metadata.fixtureOnly, dataset.metadata.compilerExecuted, dataset.metadata.deterministic, dataset.metadata.environmentDependent, dataset.metadata.randomnessUsed, dataset.metadata.generatedAt], [true, false, true, false, false, null]);
+  // fixture-data checks the shared schema and all registry entry points.
+  assert.equal(dataset.metadata.expectedKind, "design");
   assert.deepEqual([dataset.metadata.networkAccessed, dataset.metadata.packageRegistryAccessed, dataset.metadata.downloadsPerformed, dataset.metadata.wasmLoaded, dataset.metadata.realWorkspaceAccessed, dataset.metadata.fontCompiled], [false, false, false, false, false, false]);
   assert.equal(dataset.metadata.generatedBy, "scripts/test/resource-project.mjs");
   for (const caseEntry of dataset.cases) {
@@ -57,7 +42,7 @@ test("marks the dataset uncompiled, design-only and free of runtime claims", () 
   }
 });
 
-test("keeps every project file inside the virtual project root", () => {
+test("virtual project paths and byte digests preserve source encoding and line endings", () => {
   const dataset = createResourceProjectDataset();
   assert.deepEqual(dataset.projectFiles.map((fileEntry) => fileEntry.relativePath), REQUIRED_PROJECT_PATHS);
   assert.equal(new Set(REQUIRED_PROJECT_PATHS).size, REQUIRED_PROJECT_PATHS.length);
@@ -67,29 +52,14 @@ test("keeps every project file inside the virtual project root", () => {
     assert.ok(!fileEntry.relativePath.startsWith("/"));
     assert.ok(!fileEntry.relativePath.includes("\\"));
     assert.ok(!fileEntry.relativePath.split("/").includes(".."));
-    assert.ok(Number.isSafeInteger(fileEntry.bytes) && fileEntry.bytes > 0);
-    assert.match(fileEntry.sha256, /^[0-9a-f]{64}$/);
+    const text = Object.hasOwn(fileEntry, "text");
+    assert.notEqual(text, Object.hasOwn(fileEntry, "payload"), fileEntry.path);
+    const bytes = text ? Buffer.from(fileEntry.text, "utf8") : Buffer.from(fileEntry.payload, "base64");
+    assert.ok(bytes.length > 0, fileEntry.path);
+    assert.equal(fileEntry.bytes, bytes.length, fileEntry.path);
+    assert.equal(fileEntry.sha256, createHash("sha256").update(bytes).digest("hex"), fileEntry.path);
   }
-});
 
-test("computes byte length and SHA-256 from every actual fixture body", () => {
-  const dataset = createResourceProjectDataset();
-  for (const fileEntry of dataset.projectFiles) {
-    if (Object.hasOwn(fileEntry, "text")) {
-      assert.equal(fileEntry.bytes, Buffer.byteLength(fileEntry.text, "utf8"));
-      assert.equal(fileEntry.sha256, readUtf8Sha256(fileEntry.text));
-      assert.equal(Object.hasOwn(fileEntry, "payload"), false);
-    } else {
-      const payloadBuffer = Buffer.from(fileEntry.payload, "base64");
-      assert.equal(fileEntry.bytes, payloadBuffer.byteLength);
-      assert.equal(fileEntry.sha256, readBufferSha256(payloadBuffer));
-      assert.equal(Object.hasOwn(fileEntry, "text"), false);
-    }
-  }
-});
-
-test("preserves CRLF line endings and mixed Chinese text in source bodies", () => {
-  const dataset = createResourceProjectDataset();
   const sectionFile = findFile(dataset, "chapters/section.typ");
   assert.equal(sectionFile.lineEndings, "crlf");
   assert.ok(sectionFile.text.includes("\r\n"));
@@ -210,36 +180,13 @@ test("rejects unknown options and non-object options", () => {
 
 test("returns byte-identical pure JSON on repeated calls without shared mutable state", () => {
   const firstDataset = createResourceProjectDataset();
-  const secondDataset = createResourceProjectDataset();
-  assert.equal(JSON.stringify(firstDataset), JSON.stringify(secondDataset));
-  assert.deepEqual(JSON.parse(JSON.stringify(firstDataset)), firstDataset);
-  const originalSource = firstDataset.projectFiles[0].text;
+  const original = JSON.stringify(firstDataset);
+  assert.equal(JSON.stringify(createFixtureDataset("resource-project")), original);
+  assert.deepEqual(JSON.parse(original), firstDataset);
   firstDataset.projectFiles[0].text = "mutated";
   firstDataset.cases[0].expected.outcome = "mutated";
   firstDataset.resources[0].sha256 = "mutated";
   firstDataset.fontLock.payloadRenderable = true;
   firstDataset.assetLockReference.verifiedIdentity.sha256 = "mutated";
-  const thirdDataset = createResourceProjectDataset();
-  assert.equal(thirdDataset.projectFiles[0].text, originalSource);
-  assert.deepEqual(
-    [thirdDataset.cases[0].expected.outcome, thirdDataset.fontLock.payloadRenderable],
-    ["design-pass", false],
-  );
-  assert.notEqual(thirdDataset.resources[0].sha256, "mutated");
-  assert.notEqual(thirdDataset.assetLockReference.verifiedIdentity.sha256, "mutated");
-});
-
-test("registers resource-project as the sixth dataset through every fixture entry point", () => {
-  assert.deepEqual(listFixtureDatasets(), ["small", "cache-order", "race", "large-unique", "large-repeat", "resource-project"]);
-  assert.deepEqual([...FIXTURE_DATASET_NAMES], listFixtureDatasets());
-  assert.equal(FIXTURE_DATASET_NAMES.length, 6);
-  assert.equal(JSON.stringify(createFixtureDataset("resource-project")), JSON.stringify(createResourceProjectDataset()));
-  assert.equal(JSON.stringify(getFixtureDataset("resource-project")), JSON.stringify(createFixtureDataset("resource-project")));
-  for (const datasetName of FIXTURE_DATASET_NAMES) {
-    const dataset = createFixtureDataset(datasetName);
-    assert.deepEqual(
-      [dataset.schemaVersion, dataset.metadata.schemaVersion, dataset.metadata.fixtureOnly, dataset.metadata.compilerExecuted, dataset.metadata.deterministic],
-      [FIXTURE_SCHEMA_VERSION, FIXTURE_SCHEMA_VERSION, true, false, true],
-    );
-  }
+  assert.equal(JSON.stringify(createResourceProjectDataset()), original);
 });

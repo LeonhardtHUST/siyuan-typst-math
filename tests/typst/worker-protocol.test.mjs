@@ -173,48 +173,33 @@ test("accepts initialize and rebuilds a plain message", () => {
   assert.equal(message.assetBaseUrl, assetBaseUrl);
 });
 
-test("rejects primitive and array inputs", () => {
-  for (const input of [null, undefined, 1, "text", [], [initialize()]]) {
-    reject(validateMainMessage(input, options), "invalid-message");
-    reject(validateWorkerMessage(input, options), "invalid-message");
+test("both directions enforce object shape, version, kind and known fields", () => {
+  for (const [validate, sample] of [[validateMainMessage, initialize()], [validateWorkerMessage, result()]]) {
+    for (const input of [null, undefined, 1, "text", [], [sample]])
+      reject(validate(input, options), "invalid-message");
+    for (const protocolVersion of [2, "1", undefined])
+      reject(validate({...sample, protocolVersion}, options), "protocol-mismatch");
+    reject(validate({...sample, kind:"shutdown"}, options), "protocol-mismatch");
+    reject(validate({...sample, kind:undefined}, options), "invalid-message");
+    reject(validate({...sample, consumerId:"view-1"}, options), "invalid-message");
   }
+  reject(validateMainMessage(compile({}, {revision:2}), options), "invalid-message");
+  reject(validateMainMessage(compile({extra:true}), options), "invalid-message");
+  reject(validateWorkerMessage(result(success({note:"extra"})), options), "invalid-message");
 });
 
-test("rejects unsupported protocol versions", () => {
-  reject(validateMainMessage(initialize({ protocolVersion: 2 }), options), "protocol-mismatch");
-  reject(validateMainMessage(initialize({ protocolVersion: "1" }), options), "protocol-mismatch");
-  reject(validateWorkerMessage({ protocolVersion: 2, kind: "ready" }, options), "protocol-mismatch");
-  reject(validateMainMessage(initialize({ protocolVersion: undefined }), options), "protocol-mismatch");
-});
-
-test("rejects unknown and missing kinds", () => {
-  reject(validateMainMessage(initialize({ kind: "shutdown" }), options), "protocol-mismatch");
-  reject(validateWorkerMessage({ protocolVersion: 1, kind: "superseded" }, options), "protocol-mismatch");
-  reject(validateMainMessage(initialize({ kind: undefined }), options), "invalid-message");
-});
-
-test("rejects extra fields at every level", () => {
-  reject(validateMainMessage(initialize({ consumerId: "view-1" }), options), "invalid-message");
-  reject(validateMainMessage(compile({}, { revision: 2 }), options), "invalid-message");
-  reject(validateMainMessage(compile({ extra: true }), options), "invalid-message");
-  reject(validateWorkerMessage(result(success({ note: "extra" })), options), "invalid-message");
-  reject(validateWorkerMessage({ ...result(), consumerId: "view-1" }, options), "invalid-message");
-});
-
-test("requires explicit inputs in the compile context", () => {
+test("compilation requires explicit inputs and preserves source and special input keys exactly", () => {
   const missing = context();
   delete missing.inputs;
-  reject(validateMainMessage(compile({}, { job: { jobId: 5, context: missing } }), options), "invalid-message");
-  reject(validateMainMessage(compile({ inputs: null }), options), "invalid-message");
-  const message = accept(validateMainMessage(compile({ inputs: {} }), options));
-  assert.deepEqual(message.job.context.inputs, {});
-});
-
-test("preserves source text exactly without normalization", () => {
+  reject(validateMainMessage(compile({}, {job:{jobId:5, context:missing}}), options), "invalid-message");
+  reject(validateMainMessage(compile({inputs:null}), options), "invalid-message");
   const source = "line 1\r\nline 2\r\né😀\u0301\r\n";
-  const message = accept(validateMainMessage(compile({ source }), options));
-  assert.equal(message.job.context.source, source);
-  assert.equal(message.job.context.source.length, source.length);
+  for (const inputs of [{}, {["__proto__"]:"kept", "a b":"line\r\n😀"}]) {
+    const message = accept(validateMainMessage(compile({source, inputs}), options));
+    assert.equal(message.job.context.source, source);
+    assert.deepEqual(message.job.context.inputs, inputs);
+    assert.equal(Object.getPrototypeOf(message.job.context.inputs), Object.prototype);
+  }
 });
 
 test("requires the canonical same-origin plugin asset base", () => {
@@ -228,38 +213,14 @@ test("requires the canonical same-origin plugin asset base", () => {
   accept(validateMainMessage(custom, { trustedOrigin: origin, trustedPluginName: "custom-plugin" }));
 });
 
-test("rejects malformed trusted options", () => {
-  assert.throws(() => validateMainMessage(initialize(), null), TypeError);
-  assert.throws(() => validateMainMessage(initialize(), []), TypeError);
-  assert.throws(() => validateMainMessage(initialize(), {}), TypeError);
-  assert.throws(() => validateMainMessage(initialize(), { trustedOrigin: origin, extra: 1 }), TypeError);
-  assert.throws(
-    () => validateMainMessage(initialize(), { trustedOrigin: origin, budgets: { maxSourceBytes: Number.NaN } }),
-    TypeError,
-  );
-  assert.throws(
-    () => validateMainMessage(initialize(), { trustedOrigin: origin, budgets: { maxSourceBytes: 262145 } }),
-    TypeError,
-  );
-  assert.throws(
-    () => validateMainMessage(initialize(), { trustedOrigin: origin, assetBaseUrl: `${origin}/plugins/wrong/` }),
-    TypeError,
-  );
-});
-
-test("accepts lowered option budgets and initializes against them", () => {
-  const lowered = { ...fullBudgets, maxSourceBytes: 4 };
-  const message = accept(
-    validateMainMessage(initialize({ budgets: lowered }), { trustedOrigin: origin, budgets: { maxSourceBytes: 4 } }),
-  );
+test("option and message budgets can only narrow the protocol limits", () => {
+  for (const config of [null, [], {}, {...options, extra:1}, {...options, budgets:{maxSourceBytes:NaN}},
+    {...options, budgets:{maxSourceBytes:262145}}, {...options, assetBaseUrl:origin + "/plugins/wrong/"}])
+    assert.throws(() => validateMainMessage(initialize(), config), TypeError);
+  const reduced = {...options, budgets:{maxSourceBytes:4}};
+  const message = accept(validateMainMessage(initialize({budgets:{...fullBudgets,maxSourceBytes:4}}), reduced));
   assert.equal(message.budgets.maxSourceBytes, 4);
-  reject(
-    validateMainMessage(compile({ source: "12345" }), { trustedOrigin: origin, budgets: { maxSourceBytes: 4 } }),
-    "limit-exceeded",
-  );
-});
-
-test("validates initialize budgets against hard caps", () => {
+  reject(validateMainMessage(compile({source:"12345"}), reduced), "limit-exceeded");
   const incomplete = { ...fullBudgets };
   delete incomplete.maxResources;
   reject(validateMainMessage(initialize({ budgets: incomplete }), options), "invalid-message");
@@ -322,33 +283,36 @@ test("accepts only same-origin canonical bundled URLs", () => {
   }
 });
 
-test("copies resource bytes without detaching or aliasing the original", () => {
-  const original = new ArrayBuffer(3);
-  new Uint8Array(original).set([1, 2, 3]);
-  const message = accept(
-    validateMainMessage(
-      compile({ resources: [resource({ role: "asset", sizeBytes: 3, payload: { type: "bytes", bytes: original } })] }),
-      options,
-    ),
-  );
-  const payload = message.job.context.resources[0].payload;
-  assert.equal(payload.type, "bytes");
-  assert.notEqual(payload.bytes, original);
-  assert.equal(original.byteLength, 3);
-  assert.deepEqual([...new Uint8Array(original)], [1, 2, 3]);
+test("bootstrap, compile and PDF transfers detach only normalized buffers, never the caller's copy", () => {
+  const original = Uint8Array.of(1,2,3).buffer;
+  const file = resource({role:"asset", sizeBytes:3, payload:{type:"bytes", bytes:original}});
+  const artifact = {format:"pdf", mediaType:"application/pdf", bytes:original, pageCount:null};
+  assert.deepEqual(collectTransferables(compile()), []);
+  assert.deepEqual(collectTransferables({bytes:original}), []);
+  assert.equal("assets" in accept(validateMainMessage(initialize(), options)), false);
+  const init = accept(validateMainMessage(initialize({assets:[file]}), options));
+  const job = accept(validateMainMessage(compile({resources:[file]}), options));
+  const pdf = accept(validateWorkerMessage(result(success({artifact})), options));
+  const owned = copyForTransfer(original);
+  assert.equal(init.assets.length, 1);
+  assert.equal(job.job.context.resources[0].payload.type, "bytes");
+  assert.equal(pdf.outcome.type, "success");
   new Uint8Array(original)[0] = 9;
-  assert.deepEqual([...new Uint8Array(payload.bytes)], [1, 2, 3]);
-});
-
-test("copies PDF result bytes without detaching the original", () => {
-  const original = new ArrayBuffer(2);
-  new Uint8Array(original).set([7, 8]);
-  const pdf = { format: "pdf", mediaType: "application/pdf", bytes: original, pageCount: null };
-  const message = accept(validateWorkerMessage(result(success({ artifact: pdf })), options));
-  assert.equal(message.outcome.type, "success");
-  assert.notEqual(message.outcome.artifact.bytes, original);
-  assert.equal(original.byteLength, 2);
-  assert.deepEqual([...new Uint8Array(message.outcome.artifact.bytes)], [7, 8]);
+  for (const [message, bytes] of [
+    [init, init.assets[0].payload.bytes],
+    [job, job.job.context.resources[0].payload.bytes],
+    [pdf, pdf.outcome.artifact.bytes],
+    [{original, owned, duplicate:owned}, owned],
+  ]) {
+    const transfer = collectTransferables(message);
+    assert.equal(transfer.length, 1);
+    assert.equal(transfer[0], bytes);
+    assert.notEqual(bytes, original);
+    const clone = structuredClone({message, bytes}, {transfer});
+    assert.equal(bytes.byteLength, 0);
+    assert.deepEqual([...new Uint8Array(clone.bytes)], [1,2,3]);
+    assert.deepEqual([...new Uint8Array(original)], [9,2,3]);
+  }
 });
 
 test("rejects SharedArrayBuffer and detached ArrayBuffer payloads", () => {
@@ -421,16 +385,6 @@ test("enforces input dictionary budgets", () => {
   reject(validateMainMessage(compile({ inputs: { key: "v".repeat(4097) } }), options), "limit-exceeded");
   const large = Object.fromEntries(Array.from({ length: 128 }, (unusedValue, index) => [`k${index}`, "v".repeat(2050)]));
   reject(validateMainMessage(compile({ inputs: large }), options), "limit-exceeded");
-});
-
-test("preserves input values and safely defines special keys", () => {
-  const inputs = {};
-  Object.defineProperty(inputs, "__proto__", { value: "kept", enumerable: true, configurable: true });
-  inputs["a b"] = "line\r\n😀";
-  const message = accept(validateMainMessage(compile({ inputs }), options));
-  assert.equal(Object.getPrototypeOf(message.job.context.inputs), Object.prototype);
-  assert.equal(Object.getOwnPropertyDescriptor(message.job.context.inputs, "__proto__")?.value, "kept");
-  assert.equal(message.job.context.inputs["a b"], "line\r\n😀");
 });
 
 test("bounds worker instance, generation, job, and deadline identities", () => {
@@ -527,35 +481,22 @@ test("validates PDF page counts and output budget", () => {
   reject(validateWorkerMessage(result(success({ artifact: pdf(new ArrayBuffer(5), null) })), tiny), "limit-exceeded");
 });
 
-test("validates diagnostics shape and budgets", () => {
-  const diagnostic = (overrides = {}) => ({ severity: "info", message: "ok", package: null, path: null, range: null, ...overrides });
-  reject(validateWorkerMessage(result(success({ diagnostics: [diagnostic({ severity: "fatal" })] })), options), "invalid-message");
-  reject(validateWorkerMessage(result(success({ diagnostics: [diagnostic({ message: "x".repeat(4097) })] })), options), "limit-exceeded");
-  const many = Array.from({ length: 1001 }, () => diagnostic());
-  reject(validateWorkerMessage(result(success({ diagnostics: many })), options), "limit-exceeded");
+test("diagnostics preserve raw ranges and enforce shape, count and aggregate UTF-8 limits", () => {
+  const check = diagnostics => validateWorkerMessage(result(success({diagnostics})), options);
+  const diagnostic = {severity:"info", message:"ok", package:null, path:null, range:null};
+  const ranges = [null, "", "1:2-3:4", "中文😀\r\n1:2-3:4"];
+  const valid = accept(check(ranges.map(range => ({...diagnostic, range}))));
+  assert.deepEqual(valid.outcome.diagnostics.map(item => item.range), ranges);
+  for (const invalid of [{severity:"fatal"}, {range:{start:0,end:3}}, {range:3}])
+    reject(check([{...diagnostic, ...invalid}]), "invalid-message");
   const long = "x".repeat(4096);
-  const wide = Array.from({ length: 400 }, () => diagnostic({ message: long, package: long, path: long }));
-  reject(validateWorkerMessage(result(success({ diagnostics: wide })), options), "limit-exceeded");
-});
-
-test("preserves diagnostic range strings without guessing offset units", () => {
-  const diagnostic = (range) => ({ severity: "error", message: "bad", package: null, path: null, range });
-  for (const range of [null, "", "1:2-3:4", "中文😀\r\n1:2-3:4"]) {
-    const valid = accept(validateWorkerMessage(result(success({ diagnostics: [diagnostic(range)] })), options));
-    assert.equal(valid.outcome.type, "success");
-    assert.equal(valid.outcome.diagnostics[0].range, range);
+  for (const [count, fields] of [
+    [1, {message:long+"x"}], [1, {range:long+"x"}], [1, {range:"汉".repeat(1366)}],
+    [1001, {}], [400, {message:long, package:long, path:long}], [1000, {message:"m".repeat(200), range:long}],
+  ]) {
+    const entries = Array.from({length:count}, () => ({...diagnostic, ...fields}));
+    reject(check(entries), "limit-exceeded");
   }
-  reject(validateWorkerMessage(result(success({ diagnostics: [diagnostic({ start: 0, end: 3 })] })), options), "invalid-message");
-  reject(validateWorkerMessage(result(success({ diagnostics: [diagnostic(3)] })), options), "invalid-message");
-  reject(validateWorkerMessage(result(success({ diagnostics: [diagnostic("x".repeat(4097))] })), options), "limit-exceeded");
-  reject(validateWorkerMessage(result(success({ diagnostics: [diagnostic("汉".repeat(1366))] })), options), "limit-exceeded");
-});
-
-test("includes raw diagnostic ranges in the aggregate UTF-8 budget", () => {
-  const diagnostics = Array.from({ length: 1000 }, () => ({
-    severity: "warning", message: "m".repeat(200), package: null, path: null, range: "x".repeat(4096),
-  }));
-  reject(validateWorkerMessage(result(success({ diagnostics })), options), "limit-exceeded");
 });
 
 test("validates success dependencies and known outcome types", () => {
@@ -687,53 +628,6 @@ test("does not require SubtleCrypto for format and size guards", () => {
   }
 });
 
-test("copyForTransfer returns an independent copy", () => {
-  const original = new ArrayBuffer(4);
-  new Uint8Array(original).set([1, 2, 3, 4]);
-  const copy = copyForTransfer(original);
-  assert.notEqual(copy, original);
-  new Uint8Array(original)[0] = 9;
-  assert.deepEqual([...new Uint8Array(copy)], [1, 2, 3, 4]);
-  assert.equal(original.byteLength, 4);
-});
-
-test("transfer lists never detach an unvalidated shared cache buffer", () => {
-  const original = new ArrayBuffer(3);
-  new Uint8Array(original).set([7, 8, 9]);
-  const owned = copyForTransfer(original);
-  assert.deepEqual(collectTransferables({ bytes: original }), []);
-  const transferables = collectTransferables({ original, owned, duplicate: owned });
-  assert.deepEqual(transferables, [owned]);
-  const cloned = structuredClone({ owned }, { transfer: transferables });
-  assert.equal(owned.byteLength, 0);
-  assert.equal(original.byteLength, 3);
-  assert.deepEqual([...new Uint8Array(original)], [7, 8, 9]);
-  assert.deepEqual([...new Uint8Array(cloned.owned)], [7, 8, 9]);
-});
-
-test("collectTransferables exposes only normalized owned buffers", () => {
-  const original = new ArrayBuffer(2);
-  new Uint8Array(original).set([5, 6]);
-  const message = accept(
-    validateMainMessage(
-      compile({ resources: [resource({ role: "asset", sizeBytes: 2, payload: { type: "bytes", bytes: original } })] }),
-      options,
-    ),
-  );
-  const buffers = collectTransferables(message);
-  assert.equal(buffers.length, 1);
-  assert.equal(buffers[0], message.job.context.resources[0].payload.bytes);
-  assert.notEqual(buffers[0], original);
-  assert.deepEqual(collectTransferables(compile()), []);
-  const pdf = accept(
-    validateWorkerMessage(
-      result(success({ artifact: { format: "pdf", mediaType: "application/pdf", bytes: original, pageCount: null } })),
-      options,
-    ),
-  );
-  assert.equal(collectTransferables(pdf).length, 1);
-});
-
 test("trusted deployment prefix permits exact initialize and bundled URLs only", () => {
   const prefix = `${origin}/deployment/team/plugins/siyuan-typst-math/`;
   const trusted = { ...options, assetBaseUrl: prefix };
@@ -755,16 +649,6 @@ test("trusted prefix rejects traversal encoding credentials and URL decorations"
     `http://user@127.0.0.1:6806/plugins/siyuan-typst-math/`,
     `${origin}/deployment/plugins/other/`,
   ]) assert.throws(() => validateMainMessage(initialize(), { ...options, assetBaseUrl: base }), TypeError);
-});
-
-test("optional bootstrap resources are copied with transfer ownership", () => {
-  const original = Uint8Array.of(1, 2, 3).buffer;
-  const message = accept(validateMainMessage(initialize({ assets: [resource({ sizeBytes: 3, payload: { type: "bytes", bytes: original } })] }), options));
-  assert.equal(message.assets.length, 1);
-  assert.notEqual(message.assets[0].payload.bytes, original);
-  structuredClone(message, { transfer: collectTransferables(message) });
-  assert.equal(original.byteLength, 3);
-  assert.equal("assets" in accept(validateMainMessage(initialize(), options)), false);
 });
 
 test("bootstrap uses advertised initialization budgets and rejects unrelated fields", () => {

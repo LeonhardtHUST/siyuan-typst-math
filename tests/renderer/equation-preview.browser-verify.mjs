@@ -21,12 +21,25 @@ async function verify(install, links, refresh, outline) {
   const over = target => mouse(target, "mouseover");
   const out = target => mouse(target, "mouseout");
   const style = document.createElement("style");
-  style.textContent = links;
+  // SiYuan transitions native block references, including their font size.
+  style.textContent = '.protyle-wysiwyg span[data-type~="block-ref"]:not(.av__celltext) { transition: all 150ms ease; }' + links;
   document.head.append(style);
   const [first, second, ordinary] = document.querySelectorAll("[data-id]");
   assert(getComputedStyle(second).fontSize === "0px" && second.textContent === "Typst" &&
     getComputedStyle(second, "::after").content.includes("式 (2)"), "legacy reference label not replaced in presentation");
   assert(getComputedStyle(first, "::after").fontFamily.includes("Typst Equation Numbers"), "unexpected numbering typeface");
+  // A rebuilt span can be laid out before the observer reapplies its number.
+  const rebuilt = second.cloneNode(true);
+  rebuilt.removeAttribute("data-typst-inline-equation-number");
+  rebuilt.removeAttribute("data-typst-reference-text");
+  second.after(rebuilt);
+  assert(parseFloat(getComputedStyle(rebuilt).fontSize) > 0, "native text must start visible");
+  rebuilt.dataset.typstInlineEquationNumber = "(2)";
+  rebuilt.dataset.typstReferenceText = "式 (2)";
+  assert(getComputedStyle(rebuilt).fontSize === "0px" &&
+    rebuilt.getBoundingClientRect().width === second.getBoundingClientRect().width,
+    "native text took up space alongside the equation number");
+  rebuilt.remove();
   const opened = [], pending = [];
   let defer = false, wide = false;
   const formula = () => {

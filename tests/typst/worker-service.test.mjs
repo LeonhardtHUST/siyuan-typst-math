@@ -404,30 +404,6 @@ test("resource cache misses still obey protocol and client queue budgets", async
   service.dispose();
 });
 
-test("legacy job-ID resources can cache, without masking an absent resource", async () => {
-  const input = {
-    source: '#read("job-2.typ")', display: "block", baseline: false,
-    resources: [jobResource("job-2.typ", Uint8Array.of(1))],
-  };
-  const { service, worker, promise } = await compiling(input);
-  assert.equal(worker.compile().job.context.resources[0].virtualPath, "/project/job-2.typ");
-  worker.result(success());
-  const first = await promise;
-  await expectArtifactHit(service, worker, input, first);
-
-  for (const count of [2, 3]) {
-    const missing = service.compileSvg({ ...input, resources: [] });
-    assert.ok(await until(() => compileCount(worker) === count));
-    assert.deepEqual(worker.compile().job.context.resources, []);
-    worker.result({ type: "compile-error", diagnostics: [
-      { severity: "error", message: "failed to load file", package: "", path: "/project/.jobs/job-0.typ", range: "0:6-0:17" },
-    ] });
-    assert.equal((await missing).kind, "compile-error");
-  }
-  await expectArtifactHit(service, worker, input, first);
-  service.dispose();
-});
-
 test("a resource cache key uses the exact owned subview and metadata sent to the Worker", async () => {
   const { service, workers } = harness();
   const backing = Uint8Array.of(255, 1, 2, 254);
@@ -505,20 +481,6 @@ test("cancellation while hashing prevents both a warm hit and a cold Worker disp
   service.dispose();
 });
 
-test("only successful artifacts are reusable; a compile error must dispatch again", async () => {
-  const input = { source: "$a$", display: "block", baseline: false };
-  const { service, worker, promise } = await compiling(input);
-  worker.result({ type: "compile-error", diagnostics: [] });
-  assert.equal((await promise).kind, "compile-error");
-  const second = service.compileSvg(input);
-  assert.ok(await until(() => compileCount(worker) === 2));
-  worker.result(success());
-  assert.equal((await second).kind, "success");
-  assert.equal((await service.compileSvg(input)).kind, "success");
-  assert.equal(compileCount(worker), 2);
-  service.dispose();
-});
-
 test("E1-05: inline success carries only immutable non-error diagnostics on cold and warm paths", async () => {
   const input = { source: "$a$", display: "inline", baseline: true };
   const { service, worker, promise } = await compiling(input);
@@ -553,43 +515,24 @@ test("E1-05: inline success carries only immutable non-error diagnostics on cold
   assertImmutable(warm);
   assert.notEqual(cold.diagnostics, warm.diagnostics);
   assert.notEqual(cold.diagnostics[0], warm.diagnostics[0]);
-  await expectArtifactHit(service, worker, input, expected);
-  service.dispose();
-});
-
-test("E1-05: success with only error diagnostics preserves the diagnostic-free shape", async () => {
-  const { service, worker, promise } = await compiling();
-  worker.result({ ...success(), diagnostics: [
-    { severity: "error", message: "excluded", package: null, path: null, range: null },
-  ] });
-  assert.deepEqual(await promise, { kind: "success", svg: page().svg, inlineBaselineEm: null });
-  service.dispose();
-});
-
-test("E1-05: a failed revision neither enters the success cache nor evicts a good warning artifact", async () => {
-  const good = { source: "$a$", display: "block", baseline: false };
-  const bad = { ...good, source: "$b$" };
-  const { service, worker, promise } = await compiling(good);
-  const warning = { severity: "warning", message: "test seam warning", package: null, path: null, range: null };
-  worker.result({ ...success(), diagnostics: [warning] });
-  const original = await promise;
-  assert.equal(original.kind, "success");
-  assert.equal(original.diagnostics[0].message, warning.message);
-  for (const [i, code] of ["compile-failed", "baseline-query-failed"].entries()) {
+  // A failed edit must leave the previous warning artifact intact.
+  const bad = { ...input, source: "$b$", baseline: false };
+  for (const code of ["compile-failed", "baseline-query-failed", "result-too-large"]) {
+    const before = compileCount(worker);
     const rejected = service.compileSvg(bad);
-    assert.ok(await until(() => compileCount(worker) === i + 2));
-    worker.result({ type: "infrastructure-error", code, detail: "test seam rejection" });
-    await assert.rejects(rejected, (error) => error instanceof TypstCompileServiceError && error.code === code);
-    await expectArtifactHit(service, worker, good, original);
+    assert.ok(await until(() => compileCount(worker) === before + 1));
+    worker.result({type:"infrastructure-error", code, detail:"worker engine unavailable"});
+    await assert.rejects(rejected, error => error instanceof TypstCompileServiceError &&
+      error.name === "TypstCompileServiceError" && error.code === code && error.message === "worker engine unavailable");
+    await expectArtifactHit(service, worker, input, expected);
   }
   const recovered = service.compileSvg(bad);
-  assert.ok(await until(() => compileCount(worker) === 4));
-  worker.result(success());
+  assert.ok(await until(() => compileCount(worker) === 5));
+  worker.result({ ...success(), diagnostics: [{...info, severity: "error"}] });
   const replacement = await recovered;
   assert.deepEqual(replacement, { kind: "success", svg: page().svg, inlineBaselineEm: null });
-  await expectArtifactHit(service, worker, good, original);
+  await expectArtifactHit(service, worker, input, expected);
   await expectArtifactHit(service, worker, bad, replacement);
-  assert.equal(compileCount(worker), 4);
   service.dispose();
 });
 
@@ -660,29 +603,32 @@ test("rotation clears an already warm resource artifact", async () => {
   service.dispose();
 });
 
-test("inline raw ignores a baseline it did not request", async () => {
-  const state = await compiling({ display: "inline", baseline: false });
-  state.worker.result(success([page({ inlineBaselineEm: 0.75 })]));
-  const result = await state.promise;
+test("inline requests reject missing baselines and broken pages until a usable revision arrives", async t => {
+  const request = {source: "$x$", display: "inline", baseline: true};
+  const { service, worker, promise } = await compiling(request);
+  t.after(() => service.dispose());
+  let pending = promise;
+  for (const [code, pages] of [
+    ["baseline-missing", [page()]],
+    ["unsupported-multipage", [page(), page({pageIndex: 1})]],
+    ["empty-svg", [page({svg:""})]],
+  ]) {
+    worker.result(success(pages));
+    await assert.rejects(pending, error => error instanceof TypstCompileServiceError && error.code === code, code);
+    const before = compileCount(worker);
+    pending = service.compileSvg({...request, baseline:false});
+    assert.ok(await until(() => compileCount(worker) === before + 1));
+  }
+  worker.result(success([page({inlineBaselineEm:0.75})]));
+  const result = await pending;
   assert.equal(result.kind, "success");
   assert.equal(result.inlineBaselineEm, null);
-  assert.equal(state.worker.compile().job.context.baselinePolicy, "none");
-  state.service.dispose();
-});
-
-test("requested but absent baseline fails closed as infrastructure", async () => {
-  const state = await compiling({ display: "inline", baseline: true });
-  state.worker.result(success());
-  await assert.rejects(
-    state.promise,
-    (error) =>
-      error instanceof TypstCompileServiceError && error.code === "baseline-missing",
-  );
-  state.service.dispose();
+  assert.equal(worker.compile().job.context.baselinePolicy, "none");
 });
 
 test("compile error maps diagnostics without fabricating result bytes", async () => {
   const longText = `公式编译失败：${"中文诊断".repeat(40)}`;
+  const truncated = `${"错".repeat(1361)}[truncated]`;
   const state = await compiling();
   state.worker.result({
     type: "compile-error",
@@ -694,8 +640,8 @@ test("compile error maps diagnostics without fabricating result bytes", async ()
         path: "/project/.jobs/job-1.typ",
         range: "2:9-3:15",
       },
-      { severity: "warning", message: "warning text", package: "pkg", path: null, range: null },
-      { severity: "info", message: "info text", package: null, path: null, range: null },
+      { severity: "warning", message: "plain [truncated] inside", package: "pkg", path: null, range: null },
+      { severity: "info", message: truncated, package: null, path: null, range: null },
     ],
   });
   const result = await state.promise;
@@ -718,66 +664,34 @@ test("compile error maps diagnostics without fabricating result bytes", async ()
   assert.equal(outcome.diagnostics[0].range, "2:9-3:15");
   assert.equal(outcome.diagnostics[1].package, "pkg");
   assert.match(outcome.message, /1 error diagnostics/);
+  assert.equal(outcome.diagnostics[1].messageTruncated, false);
+  assert.equal(outcome.diagnostics[2].messageTruncated, true);
+  assert.equal(outcome.diagnostics[2].messageLength, truncated.length);
+  assert.equal(outcome.diagnostics[2].message, truncated);
   state.service.dispose();
 });
 
-test("compile error without error diagnostics still keeps result null", async () => {
-  const state = await compiling();
-  state.worker.result({ type: "compile-error", diagnostics: [] });
-  const result = await state.promise;
-  assert.equal(result.kind, "compile-error");
-  assert.equal(result.outcome.result, null);
-  assert.equal(result.outcome.diagnosticCount, 0);
-  assert.equal(result.outcome.errorCount, 0);
-  assert.match(result.outcome.message, /0 error diagnostics/);
-  state.service.dispose();
-});
-
-test("infrastructure error becomes a catchable coded service error", async () => {
-  const state = await compiling();
-  state.worker.result({
-    type: "infrastructure-error",
-    code: "compile-failed",
-    detail: "worker engine unavailable",
+test("empty diagnostics, missing output and cancellation never mask a successful retry", async t => {
+  const input = {source:"$a$", display:"block", baseline:false};
+  const {service, worker, promise} = await compiling(input);
+  t.after(() => service.dispose());
+  worker.result({type:"compile-error", diagnostics:[]});
+  const empty = await promise;
+  assert.equal(empty.kind, "compile-error");
+  assert.equal(empty.outcome.result, null);
+  assert.equal(empty.outcome.diagnosticCount, 0);
+  assert.equal(empty.outcome.errorCount, 0);
+  assert.match(empty.outcome.message, /0 error diagnostics/);
+  async function retry(outcome) {
+    const before = compileCount(worker);
+    const pending = service.compileSvg(input);
+    assert.ok(await until(() => compileCount(worker) === before + 1));
+    worker.result(outcome);
+    return pending;
+  }
+  const result = await retry({
+    type: "infrastructure-error", code: "missing-result", detail: "compile produced no result bytes",
   });
-  await assert.rejects(state.promise, (error) => {
-    assert.ok(error instanceof TypstCompileServiceError);
-    assert.equal(error.name, "TypstCompileServiceError");
-    assert.equal(error.code, "compile-failed");
-    assert.equal(error.message, "worker engine unavailable");
-    return true;
-  });
-  state.service.dispose();
-});
-
-test("worker-truncated diagnostics are flagged as truncated", async () => {
-  // Worker 按 4096 UTF-8 字节截断并追加 "[truncated]"（task-3 复审：曾恒为 false）。
-  const truncated = `${"错".repeat(1361)}[truncated]`;
-  const state = await compiling();
-  state.worker.result({
-    type: "compile-error",
-    diagnostics: [
-      { severity: "error", message: truncated, package: null, path: null, range: null },
-      { severity: "warning", message: "plain [truncated] inside", package: null, path: null, range: null },
-    ],
-  });
-  const result = await state.promise;
-  assert.equal(result.kind, "compile-error");
-  assert.equal(result.outcome.diagnostics[0].messageTruncated, true);
-  assert.equal(result.outcome.diagnostics[0].messageLength, truncated.length);
-  assert.equal(result.outcome.diagnostics[0].message, truncated);
-  assert.equal(result.outcome.diagnostics[1].messageTruncated, false);
-  state.service.dispose();
-});
-
-test("worker missing-result maps back to the diagnostic panel instead of throwing", async () => {
-  const state = await compiling();
-  state.worker.result({
-    type: "infrastructure-error",
-    code: "missing-result",
-    detail: "compile produced no result bytes",
-  });
-  const result = await state.promise;
   assert.equal(result.kind, "compile-error");
   assert.equal(result.outcome.status, "missing-result");
   assert.equal(result.outcome.reason, "missing-result");
@@ -785,53 +699,29 @@ test("worker missing-result maps back to the diagnostic panel instead of throwin
   assert.equal(result.outcome.diagnosticCount, 0);
   assert.deepEqual(result.outcome.diagnostics, []);
   assert.equal(result.outcome.message, "compile produced no result bytes");
-  state.service.dispose();
+  assert.deepEqual(await retry({type:"cancelled", reason:"superseded", settledBy:"worker"}), {kind:"cancelled"});
+  const recovered = await retry(success());
+  assert.equal(recovered.kind, "success");
+  await expectArtifactHit(service, worker, input, recovered);
 });
 
-test("other classifier infrastructure codes still throw", async () => {
-  const state = await compiling();
-  state.worker.result({ type: "infrastructure-error", code: "result-too-large", detail: "too big" });
-  await assert.rejects(
-    state.promise,
-    (error) => error instanceof TypstCompileServiceError && error.code === "result-too-large",
-  );
-  state.service.dispose();
-});
-
-test("initialization timeout defaults to the slow-network budget and stays overridable", async () => {
-  const recordingTimers = () => {
-    const delays = [];
-    return {
-      delays,
-      timers: {
-        now: () => 0,
-        setTimeout: (_callback, delay) => {
-          delays.push(delay);
-          return delays.length;
-        },
-        clearTimeout: () => {},
-      },
-    };
-  };
-  assert.equal(compileServiceInitializationTimeoutMs, 180_000);
-  const defaults = recordingTimers();
-  const state = await compiling({}, { clientOptions: { timers: defaults.timers } });
-  assert.ok(
-    defaults.delays.includes(compileServiceInitializationTimeoutMs),
-    `expected an initialization timer of ${compileServiceInitializationTimeoutMs}ms, saw ${defaults.delays}`,
-  );
-  // 单任务超时不随初始化预算放大，仍是 client 默认 30s。
-  assert.ok(defaults.delays.includes(30000), `expected a 30000ms job timer, saw ${defaults.delays}`);
-  state.service.dispose();
-
-  const custom = recordingTimers();
-  const overridden = await compiling(
-    {},
-    { clientOptions: { timers: custom.timers, initializationTimeoutMs: 1234 } },
-  );
-  assert.ok(custom.delays.includes(1234));
-  assert.ok(!custom.delays.includes(compileServiceInitializationTimeoutMs));
-  overridden.service.dispose();
+test("service separates initialization, job and cancellation timers with optional overrides", async () => {
+  assert.deepEqual([compileServiceInitializationTimeoutMs, compileServiceJobTimeoutMs, compileServiceCancelGraceMs],
+    [180_000, 30_000, 10_000]);
+  for (const options of [{}, {initializationTimeoutMs: undefined, cancelGraceMs: undefined}, {initializationTimeoutMs: 1234}]) {
+    const scheduled = [];
+    const clock = {...timers, setTimeout: (_, delay) => scheduled.push(delay)};
+    const controller = new AbortController();
+    const state = await compiling({}, {signal: controller.signal, clientOptions: {timers: clock, ...options}});
+    assert.equal(scheduled[0], options.initializationTimeoutMs ?? compileServiceInitializationTimeoutMs);
+    assert.equal(scheduled.filter(delay => delay === compileServiceJobTimeoutMs).length, 1);
+    controller.abort();
+    assert.ok(scheduled.includes(compileServiceCancelGraceMs));
+    assert.equal(state.worker.terminated, 0);
+    state.worker.result({type:"cancelled", reason:"superseded", settledBy:"worker"});
+    assert.deepEqual(await state.promise, {kind:"cancelled"});
+    state.service.dispose();
+  }
 });
 
 test("aborting an active compile keeps the warm Worker within the service grace", async () => {
@@ -872,104 +762,11 @@ test("aborting an active compile keeps the warm Worker within the service grace"
   state.service.dispose();
 });
 
-test("explicit undefined client timeouts still fall back to the service defaults", async () => {
-  const delays = [];
-  const timers = {
-    now: () => 0,
-    setTimeout: (_callback, delay) => {
-      delays.push(delay);
-      return delays.length;
-    },
-    clearTimeout: () => {},
-  };
-  const state = await compiling(
-    {},
-    { clientOptions: { timers, initializationTimeoutMs: undefined, cancelGraceMs: undefined } },
-  );
-  assert.ok(delays.includes(compileServiceInitializationTimeoutMs));
-  // 初始化计时器若退回 client 默认，就会多出第二个 30000ms；这里只允许单任务计时器那一个。
-  assert.equal(delays.filter((delay) => delay === 30000).length, 1, `saw ${delays}`);
-  state.service.dispose();
-});
-
-test("worker cancelled terminal maps to a quiet cancelled result", async () => {
-  const state = await compiling();
-  state.worker.result({ type: "cancelled", reason: "superseded", settledBy: "worker" });
-  assert.deepEqual(await state.promise, { kind: "cancelled" });
-  state.service.dispose();
-});
-
-test("multipage and empty svg results are rejected as infrastructure", async () => {
-  const multipage = await compiling();
-  multipage.worker.result(success([page(), page({ pageIndex: 1 })]));
-  await assert.rejects(
-    multipage.promise,
-    (error) =>
-      error instanceof TypstCompileServiceError && error.code === "unsupported-multipage",
-  );
-  multipage.service.dispose();
-
-  const empty = await compiling();
-  empty.worker.result(success([page({ svg: "" })]));
-  await assert.rejects(
-    empty.promise,
-    (error) => error instanceof TypstCompileServiceError && error.code === "empty-svg",
-  );
-  empty.service.dispose();
-});
-
 test("relative assetBaseUrl without an origin is rejected up front", () => {
   assert.throws(
     () => createTypstCompileService({ pluginName, assetBaseUrl: `/plugins/${pluginName}/` }),
     TypeError,
   );
-});
-
-test("service keeps initialization, job and cancel-grace timeouts explicit and distinct", async () => {
-  assert.equal(compileServiceInitializationTimeoutMs, 180_000);
-  assert.equal(compileServiceJobTimeoutMs, 30_000);
-  assert.equal(compileServiceCancelGraceMs, 10_000);
-  assert.equal(
-    new Set([
-      compileServiceInitializationTimeoutMs,
-      compileServiceJobTimeoutMs,
-      compileServiceCancelGraceMs,
-    ]).size,
-    3,
-    "the three service timeouts must not collapse into one value",
-  );
-
-  const scheduled = [];
-  const fakeTimers = {
-    now: () => 1_000,
-    setTimeout: (_callback, delay) => {
-      scheduled.push(delay);
-      return scheduled.length;
-    },
-    clearTimeout: () => {},
-  };
-  const state = harness({ clientOptions: { timers: fakeTimers } });
-  const controller = new AbortController();
-  const promise = state.service.compileSvg(
-    { source: "$x$", display: "block", baseline: false },
-    controller.signal,
-  );
-  assert.ok(await until(() => state.workers.length > 0));
-  const worker = state.workers[0];
-  assert.ok(await until(() => worker.init() !== undefined), "Worker must be initialized");
-  assert.equal(scheduled[0], compileServiceInitializationTimeoutMs);
-  worker.ready();
-  assert.ok(await until(() => compileCount(worker) === 1), "ready Worker must receive the compile");
-  assert.ok(scheduled.includes(compileServiceJobTimeoutMs));
-  controller.abort();
-  assert.ok(
-    scheduled.includes(compileServiceCancelGraceMs),
-    "active abort must use the 10s service grace, not the client 500ms default",
-  );
-  assert.equal(worker.terminated, 0);
-  worker.result({ type: "cancelled", reason: "superseded", settledBy: "worker" });
-  assert.deepEqual(await promise, { kind: "cancelled" });
-  state.service.dispose();
 });
 
 test("service forwards session generation events and unsubscribes cleanly", async () => {

@@ -32,6 +32,9 @@ export const equationLinksCss = `
   font-style: normal;
 }
 .protyle-wysiwyg ${inlineEquationSelector}[${inlineNumber}][${referenceText}] {
+  /* SiYuan transitions all properties. Hide the native anchor immediately
+     so it never occupies space alongside the generated number. */
+  transition-property: background-color, color, border-radius;
   font-size: 0;
 }
 .protyle-wysiwyg ${inlineEquationSelector}[${inlineNumber}][${referenceText}]::after {

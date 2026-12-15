@@ -4,7 +4,7 @@
 
 在思源笔记的数学公式里写 Typst。可以只给一条公式用 Typst，也可以整篇笔记切换，其他笔记继续用 KaTeX。
 
-[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
+[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.27/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.27/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
 
 ## 快速开始
 
@@ -46,7 +46,7 @@ $$
 ## 编辑、编号和引用
 
 - **桌面编辑器**里输入 `inf` 试试补全。按住 Ctrl（Mac 也可用 ⌘）悬停查看关键词说明，单击自定义标识符跳到第一次出现的位置。右键点击「代码美化」可选排版规则。
-- **编辑器配色** 在「公式 → 编辑器配色」中，可为思源的浅色和深色模式分别选择 VS Code Light+、Dark+ 或 IntelliJ IDEA Classic Light、Darcula。默认跟随思源，使用 Light+ 和 Dark+。可选的「高亮当前源码行」默认关闭，开启后覆盖整行，包括自动换行的部分。
+- **编辑器配色** 在「公式 → 编辑器配色」中，可为思源的浅色和深色模式分别选择 VS Code Light+、Dark+ 或 IntelliJ IDEA Classic Light、Darcula。默认跟随思源，使用 Light+ 和 Dark+。「高亮当前源码行」默认开启，底色覆盖整行，包括自动换行的部分。
 - **拖动标题栏**后可继续输入，光标和选区保持原位。尚未定位光标时从末尾输入。悬停在「语法检查」上可查看错误和警告的数量。
 - **编辑长公式**时，可关闭「自动换行」，左右滚动查看源码。底栏左侧可查看语法问题，右侧显示光标行列、总行数和字符数。
 - **折叠**适用于跨行括号和括号内至少 24 个字符的单行表达式。点左括号所在行的箭头可一起收起该行符合条件的并列组。点折叠占位符可单独展开一组并把光标移到括号内。
@@ -56,7 +56,7 @@ $$
 - **只给部分行编号**时，右键单击行号，触屏上则长按行号，选好编号方式后保存。单击行号可选中整行源码。标签可以自动生成。整块编号自动对齐末行。可在「公式引用」设置中调整右侧留白。
 - **查看引用位置**时，点公式块右侧的引用计数，或在「编号与引用」中选「引用位置」。点列表中的段落可跳到原文。
 - **在同一段引用多条公式**时，分别在公式块菜单中选「复制 Typst 公式 Markdown 引用」，用思源的 Markdown 粘贴插入。中文引用默认显示为「式 (1)」。单击可跳回公式，悬停可预览并选择「编辑引用格式」。要统一修改默认模板，请打开插件设置。
-- **使用 SiYuan Copilot** 时，可以查找符号、检查失效引用、导出公式，也可以预览并修改公式或插件设置。需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/COPILOT.md)。
+- **使用 SiYuan Copilot** 时，可以查找符号、检查失效引用、导出公式，也可以预览并修改公式或插件设置。需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.27/docs/COPILOT.md)。
 
 ## 导出
 
@@ -75,4 +75,4 @@ $$
 
 升级或回滚前，在「设置 → 预设」导出备份。退出思源后替换插件目录，再重启并确认已启用。恢复预设会整体替换现有预设，包括文档和公式的单独设置。旧插件的设置不会自动迁移。卸载时停用插件并删除插件目录即可。
 
-批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.26/docs/USAGE.md#2d-统一公式写法)。
+批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.1.27/docs/USAGE.md#2d-统一公式写法)。

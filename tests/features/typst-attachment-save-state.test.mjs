@@ -248,23 +248,23 @@ test('missing or wrong restart evidence, ledger loss, and access loss block reco
 });
 
 for (const outcome of ['committed', 'superseded', 'notApplied']) {
-  for (const interruption of [{ kind: 'ledger-lost' }, { kind: 'access-lost' }, { kind: 'restart' }]) {
-    test(`${outcome} survives ${interruption.kind} without read/lookup authority`, () => {
-      const issued = dispatch();
-      const { metadata } = issued.phase;
-      const observed = { kind: 'observation', evidence: { kind: 'verified-post-commit', metadata,
-        committedRevision: 'revision-2', current: { kind: 'same-binding', revision: 'revision-3' } } };
-      const verified = outcome === 'notApplied' ? fence(metadata) : commit(metadata);
-      const settle = state => {
-        const settled = noCommand(state, receipt(verified));
-        return outcome === 'superseded' ? noCommand(settled, observed) : settled;
-      };
-      const recoveredRestart = { kind: 'restart', recovered: pending(structuredClone(metadata)) };
-      const revert = { kind: 'edit', scope, draft: draft(2, baseText, { kind: 'clean' }) };
-      const settled = settle(issued);
-      const settledWithNewerDraft = settle(noCommand(issued, revert));
-      const expectedPhase = { kind: outcome, submittedGeneration: 1,
-        ...(outcome === 'committed' ? { observationBasis: null } : {}) };
+  test(`${outcome} survives interruptions without read/lookup authority`, () => {
+    const issued = dispatch();
+    const { metadata } = issued.phase;
+    const observed = { kind: 'observation', evidence: { kind: 'verified-post-commit', metadata,
+      committedRevision: 'revision-2', current: { kind: 'same-binding', revision: 'revision-3' } } };
+    const verified = outcome === 'notApplied' ? fence(metadata) : commit(metadata);
+    const settle = state => {
+      const settled = noCommand(state, receipt(verified));
+      return outcome === 'superseded' ? noCommand(settled, observed) : settled;
+    };
+    const recoveredRestart = { kind: 'restart', recovered: pending(structuredClone(metadata)) };
+    const revert = { kind: 'edit', scope, draft: draft(2, baseText, { kind: 'clean' }) };
+    const settled = settle(issued);
+    const settledWithNewerDraft = settle(noCommand(issued, revert));
+    const expectedPhase = { kind: outcome, submittedGeneration: 1,
+      ...(outcome === 'committed' ? { observationBasis: null } : {}) };
+    for (const interruption of [{ kind: 'ledger-lost' }, { kind: 'access-lost' }, { kind: 'restart' }]) {
       for (const original of [settled, settledWithNewerDraft]) {
         // Even otherwise valid old recovery evidence cannot reopen a settled attempt.
         for (const event of interruption.kind === 'restart' ? [interruption, recoveredRestart] : [interruption]) {
@@ -272,7 +272,7 @@ for (const outcome of ['committed', 'superseded', 'notApplied']) {
           assert.equal(original.readLookupAuthority, 'available');
           const stopped = noCommand(original, event);
           assert.deepEqual(stopped.phase, expectedPhase);
-          assert.equal(stopped.readLookupAuthority, 'unavailable');
+          assert.equal(stopped.readLookupAuthority, 'unavailable', interruption.kind);
           assert.equal(stopped.draft, original.draft);
           assert.equal(isAttachmentDraftDirty(stopped), outcome === 'notApplied'
             ? original.draft.generation === 1 : original.draft.generation === 2);
@@ -290,8 +290,8 @@ for (const outcome of ['committed', 'superseded', 'notApplied']) {
       assert.deepEqual(editedAfterInterruption.draft, revert.draft);
       assert.deepEqual(editedAfterInterruption.phase, expectedPhase);
       assert.equal(isAttachmentDraftDirty(editedAfterInterruption), outcome !== 'notApplied');
-    });
-  }
+    }
+  });
 }
 
 test('cold start cannot reconstruct a terminal outcome or ACK a prior generation from replay', () => {

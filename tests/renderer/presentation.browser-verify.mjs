@@ -54,6 +54,89 @@ function verify({ preview, empty, diagnostic, classifyCompileOutcome, svg, block
     }
   }
 
+  function verifyBlockLifecycle() {
+    const node = document.body.appendChild(document.createElement("div"));
+    const holder = node.appendChild(document.createElement("div"));
+    holder.className = "native";
+    const root = holder.attachShadow({mode:"open"});
+    const warnings = [];
+    const present = (raw = false) => block.presentBlockMath(node, root, {raw, onWarning: w => warnings.push(w)});
+    const state = () => node.getAttribute(block.blockPresentationStateAttribute);
+    const skip = key => block.shouldSkipBlockPresentation({
+      renderedKey: node.getAttribute(block.blockPresentationRenderKeyAttribute),
+      layoutState: state(), hasShadowRoot: true,
+      inFlight: node.hasAttribute(block.blockPresentationRenderingAttribute),
+    }, key);
+    const load = () => {
+      root.innerHTML = '<svg viewBox="0 0 138 13" data-width="138" data-height="13"><rect y="-1" width="137" height="14"/></svg>';
+      return root.firstElementChild;
+    };
+    block.beginBlockPresentation(node, "first");
+    check(!skip("first") && present().state === "absent" && state() === null, "empty preview cannot settle");
+    for (const tag of ["style", "STYLE", "defs", "path", "g"]) {
+      const image = load();
+      const child = document.createElementNS(image.namespaceURI, tag);
+      child.textContent = "path { fill: var(--glyph_fill); stroke: var(--glyph_stroke); }";
+      image.prepend(child);
+      const before = child.outerHTML;
+      check(present().state === "measured" && image.getAttribute("viewBox") === "0 -1 138 14", tag + " geometry");
+      if (tag.toLowerCase() === "style") {
+        check(child.dataset.typstTheme === "applied" &&
+          child.textContent.startsWith("path { fill: var(--typst-math-fill); stroke: var(--typst-math-stroke); }") &&
+          child.textContent.includes("svg .typst-text") && child.textContent.includes("svg .typst-shape"), tag + " theme");
+        const cached = root.innerHTML;
+        root.innerHTML = cached;
+        const parsed = root.innerHTML;
+        check(present().layoutStatus === "unchanged" && root.innerHTML === parsed, tag + " replay changed theme");
+      } else check(child.outerHTML === before, "changed " + tag);
+    }
+    check(skip("first") && !skip("next"), "source key mismatch");
+    block.beginBlockPresentation(node, "next");
+    check(state() === "measured" && node.getAttribute(block.blockPresentationRenderingAttribute) === "1" &&
+      !skip("next") && holder.matches(".native.katex-display"), "in-flight layout lost or skipped");
+    const raw = load();
+    raw.getBBox = () => { throw Error("raw must not measure"); };
+    check(present(true).state === "skipped" && skip("next") && raw.getAttribute("viewBox") === "0 0 138 13" &&
+      raw.getAttribute("width") === 138/11 + "em" && raw.getAttribute("height") === 13/11 + "em" &&
+      raw.getAttribute("style") === "margin: 0 auto;display:block;", "raw sizing");
+    root.innerHTML = "<div>" + source + "</div>";
+    const card = root.innerHTML;
+    check(present().state === "absent" && state() === null && root.innerHTML === card &&
+      holder.matches(".native.katex-display") && !warnings.length, "diagnostic card changed");
+    block.clearBlockPresentation(node);
+    check(holder.className === "native", "plugin class leaked");
+    holder.classList.add("katex-display");
+    const safe = svg.mountSanitizedSvg(root, source);
+    const scoped = safe.querySelector("style").textContent;
+    check(present().state === "measured" && safe.querySelector("style").textContent === scoped, "lost sanitizer scope");
+    for (const previous of [safe, null, load(), document.createElement("div")]) {
+      const broken = load();
+      broken.removeAttribute("viewBox");
+      const result = present();
+      check(result.state === "invalid" && state() === "invalid" && !broken.hasAttribute("viewBox") &&
+        broken.getAttribute("width") === 138/11 + "em" && broken.getAttribute("height") === 13/11 + "em", "invalid size");
+      let failure;
+      try { block.guardBlockPresentationPreview(root, previous, result); } catch (error) { failure = error; }
+      check(failure instanceof svg.SvgPresentationError && failure.reason === "invalid-geometry" &&
+        failure.detail === result.reason && root.firstElementChild === (previous === safe ? safe : null), "unsafe rollback");
+    }
+    check(warnings.length === 1 && warnings[0].state === "invalid" && typeof warnings[0].reason === "string" &&
+      Object.keys(warnings[0]).sort().join() === "reason,state", "layout warning not deduplicated");
+    const retry = load();
+    check(present().state === "measured" && skip("next"), "layout retry");
+    retry.setAttribute("viewBox", "invalid");
+    check(present().state === "invalid" && warnings.length === 2, "warning did not reset");
+    for (const layout of ["measured", "unmeasured", "skipped", "absent"]) {
+      block.guardBlockPresentationPreview(root, safe, {state:layout, layoutStatus:layout === "absent" ? null : layout});
+      check(root.firstElementChild === retry, "unwanted rollback " + layout);
+    }
+    block.clearBlockPresentation(node);
+    block.clearBlockPresentation(node);
+    check(holder.matches(".native.katex-display"), "host class removed");
+    node.remove();
+  }
+  verifyBlockLifecycle();
+
   function edit(display) {
     const inline = display === "inline";
     const assert = (ok, message) => check(ok, display + " " + message);

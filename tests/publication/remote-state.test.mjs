@@ -40,67 +40,39 @@ function query(fetchImpl, overrides = {}) {
   });
 }
 
-test('absent 404 responses map to absent and the endpoints are exact', async () => {
-  const { impl, calls } = makeFetch([404, 404, 404]);
-  const state = await query(impl);
-  assert.deepEqual(state, { githubRelease: 'absent', githubTag: 'absent', npmVersion: 'absent' });
-  assert.equal(calls.length, 3);
-  assert.deepEqual(calls.map((call) => call.url), [
-    `${GITHUB_API_ORIGIN}/repos/${REPOSITORY}/releases/tags/${TAG}`,
-    `${GITHUB_API_ORIGIN}/repos/${REPOSITORY}/git/ref/tags/${TAG}`,
-    `${NPM_REGISTRY_ORIGIN}/${PACKAGE}/${VERSION}`,
-  ]);
-  for (const call of calls) {
-    assert.equal(call.init.method, 'GET');
-    assert.equal(call.init.redirect, 'error');
+test('probe each release channel from unpublished to fully available', async () => {
+  const { impl, calls } = makeFetch([404, 404, 404, 404, 200, 404, 200, 200, 200]);
+  for (const [githubRelease, githubTag, npmVersion] of [
+    ['absent', 'absent', 'absent'], ['absent', 'present', 'absent'], ['present', 'present', 'present'],
+  ]) {
+    const start = calls.length;
+    assert.deepEqual(await query(impl), {githubRelease, githubTag, npmVersion});
+    assert.deepEqual(calls.slice(start).map(({url, init}) => {
+      assert.equal(init.method, 'GET');
+      assert.equal(init.redirect, 'error');
+      return url;
+    }), [
+      `${GITHUB_API_ORIGIN}/repos/${REPOSITORY}/releases/tags/${TAG}`,
+      `${GITHUB_API_ORIGIN}/repos/${REPOSITORY}/git/ref/tags/${TAG}`,
+      `${NPM_REGISTRY_ORIGIN}/${PACKAGE}/${VERSION}`,
+    ]);
   }
 });
 
-test('present 200 responses map to present for each remote', async () => {
-  const { impl } = makeFetch([200, 200, 200]);
-  assert.deepEqual(await query(impl), {
-    githubRelease: 'present',
-    githubTag: 'present',
-    npmVersion: 'present',
-  });
-});
-
-test('mixed remote states are reported unchanged', async () => {
-  const { impl } = makeFetch([404, 200, 404]);
-  assert.deepEqual(await query(impl), {
-    githubRelease: 'absent',
-    githubTag: 'present',
-    npmVersion: 'absent',
-  });
-});
-
-test('auth and server errors throw instead of reading as absent', async () => {
-  const cases = [
-    [[401, 404, 404], /remote status 401 is not a definitive release state/, 1],
-    [[404, 403, 404], /remote status 403 is not a definitive release state/, 2],
-    [[404, 404, 500], /remote status 500 is not a definitive release state/, 3],
-    [[404, 404, 429], /remote status 429 is not a definitive release state/, 3],
-  ];
-  for (const [responses, pattern, expectedCalls] of cases) {
-    const { impl, calls } = makeFetch(responses);
-    await assert.rejects(() => query(impl), pattern, JSON.stringify(responses));
-    // The first non-definitive status aborts the remaining probes.
-    assert.equal(calls.length, expectedCalls, JSON.stringify(responses));
+test('stop on the first inconclusive probe, leaving later channels untouched', async () => {
+  for (const [responses, pattern] of [
+    [[401], /remote status 401 is not a definitive release state/],
+    [[404, 403], /remote status 403 is not a definitive release state/],
+    [[404, 404, 500], /remote status 500 is not a definitive release state/],
+    [[404, 404, 429], /remote status 429 is not a definitive release state/],
+    [[new Error('socket hang up')], /cannot query GitHub release v0\.2\.0: socket hang up/],
+    [[404, 404, new TypeError('fetch failed')], /cannot query npm version .*: fetch failed/],
+    [[{}], /returned no HTTP status/],
+  ]) {
+    const { impl, calls } = makeFetch([...responses, 200, 200]);
+    await assert.rejects(query(impl), pattern, String(pattern));
+    assert.equal(calls.length, responses.length, String(pattern));
   }
-});
-
-test('network failures throw instead of reading as absent', async () => {
-  const { impl, calls } = makeFetch([new Error('socket hang up')]);
-  await assert.rejects(() => query(impl), /cannot query GitHub release v0\.2\.0: socket hang up/);
-  assert.equal(calls.length, 1);
-
-  const failingNpm = makeFetch([404, 404, new TypeError('fetch failed')]);
-  await assert.rejects(() => query(failingNpm.impl), /cannot query npm version .*: fetch failed/);
-});
-
-test('a fetch implementation without an HTTP status is rejected', async () => {
-  const { impl } = makeFetch([{}, {}, {}]);
-  await assert.rejects(() => query(impl), /returned no HTTP status/);
 });
 
 test('invalid inputs are rejected before any network call', async () => {

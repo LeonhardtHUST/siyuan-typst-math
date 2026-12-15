@@ -15,16 +15,6 @@ function createClock(start = 0) {
   };
 }
 
-function createDeferred() {
-  let resolveOutcome;
-  let rejectOutcome;
-  const promise = new Promise((resolve, reject) => {
-    resolveOutcome = resolve;
-    rejectOutcome = reject;
-  });
-  return { promise, resolve: resolveOutcome, reject: rejectOutcome };
-}
-
 async function flushMicrotasks(runs = 8) {
   for (let index = 0; index < runs; index += 1) await Promise.resolve();
 }
@@ -34,7 +24,7 @@ function createManualBackend() {
   return {
     calls,
     execute(job, signal) {
-      const deferred = createDeferred();
+      const deferred = Promise.withResolvers();
       calls.push({ job, signal, deferred });
       return deferred.promise;
     },
@@ -73,44 +63,22 @@ async function activateBlocker(backend, scheduler) {
   return blocker;
 }
 
-test("runs one execution at a time and keeps FIFO within one priority", async () => {
+test("jobs run serially by priority and FIFO within a priority", async () => {
   const backend = createManualBackend();
   const scheduler = createScheduler(backend);
-  const first = scheduler.request(baseRequest({ consumerId: "one", key: "first", source: "first", priority: "edit" }));
-  const second = scheduler.request(baseRequest({ consumerId: "two", key: "second", source: "second", priority: "edit" }));
-  await flushMicrotasks();
-  assert.equal(backend.calls.length, 1);
-  assert.equal(backend.calls[0].job.key, "first");
-  assert.equal(scheduler.counts.active, 1);
-  assert.equal(scheduler.counts.queued, 1);
-  backend.resolve(0, envelope("first-svg"));
-  assert.equal((await first.promise).status, "success");
-  await flushMicrotasks();
-  assert.equal(backend.calls.length, 2);
-  assert.equal(backend.calls[1].job.key, "second");
-  backend.resolve(1, envelope("second-svg"));
-  assert.equal((await second.promise).status, "success");
-});
-
-test("orders edit before visible before preload before export", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const requests = new Map();
-  for (const priority of ["export", "preload", "visible", "edit"]) {
-    const key = `${priority}-key`;
-    requests.set(key, scheduler.request(baseRequest({ consumerId: priority, key, source: priority, priority })));
-  }
-  await flushMicrotasks();
-  const executionOrder = [];
-  for (let index = 0; index < 4; index += 1) {
-    const call = backend.calls[index];
-    assert.ok(call);
-    executionOrder.push(call.job.key);
-    backend.resolve(index, envelope(call.job.key));
-    assert.equal((await requests.get(call.job.key).promise).status, "success");
+  const requests = ["export", "edit", "preload", "visible", "edit"].map((priority, id) => {
+    const key = priority + id;
+    return scheduler.request(baseRequest({consumerId:key, key, source:key, priority}));
+  });
+  for (const [i, id] of [1, 4, 3, 2, 0].entries()) {
     await flushMicrotasks();
+    assert.equal(backend.calls.length, i + 1);
+    assert.equal(scheduler.counts.active, 1);
+    assert.equal(scheduler.counts.queued, requests.length - i - 1);
+    assert.equal(backend.calls[i].job.key, ["edit1", "edit4", "visible3", "preload2", "export0"][i]);
+    backend.resolve(i, envelope("svg"));
+    assert.equal((await requests[id].promise).status, "success");
   }
-  assert.deepEqual(executionOrder, ["edit-key", "visible-key", "preload-key", "export-key"]);
 });
 
 test("aging lets a waiting export overtake fresh higher-priority work", async () => {
@@ -181,41 +149,35 @@ test("raises a shared job priority when a better subscriber attaches", async () 
   assert.equal((await visible.promise).status, "success");
 });
 
-test("rejects a key already bound to a different source", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const original = scheduler.request(baseRequest({ consumerId: "one", key: "same-key", source: "source-one" }));
-  const mismatch = scheduler.request(baseRequest({ consumerId: "two", key: "same-key", source: "source-two" }));
-  const outcome = await mismatch.promise;
-  assert.equal(outcome.status, "infrastructure-error");
-  assert.equal(outcome.code, "key-source-mismatch");
-  assert.equal(outcome.jobId, null);
-  await flushMicrotasks();
-  assert.equal(backend.calls.length, 1);
-  assert.equal(backend.calls[0].job.source, "source-one");
-  backend.resolve(0, envelope("ok"));
-  assert.equal((await original.promise).status, "success");
-});
-
-test("rejects a changed source at the same consumer revision", async () => {
+test("conflicting subscriptions cannot replace queued source or revision", async () => {
   const backend = createManualBackend();
   const scheduler = createScheduler(backend);
   const blocker = await activateBlocker(backend, scheduler);
-  const original = scheduler.request(baseRequest({ consumerId: "document", revision: 1, key: "same-key", source: "source-one" }));
-  const mismatch = scheduler.request(baseRequest({ consumerId: "document", revision: 1, key: "same-key", source: "source-two" }));
-  const mismatchOutcome = await mismatch.promise;
-  assert.equal(mismatchOutcome.status, "infrastructure-error");
-  assert.equal(mismatchOutcome.code, "key-source-mismatch");
-  assert.equal(scheduler.counts.queued, 1);
+  const request = baseRequest({revision:5});
+  const original = scheduler.request(request);
+  for (const [changes, status, reason] of [
+    [{consumerId:"other", source:"different"}, "infrastructure-error", "key-source-mismatch"],
+    [{source:"different"}, "infrastructure-error", "key-source-mismatch"],
+    [{key:"other", source:"different"}, "superseded", "revision-key-conflict"],
+    [{revision:4, key:"old", source:"old"}, "superseded", "revision"],
+  ]) {
+    const outcome = await scheduler.request({...request, ...changes}).promise;
+    assert.equal(outcome.status, status, reason);
+    assert.equal(outcome.reason ?? outcome.code, reason);
+    assert.equal(outcome.jobId, null, reason);
+    assert.equal(scheduler.counts.queued, 1, reason);
+  }
   backend.resolve(0, envelope("blocker"));
   assert.equal((await blocker.promise).status, "success");
   await flushMicrotasks();
-  assert.equal(backend.calls[1].job.source, "source-one");
+  assert.equal(backend.calls.length, 2);
+  assert.equal(backend.calls[1].job.source, request.source);
+  assert.equal(backend.calls[1].job.key, request.key);
   backend.resolve(1, envelope("original"));
   assert.equal((await original.promise).status, "success");
 });
 
-test("returns the same subscription for an in-flight duplicate", async () => {
+test("duplicates share a subscription until settlement, then retry with fresh IDs", async () => {
   const backend = createManualBackend();
   const scheduler = createScheduler(backend);
   const request = baseRequest({ consumerId: "same", key: "same", source: "same", priority: "export" });
@@ -228,16 +190,6 @@ test("returns the same subscription for an in-flight duplicate", async () => {
   assert.equal(backend.calls.length, 1);
   assert.equal(backend.calls[0].job.priority, "edit");
   backend.resolve(0, envelope("same-svg"));
-  assert.equal((await first.promise).status, "success");
-});
-
-test("accepts a retry of the same revision after the first attempt settled", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const request = baseRequest({ consumerId: "retry", key: "retry-key", source: "retry-source" });
-  const first = scheduler.request(request);
-  await flushMicrotasks();
-  backend.resolve(0, envelope("first"));
   assert.equal((await first.promise).status, "success");
   await flushMicrotasks();
   const retry = scheduler.request(request);
@@ -289,61 +241,6 @@ test("ignores a superseded active revision result", async () => {
   const nextOutcome = await next.promise;
   assert.equal(nextOutcome.status, "success");
   assert.equal(nextOutcome.result, "new-result");
-});
-
-test("rejects a stale revision without disturbing the current request", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const blocker = await activateBlocker(backend, scheduler);
-  const current = scheduler.request(baseRequest({ consumerId: "document", revision: 5, key: "current", source: "current" }));
-  const stale = scheduler.request(baseRequest({ consumerId: "document", revision: 4, key: "stale", source: "stale" }));
-  const staleOutcome = await stale.promise;
-  assert.equal(staleOutcome.status, "superseded");
-  assert.equal(staleOutcome.reason, "revision");
-  assert.equal(staleOutcome.jobId, null);
-  assert.equal(scheduler.counts.queued, 1);
-  backend.resolve(0, envelope("blocker"));
-  assert.equal((await blocker.promise).status, "success");
-  await flushMicrotasks();
-  assert.equal(backend.calls[1].job.key, "current");
-  backend.resolve(1, envelope("current"));
-  assert.equal((await current.promise).status, "success");
-});
-
-test("rejects a different key at the same revision", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const blocker = await activateBlocker(backend, scheduler);
-  const first = scheduler.request(baseRequest({ consumerId: "document", revision: 3, key: "first", source: "first" }));
-  const conflict = scheduler.request(baseRequest({ consumerId: "document", revision: 3, key: "second", source: "second" }));
-  const conflictOutcome = await conflict.promise;
-  assert.equal(conflictOutcome.status, "superseded");
-  assert.equal(conflictOutcome.reason, "revision-key-conflict");
-  assert.equal(scheduler.counts.queued, 1);
-  backend.resolve(0, envelope("blocker"));
-  assert.equal((await blocker.promise).status, "success");
-  await flushMicrotasks();
-  assert.equal(backend.calls[1].job.key, "first");
-  backend.resolve(1, envelope("first"));
-  assert.equal((await first.promise).status, "success");
-});
-
-test("rejects requests stamped with a stale generation", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  scheduler.reset();
-  assert.equal(scheduler.counts.generation, 2);
-  const stale = scheduler.request(baseRequest({ consumerId: "stale", generation: 1 }));
-  const staleOutcome = await stale.promise;
-  assert.equal(staleOutcome.status, "superseded");
-  assert.equal(staleOutcome.reason, "generation");
-  assert.equal(staleOutcome.jobId, null);
-  const current = scheduler.request(baseRequest({ consumerId: "current", generation: 2, key: "current", source: "current" }));
-  await flushMicrotasks();
-  assert.equal(backend.calls.length, 1);
-  assert.equal(backend.calls[0].job.generation, 2);
-  backend.resolve(0, envelope("current"));
-  assert.equal((await current.promise).status, "success");
 });
 
 test("cancels only the cancelling subscriber of a shared job", async () => {
@@ -443,6 +340,12 @@ test("reset settles subscriptions, advances generation and ignores the old resul
   assert.equal(scheduler.counts.queued, 0);
   assert.equal(scheduler.counts.active, 1);
   assert.equal(scheduler.counts.subscriptions, 0);
+  assert.equal(queuedOutcome.reason, "worker-restart");
+  const stale = scheduler.request(baseRequest({ consumerId: "stale", generation: 1 }));
+  const staleOutcome = await stale.promise;
+  assert.equal(staleOutcome.status, "superseded");
+  assert.equal(staleOutcome.reason, "generation");
+  assert.equal(staleOutcome.jobId, null);
   const fresh = scheduler.request(baseRequest({ consumerId: "fresh", generation: 2, key: "fresh", source: "fresh" }));
   await flushMicrotasks();
   assert.equal(backend.calls.length, 1);
@@ -454,22 +357,6 @@ test("reset settles subscriptions, advances generation and ignores the old resul
   const freshOutcome = await fresh.promise;
   assert.equal(freshOutcome.status, "success");
   assert.equal(freshOutcome.result, "fresh");
-});
-
-test("reset cancels queued work without executing it", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const blocker = await activateBlocker(backend, scheduler);
-  const queued = scheduler.request(baseRequest({ consumerId: "queued", key: "queued", source: "queued" }));
-  scheduler.reset("test-reset");
-  const queuedOutcome = await queued.promise;
-  assert.equal(queuedOutcome.status, "cancelled");
-  assert.equal(queuedOutcome.reason, "test-reset");
-  assert.equal(scheduler.counts.queued, 0);
-  backend.resolve(0, envelope("blocker"));
-  await blocker.promise;
-  await flushMicrotasks();
-  assert.equal(backend.calls.length, 1);
 });
 
 test("dispose settles everything, stops accepting and is idempotent", async () => {
@@ -596,16 +483,7 @@ test("rejects output over maxOutputBytes for every subscriber and continues", as
   await flushMicrotasks();
   assert.equal(backend.calls[1].job.key, "next");
   backend.resolve(1, envelope("next", 4));
-  assert.equal((await next.promise).status, "success");
-});
-
-test("accepts output exactly at maxOutputBytes", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend, { maxOutputBytes: 4 });
-  const subscription = scheduler.request(baseRequest());
-  await flushMicrotasks();
-  backend.resolve(0, envelope("boundary", 4));
-  const outcome = await subscription.promise;
+  const outcome = await next.promise;
   assert.equal(outcome.status, "success");
   assert.equal(outcome.bytes, 4);
 });
@@ -669,42 +547,27 @@ test("measureOutput takes precedence over a measured envelope", async () => {
   assert.deepEqual(outcome.result, payload);
 });
 
-test("maps backend rejection to infrastructure-error and continues the queue", async () => {
-  const backend = createManualBackend();
-  const scheduler = createScheduler(backend);
-  const failing = scheduler.request(baseRequest({ consumerId: "one", key: "failing", source: "failing" }));
-  const following = scheduler.request(baseRequest({ consumerId: "two", key: "following", source: "following" }));
-  await flushMicrotasks();
-  backend.reject(0, new Error("boom"));
-  const failureOutcome = await failing.promise;
-  assert.equal(failureOutcome.status, "infrastructure-error");
-  assert.equal(failureOutcome.code, "execute-failed");
-  assert.equal(failureOutcome.message, "boom");
-  await flushMicrotasks();
-  assert.equal(backend.calls[1].job.key, "following");
-  backend.resolve(1, envelope("following"));
-  assert.equal((await following.promise).status, "success");
-});
-
-test("maps a synchronous backend throw to infrastructure-error", async () => {
-  let executionCount = 0;
+test("queue continues after synchronous and asynchronous backend errors", async () => {
+  const keys = [];
   const scheduler = new CompileScheduler({
     now: () => 0,
-    execute(job) {
-      executionCount += 1;
-      if (job.key === "bad") throw new Error("sync-boom");
-      return Promise.resolve(envelope(job.key));
+    execute({key}) {
+      keys.push(key);
+      if (key === "sync") throw new Error(key);
+      if (key === "async") return Promise.reject(new Error(key));
+      return Promise.resolve(envelope(key));
     },
   });
-  const bad = scheduler.request(baseRequest({ consumerId: "one", key: "bad", source: "bad" }));
-  const good = scheduler.request(baseRequest({ consumerId: "two", key: "good", source: "good" }));
-  const badOutcome = await bad.promise;
-  assert.equal(badOutcome.status, "infrastructure-error");
-  assert.equal(badOutcome.code, "execute-failed");
-  assert.equal(badOutcome.message, "sync-boom");
-  const goodOutcome = await good.promise;
-  assert.equal(goodOutcome.status, "success");
-  assert.equal(executionCount, 2);
+  const order = ["sync", "async", "good"];
+  const requests = order.map(key => scheduler.request(baseRequest({consumerId:key, key, source:key})).promise);
+  const [sync, asyncError, good] = await Promise.all(requests);
+  for (const [i, outcome] of [sync, asyncError].entries()) {
+    assert.equal(outcome.status, "infrastructure-error");
+    assert.equal(outcome.code, "execute-failed");
+    assert.equal(outcome.message, order[i]);
+  }
+  assert.equal(good.status, "success");
+  assert.deepEqual(keys, order);
 });
 
 test("settles invalid requests without throwing or executing", async () => {
@@ -999,7 +862,7 @@ test("a synchronous releaseConsumer from an abort listener is still honored", as
   scheduler = new CompileScheduler({
     now: () => 0,
     execute(job, signal) {
-      const deferred = createDeferred();
+      const deferred = Promise.withResolvers();
       calls.push({ job, deferred });
       signal.addEventListener("abort", () => {
         scheduler.releaseConsumer("doc");
@@ -1031,7 +894,7 @@ test("a synchronous request from an abort listener sees the advanced revision wa
   scheduler = new CompileScheduler({
     now: () => 0,
     execute(job, signal) {
-      const deferred = createDeferred();
+      const deferred = Promise.withResolvers();
       calls.push({ job, deferred });
       signal.addEventListener("abort", () => {
         nested = scheduler.request(baseRequest({ consumerId: "doc", revision: 2, key: "nested", source: "nested" }));
@@ -1066,7 +929,7 @@ test("a generation reset from an abort listener invalidates the in-flight admiss
   scheduler = new CompileScheduler({
     now: () => 0,
     execute(job, signal) {
-      const deferred = createDeferred();
+      const deferred = Promise.withResolvers();
       calls.push({ job, deferred });
       signal.addEventListener("abort", () => {
         scheduler.reset("worker-restart");

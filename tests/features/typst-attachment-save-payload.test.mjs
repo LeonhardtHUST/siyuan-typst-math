@@ -187,37 +187,36 @@ test('the emitted intent cannot read back from a replacement state with identica
   assert.equal(handoff.copyPayloadForIntent(intent), undefined);
 });
 
-for (const [name, change] of changes) {
-  test(`${name} invalidates consent, in-flight digest, and unused handoff`, async () => {
-    const waiting = actor();
-    const ask = await waiting.prepare();
-    assert.equal(ask.kind, 'needs-acknowledgment');
-    change(waiting);
-    assert.deepEqual(await ask.acknowledge(), { kind: 'stale' });
-
-    const hashing = actor();
-    const hashingAsk = await hashing.prepare();
-    const pending = hashingAsk.acknowledge(); // reaches the native digest await before this change
-    change(hashing);
-    assert.deepEqual(await pending, { kind: 'stale' });
-
-    const ready = actor();
-    const readyAsk = await ready.prepare();
-    const prepared = await readyAsk.acknowledge();
-    assert.equal(prepared.kind, 'prepared');
-    change(ready);
-    assert.equal(prepared.beginSave(), undefined);
-  });
-
-  test(`${name} prevents readback even with the old correct intent`, async () => {
-    const mock = actor();
-    const handoff = await begin(mock);
-    const intent = confirm(mock, handoff);
-    assert.deepEqual(handoff.copyPayloadForIntent(intent), encode(proposal));
-    change(mock);
-    assert.equal(handoff.copyPayloadForIntent(intent), undefined);
-  });
-}
+test('binding changes invalidate the old save at every handoff boundary', async () => {
+  for (const [name, change] of changes) {
+    for (const stage of ['consent', 'digest', 'prepared', 'confirmed']) {
+      const mock = actor();
+      const ask = await mock.prepare();
+      const context = name + ' during ' + stage;
+      assert.equal(ask.kind, 'needs-acknowledgment', context);
+      if (stage === 'consent') change(mock);
+      const pending = ask.acknowledge();
+      if (stage === 'digest') change(mock);
+      const prepared = await pending;
+      if (stage === 'consent' || stage === 'digest') {
+        assert.deepEqual(prepared, {kind:'stale'}, context);
+        continue;
+      }
+      assert.equal(prepared.kind, 'prepared', context);
+      if (stage === 'prepared') {
+        change(mock);
+        assert.equal(prepared.beginSave(), undefined, context);
+        continue;
+      }
+      const handoff = prepared.beginSave();
+      mock.install(handoff.state);
+      const intent = confirm(mock, handoff);
+      assert.deepEqual(handoff.copyPayloadForIntent(intent), encode(proposal), context);
+      change(mock);
+      assert.equal(handoff.copyPayloadForIntent(intent), undefined, context);
+    }
+  }
+});
 
 test('a same-text new generation can prepare only with fresh disclosure', async () => {
   const mock = actor();
