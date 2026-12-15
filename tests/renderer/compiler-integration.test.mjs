@@ -732,7 +732,6 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   // 默认和文档私有包集在同一个 dispatch 调用点分流。
   assert.equal(count(/compile_service\.compileSvg\(/g), 1);
   assert.equal(count(/scoped_worker_pool\.compileSvg\(route,request,signal\)/g), 1);
-  assert.equal(count(/run_compile\(/g), 5, "块级/行内/编辑器预览/轻量公式导出/文档导出都走 run_compile");
   assert.equal(count(/compile_service\.dispose\(\)/g), 1);
   assert.equal(count(/new StringLruCache\(/g), 1);
   assert.match(source, /maxEntries: 1024/);
@@ -768,7 +767,7 @@ test("index wiring keeps one serial execution path and an owned shutdown", async
   assert.match(source, /presentationPolicyVersion: svgPresentationPolicyVersion/);
   // 呈现入口：块级/行内/编辑器预览/编辑中恢复 last-good/缓存重放/空输出占位/代码块预览等；
   // 编辑恢复与空输出恢复共用一个带主题映射的 mount 包装，悬停定位另在离屏容器中清洗探测结果。
-  assert.equal(count(/mountSanitizedSvg\(/g), 8);
+  assert.equal(count(/mountSanitizedSvg\(/g), 9, "Copilot 对话也必须先清洗 SVG");
   assert.equal(count(/secureExistingSvg\(/g), 1);
   assert.equal(count(/prepareExistingPreview\(/g), 2);
   assert.equal(count(/finalizeBlockPresentation\(/g), 2);
@@ -1011,7 +1010,7 @@ test("index wiring maps diagnostics before presenting and keeps the pinned call 
   assert.equal(count(/presentCompileDiagnostic\(/g), 6);
   assert.equal(count(/annotate_preset_diagnostics\(compiled\.outcome, mapPreparedPreset\(/g), 2);
   // 行内、块级和编辑器预览共享同一模板计划；取同一个 .source 交给 Worker。
-  assert.equal(count(/prepareMathSource\(/g), 2);
+  assert.equal(count(/prepareMathSource\(/g), 3);
   assert.match(source, /const prepared=prepareMathSource\(\{content,raw:resolved\.raw,display,preamble:preset\.preamble,fonts,processor:preset\.processor\}\)/);
   assert.equal(count(/const (?:displayMathTemplate|template) = prepared\.source;/g), 2);
 });

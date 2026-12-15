@@ -211,12 +211,14 @@ test("index wiring forwards the request signal to both compile service calls", a
   assert.equal(calls.length, 1);
   assert.match(calls[0].slice(0, 400), /signal/, "compileSvg 必须收到 signal");
   const runners = source.split("run_compile(").slice(1);
-  assert.equal(runners.length, 5, "块级/行内/预览/轻量公式导出/文档导出");
+  assert.equal(runners.length, 6, "块级/行内/预览/轻量公式导出/文档导出/Copilot 对话");
+  const chat = runners.filter(call => call.startsWith('source, display, display === "inline", "math", owned)'));
+  assert.equal(chat.length, 1, "聊天只使用调度器信号，不加载文档资源或私有包");
   const detached=runners.filter(call=>call.slice(0,160).includes(",ownedSignal,resources,packageRoute)"));
   assert.equal(detached.length,1,"独立文档导出使用已调度信号和依赖快照");
   const lightExport = runners.filter(call => call.startsWith('source, display, display === "inline", "math", signal, undefined, packageRoute)'));
   assert.equal(lightExport.length, 1, "轻量公式无附件，导出仍要传递调度信号和文档包作用域");
-  for (const call of runners.filter(call=>!detached.includes(call) && !lightExport.includes(call))) {
+  for (const call of runners.filter(call=>!chat.includes(call) && !detached.includes(call) && !lightExport.includes(call))) {
     assert.match(call.slice(0, 120), /,\s*signal, snapshot\?\.resources,packageRoute\)/, "每次执行都要把 signal 和该请求资源快照传进漏斗");
   }
 });
@@ -343,8 +345,6 @@ test("index wiring converts the worker baseline and keeps cleanup paths", async 
   // 编译收敛为单一漏斗（run_compile），块级/行内/预览都经它。
   const serviceCalls = source.match(/compile_service\.compileSvg\(/g) ?? [];
   assert.equal(serviceCalls.length, 1);
-  const runners = source.match(/run_compile\(/g) ?? [];
-  assert.equal(runners.length, 5);
   const failurePresentations =
     source.match(/presentInfrastructureFailure\(/g) ?? [];
   assert.equal(failurePresentations.length, 2);

@@ -78,6 +78,12 @@ export async function prepareBrowserPrintFrame(options: Readonly<{
     const printDoc = frame.contentDocument;
     if (view === null || printDoc?.URL !== "about:srcdoc" || !printDoc.querySelector("body > main") ||
         typeof view.print !== "function") throw new FormulaExportFailure("presentation");
+    // A srcdoc document inherits the *editor* URL for relative hrefs. Resolve
+    // internal links against the print document itself, not the user's server.
+    for (const anchor of printDoc.links ?? []) {
+      const fragment = anchor.getAttribute("href");
+      if (fragment?.startsWith("#")) anchor.setAttribute("href", printDoc.URL + fragment);
+    }
     const style = printDoc.createElement("style");
     style.textContent = css;
     printDoc.head.append(style);

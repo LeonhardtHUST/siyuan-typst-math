@@ -1,3 +1,5 @@
+import { tagSettings } from "./tag-settings.mjs";
+import { pdfNavigation } from "./pdf-navigation.mjs";
 import { copilotChat } from "./copilot.mjs";
 import { draftEditing, draftLifecycle, draftCompletion, draftSnippets, snippetBindings, snippetDeadline } from "./draft.mjs";
 import { historyDraft, historyBrowser, inlineRecovery } from "./history.mjs";
@@ -23,7 +25,7 @@ async function run(workflows) {
   document.title = "PASS " + Object.keys(workflows).join(", ");
 }
 run({
-  copilotChat, shortcuts, exportMenu, editorColors, preferences, toolbar,
+  tagSettings, pdfNavigation, copilotChat, shortcuts, exportMenu, editorColors, preferences, toolbar,
   historyDraft, historyBrowser, inlineRecovery,
   draftLifecycle, draftEditing, draftCompletion, draftSnippets,
   snippetBindings, snippetDeadline,
