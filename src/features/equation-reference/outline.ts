@@ -62,6 +62,17 @@ function circled(n: number): string {
   return `〔${n}〕`;
 }
 
+/** Shared glyphs, independent counters for equations and structure tags. */
+export function sequenceGlyph(style: EquationStyle, n: number): string {
+  switch (style) {
+    case "roman": return roman(n,false);
+    case "roman-upper": return roman(n,true);
+    case "circled": return circled(n);
+    case "alphabetic": return alphabetic(n);
+    default: return String(n);
+  }
+}
+
 const id = /^\d{14}-[a-z0-9]{7}$/;
 const maxOutline = 4096;
 
@@ -152,10 +163,10 @@ export function buildEquationOutline(events: readonly EquationOutlineEvent[], do
     switch (event.style ?? (event.line === undefined ? "section" : defaultEquationStyle)) {
       case 'decimal': number = `N${++decimal}`; break;
       case 'chapter': number = `C${chapter}.${++inChapter}`; break;
-      case 'alphabetic': number = alphabetic(++letters); break;
-      case 'roman': number = roman(++romans, false); break;
-      case 'roman-upper': number = roman(++upperRomans, true); break;
-      case 'circled': number = circled(++circles); break;
+      case 'alphabetic': number = sequenceGlyph("alphabetic",++letters); break;
+      case 'roman': number = sequenceGlyph("roman",++romans); break;
+      case 'roman-upper': number = sequenceGlyph("roman-upper",++upperRomans); break;
+      case 'circled': number = sequenceGlyph("circled",++circles); break;
       default: number = [...sections.slice(1).map(s=>s.number),++active.equations].join('.');
     }
     drafts.push({blockId:event.blockId,label:event.label,number,...(event.line === undefined ? {} : {line:event.line})});

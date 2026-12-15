@@ -58,7 +58,9 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 
 ## Structure tags
 
-Select one or more blocks and choose **Structure tags** from the block menu. Group a theorem with its equations and label the proof separately. Use the document title menu to find a group, jump to it or edit its members. The plugin settings include 93 built-in tags. Edit names, short forms, notes and numbering, add or remove custom tags, or import, export and reset the catalog.
+Select one or more blocks and choose **Structure tags** from the block menu. Group a theorem with its equations and label the proof separately. Use the document title menu to find a group, jump to it or edit its members. The plugin settings include 93 built-in tags. Edit full English names, abbreviations, Chinese names, notes and numbering, add or remove custom tags, or import, export and reset the catalog.
+
+Choose a regular or bold preset such as **Theorem 1.1**, **Thm. 1.1** or **定理 1.1**, or compose a custom template. Typst and KaTeX remember separate templates. The global engine controls which one appears. Choose heading-based numbering for nested labels such as Theorem 1.2.3.
 
 ## Export
 

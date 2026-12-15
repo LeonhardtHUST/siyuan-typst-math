@@ -1,12 +1,13 @@
-import { buildEquationOutline, equationBlockEvents, equationLabelAttribute, equationMarkerSource,
+import { sequenceGlyph, buildEquationOutline, equationBlockEvents, equationLabelAttribute, equationMarkerSource,
   equationStyleAttribute, formatEquationNumber, type EquationOutlineEvent } from "../equation-reference/outline.ts";
+import { defaultFormat, formatTag, type TagEngine, type TagFormat } from "./template.ts";
 import { counters, type TagType } from "./catalog.ts";
 
 export type NavEntry = {blockId:string; title:string; kind:"tag"|"equation"; anchor:string; line?:number};
 export const tagAttribute = "custom-typst-structure";
 export const blockIdPattern = /^\d{14}-[a-z0-9]{7}$/;
 type Stamp = {id:string; type:string; title:string; numbered:boolean; fallback:Pick<TagType,"zh"|"en"|"short"|"counter">};
-export type Group = Stamp & {members:string[]; caption:string; compact:string};
+export type Group = Stamp & {members:string[]; caption:string; compact:string; source:string};
 type Block = {id:string; value:string; tags:Stamp[]; heading:number};
 type Node = {ID?:string; Type?:string; Properties?:Record<string,string>; Children?:Node[]; HeadingLevel?:number; Data?:string};
 
@@ -31,7 +32,8 @@ function decode(value:string):Stamp[] {
   throw Error("invalid-tag");
 }
 
-export function documentStructure(tree:Node, docId:string, catalog:TagType[], english:boolean) {
+export function documentStructure(tree:Node, docId:string, catalog:TagType[], english:boolean,
+  format:TagFormat=defaultFormat(english), engine:TagEngine="typst") {
   if (tree.Type !== "NodeDocument" || tree.ID !== docId || !blockIdPattern.test(docId)) throw Error("document");
   const blocks = new Map<string,Block>();
   const events:EquationOutlineEvent[] = [];
@@ -56,7 +58,7 @@ export function documentStructure(tree:Node, docId:string, catalog:TagType[], en
       for (const item of tags) {
         const existing = groups.get(item.id);
         if (existing) existing.members.push(id);
-        else groups.set(item.id,{...item,members:[id],caption:"",compact:""});
+        else groups.set(item.id,{...item,members:[id],caption:"",compact:"",source:""});
       }
     }
     if (node.Type !== "NodeBlockQueryEmbed" && node.Children) {
@@ -90,20 +92,30 @@ export function documentStructure(tree:Node, docId:string, catalog:TagType[], en
     for (const item of tags) {
       const group = groups.get(item.id)!;
       if (group.members[0] !== id) continue;
-      const tag = types.get(group.type) ?? group.fallback;
+      const tag = types.get(group.type) ?? {id:group.type,...group.fallback,note:""};
       if (["proof","proof-sketch","alternative-proof"].includes(group.type)) proof = group.id;
       let number = "";
       if (group.numbered) {
         const counter = tag.counter === "none" ? group.type : tag.counter;
         const local = counter === "claim" || counter === "step";
-        const key = JSON.stringify([section,counter,local ? proof : ""]);
+        const style = format.style;
+        const scope = style === "section" || style === "auto" ? section :
+          style === "chapter" ? String(levels[0]?.number ?? "") : "";
+        const key = JSON.stringify([scope,counter,style==="auto" && local ? proof : ""]);
         const n = (series.get(key) ?? 0)+1;
         series.set(key,n);
-        number = " " + (counter === "assumption" ? "H" : local || !section ? "" : section+".")+n;
+        const prefix = style==="auto" && counter==="assumption" ? "H" :
+          (style==="auto" && local) || !scope ? "" : scope+".";
+        number = prefix+sequenceGlyph(style==="auto" ? "decimal" : style,n);
       }
-      group.caption = (english ? tag.en : tag.zh)+number+
-        (group.title ? (english ? " ("+group.title+")" : "（"+group.title+"）") : "");
-      group.compact = (english ? tag.short : tag.zh)+number;
+      try {
+        const result = formatTag(format[engine],engine,tag,number,group.title,english);
+        group.caption = result.text;
+        group.source = result.source;
+      } catch {
+        group.caption = [english ? tag.en : tag.zh,number,group.title].filter(Boolean).join(" ");
+      }
+      group.compact = [english ? tag.short : tag.zh,number].filter(Boolean).join(" ");
       navigation.push({kind:"tag",blockId:id,title:group.caption,anchor:"tag-"+group.id});
     }
     navigation.push(...(equations.get(id) ?? []));

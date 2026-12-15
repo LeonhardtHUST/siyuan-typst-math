@@ -141,7 +141,7 @@ async function main() {
     }
   });
   await withFrames(() => verifyEditing(attempt));
-  await attempt("word wrap preserves the caret, horizontal scroll and folded text", async () => {
+  await attempt("word wrap preserves the caret, horizontal scroll and folded text", () => withFrames(async () => {
     const panel = document.createElement("div"), element = document.createElement("div");
     panel.className = "protyle-util";
     panel.style.cssText = "position:fixed;left:16px;top:16px;width:360px";
@@ -218,8 +218,8 @@ async function main() {
       element.remove();
     }
     assert(box.style.whiteSpace === "pre-wrap" && box.style.overflowX === "hidden", "host styles not restored");
-  });
-  await attempt("folded source preserves nested ranges, coloring, offsets and keyboard access", () => withFixture(async f => {
+  }));
+  await attempt("folded source preserves nested ranges, coloring, offsets and keyboard access", () => withFrames(() => withFixture(async f => {
     const source = f.box.value;
     f.box.parentElement.setAttribute("data-type", "NodeMathBlock");
     const numbering = document.createElement("button");
@@ -309,7 +309,7 @@ async function main() {
       assert(folded.hidden && all.getAttribute("aria-pressed") === "false", "search left folded view visible");
     } finally { find.dispose(); }
     assert(f.box.value === source && f.overlay.textContent === source, "folding modified source");
-  }, "typst", "frac(\n  sqrt(x + y + 1234567890123456789),\n  z) + 𝛼 + alpha /* <eq:sample> */", {checkSyntax:false}));
+  }, "typst", "frac(\n  sqrt(x + y + 1234567890123456789),\n  z) + 𝛼 + alpha /* <eq:sample> */", {checkSyntax:false})));
   await attempt("active background follows source lines across wrapping, folds, scrolling and blur", () => withFrames(async () => {
     const panel = document.createElement("div"), element = document.createElement("div");
     panel.className = "protyle-util";

@@ -1,6 +1,7 @@
 import { toolPopupCss } from "../../../src/editor/tool-popup.ts";
 import { openTagDialog } from "../../../src/features/structure-tags/dialog.ts";
 import { documentStructure, planChange, stamp } from "../../../src/features/structure-tags/navigation.ts";
+import { defaultFormat, presets } from "../../../src/features/structure-tags/template.ts";
 import { mountTagSettings } from "../../../src/features/structure-tags/settings.ts";
 import {
   readCatalog, catalogDelta, exportCatalog, importCatalog, defaultCatalog, tagNote,
@@ -85,6 +86,7 @@ export async function tagSettings() {
   await click("reset");
   await click("confirm");
   assert(!saved.length && get().length === builtins.length, "reset");
+  await tagTemplates(root, assert);
   await tagGroups(assert);
 }
 
@@ -190,4 +192,103 @@ async function tagGroups(assert) {
   assert(nav.map(n=>n.title).join("|") === "定义 1.1|定理 1.2|证明|断言 1|证明|断言 1|引理 2.1|式 (1)|式 (2)",
     "shared result numbering, local proof counters and sub-equations: "+nav.map(n=>n.title));
   assert(new Set(nav.map(n=>n.anchor)).size === nav.length, "unique targets within one block");
+  tree.Children[0].HeadingLevel = 1;
+  tree.Children[7].HeadingLevel = 2;
+  for (const [style,expected] of Object.entries({
+    chapter:"1.3", section:"1.1.1", decimal:"3", roman:"ⅲ", "roman-upper":"Ⅲ", circled:"③", alphabetic:"C",
+  })) {
+    const doc = documentStructure(tree,id(0),items,true,{...defaultFormat(true),style});
+    assert(doc.groups.get("group9").caption==="Lemma "+expected,style+" numbering");
+    assert(doc.navigation.at(-1).title==="Eq. (2)", "equations stay independent");
+  }
+}
+
+async function tagTemplates(root, assert) {
+  let engine = "typst", saved = defaultFormat(false), calls = 0;
+  let hold, finish, fail = false, refuse = false;
+  const result = value => {
+    const node = document.createElement("span");
+    node.textContent = value;
+    return node;
+  };
+  mountTagSettings(root, defaultCatalog, async () => {}, false, {
+    engine: () => engine, get: () => saved,
+    save: async value => {
+      if (refuse) throw Error("offline");
+      saved = value;
+    },
+    async render(value, signal) {
+      calls++;
+      if (fail) return null;
+      if (hold) {
+        hold = false;
+        return new Promise(resolve => { finish = () => {
+          assert(signal.aborted, "cancel superseded preview");
+          resolve(result("stale"));
+        }; });
+      }
+      return result(engine + " " + value);
+    },
+  });
+  const section = root.querySelector("[data-tag-template]");
+  const find = selector => section.querySelector(selector);
+  const action = key => find('[data-template-action="' + key + '"]');
+  const source = find('[name=tag-format]');
+  const style = find('[name=tag-style]');
+  const output = find("[data-tag-preview]");
+  const choices = [...section.querySelectorAll('[data-template-action=preset]')];
+  const tick = (delay = 0) => new Promise(resolve => setTimeout(resolve, delay));
+  const changeEngine = async next => {
+    engine = next;
+    section.dispatchEvent(new Event("typst-tag-engine-change"));
+    await tick();
+  };
+  assert(choices.length === 6 && style.options.length === 8, "presets and styles");
+  assert(root.scrollWidth <= root.clientWidth, "narrow preview");
+  for (let i = 0; i < 6; i++) {
+    choices[i].click();
+    assert(source.value === presets(engine)[i] && choices[i].getAttribute("aria-pressed") === "true", "choose preset");
+  }
+  const start = source.value.indexOf("{zh}");
+  source.setSelectionRange(start, start + 4);
+  find('[data-template-key="short"]').click();
+  assert(source.value.includes("{short}") && !source.value.includes("{zh}") &&
+    source.selectionStart === start + 7 && source.selectionEnd === start + 7, "replace selection");
+  style.value = "roman-upper";
+  style.dispatchEvent(new Event("change"));
+  await tick();
+  assert(output.textContent.includes("Ⅰ") && !action("save").disabled, "live Roman numeral preview");
+  const before = source.value;
+  refuse = true;
+  await action("save").onclick();
+  assert(find("[role=alert]") && saved.style === "auto" && source.value === before, "preserve unsaved draft");
+  refuse = false;
+  await action("save").onclick();
+  assert(saved.typst === before && saved.style === "roman-upper", "persist active engine");
+  hold = true;
+  choices[0].click();
+  const draft = source.value;
+  await changeEngine("katex");
+  finish();
+  await tick();
+  assert(source.value === saved.katex && output.textContent.startsWith("katex "), "stable after engine switch");
+  choices[4].click();
+  await tick();
+  await action("save").onclick();
+  assert(saved.katex === presets(engine)[4] && saved.typst === before, "leave other draft unsaved");
+  await changeEngine("typst");
+  assert(source.value === draft, "remember draft by engine");
+  source.value = "";
+  source.dispatchEvent(new Event("input"));
+  await tick(150);
+  assert(source.getAttribute("aria-invalid") === "true" && action("save").disabled, "invalid template");
+  fail = true;
+  action("reset").click();
+  await tick();
+  assert(action("save").disabled && !action("retry").hidden, "decline unrendered template");
+  fail = false;
+  action("retry").click();
+  await tick();
+  assert(!action("save").disabled && source.value === defaultFormat(false).typst &&
+      style.value === "auto" && calls > 0, "restore default and retry");
 }
