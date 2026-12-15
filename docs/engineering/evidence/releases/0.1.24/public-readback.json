@@ -1,0 +1,46 @@
+{
+  "version": "0.1.24",
+  "commit": "15c6490d7be1d0503c8e26b9c6f74b9a3bdc3b86",
+  "pullRequest": "https://github.com/LeonhardtHUST/siyuan-typst-math/pull/15",
+  "workflow": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/actions/runs/49342805188",
+    "conclusion": "success",
+    "releaseReadinessChecks": "15/15",
+    "npmPublishStep": "success",
+    "npmVerificationStep": "success",
+    "independentReadback": "verified"
+  },
+  "github": {
+    "url": "https://github.com/LeonhardtHUST/siyuan-typst-math/releases/tag/v0.1.24",
+    "latestTag": "v0.1.24",
+    "releaseNotesMatchTaggedFile": true,
+    "assetSha256": {
+      "package.zip": "f9a807f61e5d79fd212a1cc8e17b6408cd308e446d463f5d42b7f5002e0ea22e",
+      "source-supplement.tar.gz": "68bb048779d6c2bf10a1205a1a810be35f1fc20adbad4aadd15b1017cc6aec8f",
+      "SHA256SUMS": "e355887c4104da7191e86bf4397ba603c3524bba35c322944a81b69a8e7e5595"
+    },
+    "downloadByteMatchesLocalCandidate": true
+  },
+  "npm": {
+    "url": "https://www.npmjs.com/package/siyuan-typst-math/v/0.1.24",
+    "latest": "0.1.24",
+    "filesVerifiedAgainstStage": 93,
+    "stageDigest": "77a5d4afdddd4823cccfcebad8a6c10269795ba071493b12006eba98a32f24ce",
+    "integrity": "sha512-v7Gj7fJ6E+D+LAzhmbxvgGa+XJrtQmJD9eeO/zfHJw4JvaTcOT7AtjaoIK3YD70lVr4j2bNGcjLSONWTWSQqeQ==",
+    "provenance": "https://registry.npmjs.org/-/npm/v1/attestations/siyuan-typst-math@0.1.24",
+    "statementSubjectMatchesTarball": true,
+    "statementReferencesExpectedCommit": true,
+    "independentSignatureChainVerificationPerformed": false,
+    "independentDownload": "Official npm registry tarball with version query after initial CDN misses and local timeouts. Verified identical bytes, all staged files, latest and attestation subject and commit."
+  },
+  "bazaar": {
+    "index": "https://github.com/siyuan-note/bazaar/blob/main/stage/plugins.json",
+    "observedEntry": {
+      "version": "0.1.24",
+      "repoRef": "v0.1.24",
+      "packageZipSha256": "f9a807f61e5d79fd212a1cc8e17b6408cd308e446d463f5d42b7f5002e0ea22e"
+    },
+    "currentVersionVisibleInIndex": true
+  },
+  "recordedAt": "2026-12-14T17:16:37.787235+00:00"
+}

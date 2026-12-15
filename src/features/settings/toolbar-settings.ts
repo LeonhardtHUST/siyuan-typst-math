@@ -1,7 +1,7 @@
 import { t } from "../../i18n/index.ts";
 
 export const defaultToolbarButtons = Object.freeze([
-  "autosave", "refresh", "before", "after", "format", "fold", "issues",
+  "autosave", "refresh", "before", "after", "format", "fold", "wrap",
   "find", "numbering", "history", "export", "pin",
 ] as const);
 export type ToolbarButtonId = (typeof defaultToolbarButtons)[number];
@@ -13,21 +13,38 @@ export function parseToolbarButtons(raw: unknown, invalid?: string[]): readonly 
     return defaultToolbarButtons;
   }
   const ids = new Set<ToolbarButtonId>();
-  for (const id of raw) if (defaultToolbarButtons.includes(id)) ids.add(id);
+  for (const key of raw) {
+    // Older toolbars stored the syntax button in the slot now used by wrap.
+    const id = key === "issues" ? "wrap" : key;
+    if (defaultToolbarButtons.includes(id)) ids.add(id);
+  }
   if (ids.size !== raw.length) invalid?.push("toolbarButtons");
   return ids.size === 0 && raw.length > 0 ? defaultToolbarButtons : Object.freeze([...ids]);
 }
 
+export const wrapPath = '<path d="M3 5h18M3 12h14a3.5 3.5 0 0 1 0 7h-5m3-3-3 3 3 3M3 19h4"/>';
+const wrapIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round">' + wrapPath + '</svg>';
+
+export function toolbarGroup(id: string) {
+  switch (id) {
+    case "autosave": case "refresh": return "save";
+    case "before": case "after": case "format": return "edit";
+    case "fold": case "wrap": return "view";
+    case "find": case "numbering": case "history": return "navigate";
+    default: return "window";
+  }
+}
+
 const icons = {
   autosave: "iconSave", refresh: "iconRefresh", before: "iconBefore", after: "iconAfter",
-  format: "iconCode", fold: "iconContract", issues: "iconInfo", find: "iconSearch",
+  format: "iconCode", fold: "iconContract", wrap: "", find: "iconSearch",
   numbering: "", history: "iconHistory", export: "iconDownload", pin: "iconPin", close: "iconClose",
 };
 
 const buttonLabels = {
   autosave: "editor.autoSave", refresh: "editor.autoRefresh", before: "settings.editor.toolbar.before",
   after: "settings.editor.toolbar.after", format: "settings.editor.toolbar.format",
-  fold: "settings.editor.toolbar.fold", issues: "settings.editor.toolbar.issues", find: "editor.findReplace",
+  fold: "settings.editor.toolbar.fold", wrap: "settings.editor.toolbar.wrap", find: "editor.findReplace",
   numbering: "equation.menu", history: "historyUi.panelTitle", export: "settings.editor.shortcut.exportImage",
   pin: "settings.editor.shortcut.pin", close: "settings.editor.shortcut.close",
 };
@@ -50,6 +67,7 @@ export function buildToolbarSettings(
     item.setAttribute("class", "typst-toolbar-symbol");
     item.setAttribute("title", t(buttonLabels[id]));
     if (id === "numbering") item.textContent = "#";
+    else if (id === "wrap") item.innerHTML = wrapIcon;
     else item.innerHTML = `<svg aria-hidden="true"><use href="#${icons[id]}"></use></svg>`;
     return item;
   };
@@ -150,7 +168,11 @@ export function buildToolbarSettings(
 
   function render() {
     const remaining = defaultToolbarButtons.filter(id => !order.includes(id));
-    previewButtons.replaceChildren(...order.map(icon));
+    previewButtons.replaceChildren(...order.map((id, i) => {
+      const item = icon(id);
+      if (i && toolbarGroup(order[i - 1]) !== toolbarGroup(id)) item.setAttribute("data-typst-group-start", "");
+      return item;
+    }));
     visible.title.textContent = t("settings.editor.toolbar.visible", { count: order.length });
     available.title.textContent = t("settings.editor.toolbar.available", { count: remaining.length });
     visible.list.replaceChildren(...order.map(row));

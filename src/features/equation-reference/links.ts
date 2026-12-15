@@ -1,3 +1,4 @@
+import { motionDuration } from "../../editor/motion.ts";
 import { equationFontUrl } from "./math-font.ts";
 import { formatReference, isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
 import { t } from "../../i18n/index.ts";
@@ -72,8 +73,8 @@ function retire(link: HTMLAnchorElement): void {
   link.remove();
 }
 
-export function clearEquationLinks(root: HTMLElement): void {
-  for (const node of root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)) {
+export function clearEquationLinks(root: HTMLElement, keepInline = false): void {
+  if (!keepInline) for (const node of root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)) {
     if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) { rowLinks.delete(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
   }
   for (const link of root.querySelectorAll<HTMLAnchorElement>(selector)) {
@@ -104,7 +105,8 @@ export function hasInlineEquationReferences(root: HTMLElement, admit: Admit): bo
 
 // Legacy and localized static equation references opt in. SiYuan owns their text, edit
 // behavior, backlinks and navigation. Lute discards this presentation attribute.
-function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:true}>, admit: Admit, template: string): void {
+export function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:true}>, admit: Admit,
+  template = t("equation.anchor") + " {number}", pending = false): void {
   const stale = new Set([...root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)]
     .filter(node => node.closest(".protyle-wysiwyg") === root));
   // Native anchors without a label are unambiguous only for a single target.
@@ -119,7 +121,7 @@ function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:
     if (!anchor) continue;
     const target = targets.get(anchor.label ? anchor.id + "#" + anchor.label : anchor.id);
     if (target?.state !== "unique") continue;
-    if (target.line !== undefined) rowLinks.set(node, target);
+    if (!pending && target.line !== undefined) rowLinks.set(node, target);
     else rowLinks.delete(node);
     const formatted = formatEquationNumber(target.number);
     const text = formatReference(anchor.template || template, formatted, target.label) ?? formatted;
@@ -221,9 +223,10 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
 
 function reveal(element: Element) {
   element.scrollIntoView({ block: "center", inline: "nearest" });
-  if (!element.ownerDocument.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+  const duration = motionDuration(900, element.ownerDocument.defaultView);
+  if (duration) {
     element.animate?.([{backgroundColor:"var(--b3-theme-primary-light, #3575f033)"},
-      {backgroundColor:"transparent"}], {duration: 900, easing: "ease-out"});
+      {backgroundColor:"transparent"}], {duration, easing: "ease-out"});
   }
 }
 

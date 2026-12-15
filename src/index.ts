@@ -12,8 +12,11 @@ import { exportFailureDetail } from "./features/export-notices.ts";
 import * as siyuanApi from "siyuan";
 import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
+import { motionDuration, motionProperty } from "./editor/motion.ts";
 import { animatePanelIn, panelPopupMotion } from "./editor/panel-motion.ts";
 import { mountToolPopup, toolPopupCss, type ToolAnchor } from "./editor/tool-popup.ts";
+import { selectControlsCss } from "./editor/select-controls.ts";
+import { pluginScrollbarCss } from "./editor/scrollbars.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
 import { installFormulaPanelTools, formulaToolbarCss } from "./editor/formula-panel-tools.ts";
@@ -145,7 +148,7 @@ import { installEquationPreview } from "./features/equation-reference/preview.ts
 import { createEquationSession } from "./features/equation-reference/session.ts";
 import { equationLinksCss, affectsEquationDisplay, clearEquationDisplay } from "./features/equation-reference/display.ts";
 import { parseEquationRows } from "./features/equation-reference/row-labels.ts";
-import { openLabelDialog, saveEquationLabel, saveEquationReference } from "./features/equation-reference/label.ts";
+import { backlinkCss, installBacklinkCounter, openLabelDialog, saveEquationLabel, saveEquationReference } from "./features/equation-reference/label.ts";
 import { equationSource, parseEquationReference, parseInlineEquationAnchor, defaultEquationStyle, formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
 import { installFormulaExportClient } from "./features/copilot/export-client.ts";
@@ -1437,7 +1440,6 @@ export default class TypstPlugin extends Plugin {
     type RegistryRenderCall = {
       readonly context: MathRenderContext;
       result: Promise<boolean> | null;
-      resolvesDependencies: boolean;
       finished: boolean;
       presentationKey: string | null;
     };
@@ -1979,9 +1981,10 @@ export default class TypstPlugin extends Plugin {
         else element.removeAttribute(`data-typst-inline-margin-${side}`);
       }
     };
-    const apply_plugin_fonts = (settings: typeof editor_settings): void => {
+    const apply_plugin_appearance = (settings: typeof editor_settings): void => {
       const root = document.documentElement;
       if (!root?.style) return;
+      root.style.setProperty(motionProperty, String(settings.motionFactor));
       const ui = settings.uiFont.trim();
       const mono = settings.monoFont.trim();
       root.style.setProperty("--typst-math-ui-font", ui.length > 0 ? ui : "var(--b3-font-family, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif)");
@@ -1999,6 +2002,7 @@ export default class TypstPlugin extends Plugin {
     const applyEquationInset = () => document.documentElement?.style?.setProperty("--typst-equation-inset", `${equationInsetEm}em`);
     applyEquationInset();
     restore_inline_margins = () => {
+      document.documentElement?.style?.removeProperty(motionProperty);
       document.documentElement?.style?.removeProperty("--typst-equation-inset");
       for (const element of Array.from(document.querySelectorAll<HTMLElement>('span[data-type~="inline-math"]'))) {
         element.removeAttribute("data-typst-inline-margin-left");
@@ -2008,7 +2012,7 @@ export default class TypstPlugin extends Plugin {
       document.documentElement?.style?.removeProperty("--typst-inline-margin-right");
     };
     apply_inline_margin_settings(editor_settings);
-    apply_plugin_fonts(editor_settings);
+    apply_plugin_appearance(editor_settings);
     const usage = createUsageController({
       initial: initialUsage,
       preset: context => resolvePresets(selectLayersForContext(preset_all_layers, context)),
@@ -2018,6 +2022,10 @@ export default class TypstPlugin extends Plugin {
     });
     const appearanceListeners = new Set<() => void>();
     const editorAppearance = {
+      async setWordWrap(wordWrap: boolean) {
+        const result = await editor_settings_store.update({ wordWrap });
+        if (result.ok === false) showMessage(t("settings.editor.saveFailed", { reason: result.reason }), 4000);
+      },
       read: () => editor_settings,
       subscribe: (listener: () => void) => {
         appearanceListeners.add(listener);
@@ -2030,7 +2038,7 @@ export default class TypstPlugin extends Plugin {
       if (next !== undefined) {
         editor_settings = next;
         apply_inline_margin_settings(next);
-        apply_plugin_fonts(next);
+        apply_plugin_appearance(next);
         for (const refresh of appearanceListeners) {
           try { refresh(); } catch (error) { console.warn("[typst] 更新公式框排版失败", error); }
         }
@@ -3896,15 +3904,14 @@ export default class TypstPlugin extends Plugin {
       onPanelReady: (panel, renderElement) => {
         if (stopped) return null;
         const panelOpenedAt = typeof performance === "object" && typeof performance.now === "function" ? performance.now() : Date.now();
-        const panelReduceMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!panelReduceMotion && typeof panel.animate === "function") {
+        if (typeof panel.animate === "function") {
           try {
             for (const animation of panel.getAnimations?.() ?? []) {
               if (animation.id === "typst-panel-close") animation.cancel();
             }
           } catch { /* ignore */ }
           try {
-            animatePanelIn(panel, "typst-panel-open");
+            if (motionDuration(1, panel.ownerDocument?.defaultView)) animatePanelIn(panel, "typst-panel-open");
           } catch { /* animation is enhancement */ }
         }
         const runExport = async (format: ExportFormat) => {
@@ -4046,7 +4053,7 @@ export default class TypstPlugin extends Plugin {
             } catch { /* host may reject synthetic events */ }
           }
         };
-        const disposeCloseAnimation = closeButton && !panelReduceMotion && typeof panel.animate === "function"
+        const disposeCloseAnimation = closeButton && typeof panel.animate === "function"
           ? installPanelCloseAnimation(panel, closeButton) : null;
 
         const onShortcutKeyDown = (event: KeyboardEvent): void => {
@@ -5023,10 +5030,8 @@ export default class TypstPlugin extends Plugin {
       // bytes are unknown. Treat those invocations as independent revisions. The
       // content-keyed scheduler still joins equivalent jobs for different consumers.
       const synchronous = plan !== null && !(plan instanceof Promise) ? plan : null;
-      const resolvesDependencies = synchronous === null || synchronous.refs.length > 0;
       const registryCall = latest_registry_render.get(element);
       if (registryCall !== undefined && registryCall.context === options.context) {
-        registryCall.resolvesDependencies = resolvesDependencies;
         // A resource-free registry call may join an already-running DOM render. The
         // gate won't run its callback, but this claim still owns the same plan key.
         if (synchronous !== null) registryCall.presentationKey = synchronous.key;
@@ -6138,8 +6143,9 @@ export default class TypstPlugin extends Plugin {
           ? await render_block_once(element, options)
           : await render_inline_once(element, options);
         const newer = latest_registry_render.get(element);
-        if (newer !== undefined && newer !== call && newer.result !== null &&
-            (call.resolvesDependencies || newer.resolvesDependencies)) return await newer.result;
+        // Even a plain formula can be replaced while its worker is busy. A false
+        // result here makes the host release the new claim and write KaTeX.
+        if (newer !== call && newer?.result) return newer.result;
         if (isProjectionCurrent?.() === false) return false;
         if (aborted || is_aborted() || attempt.status === "abandoned") {
           // 编辑中的取消通常意味着新的输入已经接管；返回 true 抑制宿主回退 KaTeX。
@@ -6169,8 +6175,7 @@ export default class TypstPlugin extends Plugin {
         return true;
       } catch (error) {
         const newer = latest_registry_render.get(element);
-        if (newer !== undefined && newer !== call && newer.result !== null &&
-            (call.resolvesDependencies || newer.resolvesDependencies)) return await newer.result;
+        if (newer !== call && newer?.result) return newer.result;
         // 0.1.4 真机：空页面/零尺寸/多页等呈现层失败时这里直接回退 KaTeX，宿主随后留下
         // 空 katex-display，块看起来“消失”。保留认领，优先上次结果，否则显示占位/诊断。
         const recoverable = isEmptyRenderFailure(error) || isRecoverablePresentationFailure(error);
@@ -6232,7 +6237,7 @@ export default class TypstPlugin extends Plugin {
     const render_claim = (context: MathRenderContext): Promise<boolean> => {
       const element = context?.element;
       if (!element || stopped) return Promise.resolve(false);
-      const call: RegistryRenderCall = { context, result: null, resolvesDependencies: false, finished: false, presentationKey: null };
+      const call: RegistryRenderCall = { context, result: null, finished: false, presentationKey: null };
       registry_refresh_pending.delete(element);
       latest_registry_render.set(element, call);
       call.result = render_registry_call(context, call).finally(() => {
@@ -8492,7 +8497,7 @@ export default class TypstPlugin extends Plugin {
       }
     };
 
-    const equation_numbering_action = (target: HTMLElement) => {
+    const equation_numbering_action = (target: HTMLElement, showFirst = false) => {
       if (!is_block_math_element(target) || !editable_mode_node(target)) return null;
       const blockId = target.getAttribute("data-node-id");
       const docId = mode_document_id(target);
@@ -8536,7 +8541,18 @@ export default class TypstPlugin extends Plugin {
           anchor && resolve_typst(target)?.raw === false ? {
             base: `eq:b${blockId}`, hasBlockLabel: !!previous,
             inherited: previousStyle ? equationStyle(previousStyle) : defaultEquationStyle,
-          } : undefined);
+          } : undefined, {
+            post, blockId, documentId:docId, showFirst,
+            rowsOnly: !anchor && parseEquationRows(equationSource(target)).length > 0,
+            async targets() {
+              if (!current(target)) throw new Error("Source block closed");
+              await equations.ensure(root);
+              if (!current(target)) throw new Error("Source block closed");
+              const outline = equations.current(root);
+              return outline?.ok ? outline.targets : null;
+            },
+            open:openEquationBlock,
+          });
           close_equation_label = dismiss;
           return dismiss;
         } catch {
@@ -8544,6 +8560,11 @@ export default class TypstPlugin extends Plugin {
         }
       };
     };
+
+    stop_event_subscriptions.add(installBacklinkCounter(window, target => {
+      if (!target.hasAttribute(equationLabelAttribute) && !parseEquationRows(equationSource(target)).length) return false;
+      return !!equation_numbering_action(target, true)?.();
+    }));
 
     /**
      * 构造单公式的块菜单项。handler 与调试分发（__typstNextMenu）共用这里，
@@ -8559,9 +8580,9 @@ export default class TypstPlugin extends Plugin {
       });
       if (is_block_math_element(target) && editable_mode_node(target)) {
         const blockId = target.getAttribute("data-node-id");
-        const numbering = equation_numbering_action(target);
         const rowLabels = parseEquationRows(equationSource(target));
-        if (numbering && !rowLabels.length) menu.addItem({label:t("equation.menu"), click: () => numbering()});
+        const numbering = equation_numbering_action(target, rowLabels.length > 0);
+        if (numbering) menu.addItem({label:t("equation.menu"), click: () => numbering()});
         if (blockId && /^\d{14}-[a-z0-9]{7}$/.test(blockId) && (rowLabels.length || target.hasAttribute(equationLabelAttribute))) {
           for (const row of rowLabels.length ? rowLabels : [null]) menu.addItem({
             label:row ? t("equation.copyRow", {line:row.line + 1, label:row.label}) : t("equation.copy"),click:async () => {
@@ -9214,7 +9235,6 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: thin;
   }
 }
 /* Keep touch overlay scrollbars clear of descenders without shifting the
@@ -9236,7 +9256,10 @@ span[data-type~="inline-math"][data-typst-inline-margin-right="1"] { margin-righ
 [data-typst-preview]:focus-visible { outline: 1px solid var(--b3-theme-primary, #3575f0); outline-offset: 2px; }
 ${formulaToolbarCss}
 ${toolPopupCss}
+${selectControlsCss}
+${pluginScrollbarCss}
 ${equationLinksCss}
+${backlinkCss}
 ${templateEditorCss}
 /* Reserve matching gutters so the formula remains centered. */
 .protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {
@@ -9251,7 +9274,7 @@ ${templateEditorCss}
 [data-typst-equation-number]::after { margin-right:min(var(--typst-equation-inset,2em),8cqi); }
 [data-typst-row-aligned]::after { visibility:hidden; }
 /* The number belongs to the holder, outside the scrolling SVG viewport. */
-[data-typst-row-aligned] > [data-typst-preview="block"] { position:static; isolation:auto; }
+[data-typst-row-aligned] > [data-typst-preview="block"] { position:static; }
 [data-typst-equation-number] > [data-typst-preview="block"] { overflow-x: auto; }
 [data-typst-equation-number]:has(> [data-typst-preview="block"])::before,
 [data-typst-equation-number]:has(> [data-typst-preview="block"])::after {

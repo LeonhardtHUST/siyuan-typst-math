@@ -2,6 +2,7 @@ import {
   appearanceChoices, appearanceKeys, defaultAppearance, editorMetrics, parseAppearance,
   type AppearanceKey, type EditorAppearance,
 } from "../../editor/appearance.ts";
+import { validMotionFactor } from "../../editor/motion.ts";
 import { t } from "../../i18n/index.ts";
 import {
   buildToolbarSettings, defaultToolbarButtons, parseToolbarButtons, type ToolbarButtonId,
@@ -97,6 +98,9 @@ export type EditorSettings = Readonly<EditorAppearance & AssistSettings & Record
   readonly toolbarButtons: readonly ToolbarButtonId[];
   /** 点击公式编辑器外部时自动关闭；默认关闭。 */
   readonly blurCloseEnabled: boolean;
+  /** 仅控制编辑区软换行，不改动公式源码。 */
+  readonly wordWrap: boolean;
+  readonly motionFactor: number;
   /** 公式编辑框内容变化时自动提交/保存。 */
   readonly autoSaveEnabled: boolean;
   /** 插件界面字体；空串跟随思源。 */
@@ -129,6 +133,8 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   shortcutPin: defaultShortcuts.pin,
   shortcutClose: defaultShortcuts.close,
   blurCloseEnabled: false,
+  wordWrap: true,
+  motionFactor: 1,
   autoSaveEnabled: false,
   uiFont: "",
   monoFont: "",
@@ -240,6 +246,8 @@ export function parseEditorSettings(
     if (value !== undefined && value !== shortcuts[key]) invalid.push(key);
   }
   const blurClose = readBoolean(raw.blurCloseEnabled, defaultEditorSettings.blurCloseEnabled);
+  if (raw.motionFactor !== undefined && !validMotionFactor(raw.motionFactor)) invalid.push("motionFactor");
+  const wrap = readBoolean(raw.wordWrap, defaultEditorSettings.wordWrap);
   const autoSave = readBoolean(raw.autoSaveEnabled, defaultEditorSettings.autoSaveEnabled);
   const uiFont = readFontFamily(raw.uiFont, defaultEditorSettings.uiFont);
   const monoFont = readFontFamily(raw.monoFont, defaultEditorSettings.monoFont);
@@ -257,6 +265,7 @@ export function parseEditorSettings(
   if (inlineMarginRight.invalid) invalid.push("inlineMarginRight");
   if (inlineMarginMode.invalid) invalid.push("inlineMarginMode");
   if (blurClose.invalid) invalid.push("blurCloseEnabled");
+  if (wrap.invalid) invalid.push("wordWrap");
   if (autoSave.invalid) invalid.push("autoSaveEnabled");
   if (uiFont.invalid) invalid.push("uiFont");
   if (monoFont.invalid) invalid.push("monoFont");
@@ -287,6 +296,8 @@ export function parseEditorSettings(
     toolbarButtons,
     ...shortcuts,
     blurCloseEnabled: blurClose.value,
+    wordWrap: wrap.value,
+    motionFactor: validMotionFactor(raw.motionFactor) ? raw.motionFactor : 1,
     autoSaveEnabled: autoSave.value,
     uiFont: uiFont.value,
     monoFont: monoFont.value,
@@ -330,6 +341,7 @@ export function createEditorSettingsStore(
         if (typeof patch[key] === typeof current[key]) Object.assign(next, { [key]: patch[key] });
       }
       Object.assign(next, parseAppearance(next));
+      if (!validMotionFactor(next.motionFactor)) next.motionFactor = current.motionFactor;
       if (patch.toolbarButtons !== undefined) next.toolbarButtons = parseToolbarButtons(patch.toolbarButtons);
       // 即使没有语义变化也写一次：用户可能只是想确认当前值，且省掉 UI 分支。
       try {
@@ -778,6 +790,50 @@ export function buildEditorSettingsItems(
       element: toolbar.element,
       syncPreview,
     });
+  }
+
+  {
+    const box = documentRef.createElement("div");
+    const row = documentRef.createElement("div");
+    row.setAttribute("style", "display:flex;align-items:center;gap:12px;max-width:360px");
+    const slider = documentRef.createElement("input");
+    const title = t("appearance.motion");
+    slider.setAttribute("type", "range");
+    slider.setAttribute("min", "0");
+    slider.setAttribute("max", "2");
+    slider.setAttribute("step", "any");
+    slider.setAttribute("aria-label", title);
+    slider.setAttribute("data-editor-setting", "motionFactor");
+    slider.setAttribute("style", "flex:1;min-width:0;accent-color:var(--b3-theme-primary)");
+    const value = documentRef.createElement("output");
+    value.setAttribute("style", "font-variant-numeric:tabular-nums;min-width:5em;text-align:end");
+    const reset = documentRef.createElement("button");
+    reset.setAttribute("type", "button");
+    reset.setAttribute("class", "b3-button b3-button--text");
+    reset.textContent = t("refTemplate.reset");
+    row.append(slider, value, reset);
+    box.append(row);
+    const show = () => {
+      const factor = Number(slider.value);
+      const text = factor === 0 ? t("appearance.motionOff") : Number(factor.toFixed(3)) + "×";
+      value.textContent = text;
+      slider.setAttribute("aria-valuetext", text);
+    };
+    const sync = () => {
+      slider.value = String(store.get().motionFactor ?? 1);
+      show();
+    };
+    const update = createUpdateBinding(attachStatus(documentRef, box), sync);
+    const save = () => {
+      const motionFactor = Number(slider.value);
+      if (validMotionFactor(motionFactor)) update(() => store.update({motionFactor}));
+      else sync();
+    };
+    slider.addEventListener("input", show);
+    slider.addEventListener("change", save);
+    reset.addEventListener("click", () => { slider.value = "1"; show(); save(); });
+    sync();
+    items.push({section:"appearance", title, description:t("appearance.motionDescription"), element:box, syncPreview:sync});
   }
 
   const shortcutBox = documentRef.createElement("div");

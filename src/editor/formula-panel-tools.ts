@@ -1,3 +1,4 @@
+import { wrapPath } from "../features/settings/toolbar-settings.ts";
 import type { EditorSettings } from "../features/settings/editor-settings.ts";
 import { matchesShortcut } from "../features/settings/shortcut-settings.ts";
 import { t } from "../i18n/index.ts";
@@ -9,6 +10,7 @@ export { formulaToolbarCss } from "./formula-toolbar.ts";
 
 type PanelSettings = {
   read(): EditorSettings;
+  setWordWrap(value: boolean): Promise<void>;
   subscribe(refresh: () => void): () => void;
 };
 
@@ -54,6 +56,23 @@ export function installFormulaPanelTools(
     find?.open(replace && !box.readOnly);
   }
 
+  const originalWrap = box?.getAttribute("wrap");
+  const wrapButton = box && button("wrap", t("settings.editor.toolbar.wrap"), wrapPath, () => {
+    const enabled = box.wrap === "off";
+    paintWrap(enabled);
+    void settings.setWordWrap(enabled).finally(() => {
+      if (!disposed) paintWrap(settings.read().wordWrap);
+    });
+  });
+  function paintWrap(enabled: boolean) {
+    if (!box || !wrapButton) return;
+    const mode = enabled ? "soft" : "off";
+    if (box.getAttribute("wrap") !== mode) box.wrap = mode;
+    wrapButton.setAttribute("aria-pressed", String(enabled));
+    if (enabled) wrapButton.classList.add("block__icon--active");
+    else wrapButton.classList.remove("block__icon--active");
+  }
+  if (wrapButton) wrapButton.onmousedown = event => event.preventDefault();
   const findButton = button("find", t("editor.findReplace"),
     '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>', () => {
       if (!find?.close()) openFind(true);
@@ -88,6 +107,7 @@ export function installFormulaPanelTools(
 
   const layout = installFormulaToolbar(panel, settings.read().toolbarButtons);
   const hint = () => {
+    paintWrap(settings.read().wordWrap ?? true);
     const { shortcutFind, shortcutReplace } = settings.read();
     const keys = [shortcutFind, shortcutReplace].filter(Boolean).join(" / ");
     const label = t("editor.findReplace") + (keys ? " (" + keys + ")" : "");
@@ -119,6 +139,8 @@ export function installFormulaPanelTools(
     },
     dispose() {
       disposed = true;
+      if (originalWrap == null) box?.removeAttribute("wrap");
+      else box?.setAttribute("wrap", originalWrap);
       detachRowControl?.();
       unsubscribe();
       find?.dispose();

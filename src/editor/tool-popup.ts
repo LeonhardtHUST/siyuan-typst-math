@@ -66,7 +66,7 @@ export const toolPopupCss = `
 [data-typst-tool-popup] {
   position:fixed; inset:auto; margin:0; padding:0; box-sizing:border-box; height:auto;
   max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); z-index:2147483000;
-  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  overflow:auto; overscroll-behavior:contain;
   color:var(--b3-theme-on-background); background:var(--b3-menu-background,var(--b3-theme-background,#fff));
   border:1px solid var(--b3-border-color,#ddd); border-radius:9px;
   box-shadow:0 2px 8px rgba(0,0,0,.10),0 14px 32px rgba(0,0,0,.14);

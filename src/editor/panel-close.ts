@@ -1,3 +1,4 @@
+import { motionDuration } from "./motion.ts";
 import { animatePanelOut } from "./panel-motion.ts";
 
 // 思源会复用面板。即使旧按钮已脱离文档，点击仍会冒泡到旧标题栏并关闭当前公式。
@@ -21,6 +22,8 @@ export function installPanelCloseAnimation(panel: Element, button: HTMLElement):
   };
 
   const onClick = (event: Event): void => {
+    const duration = motionDuration(140, panel.ownerDocument?.defaultView);
+    if (!duration && !closing) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (closing) return;
@@ -28,7 +31,7 @@ export function installPanelCloseAnimation(panel: Element, button: HTMLElement):
     try {
       animation = animatePanelOut(panel, "typst-panel-close");
       animation.onfinish = finish;
-      timer = setTimeout(finish, 220);
+      timer = setTimeout(finish, duration + 80);
     } catch { finish(); }
   };
 

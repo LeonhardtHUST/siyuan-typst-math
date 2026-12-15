@@ -13,7 +13,7 @@ const css = `
 }
 .typst-equation-card__math {
   display:flex; justify-content:safe center; align-items:safe center; min-height:0;
-  overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; padding:11px 14px 7px;
+  overflow:auto; overscroll-behavior:contain; padding:11px 14px 7px;
   color:var(--b3-theme-on-background, inherit); font-size:var(--b3-font-size-editor, 16px);
 }
 .typst-equation-card footer {

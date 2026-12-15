@@ -8,6 +8,146 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+function verifyScrollbars(css) {
+  if (!CSS.supports("scrollbar-color", "red transparent")) return;
+  const style = document.createElement("style");
+  document.head.append(style);
+  const fixture = document.createElement("div");
+  fixture.innerHTML = `
+    <div id="host"></div>
+    <div data-typst-formula-toolbar tabindex="0"><div style="width:400px;height:200px"></div></div>
+    <textarea></textarea><pre data-typst-highlight="tokens"></pre>
+    <div data-typst-tool-popup><div data-equation-locations></div></div>
+    <div class="typst-settings-pages"></div><div data-typst-preview></div>`;
+  document.body.append(fixture);
+  const bar = fixture.querySelector("[data-typst-formula-toolbar]");
+  bar.style.cssText = "width:128px;height:48px;overflow:auto";
+  const size = () => [bar.clientWidth, bar.clientHeight].join();
+  const color = () => getComputedStyle(bar).scrollbarColor;
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const desktop = css.replace("(hover: hover) and (pointer: fine)", "all");
+  style.textContent = desktop.replace("(prefers-reduced-motion: no-preference)", "all");
+  check(getComputedStyle(fixture.firstElementChild).scrollbarWidth === "auto", "host scrollbar affected");
+  for (const el of fixture.querySelectorAll("textarea, [data-equation-locations], .typst-settings-pages, [data-typst-preview]")) {
+    check(getComputedStyle(el).scrollbarWidth === "thin", "scrollbar missed " + el.outerHTML);
+  }
+  const initial = size(), idle = color();
+  bar.focus();
+  const fade = bar.getAnimations().find(item => item.transitionProperty === "scrollbar-color");
+  check(fade, "missing scrollbar transition");
+  check(fade.effect.getTiming().duration === 140 &&
+    getComputedStyle(bar).transitionTimingFunction.startsWith("cubic-bezier"), "wrong default scrollbar motion");
+  fade.pause();
+  fade.currentTime = fade.effect.getTiming().duration / 2;
+  const middle = color();
+  fade.finish();
+  check(middle !== idle && middle !== color() && size() === initial, "abrupt or resizing scrollbar");
+  bar.blur();
+  for (const animation of bar.getAnimations()) animation.finish();
+  check(size() === initial && color() === idle, "scrollbar did not return to idle");
+  for (const factor of [0.375, 2, 0]) {
+    fixture.style.setProperty("--typst-motion-factor", String(factor));
+    check(Math.abs(parseFloat(getComputedStyle(bar).transitionDuration) * 1000 - factor * 140) < .01,
+      "wrong scrollbar duration for " + factor);
+  }
+  bar.focus();
+  check(!bar.getAnimations().length && color() !== idle, "zero factor delayed scrollbar change");
+  bar.blur();
+  fixture.style.setProperty("--typst-motion-factor", "2");
+  for (const quiet of [desktop.replace("(prefers-reduced-motion: no-preference)", "not all"),
+      css.replace("(hover: hover) and (pointer: fine)", "not all")]) {
+    style.textContent = quiet;
+    check(size() === initial, "quiet scrollbar layout changed");
+    bar.focus();
+    check(!bar.getAnimations().length, "unexpected motion on touch or reduced motion");
+    bar.blur();
+  }
+  fixture.remove();
+  style.remove();
+}
+
+function verifyAxes(installPanelViewport, toolbarCss) {
+  const style = document.createElement("style");
+  style.textContent = ".fn__flex-column { display:flex; flex-direction:column; min-height:100%; }" + toolbarCss;
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;left:14px;top:14px;width:510px;display:flex;flex-direction:column;box-sizing:border-box";
+  panel.innerHTML = `
+    <div class="fn__flex-column">
+      <div class="block__icons"><div data-typst-formula-toolbar></div></div>
+      <div class="protyle-util__scroll"><div style="height:90px"></div></div>
+      <div class="typst-editor-status">L1, C1</div>
+    </div>
+    <div class="resize__r"></div><div class="resize__t"></div><div class="resize__rd"></div>`;
+  document.head.append(style);
+  document.body.append(panel);
+  const pane = panel.querySelector(".protyle-util__scroll");
+  const status = panel.querySelector(".typst-editor-status");
+  const drag = (side, styles) => {
+    panel.querySelector(".resize__" + side).dispatchEvent(new MouseEvent("mousedown", { bubbles:true }));
+    Object.assign(panel.style, styles);
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles:true }));
+  };
+  const stop = installPanelViewport(panel);
+  const height = panel.offsetHeight;
+  drag("r", {});
+  if (panel.style.height) throw Error("clicking a resize handle froze auto height");
+  drag("r", { width:"262px" });
+  // On mouseup SiYuan remeasures its hidden line-number mirror with the narrower width.
+  pane.firstElementChild.style.height = "440px";
+  if (panel.offsetHeight !== height || panel.offsetWidth !== 262) throw Error("horizontal resize also resized height");
+  if (pane.scrollHeight <= pane.clientHeight || status.getBoundingClientRect().bottom > panel.getBoundingClientRect().bottom + 1)
+    throw Error("resize clipped source or status");
+  stop();
+  if (panel.style.height || panel.style.width !== "262px") throw Error("resize lock leaked");
+  panel.style.width = "";
+  panel.style.height = "180px";
+  pane.firstElementChild.style.width = "240px";
+  const stopVertical = installPanelViewport(panel);
+  const width = panel.offsetWidth;
+  drag("t", { height:"204px" });
+  pane.firstElementChild.style.width = "340px";
+  if (panel.offsetWidth !== width || panel.offsetHeight !== 204) throw Error("vertical resize also resized width");
+  drag("rd", { width:"395px", height:"240px" });
+  stopVertical();
+  if (panel.style.width !== "395px" || panel.style.height !== "240px") throw Error("corner resize lost");
+  panel.remove();
+  style.remove();
+}
+
+function verifySelects(selectCss, settingsCss) {
+  if (!CSS.supports("appearance", "base-select")) return;
+  const style = document.createElement("style");
+  style.textContent = `.b3-select { appearance:base-select; align-items:start; border:0;
+    padding:4px 26px 4px 8px; height:36px; line-height:16px; }` + selectCss + settingsCss;
+  document.head.append(style);
+  const fixture = document.createElement("div");
+  fixture.innerHTML = `
+    <select class="b3-select" id="host"></select>
+    <div class="b3-dialog__content typst-settings-host" style="width:320px">
+      <div class="typst-settings-browser"><nav><select></select></nav></div>
+    </div>
+    <select class="typst-settings-leaf"></select>
+    <div class="typst-settings-control"><label><select></select></label></div>
+    <div data-typst-tool-popup="numbering"><select></select></div>
+    <div class="typst-formula-editor"><select></select></div>
+    <div class="typst-formula-png-options"><select></select></div>
+    <select data-typst-document-scale></select>
+    <select class="typst-form-select"></select>`;
+  document.body.append(fixture);
+  if (getComputedStyle(fixture.querySelector("#host")).alignItems !== "start") throw Error("host select restyled");
+  for (const el of fixture.querySelectorAll("select:not(#host)")) {
+    el.classList.add("b3-select");
+    // The explicit selectedcontent makes the normally internal text box measurable.
+    el.innerHTML = "<button><selectedcontent></selectedcontent></button><option>全文数字 (1)</option>";
+    const field = el.getBoundingClientRect();
+    const text = el.querySelector("selectedcontent").getBoundingClientRect();
+    const delta = (text.top + text.bottom - field.top - field.bottom) / 2;
+    if (!text.height || Math.abs(delta) > 1) throw Error("select offset " + delta + " in " + el.parentElement.outerHTML);
+  }
+  fixture.remove();
+  style.remove();
+}
+
 function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss, mountToolPopup) {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const frame = document.querySelector("iframe");
@@ -61,7 +201,7 @@ function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotio
     open();
     press("Escape");
     const style = doc.createElement("style");
-    style.textContent = toolPopupCss;
+    style.textContent = ".b3-select { appearance:base-select; border:0; padding:4px 26px 4px 8px; }" + toolPopupCss;
     doc.head.append(style);
     // Emulate primary touch without overriding the UA or width restrictions.
     for (const rule of style.sheet.cssRules) {
@@ -82,6 +222,10 @@ function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotio
     show();
     const first = query();
     check(!first.matches(":modal") && first.scrollWidth === first.clientWidth, "nonmodal numbering fits");
+    const selectStyle = win.getComputedStyle(first.querySelector("select"));
+    if (selectStyle.appearance === "base-select") {
+      check(selectStyle.alignItems === "center", "numbering select text aligned to the top");
+    }
     if (width > 500) {
       const field = first.querySelector("input");
       check(first.offsetWidth === 328 && first.offsetHeight <= 230, "compact desktop numbering " + first.offsetHeight);
@@ -149,7 +293,18 @@ try {
         import {openLabelDialog} from "./src/features/equation-reference/label.ts";
         import {panelPopupMotion} from "./src/editor/panel-motion.ts";
         import {toolPopupCss, mountToolPopup} from "./src/editor/tool-popup.ts";
-        try { (${verify})(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss, mountToolPopup); document.title = "PASS"; }
+        import {selectControlsCss} from "./src/editor/select-controls.ts";
+        import {installPanelViewport} from "./src/editor/panel-viewport.ts";
+        import {formulaToolbarCss} from "./src/editor/formula-toolbar.ts";
+        import {pluginScrollbarCss} from "./src/editor/scrollbars.ts";
+        import {typstSettingsStyles} from "./src/features/settings/settings-layout.ts";
+        try {
+          (${verifyAxes})(installPanelViewport, formulaToolbarCss);
+          (${verifyScrollbars})(pluginScrollbarCss);
+          (${verifySelects})(selectControlsCss, typstSettingsStyles);
+          (${verify})(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss + selectControlsCss + pluginScrollbarCss, mountToolPopup);
+          document.title = "PASS";
+        }
         catch (error) { document.title = String(error.stack || error); }`,
       resolveDir: fileURLToPath(new URL("../../", import.meta.url)),
     },
@@ -164,7 +319,7 @@ try {
     ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
     if (!html.includes("<title>PASS</title>")) throw new Error(html);
   }
-  console.log("PASS: completion visibility, history/numbering drag and cleanup at desktop and phone sizes");
+  console.log("PASS: select alignment, scrollbar transitions, completion visibility, history/numbering drag and cleanup");
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

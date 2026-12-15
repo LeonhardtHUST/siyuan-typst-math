@@ -1,12 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { expressionAt } from "../../src/editor/expression-range.ts";
-import { installExpressionHover, markedExpression, locatePaint, locateMathMl, paintBounds } from "../../src/editor/expression-hover.ts";
+import { backdrop, installExpressionHover, markedExpression, locatePaint, locateMathMl, paintBounds } from "../../src/editor/expression-hover.ts";
 
 function hovered(text, pos) {
   const range = expressionAt(text, pos);
   return range && text.slice(range.from, range.to);
 }
+
+test("hover feedback respects the motion factor for entry, exit and removal", () => {
+  const calls = [];
+  let factor = "2";
+  const doc = {
+    body: { append() {} },
+    defaultView: {
+      document: { documentElement: { style: { getPropertyValue: () => factor } } },
+      setTimeout: (fn, ms) => { calls.push(ms); fn(); },
+    },
+    createElement: () => ({
+      style: {}, setAttribute() {}, remove() { calls.push("removed"); },
+      animate: (_, {duration, easing}) => calls.push([duration, easing]),
+    }),
+  };
+  const clip = { left: 0, top: 0, right: 40, bottom: 20 };
+  backdrop(doc, [clip], { clip })();
+  assert.deepEqual(calls, [[230, "ease-out"], [160, "ease-out"], 170, "removed"]);
+  calls.length = 0;
+  factor = "0";
+  backdrop(doc, [clip], { clip })();
+  assert.deepEqual(calls, ["removed"]);
+});
 
 test("hover follows nested calls, matching delimiters and operator scope", () => {
   const text = "frac(x_1, sqrt(y + z)) + sin(x)";
@@ -132,4 +155,68 @@ test("preview hover stays behind the output in its scroll container, even when z
   win.dispatchEvent(new Event("scroll"));
   assert.ok(root.box.removed && sourceBoxes[0].removed);
   dispose();
+});
+
+test("a multiline expression follows a replaced SVG while its probe is pending", async () => {
+  let changed, observing;
+  const win = Object.assign(new EventTarget(), {
+    AbortController, clearTimeout, setTimeout: callback => callback(),
+    MutationObserver: class {
+      constructor(callback) { changed = callback; }
+      observe(root) { observing = root; }
+      disconnect() { observing = null; }
+    },
+  });
+  const text = "x_1 &= y \\\n &= z";
+  const ink = { style: {}, querySelectorAll: () => [token, rest] };
+  const rect = { left: 10, top: 10, right: 20, bottom: 20, width: 10 };
+  const token = {
+    parentNode: ink, textContent: "x_1", isConnected: true, matches: () => true,
+    getClientRects: () => [rect],
+  };
+  const rest = { textContent: text.slice(3) };
+  const doc = {
+    defaultView: win, elementsFromPoint: () => [token], body: { append() {} },
+    createElement: () => ({
+      style: {}, setAttribute() {}, remove() { this.removed = true; },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1, height: 1 }),
+    }),
+  };
+  const field = Object.assign(new EventTarget(), {
+    ownerDocument: doc, value: text,
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 120 }),
+  });
+  const makeRoot = () => ({ appendChild(box) { this.box = box; } });
+  const svg = (parentNode, n = 0) => ({ parentNode, localName: "svg", querySelectorAll: () =>
+    [0, 1, 2].map(i => ({
+      localName: "use", closest: () => ({ getAttribute: () => i < n ? "#1a7bc3" : "#000" }),
+      getBoundingClientRect: () => ({ ...rect, left: 10 + 10*i, right: 20 + 10*i }),
+    })),
+  });
+  const first = makeRoot(), second = makeRoot();
+  const calls = [];
+  let output = svg(first);
+  const dispose = installExpressionHover(field, ink, () => true, {
+    get previewHost() { return output.parentNode; },
+    preview: () => output,
+    probe: (body, raw, signal) => new Promise(resolve => calls.push({ body, signal, resolve })),
+  });
+  field.dispatchEvent(new Event("mousemove"));
+  assert.equal(observing, first);
+  assert.equal(calls[0].body, markedExpression(text, 0, 3));
+  token.isConnected = false; // A diagnostic refresh replaced the spans, not the source.
+  output = svg(second);
+  changed();
+  assert.equal(observing, second);
+  assert.ok(calls[0].signal.aborted);
+  calls[0].resolve(svg(null, 2));
+  calls[1].resolve(svg(null, 2));
+  await new Promise(setImmediate);
+  assert.equal(first.box, undefined);
+  assert.equal(second.box.style.width, "26px");
+  changed();
+  assert.equal(calls.length, 2, "inserting a backdrop does not trigger another probe");
+  dispose();
+  assert.ok(second.box.removed);
+  assert.equal(observing, null);
 });

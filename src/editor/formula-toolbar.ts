@@ -1,11 +1,23 @@
+import { toolbarGroup } from "../features/settings/toolbar-settings.ts";
 import { phoneTouchMedia } from "./control-density.ts";
 // The title remains a native drag handle and the close button never scrolls.
 // display:contents keeps assistance's event boundary without grouping its buttons.
 export const formulaToolbarCss = `
 .fn__flex-column:has(> .block__icons > [data-typst-formula-toolbar]) {
   min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.fn__flex-column:has(> .block__icons > [data-typst-formula-toolbar]) > .protyle-util__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.protyle-util__scroll > .fn__flex:has(> .typst-ide-surface) {
+  min-height: 100%;
 }
 .block__icons:has(> [data-typst-formula-toolbar]) {
+  flex: none;
   min-height: 34px;
   height: auto;
   padding-inline: 9px 6px;
@@ -37,25 +49,55 @@ export const formulaToolbarCss = `
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--b3-scroll-color, #999) transparent;
   reading-flow: flex-visual;
-}
-[data-typst-formula-toolbar]::-webkit-scrollbar { height: 5px; }
-[data-typst-formula-toolbar]::-webkit-scrollbar-thumb {
-  border-radius: 5px;
-  background: var(--b3-scroll-color, #999);
 }
 [data-typst-formula-toolbar] > .typst-assist-controls { display: contents !important; }
 [data-typst-formula-toolbar] [data-typst-toolbar-item] {
   flex: none;
   white-space: nowrap;
 }
+[data-typst-formula-toolbar] button[data-typst-group-start],
+.typst-toolbar-preview [data-typst-group-start] {
+  position: relative;
+  margin-inline-start: 7px;
+}
+[data-typst-formula-toolbar] button[data-typst-group-start]::before,
+.typst-toolbar-preview [data-typst-group-start]::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 50% auto auto -6px;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 13px;
+  background: currentColor;
+  opacity: .28;
+  border: 0;
+}
 [data-typst-formula-toolbar] > .fn__space,
 [data-typst-formula-toolbar] [data-typst-toolbar-hidden],
 [data-typst-formula-toolbar] [data-typst-toolbar-item][hidden],
 [data-typst-formula-toolbar] .b3-tooltips::after { display: none !important; }
 .typst-assist-controls [data-typst-edit-menu] { display: none !important; }
+.typst-editor-status {
+  display:flex; align-items:center; flex:none; gap:12px;
+  padding:2px 10px; min-width:0; min-height:22px;
+  border-top:1px solid var(--b3-border-color, #8883);
+  color:var(--b3-theme-on-surface, inherit);
+  font-size:11px; font-weight:400; line-height:1.4; font-variant-numeric:tabular-nums;
+  user-select:none; white-space:pre; overflow-x:auto;
+}
+.typst-editor-status > span:first-of-type { margin-inline-start:auto; }
+.typst-editor-status button:not([hidden]) {
+  display:inline-flex; align-items:center; padding:2px 4px; min-height:20px;
+  font-size:inherit; color:inherit;
+}
+.typst-editor-status button[hidden] { display:none !important; }
+.typst-editor-status button svg { width:13px; height:13px; }
+@media ${phoneTouchMedia} {
+  .typst-editor-status { gap:8px; padding:0 6px; }
+  .typst-editor-status button:not([hidden]) { min-height:40px; min-width:44px; }
+}
 /* A touchscreen can be a secondary pointer on an otherwise mouse-driven desktop. */
 @media ${phoneTouchMedia} {
   .block__icons:has(> [data-typst-formula-toolbar]) { min-height: 44px; height: auto; }
@@ -88,6 +130,7 @@ export const formulaToolbarCss = `
 
 function actionId(button: HTMLElement): string | null {
   if (button.hasAttribute("data-typst-native-autosave")) return "autosave";
+  if (button.hasAttribute("data-typst-native-wrap")) return "wrap";
   if (button.hasAttribute("data-typst-native-find")) return "find";
   if (button.hasAttribute("data-typst-native-numbering")) return "numbering";
   if (button.hasAttribute("data-typst-native-history-toggle")) return "history";
@@ -140,10 +183,25 @@ export function installFormulaToolbar(panel: Element, visible: readonly string[]
       button.style.order = order;
       button.removeAttribute("data-typst-toolbar-item");
       button.removeAttribute("data-typst-toolbar-hidden");
+      button.removeAttribute("data-typst-group-start");
     });
   }
 
   let disposed = false;
+  let order = visible;
+  function separators() {
+    let previous: string | undefined;
+    for (const id of order) {
+      const button = buttons.get(id);
+      if (!button || button.hasAttribute("hidden") || button.classList.contains("fn__none")) continue;
+      const group = toolbarGroup(id);
+      button.toggleAttribute("data-typst-group-start", !!previous && group !== previous);
+      previous = group;
+    }
+  }
+  const Observer = panel.ownerDocument.defaultView?.MutationObserver;
+  const observer = Observer && new Observer(separators);
+  observer?.observe(strip, { subtree:true, attributes:true, attributeFilter:["hidden", "class"] });
   function update(ids: readonly string[]) {
     if (disposed) return;
     for (const [id, button] of buttons) {
@@ -151,6 +209,8 @@ export function installFormulaToolbar(panel: Element, visible: readonly string[]
       button.toggleAttribute("data-typst-toolbar-hidden", index === -1);
       button.style.order = index === -1 ? "" : String(index);
     }
+    order = ids;
+    separators();
   }
   update(visible);
 
@@ -168,6 +228,7 @@ export function installFormulaToolbar(panel: Element, visible: readonly string[]
   function dispose() {
     if (disposed) return;
     disposed = true;
+    observer?.disconnect();
     strip.removeEventListener("wheel", wheel);
     for (const cleanup of cleanups) cleanup();
     // The host can replace a panel in place. Don't reinsert retired controls.

@@ -248,3 +248,46 @@ test("row labels distinguish multiple targets in one block and never guess an am
   assert.equal(c.getAttribute(attr), null);
   assert.equal(generic.getAttribute(attr), "式 (1)");
 });
+
+test('legacy anchors keep their number through repeated invalidation and paragraph replacement', async t => {
+  const { createEquationSession } = await import('../../src/features/equation-reference/session.ts');
+  const { root, source, target, text, element } = fixture();
+  source.removeAttribute(ref);
+  const saved = readLoadedEquationOutline(root, () => true, id(9));
+  target.remove();
+  const replace = () => {
+    const span = element({'data-type':'block-ref', 'data-id':id(2), 'data-subtype':'s'}, 'span');
+    span.textContent = 'Typst';
+    text.append(span);
+    return span;
+  };
+  const first = replace();
+  const attr = 'data-typst-reference-text';
+  const next = Promise.withResolvers();
+  let reads = 0;
+  const session = createEquationSession({
+    document:root.ownerDocument, documentId:()=>id(9), openBlock:()=>false, admit:()=>true,
+    debounceMs:0, load:async()=> reads++ ? next.promise : saved,
+  });
+  t.after(()=>session.dispose());
+  await session.ensure(root);
+  assert.equal(first.getAttribute(attr), '式 (1)');
+  session.sync();
+  session.sync();
+  assert.equal(session.current(root), null);
+  assert.equal(first.getAttribute(attr), '式 (1)');
+  first.remove();
+  const replacement = replace();
+  session.refresh(root);
+  assert.equal(replacement.getAttribute(attr), '式 (1)');
+  assert.equal(replacement.textContent, 'Typst');
+  replacement.setAttribute('data-id', id(3));
+  session.refresh(root);
+  assert.equal(replacement.getAttribute(attr), null);
+  replacement.setAttribute('data-id', id(2));
+  session.refresh(root);
+  assert.equal(replacement.getAttribute(attr), '式 (1)');
+  next.resolve(readLoadedEquationOutline(root, () => true, id(9)));
+  await session.ensure(root);
+  assert.equal(replacement.getAttribute(attr), null);
+});

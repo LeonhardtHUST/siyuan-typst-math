@@ -3,6 +3,7 @@ import {
   buildEquationOutline, equationLabelAttribute, equationRefAttribute, equationStyleAttribute,
   readLoadedEquationOutline, type EquationOutline,
 } from "./outline.ts";
+import { refreshInline } from "./links.ts";
 import { clearEquationDisplay, needsEquationDisplay, refreshEquationDisplay } from "./display.ts";
 
 type ValidOutline = Extract<EquationOutline, {ok:true}>;
@@ -136,7 +137,10 @@ export function createEquationSession(options: {
   function current(root: HTMLElement): EquationOutline | null {
     const id = roots.get(root);
     if (disposed || !id || !root.isConnected || documentId(root) !== id) return null;
-    const saved = cache.get(id);
+    return reconcile(root, id, cache.get(id));
+  }
+
+  function reconcile(root: HTMLElement, id: string, saved: EquationOutline | null): EquationOutline | null {
     if (!saved?.ok) return null;
     const live = readLoadedEquationOutline(root, admit, id);
     if (!live.ok) return null;
@@ -154,7 +158,12 @@ export function createEquationSession(options: {
   function paint(root: HTMLElement, id: string) {
     const outline = current(root);
     if (!outline?.ok) {
-      clearEquationDisplay(root);
+      // SiYuan can recreate an entire paragraph during the debounced read.
+      // Reapply only inline text before paint, including on replacement spans.
+      const pending = root.isConnected && documentId(root) === id
+        ? reconcile(root, id, cache.pendingDisplay(id)) : null;
+      if (pending?.ok) refreshInline(root, pending, admit, referenceTemplate, true);
+      clearEquationDisplay(root, !!pending?.ok);
       // The first saved preview can precede a pending transaction. Retry once;
       // further refreshes require a commit or an explicit user request.
       if (cache.get(id)?.ok && !retried.has(id)) {

@@ -1,3 +1,4 @@
+import { revealEditorCaret } from "./editor-caret.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { installPanelViewport, revealOption, trackPanelPopup } from "./panel-viewport.ts";
 import { revealFormula } from "./formula-visibility.ts";
@@ -820,6 +821,25 @@ export function createNativeMathEditorEnhancer(
     editor.overlay.scrollLeft = editor.textarea.scrollLeft;
   };
 
+  const syncWrap = (editor: NativeMathEditor): void => {
+    const { textarea, overlay } = editor;
+    const wrap = textarea.wrap !== "off";
+    // Host themes may set white-space explicitly, overriding the wrap attribute.
+    for (const [property, value] of [
+      ["white-space", wrap ? "pre-wrap" : "pre"],
+      ["overflow-wrap", wrap ? "break-word" : "normal"],
+      ["word-break", "normal"],
+    ]) {
+      writeTrackedStyle(editor, textarea, property, value);
+      setStyle(overlay, property, value);
+    }
+    writeTrackedStyle(editor, textarea, "overflow-x", wrap ? "hidden" : "auto");
+    if (editor.originalParent.querySelector?.(".protyle-linenumber__rows")) {
+      writeTrackedStyle(editor, textarea, "overflow-y", wrap ? "hidden" : "auto");
+    }
+    if (wrap) textarea.scrollLeft = 0;
+  };
+
   const syncOverlayLayout = (editor: NativeMathEditor): void => {
     const overlay = editor.overlay;
     const textarea = editor.textarea;
@@ -859,6 +879,13 @@ export function createNativeMathEditorEnhancer(
       return `calc(${base} + ${border})`;
     });
     setStyle(overlay, "padding", padding.join(" "));
+    // The transparent textarea owns both scrollbars. Exclude their tracks
+    // from the paint area, otherwise the overlay stops scrolling too early.
+    const border = (side: string) => parseFloat(read(`border-${side}-width`, "0")) || 0;
+    const vertical = textarea.offsetWidth - textarea.clientWidth - border("left") - border("right");
+    const horizontal = textarea.offsetHeight - textarea.clientHeight - border("top") - border("bottom");
+    setStyle(overlay, "width", vertical > 0 ? `calc(100% - ${vertical}px)` : "100%");
+    setStyle(overlay, "height", horizontal > 0 ? `calc(100% - ${horizontal}px)` : "100%");
     syncScroll(editor);
     applyIndentTabSize(editor);
     editor.guides?.requestRefresh();
@@ -1568,9 +1595,7 @@ export function createNativeMathEditorEnhancer(
       setStyle(overlay, "border", "0");
       setStyle(overlay, "overflow", "hidden");
       setStyle(overlay, "pointer-events", "none");
-      setStyle(overlay, "white-space", "pre-wrap");
-      setStyle(overlay, "overflow-wrap", "break-word");
-      setStyle(overlay, "word-break", "normal");
+      syncWrap(editor);
       setStyle(overlay, "color", "var(--b3-theme-on-background, #1f2328)");
       originalParent.insertBefore(wrapper, textarea);
       // 普通 appendChild 会让宿主刚 select() 的输入框失焦，事后 focus 无法撤销 blur。
@@ -1724,7 +1749,7 @@ export function createNativeMathEditorEnhancer(
             .MutationObserver
         : undefined;
       if (typeof mutationConstructor === "function") {
-        const observer = new mutationConstructor(() => {
+        const observer = new mutationConstructor((records) => {
           if (!isEditorAlive(editor)) {
             disposeEditor(editor);
             return;
@@ -1742,6 +1767,12 @@ export function createNativeMathEditorEnhancer(
           } catch {
             // 面板在宿主销毁中不可测量时忽略。
           }
+          if (records.some(record => record.target === textarea && record.attributeName === "wrap")) {
+            syncWrap(editor);
+            syncOverlayLayout(editor);
+            editor.assist?.syncLayout();
+            revealEditorCaret(textarea, overlay);
+          }
           // 宿主代码编辑器有时会重绘自己的 pre 子节点；若我们的 token 标记消失，
           // 重新着色一次，避免 textarea 透明后只剩纯文本/无高亮。
           if ((editor.overlay.isConnected === false ||
@@ -1755,7 +1786,7 @@ export function createNativeMathEditorEnhancer(
           childList: true,
           subtree: true,
           attributes: true,
-          attributeFilter: ["class", "style"],
+          attributeFilter: ["class", "style", "wrap"],
         });
         editor.mutationObserver = observer;
       }

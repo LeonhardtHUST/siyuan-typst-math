@@ -98,7 +98,7 @@ export default function FormInput(props: IProps) {
         } else if (props.type === "select") {
             return (
                 <select
-                    class="b3-select fn__flex-center"
+                    class="b3-select fn__flex-center typst-form-select"
                     classList={{ fn__size200: fn_size }}
                     {...attrStyle()}
                     id={props.key}

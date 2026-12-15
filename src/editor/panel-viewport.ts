@@ -57,8 +57,57 @@ function placeFixed(element: HTMLElement, view: Bounds, point: Point) {
   element.style.top = clamp(point.top, view.top, view.bottom - element.offsetHeight) + "px";
 }
 
+// SiYuan measures its hidden line-number mirror again on mouseup. When the
+// height is auto, merely narrowing the panel then makes it taller. Preserve
+// the starting size of the untouched axis, leaving corner drags to SiYuan.
+function preserveOtherAxis(panel: HTMLElement, win: Window) {
+  type Axis = "height" | "width";
+  const { style } = panel;
+  const pinned = new Map<Axis, { original: string; value: string }>();
+  let drag: { axis: Axis; start: string; other: Axis; size: string } | undefined;
+  function begin(event: MouseEvent) {
+    if (event.button !== 0 || event.defaultPrevented) return;
+    const handle = (event.target as Element)?.closest?.(".resize__r,.resize__l,.resize__d,.resize__t");
+    if (handle?.parentElement !== panel) return;
+    const horizontal = handle.matches(".resize__r,.resize__l");
+    const axis = horizontal ? "width" : "height";
+    const other = horizontal ? "height" : "width";
+    // An explicit user size may be temporarily capped by the keyboard or a popup.
+    if (style[other] && style[other] !== "auto") return;
+    drag = { axis, start: style[axis], other, size: win.getComputedStyle(panel)[other] };
+    win.addEventListener("mouseup", finish, true);
+    win.addEventListener("blur", finish);
+  }
+  function apply() {
+    if (!drag || style[drag.axis] === drag.start) return;
+    const { other, size } = drag;
+    if ((!style[other] || style[other] === "auto") && parseFloat(size) > 0) {
+      pinned.set(other, { original: style[other], value: size });
+      style[other] = size;
+    }
+    stop();
+  }
+  function stop() {
+    drag = undefined;
+    win.removeEventListener("mouseup", finish, true);
+    win.removeEventListener("blur", finish);
+  }
+  function finish() { apply(); stop(); }
+  panel.addEventListener?.("mousedown", begin, true);
+  return {
+    apply,
+    dispose() {
+      stop();
+      panel.removeEventListener?.("mousedown", begin, true);
+      for (const [axis, { original, value }] of pinned) {
+        if (style[axis] === value) style[axis] = original;
+      }
+    },
+  };
+}
+
 /** One observer set per native editor, including its optional floating children.
- * Never rewrite the user's width or height. Only cap them while space is tight. */
+ * Only cap user-selected sizes while space is tight. */
 export function installPanelViewport(panel: HTMLElement): () => void {
   const view = panel.ownerDocument.defaultView;
   if (!view?.requestAnimationFrame || view.getComputedStyle(panel).position !== "fixed") return () => {};
@@ -137,7 +186,9 @@ export function installPanelViewport(panel: HTMLElement): () => void {
   }
   const resize = win.ResizeObserver && new win.ResizeObserver(schedule);
   resize?.observe(panel);
+  const edges = preserveOtherAxis(panel, win);
   const mutation = win.MutationObserver && new win.MutationObserver(() => {
+    edges.apply();
     if ((Object.keys(applied) as Property[]).some(key => style[key] !== applied[key])) schedule();
   });
   mutation?.observe(panel, { attributes: true, attributeFilter: ["style"] });
@@ -167,6 +218,7 @@ export function installPanelViewport(panel: HTMLElement): () => void {
     win.visualViewport?.removeEventListener("scroll", schedule);
     mutation?.disconnect();
     resize?.disconnect();
+    edges.dispose();
     safe.remove();
     for (const key of Object.keys(original) as Property[]) {
       if (style[key] === applied[key]) style[key] = original[key];

@@ -643,8 +643,11 @@ async function createHost(display = "block", raw = false, registry = false, opti
       showMessage: (...args) => notices.push(args),
       fetchPost,
     },
+    "./editor/scrollbars.ts": await import("../../src/editor/scrollbars.ts"),
+    "./editor/select-controls.ts": await import("../../src/editor/select-controls.ts"),
     "./editor/formula-panel-tools.ts": await import("../../src/editor/formula-panel-tools.ts"),
     "./editor/keyword-tracker.ts": await import("../../src/editor/keyword-tracker.ts"),
+    "./editor/motion.ts": await import("../../src/editor/motion.ts"),
     "./editor/panel-motion.ts": await import("../../src/editor/panel-motion.ts"),
     "./editor/tool-popup.ts": await import("../../src/editor/tool-popup.ts"),
     "./editor/panel-viewport.ts": await import("../../src/editor/panel-viewport.ts"),
@@ -1837,7 +1840,7 @@ test("native block toolbar manages numbering without changing the formula draft 
   const dispose = mount();
   assert.ok(toolbar.querySelector("[data-typst-native-find]"));
   assert.ok(button());
-  assert.equal(button().getAttribute("aria-label"), "公式编号…");
+  assert.equal(button().getAttribute("aria-label"), "编号与引用");
   assert.equal(button().getAttribute("aria-haspopup"), "dialog");
   const click = () => button().onclick(new Event("click"));
   const dialog = () => host.document.body.querySelector("dialog");
@@ -1895,7 +1898,7 @@ test("equation numbering saves only the label, mirrors a confirmed change and cl
   const open = () => {
     const items = [];
     host.events.get("click-blockicon")({ detail: { menu: { addItem: item => items.push(item) }, blockElements: [host.element] } });
-    items.find(item => item.label === "公式编号…").click();
+    items.find(item => item.label === "编号与引用").click();
     const modal = host.document.body.querySelector("dialog");
     return { input: modal.querySelector("input"), style: modal.querySelector("select"), save: modal.querySelector("[data-equation-save]") };
   };
@@ -3913,18 +3916,36 @@ for (const display of ["block", "inline"]) {
     assert.equal(host.shadow(), null);
   });
 
-  test(`${display} a superseded registry call declines without clobbering the newer key`, async () => {
+  test(`${display} a superseded registry call follows the new result without transient KaTeX`, async () => {
     const host = await createHost(display, false, true);
     const first = host.registryRender();
     assert.equal(host.jobs.length, 1);
     host.element.setAttribute("data-content", "\\t{y}");
     const second = host.registryRender();
-    assert.equal(await first, false);
+    await new Promise(setImmediate);
+    assert.equal(host.element.getAttribute("data-render"), "true");
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    assert.doesNotMatch(host.element.textContent, /host KaTeX/);
     assert.equal(host.jobs.length, 2);
     await settleJob(host, 1);
     assert.equal(await second, true);
+    assert.equal(await first, true);
     assert.equal(host.shadow().firstElementChild.tagName, "SVG");
     assert.match(host.element.getAttribute("data-render-typst"), /y/);
+  });
+
+  test(`${display} a superseded registry call still honors fallback for the current source`, async () => {
+    const host = await createHost(display, false, true, {
+      mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } },
+    });
+    const first = host.registryRender();
+    host.element.setAttribute("data-content", "\\frac{1}{2}");
+    const second = host.registryRender();
+    await waitForJob(host, 2);
+    await settleJob(host, 1, compileError);
+    assert.deepEqual(await Promise.all([first, second]), [false, false]);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
+    assert.match(host.element.textContent, /host KaTeX/);
   });
 
   test(`${display} release removes plugin output but keeps the host marker`, async () => {
@@ -8844,4 +8865,25 @@ test("late KaTeX after editing a reference cannot replace the selectable source 
   assert.equal(container.classList.contains("ft__error"), false);
   assert.equal(container.firstElementChild, source);
   assert.equal(root.firstElementChild, svg);
+});
+
+test("saved animation multiplier is shared by CSS and the editor and removed on unload", async () => {
+  const props = new Map();
+  const host = await createHost("block", false, false, {
+    dataStore: { "settings.json": { editor: { motionFactor: 0.375 } } },
+    initializeFormula(_, doc) {
+      doc.documentElement = doc.createElement("html");
+      doc.documentElement.style = {
+        setProperty: (name, value) => props.set(name, value),
+        getPropertyValue: name => props.get(name) ?? "",
+        removeProperty: name => props.delete(name),
+      };
+    },
+  });
+  try {
+    const {motionDuration} = await import("../../src/editor/motion.ts");
+    assert.equal(props.get("--typst-motion-factor"), "0.375");
+    assert.equal(motionDuration(180, { document:host.document }), 67.5);
+  } finally { host.plugin.onunload(); }
+  assert.equal(props.has("--typst-motion-factor"), false);
 });

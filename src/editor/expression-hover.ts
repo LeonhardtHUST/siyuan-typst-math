@@ -1,5 +1,6 @@
 import { findMatchingBracket } from "../features/formula-editor/brackets.ts";
 import { expressionAt } from "./expression-range.ts";
+import { motionDuration } from "./motion.ts";
 import { resolveEditorTypstDraft } from "../features/formula-editor/preview-source.ts";
 
 export type HoverProbe = (body: string, raw: boolean, signal: AbortSignal) => Promise<SVGSVGElement | null>;
@@ -106,13 +107,14 @@ export function backdrop(doc: Document, rects: DOMRect[], { clip, preview }:
       width:${right-left}px;height:${bottom-top}px`;
     doc.body.append(box);
   }
-  const motion = !doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (motion) box.animate?.([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }],
-    { duration: 115, easing: "ease-out" });
+  const enter = motionDuration(115, doc.defaultView);
+  if (enter) box.animate?.([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }],
+    { duration: enter, easing: "ease-out" });
   return () => {
-    if (motion && box.animate) {
-      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: "forwards" });
-      doc.defaultView?.setTimeout(() => box.remove(), 90);
+    const exit = motionDuration(80, doc.defaultView);
+    if (exit && box.animate && doc.defaultView) {
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: exit, easing: "ease-out", fill: "forwards" });
+      doc.defaultView.setTimeout(() => box.remove(), exit + 10);
     } else box.remove();
   };
 }
@@ -160,30 +162,19 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
     }
     const clip = field.getBoundingClientRect();
     for (const line of lines.values()) remove.push(backdrop(doc, line, { clip }));
+    let output: Element | null = null;
+    let unpaint: (() => void) | undefined;
     const paint = async () => {
-      if (field.value !== source || !node.isConnected) return;
+      // Diagnostics can rebuild the token spans without changing the draft.
+      // The editor and the original range still own this hover in that case.
+      if (target !== node || field.value !== source || field.isConnected === false || !enabled()) return;
       const svg = options.preview(source);
-      if (!svg) {
-        // A native preview may acquire its shadow root after the hover
-        // starts. Follow the host until the matching output is committed.
-        let root = options.previewHost;
-        if (root) {
-          const observer = new win.MutationObserver(() => {
-            const current = options.previewHost;
-            if (current && current !== root) {
-              observer.disconnect();
-              observer.observe(current, { childList: true });
-              root = current;
-            }
-            if (!options.preview(source)) return;
-            observer.disconnect();
-            if (target === node) void paint().catch(() => {});
-          });
-          observer.observe(root, { childList: true });
-          remove.push(() => observer.disconnect());
-        }
-        return;
-      }
+      if (svg === output) return; // Ignore our own backdrop and row-number mutations.
+      output = svg;
+      pending?.abort();
+      unpaint?.();
+      unpaint = undefined;
+      if (!svg) return;
       let elements = [svg];
       const expression = parsed.content.slice(range.from, range.to).trim();
       if (expression !== parsed.content.trim()) {
@@ -191,7 +182,7 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
           if (parsed.content.includes(placeholder)) return;
           const math = options.mathml?.(parsed.content.slice(0, range.from) + placeholder + parsed.content.slice(range.to));
           const match = math && locateMathMl(math, svg);
-          if (match) remove.push(backdrop(doc, [match.getBoundingClientRect()], { preview: svg }));
+          if (match) unpaint = backdrop(doc, [match.getBoundingClientRect()], { preview: svg });
           return;
         }
         const body = markedExpression(parsed.content, range.from, range.to);
@@ -201,25 +192,52 @@ export function installExpressionHover(field: HTMLTextAreaElement, ink: HTMLElem
         if (!probe || controller.signal.aborted || field.value !== source || options.preview(source) !== svg) return;
         elements = locatePaint(probe, svg);
       }
-      remove.push(backdrop(doc, paintBounds(svg, elements, expression), { preview: svg }));
+      unpaint = backdrop(doc, paintBounds(svg, elements, expression), { preview: svg });
     };
+    // SiYuan can replace either the SVG or its entire shadow host after the
+    // source has been highlighted, including while the probe is compiling.
+    let root = options.previewHost;
+    if (root && win.MutationObserver) {
+      const watch = (parent: HTMLElement | ShadowRoot) => {
+        observer.disconnect();
+        observer.observe(parent, { childList: true, subtree: !("host" in parent) });
+        if ("host" in parent && parent.host.parentElement) {
+          observer.observe(parent.host.parentElement, { childList: true });
+        }
+      };
+      const observer = new win.MutationObserver(() => {
+        const current = options.previewHost;
+        if (current && current !== root) watch(root = current);
+        void paint().catch(() => {});
+      });
+      watch(root);
+      remove.push(() => observer.disconnect());
+    }
+    remove.push(() => unpaint?.());
     await paint();
+  }
+  function tokenAt(x: number, y: number) {
+    const previous = ink.style.pointerEvents;
+    try {
+      ink.style.pointerEvents = "auto";
+      return doc.elementsFromPoint(x, y).find(el =>
+        el.parentNode === ink && el.matches("[data-token],[data-typst-token]"));
+    } finally { ink.style.pointerEvents = previous; }
   }
   field.addEventListener("mousemove", event => {
     if (composing || event.buttons || event.ctrlKey || event.metaKey || !enabled()) return clear();
-    const previous = ink.style.pointerEvents;
-    let hit: Element | undefined;
-    try {
-      ink.style.pointerEvents = "auto";
-      hit = doc.elementsFromPoint(event.clientX, event.clientY).find(el =>
-        el.parentNode === ink && el.matches("[data-token],[data-typst-token]"));
-    } finally { ink.style.pointerEvents = previous; }
+    const { clientX, clientY } = event;
+    const hit = tokenAt(clientX, clientY);
     if (hit === target) return;
     clear();
     if (!hit) return;
     target = hit;
     const source = field.value;
-    timer = win.setTimeout(() => { void show(hit, source).catch(() => { /* Keep source feedback if probing fails. */ }); }, 300);
+    timer = win.setTimeout(() => {
+      if (target !== hit || source !== field.value) return;
+      if (!hit.isConnected) target = tokenAt(clientX, clientY) ?? null;
+      if (target) void show(target, source).catch(() => { /* Keep source feedback if probing fails. */ });
+    }, 300);
   }, { signal });
   field.addEventListener("compositionstart", () => { composing = true; clear(); }, { signal });
   field.addEventListener("compositionend", () => { composing = false; }, { signal });
