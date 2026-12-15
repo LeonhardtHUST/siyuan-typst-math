@@ -661,6 +661,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./editor/panel-viewport.ts": await import("../../src/editor/panel-viewport.ts"),
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-save.ts": nativeMathSave,
+    "./editor/formula-copy.ts": await import("../../src/editor/formula-copy.ts"),
     "./editor/native-math-editor.ts": {
       createNativeMathEditorEnhancer: (options) => {
         editor.factoryCalls += 1;
@@ -3867,10 +3868,11 @@ for (const frontend of ["mobile", "browser-mobile"]) {
     assert.equal(frame.children[0].getAttribute("contenteditable"), "false");
     assert.equal(host.listenerCount("open-noneditableblock"), 0);
     assert.equal(host.documentListenerCount("dblclick"), 0);
-    assert.equal(host.documentListenerCount("copy"), 0);
+    assert.equal(host.documentListenerCount("copy"), 1, "one shared listener for whole-formula copy");
     host.registry().release(host.element);
     assert.deepEqual(frame.children, [stockContent, caret]);
     host.plugin.onunload();
+    assert.equal(host.documentListenerCount("copy"), 0, "unload removes the copy listener");
   });
 }
 
