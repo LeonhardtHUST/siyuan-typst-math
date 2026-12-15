@@ -7516,6 +7516,7 @@ export default class TypstPlugin extends Plugin {
       if (!doc_root_map.has(rootId)) doc_root_map.set(rootId,new Set());
       doc_root_map.get(rootId)?.add(element);
       root_doc_ids.set(element,rootId);
+      tags?.rescan();
     };
     const document_mode_roots = (id: string): HTMLElement[] => {
       const roots = new Set<HTMLElement>();

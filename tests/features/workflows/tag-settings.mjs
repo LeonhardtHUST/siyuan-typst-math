@@ -1,3 +1,4 @@
+import { createTagSession } from "../../../src/features/structure-tags/session.ts";
 import { toolPopupCss } from "../../../src/editor/tool-popup.ts";
 import { openTagDialog } from "../../../src/features/structure-tags/dialog.ts";
 import { documentStructure, planChange, stamp } from "../../../src/features/structure-tags/navigation.ts";
@@ -184,6 +185,43 @@ async function tagGroups(assert) {
   for (const [i,type] of [[2,"definition"],[3,"theorem"],[4,"proof"],[5,"claim"],[6,"proof"],[7,"claim"],[9,"lemma"]]) {
     const tag = items.find(t=>t.id===type);
     await persist("group"+i,[id(i)],stamp("group"+i,tag,"",tag.counter!=="none"));
+  }
+  // A restored window can mount tagged blocks before the document ID and
+  // the kernel's first successful read. No user input should be necessary.
+  const panel = document.createElement("div");
+  panel.className = "protyle";
+  panel.innerHTML = '<div class="protyle-wysiwyg"><div custom-typst-structure="saved" data-node-id="'+id(3)+'"><div class="protyle-attr"></div></div></div>';
+  document.body.append(panel);
+  const original = window.fetch;
+  let reads = 0;
+  window.fetch = async path => {
+    if (path === "/api/block/getBlockInfo") return Response.json({code:0,data:{rootID:id(0),box:id(1),path:"/"+id(0)+".sy"}});
+    assert(path === "/api/file/getFile","expected saved tree");
+    return ++reads === 1 ? new Response(null,{status:503}) : Response.json(tree);
+  };
+  const session = createTagSession({
+    doc:document, catalog:()=>items, english:false, docId:()=>panel.dataset.docId,
+    engine:()=>"typst", format:()=>defaultFormat(false), render:async()=>document.createElement("span"),
+  });
+  const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  try {
+    await wait(100);
+    assert(!reads,"wait for document ID");
+    panel.dataset.docId=id(0);
+    await wait(550);
+    assert(reads===2 && panel.querySelector("[data-typst-structure-title]")?.dataset.typstStructureTitle==="定理 1.2",
+      "recover once after transient read failure");
+    reads=0;
+    session.invalidate();
+    await wait(550);
+    assert(reads===1,"retry is pending");
+    session.dispose();
+    await wait(350);
+    assert(reads===1 && !panel.querySelector("[data-typst-structure-member]"),"cancel retry on unload");
+  } finally {
+    session.dispose();
+    window.fetch=original;
+    panel.remove();
   }
   const formula = tree.Children.at(-1);
   formula.Type = "NodeMathBlock";
