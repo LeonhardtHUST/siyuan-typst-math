@@ -74,14 +74,15 @@ pre[data-typst-highlight] { background: transparent !important; }
   flex: none;
   white-space: nowrap;
 }
-[data-typst-formula-toolbar] > [data-typst-divider],
-.typst-toolbar-preview > div > [data-typst-divider] {
+/* A border snaps to device pixels. A 1px background can round to different
+   widths across the same row at fractional scale factors. */
+.typst-toolbar-divider {
   align-self: center;
-  flex: 0 0 1px;
+  flex: 0 0 0;
   height: 13px;
   margin-inline: 1px;
   pointer-events: none;
-  background: var(--b3-theme-on-surface, currentColor);
+  border-inline-start: 1px solid var(--b3-theme-on-surface, currentColor);
   opacity: .28;
 }
 [data-typst-formula-toolbar] .b3-tooltips::before,

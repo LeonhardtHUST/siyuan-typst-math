@@ -30,9 +30,13 @@ test("rejects unknown dataset names and non-object options", () => {
   assert.throws(() => createRaceDataset("options"), TypeError);
 });
 
-test("marks every dataset as uncompiled design data", () => {
+test("both dataset entry points return identical deterministic JSON and design metadata", () => {
   for (const datasetName of FIXTURE_DATASET_NAMES) {
     const dataset = createFixtureDataset(datasetName);
+    const serialized = JSON.stringify(dataset);
+    assert.deepEqual(JSON.parse(serialized), dataset, datasetName);
+    assert.equal(JSON.stringify(createFixtureDataset(datasetName)), serialized, datasetName);
+    assert.equal(JSON.stringify(getFixtureDataset(datasetName)), serialized, datasetName);
     assert.equal(dataset.schemaVersion, FIXTURE_SCHEMA_VERSION);
     assert.equal(dataset.metadata.schemaVersion, FIXTURE_SCHEMA_VERSION);
     assert.equal(dataset.datasetId, datasetName);
@@ -325,7 +329,7 @@ test("rejects late old-generation race results after a worker destroy", () => {
 test("builds 3200 unique large-unique cases with unique ids and sources", () => {
   const dataset = createLargeUniqueDataset();
   assert.equal(dataset.cases.length, 3200);
-  assert.ok(dataset.cases.length >= 3200);
+  assert.equal(getFixtureDataset("large-unique", { count: 3201 }).cases.length, 3201);
   const caseIds = new Set();
   const sourceValues = new Set();
   for (const caseEntry of dataset.cases) {
@@ -338,10 +342,6 @@ test("builds 3200 unique large-unique cases with unique ids and sources", () => 
   assert.equal(caseIds.size, 3200);
   assert.equal(sourceValues.size, 3200);
   assert.equal(dataset.metadata.caseCount, 3200);
-});
-
-test("includes inline and block displays in large-unique cases", () => {
-  const dataset = createLargeUniqueDataset();
   const displayValues = new Set(dataset.cases.map((caseEntry) => caseEntry.context.display));
   assert.deepEqual([...displayValues].sort(), ["block", "inline"]);
   assert.ok(dataset.cases.some((caseEntry) => caseEntry.context.source.startsWith("x + ")));
@@ -354,8 +354,6 @@ test("builds 3000 large-repeat positions over exactly 100 full contexts", () => 
   assert.equal(dataset.contexts.length, 100);
   assert.equal(dataset.metadata.positionCount, 3000);
   assert.equal(dataset.metadata.contextCount, 100);
-  assert.ok(dataset.positions.length >= 3000);
-  assert.ok(dataset.contexts.length > 1);
   for (const contextEntry of dataset.contexts) {
     assert.equal(contextEntry.compilerValidation, "not-run");
     assert.equal(contextEntry.expectedKind, "design");
@@ -379,15 +377,14 @@ test("builds 3000 large-repeat positions over exactly 100 full contexts", () => 
     }
     assert.ok(Object.keys(contextEntry.context).length > 10);
   }
-});
-
-test("covers every large-repeat context and keeps position identity out of context", () => {
-  const dataset = createLargeRepeatDataset();
+  assert.equal(dataset.metadata.repeatRule, "positionIndexModuloContextCount");
+  assert.equal(dataset.metadata.positionsPerContextMinimum, 30);
+  assert.equal(dataset.metadata.positionsPerContextMaximum, 30);
   const coverageCounts = new Map(
     dataset.contexts.map((contextEntry) => [contextEntry.contextId, 0]),
   );
   for (const positionEntry of dataset.positions) {
-    assert.ok(coverageCounts.has(positionEntry.contextId));
+    assert.equal(positionEntry.contextId, dataset.contexts[positionEntry.index % dataset.contexts.length].contextId);
     coverageCounts.set(positionEntry.contextId, coverageCounts.get(positionEntry.contextId) + 1);
   }
   assert.equal(coverageCounts.size, 100);
@@ -406,26 +403,6 @@ test("covers every large-repeat context and keeps position identity out of conte
   );
   assert.equal(new Set(dataset.positions.map((positionEntry) => positionEntry.positionId)).size, 3000);
   assert.equal(dataset.metadata.positionIdentityIncludedInContext, false);
-});
-
-test("applies the declared repeat rule deterministically", () => {
-  const dataset = createLargeRepeatDataset();
-  assert.equal(dataset.metadata.repeatRule, "positionIndexModuloContextCount");
-  assert.equal(dataset.metadata.positionsPerContextMinimum, 30);
-  assert.equal(dataset.metadata.positionsPerContextMaximum, 30);
-  for (const positionEntry of dataset.positions) {
-    const expectedContextId = dataset.contexts[positionEntry.index % dataset.contexts.length].contextId;
-    assert.equal(positionEntry.contextId, expectedContextId);
-  }
-});
-
-test("creates byte-identical datasets on repeated calls", () => {
-  for (const datasetName of FIXTURE_DATASET_NAMES) {
-    const firstDataset = createFixtureDataset(datasetName);
-    const secondDataset = createFixtureDataset(datasetName);
-    assert.equal(JSON.stringify(firstDataset), JSON.stringify(secondDataset));
-    assert.deepEqual(firstDataset, secondDataset);
-  }
 });
 
 test("does not share mutable fixture objects across calls", () => {
@@ -481,23 +458,6 @@ test("rejects invalid and oversized fixture options", () => {
   assert.throws(() => createLargeRepeatDataset({ positions: 3000, contexts: 100, extra: true }), TypeError);
   assert.throws(() => createCacheOrderDataset({ count: 1 }), TypeError);
   assert.throws(() => createRaceDataset(null), TypeError);
-});
-
-test("keeps every fixture dataset pure JSON data", () => {
-  for (const datasetName of FIXTURE_DATASET_NAMES) {
-    const dataset = createFixtureDataset(datasetName);
-    assert.deepEqual(JSON.parse(JSON.stringify(dataset)), dataset);
-  }
-});
-
-test("resolves datasets by name through both creation entry points", () => {
-  for (const datasetName of FIXTURE_DATASET_NAMES) {
-    assert.equal(
-      JSON.stringify(getFixtureDataset(datasetName)),
-      JSON.stringify(createFixtureDataset(datasetName)),
-    );
-  }
-  assert.equal(getFixtureDataset("large-unique", { count: 3201 }).cases.length, 3201);
 });
 
 test("does not claim compilation or real race verification anywhere", () => {

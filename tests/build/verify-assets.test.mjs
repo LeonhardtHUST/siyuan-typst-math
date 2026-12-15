@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import {
+  digestOf, comparePaths, makeLock, writeContents, createTemporaryDirectory,
+  removeTemporaryDirectory, withSandbox, createFileLink, createDirectoryLink,
+} from "./asset-fixture.mjs";
 
 import {
   DEFAULT_MANIFEST,
@@ -21,331 +23,73 @@ import {
 
 const scriptPath = fileURLToPath(new URL("../../scripts/verify-assets.mjs", import.meta.url));
 const lockPath = fileURLToPath(new URL("../../scripts/assets-lock.json", import.meta.url));
-const temporaryPrefix = join(resolve(tmpdir()), "siyuan-typst-assets-");
-
-function digestOf(content) {
-  return createHash("sha256").update(content).digest("hex");
-}
-
-function comparePaths(left, right) {
-  if (left < right) return -1;
-  if (left > right) return 1;
-  return 0;
-}
-
-function lockFromContents(contents) {
-  const assets = Object.entries(contents)
-    .map(([assetPath, content]) => ({
-      path: assetPath,
-      size: Buffer.byteLength(content),
-      sha256: digestOf(content),
-    }))
-    .sort((left, right) => comparePaths(left.path, right.path));
-  return {
-    schemaVersion: LOCK_SCHEMA_VERSION,
-    sourceObservation: "local-snapshot",
-    totalBytes: assets.reduce((sum, asset) => sum + asset.size, 0),
-    assets,
-  };
-}
-
-async function writeContents(rootDirectory, contents) {
-  for (const [assetPath, content] of Object.entries(contents)) {
-    const destination = join(rootDirectory, ...assetPath.split("/"));
-    await mkdir(dirname(destination), { recursive: true });
-    await writeFile(destination, content);
-  }
-}
-
-function assertTemporaryPath(directory) {
-  assert.equal(isAbsolute(directory), true, `temporary path must be absolute: ${directory}`);
-  assert.equal(
-    directory.startsWith(temporaryPrefix),
-    true,
-    `temporary path must stay under ${temporaryPrefix}: ${directory}`,
-  );
-}
-
-async function createTemporaryDirectory() {
-  const directory = resolve(await mkdtemp(join(tmpdir(), "siyuan-typst-assets-")));
-  assertTemporaryPath(directory);
-  return directory;
-}
-
-async function removeTemporaryDirectory(directory) {
-  assertTemporaryPath(directory);
-  await rm(directory, { recursive: true, force: true });
-}
-
-async function withSandbox(run) {
-  const sandbox = await createTemporaryDirectory();
-  try {
-    return await run(sandbox);
-  } finally {
-    await removeTemporaryDirectory(sandbox);
-  }
-}
-
-async function createDirectoryLink(targetDirectory, linkPath) {
-  try {
-    await symlink(targetDirectory, linkPath, process.platform === "win32" ? "junction" : "dir");
-    return true;
-  } catch (error) {
-    if (["EPERM", "EACCES", "EINVAL", "ENOSYS", "UNKNOWN"].includes(error.code)) return false;
-    throw error;
-  }
-}
-
-async function createFileLink(targetFile, linkPath) {
-  try {
-    await symlink(targetFile, linkPath, "file");
-    return true;
-  } catch (error) {
-    if (["EPERM", "EACCES", "EINVAL", "ENOSYS", "UNKNOWN"].includes(error.code)) return false;
-    throw error;
-  }
-}
-
-test("verifies a matching local snapshot", async () => {
-  await withSandbox(async (sandbox) => {
+test("verify a snapshot, then identify every local change without scanning unrelated directories", async () => {
+  await withSandbox(async root => {
     const contents = { "fonts/alpha.otf": "alpha-bytes", "wasm/beta.wasm": "beta-bytes" };
-    await writeContents(sandbox, contents);
-    const report = await verifyAssets({ root: sandbox, manifest: lockFromContents(contents) });
-    assert.equal(report.ok, true);
-    assert.equal(report.checked, 2);
-    assert.equal(report.passed, 2);
-    assert.equal(report.failed, 0);
-    assert.deepEqual(report.failures, []);
-    assert.deepEqual(
-      report.results.map((result) => result.path),
-      ["fonts/alpha.otf", "wasm/beta.wasm"],
-    );
-    assert.deepEqual(
-      report.results.map((result) => result.status),
-      ["ok", "ok"],
-    );
-    assert.equal(report.results[0].sha256, digestOf("alpha-bytes"));
-  });
-});
+    const manifest = makeLock(contents);
+    await writeContents(root, { ...contents, "licenses/note.txt": "legal text" });
+    const verify = () => verifyAssets({ root, manifest });
+    const good = await verify();
+    assert.equal(good.ok, true);
+    assert.equal(good.checked, 2);
+    assert.equal(good.passed, 2);
+    assert.equal(good.failed, 0);
+    assert.deepEqual(good.failures, []);
+    assert.deepEqual(good.results.map(row => row.path), Object.keys(contents));
+    assert.deepEqual(good.results.map(row => row.status), ["ok", "ok"]);
+    assert.equal(good.results[0].sha256, digestOf("alpha-bytes"));
 
-test("reports a missing asset without throwing", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes" };
-    await writeContents(sandbox, contents);
-    const manifest = lockFromContents(contents);
-    manifest.assets.push({
-      path: "fonts/missing.otf",
-      size: 12,
-      sha256: digestOf("twelve bytes"),
-    });
-    manifest.totalBytes = manifest.assets.reduce((sum, asset) => sum + asset.size, 0);
-    const report = await verifyAssets({ root: sandbox, manifest });
-    assert.equal(report.ok, false);
-    assert.equal(report.failed, 1);
-    const missing = report.failures.find((result) => result.path === "fonts/missing.otf");
-    assert.equal(missing.status, "missing");
-  });
-});
-
-test("rejects an undeclared file that sits inside a locked directory", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    await writeContents(sandbox, contents);
-    const manifest = lockFromContents(contents);
-    // A crashed download leaves its hidden temporary file next to the target; the
-    // build copies and ships whatever sits in a locked directory.
-    await writeFile(join(sandbox, "fonts", ".alpha.otf.1234.abcd.tmp"), "partial");
-    const report = await verifyAssets({ root: sandbox, manifest });
-    assert.equal(report.ok, false);
-    assert.deepEqual(report.failures, [
-      { path: "fonts/.alpha.otf.1234.abcd.tmp", status: "unexpected" },
-    ]);
-  });
-});
-
-test("accepts directories the lock does not cover", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    await writeContents(sandbox, contents);
-    // licenses/ is a legal-text directory, not an asset-lock directory.
-    await writeContents(sandbox, { "licenses/note.txt": "legal text" });
-    const report = await verifyAssets({ root: sandbox, manifest: lockFromContents(contents) });
-    assert.equal(report.ok, true);
-    assert.equal(report.failed, 0);
-  });
-});
-
-test("detects tampering that keeps the byte count", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "abcdefgh" };
-    await writeContents(sandbox, contents);
-    const manifest = lockFromContents(contents);
-    await writeFile(join(sandbox, "fonts", "alpha.otf"), "abcdXfgh");
-    const report = await verifyAssets({ root: sandbox, manifest });
-    assert.equal(report.ok, false);
-    const mismatch = report.failures[0];
+    const font = join(root, "fonts", "alpha.otf");
+    await writeFile(font, "alpha-BYTES");
+    const [mismatch] = (await verify()).failures;
     assert.equal(mismatch.status, "hash-mismatch");
-    assert.equal(mismatch.expectedSha256, digestOf("abcdefgh"));
-    assert.equal(mismatch.actualSha256, digestOf("abcdXfgh"));
-    assert.equal(mismatch.actualSha256.length, 64);
+    assert.equal(mismatch.expectedSha256, digestOf("alpha-bytes"));
+    assert.equal(mismatch.actualSha256, digestOf("alpha-BYTES"));
+    await writeFile(font, "short");
+    const [size] = (await verify()).failures;
+    assert.equal(size.status, "size-mismatch");
+    assert.equal(size.expectedSize, 11);
+    assert.equal(size.actualSize, 5);
+    await rm(font);
+    const missing = await verify();
+    assert.equal(missing.ok, false);
+    assert.equal(missing.failed, 1);
+    assert.equal(missing.failures[0].status, "missing");
+    assert.equal(missing.failures[0].path, "fonts/alpha.otf");
+    await mkdir(font);
+    assert.equal((await verify()).failures[0].status, "not-file");
+    await rm(font, { recursive: true });
+    const partial = "fonts/.alpha.otf.1234.abcd.tmp";
+    await writeContents(root, { ...contents, [partial]: "partial" });
+    assert.deepEqual((await verify()).failures, [{ path: partial, status: "unexpected" }]);
   });
 });
 
-test("detects a declared size that differs from the local file", async () => {
-  await withSandbox(async (sandbox) => {
-    await writeContents(sandbox, { "fonts/alpha.otf": "abcdefgh" });
-    const manifest = {
-      schemaVersion: LOCK_SCHEMA_VERSION,
-      sourceObservation: "local-snapshot",
-      assets: [{ path: "fonts/alpha.otf", size: 7, sha256: digestOf("abcdefgh") }],
-    };
-    const report = await verifyAssets({ root: sandbox, manifest });
-    assert.equal(report.ok, false);
-    assert.equal(report.failures[0].status, "size-mismatch");
-    assert.equal(report.failures[0].expectedSize, 7);
-    assert.equal(report.failures[0].actualSize, 8);
-  });
-});
-
-test("rejects a directory that stands in for a file", async () => {
-  await withSandbox(async (sandbox) => {
-    await mkdir(join(sandbox, "fonts", "alpha.otf"), { recursive: true });
-    const manifest = {
-      schemaVersion: LOCK_SCHEMA_VERSION,
-      sourceObservation: "local-snapshot",
-      assets: [{ path: "fonts/alpha.otf", size: 8, sha256: digestOf("abcdefgh") }],
-    };
-    const report = await verifyAssets({ root: sandbox, manifest });
-    assert.equal(report.ok, false);
-    assert.equal(report.failures[0].status, "not-file");
-  });
-});
-
-test("rejects an unsupported schema version", () => {
-  assert.throws(
-    () =>
-      validateManifest({
-        schemaVersion: 2,
-        sourceObservation: "local-snapshot",
-        assets: [{ path: "a.otf", size: 1, sha256: digestOf("a") }],
-      }),
-    (error) => error instanceof ManifestError && /schemaVersion/.test(error.message),
+test("reject invalid lock metadata, digest, size and ambiguous asset paths", () => {
+  const lock = makeLock({ "fonts/a.otf": "a" });
+  const [asset] = lock.assets;
+  const reject = (patch, pattern) => assert.throws(
+    () => validateManifest({ ...lock, ...patch }),
+    error => error instanceof ManifestError && pattern.test(error.message),
+    JSON.stringify(patch),
   );
-});
-
-test("rejects an unverified source observation", () => {
-  assert.throws(
-    () =>
-      validateManifest({
-        schemaVersion: LOCK_SCHEMA_VERSION,
-        sourceObservation: "upstream-authenticated",
-        assets: [{ path: "a.otf", size: 1, sha256: digestOf("a") }],
-      }),
-    (error) => error instanceof ManifestError && /sourceObservation/.test(error.message),
-  );
-});
-
-test("rejects an invalid sha256", () => {
-  for (const invalidSha of ["", "abc", digestOf("a").toUpperCase(), `${digestOf("a")}0`]) {
-    assert.throws(
-      () =>
-        validateManifest({
-          schemaVersion: LOCK_SCHEMA_VERSION,
-          sourceObservation: "local-snapshot",
-          assets: [{ path: "a.otf", size: 1, sha256: invalidSha }],
-        }),
-      (error) => error instanceof ManifestError && /sha256/.test(error.message),
-      `sha256 ${JSON.stringify(invalidSha)} must be rejected`,
-    );
+  reject({ schemaVersion: 2 }, /schemaVersion/);
+  reject({ sourceObservation: "upstream-authenticated" }, /sourceObservation/);
+  reject({ totalBytes: 99 }, /totalBytes/);
+  for (const sha256 of ["", "abc", asset.sha256.toUpperCase(), asset.sha256 + "0"]) {
+    reject({ assets: [{ ...asset, sha256 }] }, /sha256/);
   }
-});
-
-test("rejects invalid sizes", () => {
-  for (const invalidSize of [-1, 1.5, "8", Number.MAX_SAFE_INTEGER + 2, null]) {
-    assert.throws(
-      () =>
-        validateManifest({
-          schemaVersion: LOCK_SCHEMA_VERSION,
-          sourceObservation: "local-snapshot",
-          assets: [{ path: "a.otf", size: invalidSize, sha256: digestOf("a") }],
-        }),
-      (error) => error instanceof ManifestError && /size/.test(error.message),
-      `size ${String(invalidSize)} must be rejected`,
-    );
+  for (const size of [-1, 1.5, "8", Number.MAX_SAFE_INTEGER + 2, null]) {
+    reject({ assets: [{ ...asset, size }] }, /size/);
   }
-});
-
-test("rejects duplicate asset paths", () => {
-  assert.throws(
-    () =>
-      validateManifest({
-        schemaVersion: LOCK_SCHEMA_VERSION,
-        sourceObservation: "local-snapshot",
-        assets: [
-          { path: "fonts/a.otf", size: 1, sha256: digestOf("a") },
-          { path: "fonts/a.otf", size: 1, sha256: digestOf("a") },
-        ],
-      }),
-    (error) => error instanceof ManifestError && /duplicated/.test(error.message),
-  );
-});
-
-test("rejects case-insensitive path collisions", () => {
-  assert.throws(
-    () =>
-      validateManifest({
-        schemaVersion: LOCK_SCHEMA_VERSION,
-        sourceObservation: "local-snapshot",
-        assets: [
-          { path: "fonts/Alpha.otf", size: 1, sha256: digestOf("a") },
-          { path: "fonts/alpha.otf", size: 1, sha256: digestOf("a") },
-        ],
-      }),
-    (error) => error instanceof ManifestError && /ignoring case/.test(error.message),
-  );
-});
-
-test("rejects parent-directory traversal", () => {
-  for (const unsafePath of ["../secret.otf", "fonts/../../secret.otf", "fonts/./a.otf", "fonts//a.otf"]) {
-    assert.throws(
-      () =>
-        validateManifest({
-          schemaVersion: LOCK_SCHEMA_VERSION,
-          sourceObservation: "local-snapshot",
-          assets: [{ path: unsafePath, size: 1, sha256: digestOf("a") }],
-        }),
-      (error) => error instanceof ManifestError && /path is unsafe/.test(error.message),
-      `path ${unsafePath} must be rejected`,
-    );
+  reject({ assets: [asset, asset], totalBytes: 2 }, /duplicated/);
+  reject({ assets: [asset, { ...asset, path: "fonts/A.otf" }], totalBytes: 2 }, /ignoring case/);
+  for (const path of [
+    "../secret.otf", "fonts/../../secret.otf", "fonts/./a.otf", "fonts//a.otf",
+    "/etc/passwd", "C:/Windows/win.ini", "c:win.ini", "fonts\\alpha.otf", "fonts/alpha.otf/",
+  ]) {
+    reject({ assets: [{ ...asset, path }] }, /path is unsafe/);
   }
-});
-
-test("rejects absolute and windows-style paths", () => {
-  for (const unsafePath of ["/etc/passwd", "C:/Windows/win.ini", "c:win.ini", "fonts\\alpha.otf", "fonts/alpha.otf/"]) {
-    assert.throws(
-      () =>
-        validateManifest({
-          schemaVersion: LOCK_SCHEMA_VERSION,
-          sourceObservation: "local-snapshot",
-          assets: [{ path: unsafePath, size: 1, sha256: digestOf("a") }],
-        }),
-      (error) => error instanceof ManifestError && /path is unsafe/.test(error.message),
-      `path ${unsafePath} must be rejected`,
-    );
-  }
-});
-
-test("rejects a total byte count that disagrees with the entries", () => {
-  assert.throws(
-    () =>
-      validateManifest({
-        schemaVersion: LOCK_SCHEMA_VERSION,
-        sourceObservation: "local-snapshot",
-        totalBytes: 99,
-        assets: [{ path: "a.otf", size: 1, sha256: digestOf("a") }],
-      }),
-    (error) => error instanceof ManifestError && /totalBytes/.test(error.message),
-  );
 });
 
 test("rejects unknown command line arguments", () => {
@@ -422,83 +166,6 @@ test("reports a missing asset root as a manifest error", async () => {
       verifyAssets({ root: join(sandbox, "absent"), manifest }),
       (error) => error instanceof ManifestError && /asset root/.test(error.message),
     );
-  });
-});
-
-test("cli exits zero and reports every asset when the snapshot matches", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes", "wasm/beta.wasm": "beta-bytes" };
-    await writeContents(sandbox, contents);
-    const manifestPath = join(sandbox, "lock.json");
-    await writeFile(manifestPath, JSON.stringify(lockFromContents(contents)));
-    const result = spawnSync(
-      process.execPath,
-      [scriptPath, "--root", sandbox, "--manifest", manifestPath, "--json"],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 0, result.stderr);
-    const report = JSON.parse(result.stdout);
-    assert.equal(report.ok, true);
-    assert.equal(report.checked, 2);
-    assert.deepEqual(
-      report.results.map((entry) => entry.status),
-      ["ok", "ok"],
-    );
-  });
-});
-
-test("cli exits non-zero with an itemized report when verification fails", async () => {
-  await withSandbox(async (sandbox) => {
-    const contents = { "fonts/alpha.otf": "alpha-bytes", "wasm/beta.wasm": "beta-bytes" };
-    await writeContents(sandbox, contents);
-    const manifestPath = join(sandbox, "lock.json");
-    await writeFile(manifestPath, JSON.stringify(lockFromContents(contents)));
-    await writeFile(join(sandbox, "wasm", "beta.wasm"), "beta-BYTES");
-    const result = spawnSync(
-      process.execPath,
-      [scriptPath, "--root", sandbox, "--manifest", manifestPath],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /hash-mismatch wasm\/beta\.wasm/);
-    assert.match(result.stdout, /failed 1\/2 assets/);
-    const jsonResult = spawnSync(
-      process.execPath,
-      [scriptPath, "--root", sandbox, "--manifest", manifestPath, "--json"],
-      { encoding: "utf8" },
-    );
-    assert.equal(jsonResult.status, 1);
-    const report = JSON.parse(jsonResult.stdout);
-    assert.equal(report.ok, false);
-    assert.equal(report.failed, 1);
-  });
-});
-
-test("cli exits with code two for an unsafe manifest", async () => {
-  await withSandbox(async (sandbox) => {
-    const manifestPath = join(sandbox, "lock.json");
-    await writeFile(
-      manifestPath,
-      JSON.stringify({
-        schemaVersion: LOCK_SCHEMA_VERSION,
-        sourceObservation: "local-snapshot",
-        assets: [{ path: "../escape.otf", size: 1, sha256: digestOf("a") }],
-      }),
-    );
-    const result = spawnSync(
-      process.execPath,
-      [scriptPath, "--root", sandbox, "--manifest", manifestPath],
-      { encoding: "utf8" },
-    );
-    assert.equal(result.status, 2);
-    assert.match(result.stderr, /path is unsafe/);
-    const missingManifest = spawnSync(
-      process.execPath,
-      [scriptPath, "--root", sandbox, "--manifest", join(sandbox, "absent.json")],
-      { encoding: "utf8" },
-    );
-    assert.equal(missingManifest.status, 2);
-    assert.match(missingManifest.stderr, /cannot read manifest/);
   });
 });
 

@@ -385,72 +385,36 @@ function captureStream() {
   };
 }
 
-test("no arguments and help print usage without starting work", async () => {
-  for (const argv of [[], ["--help"], ["-h"], ["--run", "--help"]]) {
-    const stdout = captureStream();
-    const stderr = captureStream();
-    let inspected = 0;
-    let ran = 0;
-    const exitCode = await runCli(argv, {
-      stdout,
-      stderr,
-      inspectBundleDirectory: () => {
-        inspected += 1;
-        return {};
-      },
-      runSmoke: async () => {
-        ran += 1;
-        return { ok: true };
-      },
-    });
-    assert.equal(exitCode, 0);
-    assert.match(stdout.text(), /--run --bundle-dir/);
-    assert.equal(stderr.text(), "");
-    assert.equal(inspected, 0);
-    assert.equal(ran, 0);
-  }
-});
-
-test("parseArgs requires explicit run mode and an absolute bundle directory", () => {
-  assert.deepEqual(parseArgs([]), { mode: "help" });
-  assert.deepEqual(parseArgs(["--help"]), { mode: "help" });
-  assert.deepEqual(parseArgs(["-h"]), { mode: "help" });
-  assert.equal(parseArgs(["--run"]).mode, "error");
-  assert.equal(parseArgs(["--bundle-dir", ABSOLUTE_BUNDLE_DIRECTORY]).mode, "error");
-  assert.equal(parseArgs(["--run", "--bundle-dir", "relative/dist"]).mode, "error");
-  assert.equal(parseArgs(["--run", "--bundle-dir", "--nope"]).mode, "error");
-  assert.equal(parseArgs(["--run", "--bundle-dir", ABSOLUTE_BUNDLE_DIRECTORY, "--run"]).mode, "error");
-  assert.equal(parseArgs(["--run", "--bundle-dir", ABSOLUTE_BUNDLE_DIRECTORY, "--unknown"]).mode, "error");
-  assert.equal(parseArgs(["--run", "--bundle-dir", ABSOLUTE_BUNDLE_DIRECTORY, "extra"]).mode, "error");
-  assert.deepEqual(parseArgs(["--run", "--bundle-dir", ABSOLUTE_BUNDLE_DIRECTORY]), { mode: "run", bundleDir: path.resolve(ABSOLUTE_BUNDLE_DIRECTORY) });
+test("help and invalid arguments stop before bundle inspection or smoke execution", async () => {
+  const run = ["--run", "--bundle-dir", ABSOLUTE_BUNDLE_DIRECTORY];
+  assert.deepEqual(parseArgs(run), {mode:"run", bundleDir:path.resolve(ABSOLUTE_BUNDLE_DIRECTORY)});
   assert.match(helpText, /--bundle-dir <path>/);
   assert.match(helpText, /synthetic mock host/i);
   assert.ok(DEFAULT_COMMAND_TIMEOUT_MS >= 60000);
   assert.ok(DEFAULT_PHASE_TIMEOUT_MS >= DEFAULT_COMMAND_TIMEOUT_MS);
-});
 
-test("usage errors are reported before any bundle inspection or smoke run", async () => {
-  for (const argv of [["--run"], ["--run", "--bundle-dir", "relative/dist"], ["--wat"]]) {
-    const stdout = captureStream();
-    const stderr = captureStream();
-    let inspected = 0;
-    let ran = 0;
-    const exitCode = await runCli(argv, {
-      stdout,
-      stderr,
-      inspectBundleDirectory: () => {
-        inspected += 1;
-        return {};
-      },
-      runSmoke: async () => {
-        ran += 1;
-        return { ok: true };
-      },
+  const help = [[], ["--help"], ["-h"], ["--run", "--help"]];
+  const errors = [
+    ["--run"], run.slice(1), ["--wat"], ["--run", "--bundle-dir", "relative/dist"],
+    ["--run", "--bundle-dir", "--nope"], ...["--run", "--unknown", "extra"].map(arg => [...run, arg]),
+  ];
+  for (const argv of [...help, ...errors]) {
+    const usage = help.includes(argv);
+    const label = JSON.stringify(argv);
+    assert.equal(parseArgs(argv).mode, usage ? "help" : "error", label);
+    const stdout = captureStream(), stderr = captureStream();
+    const calls = [];
+    const code = await runCli(argv, {
+      stdout, stderr,
+      inspectBundleDirectory: () => calls.push("inspect"),
+      runSmoke: () => calls.push("smoke"),
     });
-    assert.equal(exitCode, 2);
-    assert.equal(inspected, 0);
-    assert.equal(ran, 0);
-    assert.match(stderr.text(), /host-adapter-smoke:/);
+    assert.equal(code, usage ? 0 : 2, label);
+    assert.deepEqual(calls, [], label);
+    if (usage) {
+      assert.match(stdout.text(), /--run --bundle-dir/, label);
+      assert.equal(stderr.text(), "", label);
+    } else assert.match(stderr.text(), /host-adapter-smoke:/, label);
   }
 });
 
@@ -783,9 +747,40 @@ test("browser probe scripts target the real fixture api surface", () => {
   assert.equal(browserScripts.editCase("block-a-b", "block-a-b-alt"), browserScripts.editCase("block-a-b", "block-a-b-alt"));
 });
 
-test("ready and summary probes run against the real registry fixture script", async () => {
+test("legacy and stock hosts use observer events regardless of registry availability", async () => {
+  for (const mode of ["legacy", "stock"]) {
+    const {window, pluginState} = await bootMockHost(mode);
+    const fixture = window.__pluginFixture;
+    const apiType = mode === "legacy" ? "function" : "undefined";
+    assert.equal(fixture.hostMode, mode);
+    assert.equal(pluginState.registryApiType, apiType);
+    assert.equal(typeof fixture.plugin.registerMathRenderer, apiType);
+    assert.equal(typeof fixture.plugin.unregisterMathRenderer, apiType);
+    const added = fixture.api.addCases();
+    assert.deepEqual([added.already, added.nodes, added.observed], [false, 8, true], mode);
+    assert.equal(pluginState.loadedStatic, 1);
+    const summary = fixture.api.summary();
+    assert.equal(summary.mockHost, true);
+    assert.equal(summary.hostMode, mode);
+    assert.equal(summary.trace.hostMode, mode);
+    assert.equal(summary.registryPhaseReady, true);
+    assert.equal(summary.rendererNames.length, fixture.renderers.size);
+    assert.equal(fixture.renderers.size, mode === "stock" ? 0 : 1);
+    const unavailable = /only available when the fixture hostMode is registry/;
+    assert.throws(() => fixture.api.canRenderRegisteredCases(), unavailable);
+    await assert.rejects(fixture.api.renderRegisteredCases(), unavailable);
+    assert.equal(pluginState.canRender.length, 0);
+    assert.equal(pluginState.render.length, 0);
+  }
+});
+
+test("registry probes drive the real fixture from initialization through edits and rerender", async () => {
   const booted = await bootMockHost("registry");
   const fixture = booted.window.__pluginFixture;
+  assert.equal(fixture.hostMode, "registry");
+  assert.equal(booted.pluginState.registryApiType, "function");
+  assert.equal(typeof fixture.plugin.registerMathRenderer, "function");
+  assert.equal(fixture.renderers.size, 1);
   fixture.readyAt = Date.now();
   const before = probeValue(browserScripts.ready, booted.context);
   assert.equal(before.present, true);
@@ -803,18 +798,20 @@ test("ready and summary probes run against the real registry fixture script", as
   assert.equal(summary.trace.hostMode, "registry");
   assert.equal(summary.registryPhaseReady, false);
 
+  assert.throws(() => fixture.api.addCases(), /fallback scan phase/);
+  assert.throws(() => fixture.api.canRenderRegisteredCases(), /fallback scan phase/);
+  await assert.rejects(fixture.api.renderRegisteredCases(), /fallback scan phase/);
+  assert.equal(booted.pluginState.loadedStatic, 0);
   fixture.readyAt = Date.now() - 1700;
   const ready = probeValue(browserScripts.ready, booted.context);
   assert.equal(ready.registryPhaseReady, true);
-});
-
-test("canRender probe matches the real fixture array and trace", async () => {
-  const booted = await bootMockHost("registry");
-  const fixture = booted.window.__pluginFixture;
-  fixture.readyAt = Date.now() - 1700;
   const wrapped = probeValue(browserScripts.wrapRenderer, booted.context);
   assert.equal(wrapped.ok, true, wrapped.error);
-  assert.equal(probeValue(browserScripts.addCases, booted.context).ok, true);
+  const added = probeValue(browserScripts.addCases, booted.context);
+  assert.equal(added.ok, true);
+  assert.deepEqual([added.result.already, added.result.nodes, added.result.observed], [false, 8, false]);
+  assert.equal(booted.pluginState.loadedStatic, 0);
+  assert.equal(fixture.api.summary().eventCounts.some(row => row.name === "emit:loaded-protyle-static"), false);
 
   const canRender = probeValue(browserScripts.canRender, booted.context);
   assert.equal(canRender.ok, true, canRender.error);
@@ -832,22 +829,16 @@ test("canRender probe matches the real fixture array and trace", async () => {
   const notRenderable = canRender.rows.map((row, index) => (index === 0 ? { ...row, canRender: false } : row));
   assert.equal(evaluateCanRenderResult({ rows: notRenderable, trace: canRender.trace }).ok, false);
 
-  const wrapper = evaluateWrapperStats({
+  assert.equal(booted.pluginState.canRender.length, 8);
+  assert.equal(booted.pluginState.render.length, 0);
+  const wrappedCalls = evaluateWrapperStats({
     smoke: canRender.smoke,
     expectedCanRenderCalls: 8,
     expectedRenderCalls: 0,
     nodesPerRender: 8,
     fixtureRenderInlineBoundaries: [],
   });
-  assert.equal(wrapper.ok, true, wrapper.failures.join("; "));
-});
-
-test("render probe preserves the real boolean result and the single-render trace", async () => {
-  const booted = await bootMockHost("registry");
-  const fixture = booted.window.__pluginFixture;
-  fixture.readyAt = Date.now() - 1700;
-  probeValue(browserScripts.wrapRenderer, booted.context);
-  probeValue(browserScripts.addCases, booted.context);
+  assert.equal(wrappedCalls.ok, true, wrappedCalls.failures.join("; "));
 
   assert.equal(probeValue(browserScripts.renderStart, booted.context).started, true);
   await flushRenderWork();
@@ -866,11 +857,22 @@ test("render probe preserves the real boolean result and the single-render trace
   assert.equal(evaluateRenderResult({ ok: false, trace: first.trace }).ok, false);
   assert.equal(evaluateRenderResult({ ok: first.ok, trace: null }).ok, false);
 
+  const trace = fixture.api.summary().trace;
+  assert.equal(trace.registry.canRenderCalls, 1);
+  assert.equal(trace.registry.renderCalls, 1);
+  assert.equal(trace.registry.render.every(row => row.renderResult === true), true);
+  assert.deepEqual([trace.canRender.length, trace.render.length, trace.inlineBoundaryCalls], [8, 8, 1]);
+  const edited = fixture.api.editCase("block-a-b", "plain-a-b");
+  assert.equal(edited.explicitRenderRequired, true);
+  assert.equal(edited.editedNodes, 1);
   assert.equal(probeValue(browserScripts.editCase("inline-a-b", "inline-a-b-alt"), booted.context).ok, true);
+  assert.equal(booted.pluginState.render.length, 8);
   assert.equal(probeValue(browserScripts.renderStart, booted.context).started, true);
   await flushRenderWork();
   const second = probeValue(browserScripts.renderProbe, booted.context);
   assert.equal(second.ok, true);
+  assert.equal(booted.pluginState.render.length, 16);
+  assert.equal(second.trace.registry.renderedCount, 8);
   assert.equal(second.trace.registry.inlineBoundaryCalls, 1);
   assert.equal(second.smoke.inlineBoundaryCalls, 2);
   assert.equal(second.smoke.renderCalls, 16);
@@ -878,7 +880,7 @@ test("render probe preserves the real boolean result and the single-render trace
 
   const wrapper = evaluateWrapperStats({
     smoke: second.smoke,
-    expectedCanRenderCalls: 0,
+    expectedCanRenderCalls: 8,
     expectedRenderCalls: 16,
     nodesPerRender: 8,
     fixtureRenderInlineBoundaries: [first.trace.registry.inlineBoundaryCalls, second.trace.registry.inlineBoundaryCalls],
@@ -886,7 +888,7 @@ test("render probe preserves the real boolean result and the single-render trace
   assert.equal(wrapper.ok, true, wrapper.failures.join("; "));
   assert.equal(evaluateWrapperStats({
     smoke: second.smoke,
-    expectedCanRenderCalls: 0,
+    expectedCanRenderCalls: 8,
     expectedRenderCalls: 16,
     nodesPerRender: 8,
     fixtureRenderInlineBoundaries: [second.smoke.inlineBoundaryCalls],

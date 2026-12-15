@@ -94,68 +94,35 @@ function plan(overrides = {}) {
   });
 }
 
-test('a changed version with a green policy is publishable', () => {
-  assert.deepEqual(plan(), {
-    shouldValidate: true,
-    versionChanged: true,
-    canPublish: true,
-    tag: 'v0.2.0',
-    reasonCodes: [],
-  });
-});
+function invalid(options, ...codes) {
+  const result = plan(options);
+  const label = JSON.stringify(options) + ' expected ' + codes.join(', ');
+  assert.equal(result.shouldValidate, false, label);
+  assert.equal(result.canPublish, false, label);
+  for (const code of codes) assert.ok(result.reasonCodes.includes(code), label);
+  return result;
+}
 
-test('the same version validates but never publishes', () => {
-  const result = plan({ previousVersion: '0.2.0' });
-  assert.equal(result.shouldValidate, true);
-  assert.equal(result.versionChanged, false);
-  assert.equal(result.canPublish, false);
-  assert.equal(result.tag, 'v0.2.0');
-  assert.deepEqual(result.reasonCodes, ['version-unchanged']);
-});
-
-test('an initial push needs null previousVersion and an all-zero before', () => {
-  const initial = plan({ previousVersion: null, event: pushEvent({ before: ZERO }) });
-  assert.equal(initial.shouldValidate, true);
-  assert.equal(initial.versionChanged, true);
-  assert.equal(initial.canPublish, true);
-  assert.equal(initial.tag, 'v0.2.0');
-  assert.deepEqual(initial.reasonCodes, []);
-
-  const initial64 = plan({ previousVersion: null, event: pushEvent({ before: ZERO_64, sha: SHA_64 }) });
-  assert.equal(initial64.canPublish, true);
-
-  const nonzero = plan({ previousVersion: null, event: pushEvent({ before: SHA }) });
-  assert.equal(nonzero.shouldValidate, false);
-  assert.equal(nonzero.canPublish, false);
-  assert.ok(nonzero.reasonCodes.includes('initial-requires-zero-before'));
-
-  const manual = plan({ previousVersion: null, event: manualEvent() });
-  assert.equal(manual.shouldValidate, false);
-  assert.ok(manual.reasonCodes.includes('initial-requires-zero-before'));
-
-  const missing = plan({ previousVersion: undefined });
-  assert.equal(missing.shouldValidate, false);
-  assert.ok(missing.reasonCodes.includes('missing-previous-version'));
-});
-
-test('a version downgrade is rejected', () => {
-  const result = plan({ previousVersion: '0.2.0', version: '0.1.0' });
-  assert.equal(result.shouldValidate, true);
-  assert.equal(result.versionChanged, false);
-  assert.equal(result.canPublish, false);
-  assert.ok(result.reasonCodes.includes('version-regression'));
-
-  const numeric = plan({ previousVersion: '0.10.0', version: '0.9.0' });
-  assert.equal(numeric.versionChanged, false);
-  assert.ok(numeric.reasonCodes.includes('version-regression'));
-
-  const upgrade = plan({ previousVersion: '0.9.0', version: '0.10.0' });
-  assert.equal(upgrade.versionChanged, true);
-  assert.equal(upgrade.canPublish, true);
+test('green policy permits initial pushes and numeric upgrades, never repeats or downgrades', () => {
+  const allowed = {shouldValidate:true, versionChanged:true, canPublish:true, tag:'v0.2.0', reasonCodes:[]};
+  assert.deepEqual(plan(), allowed);
+  for (const [before, sha] of [[ZERO, SHA], [ZERO_64, SHA_64]]) {
+    assert.deepEqual(plan({ previousVersion:null, event:pushEvent({before, sha}) }), allowed);
+    invalid({ previousVersion:null, event:pushEvent({before, sha:before}) }, 'invalid-sha');
+  }
+  for (const event of [pushEvent(), manualEvent()]) invalid({previousVersion:null, event}, 'initial-requires-zero-before');
+  invalid({previousVersion:undefined}, 'missing-previous-version');
+  assert.deepEqual(plan({previousVersion:'0.9.0', version:'0.10.0'}), {...allowed, tag:'v0.10.0'});
+  for (const [previousVersion, version] of [['0.2.0', '0.2.0'], ['0.2.0', '0.1.0'], ['0.10.0', '0.9.0']]) {
+    assert.deepEqual(plan({previousVersion, version}), {
+      shouldValidate:true, versionChanged:false, canPublish:false, tag:'v' + version,
+      reasonCodes:[previousVersion === version ? 'version-unchanged' : 'version-regression'],
+    }, previousVersion + ' to ' + version);
+  }
 });
 
 test('strict semver rejects prefixes, spaces, injection and leading zeros', () => {
-  const invalid = [
+  const malformedVersions = [
     'v0.2.0',
     '0.2',
     '0.2.0.1',
@@ -171,7 +138,7 @@ test('strict semver rejects prefixes, spaces, injection and leading zeros', () =
     '１.2.3',
     `1.0.${'0'.repeat(130)}`,
   ];
-  for (const version of invalid) {
+  for (const version of malformedVersions) {
     const result = plan({ version });
     assert.equal(result.shouldValidate, false, version);
     assert.equal(result.versionChanged, false, version);
@@ -180,32 +147,15 @@ test('strict semver rejects prefixes, spaces, injection and leading zeros', () =
     assert.ok(result.reasonCodes.includes('invalid-version'), version);
   }
 
-  const badPrevious = plan({ previousVersion: '0.1' });
-  assert.equal(badPrevious.shouldValidate, false);
-  assert.ok(badPrevious.reasonCodes.includes('invalid-previous-version'));
+  invalid({previousVersion:'0.1'}, 'invalid-previous-version');
 });
 
-test('package and plugin identity and versions must agree', () => {
-  const mismatch = plan({ pluginManifest: makePlugin('0.2.1') });
-  assert.equal(mismatch.shouldValidate, false);
-  assert.equal(mismatch.canPublish, false);
-  assert.ok(mismatch.reasonCodes.includes('manifest-version-mismatch'));
-
-  const packageName = plan({ packageManifest: makePackage('0.2.0', { name: 'other' }) });
-  assert.ok(packageName.reasonCodes.includes('package-name-mismatch'));
-  assert.equal(packageName.shouldValidate, false);
-
-  const pluginName = plan({ pluginManifest: makePlugin('0.2.0', { name: 'other' }) });
-  assert.ok(pluginName.reasonCodes.includes('plugin-name-mismatch'));
-
-  const missingPackage = plan({ packageManifest: null });
-  assert.ok(missingPackage.reasonCodes.includes('package-manifest-missing'));
-
-  const missingPlugin = plan({ pluginManifest: null });
-  assert.ok(missingPlugin.reasonCodes.includes('plugin-manifest-missing'));
-});
-
-test('repository and url must be the exact target https address', () => {
+test('both manifests must agree on version, identity and repository', () => {
+  invalid({pluginManifest:makePlugin('0.2.1')}, 'manifest-version-mismatch');
+  invalid({packageManifest:makePackage('0.2.0', {name:'other'})}, 'package-name-mismatch');
+  invalid({pluginManifest:makePlugin('0.2.0', {name:'other'})}, 'plugin-name-mismatch');
+  invalid({packageManifest:null}, 'package-manifest-missing');
+  invalid({pluginManifest:null}, 'plugin-manifest-missing');
   const withGit = plan({
     packageManifest: makePackage('0.2.0', { repository: `${REPOSITORY_URL}.git` }),
     pluginManifest: makePlugin('0.2.0', { url: `${REPOSITORY_URL}.git` }),
@@ -224,138 +174,50 @@ test('repository and url must be the exact target https address', () => {
     `git@github.com:${REPOSITORY}.git`,
     'https://github.com/LeonhardtHUST/siyuan-typst-math.git.git',
   ]) {
-    const result = plan({ packageManifest: makePackage('0.2.0', { repository: url }) });
-    assert.equal(result.shouldValidate, false, url);
-    assert.equal(result.canPublish, false, url);
-    assert.ok(result.reasonCodes.includes('package-repository-mismatch'), url);
-  }
-
-  const pluginUrl = plan({ pluginManifest: makePlugin('0.2.0', { url: 'https://github.com/Evil/fork' }) });
-  assert.equal(pluginUrl.shouldValidate, false);
-  assert.ok(pluginUrl.reasonCodes.includes('plugin-url-mismatch'));
-});
-
-test('push events must target main, the exact repository and a 40/64 hex sha', () => {
-  const repository = plan({ event: pushEvent({ repository: 'Evil/fork' }) });
-  assert.equal(repository.shouldValidate, false);
-  assert.ok(repository.reasonCodes.includes('repository-mismatch'));
-
-  const ref = plan({ event: pushEvent({ ref: 'refs/heads/dev' }) });
-  assert.equal(ref.shouldValidate, false);
-  assert.ok(ref.reasonCodes.includes('invalid-ref'));
-
-  for (const sha of ['a'.repeat(39), 'a'.repeat(41), 'z'.repeat(40), '', 123, null]) {
-    const result = plan({ event: pushEvent({ sha }) });
-    assert.equal(result.shouldValidate, false, String(sha));
-    assert.ok(result.reasonCodes.includes('invalid-sha'), String(sha));
-  }
-
-  const before = plan({ event: pushEvent({ before: 'deadbeef' }) });
-  assert.equal(before.shouldValidate, false);
-  assert.ok(before.reasonCodes.includes('invalid-before'));
-
-  const sha256 = plan({ event: pushEvent({ sha: SHA_64, before: SHA_64 }) });
-  assert.equal(sha256.shouldValidate, true);
-  assert.equal(sha256.canPublish, true);
-
-  const missing = plan({ event: { name: 'push' } });
-  assert.equal(missing.shouldValidate, false);
-  for (const code of ['repository-mismatch', 'invalid-sha', 'invalid-ref', 'invalid-before']) {
-    assert.ok(missing.reasonCodes.includes(code), code);
+    invalid({packageManifest:makePackage('0.2.0', {repository:url})}, 'package-repository-mismatch');
+    invalid({pluginManifest:makePlugin('0.2.0', {url})}, 'plugin-url-mismatch');
   }
 });
 
-test('pull requests validate but never publish and expose no tag', () => {
-  const result = plan({ event: prEvent() });
-  assert.equal(result.shouldValidate, true);
-  assert.equal(result.versionChanged, true);
-  assert.equal(result.canPublish, false);
-  assert.equal(result.tag, null);
-  assert.deepEqual(result.reasonCodes, ['pull-request-never-publishes']);
-
-  const fakeRepo = plan({ event: prEvent({ repository: 'Evil/fork' }) });
-  assert.equal(fakeRepo.shouldValidate, false);
-  assert.equal(fakeRepo.canPublish, false);
+test('only main on the target repository accepts push or dispatch events with a real commit', () => {
+  for (const event of [pushEvent, manualEvent]) {
+    invalid({event:event({repository:'Evil/fork'})}, 'repository-mismatch');
+    invalid({event:event({ref:'refs/heads/dev'})}, 'invalid-ref');
+    for (const sha of [ZERO, ZERO_64, 'a'.repeat(39), 'a'.repeat(41), 'z'.repeat(40), '', 123, null]) {
+      invalid({event:event({sha})}, 'invalid-sha');
+    }
+  }
+  invalid({event:pushEvent({before:'deadbeef'})}, 'invalid-before');
+  invalid({event:{name:'push'}}, 'repository-mismatch', 'invalid-sha', 'invalid-ref', 'invalid-before');
+  assert.deepEqual(plan({event:pushEvent({sha:SHA_64, before:SHA_64})}), plan());
+  assert.equal(invalid({event:pushEvent({name:'schedule'})}, 'unknown-event').tag, null);
+  for (const event of [null, 'push']) invalid({event}, 'event-missing');
 });
 
-test('target commit sentinel SHAs are never publishable', () => {
-  for (const sha of [ZERO, ZERO_64]) {
-    const result = plan({ event: pushEvent({ sha }), policy: greenPolicy() });
-    assert.equal(result.shouldValidate, false);
+test('pull requests validate without a tag, manual release requires consent, exact tag and open policy', () => {
+  assert.deepEqual(plan({event:prEvent()}), {
+    shouldValidate:true, versionChanged:true, canPublish:false, tag:null, reasonCodes:['pull-request-never-publishes'],
+  });
+  invalid({event:prEvent({repository:'Evil/fork'})}, 'repository-mismatch');
+  assert.equal(plan({event:manualEvent()}).canPublish, true);
+  for (const [fields, codes] of [
+    [{requestedPublish:undefined}, ['manual-publish-not-requested']],
+    [{requestedPublish:'true'}, ['invalid-manual-flag', 'manual-publish-not-requested']],
+    [{requestedTag:'v9.9.9'}, ['manual-tag-mismatch']],
+    [{requestedTag:123}, ['invalid-manual-tag', 'manual-tag-mismatch']],
+  ]) {
+    const result = plan({event:manualEvent(fields)});
+    assert.equal(result.shouldValidate, true);
     assert.equal(result.canPublish, false);
-    assert.ok(result.reasonCodes.includes('invalid-sha'));
-    const manual = plan({ event: manualEvent({ sha }), policy: greenPolicy() });
-    assert.equal(manual.shouldValidate, false);
-    assert.equal(manual.canPublish, false);
-    assert.ok(manual.reasonCodes.includes('invalid-sha'));
+    assert.deepEqual(result.reasonCodes, codes);
   }
-});
-
-test('an initial push still allows only a non-sentinel target commit', () => {
-  const initial = plan({ previousVersion: null, event: pushEvent({ before: ZERO, sha: SHA }), policy: greenPolicy() });
-  assert.equal(initial.canPublish, true);
-  const sentinel = plan({ previousVersion: null, event: pushEvent({ before: ZERO, sha: ZERO }), policy: greenPolicy() });
-  assert.equal(sentinel.shouldValidate, false);
-  assert.equal(sentinel.canPublish, false);
-  assert.ok(sentinel.reasonCodes.includes('invalid-sha'));
-});
-
-test('manual dispatch needs requestedPublish === true and the exact tag', () => {
-  assert.equal(plan({ event: manualEvent() }).canPublish, true);
-
-  const notRequested = plan({ event: manualEvent({ requestedPublish: undefined }) });
-  assert.equal(notRequested.shouldValidate, true);
-  assert.equal(notRequested.canPublish, false);
-  assert.ok(notRequested.reasonCodes.includes('manual-publish-not-requested'));
-
-  const stringFlag = plan({ event: manualEvent({ requestedPublish: 'true' }) });
-  assert.equal(stringFlag.canPublish, false);
-  assert.ok(stringFlag.reasonCodes.includes('invalid-manual-flag'));
-  assert.ok(stringFlag.reasonCodes.includes('manual-publish-not-requested'));
-
-  const wrongTag = plan({ event: manualEvent({ requestedTag: 'v9.9.9' }) });
-  assert.equal(wrongTag.canPublish, false);
-  assert.ok(wrongTag.reasonCodes.includes('manual-tag-mismatch'));
-
-  const nonStringTag = plan({ event: manualEvent({ requestedTag: 123 }) });
-  assert.equal(nonStringTag.canPublish, false);
-  assert.ok(nonStringTag.reasonCodes.includes('invalid-manual-tag'));
-  assert.ok(nonStringTag.reasonCodes.includes('manual-tag-mismatch'));
-
-  const wrongRef = plan({ event: manualEvent({ ref: 'refs/heads/dev' }) });
-  assert.equal(wrongRef.shouldValidate, false);
-  assert.ok(wrongRef.reasonCodes.includes('invalid-ref'));
-
-  const unchanged = plan({ event: manualEvent(), previousVersion: '0.2.0' });
-  assert.equal(unchanged.shouldValidate, true);
-  assert.equal(unchanged.canPublish, false);
-  assert.ok(unchanged.reasonCodes.includes('version-unchanged'));
-});
-
-test('manual dispatch cannot bypass a closed policy', () => {
-  // Fixture, not the checked-in file: the mechanism must refuse regardless of what
-  // the repository's current policy says.
-  const closed = { ...JSON.parse(readFileSync(POLICY_PATH, 'utf8')), publicReleaseApproved: false, state: 'preparation-only' };
-  const result = plan({ event: manualEvent(), policy: closed });
-  assert.equal(result.shouldValidate, true);
-  assert.equal(result.canPublish, false);
-  assert.ok(result.reasonCodes.includes('policy-release-not-approved'));
-});
-
-test('unknown events fail closed', () => {
-  const schedule = plan({ event: { ...pushEvent(), name: 'schedule' } });
-  assert.equal(schedule.shouldValidate, false);
-  assert.equal(schedule.canPublish, false);
-  assert.equal(schedule.tag, null);
-  assert.ok(schedule.reasonCodes.includes('unknown-event'));
-
-  const missing = plan({ event: null });
-  assert.equal(missing.shouldValidate, false);
-  assert.ok(missing.reasonCodes.includes('event-missing'));
-
-  const stringEvent = plan({ event: 'push' });
-  assert.equal(stringEvent.shouldValidate, false);
-  assert.ok(stringEvent.reasonCodes.includes('event-missing'));
+  const policy = { ...JSON.parse(readFileSync(POLICY_PATH, 'utf8')), publicReleaseApproved:false, state:'preparation-only' };
+  for (const [change, reason] of [[{policy}, 'policy-release-not-approved'], [{previousVersion:'0.2.0'}, 'version-unchanged']]) {
+    const result = plan({event:manualEvent(), ...change});
+    assert.equal(result.shouldValidate, true, reason);
+    assert.equal(result.canPublish, false, reason);
+    assert.ok(result.reasonCodes.includes(reason), reason);
+  }
 });
 
 test('the checked-in policy is consumed read-only and its accounting stays closed', () => {
@@ -433,21 +295,8 @@ test('the policy gate rejects every incomplete or loosely typed field', () => {
     assert.equal(result.canPublish, false, String(missing));
     assert.ok(result.reasonCodes.includes('policy-missing'), String(missing));
   }
-});
 
-test('a fully green fixture keeps only unit-fixture publication possible', () => {
-  // This test proves the gate can open in a future fixture, not that the real
-  // policy is approved or that npm/GitHub publication is configured.
-  const result = plan({ reviewRoot: 'tests/fixtures/', policy: greenPolicy() });
-  assert.equal(result.canPublish, true);
-  assert.equal(result.reasonCodes.length, 0);
-});
-
-test('the policy gate rejects every deleted mandatory field', () => {
-  for (const field of [
-    'schemaVersion', 'targetRepository', 'packageName', 'requiredTasks', 'acceptedTasks',
-    'publicReleaseApproved', 'trustedPublisherConfigured', 'openObligations', 'baselineReviewEvidence',
-  ]) {
+  for (const field of Object.keys(greenPolicy())) {
     const policy = greenPolicy();
     delete policy[field];
     const result = plan({ policy });
@@ -482,40 +331,12 @@ test('classifyRemoteStatus maps only definitive statuses and fails closed otherw
 });
 
 test('validateExistingTag is an identity check and may not re-point a tag', () => {
-  assert.equal(validateExistingTag({
-    tag: 'v0.2.0',
-    expectedTag: 'v0.2.0',
-    targetCommit: SHA,
-    expectedCommit: SHA,
-  }), true);
-  assert.equal(validateExistingTag({
-    tag: 'v0.2.0',
-    expectedTag: 'v0.2.0',
-    targetCommit: SHA_64,
-    expectedCommit: SHA_64,
-  }), true);
-
-  assert.throws(() => validateExistingTag({
-    tag: 'v0.2.1',
-    expectedTag: 'v0.2.0',
-    targetCommit: SHA,
-    expectedCommit: SHA,
-  }), /does not match expected/);
-
-  assert.throws(() => validateExistingTag({
-    tag: 'v0.2.0',
-    expectedTag: 'v0.2.0',
-    targetCommit: SHA_64,
-    expectedCommit: SHA,
-  }), /different commit/);
-
-  for (const input of [
-    {},
-    undefined,
-    { tag: '', expectedTag: 'v0.2.0', targetCommit: SHA, expectedCommit: SHA },
-    { tag: 'v0.2.0', expectedTag: 'v0.2.0', targetCommit: '', expectedCommit: SHA },
-    { tag: 'v0.2.0', expectedTag: 'v0.2.0', targetCommit: SHA, expectedCommit: 42 },
-  ]) {
+  const valid = {tag:'v0.2.0', expectedTag:'v0.2.0', targetCommit:SHA, expectedCommit:SHA};
+  assert.equal(validateExistingTag(valid), true);
+  assert.equal(validateExistingTag({...valid, targetCommit:SHA_64, expectedCommit:SHA_64}), true);
+  assert.throws(() => validateExistingTag({...valid, tag:'v0.2.1'}), /does not match expected/);
+  assert.throws(() => validateExistingTag({...valid, targetCommit:SHA_64}), /different commit/);
+  for (const input of [{}, undefined, {...valid, tag:''}, {...valid, targetCommit:''}, {...valid, expectedCommit:42}]) {
     assert.throws(() => validateExistingTag(input), TypeError);
   }
 });
@@ -556,17 +377,15 @@ test('importing the script has no side effects and declares only node builtins',
   assert.equal(child.stderr, '');
 });
 
-test('CLI --help prints usage only', () => {
-  const result = spawnSync(process.execPath, [SCRIPT, '--help'], { encoding: 'utf8' });
+test('CLI reports usage and rejects incomplete or unknown options', () => {
+  const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], {encoding:'utf8'});
+  const result = run('--help');
   assert.equal(result.status, 0);
   assert.equal(result.stderr, '');
   assert.match(result.stdout, /usage: node scripts\/publication\/release-plan\.mjs --input/);
   assert.match(result.stdout, /never writes files/);
-});
-
-test('CLI rejects missing or unknown arguments with exit code 2', () => {
   for (const args of [[], ['--input'], ['--output', 'x.json'], ['--input', 'a', 'extra']]) {
-    const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+    const result = run(...args);
     assert.equal(result.status, 2, args.join(' '));
     assert.equal(result.stdout, '');
     assert.match(result.stderr, /error: expected exactly --input <path>/);

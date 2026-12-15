@@ -104,147 +104,71 @@ test("treats explicitly undefined budgets as absent", () => {
   assert.equal(snapshot.maxBytes, 16 * 1024 * 1024);
 });
 
-test("counts UTF-8 bytes of key and value", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 1024 });
-  assert.equal(cache.set("k", "v"), true);
-  assert.equal(cache.bytes, utf8ByteLength("k") + utf8ByteLength("v"));
-  assert.equal(cache.bytes, 2);
-});
-
-test("counts multi-byte CJK and emoji text by UTF-8 bytes", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 4096 });
-  const key = "数学";
-  const value = "😀";
-  assert.equal(utf8ByteLength(key), 6);
-  assert.equal(utf8ByteLength(value), 4);
-  cache.set(key, value);
-  assert.equal(cache.bytes, 10);
-});
-
-test("counts unpaired surrogates using TextEncoder replacement semantics", () => {
-  assert.equal(utf8ByteLength("\uD800"), 3);
+test("UTF-8 accounting survives replacement, deletion and clear", () => {
+  const cache = new StringLruCache({maxEntries: 8, maxBytes: 128});
+  let total = 0;
+  const exact = "line one\r\nline two \uD800 😀";
+  for (const [key, value] of [["k", "v"], ["数学", "😀"], ["\uD800", ""], ["pair", "\uD800\uDC00"], ["key", exact]]) {
+    for (const part of [key, value]) {
+      assert.equal(utf8ByteLength(part), Buffer.byteLength(part));
+      total += Buffer.byteLength(part);
+    }
+    assert.ok(cache.set(key, value));
+    assert.equal(cache.bytes, total);
+    assert.equal(cache.get(key), value);
+  }
   assert.equal(utf8ByteLength("\uDC00"), 3);
-  const cache = new StringLruCache({ maxEntries: 4, maxBytes: 64 });
-  cache.set("\uD800", "");
-  assert.equal(cache.bytes, 3);
-  cache.set("pair", "\uD800\uDC00");
-  assert.equal(cache.bytes, 3 + utf8ByteLength("pair") + 4);
+  assert.ok(cache.set("k", "longer"));
+  assert.equal(cache.size, 5);
+  assert.equal(cache.get("k"), "longer");
+  assert.equal(cache.bytes, total + 5);
+  assert.ok(cache.delete("k"));
+  assert.equal(cache.delete("k"), false);
+  assert.equal(cache.has("k"), false);
+  assert.equal(cache.bytes, total - 2);
+  cache.clear();
+  assert.equal(cache.size, 0);
+  assert.equal(cache.bytes, 0);
+  assert.deepEqual(cache.snapshot().entries, []);
+  assert.equal(cache.get("key"), undefined);
 });
 
-test("returns undefined and does not touch for a missing key", () => {
-  const cache = new StringLruCache({ maxEntries: 4, maxBytes: 64 });
+test("only get refreshes recency before capacity eviction", () => {
+  const cache = new StringLruCache({maxEntries: 2, maxBytes: 128});
+  const keys = () => cache.snapshot().entries.map(entry => entry.key);
+  cache.set("a", "1");
+  cache.set("b", "2");
   assert.equal(cache.get("missing"), undefined);
   assert.equal(cache.has("missing"), false);
-  assert.equal(cache.bytes, 0);
-});
-
-test("get refreshes recency so the untouched oldest entry is evicted", () => {
-  const cache = new StringLruCache({ maxEntries: 2, maxBytes: 1024 });
-  cache.set("a", "1");
-  cache.set("b", "2");
-  assert.equal(cache.get("a"), "1");
+  assert.ok(cache.has("a"));
+  assert.deepEqual(keys(), ["a", "b"]);
   cache.set("c", "3");
-  assert.equal(cache.has("a"), true);
-  assert.equal(cache.has("b"), false);
-  assert.equal(cache.has("c"), true);
+  assert.deepEqual(keys(), ["b", "c"]);
+  assert.equal(cache.get("b"), "2");
+  assert.deepEqual(keys(), ["c", "b"]);
+  cache.set("d", "4");
+  assert.deepEqual(keys(), ["b", "d"]);
 });
 
-test("has is a non-touching membership probe", () => {
-  const cache = new StringLruCache({ maxEntries: 2, maxBytes: 1024 });
-  cache.set("a", "1");
-  cache.set("b", "2");
-  assert.equal(cache.has("a"), true);
-  assert.deepEqual(cache.snapshot().entries.map((entry) => entry.key), ["a", "b"]);
-  cache.set("c", "3");
-  assert.equal(cache.has("a"), false);
-  assert.equal(cache.has("b"), true);
-  assert.equal(cache.has("c"), true);
-});
-
-test("snapshot lists entries from oldest to newest", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 128 });
-  cache.set("first", "1");
-  cache.set("second", "2");
-  cache.get("first");
-  assert.deepEqual(cache.snapshot().entries.map((entry) => entry.key), ["second", "first"]);
-});
-
-test("replacing a key updates the value and deducts the old bytes", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 128 });
-  cache.set("k", "v");
-  assert.equal(cache.bytes, 2);
-  assert.equal(cache.set("k", "longer"), true);
-  assert.equal(cache.bytes, utf8ByteLength("k") + utf8ByteLength("longer"));
-  assert.equal(cache.bytes, 7);
-  assert.equal(cache.get("k"), "longer");
-  assert.equal(cache.size, 1);
-});
-
-test("rejects an oversized new entry without evicting other entries", () => {
-  const cache = new StringLruCache({ maxEntries: 4, maxBytes: 4 });
-  assert.equal(cache.set("a", "1"), true);
-  assert.equal(cache.set("b", "2"), true);
-  assert.equal(cache.bytes, 4);
-  assert.equal(cache.set("big", "value"), false);
-  assert.equal(cache.bytes, 4);
-  assert.equal(cache.size, 2);
-  assert.equal(cache.has("a"), true);
-  assert.equal(cache.has("b"), true);
-  assert.equal(cache.has("big"), false);
-});
-
-test("rejects an oversized replacement and keeps the previous value and recency", () => {
-  const cache = new StringLruCache({ maxEntries: 4, maxBytes: 4 });
-  cache.set("a", "1");
-  cache.set("b", "1");
-  assert.equal(cache.set("a", "toolong"), false);
-  const retained = cache.snapshot().entries.find((entry) => entry.key === "a");
-  assert.equal(retained.value, "1");
-  assert.equal(cache.bytes, 4);
-  assert.deepEqual(cache.snapshot().entries.map((entry) => entry.key), ["a", "b"]);
-  cache.set("c", "");
-  assert.equal(cache.has("a"), false);
-  assert.equal(cache.has("b"), true);
-  assert.equal(cache.bytes, 3);
-});
-
-test("deducts replaced bytes before applying the byte budget", () => {
-  const cache = new StringLruCache({ maxEntries: 10, maxBytes: 12 });
+test("byte budget permits exact fits, rejects oversize writes atomically and evicts oldest first", () => {
+  const cache = new StringLruCache({maxEntries: 10, maxBytes: 12});
   cache.set("a", "123456");
   cache.set("b", "1");
   assert.equal(cache.bytes, 9);
-  assert.equal(cache.set("b", "1234"), true);
+  assert.ok(cache.set("b", "1234"));
   assert.equal(cache.bytes, 12);
-  assert.equal(cache.has("a"), true);
-  assert.equal(cache.has("b"), true);
+  const full = cache.snapshot();
+  for (const key of ["new", "a"]) {
+    assert.equal(cache.set(key, "x".repeat(12)), false);
+    assert.deepEqual(cache.snapshot(), full);
+  }
   cache.set("c", "");
-  assert.equal(cache.has("a"), false);
-  assert.equal(cache.has("b"), true);
-  assert.equal(cache.has("c"), true);
+  assert.deepEqual(cache.snapshot().entries.map(entry => entry.key), ["b", "c"]);
   assert.equal(cache.bytes, 6);
-});
-
-test("evicts the oldest entries until the byte budget holds", () => {
-  const cache = new StringLruCache({ maxEntries: 10, maxBytes: 10 });
-  cache.set("a", "1234");
-  cache.set("b", "1234");
-  assert.equal(cache.bytes, 10);
-  cache.set("c", "");
-  assert.equal(cache.has("a"), false);
-  assert.equal(cache.has("b"), true);
-  assert.equal(cache.has("c"), true);
-  assert.equal(cache.bytes, 6);
-  assert.deepEqual(cache.snapshot().entries.map((entry) => entry.key), ["b", "c"]);
-});
-
-test("accepts an entry that exactly fills the byte budget", () => {
-  const cache = new StringLruCache({ maxEntries: 4, maxBytes: 5 });
-  assert.equal(cache.set("a", "1234"), true);
-  assert.equal(cache.bytes, 5);
+  assert.ok(cache.set("d", "x".repeat(11)));
   assert.equal(cache.size, 1);
-  assert.equal(cache.set("b", "123456"), false);
-  assert.equal(cache.bytes, 5);
-  assert.equal(cache.has("a"), true);
+  assert.equal(cache.bytes, 12);
+  assert.ok(cache.has("d"));
 });
 
 test("caches empty key and value with zero bytes while enforcing maxEntries", () => {
@@ -269,29 +193,6 @@ test("keeps only the newest entry when maxEntries is one", () => {
   assert.equal(cache.size, 1);
   assert.equal(cache.has("a"), false);
   assert.equal(cache.has("b"), true);
-});
-
-test("delete reports existence and adjusts bytes", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 128 });
-  cache.set("a", "1");
-  cache.set("b", "2");
-  assert.equal(cache.delete("a"), true);
-  assert.equal(cache.has("a"), false);
-  assert.equal(cache.bytes, 2);
-  assert.equal(cache.delete("a"), false);
-  assert.equal(cache.delete("missing"), false);
-  assert.equal(cache.size, 1);
-});
-
-test("clear removes every entry and resets bytes", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 128 });
-  cache.set("a", "1");
-  cache.set("b", "2");
-  cache.clear();
-  assert.equal(cache.size, 0);
-  assert.equal(cache.bytes, 0);
-  assert.deepEqual(cache.snapshot().entries, []);
-  assert.equal(cache.get("a"), undefined);
 });
 
 test("snapshot returns detached frozen copies of entries", () => {
@@ -325,27 +226,13 @@ test("rejects non-string keys and values at runtime", () => {
   assert.equal(cache.size, 0);
 });
 
-test("stores strings and returns the exact stored string", () => {
-  const cache = new StringLruCache({ maxEntries: 8, maxBytes: 128 });
-  const value = "line one\r\nline two \uD800 😀";
-  assert.equal(cache.set("key", value), true);
-  assert.equal(cache.get("key"), value);
-  assert.equal(typeof cache.get("key"), "string");
-});
-
-test("produces a versioned deterministic key independent of property order", () => {
+test("compile keys use a versioned canonical JSON encoding", () => {
   assert.equal(compileContextKeyVersion, 1);
-  assert.equal(compileContextKeyPrefix, `typst-compile-context/v${compileContextKeyVersion}:`);
-  const left = createCompileContextKey({ source: "x", display: "inline", mode: "math" });
-  const right = createCompileContextKey({ mode: "math", display: "inline", source: "x" });
-  assert.equal(left, right);
-  assert.ok(left.startsWith(compileContextKeyPrefix));
-});
-
-test("serializes the canonical JSON with sorted top-level keys", () => {
+  assert.equal(compileContextKeyPrefix, "typst-compile-context/v1:");
   const key = createCompileContextKey(baseContext());
-  assert.equal(key, `${compileContextKeyPrefix}{"display":"inline","mode":"math","source":"x"}`);
-  assert.deepEqual(contextPayload(key), { display: "inline", mode: "math", source: "x" });
+  assert.equal(key, compileContextKeyPrefix + '{"display":"inline","mode":"math","source":"x"}');
+  assert.equal(createCompileContextKey({mode:"math", display:"inline", source:"x"}), key);
+  assert.deepEqual(contextPayload(key), baseContext());
 });
 
 test("sorts nested record keys recursively", () => {
@@ -391,34 +278,19 @@ test("requires the exact source, display and mode fields", () => {
   assert.throws(() => createCompileContextKey(baseContext({ source: null })), TypeError);
 });
 
-test("includes each declared version field in the key", () => {
-  const plainKey = createCompileContextKey(baseContext());
-  const fieldNames = ["templateVersion", "preambleVersion", "fontVersion", "engineVersion"];
-  for (const fieldName of fieldNames) {
-    const withValue = createCompileContextKey(baseContext({ [fieldName]: "1" }));
-    const otherValue = createCompileContextKey(baseContext({ [fieldName]: "2" }));
-    assert.notEqual(plainKey, withValue);
-    assert.notEqual(withValue, otherValue);
-    assert.equal(contextPayload(withValue)[fieldName], "1");
+test("version, style and output changes partition cached results, including absent fields", () => {
+  const plain = createCompileContextKey(baseContext());
+  const seen = new Set([plain]);
+  for (const field of ["templateVersion", "preambleVersion", "fontVersion", "engineVersion", "style", "output"]) {
+    const values = field === "style" ? ["compact", "default"] : field === "output" ? ["svg", "pdf"] : ["", "1", "2"];
+    assert.ok(!Object.hasOwn(contextPayload(plain), field));
+    for (const value of values) {
+      const key = createCompileContextKey(baseContext({[field]: value}));
+      assert.equal(contextPayload(key)[field], value);
+      assert.ok(!seen.has(key), key);
+      seen.add(key);
+    }
   }
-});
-
-test("does not fill absent optional fields with implicit defaults", () => {
-  const absentKey = createCompileContextKey(baseContext());
-  const emptyStringKey = createCompileContextKey(baseContext({ templateVersion: "" }));
-  assert.notEqual(absentKey, emptyStringKey);
-  assert.equal(Object.hasOwn(contextPayload(absentKey), "templateVersion"), false);
-  assert.equal(Object.hasOwn(contextPayload(emptyStringKey), "templateVersion"), true);
-});
-
-test("distinguishes style and output values", () => {
-  const compact = createCompileContextKey(baseContext({ style: "compact" }));
-  const fallback = createCompileContextKey(baseContext({ style: "default" }));
-  const svg = createCompileContextKey(baseContext({ output: "svg" }));
-  const pdf = createCompileContextKey(baseContext({ output: "pdf" }));
-  assert.notEqual(compact, fallback);
-  assert.notEqual(svg, pdf);
-  assert.notEqual(createCompileContextKey(baseContext()), svg);
 });
 
 test("sorts dependency records but never invents empty dependencies", () => {
@@ -431,38 +303,24 @@ test("sorts dependency records but never invents empty dependencies", () => {
   assert.notEqual(createCompileContextKey(baseContext({ dependencies: {} })), absentKey);
 });
 
-test("preserves source Unicode, CRLF and lone surrogates verbatim", () => {
-  const source = "第一行\r\n😀\uD800";
-  const key = createCompileContextKey(baseContext({ source }));
-  assert.equal(contextPayload(key).source, source);
-  assert.equal(key, createCompileContextKey(baseContext({ source })));
-  const lineFeed = createCompileContextKey(baseContext({ source: "第一行\n😀\uD800" }));
-  assert.notEqual(key, lineFeed);
-  const replacement = createCompileContextKey(baseContext({ source: "第一行\r\n😀\uFFFD" }));
-  assert.notEqual(key, replacement);
+test("source keys preserve line endings, unpaired surrogates and Unicode normalization", () => {
+  const sources = ["第一行\r\n😀\uD800", "第一行\n😀\uD800", "第一行\r\n😀\uFFFD", "é", "e\u0301"];
+  const keys = sources.map(source => {
+    const key = createCompileContextKey(baseContext({source}));
+    assert.equal(contextPayload(key).source, source);
+    assert.equal(key, createCompileContextKey(baseContext({source})));
+    return key;
+  });
+  assert.equal(new Set(keys).size, sources.length);
 });
 
-test("does not Unicode-normalize source text", () => {
-  const composed = createCompileContextKey(baseContext({ source: "\u00E9" }));
-  const decomposed = createCompileContextKey(baseContext({ source: "e\u0301" }));
-  assert.notEqual(composed, decomposed);
-});
-
-test("rejects undefined values in objects and arrays", () => {
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: undefined } })), TypeError);
-  assert.throws(() => createCompileContextKey(baseContext({ style: [1, undefined] })), TypeError);
-});
-
-test("rejects function, symbol and bigint values", () => {
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: () => 1 } })), TypeError);
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: Symbol("value") } })), TypeError);
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: 10n } })), TypeError);
-});
-
-test("rejects non-finite numbers", () => {
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: Number.NaN } })), RangeError);
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: Number.POSITIVE_INFINITY } })), RangeError);
-  assert.throws(() => createCompileContextKey(baseContext({ style: { value: Number.NEGATIVE_INFINITY } })), RangeError);
+test("context records and arrays reject non-JSON values", () => {
+  for (const value of [undefined, () => 1, Symbol("value"), 10n, NaN, Infinity, -Infinity]) {
+    for (const style of [{value}, [1, value]]) {
+      assert.throws(() => createCompileContextKey(baseContext({style})),
+        typeof value === "number" ? RangeError : TypeError, String(value));
+    }
+  }
 });
 
 test("rejects sparse arrays and arrays carrying extra properties", () => {

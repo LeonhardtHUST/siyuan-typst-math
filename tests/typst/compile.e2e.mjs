@@ -1,6 +1,10 @@
 // Only adapt the browser Worker port and asset transport. Both ends of the
 // protocol, structured transfers, compiler, renderer and fonts are real.
+import { prepareMathSource } from "../../src/renderer/math-source-template.ts";
+import { mapDiagnosticRange } from "../../src/renderer/diagnostic-source-map.ts";
+import { verifyRoundTrip } from "../conversion/roundtrip.mjs";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Worker, parentPort } from "node:worker_threads";
 import { createTypstWorkerRuntime } from "../../src/typst/worker-runtime.ts";
@@ -19,7 +23,7 @@ if (parentPort) {
   parentPort.on("message", message => runtime.receive(message));
 } else {
   const jobs = [], reads = [], threads = [], bases = [];
-  let terminated = 0;
+  let terminated = 0, lastJobId = 0;
   const service = createTypstCompileService({
     trustedOrigin, assetBaseUrl: path,
     clientOptions: {
@@ -44,7 +48,10 @@ if (parentPort) {
         removeEventListener(type, fn) { thread.off(type, handlers.get(fn)); },
         postMessage(message, transfer) {
           if (message.kind === "initialize") bases.push(message.assetBaseUrl);
-          if (message.kind === "compile") jobs.push(message.job.context);
+          if (message.kind === "compile") {
+            lastJobId = message.job.jobId;
+            jobs.push(message.job.context);
+          }
           thread.postMessage(message, transfer);
         },
         terminate() { terminated++; thread.terminate(); },
@@ -99,6 +106,24 @@ if (parentPort) {
       assert.match(context[key], /^[0-9a-f]{64}$/);
       for (const job of jobs) assert.equal(job[key], context[key]);
     }
+    await verifyJobResources(service, threads[0], jobs, lastJobId);
+    // Compare actual Worker ranges with the user-facing location, including
+    // astral characters and all three line endings.
+    for (const [content, engineRange, userRange] of [
+      ["a 𝕏 nopeF", "6:6-6:11", "1:5-1:10"],
+      ["a\rb + nopeZ", "7:4-7:9", "2:5-2:10"],
+      ["a\r\nb + nopeY", "7:4-7:9", "2:5-2:10"],
+      ["a + b\nc + 𝕏 + nope4", "7:8-7:13", "2:9-2:14"],
+    ]) {
+      const {source, userOffset} = prepareMathSource({content, raw:false, display:"block"});
+      const result = await service.compileSvg({...block, source});
+      assert.equal(result.kind, "compile-error", content);
+      const error = result.outcome.diagnostics.find(d => d.severity === "error");
+      assert.equal(error?.range, engineRange, content);
+      assert.deepEqual(mapDiagnosticRange({composedSource:source, userOffset, userLength:content.length, range:error.range}),
+        {origin:"user", userRange}, content);
+    }
+    await verifyRoundTrip(source => service.compileSvg({ ...block, source }));
   } finally {
     service.dispose();
   }
@@ -109,4 +134,73 @@ if (parentPort) {
   assert.deepEqual(reads.sort(), runtimeAssets.map(a => a.path).sort());
   assert.equal(terminated, 1);
   for (const type of ["message", "error", "messageerror"]) assert.equal(threads[0].listenerCount(type), 0);
+}
+
+// Reuse the live compiler and observe both the service cache and the raw Worker replies.
+// The second cold request deliberately collides with the historical job filename.
+async function verifyJobResources(service, thread, jobs, lastJobId) {
+  const path = "job-" + (lastJobId + 2) + ".typ";
+  const resource = value => {
+    const bytes = new TextEncoder().encode(String(value));
+    return {path, bytes, sha256:createHash("sha256").update(bytes).digest("hex")};
+  };
+  const source = '#set page(width: auto, height: auto, margin: 0pt)\n'
+    + '#let w = int(read("' + path + '"))\n#rect(width: w * 1pt, height: 4pt)\n#metadata(repr(w * 1pt)) <label>';
+  const inertReferences = [
+    '// read("job-0.typ")',
+    '#set page(width: auto, height: auto, margin: 0pt)',
+    '#let example = `read("job-0.typ")`',
+    '#rect(width: 7pt, height: 4pt)',
+    '#metadata("7pt") <label>',
+  ].join("\n");
+
+  const request = {source, display:"inline", baseline:true, resources:[resource(11)]};
+  const replies = [];
+  const collect = message => { if (message.kind === "result") replies.push(message); };
+  thread.on("message", collect);
+  try {
+    const start = jobs.length;
+    const first = await service.compileSvg(request);
+    assert.equal(first.kind, "success");
+    assert.equal(jobs.at(-1).resources[0].virtualPath, "/project/" + path);
+    assert.deepEqual(await service.compileSvg(request), first);
+    assert.equal(jobs.length, start + 1, "repeated resource request should hit service cache");
+    // Switch only the cache key so the same source and bytes reach the runtime again.
+    const repeated = await service.compileSvg({...request, sourceKind:"math"});
+    assert.deepEqual(repeated, first);
+    assert.equal("job-" + replies[1].jobId + ".typ", path);
+    const missing = () => service.compileSvg({...request, resources:[]});
+    const before = await missing();
+    assert.equal(before.kind, "compile-error");
+    const changed = await service.compileSvg({...request, resources:[resource(22)]});
+    assert.equal(changed.kind, "success");
+    assert.notEqual(changed.svg, first.svg);
+    assert.deepEqual(await missing(), before);
+    const self = "job-" + (replies.at(-1).jobId + 1) + ".typ";
+    const absent = await service.compileSvg({...request, source:'#metadata(read("' + self + '"))', resources:[]});
+    assert.equal(absent.kind, "compile-error");
+    assert.equal("job-" + replies.at(-1).jobId + ".typ", self);
+    const inert = await service.compileSvg({...request, source:inertReferences, resources:[]});
+    assert.equal(inert.kind, "success");
+    assert.deepEqual(await service.compileSvg(request), first);
+    assert.equal(jobs.length, start + 7);
+    const outcomes = replies.map(reply => reply.outcome);
+    for (const [index, width] of [[0,11], [1,11], [3,22], [6,7]]) {
+      const outcome = outcomes[index];
+      assert.equal(outcome.type, "success");
+      assert.deepEqual(outcome.cache, {hit:false});
+      assert.equal(outcome.artifact.pages[0].naturalSizePt.width, width);
+      assert.equal(outcome.artifact.pages[0].inlineBaselineEm, width / 11);
+    }
+    assert.deepEqual(outcomes[0].artifact, outcomes[1].artifact);
+    for (const index of [2,4,5]) {
+      const outcome = outcomes[index];
+      assert.equal(outcome.type, "compile-error");
+      assert.equal(outcome.diagnostics[0].path, "/project/.jobs/job-0.typ");
+      assert.match(outcome.diagnostics[0].message, /failed to load file/);
+    }
+    assert.deepEqual(outcomes[2], outcomes[4]);
+  } finally {
+    thread.off("message", collect);
+  }
 }

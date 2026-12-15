@@ -54,51 +54,34 @@ test("importing the module leaves fetch and engine state untouched", async () =>
   assert.equal(typeof module.runBenchmark, "function");
 });
 
-test("a bare invocation prints help instead of running the engine", () => {
-  const options = parseBenchmarkArguments([]);
-  assert.equal(options.help, true);
-  assert.deepEqual({ dataset: options.dataset, count: options.count, runs: options.runs, cache: options.cache, out: options.out }, DEFAULT_BENCHMARK_OPTIONS);
+test("CLI help and defaults never start a benchmark", () => {
+  assert.deepEqual(DEFAULT_BENCHMARK_OPTIONS, {dataset:"large-unique", count:10, runs:1, cache:"off", out:null});
+  assert.deepEqual(parseBenchmarkArguments([]), {...DEFAULT_BENCHMARK_OPTIONS, help:true});
+  for (const argv of [["--help"], ["-h"], ["--dataset", "large-unique", "--help"]]) {
+    assert.equal(parseBenchmarkArguments(argv).help, true);
+  }
+  assert.equal(getEngineLoadCount(), 0);
 });
 
-test("--help and -h request help without other arguments", () => {
-  assert.equal(parseBenchmarkArguments(["--help"]).help, true);
-  assert.equal(parseBenchmarkArguments(["-h"]).help, true);
-  assert.equal(parseBenchmarkArguments(["--dataset", "large-unique", "--help"]).help, true);
-});
-
-test("unknown arguments are rejected with a usage error", () => {
-  assert.throws(() => parseBenchmarkArguments(["--wat"]), (error) => error.name === "UsageError" && /unknown argument/.test(error.message));
-  assert.throws(() => parseBenchmarkArguments(["--dataset", "large-unique", "--watch"]), /unknown argument/);
-  assert.throws(() => parseBenchmarkArguments(["large-unique"]), /unknown argument/);
-});
-
-test("options without a value are rejected", () => {
-  for (const argv of [["--dataset"], ["--count"], ["--runs"], ["--cache"], ["--out"], ["--count", "--runs", "2"]]) {
-    assert.throws(() => parseBenchmarkArguments(argv), (error) => error.name === "UsageError" && /requires a value/.test(error.message));
+test("CLI rejects unknown arguments, missing values and unsupported modes", () => {
+  for (const [message, cases] of [
+    [/unknown argument/, [["--wat"], ["--dataset", "large-unique", "--watch"], ["large-unique"]]],
+    [/requires a value/, [["--dataset"], ["--count"], ["--runs"], ["--cache"], ["--out"], ["--count", "--runs", "2"]]],
+    [/--dataset must be one of/, [["--dataset", "small"]]],
+    [/--cache must be one of/, [["--cache", "memory"]]],
+  ]) {
+    for (const argv of cases) assert.throws(() => parseBenchmarkArguments(argv), {name:"UsageError", message}, JSON.stringify(argv));
   }
 });
 
-test("--count accepts 1..3200 and rejects other integers", () => {
-  assert.equal(parseBenchmarkArguments(["--count", "1"]).count, 1);
-  assert.equal(parseBenchmarkArguments(["--count", "3200"]).count, 3200);
-  for (const value of ["0", "3201", "-1", "1.5", "10e2", "0x10", " 10", "9007199254740992", ""]) {
-    assert.throws(() => parseBenchmarkArguments(["--count", value]), (error) => error.name === "UsageError", `accepted ${value}`);
+test("CLI run and case counts must be bounded decimal integers", () => {
+  for (const [key, max] of [["count", 3200], ["runs", 5]]) {
+    const parse = value => parseBenchmarkArguments(["--" + key, String(value)])[key];
+    for (const value of [1, max]) assert.equal(parse(value), value);
+    for (const value of [0, max + 1, -1, -2, 1.5, 2.5, "five", "10e2", "0x10", " 10", "9007199254740992", ""]) {
+      assert.throws(() => parse(value), {name:"UsageError"}, key + "=" + JSON.stringify(value));
+    }
   }
-});
-
-test("--runs accepts 1..5 and rejects other integers", () => {
-  assert.equal(parseBenchmarkArguments(["--runs", "1"]).runs, 1);
-  assert.equal(parseBenchmarkArguments(["--runs", "5"]).runs, 5);
-  for (const value of ["0", "6", "-2", "2.5", "five"]) {
-    assert.throws(() => parseBenchmarkArguments(["--runs", value]), (error) => error.name === "UsageError", `accepted ${value}`);
-  }
-});
-
-test("dataset and cache choices are validated", () => {
-  assert.equal(parseBenchmarkArguments(["--dataset", "large-repeat"]).dataset, "large-repeat");
-  assert.equal(parseBenchmarkArguments(["--cache", "context"]).cache, "context");
-  assert.throws(() => parseBenchmarkArguments(["--dataset", "small"]), /--dataset must be one of/);
-  assert.throws(() => parseBenchmarkArguments(["--cache", "memory"]), /--cache must be one of/);
 });
 
 test("--out must stay under tmp with forward slashes and a json extension", () => {
@@ -111,35 +94,29 @@ test("--out must stay under tmp with forward slashes and a json extension", () =
   assert.equal(parseBenchmarkArguments(["--out", "tmp/benchmark.json"]).out, "tmp/benchmark.json");
 });
 
-test("large-unique plans are deterministic and keep one context per case", () => {
-  const firstPlan = createBenchmarkPlan({ dataset: "large-unique", count: 12 });
-  const secondPlan = createBenchmarkPlan({ dataset: "large-unique", count: 12 });
-  assert.deepEqual(firstPlan.cases.map((caseEntry) => caseEntry.caseId), secondPlan.cases.map((caseEntry) => caseEntry.caseId));
-  assert.equal(firstPlan.cases.length, 12);
-  assert.equal(firstPlan.contextCount, 12);
-  assert.equal(firstPlan.uniqueContextCount, 12);
-  assert.equal(firstPlan.uniqueSourceCount, 12);
-  assert.equal(firstPlan.fixture.validationState, "uncompiled");
-  assert.equal(firstPlan.fixture.compilerValidation, "not-run");
-});
-
-test("large-repeat plans separate positions from contexts and keep the context limit", () => {
-  const plan = createBenchmarkPlan({ dataset: "large-repeat", count: 120 });
-  assert.equal(plan.cases.length, 120);
-  assert.equal(plan.positionCount, 120);
-  assert.equal(plan.contextCount, 100);
-  assert.equal(plan.uniqueContextCount, 100);
-  assert.equal(plan.uniqueSourceCount, 100);
-  const contextIds = new Set(plan.cases.map((caseEntry) => caseEntry.contextId));
-  assert.equal(contextIds.size, 100);
-  assert.ok(plan.cases.every((caseEntry) => contextIds.has(caseEntry.contextId)));
-  assert.ok(plan.displayCounts.inline > 0 && plan.displayCounts.block > 0);
-  assert.ok(plan.modeCounts.math > 0 && plan.modeCounts.raw > 0);
-});
-
-test("plans reject unknown datasets instead of inventing defaults", () => {
-  assert.throws(() => createBenchmarkPlan({ dataset: "small", count: 1 }), /unknown benchmark dataset/);
-  assert.throws(() => createBenchmarkPlan({ dataset: "cache-order", count: 1 }), /unknown benchmark dataset/);
+test("CLI options produce deterministic unique or repeated benchmark plans", () => {
+  for (const [dataset, count, contexts] of [["large-unique", 12, 12], ["large-repeat", 120, 100]]) {
+    const options = parseBenchmarkArguments(["--dataset", dataset, "--count", String(count), "--runs", "2",
+      "--cache", "context", "--out", "tmp/bench.json"]);
+    assert.deepEqual(options, {dataset, count, runs:2, cache:"context", out:"tmp/bench.json", help:false});
+    const plan = createBenchmarkPlan(options);
+    assert.deepEqual(plan, createBenchmarkPlan(options), dataset);
+    assert.equal(plan.cases.length, count);
+    assert.equal(plan.positionCount, count);
+    assert.equal(plan.contextCount, contexts);
+    assert.equal(plan.uniqueContextCount, contexts);
+    assert.equal(plan.uniqueSourceCount, contexts);
+    assert.equal(plan.fixture.validationState, "uncompiled");
+    assert.equal(plan.fixture.compilerValidation, "not-run");
+    if (dataset === "large-repeat") {
+      assert.equal(new Set(plan.cases.map(entry => entry.contextId)).size, contexts);
+      assert.ok(plan.displayCounts.inline > 0 && plan.displayCounts.block > 0);
+      assert.ok(plan.modeCounts.math > 0 && plan.modeCounts.raw > 0);
+    }
+  }
+  for (const dataset of ["small", "cache-order"]) {
+    assert.throws(() => createBenchmarkPlan({dataset, count:1}), /unknown benchmark dataset/);
+  }
 });
 
 test("canonical context keys separate source, display and template", () => {
@@ -168,34 +145,27 @@ test("raw sources bypass the block math template while math sources keep it", ()
   assert.ok(BLOCK_MATH_TEMPLATE.fontFamilies.includes("Noto Serif CJK SC"));
 });
 
-test("the bounded context cache stores only successful svg digests", () => {
-  const cache = createContextDigestCache(2);
-  assert.equal(cache.lookup("context-a"), null);
-  cache.remember("context-a", { svgSha256: "a".repeat(64), svgBytes: 10 });
-  const cachedRecord = cache.lookup("context-a");
-  assert.deepEqual(cachedRecord, { svgSha256: "a".repeat(64), svgBytes: 10 });
-  cachedRecord.svgBytes = 999;
-  assert.equal(cache.lookup("context-a").svgBytes, 10);
-  assert.throws(() => cache.remember("context-b", { svgSha256: "not-a-digest", svgBytes: 10 }), TypeError);
-  assert.throws(() => cache.remember("context-b", { svgSha256: "b".repeat(64), svgBytes: 0 }), TypeError);
-  assert.throws(() => cache.remember("context-b", null), TypeError);
-  cache.remember("context-b", { svgSha256: "b".repeat(64), svgBytes: 20 });
-  cache.remember("context-c", { svgSha256: "c".repeat(64), svgBytes: 30 });
-  assert.equal(cache.size(), 2);
-  assert.equal(cache.lookup("context-a"), null);
-  const statistics = cache.statistics();
-  assert.equal(statistics.maximumEntries, 2);
-  assert.equal(statistics.misses, 2);
-  assert.ok(statistics.hits >= 2);
-});
-
-test("context cache identity separates different sources", () => {
-  const cache = createContextDigestCache(8);
-  cache.remember(createBenchmarkContextKey(MATH_CONTEXT), { svgSha256: "d".repeat(64), svgBytes: 12 });
-  assert.equal(cache.lookup(createBenchmarkContextKey({ ...MATH_CONTEXT, source: "x + 2" })), null);
-  assert.notEqual(cache.lookup(createBenchmarkContextKey(MATH_CONTEXT)), null);
-  assert.throws(() => cache.lookup(42), TypeError);
+test("cache isolates sources and evicts only after storing valid SVG digests", () => {
   assert.throws(() => createContextDigestCache(0), RangeError);
+  const cache = createContextDigestCache(2);
+  assert.throws(() => cache.lookup(42), TypeError);
+  const [a, b, c] = [1, 2, 3].map(n => createBenchmarkContextKey({...MATH_CONTEXT, source:"x + " + n}));
+  const good = {svgSha256:"a".repeat(64), svgBytes:10};
+  cache.remember(a, good);
+  const record = cache.lookup(createBenchmarkContextKey(MATH_CONTEXT));
+  assert.deepEqual(record, good);
+  record.svgBytes = 999;
+  assert.equal(cache.lookup(a).svgBytes, 10);
+  for (const invalid of [null, {...good, svgBytes:0}, {...good, svgSha256:"bad"}]) {
+    assert.throws(() => cache.remember(b, invalid), TypeError);
+  }
+  assert.equal(cache.lookup(b), null);
+  cache.remember(b, {svgSha256:"b".repeat(64), svgBytes:20});
+  cache.remember(c, {svgSha256:"c".repeat(64), svgBytes:30});
+  assert.equal(cache.size(), 2);
+  assert.equal(cache.lookup(a), null);
+  const {maximumEntries, misses, hits} = cache.statistics();
+  assert.deepEqual([maximumEntries, misses, hits], [2, 2, 2]);
 });
 
 test("latency summaries use nearest rank for median and p95", () => {
@@ -212,16 +182,6 @@ test("latency summaries use nearest rank for median and p95", () => {
   assert.equal(summarizeLatency([5]).p95Ms, 5);
 });
 
-test("option defaults stay small and cache off is the baseline", () => {
-  assert.equal(DEFAULT_BENCHMARK_OPTIONS.dataset, "large-unique");
-  assert.equal(DEFAULT_BENCHMARK_OPTIONS.count, 10);
-  assert.equal(DEFAULT_BENCHMARK_OPTIONS.runs, 1);
-  assert.equal(DEFAULT_BENCHMARK_OPTIONS.cache, "off");
-  assert.equal(DEFAULT_BENCHMARK_OPTIONS.out, null);
-  const parsed = parseBenchmarkArguments(["--dataset", "large-repeat", "--count", "120", "--runs", "2", "--cache", "context", "--out", "tmp/bench.json"]);
-  assert.deepEqual({ dataset: parsed.dataset, count: parsed.count, runs: parsed.runs, cache: parsed.cache, out: parsed.out, help: parsed.help }, { dataset: "large-repeat", count: 120, runs: 2, cache: "context", out: "tmp/bench.json", help: false });
-});
-
 test("limits and package contract stay frozen", () => {
   assert.ok(Object.isFrozen(BENCHMARK_LIMITS));
   assert.ok(Object.isFrozen(BLOCK_MATH_TEMPLATE));
@@ -235,39 +195,32 @@ test("limits and package contract stay frozen", () => {
   assert.equal(BENCHMARK_LIMITS.maximumFailureRecords, 5);
 });
 
-test("five repeat runs reconcile per-run unique compiles instead of the global union", () => {
-  const runs = Array.from({ length: 5 }, (unusedValue, runIndex) => createSyntheticRun({ runIndex: runIndex + 1 }));
-  const summary = summarizeBenchmarkRuns({ runs, cacheMode: "context", expectedCaseCount: 15000, uniqueContexts: 100, uniqueCompiledContexts: 100, caseLatencySamples: [] });
-  assert.equal(summary.runs, 5);
-  assert.equal(summary.processedCases, 15000);
-  assert.equal(summary.success, 15000);
-  assert.equal(summary.error, 0);
-  assert.equal(summary.compiledCases, 500);
-  assert.equal(summary.expectedCompiledContexts, 500);
-  assert.equal(summary.cacheHits, 14500);
-  assert.equal(summary.uniqueContexts, 100);
-  assert.equal(summary.uniqueCompiledContexts, 100);
-  assert.equal(summary.reconciliation.cacheModeAccountingHolds, true);
-  assert.equal(summary.reconciliation.uniqueCompiledMatchesContexts, true);
-  assert.equal(summary.reconciliation.processedMatchesCompiledOrCacheHit, true);
-  assert.equal(benchmarkSummarySucceeds(summary, 15000), true);
-});
-
-test("five unique runs keep svgMaxBytes as a maximum and never sum it", () => {
-  const runs = Array.from({ length: 5 }, (unusedValue, runIndex) => createSyntheticRun({
-    runIndex: runIndex + 1, processedCases: 3200, success: 3200, cacheHits: 0, compiled: 3200, compiledContexts: 3200,
-    svgTotalBytes: 1000000, svgReusedBytes: 0, svgMaxBytes: 18186, sourcesAdded: 3200, sourcesUnmapped: 3200,
-  }));
-  const summary = summarizeBenchmarkRuns({ runs, cacheMode: "off", expectedCaseCount: 16000, uniqueContexts: 3200, uniqueCompiledContexts: 3200, caseLatencySamples: [] });
-  assert.equal(summary.processedCases, 16000);
-  assert.equal(summary.success, 16000);
-  assert.equal(summary.compiledCases, 16000);
-  assert.equal(summary.svgMaxBytes, 18186);
-  assert.notEqual(summary.svgMaxBytes, 90930);
-  assert.equal(summary.svgTotalBytes, 5000000);
-  assert.equal(summary.reconciliation.cacheModeAccountingHolds, true);
-  assert.equal(summary.reconciliation.uniqueCompiledMatchesContexts, true);
-  assert.equal(benchmarkSummarySucceeds(summary, 16000), true);
+test("five runs reconcile cache hits and fresh compiles per run and retain peak SVG size", () => {
+  for (const [cacheMode, count, contexts, svgBytes] of [["context", 3000, 100, 120000], ["off", 3200, 3200, 1000000]]) {
+    const runs = Array.from({length:5}, (_, i) => createSyntheticRun({
+      runIndex:i + 1, processedCases:count, success:count, cacheHits:count - contexts,
+      compiled:contexts, compiledContexts:contexts, svgTotalBytes:svgBytes,
+      svgReusedBytes:(count - contexts) * 1000, sourcesAdded:contexts, sourcesUnmapped:contexts,
+    }));
+    const total = count * runs.length;
+    const summary = summarizeBenchmarkRuns({runs, cacheMode, expectedCaseCount:total, uniqueContexts:contexts,
+      uniqueCompiledContexts:contexts, caseLatencySamples:[]});
+    assert.equal(summary.runs, 5);
+    assert.equal(summary.processedCases, total);
+    assert.equal(summary.success, total);
+    assert.equal(summary.error, 0);
+    assert.equal(summary.compiledCases, contexts * 5);
+    assert.equal(summary.expectedCompiledContexts, contexts * 5);
+    assert.equal(summary.cacheHits, total - contexts * 5);
+    assert.equal(summary.uniqueContexts, contexts);
+    assert.equal(summary.uniqueCompiledContexts, contexts);
+    assert.equal(summary.svgMaxBytes, 18186);
+    assert.equal(summary.svgTotalBytes, svgBytes * 5);
+    assert.equal(summary.reconciliation.cacheModeAccountingHolds, true);
+    assert.equal(summary.reconciliation.uniqueCompiledMatchesContexts, true);
+    assert.equal(summary.reconciliation.processedMatchesCompiledOrCacheHit, true);
+    assert.equal(benchmarkSummarySucceeds(summary, total), true, cacheMode);
+  }
 });
 
 test("failed cases are counted and never swallowed by aggregation", () => {

@@ -23,18 +23,25 @@ function registry({ absent = 0, fault = false, latest = expected.version, badByt
   };
 }
 const run = (options, attempts = 3) => verifyPublication(expected, { fetchImpl: registry(options), attempts, interval: 0, sleep: async () => {} });
-test('registry propagation eventually verifies without publishing', async () => {
-  const result = await run({ absent: 2 });
-  assert.deepEqual(result.history.map((x) => x.status), ['temporarily-unavailable', 'temporarily-unavailable', 'verified']);
-});
-for (const [options, status] of [[{ absent: 9 }, 'temporarily-unavailable'], [{ fault: true }, 'query-failed'], [{ latest: '0.1.9' }, 'tag-mismatch'], [{ badBytes: true }, 'integrity-mismatch'], [{ badProvenance: true }, 'integrity-mismatch'], [{}, 'verified']]) {
-  test(`classifies ${JSON.stringify(options)} as ${status}`, async () => {
+test('registry verification retries propagation but stops immediately on integrity failure or success', async () => {
+  const absent = 'temporarily-unavailable';
+  for (const [options, history] of [
+    [{absent:2}, [absent, absent, 'verified']],
+    [{absent:9}, Array(3).fill(absent)],
+    [{fault:true}, Array(3).fill('query-failed')],
+    [{latest:'0.1.9'}, Array(3).fill('tag-mismatch')],
+    [{badBytes:true}, ['integrity-mismatch']],
+    [{badProvenance:true}, ['integrity-mismatch']],
+    [{}, ['verified']],
+  ]) {
     const result = await run(options);
-    assert.equal(result.status, status);
-    assert.equal(exitCodes[status] === 0, status === 'verified');
-    if (status === 'integrity-mismatch') assert.equal(result.history.length, 1);
-  });
-}
+    const label = JSON.stringify(options);
+    assert.deepEqual(result.history.map(x => x.status), history, label);
+    assert.equal(result.status, history.at(-1), label);
+    assert.equal(exitCodes[result.status] === 0, result.status === 'verified', label);
+  }
+});
+
 test('rejects invalid receipt and retry budget', async () => {
   await assert.rejects(verifyPublication({}, { attempts: 0 }));
   await assert.rejects(verifyPublication({ ...expected, integrity: '' }));

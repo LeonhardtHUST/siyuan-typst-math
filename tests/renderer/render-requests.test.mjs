@@ -6,50 +6,32 @@ import {
   RenderRequestGate,
 } from "../../src/renderer/render-requests.ts";
 
-function createDeferred() {
-  let resolvePromise;
-  let rejectPromise;
-  const promise = new Promise((resolve, reject) => {
-    resolvePromise = resolve;
-    rejectPromise = reject;
-  });
-  return { promise, resolve: resolvePromise, reject: rejectPromise };
-}
+const createDeferred = () => Promise.withResolvers();
 
-test("same key in flight shares one job and one promise", async () => {
+test("reentrant and concurrent observers share one live job until settlement", async () => {
   const gate = new RenderRequestGate(() => "key-a");
   const target = {};
   const deferred = createDeferred();
-  let jobCount = 0;
-  const first = gate.run(target, "key-a", () => {
-    jobCount += 1;
+  const calls = [];
+  const observe = () => gate.run(target, "key-a", () => assert.fail("duplicate job"));
+  let signal;
+  const first = gate.run(target, "key-a", request => {
+    signal = request.signal;
+    assert.equal(gate.pendingKey(target), "key-a");
+    calls.push(observe());
     return deferred.promise;
   });
-  const second = gate.run(target, "key-a", () => {
-    jobCount += 1;
-  });
-  assert.equal(first, second);
-  assert.equal(jobCount, 1);
-  assert.equal(gate.pendingKey(target), "key-a");
+  calls.push(...Array.from({length:5}, observe));
+  assert.ok(calls.every(call => call === first));
+  assert.equal(signal.aborted, false);
   deferred.resolve();
   await first;
-});
-
-test("same key in flight after many observers runs the job once", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  const deferred = createDeferred();
-  let jobCount = 0;
-  const requests = Array.from({ length: 5 }, () =>
-    gate.run(target, "key-a", () => {
-      jobCount += 1;
-      return deferred.promise;
-    }),
-  );
-  assert.equal(new Set(requests).size, 1);
-  assert.equal(jobCount, 1);
-  deferred.resolve();
-  await Promise.all(requests);
+  assert.equal(gate.pendingKey(target), null);
+  assert.equal(gate.revision(target), 1);
+  await gate.run(target, "key-a", request => assert.equal(request.revision, 2));
+  gate.invalidate(target);
+  assert.equal(signal.aborted, false);
+  assert.equal(gate.pendingKey(target), null);
 });
 
 test("new key supersedes stale request and only current key commits", async () => {
@@ -58,6 +40,7 @@ test("new key supersedes stale request and only current key commits", async () =
   const firstDeferred = createDeferred();
   let firstCurrent = null;
   const first = gate.run(target, "key-a", async (request) => {
+    assert.equal(request.revision, 1);
     await firstDeferred.promise;
     firstCurrent = request.isCurrent();
     if (request.isCurrent()) {
@@ -67,6 +50,7 @@ test("new key supersedes stale request and only current key commits", async () =
   target.currentKey = "key-b";
   let secondCurrent = null;
   const second = gate.run(target, "key-b", async (request) => {
+    assert.equal(request.revision, 2);
     secondCurrent = request.isCurrent();
     if (request.isCurrent()) {
       target.commits.push("key-b");
@@ -96,82 +80,25 @@ test("old settle does not clear a newer in-flight key", async () => {
   assert.equal(gate.pendingKey(target), null);
 });
 
-test("new key increments revision and stale handle stays stale", async () => {
-  const gate = new RenderRequestGate((target) => target.currentKey);
-  const target = { currentKey: "key-a" };
-  const firstDeferred = createDeferred();
-  let firstRevision = null;
-  let firstCurrent = null;
-  const first = gate.run(target, "key-a", async (request) => {
-    firstRevision = request.revision;
-    await firstDeferred.promise;
-    firstCurrent = request.isCurrent();
-  });
-  target.currentKey = "key-b";
-  let secondRevision = null;
-  const second = gate.run(target, "key-b", (request) => {
-    secondRevision = request.revision;
-  });
-  await second;
-  firstDeferred.resolve();
-  await first;
-  assert.equal(firstRevision, 1);
-  assert.equal(secondRevision, 2);
-  assert.equal(firstCurrent, false);
-});
-
-test("async rejection clears in flight and same key retries", async () => {
+test("same key retries after sync and asynchronous failure without aborting settled jobs", async () => {
   const gate = new RenderRequestGate(() => "key-a");
   const target = {};
-  const deferred = createDeferred();
-  let attempts = 0;
-  const request = gate.run(target, "key-a", () => {
-    attempts += 1;
-    return deferred.promise;
+  const signals = [];
+  const run = job => gate.run(target, "key-a", request => {
+    signals.push(request.signal);
+    return job();
   });
+  await assert.rejects(run(() => { throw new Error("invalid query"); }), /invalid query/);
+  assert.equal(gate.pendingKey(target), null);
+  const deferred = createDeferred();
+  const pending = run(() => deferred.promise);
   deferred.reject(new Error("compile exploded"));
-  await assert.rejects(request, /compile exploded/);
+  await assert.rejects(pending, /compile exploded/);
   assert.equal(gate.pendingKey(target), null);
-  await gate.run(target, "key-a", () => {
-    attempts += 1;
-  });
-  assert.equal(attempts, 2);
-});
-
-test("synchronous throw becomes a rejection and same key retries", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  let attempts = 0;
-  await assert.rejects(
-    gate.run(target, "key-a", () => {
-      attempts += 1;
-      throw new Error("invalid query");
-    }),
-    /invalid query/,
-  );
-  assert.equal(gate.pendingKey(target), null);
-  await gate.run(target, "key-a", () => {
-    attempts += 1;
-  });
-  assert.equal(attempts, 2);
-});
-
-test("invalidate clears the request and makes it stale", async () => {
-  const gate = new RenderRequestGate((target) => target.currentKey);
-  const target = { currentKey: "key-a" };
-  const deferred = createDeferred();
-  let current = null;
-  const request = gate.run(target, "key-a", async (handle) => {
-    await deferred.promise;
-    current = handle.isCurrent();
-  });
-  const revision = gate.invalidate(target);
-  assert.equal(revision, 2);
-  assert.equal(gate.pendingKey(target), null);
-  target.currentKey = null;
-  deferred.resolve();
-  await request;
-  assert.equal(current, false);
+  await run(() => undefined);
+  assert.equal(signals.length, 3);
+  gate.invalidate(target);
+  assert.ok(signals.every(signal => !signal.aborted));
 });
 
 test("new key aborts the superseded request with a recognizable reason", async () => {
@@ -222,39 +149,22 @@ test("superseded abort listeners already observe the replacement as current", as
   await Promise.all([first, second]);
 });
 
-test("reusing the same key keeps the in-flight signal live", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  const deferred = createDeferred();
-  let signal = null;
-  const first = gate.run(target, "key-a", (request) => {
-    signal = request.signal;
-    return deferred.promise;
-  });
-  const second = gate.run(target, "key-a", () => {
-    throw new Error("same key must reuse the running job");
-  });
-  assert.equal(first, second);
-  assert.equal(signal.aborted, false);
-  deferred.resolve();
-  await Promise.all([first, second]);
-  assert.equal(signal.aborted, false);
-});
-
 test("invalidate aborts the in-flight request with a distinct reason", async () => {
   const gate = new RenderRequestGate(() => "key-a");
   const target = {};
   const deferred = createDeferred();
   let signal = null;
   let abortReason = null;
-  const promise = gate.run(target, "key-a", (request) => {
+  const promise = gate.run(target, "key-a", async (request) => {
     signal = request.signal;
     request.signal.addEventListener("abort", () => {
       abortReason = request.signal.reason;
     });
-    return deferred.promise;
+    await deferred.promise;
+    assert.equal(request.isCurrent(), false);
   });
-  gate.invalidate(target);
+  assert.equal(gate.invalidate(target), 2);
+  assert.equal(gate.pendingKey(target), null);
   assert.equal(signal.aborted, true);
   assert.ok(abortReason instanceof DOMException);
   assert.equal(abortReason.name, "AbortError");
@@ -262,36 +172,6 @@ test("invalidate aborts the in-flight request with a distinct reason", async () 
   assert.doesNotMatch(abortReason.message, /superseded/);
   deferred.resolve();
   await promise;
-});
-
-test("a request that settles normally is never aborted", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  let signal = null;
-  await gate.run(target, "key-a", (request) => {
-    signal = request.signal;
-  });
-  assert.equal(signal.aborted, false);
-  gate.invalidate(target);
-  assert.equal(signal.aborted, false);
-  assert.equal(gate.pendingKey(target), null);
-});
-
-test("a request that rejects normally is never aborted", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  let signal = null;
-  await assert.rejects(
-    gate.run(target, "key-a", (request) => {
-      signal = request.signal;
-      throw new Error("compile exploded");
-    }),
-    /compile exploded/,
-  );
-  assert.equal(signal.aborted, false);
-  gate.invalidate(target);
-  assert.equal(signal.aborted, false);
-  assert.equal(gate.pendingKey(target), null);
 });
 
 test("an aborted signal always comes with a stale request", async () => {
@@ -381,22 +261,6 @@ test("same key on different targets is not shared", async () => {
   await Promise.all([first, second]);
 });
 
-test("successful settle clears pending and allows a new same key request", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  let jobCount = 0;
-  await gate.run(target, "key-a", () => {
-    jobCount += 1;
-  });
-  assert.equal(gate.pendingKey(target), null);
-  assert.equal(gate.revision(target), 1);
-  await gate.run(target, "key-a", () => {
-    jobCount += 1;
-  });
-  assert.equal(jobCount, 2);
-  assert.equal(gate.revision(target), 2);
-});
-
 test("resolver throw is treated as stale instead of escaping", async () => {
   const gate = new RenderRequestGate(() => {
     throw new Error("resolver failed");
@@ -429,77 +293,16 @@ test("stale old rejection does not clear the newer request", async () => {
   assert.equal(secondCurrent, true);
 });
 
-test("request is registered before the job body runs", async () => {
-  const gate = new RenderRequestGate(() => "key-a");
-  const target = {};
-  let reentrant = null;
-  let jobCount = 0;
-  const outer = gate.run(target, "key-a", () => {
-    jobCount += 1;
-    assert.equal(gate.pendingKey(target), "key-a");
-    reentrant = gate.run(target, "key-a", () => {
-      jobCount += 1;
-    });
-  });
-  assert.equal(reentrant, outer);
-  assert.equal(jobCount, 1);
-  await outer;
-});
-
-test("parse inline baseline accepts integer pt", () => {
-  assert.equal(parseInlineBaselineQuery([{ value: "13pt" }]), 13);
-});
-
-test("parse inline baseline accepts decimal pt and surrounding spaces", () => {
-  assert.equal(parseInlineBaselineQuery([{ value: " 12.5pt " }]), 12.5);
-  assert.equal(parseInlineBaselineQuery([{ value: "+0.75pt" }]), 0.75);
-});
-
-test("parse inline baseline accepts zero pt", () => {
-  assert.equal(parseInlineBaselineQuery([{ value: "0pt" }]), 0);
-});
-
-test("parse inline baseline rejects non array query", () => {
-  assert.throws(
-    () => parseInlineBaselineQuery({ value: "12pt" }),
-    /must be an array/,
-  );
-});
-
-test("parse inline baseline rejects empty query", () => {
-  assert.throws(() => parseInlineBaselineQuery([]), /is empty/);
-});
-
-test("parse inline baseline rejects entries without a string value", () => {
-  assert.throws(() => parseInlineBaselineQuery([null]), /must be an object/);
-  assert.throws(() => parseInlineBaselineQuery([{ value: 12 }]), /string value/);
-  assert.throws(() => parseInlineBaselineQuery([{}]), /string value/);
-});
-
-test("parse inline baseline rejects other units and malformed numbers", () => {
-  assert.throws(
-    () => parseInlineBaselineQuery([{ value: "12.5px" }]),
-    /must use the pt unit/,
-  );
-  assert.throws(
-    () => parseInlineBaselineQuery([{ value: "12ptx" }]),
-    /must use the pt unit/,
-  );
-  assert.throws(
-    () => parseInlineBaselineQuery([{ value: "Infinitypt" }]),
-    /must use the pt unit/,
-  );
-});
-
-test("parse inline baseline rejects non finite and negative values", () => {
-  assert.throws(
-    () => parseInlineBaselineQuery([{ value: `${"9".repeat(400)}pt` }]),
-    /is not finite/,
-  );
-  assert.throws(
-    () => parseInlineBaselineQuery([{ value: "-1pt" }]),
-    /must not be negative/,
-  );
+test("inline baseline accepts nonnegative points and diagnoses malformed queries", () => {
+  for (const [value, points] of [["13pt", 13], [" 12.5pt ", 12.5], ["+0.75pt", .75], ["0pt", 0]]) {
+    assert.equal(parseInlineBaselineQuery([{value}]), points, value);
+  }
+  for (const [query, reason] of [
+    [{value:"12pt"}, /must be an array/], [[], /is empty/], [[null], /must be an object/],
+    [[{value:12}], /string value/], [[{}], /string value/],
+    [[{value:"9".repeat(400) + "pt"}], /is not finite/], [[{value:"-1pt"}], /must not be negative/],
+    ...["12.5px", "12ptx", "Infinitypt"].map(value => [[{value}], /must use the pt unit/]),
+  ]) assert.throws(() => parseInlineBaselineQuery(query), reason, JSON.stringify(query));
 });
 
 test("index wiring gates render jobs with the request gate", async () => {

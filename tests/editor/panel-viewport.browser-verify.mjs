@@ -93,7 +93,7 @@ function verifyToolbar(installPanelViewport, installFormulaToolbar, toolbarCss) 
   const stop = installPanelViewport(panel);
   if (strip.scrollWidth > strip.clientWidth || panel.getBoundingClientRect().right > innerWidth - 7)
     throw Error("opening width failed to fit toolbar or viewport");
-  const lines = [...strip.querySelectorAll("[data-typst-divider]")];
+  const lines = [...strip.querySelectorAll(".typst-toolbar-divider")];
   const wheel = (fields = {}) => !strip.dispatchEvent(new WheelEvent("wheel", {cancelable:true, deltaY:20, ...fields}));
   if (lines.length !== 4 || lines.some(line => line.parentElement !== strip || line.ariaHidden !== "true"))
     throw Error("wrong divider count or ownership");
@@ -105,10 +105,11 @@ function verifyToolbar(installPanelViewport, installFormulaToolbar, toolbarCss) 
     const line = lines.find(node => node.style.order === button.style.order);
     button.style.color = "red";
     button.disabled = true;
-    if (!line || getComputedStyle(line).backgroundColor !== getComputedStyle(lines[0]).backgroundColor ||
+    if (!line || getComputedStyle(line).borderInlineStartColor !== getComputedStyle(lines[0]).borderInlineStartColor ||
         getComputedStyle(line).opacity !== "0.28" || button.offsetLeft - line.offsetLeft !== 6)
       throw Error("inconsistent divider " + id);
-    if (line?.offsetWidth !== 1 || line.offsetHeight !== 13 || getComputedStyle(button, "::before").display !== "none")
+    if (getComputedStyle(line).borderInlineStartWidth !== "1px" || line.offsetWidth !== 1 ||
+        line.offsetHeight !== 13 || getComputedStyle(button, "::before").display !== "none")
       throw Error("divider missing or coupled to tooltip " + id);
   }
   stop();
@@ -122,10 +123,10 @@ function verifyToolbar(installPanelViewport, installFormulaToolbar, toolbarCss) 
     throw Error("wheel routing");
   layout.update(["find","format","refresh"]);
   if (!(find.offsetLeft < format.offsetLeft && format.offsetLeft < refresh.offsetLeft) ||
-      strip.querySelectorAll("[data-typst-divider]").length !== 2) throw Error("reordering");
+      strip.querySelectorAll(".typst-toolbar-divider").length !== 2) throw Error("reordering");
   format.hidden = true;
   layout.update(["find","format"]);
-  if (!format.hidden || strip.querySelector("[data-typst-divider]") || !refresh.hasAttribute("data-typst-toolbar-hidden"))
+  if (!format.hidden || strip.querySelector(".typst-toolbar-divider") || !refresh.hasAttribute("data-typst-toolbar-hidden"))
     throw Error("native or custom visibility");
   layout.update([]);
   if (strip.querySelectorAll("[data-typst-toolbar-hidden]").length !== actions.length) throw Error("empty toolbar");

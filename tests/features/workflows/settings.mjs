@@ -139,7 +139,7 @@ export async function toolbar() {
     const visible = [...document.querySelectorAll('[data-toolbar-list="visible"] [data-toolbar-item]')];
     const preview = document.querySelector(".typst-toolbar-preview > div");
     check(draft.toolbarButtons.join() === ids && visible.map(el => el.dataset.toolbarItem).join() === ids, "toolbar " + ids);
-    check(preview.querySelectorAll("[data-typst-divider]").length === dividers &&
+    check(preview.querySelectorAll(".typst-toolbar-divider").length === dividers &&
       preview.children.length === visible.length + dividers, "toolbar preview " + ids);
   };
   verify("format,pin,find", 2);
@@ -190,6 +190,10 @@ export async function editorColors() {
     }
   };
   check(field("editor.light").options.length === 4 && !field("editor.fixed").getClientRects().length, "linked palettes");
+  check(field("editor.activeLine").checked, "source line enabled by default");
+  verify(false, "vscode-light", true);
+  verify(true, "vscode-dark", true);
+  await set("editor.activeLine", false);
   verify(false, "vscode-light", false);
   verify(true, "vscode-dark", false);
   await set("editor.activeLine", true);

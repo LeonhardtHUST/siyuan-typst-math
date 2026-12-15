@@ -11,8 +11,7 @@ import { prepareMathSource } from "../../src/renderer/math-source-template.ts";
 
 // 口径：worker/引擎报告的是 **0 基行号 + 0 基 Unicode 代码点列**，输出给用户的是
 // **1 基行号 + 1 基代码点列**。这个口径由真实引擎实测确定，见
-// docs/engineering/evidence/E1-05/engine-range-convention.json；本文件末尾用实测
-// 原样 range 做回归钉死，防止再次退回 1 基或 UTF-16 解析。
+// docs/engineering/evidence/E1-05/engine-range-convention.json；真实引擎坐标由 tests/typst/compile.e2e.mjs 验证。
 
 // 期望值只由“内容自身”独立推导：只看 content 里的换行与字符下标。
 function userPositionOf(content, offset) {
@@ -339,65 +338,6 @@ test("判别式：列必须是代码点而不是 UTF-16（UTF-16 实现会给出
     userLength: content.length,
   };
   assert.deepEqual(mapped(context, "6:6-6:13"), { origin: "user", userRange: "1:5-1:10" });
-});
-
-test("真实引擎实测：孤立 \\r 也当换行，映射不得整体错一行（range 7:4-7:9）", () => {
-  // 2026-11-24 实测：content "a\rb + nopeZ" → 引擎 7:4-7:9；正确结果是第 2 行第 5 列。
-  const content = "a\rb + nopeZ";
-  const prepared = prepareMathSource({ content, raw: false, display: "block" });
-  const context = {
-    composedSource: prepared.source,
-    userOffset: prepared.userOffset,
-    userLength: content.length,
-  };
-  assert.deepEqual(mapped(context, "7:4-7:9"), { origin: "user", userRange: "2:5-2:10" });
-});
-
-test("真实引擎实测：CRLF 不会额外插一行（range 7:4-7:9）", () => {
-  const content = "a\r\nb + nopeY";
-  const prepared = prepareMathSource({ content, raw: false, display: "block" });
-  const context = {
-    composedSource: prepared.source,
-    userOffset: prepared.userOffset,
-    userLength: content.length,
-  };
-  assert.deepEqual(mapped(context, "7:4-7:9"), { origin: "user", userRange: "2:5-2:10" });
-});
-
-// ── 真实引擎回归钉死 ───────────────────────────────────────────────────────
-// 下面两条 range 是 2026-11-24 用 @myriaddreamin/typst.ts 0.6.1-rc3 在 Node 内
-// （真实 WASM、无 DOM、无宿主）对同一模板实测得到的原样输出，见
-// docs/engineering/evidence/E1-05/engine-range-convention.json。
-// 若实现退回 1 基行号，这两条会立刻失败；UTF-16 列由下面的判别式用例覆盖
-// （生产模板前缀全是 ASCII，单靠这两条观察不到列单位差异）。
-test("真实引擎实测：单行公式的星面字符列按代码点解析（range 6:6-6:11）", () => {
-  const content = "a \u{1D54F} nopeF";
-  const prepared = prepareMathSource({ content, raw: false, display: "block" });
-  const context = {
-    composedSource: prepared.source,
-    userOffset: prepared.userOffset,
-    userLength: content.length,
-  };
-  // 块级模板共 8 行（0 基 0..7），用户内容落在 0 基第 6 行，"nopeF" 起于代码点第 6 列。
-  const lines = prepared.source.split("\n");
-  assert.equal(lines.length, 8);
-  assert.equal(lines[6].startsWith("$ a \u{1D54F} nopeF"), true);
-  // 内容 "a 𝕏 nopeF" 里 nopeF 起于代码点第 5 列（a=1、空格=2、𝕏=3、空格=4、n=5）；
-  // 组合源该行前面还有模板 "$ " 两列，所以引擎列 6 必须减 2 才是用户列。
-  assert.deepEqual(mapped(context, "6:6-6:11"), { origin: "user", userRange: "1:5-1:10" });
-  // 反证：若按 1 基解析（行 6 → 1 基第 6 行 = 空模板行），会退回模板坐标。
-  assert.equal(mapped(context, "6:6-6:11").origin, "user");
-});
-
-test("真实引擎实测：多行公式第二行的定位不会整体错一行（range 7:8-7:13）", () => {
-  const content = "a + b\nc + \u{1D54F} + nope4";
-  const prepared = prepareMathSource({ content, raw: false, display: "block" });
-  const context = {
-    composedSource: prepared.source,
-    userOffset: prepared.userOffset,
-    userLength: content.length,
-  };
-  assert.deepEqual(mapped(context, "7:8-7:13"), { origin: "user", userRange: "2:9-2:14" });
 });
 
 test("quoted numbers preserve diagnostic columns after multiple insertions and CRLF", () => {

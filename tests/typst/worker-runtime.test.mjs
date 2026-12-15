@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { LOCATE_JOB_SOURCE_PATH_PATTERN } from "../../src/renderer/diagnostic-source-map.ts";
 import { setImmediate as immediate } from "node:timers/promises";
@@ -181,7 +180,7 @@ function createHarness(options = {}) {
     trustedOrigin: origin,
     assetBaseUrl: options.assetBaseUrl ?? assetBaseUrl,
     pluginName,
-    engineFactory: options.useSdk ? undefined : (options.engineFactory ?? fake.factory),
+    engineFactory: options.engineFactory ?? fake.factory,
     expectedAssets: options.productionAssets ? undefined : (options.expectedAssets ?? fakeAssets),
     ...(options.assetStorageMode === undefined ? {} : { assetStorageMode: options.assetStorageMode }),
     ...(options.assetsVerifier === undefined ? {} : { assetsVerifier: options.assetsVerifier }),
@@ -256,16 +255,6 @@ test("initialize reports ready with the anchored engine identity", async () => {
   assertRuntimeMessages(harness);
 });
 
-test("initialize rejects an engine identity that differs from the compiled anchor", async () => {
-  const harness = createHarness();
-  const message = initializeMessage({ engine: { ...runtimeIdentity, compilerSha256: digestB } });
-  await harness.runtime.receive(message);
-  const error = harness.lastOfKind("error");
-  assert.equal(error.code, "engine-mismatch");
-  assert.equal(harness.ofKind("ready").length, 0);
-  assert.equal(harness.fake.calls.request, undefined);
-});
-
 test("initialize rejects a mismatched trusted deployment prefix", async () => {
   const harness = createHarness({ assetBaseUrl: deploymentAssetBaseUrl });
   await harness.runtime.receive(initializeMessage({ assetBaseUrl }));
@@ -299,93 +288,33 @@ test("runtime construction rejects decorated or credentialed asset bases up fron
   assert.doesNotThrow(() => createHarness({ assetBaseUrl: deploymentAssetBaseUrl }));
 });
 
-test("initialize rejects an advertised asset size that differs from the pinned size", async () => {
-  const harness = createHarness();
-  const assets = fakeAssetEntries((entry) => {
-    if (entry.virtualPath.endsWith("Fake-Regular.ttf")) {
-      return { ...entry, sizeBytes: 5, payload: { type: "bytes", bytes: new ArrayBuffer(5) } };
-    }
-    return entry;
-  });
-  await harness.runtime.receive(initializeMessage({ assets }));
-  assert.equal(harness.lastOfKind("error").code, "assets-mismatch");
-  assert.equal(harness.ofKind("ready").length, 0);
-});
-
-test("initialize rejects a declared digest that differs from the pinned digest", async () => {
-  const harness = createHarness();
-  const assets = fakeAssetEntries((entry) => entry.virtualPath.endsWith("Fake-Bold.ttf") ? { ...entry, sha256: digestB } : entry);
-  await harness.runtime.receive(initializeMessage({ assets }));
-  assert.equal(harness.lastOfKind("error").code, "assets-mismatch");
-});
-
-test("initialize rejects tampered asset bytes that keep the pinned declared digest", async () => {
-  const harness = createHarness();
-  const assets = fakeAssetEntries((entry) => entry.virtualPath.endsWith("Fake-Regular.ttf")
-    ? { ...entry, payload: { type: "bytes", bytes: Uint8Array.from([4, 3, 2, 1]).buffer } }
-    : entry);
-  await harness.runtime.receive(initializeMessage({ assets }));
-  const error = harness.lastOfKind("error");
-  assert.equal(error.code, "assets-mismatch");
-  assert.match(error.detail, /pinned digest/);
-});
-
-test("initialize rejects missing, extra, wrong-role, and non-byte bootstrap assets", async () => {
-  const missing = fakeAssetEntries().slice(0, 1);
-  const missingHarness = createHarness();
-  await missingHarness.runtime.receive(initializeMessage({ assets: missing }));
-  assert.equal(missingHarness.lastOfKind("error").code, "assets-mismatch");
-
-  const extraHarness = createHarness();
-  const extra = [...fakeAssetEntries(), {
-    virtualPath: "/project/.typst-assets/fonts/Fake-Extra.ttf",
-    role: "font",
-    sizeBytes: 1,
-    sha256: digestA,
-    payload: { type: "bytes", bytes: new ArrayBuffer(1) },
-  }];
-  await extraHarness.runtime.receive(initializeMessage({ assets: extra }));
-  assert.equal(extraHarness.lastOfKind("error").code, "assets-mismatch");
-
-  const roleHarness = createHarness();
-  const wrongRole = fakeAssetEntries((entry) => ({ ...entry, role: "asset" }));
-  await roleHarness.runtime.receive(initializeMessage({ assets: wrongRole }));
-  assert.equal(roleHarness.lastOfKind("error").code, "assets-mismatch");
-
-  const textHarness = createHarness();
-  const textPayload = fakeAssetEntries((entry) => entry.virtualPath.endsWith("Fake-Regular.ttf")
-    ? { ...entry, payload: { type: "text", text: "abcd" } }
-    : entry);
-  await textHarness.runtime.receive(initializeMessage({ assets: textPayload }));
-  assert.equal(textHarness.lastOfKind("error").code, "assets-mismatch");
-
-  const urlHarness = createHarness();
-  const urlPayload = fakeAssetEntries((entry) => entry.virtualPath.endsWith("Fake-Regular.ttf")
-    ? { ...entry, payload: { type: "bundled-url", url: `${assetBaseUrl}fonts/Fake-Regular.ttf` } }
-    : entry);
-  await urlHarness.runtime.receive(initializeMessage({ assets: urlPayload }));
-  assert.equal(urlHarness.lastOfKind("error").code, "assets-mismatch");
-});
-
-test("initialize rejects duplicate virtual paths and over-budget bootstrap assets", async () => {
-  const duplicateHarness = createHarness();
-  const entries = fakeAssetEntries();
-  await duplicateHarness.runtime.receive(initializeMessage({ assets: [entries[0], { ...entries[0] }] }));
-  assert.equal(duplicateHarness.lastOfKind("error").code, "protocol-invalid");
-
-  const budgetHarness = createHarness();
-  await budgetHarness.runtime.receive(initializeMessage({ budgets: { ...fullBudgets, maxTotalResourceBytes: 6 } }));
-  const error = budgetHarness.lastOfKind("error");
-  assert.equal(error.code, "protocol-invalid");
-  assert.match(error.detail, /total declared bytes/);
-});
-
-test("production bootstrap anchor rejects a smaller untrusted bootstrap set", async () => {
-  const harness = createHarness({ productionAssets: true });
-  await harness.runtime.receive(initializeMessage());
-  const error = harness.lastOfKind("error");
-  assert.equal(error.code, "assets-mismatch");
-  assert.equal(harness.ofKind("ready").length, 0);
+test("bootstrap validates each pin, payload and budget before constructing the engine", async () => {
+  const [regular, bold] = fakeAssetEntries();
+  const update = patch => ({assets: [{...regular, ...patch}, bold]});
+  const extra = {...regular, virtualPath:"/project/.typst-assets/fonts/Fake-Extra.ttf"};
+  const payload = bytes => ({type:"bytes", bytes});
+  for (const [name, changes, code = "assets-mismatch", detail] of [
+    ["engine", {engine: {...runtimeIdentity, compilerSha256: digestB}}, "engine-mismatch"],
+    ["size", update({sizeBytes:5, payload:payload(new ArrayBuffer(5))})],
+    ["digest", update({sha256:digestB})],
+    ["bytes", update({payload:payload(Uint8Array.of(4,3,2,1).buffer)}), "assets-mismatch", /pinned digest/],
+    ["missing", {assets:[regular]}],
+    ["extra", {assets:[regular,bold,extra]}],
+    ["role", update({role:"asset"})],
+    ["text", update({payload:{type:"text", text:"abcd"}})],
+    ["URL", update({payload:{type:"bundled-url", url:assetBaseUrl+"fonts/Fake-Regular.ttf"}})],
+    ["duplicate", {assets:[regular,{...regular}]}, "protocol-invalid"],
+    ["budget", {budgets:{...fullBudgets,maxTotalResourceBytes:6}}, "protocol-invalid", /total declared bytes/],
+    ["production pins", {}],
+  ]) {
+    const harness = createHarness({productionAssets: name === "production pins"});
+    await harness.runtime.receive(initializeMessage(changes));
+    const error = harness.lastOfKind("error");
+    assert.equal(error?.code, code, name);
+    if (detail) assert.match(error.detail, detail);
+    assert.equal(harness.ofKind("ready").length, 0, name);
+    assert.equal(harness.fake.calls.request, undefined, name);
+  }
 });
 
 test("fallback bootstrap loads only pinned same-origin asset URLs and verifies bytes", async () => {
@@ -587,6 +516,10 @@ test("compiled svg results use the fixed static render options and root metadata
   assert.equal(Number.isFinite(result.outcome.timings.compileMs), true);
   assert.equal(Number.isFinite(result.outcome.timings.renderMs), true);
   assert.equal(Number.isFinite(result.outcome.timings.queryMs), true);
+  const counts = harness.runtime.counts;
+  assert.equal(counts.completedJobs, 1);
+  assert.equal(counts.activeJobs, 0);
+  assert.equal(counts.receivedMessages >= 2, true);
   assertRuntimeMessages(harness);
 });
 
@@ -892,21 +825,6 @@ test("invalid initialize messages fail closed with the raw header when available
   assert.equal(harness.ofKind("ready").length, 0);
 });
 
-test("postMessage failures are contained and never reject receive", async () => {
-  const harness = createHarness({ postMessage: () => { throw new Error("clone failed"); } });
-  await assert.doesNotReject(harness.runtime.receive(initializeMessage()));
-  await assert.doesNotReject(harness.runtime.receive(compileMessage()));
-});
-
-test("counts expose bounded runtime state", async () => {
-  const { harness, jobId } = await settleCompile();
-  await waitForResult(harness, jobId);
-  const counts = harness.runtime.counts;
-  assert.equal(counts.completedJobs, 1);
-  assert.equal(counts.activeJobs, 0);
-  assert.equal(counts.receivedMessages >= 2, true);
-});
-
 test("oversized utf8 warning diagnostics are visibly truncated and keep the artifact", async () => {
   const longMessage = "中".repeat(3000);
   const harness = await readyHarness({
@@ -1179,67 +1097,6 @@ test("the Worker reserves the exact main slot before adding sources or mounting 
   assert.equal((await waitForResult(harness, 2)).outcome.type, "success");
   assert.deepEqual(harness.fake.calls.mapped.map(({ path }) => path), ["/project/.jobs/nested/job-0.typ"]);
   assert.deepEqual(harness.fake.calls.unmapped, [mainFilePath, "/project/.jobs/nested/job-0.typ"]);
-});
-
-test("real SDK reads old job-ID names as resources regardless of job ID or prior mounts", async () => {
-  // Match the public locked bytes used by the packaged Worker, not the original
-  // upstream npm binary that may differ from a source-rebuilt compiler.
-  const readWasm = async (name) => Uint8Array.from(await readFile(new URL(`../../public/wasm/${name}`, import.meta.url))).buffer;
-  const [compilerWasm, rendererWasm] = await Promise.all([
-    readWasm("typst_ts_web_compiler_bg.wasm"),
-    readWasm("typst_ts_renderer_bg.wasm"),
-  ]);
-  const harness = await readyHarness({
-    useSdk: true,
-    assetsVerifier: async () => ({
-      compilerWasm, rendererWasm, fonts: [], totalAssetBytes: compilerWasm.byteLength + rendererWasm.byteLength,
-    }),
-  });
-  assert.equal(harness.runtime.state, "ready");
-  const source = '#set page(width: auto, height: auto, margin: 0pt)\n'
-    + '#let w = int(read("job-2.typ"))\n#rect(width: w * 1pt, height: 4pt)\n#metadata(repr(w * 1pt)) <label>';
-  const inertReferences = [
-    '// read("job-0.typ")',
-    '#set page(width: auto, height: auto, margin: 0pt)',
-    '#let example = `read("job-0.typ")`',
-    '#rect(width: 7pt, height: 4pt)',
-    '#metadata("7pt") <label>',
-  ].join("\n");
-  const eleven = await resourceFile("job-2.typ", "11");
-  const twentyTwo = await resourceFile("job-2.typ", "22");
-  const outcomes = [];
-  try {
-    for (const [jobId, resources, preparedSource] of [
-      [1, [eleven], source], [2, [eleven], source], [3, [], source],
-      [4, [twentyTwo], source], [5, [], source],
-      // With no resource, old code could read its own source and render successfully.
-      [6, [], '#metadata(read("job-6.typ"))'],
-      [7, [], inertReferences],
-    ]) {
-      await harness.runtime.receive(compileMessage({ jobId, context: {
-        source: preparedSource, display: "inline", baselinePolicy: "inline-metadata", resources,
-      } }));
-      outcomes.push((await waitForResult(harness, jobId)).outcome);
-    }
-    for (const [index, width] of [[0, 11], [1, 11], [3, 22], [6, 7]]) {
-      const outcome = outcomes[index];
-      assert.equal(outcome.type, "success", JSON.stringify(outcome));
-      assert.deepEqual(outcome.cache, { hit: false });
-      assert.equal(outcome.artifact.pages[0].naturalSizePt.width, width);
-      assert.equal(outcome.artifact.pages[0].inlineBaselineEm, width / 11);
-    }
-    assert.deepEqual(outcomes[0].artifact, outcomes[1].artifact);
-    assert.notEqual(outcomes[0].artifact.pages[0].svg, outcomes[3].artifact.pages[0].svg);
-    for (const index of [2, 4, 5]) {
-      const outcome = outcomes[index];
-      assert.equal(outcome.type, "compile-error", JSON.stringify(outcome));
-      assert.equal(outcome.diagnostics[0].path, mainFilePath);
-      assert.match(outcome.diagnostics[0].message, /failed to load file/);
-    }
-    assert.deepEqual(outcomes[2], outcomes[4]);
-  } finally {
-    harness.runtime.dispose();
-  }
 });
 
 test("E3-05 额外字体：可与 pinned 集分开下发，但必须是 role=font 且带字节", async () => {

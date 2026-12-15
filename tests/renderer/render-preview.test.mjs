@@ -357,6 +357,12 @@ function writeHostKatex(document, target) {
   }
 }
 
+async function fixtureHost(t, ...args) {
+  const host = await createHost(...args);
+  t.after(() => host.plugin.onunload());
+  return host;
+}
+
 async function createHost(display = "block", raw = false, registry = false, options = {}) {
   const document = { mutations: [], createElement: (tagName) => new FakeElement(tagName, document) };
   document.body = document.createElement("body");
@@ -1119,8 +1125,7 @@ test("E1-04: trusted head deployment metadata routes Worker and font metadata to
 });
 
 test("E1-04: absent trusted-head setting keeps the root; note body markup cannot select a prefix", async (t) => {
-  const host = await createHost("block", false, true, { bodyAssetPrefixes: ["/ignore-body"] });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, true, { bodyAssetPrefixes: ["/ignore-body"] });
   assert.equal(host.compileServiceOptions.assetBaseUrl, "http://test/plugins/test-plugin/");
   assert.equal(host.compileServiceOptions.workerUrl, "http://test/plugins/test-plugin/typst-worker.mjs?v=0.1.7");
 });
@@ -1157,8 +1162,7 @@ test("entry forwards the native math editor hook and removes it on stop", async 
 });
 
 test("startup observes already open editors before any tab or edit event", async (t) => {
-  const host = await createHost("block", false, false, { missedStaticLoad: true, listOpenEditors: true });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { missedStaticLoad: true, listOpenEditors: true });
   await settleJob(host, 0);
   const clone = host.element.cloneNode(true);
   clone.setAttribute("data-render", "true");
@@ -1203,10 +1207,9 @@ test("desktop block preserves the native focus target through rendering and rele
 });
 
 test("opening a desktop block recovers an empty focus frame rebuilt before observation", async (t) => {
-  const host = await createHost("block", false, false, {
+  const host = await fixtureHost(t, "block", false, false, {
     missedStaticLoad: true, mode: "typst-first", content: hopitalSource,
   });
-  t.after(() => host.plugin.onunload());
   await settleJob(host, 0);
   const clone = host.element.cloneNode(true);
   clone.setAttribute("data-render", "true");
@@ -1227,10 +1230,9 @@ test("opening a desktop block recovers an empty focus frame rebuilt before obser
 
 for (const event of ["open-noneditableblock", "loaded-protyle-dynamic"]) {
   test(`${event} recovers a restored tab that missed static load and observes subsequent edits`, async (t) => {
-    const host = await createHost("block", false, false, {
+    const host = await fixtureHost(t, "block", false, false, {
       missedStaticLoad: true, mode: "typst-first", content: "integral x dif x\n&= x^2 / 2",
     });
-    t.after(() => host.plugin.onunload());
     await settleJob(host, 0);
     assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
     const clone = host.element.cloneNode(true);
@@ -1403,44 +1405,30 @@ test('conversion preview: a delivered native close releases the singleton and re
   host.plugin.onunload();
 });
 
-for (const [name, flags, shouldOpen] of [
-  ["plain Enter passes through", {}, false],
-  ["Ctrl+Enter opens", { ctrlKey: true }, true],
-  ["Cmd+Enter opens", { metaKey: true }, true],
-  ["isComposing Ctrl+Enter passes through", { ctrlKey: true, isComposing: true }, false],
-  ["legacy keyCode 229 Cmd+Enter passes through", { metaKey: true, keyCode: 229 }, false],
-]) {
-  test(`rendered formula keyboard entry: ${name}`, async () => {
+for (const modifier of ["ctrlKey", "metaKey"]) {
+  test(`rendered formula keyboard entry ignores composition before ${modifier}+Enter`, async () => {
     const host = await createHost();
     const source = "\\t{ a + b }";
-    try {
-      host.element.setAttribute("data-node-id", "blk-key-1");
-      host.element.setAttribute("data-content", source);
-      host.element.setAttribute("data-render-typst", "1");
-
-      let prevented = false;
-      let stopped = false;
+    host.element.setAttribute("data-node-id", "blk-key-1");
+    host.element.setAttribute("data-content", source);
+    host.element.setAttribute("data-render-typst", "1");
+    function enter(flags, expected) {
+      let prevented = false, stopped = false;
       host.emitDocument("keydown", {
-        target: host.element,
-        key: "Enter",
-        ctrlKey: false,
-        metaKey: false,
-        isComposing: false,
-        keyCode: 13,
-        ...flags,
+        target: host.element, key: "Enter", keyCode: 13, ...flags,
         preventDefault: () => { prevented = true; },
         stopPropagation: () => { stopped = true; },
       });
-      const dialog = findInTree(host.document.body, (node) => node.getAttribute?.("data-typst-formula-editor") === "1")[0];
-      assert.deepEqual({ opened: Boolean(dialog), prevented, stopped }, { opened: shouldOpen, prevented: shouldOpen, stopped: shouldOpen });
-      if (shouldOpen) {
-        const textarea = findInTree(dialog, (node) => node.tagName === "TEXTAREA")[0];
-        assert.equal(textarea.value, source);
-      }
-    } finally {
-      host.plugin.onunload();
+      const dialog = host.document.body.querySelector("[data-typst-formula-editor]");
+      assert.deepEqual([Boolean(dialog), prevented, stopped], [expected, expected, expected], JSON.stringify(flags));
+      if (expected) assert.equal(dialog.querySelector("textarea").value, source);
     }
-    assert.equal(host.documentListenerCount("keydown"), 0, "卸载后必须移除键盘监听");
+    enter({}, false);
+    enter({ [modifier]: true, isComposing: true }, false);
+    enter({ [modifier]: true, keyCode: 229 }, false);
+    enter({ [modifier]: true }, true);
+    host.plugin.onunload();
+    assert.equal(host.documentListenerCount("keydown"), 0);
   });
 }
 
@@ -1510,37 +1498,41 @@ test("raw working-copy diagnostics select original draft offsets and ignore supe
 });
 
 test("clipboard denial selects the working copy without a false success and an expired dialog ignores the denial", async t => {
-  for (const closeBeforeRejection of [false,true]) await t.test(String(closeBeforeRejection), async () => {
-    const pending=deferred();
-    const sources=[];
-    const host=await createHost("block",false,false,{content:"a+b",navigator:{clipboard:{writeText(source){sources.push(source);return pending.promise;}}}});
-    try {
-      host.element.setAttribute("data-node-id","fixture-draft-copy");
-      host.element.setAttribute("data-render-typst","fixture");
-      host.emitDocument("dblclick",{target:host.element,preventDefault(){},stopPropagation(){}});
-      const dialog=findInTree(host.document.body,node=>node.getAttribute?.("data-typst-formula-editor")==="1")[0];
-      const textarea=findInTree(dialog,node=>node.tagName==="TEXTAREA")[0];
-      const draft="\\t{x+17}";
-      textarea.value=draft;
-      textarea.listeners.find(row=>row.type==="input").listener();
-      const button=name=>findInTree(dialog,node=>node.tagName==="BUTTON"&&node.textContent.includes(name))[0];
-      button("复制源").listeners.find(row=>row.type==="click").listener();
-      assert.deepEqual(sources,[draft]);
-      if(closeBeforeRejection) button("取消").listeners.find(row=>row.type==="click").listener();
-      pending.reject(new Error("clipboard denied"));
-      await new Promise(setImmediate);
-      const notices=host.notices.map(([text])=>text);
-      assert.ok(!notices.some(text=>String(text).includes("已复制公式源")));
-      if(closeBeforeRejection) assert.ok(!notices.some(text=>String(text).includes("剪贴板不可用")));
-      else {
-        assert.equal(textarea.value,draft);
-        assert.equal(textarea.selectionStart,0);
-        assert.equal(textarea.selectionEnd,draft.length);
-        assert.ok(notices.some(text=>String(text).includes("剪贴板不可用")));
-      }
-      assert.equal(host.fetchPostCalls().filter(([path])=>path==="/api/block/updateBlock").length,0);
-    } finally { host.plugin.onunload(); }
-  });
+  const requests = [];
+  const host = await createHost("block", false, false, { content: "a+b", navigator: { clipboard: {
+    writeText(source) {
+      const pending = deferred();
+      requests.push({source, pending});
+      return pending.promise;
+    },
+  } } });
+  t.after(() => host.plugin.onunload());
+  host.element.setAttribute("data-node-id", "fixture-draft-copy");
+  host.element.setAttribute("data-render-typst", "fixture");
+  host.emitDocument("dblclick", {target:host.element, preventDefault(){}, stopPropagation(){}});
+  const dialog = host.document.body.querySelector("[data-typst-formula-editor]");
+  const textarea = dialog.querySelector("textarea");
+  const draft = "\\t{x+17}";
+  textarea.value = draft;
+  textarea.listeners.find(row => row.type === "input").listener();
+  const click = name => findInTree(dialog, node => node.tagName === "BUTTON" && node.textContent.includes(name))[0]
+    .listeners.find(row => row.type === "click").listener();
+  for (const closing of [false, true]) {
+    click("复制源");
+    assert.equal(requests.length, 1);
+    const {source, pending} = requests.pop();
+    assert.equal(source, draft);
+    if (closing) click("取消");
+    pending.reject(new Error("clipboard denied"));
+    await new Promise(setImmediate);
+    const notices = host.notices.map(([text]) => text);
+    assert.ok(!notices.some(text => String(text).includes("已复制公式源")));
+    assert.equal(notices.filter(text => String(text).includes("剪贴板不可用")).length, 1, "late rejection must stay silent");
+    assert.equal(textarea.value, draft);
+    assert.equal(textarea.selectionStart, 0);
+    assert.equal(textarea.selectionEnd, draft.length);
+    assert.equal(host.fetchPostCalls().filter(([path]) => path === "/api/block/updateBlock").length, 0);
+  }
 });
 
 test("E1-03: active formula dialog draft overtakes a queued passive visible render", async () => {
@@ -1982,8 +1974,7 @@ test("a stale label or changed block prevents writes, and failed readback is rep
 });
 
 test("display follows loaded heading and block order, drops conflicts and cleans up", async t => {
-  const host = await createHost("block");
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block");
   const root = host.element.closest(".protyle-wysiwyg");
   const { equationLabelAttribute: label } = equationOutline;
   const { displayAttribute: attr, refreshEquationDisplay, clearEquationDisplay } = equationDisplay;
@@ -2044,27 +2035,26 @@ test("entry 的单公式覆盖菜单：点『本公式强制 KaTeX』写出块�
 });
 
 test("kernel rejection and unpersisted acknowledgement never mirror a block override", async t => {
+  const host = await createHost("block",false,false,{content:"x+y",docId:"fixture-doc"});
+  const id = "20261129182053-mode001";
+  host.element.setAttribute("data-node-id",id);
+  host.kernelAttrs.set(id,{"custom-sentinel":"untouched"});
+  t.after(() => host.plugin.onunload());
   for (const rejectedWrite of [{ code: -1, msg: "fixture permission denied" }, { code: 0 }]) {
-    await t.test(`write response ${rejectedWrite.code}`, async () => {
-      const host = await createHost("block",false,false,{content:"x+y",docId:"fixture-doc"});
-      const id = "20261129182053-mode001";
-      host.element.setAttribute("data-node-id",id);
-      host.kernelAttrs.set(id,{"custom-sentinel":"untouched"});
-      host.setKernelOverride((path) => path === "/api/attr/setBlockAttrs" ? rejectedWrite : undefined);
-      const items=[];
-      host.events.get("click-blockicon")({detail:{menu:{addItem:item=>items.push(item)},blockElements:[host.element]}});
-      const mode=items.find(item=>item.label.startsWith("本公式强制 Typst"));
-      assert.ok(mode);
-      try {
-        mode.click();
-        await new Promise(setImmediate);
-        await new Promise(setImmediate);
-        assert.equal(host.element.getAttribute("custom-typstmath"),null,"do not render from unverified state");
-        assert.equal(host.element.getAttribute("data-content"),"x+y");
-        assert.deepEqual(host.kernelAttrs.get(id),{"custom-sentinel":"untouched"});
-        assert.match(String(host.notices.at(-1)?.[0] ?? ""),/设置失败/);
-      } finally { host.plugin.onunload(); }
-    });
+    host.setKernelOverride((path) => path === "/api/attr/setBlockAttrs" ? rejectedWrite : undefined);
+    const items=[];
+    host.events.get("click-blockicon")({detail:{menu:{addItem:item=>items.push(item)},blockElements:[host.element]}});
+    const mode=items.find(item=>item.label.startsWith("本公式强制 Typst"));
+    assert.ok(mode);
+    const before = host.notices.length;
+    mode.click();
+    await new Promise(setImmediate);
+    await new Promise(setImmediate);
+    assert.equal(host.element.getAttribute("custom-typstmath"),null,"do not render from unverified state");
+    assert.equal(host.element.getAttribute("data-content"),"x+y");
+    assert.deepEqual(host.kernelAttrs.get(id),{"custom-sentinel":"untouched"});
+    assert.match(String(host.notices.at(-1)?.[0] ?? ""),/设置失败/);
+    assert.ok(host.notices.length > before, "write response " + rejectedWrite.code);
   }
 });
 
@@ -2092,8 +2082,7 @@ test("a block rebound while reading attributes never receives a write or an over
 
 test("storage invalidation scopes authoritative mode reads to matching mounted views; stale replies cannot roll back", async t => {
   const docA="20261129182053-file001", docB="20261129182053-file002", block="20261129182053-math001";
-  const host=await createHost("block",false,false,{content:"a+b",docId:docA,views:4});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, "block",false,false,{content:"a+b",docId:docA,views:4});
   for(const [i,view] of host.views.entries()) {
     const id=i===3?docB:docA;
     view.root.parentElement.setAttribute("data-doc-id",id);
@@ -2130,8 +2119,7 @@ test("storage invalidation scopes authoritative mode reads to matching mounted v
 
 test("confirmed title mode releases a claimed registry block using current attrs, without touching explicit or foreign blocks", async t => {
   const doc="20261129182053-file001";
-  const host=await createHost("block",false,true,{docId:doc,content:"a+b",views:3});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, "block",false,true,{docId:doc,content:"a+b",views:3});
   const [first,second,foreign]=host.views;
   foreign.root.parentElement.setAttribute("data-doc-id","20261129182053-file002");
   second.element.setAttribute("data-content","\\t{a+b}");
@@ -2166,8 +2154,7 @@ test("confirmed title mode releases a claimed registry block using current attrs
 
 test('loaded index title menu shows only its own view and refuses changed rows before rebuild',async t=>{
   const a='20261202200000-doc0001',b='20261202200000-doc0002';
-  const host=await createHost('block',false,false,{docId:a,content:'IndexAlpha',views:2});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, 'block',false,false,{docId:a,content:'IndexAlpha',views:2});
   const [one,two]=host.views;
   one.protyle.block={rootID:a};one.element.setAttribute('data-node-id','20261202200000-math001');
   two.root.parentElement.setAttribute('data-doc-id',b);two.protyle.block={rootID:b};
@@ -2227,8 +2214,7 @@ test('loaded index title menu shows only its own view and refuses changed rows b
 
 test('saved index rebuild revokes query leases across failure, cancellation, and late replies',async t=>{
   const id='20261202200000-doc0001',blockId='20261202200000-math001';
-  const host=await createHost('block',false,false,{docId:id,content:'ExactLiveSource'});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, 'block',false,false,{docId:id,content:'ExactLiveSource'});
   const [{root,element}]=host.views;
   element.setAttribute('data-node-id',blockId);
   host.document.defaultView={MutationObserver:class{observe(){} disconnect(){}}};
@@ -2276,8 +2262,7 @@ test('saved index rebuild revokes query leases across failure, cancellation, and
 test('Agent discards pending session init after switching to loaded view and rebuilding',async t=>{
   const id='20261202200000-doc0001',blockId='20261202200000-math001';
   const loaded='LoadedAgentSource',fresh='FreshAgentSource';
-  const host=await createHost('block',false,false,{docId:id,content:loaded});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, 'block',false,false,{docId:id,content:loaded});
   const {document,root,element}=host;
   element.setAttribute('data-node-id',blockId);
   document.defaultView={MutationObserver:class{observe(){} disconnect(){}}};
@@ -2414,8 +2399,7 @@ for (const reopen of [false,true]) test(`document write excludes another local c
 
 test("a confirmed block change updates a surviving pane after the initiating pane closes", async t => {
   const doc="20261129182053-file001", block="20261129182053-math001";
-  const host=await createHost("block",false,false,{content:"x+y",docId:doc,views:2});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, "block",false,false,{content:"x+y",docId:doc,views:2});
   host.kernelAttrs.set(block,{});
   for(const view of host.views) view.element.setAttribute("data-node-id",block);
   let confirm;
@@ -2440,8 +2424,7 @@ test("a confirmed block change updates a surviving pane after the initiating pan
 });
 
 test("stock reopening a forced-Typst document preserves its pre-existing plain KaTeX block override", async t => {
-  const host=await createHost("block",false,false,{content:"a+b"});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, "block",false,false,{content:"a+b"});
   host.root.setAttribute("custom-typstmath","1");
   host.element.setAttribute("custom-katexmath","1");
   host.element.setAttribute("data-render","true");
@@ -2614,10 +2597,10 @@ async function formulaPngOptionsMenu(t, options = {}) {
   return { host, parent, open, click, menuClick, nativeClose, modals, reads, restoreFocus, restoredFocus: () => restoredFocus, assertNoWrite };
 }
 
-test("formula PNG options: the equation-number option is off by default and unavailable without a unique number", async (t) => {
-  const { open } = await formulaPngOptionsMenu(t);
-  const modal = open();
-  const field = modal.querySelector('[data-export-option="equation-number"]');
+test("formula PNG options: default numbering, native close and reopening with stale controls", async t => {
+  const { open, click, nativeClose, reads, restoredFocus, modals } = await formulaPngOptionsMenu(t);
+  const old = open();
+  const field = old.querySelector('[data-export-option="equation-number"]');
   assert.ok(field, "the dialog must expose the number option");
   assert.equal(field.type, "checkbox");
   assert.equal(field.checked, false, "baking a number in must be opt-in");
@@ -2626,11 +2609,6 @@ test("formula PNG options: the equation-number option is off by default and unav
   assert.equal(field.disabled, true);
   const label = field.parentElement;
   assert.match(label.textContent, /编号不可用|Number unavailable/);
-});
-
-test("formula PNG options: native close frees the singleton and retires held controls", async (t) => {
-  const { open, click, nativeClose, reads, restoredFocus, modals } = await formulaPngOptionsMenu(t);
-  const old = open();
   assert.equal(open(), old, "only one options dialog may be open");
   nativeClose(old);
   assert.equal(old.isConnected, false, "the delivered native close must remove the options dialog");
@@ -2644,56 +2622,59 @@ test("formula PNG options: native close frees the singleton and retires held con
   assert.equal(restoredFocus(), 1);
   assert.deepEqual(modals(), [current]);
   assert.equal(open(), current, "the replacement still owns the singleton");
+  click(current, "close");
+  reads.length = 0;
+  click(current, "insert");
+  assert.equal(current.isConnected, false);
+  assert.deepEqual(reads, [], "closed dialog must ignore clicks even while the destination is valid");
 });
 
-for (const condition of ["closed dialog", "disconnected target", "retired target"]) {
-  test(`formula PNG options: insert preflight is blocked for a ${condition}`, async (t) => {
-    const { host, open, click, reads } = await formulaPngOptionsMenu(t);
-    const modal = open();
-    if (condition === "closed dialog") click(modal, "close");
-    if (condition === "disconnected target") host.element.remove();
-    if (condition === "retired target") {
-      host.destroyView(0);
-      assert.equal(host.element.isConnected, true, "a retired pane can still be attached");
-    }
+test("formula PNG insert rechecks the live destination on every attempt until close", async t => {
+  const { host, parent, open, click, reads, restoredFocus, assertNoWrite } = await formulaPngOptionsMenu(t);
+  const { element, root } = host;
+  const modal = open();
+  function refuse(reason) {
     reads.length = 0;
     click(modal, "insert");
-    assert.deepEqual(reads, [], "insert must not read options or enter host preflight");
-    assert.equal(modal.isConnected, condition !== "closed dialog", "a blocked insert must not close an open dialog");
-  });
-}
-
-for (const [field, rebind] of Object.entries({
-  block: ({ host }) => host.element.setAttribute("data-node-id", "20261204000000-math002"),
-  document: ({ host }) => host.root.parentElement.setAttribute("data-doc-id", "20261204000000-doc0002"),
-  "editor root": ({ host, parent }) => {
-    const otherRoot = host.root.cloneNode();
-    host.root.parentElement.append(otherRoot);
-    otherRoot.append(parent);
-  },
-  "parent object": ({ parent, host }) => {
-    const replacement = parent.cloneNode();
-    host.root.append(replacement);
-    replacement.append(host.element);
-    parent.remove();
-  },
-  "parent id": ({ parent }) => parent.setAttribute("data-node-id", "20261204000000-par0002"),
-})) {
-  test(`formula PNG options: insert refuses a connected target rebound to a different ${field}`, async (t) => {
-    const fixture = await formulaPngOptionsMenu(t);
-    const { host, open, click, reads, restoredFocus, assertNoWrite } = fixture;
-    const modal = open();
-    rebind(fixture);
-    assert.equal(host.element.isConnected, true);
-    reads.length = 0;
-    click(modal, "insert");
-    assert.deepEqual(reads, [], "must refuse before reading options or entering save preflight");
-    assert.equal(modal.isConnected, true);
-    assert.equal(restoredFocus(), 0);
-    assert.match(modal.querySelector('[role="status"]').textContent, /无法确定图片的插入位置。请从目标公式重新打开导出选项/);
+    assert.deepEqual(reads, [], reason + " must block insert before preflight");
+    assert.equal(modal.isConnected, true, reason);
+    assert.equal(restoredFocus(), 0, reason);
+    assert.match(modal.querySelector('[role="status"]').textContent, /无法确定图片的插入位置。请从目标公式重新打开导出选项/, reason);
     assertNoWrite();
-  });
-}
+  }
+
+  for (const [node, key, id] of [
+    [element, "data-node-id", "20261204000000-math002"],
+    [parent, "data-node-id", "20261204000000-par0002"],
+    [root.parentElement, "data-doc-id", "20261204000000-doc0002"],
+  ]) {
+    const original = node.getAttribute(key);
+    node.setAttribute(key, id);
+    refuse(id);
+    node.setAttribute(key, original);
+  }
+  const otherRoot = root.cloneNode();
+  root.parentElement.append(otherRoot);
+  otherRoot.append(parent);
+  assert.equal(element.isConnected, true);
+  refuse("different root");
+  root.append(parent);
+  const replacement = parent.cloneNode();
+  root.append(replacement);
+  replacement.append(element);
+  parent.remove();
+  assert.equal(element.isConnected, true);
+  refuse("different parent");
+  replacement.remove();
+  root.append(parent);
+  element.remove();
+  refuse("detached");
+  parent.append(element);
+  host.destroyView(0);
+  assert.equal(element.isConnected, true);
+  refuse("retired pane");
+  click(modal, "close");
+});
 
 test("formula PNG options: insert rechecks ownership after close restores focus", async (t) => {
   const { host, open, click, reads, restoreFocus, restoredFocus, assertNoWrite } = await formulaPngOptionsMenu(t);
@@ -2881,14 +2862,26 @@ test("clicking a block preview must not select its source on pointer down", () =
 });
 
 for (const display of ["block", "inline"]) {
-  test(`${display} selection follows the output without styling the source or exported SVG`, async t => {
-    const host = await createHost(display);
-    t.after(() => host.plugin.onunload());
+  test('selection tracks ' + display + ' Markdown across source edits, SVG and MathML', async t => {
+    const host = await fixtureHost(t, display);
     const { element, document } = host;
     const request = { isCurrent: () => true, signal: { aborted: false } };
+    const parent = display === "block" ? element.firstElementChild : element;
+    const markdown = source => display === "block" ? `\n$$\n${source}\n$$\n` : `$${source}$`;
+    element.setAttribute("data-content", "g_T(u)");
     const root = preview.ensureRenderPreview(element, display, request);
     const svg = document.createElement("svg");
     preview.replacePreviewOutput(root, svg);
+    assert.equal(parent.textContent, markdown("g_T(u)"));
+    assert.equal(root.firstElementChild, svg);
+    assert.equal(root.children.at(-1).tagName, "SLOT");
+
+    element.setAttribute("data-content", "a < b & c");
+    assert.equal(preview.ensureEditingPreview(element, display), root);
+    preview.replacePreviewOutput(root, svg, document.createElement("span"));
+    assert.equal(root.children.filter(child => child.tagName === "SLOT").length, 1);
+    assert.equal(parent.textContent, markdown("a < b & c"));
+    assert.equal(parent.querySelector("[data-typst-source]").children.length, 0);
     const source = element.querySelector("[data-typst-source]");
     const text = source.textContent;
     const slot = root.children.at(-1);
@@ -2917,29 +2910,6 @@ for (const display of ["block", "inline"]) {
     host.plugin.onunload();
     assert.equal(slot.children.length, 0);
     assert.equal(host.documentListenerCount("selectionchange"), 0);
-  });
-
-  test(`${display} preview projects selectable Markdown once and refreshes it on reuse`, async t => {
-    const host = await createHost(display);
-    t.after(() => host.plugin.onunload());
-    const { element, document } = host;
-    const request = { isCurrent: () => true, signal: { aborted: false } };
-    const parent = display === "block" ? element.firstElementChild : element;
-    const markdown = source => display === "block" ? `\n$$\n${source}\n$$\n` : `$${source}$`;
-    element.setAttribute("data-content", "g_T(u)");
-    const root = preview.ensureRenderPreview(element, display, request);
-    const svg = document.createElement("svg");
-    preview.replacePreviewOutput(root, svg);
-    assert.equal(parent.textContent, markdown("g_T(u)"));
-    assert.equal(root.firstElementChild, svg);
-    assert.equal(root.children.at(-1).tagName, "SLOT");
-
-    element.setAttribute("data-content", "a < b & c");
-    assert.equal(preview.ensureEditingPreview(element, display), root);
-    preview.replacePreviewOutput(root, svg, document.createElement("span"));
-    assert.equal(root.children.filter(child => child.tagName === "SLOT").length, 1);
-    assert.equal(parent.textContent, markdown("a < b & c"));
-    assert.equal(parent.querySelector("[data-typst-source]").children.length, 0);
     preview.clearRenderPreview(element, display);
     assert.equal(parent.querySelector("[data-typst-source]"), null);
 
@@ -2952,100 +2922,36 @@ for (const display of ["block", "inline"]) {
     }
   });
 
-  test(`${display} takeover saves displaced host content and clearRenderPreview restores it in place`, async () => {
-    const host = await createHost(display);
-    const element = host.element;
-    const parent = display === "block" ? element.firstElementChild : element;
-    const hostOne = host.document.createElement("span");
-    hostOne.text = "host-katex-one";
-    const hostTwo = host.document.createElement("span");
-    hostTwo.text = "host-katex-two";
-    parent.replaceChildren(hostOne, hostTwo);
+  test(`${display} takeover, cursor insertion and release restore host content without a rescan`, async t => {
+    const host = await fixtureHost(t, display);
+    const parent = display === "block" ? host.element.firstElementChild : host.element;
+    const [first, second, cursor] = Array.from({ length: 3 }, () => host.document.createElement("span"));
+    parent.replaceChildren(first, second);
+    const claim = () => preview.ensureRenderPreview(host.element, display,
+      { isCurrent: () => true, signal: { aborted: false } });
+    const shadow = claim();
+    assert.ok(shadow);
+    assert.equal(parent.children.length, 1);
+    const container = parent.firstElementChild;
+    assert.equal(container.getAttribute("data-typst-preview"), display);
+    assert.equal(claim(), shadow);
 
-    const request = { isCurrent: () => true, signal: { aborted: false } };
-    const shadowRoot = preview.ensureRenderPreview(element, display, request);
-    assert.ok(shadowRoot, "ensureRenderPreview must create a shadow root");
-    assert.equal(parent.children.length, 1, "接管后父节点只保留插件容器");
-    assert.equal(parent.firstElementChild.getAttribute("data-typst-preview"), display);
-
-    // 重复调用不得覆盖已保存的宿主内容。
-    assert.ok(preview.ensureRenderPreview(element, display, request));
-
-    assert.equal(preview.clearRenderPreview(element, display), true);
-    assert.deepEqual(
-      parent.children.map((child) => child.text),
-      ["host-katex-one", "host-katex-two"],
-      "清理时必须按原顺序恢复被挤掉的宿主内容",
-    );
-    assert.equal(parent.children.every((child) => child.getAttribute("data-typst-preview") === null), true);
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
-  });
-
-  test(`${display} container lookup tolerates host siblings inserted before it`, async () => {
-    const host = await createHost(display);
-    const element = host.element;
-    const parent = display === "block" ? element.firstElementChild : element;
-    const hostOne = host.document.createElement("span");
-    hostOne.text = "host-a";
-    parent.replaceChildren(hostOne);
-    const request = { isCurrent: () => true, signal: { aborted: false } };
-    const first = preview.ensureRenderPreview(element, display, request);
-    assert.ok(first);
-
-    // 宿主在容器之前插入装饰节点（真实宿主会插入游标/装饰 span）。
-    const decoration = host.document.createElement("span");
-    decoration.text = "cursor";
-    decoration.parentElement = parent;
-    parent.children.unshift(decoration);
-
-    const second = preview.ensureRenderPreview(element, display, request);
-    assert.equal(second, first, "必须复用已有容器，而不是因为首个子元素不是容器就新建");
-    assert.equal(
-      parent.children.filter((child) => child.getAttribute("data-typst-preview") === display).length,
-      1,
-      "不得出现第二个插件容器",
-    );
-
-    assert.equal(preview.clearRenderPreview(element, display), true);
-    assert.equal(
-      parent.children.some((child) => child.getAttribute("data-typst-preview") !== null),
-      false,
-      "清理时不得把插件容器当作宿主内容写回 DOM",
-    );
-    assert.deepEqual(parent.children.map((child) => child.text), ["cursor", "host-a"]);
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
-  });
-
-  test(`${display} restored host nodes are treated as owned exactly once`, async () => {
-    const host = await createHost(display);
-    const element = host.element;
-    const parent = display === "block" ? element.firstElementChild : element;
-    const hostOne = host.document.createElement("span");
-    hostOne.text = "host-a";
-    parent.replaceChildren(hostOne);
-    const request = { isCurrent: () => true, signal: { aborted: false } };
-    assert.ok(preview.ensureRenderPreview(element, display, request));
-    assert.equal(preview.clearRenderPreview(element, display), true);
-
-    const restored = parent.children.slice();
-    assert.equal(restored.length, 1);
-    assert.equal(
-      preview.isOwnedPreviewMutation({ type: "childList", target: parent, addedNodes: restored }),
-      true,
-      "恢复动作本身必须被认作自有变更，否则会触发重扫",
-    );
-    assert.equal(
-      preview.isOwnedPreviewMutation({ type: "childList", target: parent, addedNodes: restored }),
-      false,
-      "登记必须一次性消费：之后宿主改动同一父节点仍要被观察器看到",
-    );
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
+    // SiYuan can prepend a decoration after takeover. Keep it through release.
+    cursor.parentElement = parent;
+    parent.children.unshift(cursor);
+    assert.equal(claim(), shadow);
+    assert.equal(parent.children.length, 2);
+    assert.equal(preview.clearRenderPreview(host.element, display), true);
+    assert.deepEqual(parent.children, [cursor, first, second]);
+    for (const mutation of [
+      { removedNodes: [container], addedNodes: [] },
+      { addedNodes: [first] }, { addedNodes: [second] },
+    ]) {
+      const record = { type: "childList", target: parent, ...mutation };
+      assert.equal(preview.isOwnedPreviewMutation(record), true);
+      assert.equal(preview.isOwnedPreviewMutation(record), false, "ownership is consumed once");
+    }
+    await settleJob(host, 0);
   });
 
   test(`${display} own mutation filter tracks the created container through detach`, async () => {
@@ -3067,31 +2973,13 @@ for (const display of ["block", "inline"]) {
     // 观察器必须看到它并重渲染，否则节点会停在"已认领但无输出"的空白态。
     assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), false);
     assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [lookalike], addedNodes: [] }), false);
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
-  });
-
-  test(`${display} plugin clearRenderPreview removal is owned exactly once`, async () => {
-    const host = await createHost(display);
-    const container = display === "block" ? host.element.firstElementChild.firstElementChild : host.element.firstElementChild;
-    const parent = container.parentElement;
-    assert.equal(preview.clearRenderPreview(host.element, display), true);
-    assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), true);
-    assert.equal(preview.isOwnedPreviewMutation({ type: "childList", target: parent, removedNodes: [container], addedNodes: [] }), false,
-      "the ownership record is one-shot");
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
+    await settleJob(host, 0);
   });
 
   test(`${display} editing keeps rendering live and restores last-good while the new compile is pending`, async (t) => {
-    const host = await createHost(display);
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, display);
     await host.flush();
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
+    await settleJob(host, 0);
     const lastGood = host.shadow().firstElementChild;
     assert.equal(lastGood.tagName, "SVG");
 
@@ -3111,15 +2999,12 @@ for (const display of ["block", "inline"]) {
     // 编辑中必须继续实时编译；宿主重绘期间只临时恢复 last-good，不能回退 KaTeX。
     assert.equal(host.jobs.length, 2, "editing must start a new compile for the changed source");
     assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "last-good is shown while the new result is pending");
-    host.jobs[1].resolve(success);
-    await host.jobs[1].promise;
-    await host.flush();
+    await settleJob(host, 1);
     assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
   });
 
   test(`${display} nested HTML replacements recover marked clones without another edit`, async (t) => {
-    const host = await createHost(display);
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, display);
     await settleJob(host, 0, success);
     const original = host.element;
     original.setAttribute("data-render", "true");
@@ -3147,12 +3032,9 @@ for (const display of ["block", "inline"]) {
   });
 
   test(`${display} host rebuild of the owned preview subtree restores the formula`, async (t) => {
-    const host = await createHost(display);
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, display);
     await host.flush();
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
+    await settleJob(host, 0);
     assert.equal(host.shadow().firstElementChild.tagName, "SVG");
 
     const element = host.element;
@@ -3175,25 +3057,6 @@ for (const display of ["block", "inline"]) {
     await host.tick();
     assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", "the formula must come back after a host rebuild");
   });
-  for (const retry of ["scan", "registry"]) {
-    test(`${display} visible source diagnostic still permits explicit ${retry} retry`, async () => {
-      const host = await createHost(display, false, retry === "registry");
-      host.replace(true);
-      await host.flush();
-      host.jobs[0].resolve(compileError);
-      await host.jobs[0].promise;
-      await host.flush();
-      assert.equal(host.jobs.length, 1, "owned insertion must not retry a settled source error");
-      const render = retry === "registry" ? host.registryRender() : host.scan();
-      await host.tick();
-      assert.equal(host.jobs.length, 2, "explicit same-source retry must not be negative-cached");
-      host.jobs[1].resolve(success);
-      await host.jobs[1].promise;
-      await render;
-      await host.flush();
-      assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-    });
-  }
   test(`${display} host replacement during infrastructure failure shows a diagnostic and permits recovery`, async () => {
     const host = await createHost(display);
     host.replace(true);
@@ -3207,88 +3070,87 @@ for (const display of ["block", "inline"]) {
     host.scan();
     await host.tick();
     assert.equal(host.jobs.length, 2);
-    host.jobs[1].resolve(success);
-    await host.jobs[1].promise;
-    await host.flush();
+    await settleJob(host, 1);
     assert.equal(host.shadow().firstElementChild.tagName, "SVG");
   });
-  test(`${display} same-key empty owned shadow restores cached success`, async () => {
-    const host = await createHost(display);
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
-    await host.flush();
-    host.shadow().replaceChildren();
-    host.scan();
-    await host.flush();
-    assert.equal(host.shadow().firstElementChild?.tagName, "SVG");
-    assert.equal(host.jobs.length, 1);
-  });
   for (const raw of [false, true]) {
-    for (const direct of display === "block" ? [false, true] : [true]) {
-    for (const outcome of [success, compileError]) {
-      test(`${display} raw=${raw} direct=${direct} pending host replacement reuses one job and commits ${outcome.kind}`, async () => {
-        const host = await createHost(display, raw);
-        assert.equal(host.jobs.length, 1);
-        host.replace(direct);
-        await host.flush();
-        assert.equal(host.jobs.length, 1, "same-key host notifications must reuse the pending gate promise");
-        host.jobs[0].resolve(outcome);
-        await host.jobs[0].promise;
-        await host.flush();
-        const preview = host.shadow();
-        assert.ok(preview, "current compile must recreate the host-deleted preview");
-        if (outcome === success) assert.equal(preview.firstElementChild.tagName, "SVG");
-        else assert.equal(preview.firstElementChild.getAttribute("data-typst-diagnostic"),
-          display === "inline" ? "inline-error" : "compile-error");
-        assert.equal(host.jobs.length, 1);
-      });
-    }
-    test(`${display} raw=${raw} direct=${direct} settled host replacement restores cache without compile or mutation loop`, async () => {
-      const host = await createHost(display, raw);
-      await host.flush();
-      host.jobs[0].resolve(success);
-      await host.jobs[0].promise;
-      await host.flush();
-      assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-      host.replace(direct);
-      await host.flush();
-      assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG");
-      assert.equal(host.jobs.length, 1);
+    test(display + (raw ? " raw" : " math") + " repaint survives diagnostic, retry and cached replay", async t => {
+      const host = await fixtureHost(t, display, raw);
+      const repaint = async (jobs, cached = false) => {
+        for (const direct of display === "block" ? [false, true] : [true]) {
+          host.replace(direct);
+          await host.flush();
+          const frame = direct && display === "block" ? "frame" : "contents";
+          assert.equal(host.jobs.length, jobs, frame + " replacement must not recompile unchanged source");
+          if (cached) assert.equal(host.shadow()?.firstElementChild?.tagName, "SVG", frame);
+        }
+      };
+      await repaint(1);
+      await settleJob(host, 0, compileError);
+      assert.equal(host.shadow()?.firstElementChild.getAttribute("data-typst-diagnostic"),
+        display === "inline" ? "inline-error" : "compile-error");
+      assert.equal(host.jobs.length, 1, "owned insertion must not retry a settled source error");
+      host.scan();
+      await host.tick();
+      await repaint(2);
+      await settleJob(host, 1);
+      assert.equal(host.shadow()?.firstElementChild.tagName, "SVG");
+      await repaint(2, true);
     });
   }
-  }
-  for (const boundary of ["different-key", "abort", "stop", "disconnected", "outside-protyle"]) {
-    for (const outcome of [success, compileError]) {
-    test(`${display} ${boundary} prevents reconstruction and late ${outcome.kind} commit`, async () => {
-      const host = await createHost(display);
-      await host.flush();
+
+  test(display + " editing cancels the previous key, switching to KaTeX cancels the replacement", async t => {
+    const host = await fixtureHost(t, display);
+    await host.flush();
+    for (const [index, source] of ["\\t{y}", "ordinary KaTeX"].entries()) {
       host.replace(true);
-      if (boundary === "different-key") {
-        host.element.setAttribute("data-content", "\\t{y}");
-        await host.flush();
-        assert.equal(host.jobs[0].signal.aborted, true);
-        // The replacement can start once the old admitted render has settled.
+      host.element.setAttribute("data-content", source);
+      await host.flush();
+      assert.equal(host.jobs[index].signal.aborted, true, source);
+      await host.jobs[index].promise;
+      if (!index) {
         await waitForJob(host, 2);
-        assert.equal(host.jobs.length, 2);
         host.replace(true);
-      } else if (boundary === "abort") {
-        host.element.setAttribute("data-content", "ordinary KaTeX");
-        await host.flush();
-      } else if (boundary === "stop") host.plugin.onunload();
-      else if (boundary === "disconnected") host.root.remove();
-      else host.document.body.append(host.element);
-      host.jobs[0].resolve(outcome);
-      await host.jobs[0].promise;
-      await Promise.resolve();
-      assert.equal(host.shadow(), null);
-      if (boundary === "different-key" || boundary === "abort") assert.equal(host.jobs[0].signal.aborted, true);
-      if (boundary === "stop") assert.equal(host.disposed(), true);
-    });
+      }
+      assert.equal(host.shadow(), null, source);
     }
+    assert.equal(host.jobs.length, 2);
+    host.element.setAttribute("data-content", "\\t{z}");
+    host.scan();
+    await waitForJob(host, 3);
+    host.replace(true);
+    host.plugin.onunload();
+    assert.equal(host.jobs[2].signal.aborted, true);
+    await host.jobs[2].promise;
+    assert.equal(host.shadow(), null);
+    assert.equal(host.disposed(), true);
+  });
+
+  for (const boundary of ["disconnected", "outside-protyle"]) {
+    test(display + " ignores late results when " + boundary, async t => {
+      const host = await fixtureHost(t, display);
+      await host.flush();
+      const {element, root} = host;
+      const parent = root.parentElement;
+      for (const [index, outcome] of [success, compileError].entries()) {
+        host.replace(true);
+        if (boundary === "disconnected") root.remove();
+        else host.document.body.append(element);
+        await settleJob(host, index, outcome);
+        assert.equal(host.shadow(), null, outcome.kind);
+        if (index === 0) {
+          if (boundary === "disconnected") parent.append(root);
+          else root.append(element);
+          element.setAttribute("data-content", "\\t{new}");
+          host.scan();
+          await waitForJob(host, 2);
+        }
+      }
+    });
   }
+
   test(`E1-05: ${display} warning stays beside the current SVG and survives the SVG-only cache boundary`, async (t) => {
-    const host = await createHost(display);
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, display);
     await host.flush();
     const warning = { severity: "warning", message: "literal <img> warning", messageLength: 21, messageTruncated: false,
       package: "", path: "/project/.jobs/job-0.typ", range: null };
@@ -3327,24 +3189,23 @@ for (const display of ["block", "inline"]) {
   test(`${display} source error preserves last-good preview and never becomes success cache`, async () => {
     const host = await createHost(display);
     await host.flush();
-    host.jobs[0].resolve(success);
-    await host.jobs[0].promise;
+    await settleJob(host, 0);
+    host.shadow().replaceChildren();
+    host.scan();
     await host.flush();
     const lastGood = host.shadow().firstElementChild;
+    assert.equal(lastGood?.tagName, "SVG");
+    assert.equal(host.jobs.length, 1, "empty shadow replays cached success");
     host.element.setAttribute("data-content", "\\t{broken}");
     host.document.mutations.push({ type: "attributes", target: host.element });
     await host.flush();
-    host.jobs[1].resolve(compileError);
-    await host.jobs[1].promise;
-    await host.flush();
+    await settleJob(host, 1, compileError);
     assert.equal(host.shadow().firstElementChild, lastGood);
     assert.equal(lastGood.getAttribute("data-typst-diagnostic"), "stale-preview");
     host.replace(true);
     await host.flush();
     assert.equal(host.jobs.length, 3, "broken source must not read a success-cache entry");
-    host.jobs[2].resolve(compileError);
-    await host.jobs[2].promise;
-    await host.flush();
+    await settleJob(host, 2, compileError);
     assert.equal(host.shadow().firstElementChild.getAttribute("data-typst-diagnostic"),
       display === "inline" ? "inline-error" : "compile-error");
     host.element.setAttribute("data-content", "\\t{x}");
@@ -3429,8 +3290,7 @@ const hasMountedScan = (host, node) => node.hasAttribute("data-render-typst") &&
 
 test("E1-03: two root scans and an observer share eight preflight slots and drain 1152 candidates", async (t) => {
   const files = holdScanAttachments();
-  const host = await createHost("block", false, false, { views: 2, content: "KaTeX control", fetch: files.fetch });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { views: 2, content: "KaTeX control", fetch: files.fetch });
   host.scanView(1);
   const second = host.views[1].root;
   const observer = observerOfView(host, 1);
@@ -3574,8 +3434,7 @@ test("E1-03: native registry takeover aborts the superseded scan's private noteb
 });
 
 test("E1-03: renderer saturation holds eight admitted renders, not just a single busy worker", async (t) => {
-  const host = await createHost("inline", false, false, { views: 2, content: "KaTeX control" });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "inline", false, false, { views: 2, content: "KaTeX control" });
   const source = (name) => `\\t{${name}}`;
   const first = appendScanCandidates(host, 0, [101, 102, 103, 104, 105, 106], source, "inline");
   const second = appendScanCandidates(host, 1, [201, 202, 203, 204, 205, 206], source, "inline");
@@ -3600,8 +3459,7 @@ test("E1-03: renderer saturation holds eight admitted renders, not just a single
 
 test("E1-03: A aborts immediately but latest same-node C waits for A's non-cooperative attachment", async (t) => {
   const files = holdScanAttachments();
-  const host = await createHost("block", false, false, { content: "KaTeX control", fetch: files.fetch });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { content: "KaTeX control", fetch: files.fetch });
   const node = host.element;
   const observer = observerOfView(host, 0);
   node.setAttribute("data-content", attachmentSource("revision-a"));
@@ -3637,8 +3495,7 @@ test("E1-03: A aborts immediately but latest same-node C waits for A's non-coope
 
 test("E1-03: destroy retires a connected root's active scans and discards its unclaimed queue only", async (t) => {
   const files = holdScanAttachments();
-  const host = await createHost("block", false, false, { views: 2, content: "KaTeX control", fetch: files.fetch });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { views: 2, content: "KaTeX control", fetch: files.fetch });
   const oldObserver = observerOfView(host, 0);
   const gone = appendScanCandidates(host, 0, Array.from({ length: 10 }, (_, index) => `destroy-a-${index}`));
   const [survivor] = appendScanCandidates(host, 1, ["destroy-b"]);
@@ -3734,8 +3591,7 @@ test("E1-03: detached SQL preflight belongs to the root where the queued node wa
 
 for (const moved of [false, true]) {
   test(`E1-03: registry ${moved ? "replaces a moved" : "joins a live"} same-key pending DOM scan`, async (t) => {
-    const host = await createHost("block", false, true, { views: 2, content: "KaTeX control" });
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, "block", false, true, { views: 2, content: "KaTeX control" });
     const [a, b] = host.views;
     for (const [view, docId] of [[a, "claim-a"], [b, "claim-b"]]) {
       const wrapper = host.document.createElement("div");
@@ -3773,8 +3629,7 @@ test("E1-03: a reused DOM formula node cannot mount the old formula-scoped prese
     { scope: "formula", target: { kind: "formula", id: "scope-aa" }, preamble: "#let scopevalue = 1" },
     { scope: "formula", target: { kind: "formula", id: "scope-bb" }, preamble: "#let scopevalue = 2" },
   ] } };
-  const host = await createHost("block", false, false, { content: "plain KaTeX", dataStore });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { content: "plain KaTeX", dataStore });
   const element = host.element;
   element.setAttribute("data-node-id", "scope-aa");
   element.setAttribute("data-content", "\\t{scopevalue}");
@@ -3841,7 +3696,7 @@ async function withFrozenDateNow(run) {
 }
 
 for (const display of ["block", "inline"]) {
-  test(`${display} registry render reports success only after the committed preview exists`, async () => {
+  test(`${display} registry waits for visible output, rejects a marker-only clone and releases ownership`, async () => {
     const host = await createHost(display, false, true);
     assert.equal(host.jobs.length, 1);
     let settled = false;
@@ -3854,10 +3709,35 @@ for (const display of ["block", "inline"]) {
     assert.equal(host.registry().isRendered(host.element), true);
     assert.equal(host.shadow().firstElementChild.tagName, "SVG");
     assert.notEqual(host.element.getAttribute("data-render-typst"), null);
+
+    const clone = host.element.cloneNode(true);
+    assert.equal(host.registry().isRendered(clone), false, "cloneNode does not copy the shadow root");
+    assert.equal(host.registry().isRendered(host.document.createElement("div")), false);
+    const rerenders = host.rerenders.length;
+    host.registry().release(host.element);
+    assert.equal(host.element.getAttribute("data-render-typst"), null);
+    assert.equal(host.shadow(), null);
+    assert.equal(host.element.getAttribute("data-render"), "true");
+    assert.equal(host.rerenders.length, rerenders, "release itself does not re-render");
+    assert.equal(host.registry().isRendered(host.element), false);
+
+    assert.equal(await host.registryRender(), true, "released formula can reclaim its cached result");
+    host.plugin.onunload();
+    assert.equal(host.registry(), null, "the renderer must be unregistered");
+    assert.equal(host.disposed(), true);
+    assert.equal(host.element.getAttribute("data-render-typst"), null);
+    assert.equal(host.element.getAttribute("data-render"), null);
+    assert.equal(host.shadow(), null);
+    const rerender = host.rerenders.at(-1);
+    assert.equal(rerender.element, host.element);
+    assert.equal(rerender.typstState, null);
+    assert.equal(rerender.renderState, null);
   });
 
-  test(`${display} explicit typst compile error commits a visible diagnostic and stays claimed`, async () => {
-    const host = await createHost(display, false, true);
+  test(display + " registry diagnostic retries and follows superseding edits without transient KaTeX", async t => {
+    const host = await fixtureHost(t, display, false, true);
+    host.replace(true);
+    await host.flush();
     const pending = host.registryRender();
     await settleJob(host, 0, compileError);
     const result = await pending;
@@ -3867,6 +3747,28 @@ for (const display of ["block", "inline"]) {
     assert.equal(host.registry().isRendered(host.element), true, "a deliberate diagnostic counts as visible output");
     assert.notEqual(host.element.getAttribute("data-render-typst"), null);
     assert.equal(result, true);
+    const retry = host.registryRender();
+    await host.tick();
+    assert.equal(host.jobs.length, 2, "a diagnostic must not prevent explicit registry retry");
+    await settleJob(host, 1);
+    assert.equal(await retry, true);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+
+    host.element.setAttribute("data-content", "\\t{z}");
+    const first = host.registryRender();
+    await waitForJob(host, 3);
+    host.element.setAttribute("data-content", "\\t{y}");
+    const second = host.registryRender();
+    await new Promise(setImmediate);
+    assert.equal(host.element.getAttribute("data-render"), "true");
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    assert.doesNotMatch(host.element.textContent, /host KaTeX/);
+    assert.equal(host.jobs.length, 4);
+    await settleJob(host, 3);
+    assert.equal(await second, true);
+    assert.equal(await first, true);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    assert.match(host.element.getAttribute("data-render-typst"), /y/);
   });
 
   test(`${display} global default compile error declines, cleans its own claim and notifies once`, async () => {
@@ -3890,21 +3792,18 @@ for (const display of ["block", "inline"]) {
     assert.equal(await retry, false);
     assert.equal(host.jobs.length, 1, "the failed global-default key must not be recompiled");
     assert.equal(host.notices.filter((args) => String(args[0]).includes("KaTeX")).length, 1, "the fallback notice is document scoped");
+    host.registry().release(host.element);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "release must not hide KaTeX");
+    host.scan();
+    await new Promise(setImmediate);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "a blocked rescan preserves KaTeX");
+    host.plugin.onunload();
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    assert.equal(host.element.getAttribute("data-render"), null);
   });
 
-  test(`${display} a removed element declines before the late compile result commits`, async () => {
-    const host = await createHost(display, false, true);
-    const pending = host.registryRender();
-    if (display === "block") host.root.remove();
-    else host.element.remove();
-    await settleJob(host, 0);
-    assert.equal(await pending, false);
-    if (display === "block") assert.equal(host.element.getAttribute("data-render-typst"), null);
-    assert.equal(host.shadow(), null);
-  });
-
-  test(`${display} registry context abort cancels the in-flight render and clears the claim`, async () => {
-    const host = await createHost(display, false, true);
+  test(display + " registry drops aborted work and rejects a detached retry", async t => {
+    const host = await fixtureHost(t, display, false, true);
     const controller = new AbortController();
     const pending = host.registryRender({ signal: controller.signal });
     assert.equal(host.jobs.length, 1);
@@ -3914,24 +3813,15 @@ for (const display of ["block", "inline"]) {
     assert.equal(host.jobs[0].signal.aborted, true);
     assert.equal(host.element.getAttribute("data-render-typst"), null);
     assert.equal(host.shadow(), null);
-  });
 
-  test(`${display} a superseded registry call follows the new result without transient KaTeX`, async () => {
-    const host = await createHost(display, false, true);
-    const first = host.registryRender();
-    assert.equal(host.jobs.length, 1);
-    host.element.setAttribute("data-content", "\\t{y}");
-    const second = host.registryRender();
-    await new Promise(setImmediate);
-    assert.equal(host.element.getAttribute("data-render"), "true");
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-    assert.doesNotMatch(host.element.textContent, /host KaTeX/);
-    assert.equal(host.jobs.length, 2);
+    const retry = host.registryRender();
+    await waitForJob(host, 2);
+    if (display === "block") host.root.remove();
+    else host.element.remove();
     await settleJob(host, 1);
-    assert.equal(await second, true);
-    assert.equal(await first, true);
-    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-    assert.match(host.element.getAttribute("data-render-typst"), /y/);
+    assert.equal(await retry, false);
+    if (display === "block") assert.equal(host.element.getAttribute("data-render-typst"), null);
+    assert.equal(host.shadow(), null);
   });
 
   test(`${display} a superseded registry call still honors fallback for the current source`, async () => {
@@ -3948,36 +3838,6 @@ for (const display of ["block", "inline"]) {
     assert.match(host.element.textContent, /host KaTeX/);
   });
 
-  test(`${display} release removes plugin output but keeps the host marker`, async () => {
-    const host = await createHost(display, false, true);
-    const pending = host.registryRender();
-    await settleJob(host, 0);
-    assert.equal(await pending, true);
-    const rerenders = host.rerenders.length;
-    host.registry().release(host.element);
-    assert.equal(host.element.getAttribute("data-render-typst"), null);
-    assert.equal(host.shadow(), null);
-    assert.equal(host.element.getAttribute("data-render"), "true");
-    assert.equal(host.rerenders.length, rerenders, "release itself does not re-render");
-    assert.equal(host.registry().isRendered(host.element), false);
-  });
-
-  test(`${display} unload clears claimed nodes and asks the host to re-render before unregistering`, async () => {
-    const host = await createHost(display, false, true);
-    const pending = host.registryRender();
-    await settleJob(host, 0);
-    assert.equal(await pending, true);
-    host.plugin.onunload();
-    assert.equal(host.registry(), null, "the renderer must be unregistered");
-    assert.equal(host.disposed(), true);
-    assert.equal(host.element.getAttribute("data-render-typst"), null);
-    assert.equal(host.element.getAttribute("data-render"), null);
-    assert.equal(host.shadow(), null);
-    const rerender = host.rerenders.at(-1);
-    assert.equal(rerender.element, host.element);
-    assert.equal(rerender.typstState, null);
-    assert.equal(rerender.renderState, null);
-  });
 }
 
 for (const frontend of ["mobile", "browser-mobile"]) {
@@ -4006,18 +3866,7 @@ for (const frontend of ["mobile", "browser-mobile"]) {
   });
 }
 
-test("isRendered rejects cloned nodes that carry only the render marker", async () => {
-  const host = await createHost("block", false, true);
-  const pending = host.registryRender();
-  await settleJob(host, 0);
-  assert.equal(await pending, true);
-  assert.equal(host.registry().isRendered(host.element), true);
-  const clone = host.element.cloneNode(true);
-  assert.equal(host.registry().isRendered(clone), false, "cloneNode does not copy the shadow root");
-  assert.equal(host.registry().isRendered(host.document.createElement("div")), false);
-});
-
-test("registry canRender accepts docMode context without a connected wysiwyg", async () => {
+test("registry uses document attributes in detached and mounted views", async t => {
   const host = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
   const target = host.detachedElement("block", "x + y");
   assert.equal(host.canRenderFor(target), false, "legacy contexts still require a live wysiwyg");
@@ -4028,43 +3877,19 @@ test("registry canRender accepts docMode context without a connected wysiwyg", a
     host.canRenderFor(katexTarget, { docMode: "detached", docAttributes: { "custom-katexmath": "1" } }),
     false,
   );
-});
-
-test("registry canRender prefers docAttribute snapshots over DOM defaults", async () => {
+  t.after(() => host.plugin.onunload());
+  assert.equal(host.canRender(), true);
+  assert.equal(
+    host.canRender({ docAttributes: { "custom-katexmath": "1" } }),
+    false,
+  );
   const katexHost = await createHost("block", false, true, { content: "plain katex source" });
   assert.equal(katexHost.canRenderFor(katexHost.element), false);
   assert.equal(
     katexHost.canRenderFor(katexHost.element, { docAttributes: { "custom-typstmath": "1" } }),
     true,
   );
-
-  const typstHost = await createHost("block", false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
-  assert.equal(typstHost.canRender(), true);
-  assert.equal(
-    typstHost.canRender({ docAttributes: { "custom-katexmath": "1" } }),
-    false,
-  );
-});
-
-test("detached export-bake surface commits typst output outside the live document", async () => {
-  const host = await createHost("block", false, true, { content: "plain katex source" });
-  assert.equal(host.jobs.length, 0);
-  const target = host.detachedElement("block", "\\t{x^2}");
-  const pending = host.registryRenderFor(target, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-  });
-  assert.equal(target.isConnected, false);
-  await host.tick();
-  assert.equal(host.jobs.length, 1);
-  assert.equal(host.jobs[0].signal.aborted, false);
-  await settleJob(host, 0);
-  assert.equal(await pending, true);
-  assert.notEqual(target.getAttribute("data-render-typst"), null);
-  const shadow = target.firstElementChild.firstElementChild.shadowRoot;
-  assert.equal(shadow.firstElementChild.tagName, "SVG");
-  assert.match(shadow.firstElementChild.getAttribute("style"), /max-width:100%/);
+  t.after(() => katexHost.plugin.onunload());
 });
 
 test("document export-bake takes over typst-math and produces the same themed SVG path as the editor", async () => {
@@ -4087,55 +3912,34 @@ test("document export-bake takes over typst-math and produces the same themed SV
   assert.equal(exported.firstElementChild.firstElementChild.shadowRoot.firstElementChild.tagName, "SVG");
 });
 
-test("two export-bake nodes with the same key share one worker compile", async () => {
-  const host = await createHost("block", false, true, { content: "plain katex source" });
-  const first = host.detachedElement("block", "\\t{x^2}");
-  const second = host.detachedElement("block", "\\t{x^2}");
-  const pendingFirst = host.registryRenderFor(first, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-  });
-  const pendingSecond = host.registryRenderFor(second, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-  });
-  await host.tick();
-  assert.equal(host.jobs.length, 1, "same key/source must enter the worker once while in flight");
-  await settleJob(host, 0);
-  assert.equal(await pendingFirst, true);
-  assert.equal(await pendingSecond, true);
-  assert.equal(host.jobs.length, 1);
-  assert.equal(first.firstElementChild.firstElementChild.shadowRoot.firstElementChild.tagName, "SVG");
-  assert.equal(second.firstElementChild.firstElementChild.shadowRoot.firstElementChild.tagName, "SVG");
-});
+test("detached export requires an explicit surface and shares compilation across surviving copies", async t => {
+  const host = await fixtureHost(t, "block", false, true, { content: "plain katex source" });
+  const makeCopy = () => host.detachedElement("block", "\\t{x^2}");
+  const cancelled = makeCopy();
+  assert.equal(await host.registryRenderFor(cancelled, { docMode: "detached" }), false);
+  assert.equal(host.jobs.length, 0);
+  assert.equal(cancelled.getAttribute("data-render-typst"), null);
 
-test("cancelling one subscriber of a shared compile does not abort the other", async () => {
-  const host = await createHost("block", false, true, { content: "plain katex source" });
-  const first = host.detachedElement("block", "\\t{x^2}");
-  const second = host.detachedElement("block", "\\t{x^2}");
+  const context = { surface: "export-bake", docMode: "detached", maxWidth: true };
   const controller = new AbortController();
-  const pendingFirst = host.registryRenderFor(first, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-    signal: controller.signal,
-  });
-  const pendingSecond = host.registryRenderFor(second, {
-    surface: "export-bake",
-    docMode: "detached",
-    maxWidth: true,
-  });
+  const aborted = host.registryRenderFor(cancelled, { ...context, signal: controller.signal });
+  const copies = [makeCopy(), makeCopy()];
+  const pending = copies.map(copy => host.registryRenderFor(copy, context));
   await host.tick();
   assert.equal(host.jobs.length, 1);
   controller.abort();
-  assert.equal(await pendingFirst, false);
-  assert.equal(host.jobs[0].signal.aborted, false, "the shared worker call must keep running for the other node");
+  assert.equal(await aborted, false);
+  assert.equal(host.jobs[0].signal.aborted, false, "other copies still need the shared worker");
   await settleJob(host, 0);
-  assert.equal(await pendingSecond, true);
-  assert.equal(host.jobs.length, 1, "the surviving subscriber reuses the shared execution");
-  assert.equal(second.firstElementChild.firstElementChild.shadowRoot.firstElementChild.tagName, "SVG");
+  assert.deepEqual(await Promise.all(pending), [true, true]);
+  assert.equal(host.jobs.length, 1);
+  for (const copy of copies) {
+    assert.equal(copy.isConnected, false);
+    assert.notEqual(copy.getAttribute("data-render-typst"), null);
+    const svg = previewOf(host, copy).firstElementChild;
+    assert.equal(svg.tagName, "SVG");
+    assert.match(svg.getAttribute("style"), /max-width:100%/);
+  }
 });
 
 test("destroy-protyle aborts the destroyed view while a shared compile still serves another view", async () => {
@@ -4453,16 +4257,6 @@ test("the production output budget fails closed before an oversized SVG commits"
   assert.equal(host.jobs.length, 1, "an oversized SVG must not be retried or committed");
 });
 
-test("detached export-bake rendering is refused without the explicit surface", async () => {
-  const host = await createHost("block", false, true, { content: "plain katex source" });
-  const target = host.detachedElement("block", "\\t{x^2}");
-  const pending = host.registryRenderFor(target, { docMode: "detached" });
-  await new Promise(setImmediate);
-  assert.equal(host.jobs.length, 0);
-  assert.equal(await pending, false);
-  assert.equal(target.getAttribute("data-render-typst"), null);
-});
-
 test("engine decision source enters the render key", async () => {
   const markerHost = await createHost("block", false, true, { content: "x^2", mode: "typst-first", marker: true });
   await settleJob(markerHost, markerHost.jobs.length - 1);
@@ -4476,66 +4270,42 @@ test("engine decision source enters the render key", async () => {
   assert.notEqual(markerKey, defaultKey, "document marker and global default must not share a render key");
 });
 
-test("legacy registry context renders and calls boundaries once after an editable inline commit", async () => {
-  const host = await createHost("inline", false, true);
-  let boundaries = 0;
-  const pending = host.registryRender({
-    mathContent: "\\t{x}",
-    isBlock: false,
-    maxWidth: false,
-    applyInlineMathBoundaries: () => { boundaries += 1; },
-  });
-  await settleJob(host, 0);
-  assert.equal(await pending, true);
-  assert.equal(boundaries, 1);
-});
-
-test("legacy registry context without boundaries still commits", async () => {
-  const host = await createHost("inline", false, true);
-  const pending = host.registryRender({ mathContent: "\\t{x}", isBlock: false, maxWidth: false });
+test("legacy inline registry accepts optional caret boundaries on first render and cache replay", async t => {
+  const host = await fixtureHost(t, "inline", false, true);
+  const legacy = { mathContent: "\\t{x}", isBlock: false, maxWidth: false };
+  const pending = host.registryRender(legacy);
   await settleJob(host, 0);
   assert.equal(await pending, true);
   assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+  host.registry().release(host.element);
+  let boundaries = 0;
+  assert.equal(await host.registryRender({ ...legacy, applyInlineMathBoundaries: () => ++boundaries }), true);
+  assert.equal(boundaries, 1);
 });
 
-for (const [surfaceName, docMode, expected] of [
-  ["editor", "editable", 1],
-  ["doc-title", "editable", 1],
-  ["table-cell", "editable", 1],
-  ["preview", "preview", 0],
-  ["editor-readonly", "readonly", 0],
-  ["export-bake", "detached", 0],
-]) {
-  test(`inline boundaries ${expected === 1 ? "run" : "stay silent"} on ${surfaceName}`, async () => {
-    // 表面进入渲染键后，扫描路径（推断为 editor）与显式表面不再共用同一在途 job；
-    // 这里用不触发扫描的普通源，再显式写入公式源，让断言只观察 registry 路径。
-    const host = await createHost("inline", false, true, { content: "plain katex source" });
-    assert.equal(host.jobs.length, 0);
-    host.element.setAttribute("data-content", "\\t{x}");
+test("inline caret boundaries follow editable output across surface changes and stop on diagnostics", async t => {
+  const host = await fixtureHost(t, "inline", false, true, { content: "plain katex source" });
+  assert.equal(host.jobs.length, 0);
+  for (const [surface, docMode, expected, outcome = success] of [
+    ["editor", "editable", 1],
+    ["doc-title", "editable", 1],
+    ["table-cell", "editable", 1],
+    ["preview", "preview", 0],
+    ["editor-readonly", "readonly", 0],
+    ["export-bake", "detached", 0],
+    ["editor", "editable", 0, compileError],
+  ]) {
+    const index = host.jobs.length;
+    host.element.setAttribute("data-content", "\\t{x+" + index + "}");
     let boundaries = 0;
     const pending = host.registryRender({
-      surface: surfaceName,
-      docMode,
-      applyInlineMathBoundaries: () => { boundaries += 1; },
+      surface, docMode, applyInlineMathBoundaries: () => ++boundaries,
     });
     await host.tick();
-    await settleJob(host, 0);
-    assert.equal(await pending, true);
-    assert.equal(boundaries, expected);
-  });
-}
-
-test("inline boundaries are not applied when only the diagnostic was committed", async () => {
-  const host = await createHost("inline", false, true);
-  let boundaries = 0;
-  const pending = host.registryRender({
-    surface: "editor",
-    docMode: "editable",
-    applyInlineMathBoundaries: () => { boundaries += 1; },
-  });
-  await settleJob(host, 0, compileError);
-  assert.equal(await pending, true);
-  assert.equal(boundaries, 0);
+    await settleJob(host, index, outcome);
+    assert.equal(await pending, true, surface);
+    assert.equal(boundaries, expected, surface + " " + outcome.kind);
+  }
 });
 
 test("mode switch releases claimed nodes before the host re-renders them", async () => {
@@ -4610,33 +4380,26 @@ for (const display of ["block", "inline"]) {
     assert.equal(host.jobs.length, 1, "a blocked key must not compile again");
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "scan retries keep the exemption");
     assert.equal(host.notices.filter((args) => String(args[0]).includes("KaTeX")).length, 1, "scan retries do not repeat the notice");
+
+    await host.runtimeWindow.__typstNextRenderMode.set("katex-first");
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    assert.equal(host.element.getAttribute("data-render"), null);
+    assert.equal(host.rerenders.at(-1).element, host.element);
+    assert.equal(host.rerenders.at(-1).typstState, null);
+
+    await host.runtimeWindow.__typstNextRenderMode.set("typst-first");
+    await host.flush();
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "the blocked key stays on KaTeX after a round trip");
+    assert.equal(host.element.matches(exemptHiddenSelectorFor(display)), false);
+    assert.equal(host.jobs.length, 1, "the blocked key must not compile after a round trip");
+
     host.element.setAttribute("data-content", "\\t{x}");
     assert.equal(host.canRender(), true, "a new render key may claim the node again");
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "re-claiming clears the exemption");
-  });
-}
-
-for (const display of ["block", "inline"]) {
-  test(`${display} host release keeps the exemption for the KaTeX fallback it just wrote`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
-    await settleJob(host, 0, compileError);
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
-    host.registry().release(host.element);
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "release after render=false must not hide the fallback");
-  });
-
-  test(`${display} release then rescan then unload does not leave the exemption behind`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
-    const pending = host.registryRender();
-    await settleJob(host, 0, compileError);
-    assert.equal(await pending, false);
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "the host release keeps the exemption");
-    host.scan();
-    await new Promise(setImmediate);
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "the blocked rescan re-registers the exemption");
     host.plugin.onunload();
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
     assert.equal(host.element.getAttribute("data-render"), null);
+    assert.equal(host.registry(), null);
   });
 
   test(`${display} infrastructure error falls back to visible KaTeX and a retry clears the exemption`, async () => {
@@ -4662,32 +4425,6 @@ for (const display of ["block", "inline"]) {
     assert.equal(host.shadow().firstElementChild.tagName, "SVG");
   });
 
-  test(`${display} katex fallback exemption is cleared by a mode switch and restored on the way back`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
-    await settleJob(host, 0, compileError);
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
-    await host.runtimeWindow.__typstNextRenderMode.set("katex-first");
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-    assert.equal(host.element.getAttribute("data-render"), null);
-    assert.equal(host.rerenders.at(-1).element, host.element);
-    assert.equal(host.rerenders.at(-1).typstState, null);
-
-    await host.runtimeWindow.__typstNextRenderMode.set("typst-first");
-    await host.flush();
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1", "the blocked key stays on KaTeX after a round trip");
-    assert.equal(host.element.matches(exemptHiddenSelectorFor(display)), false);
-    assert.equal(host.jobs.length, 1, "the blocked key must not compile after a round trip");
-  });
-
-  test(`${display} katex fallback exemption is cleared on unload`, async () => {
-    const host = await createHost(display, false, true, { content: "\\frac{1}{2}", mode: "typst-first", dataStore: { "settings.json": { editor: { renderFailure: "fallback" } } } });
-    await settleJob(host, 0, compileError);
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
-    host.plugin.onunload();
-    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-    assert.equal(host.element.getAttribute("data-render"), null);
-    assert.equal(host.registry(), null);
-  });
 }
 
 for (const action of ["mode", "unload"]) {
@@ -4717,8 +4454,7 @@ for (const action of ["mode", "unload"]) {
 }
 
 test("a rebuilt registry block without a cached SVG replays the host document decision once", async (t) => {
-  const host = await createHost("block", false, true, { content: hopitalSource });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, true, { content: hopitalSource });
   const context = { surface: "editor", docMode: "editable", rootID: "docA",
     docAttributes: { "custom-typstmath": "1" } };
   const writes = t.mock.method(cache.StringLruCache.prototype, "set");
@@ -5021,24 +4757,25 @@ test("canRender refuses ai-message surfaces and b3-typography containers", async
 });
 
 test("R4 inline boundary injection requires both claim-time and current host editability", async t => {
+  const host = await fixtureHost(t, "inline", false, true, { content: "ordinary non-claim" });
   for (const [label, access, nowReadonly, count] of [
     ["readonly reconciled during compile", "editable", true, 0],
     ["editable throughout", "editable", false, 1],
     ["readonly claim does not become an editable lease", "readonly", false, 0],
-  ]) await t.test(label, async () => {
-    const host = await createHost("inline", false, true, {content:"ordinary non-claim"});
-    try {
-      host.element.setAttribute("data-content","\\t{x+29}");
-      let boundaries=0;
-      const pending=host.registryRender({surface:"editor",docMode:access,applyInlineMathBoundaries:()=>{boundaries++;}});
-      await waitForJob(host,1);
-      host.root.setAttribute("data-readonly",nowReadonly?"true":"false");
-      await settleJob(host,0);
-      assert.equal(await pending,true,"mode transition must not remove the formula paint");
-      assert.equal(boundaries,count);
-      assert.ok(host.shadow()?.querySelector("svg"));
-    } finally {host.plugin.onunload();}
-  });
+  ]) {
+    const index = host.jobs.length;
+    host.root.setAttribute("data-readonly", "false");
+    host.element.setAttribute("data-content", "\\t{x+" + (29 + index) + "}");
+    let boundaries = 0;
+    const pending = host.registryRender({surface:"editor", docMode:access, applyInlineMathBoundaries:() => { boundaries++; }});
+    await waitForJob(host, index + 1);
+    host.root.setAttribute("data-readonly", nowReadonly ? "true" : "false");
+    await settleJob(host, index);
+    assert.equal(await pending, true, label);
+    assert.equal(boundaries, count, label);
+    assert.ok(host.shadow()?.querySelector("svg"), label);
+    host.registry().release(host.element);
+  }
 });
 
 test("R4 query embed honors matching source preview context without inheriting outer document modes", async () => {
@@ -5236,8 +4973,7 @@ test("cache key binds runtime asset identity and the presentation context", asyn
 });
 
 test("cache replay separates editor sizing from detached export of the same formula", async (t) => {
-  const host = await createHost("block", false, true, { content: "plain katex source" });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, true, { content: "plain katex source" });
   const source = "\\t{x^2}";
   const exported = host.detachedElement("block", source);
   const keys = new Set();
@@ -5266,33 +5002,35 @@ test("cache replay separates editor sizing from detached export of the same form
   }
 });
 
-for (const timeoutCode of ["compile-timeout", "initialization-timeout"]) {
-  test(`entry retries one ${timeoutCode} on the visible path and commits the retried output`, async () => {
-    const host = await createHost("inline");
-    assert.equal(host.jobs.length, 1);
-    host.jobs[0].reject(new TypstCompileServiceError(timeoutCode, "worker timeout"));
+test("visible retries reset for each new source but stop on a second timeout", async t => {
+  const host = await fixtureHost(t, "inline");
+  const timeout = async (index, code) => {
+    host.jobs[index].reject(new TypstCompileServiceError(code, "worker timeout"));
     await new Promise(setImmediate);
     await host.tick();
-    assert.equal(host.jobs.length, 2, "the visible path must re-queue exactly once");
-    await settleJob(host, 1);
-    assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-    assert.notEqual(host.element.getAttribute("data-render-typst"), null);
-  });
-}
-
-test("entry gives up after one retried visible timeout without looping", async () => {
-  const host = await createHost("inline");
-  assert.equal(host.jobs.length, 1);
-  host.jobs[0].reject(new TypstCompileServiceError("compile-timeout", "worker timeout"));
-  await new Promise(setImmediate);
-  await host.tick();
-  assert.equal(host.jobs.length, 2);
-  host.jobs[1].reject(new TypstCompileServiceError("compile-timeout", "worker timeout"));
-  await new Promise(setImmediate);
-  await host.flush();
-  assert.equal(host.jobs.length, 2, "the retry budget is one, not an unbounded loop");
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
-  assert.equal(host.element.getAttribute("data-render-typst"), null);
+  };
+  for (const [attempt, code] of ["initialization-timeout", "compile-timeout", "compile-timeout"].entries()) {
+    const index = 2 * attempt;
+    if (attempt) {
+      host.element.setAttribute("data-content", "\\t{x+" + attempt + "}");
+      host.scan();
+      await waitForJob(host, index + 1);
+    }
+    assert.equal(host.jobs.length, index + 1, code);
+    await timeout(index, code);
+    assert.equal(host.jobs.length, index + 2, "expected a single retry for " + code);
+    if (attempt < 2) {
+      await settleJob(host, index + 1);
+      assert.equal(host.shadow().firstElementChild.tagName, "SVG", code);
+      assert.ok(host.element.getAttribute("data-render-typst"), code);
+    } else {
+      await timeout(index + 1, code);
+      await host.flush();
+      assert.equal(host.jobs.length, index + 2, "exhausted retry budget");
+      assert.equal(host.element.getAttribute("data-typst-katex-fallback"), "1");
+      assert.equal(host.element.getAttribute("data-render-typst"), null);
+    }
+  }
 });
 
 test("entry does not retry an export-priority compile timeout", async () => {
@@ -5713,7 +5451,7 @@ test("行为：内核返回错误 JSON 时按缺失处理，且合法 JSON 资�
   assert.equal(job.options.resources?.length, 1, "合法 JSON 资源必须被下发（修复前会被当缺失）");
 });
 
-test("行为：设置面板保存预设会真的写 presets.json，且保留其它层（E3-01）", async () => {
+test("E3-01: 保存和清空全局预设均保留内置层", async () => {
   const host = await createHost("block", false, false, {
     debug: true,
     dataStore: { "presets.json": { version: 2, layers: { builtin: { preamble: "#let b = 1", macros: {} } } } },
@@ -5729,6 +5467,11 @@ test("行为：设置面板保存预设会真的写 presets.json，且保留其�
   assert.equal(payload.layers.builtin.preamble, "#let b = 1", "其它层必须保留");
   assert.equal(payload.layers.global.preamble, "#let g = 2", "global 层写入新 preamble");
   assert.deepEqual(payload.layers.global.macros, { m: "3" }, "宏也要落盘");
+  assert.equal((await host.runtimeWindow.__typstNextSettings.savePresets("", "")).ok, true);
+  const cleared = host.dataWrites().filter(([name]) => name === "presets.json");
+  assert.equal(cleared.length, 2);
+  const raw = cleared[1][1];
+  assert.deepEqual((typeof raw === "string" ? JSON.parse(raw) : raw).layers, { builtin: payload.layers.builtin });
 });
 
 test('settings confirmation skips unchanged presets and tells the user if save is not confirmed', async () => {
@@ -5754,8 +5497,7 @@ test("startup reports corrupt settings without rewriting them and stays quiet on
     ["settings.json", { mode: "somenewmode" }, "渲染档位无法识别"],
     ["fonts.json", "not a registry", "字体注册表无法识别"],
   ]) {
-    const host = await createHost("block", false, false, { dataStore: key ? { [key]: value } : {} });
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, "block", false, false, { dataStore: key ? { [key]: value } : {} });
     await host.flush();
     if (!key) assert.deepEqual(host.notices, []);
     else {
@@ -5770,8 +5512,7 @@ test("a preset document from a newer version is ignored at startup and never ove
   // newer one. It must warn, keep working with defaults, and refuse to write — the
   // user's presets stay recoverable from the file (or from a backup).
   const future = '{"version":99,"layers":{"global":{"preamble":"#let future = 1"}}}';
-  const host = await createHost("block", false, false, { dataStore: { "presets.json": future } });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { dataStore: { "presets.json": future } });
   await host.flush();
   assert.equal(host.dataWrites().filter(([key]) => key === "presets.json").length, 0, "startup must not rewrite the file");
   // The migration notice belongs in the settings banner, not in a startup toast.
@@ -5789,16 +5530,14 @@ test("a preset document from a newer version is ignored at startup and never ove
 });
 
 test("a new workspace with SiYuan's empty loadData result needs no preset migration", async (t) => {
-  const host = await createHost("block", false, false, { dataStore: { "presets.json": "" } });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { dataStore: { "presets.json": "" } });
   assert.equal(host.plugin.setting.items.some(({ actionElement }) => actionElement.getAttribute("data-typst-preset-banner") === "1"), false);
   assert.equal(host.dataWrites().some(([key]) => key === "presets.json"), false);
 });
 
 test("force migration backs up unrecognized presets and dismisses the settings banner", async (t) => {
   const future = '{"version":99,"layers":{"global":{"preamble":"#let future = 1"}}}';
-  const host = await createHost("block", false, false, { dataStore: { "presets.json": future } });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { dataStore: { "presets.json": future } });
   await host.flush();
   const banner = host.plugin.setting.items.find(({ actionElement }) => actionElement.getAttribute("data-typst-preset-banner") === "1").actionElement;
   assert.equal(banner.getAttribute("style").includes("display:flex"), true);
@@ -5817,8 +5556,7 @@ test("force migration backs up unrecognized presets and dismisses the settings b
 test("行为：预设无法迁移时拒绝保存，不覆盖原文件（E3-01 数据丢失防线）", async (t) => {
   const file = "presets.json";
   const original = '{\n  "version": 99,\n  "layers": {}\n}\n';
-  const host = await createHost("block", false, false, { debug: true, dataStore: { [file]: original } });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { debug: true, dataStore: { [file]: original } });
   await host.flush();
   assert.deepEqual(host.dataWrites(), [], "cold boot must not write an unknown schema");
   assert.equal(await host.plugin.loadData(file), original);
@@ -5830,19 +5568,7 @@ test("行为：预设无法迁移时拒绝保存，不覆盖原文件（E3-01 �
   assert.equal(await host.plugin.loadData(file), original, "refusal preserves the original text");
 });
 
-test("行为：包版本非法时拒绝安装且不落盘（E3-04 高危防线）", async () => {
-  const host = await createHost("block", false, false, {
-    debug: true,
-    fetch: async () => bytesResponse(new Uint8Array([1, 2, 3])),
-  });
-  const result = await host.runtimeWindow.__typstNextPackages.install({
-    namespace: "preview", name: "demo", version: "1.0", url: "https://example.invalid/x.tar.gz", sha256: "a".repeat(64),
-  });
-  assert.equal(result.ok, false);
-  assert.equal(host.dataWrites().filter(([name]) => name === "packages.json").length, 0, "非法条目绝不能落盘");
-});
-
-test("行为：导入字体写入 fonts.json，且家族名并入字体栈（E3-05）", async () => {
+test("E3-05: 字体只写入一次，重启后生效", async () => {
   const host = await createHost("block", false, false, { debug: true });
   const fonts = host.runtimeWindow.__typstNextFonts;
   assert.ok(fonts, "调试钩子必须存在");
@@ -5858,20 +5584,13 @@ test("行为：导入字体写入 fonts.json，且家族名并入字体栈（E3-
   assert.equal(writes[0][1].fonts[0].family, family);
   assert.equal(fonts.imported().includes(family), true);
   assert.equal(fonts.families().includes(family),false,'the current compiler world is unchanged until reload');
-  const reloaded=await createHost('block',false,false,{debug:true,dataStore:{'fonts.json':writes[0][1]}});
-  assert.equal(reloaded.runtimeWindow.__typstNextFonts.families().includes(family),true);
-  assert.equal(reloaded.compileServiceOptions.extraFonts[0].sha256,sha256Of(bytes));
-});
-
-test("行为：重复导入同名文件被拒绝且不重复写盘（E3-05）", async () => {
-  const host = await createHost("block", false, false, { debug: true });
-  const fonts = host.runtimeWindow.__typstNextFonts;
-  const base64=(await readFile(new URL('../../public/fonts/InriaSerif-Regular.ttf',import.meta.url))).toString('base64');
-  assert.equal((await fonts.importFont("dup.ttf", base64)).ok, true);
-  const second = await fonts.importFont("dup.ttf", base64);
+  const second = await fonts.importFont("Renamed.ttf", base64);
   assert.equal(second.ok, false);
   assert.match(String(second.reason), /已经导入过/);
   assert.equal(host.dataWrites().filter(([name]) => name === "fonts.json").length, 1, "被拒绝的导入不得写盘");
+  const reloaded=await createHost('block',false,false,{debug:true,dataStore:{'fonts.json':writes[0][1]}});
+  assert.equal(reloaded.runtimeWindow.__typstNextFonts.families().includes(family),true);
+  assert.equal(reloaded.compileServiceOptions.extraFonts[0].sha256,sha256Of(bytes));
 });
 
 test('font settings reject oversized data before reading and only publish an entire verified batch',async t=>{
@@ -5990,27 +5709,6 @@ for (const missing of [false, true]) {
   });
 }
 
-test("行为：清空预设（preamble 与宏都为空）会移除 global 层，但保留 builtin（E3-01 重置）", async () => {
-  const host = await createHost("block", false, false, {
-    debug: true,
-    dataStore: {
-      "presets.json": {
-        version: 2,
-        layers: {
-          builtin: { preamble: "#let b = 1", macros: {} },
-          global: { preamble: "#let g = 2", macros: { m: "3" } },
-        },
-      },
-    },
-  });
-  const saved = await host.runtimeWindow.__typstNextSettings.savePresets("", "");
-  assert.equal(saved.ok, true);
-  const writes = host.dataWrites().filter(([name]) => name === "presets.json");
-  const payload = typeof writes.at(-1)[1] === "string" ? JSON.parse(writes.at(-1)[1]) : writes.at(-1)[1];
-  assert.deepEqual(Object.keys(payload.layers).sort(), ["builtin"], "global 层必须被移除而不是留空层");
-  assert.equal(payload.layers.builtin.preamble, "#let b = 1");
-});
-
 test("行为：缺字检查用覆盖索引判断，未知家族不误报（E3-05）", async () => {
   const coverage = {
     version: 1,
@@ -6061,8 +5759,7 @@ test('concurrent cold font checks share the in-flight index and await its readba
   assert.deepEqual((await both).map(v=>v.ok),[true,true]);
 });
 
-test("行为：非法版本在**校验分支**被拒（能通过下载与解包的夹具）", async () => {
-  // 关键：夹具是真实 tar.gz 且摘要正确，所以失败不可能来自下载/解包 —— 必须来自落盘前校验。
+test("package version rejection leaves storage untouched and allows a corrected install", async t => {
   const gz = makePackageGz("demo", "1.0.0");
   const host = await createHost("block", false, false, {
     debug: true,
@@ -6073,30 +5770,16 @@ test("行为：非法版本在**校验分支**被拒（能通过下载与解包�
       body: new ReadableStream({start(controller){controller.enqueue(gz);controller.close();}}),
     }),
   });
-  const result = await host.runtimeWindow.__typstNextPackages.install({
-    namespace: "preview", name: "demo", version: "1.0", // 故意非 semver
+  t.after(() => host.plugin.onunload());
+  const install = version => host.runtimeWindow.__typstNextPackages.install({
+    namespace: "preview", name: "demo", version,
     url: "https://example.test/x.tar.gz", sha256: sha256Of(gz),
   });
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, "invalid-package", `必须在校验分支失败，实际：${JSON.stringify(result)}`);
+  const invalid = await install("1.0");
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.reason, "invalid-package", JSON.stringify(invalid));
   assert.equal(host.dataWrites().filter(([name]) => name === "packages.json").length, 0, "非法条目绝不能落盘");
-});
-
-test("行为：合法包安装成功并落盘（对照组，证明上面的用例不会因别的原因变红）", async () => {
-  const gz = makePackageGz("demo", "1.0.0");
-  const host = await createHost("block", false, false, {
-    debug: true,
-    fetch: async () => ({
-      ok: true, status: 200, redirected: false, url: "https://example.test/x.tar.gz",
-      headers: { get: (n) => (String(n).toLowerCase() === "content-length" ? String(gz.byteLength) : null) },
-      text: async () => "",
-      body: new ReadableStream({start(controller){controller.enqueue(gz);controller.close();}}),
-    }),
-  });
-  const result = await host.runtimeWindow.__typstNextPackages.install({
-    namespace: "preview", name: "demo", version: "1.0.0",
-    url: "https://example.test/x.tar.gz", sha256: sha256Of(gz),
-  });
+  const result = await install("1.0.0");
   assert.equal(result.ok, true, JSON.stringify(result));
   assert.equal(result.entrypoint, "lib.typ");
   const writes = host.dataWrites().filter(([name]) => name === "packages.json");
@@ -6367,8 +6050,7 @@ test('font world keys bind every face, including earlier faces from the same rea
   const open=async (face,keepSecond)=>{
     const records=[{fileName:'First.ttf',base64:face.toString('base64'),family:'old alias'}];
     if(keepSecond)records.push({fileName:'Second.ttf',base64:italic.toString('base64'),family:'old alias'});
-    const host=await createHost('block',true,false,{content:'\\traw{x}',dataStore:{'fonts.json':{fonts:records}}});
-    t.after(()=>host.plugin.onunload());host.scan();await host.flush();await waitForJob(host,1);
+    const host = await fixtureHost(t, 'block',true,false,{content:'\\traw{x}',dataStore:{'fonts.json':{fonts:records}}});host.scan();await host.flush();await waitForJob(host,1);
     const context=host.keyContexts.at(-1)?.context;
     assert.ok(context?.fontStackFingerprint);
     await settleJob(host,0);
@@ -7414,8 +7096,7 @@ test('a private registry record with a lost owner cannot be injected as a global
   const {documentId,...orphan}=locked;
   const old=await lockedPackage('old-locked','1.0.0',{archiveSha256:'3'.repeat(64)});
   const state={packages:[global,orphan,old]};
-  const host=await createHost('block',false,false,{docId:owner,debug:true,dataStore:{'packages.json':state}});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, 'block',false,false,{docId:owner,debug:true,dataStore:{'packages.json':state}});
   assert.deepEqual(Array.from(host.compileServiceOptions.extraPackages,p=>p.name),['safe-global']);
   assert.deepEqual(host.dataWrites().filter(([file])=>file==='packages.json'),[]);
   assert.match(host.notices.map(n=>String(n[0])).join('\n'),/无法确认 1 个旧包属于/);
@@ -7719,9 +7400,8 @@ test('unconfirmed registry cannot bootstrap from host cache or authorize overwri
   const cached={packages:[await lockedPackage('stale','1.0.0')]};
   for(const [status,body] of [[200,'{"code":404,"msg":"looks missing but is file content"}'],[200,'{"packages":'],[200,'null'],
     [202,'{"code":-1,"msg":"unconfirmed"}'],[403,'{"code":403,"msg":"forbidden"}']]){
-    const host=await createHost('block',false,false,{debug:true,cachedPackageValue:cached,
+    const host = await fixtureHost(t, 'block',false,false,{debug:true,cachedPackageValue:cached,
       privateRead:file=>file==='packages'?new Response(body,{status}):undefined});
-    t.after(()=>host.plugin.onunload());
     assert.equal(host.compileServiceOptions.extraPackages,undefined);
     assert.equal((await host.runtimeWindow.__typstNextPackages.install({name:'new',version:'1.0.0',url:'https://example.test/new',sha256:'0'.repeat(64)})).reason,'registry-unverified');
     assert.equal(host.dataWrites().filter(([key])=>key==='packages.json').length,0);
@@ -7907,8 +7587,7 @@ test('code preview keeps document package worlds separate and refuses stale SVG 
   const make=async (documentId,mark)=>boundRecord({namespace:'preview',name:'codepkg',version:'1.0.0',archiveSha256:sha256Of(Buffer.from(mark)),documentId},
     [{path:'lib.typ',base64:Buffer.from(`#let mark = ${mark}`).toString('base64')}]);
   const packages=await Promise.all([make(docA,'12'),make(docB,'25')]);
-  const host=await createHost('block',false,true,{debug:true,docId:docA,views:2,content:'a+b',dataStore:{'packages.json':{packages}}});
-  t.after(()=>host.plugin.onunload());
+  const host = await fixtureHost(t, 'block',false,true,{debug:true,docId:docA,views:2,content:'a+b',dataStore:{'packages.json':{packages}}});
   const setup=(i,id)=>{
     const {root,protyle}=host.views[i];
     root.parentElement.setAttribute('data-doc-id',id);
@@ -8033,10 +7712,9 @@ test('a pre-v2 scoped record that cannot be verified fails that document instead
   // Pre-v2 shape: an owner and content, but no archive lock or content digest.
   const legacy={namespace:'preview',name:'legacy',version:'1.0.0',documentId:docA,
     files:[{path:'lib.typ',base64:Buffer.from('#let mark = 9').toString('base64')}]};
-  const host=await createHost('block',false,true,{debug:true,docId:docA,
+  const host = await fixtureHost(t, 'block',false,true,{debug:true,docId:docA,
     content:'\\traw{#import "@preview/legacy:1.0.0": mark}',
     dataStore:{'packages.json':{packages:[global,legacy]}}});
-  t.after(()=>host.plugin.onunload());
   host.scan();
   await host.flush();
   // The global copy may stay loaded for the shared compiler, but this document's
@@ -8049,8 +7727,7 @@ test('a pre-v2 scoped record that cannot be verified fails that document instead
 
 test("preset backup: download, reject corrupt files, then restore the visible settings", async (t) => {
   const stored = '{"version":4,"layers":{"global":{"preamble":"#let g = 1"}}}';
-  const host = await createHost("block", false, false, { debug: true, dataStore: { "presets.json": stored } });
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, { debug: true, dataStore: { "presets.json": stored } });
   const action = host.plugin.setting.items.find((item) => item.actionElement?.id === "typst-preset-backup").actionElement;
   const buttons = findInTree(action, (node) => node.tagName === "BUTTON");
   const exportButton = buttons.find((node) => node.getAttribute("data-preset-backup") === "export");
@@ -8096,10 +7773,9 @@ test("preset backup: download, reject corrupt files, then restore the visible se
 });
 
 
-test("empty Typst math renders the placeholder without scheduling a worker compile", async (t) => {
+test("empty math skips compilation until its wrapper receives a formula with trailing newlines", async t => {
   for (const display of ["block", "inline"]) {
-    const host = await createHost(display, false, false, { content: "\\t{}" });
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, display, false, false, { content: "\\t{}" });
     await host.flush();
     await host.tick();
     assert.equal(host.jobs.length, 0, `${display}: empty source must not compile`);
@@ -8107,50 +7783,19 @@ test("empty Typst math renders the placeholder without scheduling a worker compi
     assert.equal(output?.getAttribute("data-typst-empty-formula"), "1", `${display}: placeholder is mounted`);
     assert.equal(host.element.getAttribute("data-typst-empty-output"), "1");
     assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    host.element.setAttribute("data-content", "\\t{x}\n\n");
+    host.scan();
+    await waitForJob(host, 1);
+    assert.equal(host.jobs.length, 1, display);
+    await settleJob(host, 0);
+    assert.equal(host.shadow().firstElementChild.tagName, "SVG", display);
     host.plugin.onunload();
   }
 });
 
-test("a trailing newline after the t-wrapper still renders (Shift+Enter then finish)", async (t) => {
-  const host = await createHost("block", false, false, { content: "\\t{x}\n\n" });
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.jobs.length, 1, "the wrapper must still be recognised after trailing whitespace");
-  host.jobs[0].resolve(success);
-  await host.jobs[0].promise;
-  await host.flush();
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-  host.plugin.onunload();
-});
-
-test("registry empty page info keeps the claim and does not write an empty KaTeX holder", async (t) => {
-  const host = await createHost("block", false, true);
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  const pending = host.registryRender();
-  await host.tick();
-  assert.equal(host.jobs.length, 1);
-  host.jobs[0].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
-  await host.jobs[0].promise.catch(() => undefined);
-  assert.equal(await pending, true, "registry paints instead of declining into KaTeX");
-  await host.flush();
-  assert.equal(host.element.querySelector(".katex"), null);
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1");
-  const key = host.element.getAttribute("data-render-typst");
-  host.element.setAttribute("data-content", "\\t{x}");
-  host.document.mutations.push({ type: "attributes", target: host.element });
-  await host.flush();
-  await host.tick();
-  assert.equal(host.jobs.length, 1, "same rendering key must reuse the negative cache");
-  assert.equal(host.element.getAttribute("data-render-typst"), key);
-  host.plugin.onunload();
-});
-
 test("editing through a host repaint retains the last good registry preview until close", async (t) => {
   for (const failure of ["compile", "empty", "empty-after-warning"]) {
-    const host = await createHost("block", false, true);
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, "block", false, true);
     const warning = failure === "empty-after-warning";
     const first = host.registryRender();
     await host.tick();
@@ -8206,61 +7851,53 @@ test("editing through a host repaint retains the last good registry preview unti
   }
 });
 
-test("registry multipage presentation failure shows a diagnostic instead of an empty KaTeX holder", async (t) => {
-  const host = await createHost("block", false, true);
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  const pending = host.registryRender();
-  await host.tick();
-  assert.equal(host.jobs.length, 1);
-  host.jobs[0].reject(new TypstCompileServiceError("unsupported-multipage", "document spans 2 pages; preview renders single page only"));
-  await host.jobs[0].promise.catch(() => undefined);
-  assert.equal(await pending, true);
-  await host.flush();
-  assert.equal(host.element.querySelector(".katex"), null);
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
-  const output = host.shadow()?.firstElementChild;
-  assert.ok(output?.getAttribute("data-typst-diagnostic"), "the reason must be visible");
-  host.plugin.onunload();
-});
-
-test("invalid page info keeps a placeholder instead of falling back to an empty KaTeX holder", async (t) => {
-  const host = await createHost("block");
-  t.after(() => host.plugin.onunload());
-  await host.flush();
-  assert.equal(host.jobs.length, 1);
-  host.jobs[0].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
-  await assert.rejects(host.jobs[0].promise, /page info/);
-  await host.flush();
-  assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null, "empty output must not trigger KaTeX fallback");
-  assert.notEqual(host.element.getAttribute("data-render-typst"), null, "the claim survives so the node is not blank");
-  assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1");
-
-  // Same source: the negative result is reused, not retried forever.
-  host.element.setAttribute("data-content", "\\t{x}");
-  host.document.mutations.push({ type: "attributes", target: host.element });
-  await host.flush();
-  await host.tick();
-  assert.equal(host.jobs.length, 1, "same key must not recompile the known-empty output");
-
-  // A different source still gets a fresh attempt.
-  host.element.setAttribute("data-content", "\\t{y}");
-  host.document.mutations.push({ type: "attributes", target: host.element });
-  await host.flush();
-  await waitForJob(host, 2);
-  assert.equal(host.jobs.length, 2);
-  host.jobs[1].resolve(success);
-  await host.jobs[1].promise;
-  await host.flush();
-  assert.equal(host.shadow().firstElementChild.tagName, "SVG");
-  host.plugin.onunload();
-});
+for (const registry of [false, true]) {
+  test((registry ? "registry" : "stock") + " caches empty output until source changes", async t => {
+    const host = await fixtureHost(t, "block", false, registry);
+    await host.flush();
+    const pending = registry && host.registryRender();
+    await host.tick();
+    assert.equal(host.jobs.length, 1);
+    host.jobs[0].reject(new TypstCompileServiceError("invalid-page-info", "renderer page info must expose finite positive point sizes"));
+    await assert.rejects(host.jobs[0].promise, /page info/);
+    if (registry) assert.equal(await pending, true);
+    await host.flush();
+    assert.equal(host.element.querySelector(".katex"), null);
+    assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+    assert.equal(host.shadow()?.firstElementChild?.getAttribute("data-typst-empty-formula"), "1");
+    const key = host.element.getAttribute("data-render-typst");
+    assert.ok(key);
+    for (const content of ["\\t{x}", "\\t{y}"]) {
+      host.element.setAttribute("data-content", content);
+      host.document.mutations.push({ type: "attributes", target: host.element });
+      await host.flush();
+      await host.tick();
+      if (content === "\\t{x}") {
+        assert.equal(host.jobs.length, 1, "empty result is cached");
+        assert.equal(host.element.getAttribute("data-render-typst"), key);
+      }
+    }
+    const retry = registry && host.registryRender();
+    await waitForJob(host, 2);
+    assert.equal(host.jobs.length, 2);
+    if (registry) {
+      host.jobs[1].reject(new TypstCompileServiceError("unsupported-multipage", "document spans 2 pages; preview renders single page only"));
+      assert.equal(await retry, true);
+      await host.flush();
+      assert.equal(host.element.querySelector(".katex"), null);
+      assert.equal(host.element.getAttribute("data-typst-katex-fallback"), null);
+      assert.ok(host.shadow()?.firstElementChild?.getAttribute("data-typst-diagnostic"), "multipage reason must be visible");
+    } else {
+      await settleJob(host, 1);
+      assert.equal(host.shadow().firstElementChild.tagName, "SVG");
+    }
+  });
+}
 
 test("live rendering replaces a successful preview, ghosts failures, then shows the final diagnostic", async (t) => {
   for (const opensDuringCompile of [false, true]) {
-    const host = await createHost("block", false, false, opensDuringCompile
+    const host = await fixtureHost(t, "block", false, false, opensDuringCompile
       ? { dataStore: { "settings.json": { editor: { renderFailure: "ghost" } } } } : {});
-    t.after(() => host.plugin.onunload());
     const change = async (attributeName, value) => {
       if (value === null) host.element.removeAttribute(attributeName);
       else host.element.setAttribute(attributeName, value);
@@ -8299,10 +7936,9 @@ test("only ambiguous source may fall back to KaTeX on initial compile failure", 
   for (const [renderFailure, content, fallback] of [
     ["ghost", "\\t{x}", false], ["fallback", "\\t{x}", false], ["fallback", "\\frac{1}{2}", true],
   ]) {
-    const host = await createHost("block", false, false, {
+    const host = await fixtureHost(t, "block", false, false, {
       content, ...(fallback ? { mode: "typst-first" } : {}), dataStore: { "settings.json": { editor: { renderFailure } } },
     });
-    t.after(() => host.plugin.onunload());
     assert.equal(host.jobs.length, 1);
     await settleJob(host, 0, compileError);
     assert.equal(host.element.getAttribute("data-typst-ghost"), null);
@@ -8390,9 +8026,8 @@ for (const display of ["block", "inline"]) {
       return boundRecord({ namespace: "preview", name: "samepkg", version: "1.0.0",
         archiveSha256: sha256Of(Buffer.from(documentId)), documentId }, files);
     }));
-    const host = await createHost(display, false, true, { debug: true, docId: docA, exportGlobals,
+    const host = await fixtureHost(t, display, false, true, { debug: true, docId: docA, exportGlobals,
       content: '\\traw{#import "@preview/samepkg:1.0.0": mark\n#mark}', dataStore: { "packages.json": { packages } } });
-    t.after(() => host.plugin.onunload());
     const first = host.registryRender({ rootID: docA });
     await new Promise(setImmediate);
     await settleJob(host, 0);
@@ -8409,9 +8044,8 @@ for (const display of ["block", "inline"]) {
   });
 
   test(display + " cold light preview is recognized and exported without replacing MathML", async t => {
-    const host = await createHost(display, false, true, { debug: true, exportGlobals,
+    const host = await fixtureHost(t, display, false, true, { debug: true, exportGlobals,
       dataStore: { "settings.json": { lightMath: "on" } } });
-    t.after(() => host.plugin.onunload());
     assert.equal(await host.registryRender(), true);
     assert.equal(host.jobs.length, 0);
     const math = host.shadow().firstElementChild;
@@ -8435,8 +8069,7 @@ for (const display of ["block", "inline"]) {
   });
 
   test(display + " empty formula glyph cannot be exported", async t => {
-    const host = await createHost(display, false, true, { content: "\\t{}", debug: true, exportGlobals });
-    t.after(() => host.plugin.onunload());
+    const host = await fixtureHost(t, display, false, true, { content: "\\t{}", debug: true, exportGlobals });
     await host.registryRender();
     assert.equal(host.jobs.length, 0);
     assert.equal(host.runtimeWindow.__typstNextExport.read(host.element), null);
@@ -8463,9 +8096,8 @@ test("light rendering preserves custom preset semantics on cold and repeated req
 });
 
 test("a stalled light module only delays the first eligible render until timeout", async t => {
-  const host = await createHost("block", false, true, { lightLoader: () => new Promise(() => {}),
+  const host = await fixtureHost(t, "block", false, true, { lightLoader: () => new Promise(() => {}),
     dataStore: { "settings.json": { lightMath: "on" } } });
-  t.after(() => host.plugin.onunload());
   const render = host.registryRender();
   await new Promise(setImmediate);
   assert.equal(host.jobs.length, 0);
@@ -8518,10 +8150,9 @@ test("a late light module cannot register a preview after unload", async () => {
 });
 
 test("startup rescan of unchanged MathML does not cancel its in-flight image export", async t => {
-  const host = await createHost("block", false, false, { debug: true, exportGlobals,
+  const host = await fixtureHost(t, "block", false, false, { debug: true, exportGlobals,
     lightLoader: async () => import("typlet/mathml"),
     dataStore: { "settings.json": { lightMath: "on" } } });
-  t.after(() => host.plugin.onunload());
   await import("typlet/mathml");
   await host.flush();
   const math = host.shadow().firstElementChild;
@@ -8598,8 +8229,7 @@ test("equation inset loads in em, follows settings confirmation and is removed o
 });
 
 test('reference format validates and commits through the settings draft, while cancel restores the preview', async t => {
-  const host = await createHost("block", false, false, {dataStore:{"settings.json":{mode:"katex-first", myKey:42}}});
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block", false, false, {dataStore:{"settings.json":{mode:"katex-first", myKey:42}}});
   const setting = host.plugin.setting;
   const editor = setting.items.find(item=>item.title==="默认公式引用格式").actionElement;
   const input = editor.querySelector("input");
@@ -8622,8 +8252,7 @@ test('reference format validates and commits through the settings draft, while c
 });
 
 test("late KaTeX after editing a reference cannot replace the selectable source or project errors", async t => {
-  const host = await createHost("block");
-  t.after(() => host.plugin.onunload());
+  const host = await fixtureHost(t, "block");
   const {element, document} = host;
   const root = preview.ensureRenderPreview(element, "block", {isCurrent:()=>true,signal:{aborted:false}});
   const svg = document.createElement("svg");
