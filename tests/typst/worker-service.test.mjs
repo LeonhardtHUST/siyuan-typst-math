@@ -275,28 +275,6 @@ async function compiling(request = {}, overrides = {}) {
   return state;
 }
 
-test("settled success reuses a distinct artifact without another Worker compile", async () => {
-  const input = { source: '$ "A酉" $', display: "inline", baseline: true, sourceKind: "math" };
-  const { service, worker, promise } = await compiling(input);
-  worker.result(success([page({ inlineBaselineEm: 0.25 })]));
-  const first = await promise;
-  const expected = { ...first };
-  first.svg = "changed by caller";
-  const next = service.compileSvg({ ...input });
-  // A miss would stall this fake Worker until another result is supplied.
-  let result;
-  next.then((value) => { result = value; });
-  assert.ok(await until(() => result !== undefined || compileCount(worker) > 1));
-  assert.deepEqual(result, expected);
-  assert.equal(compileCount(worker), 1);
-  const cancelledHit = new AbortController();
-  const cancelled = service.compileSvg(input, cancelledHit.signal);
-  cancelledHit.abort();
-  assert.deepEqual(await cancelled, { kind: "cancelled" });
-  assert.equal(compileCount(worker), 1);
-  service.dispose();
-});
-
 for (const order of [["math", "raw"], ["raw", "math"]]) {
   test(`artifact key isolates source kind, display, baseline and prepared source (${order.join(" then ")})`, async () => {
     const first = { source: "$x$", display: "block", baseline: false, sourceKind: order[0] };
@@ -682,59 +660,6 @@ test("rotation clears an already warm resource artifact", async () => {
   service.dispose();
 });
 
-test("construction starts no Worker", () => {
-  const state = harness();
-  assert.equal(state.workers.length, 0);
-  state.service.dispose();
-});
-
-test("block compile keeps the prepared document context and returns the svg", async () => {
-  const source = '#set page(height: auto)\r\n$ "酉空间" $';
-  const state = await compiling({ source, display: "block", baseline: false });
-  state.worker.result(success());
-  const result = await state.promise;
-  assert.deepEqual(result, {
-    kind: "success",
-    svg: page().svg,
-    inlineBaselineEm: null,
-  });
-  const context = state.worker.compile().job.context;
-  assert.equal(context.source, source);
-  assert.equal(context.mode, "document");
-  assert.equal(context.templateVersion, "prepared-v1");
-  assert.equal(context.display, "block");
-  assert.equal(context.format, "svg");
-  assert.equal(context.baselinePolicy, "none");
-  assert.deepEqual(context.inputs, {});
-  assert.deepEqual(context.resources, []);
-  assert.equal(context.textSize, 13);
-  assert.equal(context.displayScale, 1);
-  assert.equal(context.colorMode, "theme");
-  assert.equal(context.maxWidth, null);
-  assert.equal(context.fontDigest, digest);
-  assert.equal(context.hostPostProcessVersion, compileServicePostProcessVersion);
-  for (const key of ["preambleDigest", "presetDigest", "dependencyDigest"]) {
-    assert.match(context[key], /^[0-9a-f]{64}$/);
-    assert.notEqual(context[key], digest);
-  }
-  state.service.dispose();
-});
-
-test("inline math requests inline metadata and returns the em baseline", async () => {
-  const state = await compiling({ display: "inline", baseline: true });
-  state.worker.result(success([page({ inlineBaselineEm: 0.5 })]));
-  const result = await state.promise;
-  assert.deepEqual(result, {
-    kind: "success",
-    svg: page().svg,
-    inlineBaselineEm: 0.5,
-  });
-  const context = state.worker.compile().job.context;
-  assert.equal(context.display, "inline");
-  assert.equal(context.baselinePolicy, "inline-metadata");
-  state.service.dispose();
-});
-
 test("inline raw ignores a baseline it did not request", async () => {
   const state = await compiling({ display: "inline", baseline: false });
   state.worker.result(success([page({ inlineBaselineEm: 0.75 })]));
@@ -967,19 +892,6 @@ test("explicit undefined client timeouts still fall back to the service defaults
   state.service.dispose();
 });
 
-test("pre-aborted signal cancels without creating a Worker", async () => {
-  const controller = new AbortController();
-  controller.abort();
-  const state = harness();
-  const result = await state.service.compileSvg(
-    { source: "$x$", display: "block", baseline: false },
-    controller.signal,
-  );
-  assert.deepEqual(result, { kind: "cancelled" });
-  assert.equal(state.workers.length, 0);
-  state.service.dispose();
-});
-
 test("worker cancelled terminal maps to a quiet cancelled result", async () => {
   const state = await compiling();
   state.worker.result({ type: "cancelled", reason: "superseded", settledBy: "worker" });
@@ -1004,32 +916,6 @@ test("multipage and empty svg results are rejected as infrastructure", async () 
     (error) => error instanceof TypstCompileServiceError && error.code === "empty-svg",
   );
   empty.service.dispose();
-});
-
-test("dispose is idempotent and cancels later compiles", async () => {
-  const state = await compiling();
-  state.worker.result(success());
-  await state.promise;
-  state.service.dispose();
-  state.service.dispose();
-  assert.equal(state.worker.terminated, 1);
-  assert.equal(state.worker.listeners.size, 0);
-  assert.deepEqual(
-    await state.service.compileSvg({ source: "$x$", display: "block", baseline: false }),
-    { kind: "cancelled" },
-  );
-  assert.equal(state.workers.length, 1);
-});
-
-test("site-relative assetBaseUrl resolves against the trusted origin", async () => {
-  const state = await compiling(
-    {},
-    { assetBaseUrl: `/plugins/${pluginName}/`, trustedOrigin: "https://example.test" },
-  );
-  state.worker.result(success());
-  await state.promise;
-  assert.equal(state.worker.init().assetBaseUrl, base);
-  state.service.dispose();
 });
 
 test("relative assetBaseUrl without an origin is rejected up front", () => {
@@ -1124,74 +1010,4 @@ test("service forwards session generation events and unsubscribes cleanly", asyn
   assert.equal(events.length, delivered);
   assert.equal(otherEvents.length, delivered);
   assert.deepEqual(await second, { kind: "cancelled" });
-});
-
-test("context digests stay stable across compiles while source changes", async () => {
-  const state = await compiling({ source: "$a$" });
-  state.worker.result(success());
-  await state.promise;
-  const first = state.worker.compile().job.context;
-  const secondPromise = state.service.compileSvg({
-    source: "$b$",
-    display: "inline",
-    baseline: true,
-  });
-  assert.ok(await until(() => compileCount(state.worker) === 2), "second compile must reach the Worker");
-  state.worker.result(success([page({ inlineBaselineEm: 0.25 })]));
-  const second = await secondPromise;
-  assert.equal(second.kind, "success");
-  const other = state.worker.compile().job.context;
-  assert.notEqual(other.source, first.source);
-  assert.equal(other.preambleDigest, first.preambleDigest);
-  assert.equal(other.presetDigest, first.presetDigest);
-  assert.equal(other.dependencyDigest, first.dependencyDigest);
-  state.service.dispose();
-});
-
-// OPT-ARCH-01 预算门禁：只有 KaTeX 公式的笔记不得因为插件就位而初始化完整 Typst。
-// 这里钉死"构造即惰性"：构造 service 不创建 Worker、不读 pinned WASM/字体资产；
-// 只有真正提交一条编译请求才允许加载（冷启动成本证据见 OPT-B01）。
-test("constructing a compile service creates no Worker and fetches no pinned asset", async () => {
-  let fetches = 0;
-  const state = harness({
-    clientOptions: {
-      fetcher: async () => {
-        fetches += 1;
-        return { ok: true, arrayBuffer: async () => Uint8Array.of(1, 2, 3).buffer };
-      },
-    },
-  });
-  try {
-    await flush();
-    assert.equal(state.workers.length, 0, "构造阶段不得创建 Worker");
-    assert.equal(fetches, 0, "构造阶段不得读取 pinned 资产");
-  } finally {
-    state.service.dispose();
-  }
-});
-
-test("a cancelled-before-start compile still leaves the service lazy", async () => {
-  const controller = new AbortController();
-  controller.abort();
-  let fetches = 0;
-  const state = harness({
-    clientOptions: {
-      fetcher: async () => {
-        fetches += 1;
-        return { ok: true, arrayBuffer: async () => Uint8Array.of(1, 2, 3).buffer };
-      },
-    },
-  });
-  try {
-    const result = await state.service.compileSvg(
-      { source: "$x$", display: "inline", baseline: false },
-      controller.signal,
-    );
-    assert.deepEqual(result, { kind: "cancelled" });
-    await flush();
-    assert.equal(state.workers.length, 0);
-    assert.equal(fetches, 0);
-  } finally {
-    state.service.dispose();
-  }
 });

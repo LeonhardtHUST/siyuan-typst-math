@@ -17,6 +17,7 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 
 | 目的 | 命令 | 说明 |
 |---|---|---|
+| 端到端场景 | `node --run test:e2e` | Node 24、Chrome 或 Chromium、锁定的 WASM 和字体。按文件串行运行，每个文件限时 90 秒 |
 | 全部单元测试（CI 同命令） | `node --test "tests/**/*.test.mjs"` | 自动发现 `tests/` 下的 `*.test.mjs` |
 | 全部单元测试（package script） | `node --run test` 或 `node --run test:unit` | 与上一行等价，见 §3 |
 | 渲染层几何单元测试 | `node --test tests/renderer/svg-geometry.test.mjs` | 直接 import `src/renderer/svg-geometry.ts` |
@@ -77,9 +78,10 @@ Node 内置的 `node:test` 支持以下 glob 和 TypeScript 类型擦除。直�
 - 两个任务都按第 1 节安装依赖并准备资产。单元测试运行 `node --test-timeout=30000 --test "tests/**/*.test.mjs"`，单独报告跳过数；与 P0 一样，每项测试限时 30 秒，悬停计时器或异步渲染未结束时可以定位到具体测试。
 - P0 用默认中文运行真实预设编译。单元测试任务还会在独立的 Node 进程中调用 `setLocaleForTesting('en_US')`，然后载入 `scripts/test/presets-compile.mjs`，核对英文宏诊断。
 - P0 在只启用回环地址的网络命名空间中以普通用户执行 `node scripts/test/ci-p0.mjs tmp/e108-ci-NEW`。运行前须将 `NEW` 换成小写字母、数字或连字符组成的新标识，确保输出目录尚不存在。
-- P0 要求至少一项通过，无失败、无 TODO。最多允许跳过 20 项，每项必须注明原因，且原因须匹配浏览器 DOM 环境或可选的 Temml 后端。其他跳过会使 P0 失败。
+- P0 要求至少一项通过，无失败、无 TODO。最多允许跳过 1 项，仅限未安装可选的 Temml 后端。其他跳过会使 P0 失败。
 - P0 离线构建最多运行 8 分钟，其余步骤最多运行 3 分钟；单项测试仍限时 30 秒。报告记录各步的时间预算、退出码与超时错误码，失败时会输出子进程日志末尾，完整日志保留在本次 P0 目录。
-- MathML 浏览器验证在同一回环网络中以普通用户运行。结果单列在 Actions 日志中，不计入 Node 测试总数或 `ci-p0.json`。本地复验需另跑第 2 节的浏览器命令。
+- P0 在同一回环网络中运行 `node --run test:e2e`，发布前也会执行。它自动收集 `tests/**/*.browser-verify.mjs` 和 `tests/**/*.e2e.mjs`。浏览器脚本覆盖编辑器、工具栏、编号、引用和 MathML 等交互，编译场景通过 Node Worker 线程加载真实 WASM 和字体。结果按文件报告，单独列在 Actions 日志中。
+- 新增测试时，优先在现有场景中验证一段连续操作，避免重复搭建模拟 DOM。协议限制、故障注入、纯算法边界保留单测。涉及思源原生行为时仍须验证真实宿主。
 - 两个任务均不读取 secrets，不发布、不部署、不上传产物；原生宿主门禁不触发远端运行。
 - 已本地复演 P0 的断网命令；本地复演不是 GitHub Actions 实跑。原生思源/跨端证据也不可用这两个任务替代。
 

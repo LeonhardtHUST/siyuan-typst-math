@@ -66,9 +66,87 @@ function verifyScrollbars(css) {
   style.remove();
 }
 
+function verifyToolbar(installPanelViewport, installFormulaToolbar, toolbarCss) {
+  const style = document.createElement("style");
+  style.textContent = ".block__icons{display:flex}.resize__move{flex:1}.b3-tooltips::before{content:'hint'}" + toolbarCss;
+  const panel = document.createElement("div");
+  panel.style.cssText = "position:fixed;left:90%;width:320px;box-sizing:border-box;border:1px solid";
+  const actions = ["refresh", "before", "after", "format", "fold", "wrap", "find", "numbering", "history", "export", "pin"];
+  panel.innerHTML = '<div class="block__icons"><span class="resize__move">公式块</span>'
+    + actions.map(id => '<button class="b3-tooltips" data-typst-assist-action="' + id + '" style="width:32px"></button>').join("")
+    + '<button data-type="close"></button></div>';
+  document.head.append(style);
+  document.body.append(panel);
+  const header = panel.firstElementChild;
+  const get = id => panel.querySelector('[data-typst-assist-action="' + id + '"]');
+  const refresh = get("refresh"), find = get("find"), format = get("format");
+  refresh.setAttribute("aria-label","Refresh");
+  find.title = "Ctrl+F";
+  const group = document.createElement("span");
+  group.className = "typst-assist-controls";
+  format.replaceWith(group);
+  group.append(format);
+  const original = [...header.children];
+  const layout = installFormulaToolbar(panel, actions);
+  installFormulaToolbar(panel, []).dispose();
+  const strip = panel.querySelector("[data-typst-formula-toolbar]");
+  const stop = installPanelViewport(panel);
+  if (strip.scrollWidth > strip.clientWidth || panel.getBoundingClientRect().right > innerWidth - 7)
+    throw Error("opening width failed to fit toolbar or viewport");
+  const lines = [...strip.querySelectorAll("[data-typst-divider]")];
+  const wheel = (fields = {}) => !strip.dispatchEvent(new WheelEvent("wheel", {cancelable:true, deltaY:20, ...fields}));
+  if (lines.length !== 4 || lines.some(line => line.parentElement !== strip || line.ariaHidden !== "true"))
+    throw Error("wrong divider count or ownership");
+  if (wheel() || refresh.title !== "Refresh" || find.title !== "Ctrl+F" || format.parentElement !== group ||
+      header.firstElementChild !== original[0] || header.lastElementChild !== original.at(-1))
+    throw Error("toolbar changed native controls or intercepted scrolling");
+  for (const id of ["before", "fold", "find", "export"]) {
+    const button = strip.querySelector('[data-typst-toolbar-item="' + id + '"]');
+    const line = lines.find(node => node.style.order === button.style.order);
+    button.style.color = "red";
+    button.disabled = true;
+    if (!line || getComputedStyle(line).backgroundColor !== getComputedStyle(lines[0]).backgroundColor ||
+        getComputedStyle(line).opacity !== "0.28" || button.offsetLeft - line.offsetLeft !== 6)
+      throw Error("inconsistent divider " + id);
+    if (line?.offsetWidth !== 1 || line.offsetHeight !== 13 || getComputedStyle(button, "::before").display !== "none")
+      throw Error("divider missing or coupled to tooltip " + id);
+  }
+  stop();
+  if (panel.style.width !== "320px") throw Error("opening width leaked");
+  const dispose = installPanelViewport(panel);
+  panel.style.width = "280px";
+  if (strip.scrollWidth <= strip.clientWidth) throw Error("manual resize lost scrolling");
+  dispose();
+  if (panel.style.width !== "280px") throw Error("manual width overwritten");
+  if (wheel({ctrlKey:true}) || wheel({shiftKey:true}) || wheel({deltaX:5}) || !wheel() || strip.scrollLeft !== 20)
+    throw Error("wheel routing");
+  layout.update(["find","format","refresh"]);
+  if (!(find.offsetLeft < format.offsetLeft && format.offsetLeft < refresh.offsetLeft) ||
+      strip.querySelectorAll("[data-typst-divider]").length !== 2) throw Error("reordering");
+  format.hidden = true;
+  layout.update(["find","format"]);
+  if (!format.hidden || strip.querySelector("[data-typst-divider]") || !refresh.hasAttribute("data-typst-toolbar-hidden"))
+    throw Error("native or custom visibility");
+  layout.update([]);
+  if (strip.querySelectorAll("[data-typst-toolbar-hidden]").length !== actions.length) throw Error("empty toolbar");
+  layout.dispose(); layout.update(["find"]);
+  if (wheel() || original.some((node,i) => node !== header.children[i]) || header.children.length !== original.length ||
+      refresh.hasAttribute("title") || find.title !== "Ctrl+F" || find.style.order || header.querySelector("[data-typst-toolbar-hidden]"))
+    throw Error("toolbar cleanup");
+  const replacement = installFormulaToolbar(panel, actions);
+  header.replaceChildren();
+  replacement.dispose(); replacement.dispose();
+  if (header.children.length) throw Error("restored detached controls");
+  header.remove();
+  installFormulaToolbar(panel, []).dispose();
+  panel.remove();
+  style.remove();
+}
+
 function verifyAxes(installPanelViewport, toolbarCss) {
   const style = document.createElement("style");
-  style.textContent = ".fn__flex-column { display:flex; flex-direction:column; min-height:100%; }" + toolbarCss;
+  style.textContent = ".fn__flex-column { display:flex; flex-direction:column; min-height:100%; }"
+    + ".protyle-util__scroll { border-radius:0 0 12px 12px; }" + toolbarCss;
   const panel = document.createElement("div");
   panel.style.cssText = "position:fixed;left:14px;top:14px;width:510px;display:flex;flex-direction:column;box-sizing:border-box";
   panel.innerHTML = `
@@ -82,6 +160,12 @@ function verifyAxes(installPanelViewport, toolbarCss) {
   document.body.append(panel);
   const pane = panel.querySelector(".protyle-util__scroll");
   const status = panel.querySelector(".typst-editor-status");
+  const corners = getComputedStyle(pane);
+  if (corners.borderBottomLeftRadius !== "0px" || corners.borderBottomRightRadius !== "0px")
+    throw Error("rounded inner corners above the status bar");
+  status.remove();
+  if (corners.borderBottomLeftRadius !== "12px") throw Error("overrode native corners without status bar");
+  pane.after(status);
   const drag = (side, styles) => {
     panel.querySelector(".resize__" + side).dispatchEvent(new MouseEvent("mousedown", { bubbles:true }));
     Object.assign(panel.style, styles);
@@ -295,10 +379,11 @@ try {
         import {toolPopupCss, mountToolPopup} from "./src/editor/tool-popup.ts";
         import {selectControlsCss} from "./src/editor/select-controls.ts";
         import {installPanelViewport} from "./src/editor/panel-viewport.ts";
-        import {formulaToolbarCss} from "./src/editor/formula-toolbar.ts";
+        import {formulaToolbarCss, installFormulaToolbar} from "./src/editor/formula-toolbar.ts";
         import {pluginScrollbarCss} from "./src/editor/scrollbars.ts";
         import {typstSettingsStyles} from "./src/features/settings/settings-layout.ts";
         try {
+          (${verifyToolbar})(installPanelViewport, installFormulaToolbar, formulaToolbarCss);
           (${verifyAxes})(installPanelViewport, formulaToolbarCss);
           (${verifyScrollbars})(pluginScrollbarCss);
           (${verifySelects})(selectControlsCss, typstSettingsStyles);

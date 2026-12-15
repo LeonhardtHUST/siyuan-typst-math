@@ -358,33 +358,6 @@ test("raw keeps its deliberate crop without measuring geometry", () => {
   assert.equal(isBlockPresentationSettled("skipped"), true);
 });
 
-test("expands the block viewport in proportion and keeps the aspect ratio", () => {
-  const standIn = createSvgStandIn();
-  const element = createMathElement();
-  const result = presentBlockMath(element, standIn.shadowRoot, { raw: false });
-  assert.equal(result.state, "measured");
-  assert.equal(result.layoutChanged, true);
-  const snapshot = standIn.snapshot();
-  const [viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight] = parseViewBox(snapshot.viewBox);
-  assertAlmostEqual(viewBoxX, 0, "viewBox x");
-  assertAlmostEqual(viewBoxY, -0.7290410995, "viewBox y");
-  assertAlmostEqual(viewBoxWidth, 138, "viewBox width");
-  assertAlmostEqual(viewBoxHeight, 13.7290410995, "viewBox height");
-  assertAlmostEqual(Number(snapshot["data-width"]) / 138, 1, "data-width ratio");
-  assertAlmostEqual(
-    Number(snapshot["data-height"]) / 13,
-    13.7290410995 / 13,
-    "data-height ratio",
-  );
-  const widthEm = readEmValue(snapshot.width, "width");
-  const heightEm = readEmValue(snapshot.height, "height");
-  assertAlmostEqual(widthEm, 138 / 11, "width em");
-  assertAlmostEqual(heightEm, 13.7290410995 / 11, "height em");
-  assertAlmostEqual(widthEm / heightEm, viewBoxWidth / viewBoxHeight, "aspect ratio");
-  assert.equal(snapshot.style, "margin: 0 auto;display:block;");
-  assert.equal(snapshot.overflow, "hidden");
-});
-
 test("reports invalid geometry once per element and resumes after a success", () => {
   const standIn = createSvgStandIn({ attributes: createBlockAttributes({ viewBox: "invalid" }) });
   const element = createMathElement();

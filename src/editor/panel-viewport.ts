@@ -127,6 +127,8 @@ export function installPanelViewport(panel: HTMLElement): () => void {
   }
   let disposed = false;
   let frame = 0;
+  let initial = true;
+  let widened: { original: string; value: string } | undefined;
   function refresh() {
     if (disposed || !panel.isConnected || !panel.getClientRects().length) return;
     // SiYuan can reposition or drag the panel while it is open.
@@ -135,6 +137,22 @@ export function installPanelViewport(panel: HTMLElement): () => void {
     }
     const view = editorViewport(win);
     set("maxWidth", view.width + "px");
+    // Only adjust the host's opening width. maxWidth caps it on small screens,
+    // and subsequent manual resizes may scroll the toolbar freely.
+    if (initial) {
+      initial = false;
+      const strip = panel.querySelector?.<HTMLElement>("[data-typst-formula-toolbar]");
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        const title = strip.parentElement?.querySelector<HTMLElement>(".resize__move");
+        // Allow for the title growing to its CSS clamp limit and subpixel rounding.
+        const extra = title ? Math.max(0, 80 - title.offsetWidth) : 0;
+        const needed = panel.offsetWidth + strip.scrollWidth - strip.clientWidth + extra + 1;
+        if (!style.width.endsWith("px") || parseFloat(style.width) < needed) {
+          widened = { original: style.width, value: needed + "px" };
+          style.width = widened.value;
+        }
+      }
+    }
     const sizes = Array.from(popups, popup => ({ popup, ...size(popup, view, panel.clientWidth) }));
     const reserve = Math.max(0, ...sizes.map(item => item.reserve));
     set("maxHeight", "min(80vh, " + Math.max(0, view.height - reserve) + "px)");
@@ -219,6 +237,7 @@ export function installPanelViewport(panel: HTMLElement): () => void {
     mutation?.disconnect();
     resize?.disconnect();
     edges.dispose();
+    if (widened && style.width === widened.value) style.width = widened.original;
     safe.remove();
     for (const key of Object.keys(original) as Property[]) {
       if (style[key] === applied[key]) style[key] = original[key];

@@ -6,11 +6,39 @@
  * auto 预设直接引用宿主动态变量，因此浅色/深色切换不需要重编译。
  */
 import { t } from "../../i18n/index.ts";
+import { editorPalettes } from "../../editor/editor-palettes.ts";
+
+type PaletteId = keyof typeof editorPalettes;
+type EditorColors = Readonly<{
+  follow: boolean;
+  activeLine: boolean;
+  fixed: PaletteId;
+  light: PaletteId;
+  dark: PaletteId;
+}>;
+
+const editorDefaults: EditorColors = Object.freeze({
+  follow: true, activeLine: false, fixed: "vscode-light", light: "vscode-light", dark: "vscode-dark",
+});
+
+function parseEditorColors(raw: unknown): EditorColors {
+  if (!isRecord(raw)) return editorDefaults;
+  const palette = (id: unknown, fallback: PaletteId) =>
+    typeof id === "string" && Object.prototype.hasOwnProperty.call(editorPalettes, id) ? id as PaletteId : fallback;
+  return {
+    follow: typeof raw.follow === "boolean" ? raw.follow : editorDefaults.follow,
+    activeLine: raw.activeLine === true,
+    fixed: palette(raw.fixed, editorDefaults.fixed),
+    light: palette(raw.light, editorDefaults.light),
+    dark: palette(raw.dark, editorDefaults.dark),
+  };
+}
 
 export type ColorSchemePreset = "auto" | "light" | "dark" | "sepia" | "high-contrast" | "custom";
 
 export type ColorScheme = Readonly<{
   preset: ColorSchemePreset;
+  editor?: EditorColors;
   /** glyph fill；auto 用 var(--b3-theme-on-background)。 */
   fill: string;
   stroke: string;
@@ -115,8 +143,9 @@ export function parseColorScheme(raw: unknown, warn: (message: string) => void =
     ? raw.preset as ColorSchemePreset : "auto";
   const base = preset === "custom" ? colorSchemePresets.light : colorSchemePresets[preset as Exclude<ColorSchemePreset, "custom">];
   const opacityRaw = typeof raw.ghostOpacity === "number" && Number.isFinite(raw.ghostOpacity) ? raw.ghostOpacity : base.ghostOpacity;
+  const editor = parseEditorColors(raw.editor);
   const scheme: ColorScheme = {
-    preset,
+    preset, editor,
     fill: safeColor(raw.fill, base.fill),
     stroke: safeColor(raw.stroke, base.stroke),
     background: safeColor(raw.background, base.background),
@@ -128,7 +157,7 @@ export function parseColorScheme(raw: unknown, warn: (message: string) => void =
   };
   if (preset !== "custom") {
     // 预设值为准；旧文件里的 custom 残留字段不应覆盖新预设。
-    return { ...colorSchemePresets[preset as Exclude<ColorSchemePreset, "custom">], ghostOpacity: scheme.ghostOpacity };
+    return { ...colorSchemePresets[preset as Exclude<ColorSchemePreset, "custom">], editor, ghostOpacity: scheme.ghostOpacity };
   }
   const invalid = colorSchemeTokenRows
     .map(({ key }) => key)
@@ -141,8 +170,16 @@ export function colorSchemePatch(scheme: ColorScheme): { colorScheme: ColorSchem
   return { colorScheme: scheme };
 }
 
-export function colorSchemeVariables(scheme: ColorScheme): Readonly<Record<string, string>> {
+export function colorSchemeVariables(scheme: ColorScheme, dark = false): Readonly<Record<string, string>> {
+  const editor = scheme.editor ?? editorDefaults;
+  const palette = editorPalettes[editor.follow ? (dark ? editor.dark : editor.light) : editor.fixed];
+  const tokens: Record<string, string> = {};
+  for (const [key, value] of Object.entries(palette)) {
+    if (key !== "name" && key !== "activeLine") tokens["--typst-editor-" + key] = value;
+  }
   return {
+    ...tokens,
+    "--typst-editor-active-line": editor.activeLine ? palette.activeLine : "transparent",
     "--typst-math-fill": scheme.fill,
     "--typst-math-stroke": scheme.stroke,
     "--typst-math-background": scheme.background,
@@ -252,8 +289,55 @@ export function buildColorSchemeItems(
     table.append(row(documentRef, t(token.labelKey), holder));
   }
   table.append(row(documentRef, t("settings.colorScheme.ghostOpacity"), opacity));
+  const editorBox = documentRef.createElement("div");
+  const linked = documentRef.createElement("div");
+  const manual = documentRef.createElement("div");
+  const editorStatus = statusOf(documentRef);
+  const field = (key: keyof EditorColors, control: HTMLInputElement | HTMLSelectElement, parent = editorBox) => {
+    const title = t(`settings.colorScheme.editor.${key}`);
+    control.setAttribute("data-color-scheme", "editor." + key);
+    control.setAttribute("aria-label", title);
+    parent.append(row(documentRef, title, control));
+    control.addEventListener("change", () => {
+      const value = control.type === "checkbox" ? (control as HTMLInputElement).checked : control.value;
+      write({ editor: { ...(store.get().editor ?? editorDefaults), [key]: value } });
+    });
+  };
+  const toggle = (key: "follow" | "activeLine") => {
+    const input = documentRef.createElement("input");
+    input.type = "checkbox";
+    input.className = "b3-switch";
+    field(key, input);
+    return input;
+  };
+  const picker = (key: "light" | "dark" | "fixed") => {
+    const picker = documentRef.createElement("select");
+    picker.className = "b3-select";
+    picker.style.maxWidth = "min(52vw, 240px)";
+    for (const [id, palette] of Object.entries(editorPalettes)) {
+      const option = documentRef.createElement("option");
+      option.value = id;
+      option.textContent = palette.name;
+      picker.append(option);
+    }
+    field(key, picker, key === "fixed" ? manual : linked);
+    return picker;
+  };
+  const follow = toggle("follow");
+  const light = picker("light"), dark = picker("dark"), fixed = picker("fixed");
+  editorBox.append(linked, manual);
+  const activeLine = toggle("activeLine");
+  editorBox.append(editorStatus);
   const sync = () => {
     const scheme = store.get();
+    const editor = scheme.editor ?? editorDefaults;
+    follow.checked = editor.follow;
+    linked.hidden = !editor.follow;
+    manual.hidden = editor.follow;
+    light.value = editor.light;
+    dark.value = editor.dark;
+    fixed.value = editor.fixed;
+    activeLine.checked = editor.activeLine;
     select.value = scheme.preset;
     opacity.value = String(scheme.ghostOpacity);
     for (const token of colorSchemeTokenRows) {
@@ -267,12 +351,12 @@ export function buildColorSchemeItems(
       swatch.setAttribute("title", value);
     }
   };
-  sync();
   box.append(presetRow, table, status);
   const write = (patch: Partial<ColorScheme>) => {
-    status.textContent = t("common.saving");
+    const feedback = patch.editor ? editorStatus : status;
+    feedback.textContent = t("common.saving");
     void store.update(patch).then((result) => {
-      status.textContent = result.ok ? (result.draft ? "" : t("common.saved")) : t("common.saveFailed", { reason: "reason" in result ? result.reason : "unknown" });
+      feedback.textContent = result.ok ? (result.draft ? "" : t("common.saved")) : t("common.saveFailed", { reason: "reason" in result ? result.reason : "unknown" });
       sync();
     });
   };
@@ -299,7 +383,13 @@ export function buildColorSchemeItems(
     const value = Number(opacity.value);
     write({ ghostOpacity: Number.isFinite(value) ? Math.min(1, Math.max(0.1, value)) : store.get().ghostOpacity });
   });
+  sync();
   return [{
+    title: t("settings.colorScheme.editor.title"),
+    description: t("settings.colorScheme.editor.description"),
+    element: editorBox,
+    syncPreview: sync,
+  }, {
     title: t("settings.colorScheme.title"),
     description: t("settings.colorScheme.description"),
     element: box,

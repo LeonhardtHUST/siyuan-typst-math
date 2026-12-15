@@ -35,6 +35,13 @@ export function toolbarGroup(id: string) {
   }
 }
 
+export function createToolbarDivider(doc: Pick<Document, "createElement">) {
+  const line = doc.createElement("span");
+  line.setAttribute("data-typst-divider", "");
+  line.setAttribute("aria-hidden", "true");
+  return line;
+}
+
 const icons = {
   autosave: "iconSave", refresh: "iconRefresh", before: "iconBefore", after: "iconAfter",
   format: "iconCode", fold: "iconContract", wrap: "", find: "iconSearch",
@@ -168,11 +175,9 @@ export function buildToolbarSettings(
 
   function render() {
     const remaining = defaultToolbarButtons.filter(id => !order.includes(id));
-    previewButtons.replaceChildren(...order.map((id, i) => {
-      const item = icon(id);
-      if (i && toolbarGroup(order[i - 1]) !== toolbarGroup(id)) item.setAttribute("data-typst-group-start", "");
-      return item;
-    }));
+    previewButtons.replaceChildren(...order.flatMap((id, i) =>
+      i && toolbarGroup(order[i - 1]) !== toolbarGroup(id)
+        ? [createToolbarDivider(doc), icon(id)] : [icon(id)]));
     visible.title.textContent = t("settings.editor.toolbar.visible", { count: order.length });
     available.title.textContent = t("settings.editor.toolbar.available", { count: remaining.length });
     visible.list.replaceChildren(...order.map(row));

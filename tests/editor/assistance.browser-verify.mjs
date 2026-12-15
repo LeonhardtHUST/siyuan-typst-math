@@ -22,6 +22,7 @@ if (!existsSync(esbuild) || !chrome) {
 }
 const dir = await mkdtemp(path.join(tmpdir(), "assistance-browser-"));
 const entry = String.raw`
+import { verifyEditing } from ${JSON.stringify(path.join(root, "tests/editor/native-editing.browser.mjs"))};
 import { installKeywordTracker } from ${JSON.stringify(path.join(root, "src/editor/keyword-tracker.ts"))};
 import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/assistance.ts"))};
 import { createNativeMathEditorEnhancer } from ${JSON.stringify(path.join(root, "src/editor/native-math-editor.ts"))};
@@ -29,6 +30,7 @@ import { formulaToolbarCss, installFormulaToolbar } from ${JSON.stringify(path.j
 import { installFormulaPanelTools } from ${JSON.stringify(path.join(root, "src/editor/formula-panel-tools.ts"))};
 import { installFormulaFind } from ${JSON.stringify(path.join(root, "src/editor/formula-find.ts"))};
 import { typstSettingsStyles } from ${JSON.stringify(path.join(root, "src/features/settings/settings-layout.ts"))};
+import { colorSchemeVariables, parseColorScheme } from ${JSON.stringify(path.join(root, "src/features/settings/color-scheme-settings.ts"))};
 import { defaultEditorSettings } from ${JSON.stringify(path.join(root, "src/features/settings/editor-settings.ts"))};
 import { tokenizeMathSource } from ${JSON.stringify(path.join(root, "src/editor/math-language.ts"))};
 import { setLocaleForTesting } from ${JSON.stringify(path.join(root, "src/i18n/index.ts"))};
@@ -113,6 +115,32 @@ async function withFrames(run) {
   try { await run(); } finally { Object.assign(window, {requestAnimationFrame, cancelAnimationFrame}); }
 }
 async function main() {
+  await attempt("syntax tooltip tracks compiler errors, warnings and locale", async () => {
+    for (const locale of ["zh_CN", "en_US"]) {
+      setLocaleForTesting(locale);
+      try {
+        await withFixture(async f => {
+          const issues = f.panel.querySelector('[data-typst-assist-action="issues"]');
+          const verify = (zh, en) => {
+            const expected = locale === "zh_CN" ? "语法检查 / " + zh : "Syntax Check / " + en;
+            assert(issues.title === expected && issues.ariaLabel === expected, "issue title: " + issues.title);
+          };
+          verify("0 错误，0 警告", "0 errors, 0 warnings");
+          const update = levels => {
+            f.api.diagnostics("x", levels.map(severity => ({origin:"user", userRange:"1:1", severity, message:severity})));
+            f.api.render(f.tokens);
+          };
+          update(["error", "warning", "info"]);
+          verify("1 错误，1 警告", "1 error, 1 warning");
+          update(["warning", "warning"]);
+          verify("0 错误，2 警告", "0 errors, 2 warnings");
+          update([]);
+          verify("0 错误，0 警告", "0 errors, 0 warnings");
+        }, "typst", "x");
+      } finally { setLocaleForTesting("zh_CN"); }
+    }
+  });
+  await withFrames(() => verifyEditing(attempt));
   await attempt("word wrap preserves the caret, horizontal scroll and folded text", async () => {
     const panel = document.createElement("div"), element = document.createElement("div");
     panel.className = "protyle-util";
@@ -282,6 +310,91 @@ async function main() {
     } finally { find.dispose(); }
     assert(f.box.value === source && f.overlay.textContent === source, "folding modified source");
   }, "typst", "frac(\n  sqrt(x + y + 1234567890123456789),\n  z) + 𝛼 + alpha /* <eq:sample> */", {checkSyntax:false}));
+  await attempt("active background follows source lines across wrapping, folds, scrolling and blur", () => withFrames(async () => {
+    const panel = document.createElement("div"), element = document.createElement("div");
+    panel.className = "protyle-util";
+    panel.style.cssText = "position:fixed;left:16px;top:16px;width:280px";
+    const style = document.createElement("style");
+    style.textContent = formulaToolbarCss;
+    const scheme = parseColorScheme({preset:"light",editor:{activeLine:true,dark:"idea-dark"}});
+    function paint(dark) {
+      for (const [key, color] of Object.entries(colorSchemeVariables(scheme, dark))) panel.style.setProperty(key, color);
+    }
+    paint(false);
+    panel.innerHTML = '<div><button data-type="export"></button></div>' +
+      '<div class="protyle-util__scroll"><div class="fn__flex" style="display:flex;height:120px">' +
+      '<div class="protyle-linenumber__rows"></div>' +
+      '<textarea style="font:16px/24px monospace;white-space:pre-wrap;overflow:hidden;border:0;padding:0"></textarea></div></div>';
+    element.dataset.type = "NodeMathBlock";
+    element.dataset.subtype = "math";
+    document.body.append(element, panel);
+    const box = panel.querySelector("textarea");
+    panel.append(style);
+    const long = "abc + ".repeat(12) + "x";
+    const source = box.value = "a\n" + long + "\n\nf(\n x + y\n)\n" + long;
+    const editor = createNativeMathEditorEnhancer({
+      resolveDialect: () => "typst", assistance: { read: () => defaultEditorSettings, preferred: word => word },
+    });
+    try {
+      assert(editor.enhance({ toolbar: { subElement: panel }, renderElement: element }), "enhance failed");
+      const surface = box.parentElement, folded = panel.querySelector(".typst-assist-folded");
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      const place = async at => {
+        box.setSelectionRange(at, at);
+        box.dispatchEvent(new Event("selectionchange"));
+        await frame();
+      };
+      const start = () => parseFloat(surface.style.getPropertyValue("--typst-line-top"));
+      const depth = () => parseFloat(surface.style.getPropertyValue("--typst-line-bottom")) - start();
+      const painted = node => getComputedStyle(node).backgroundImage.includes("rgb(238, 238, 238)");
+      box.focus();
+      await place(2);
+      const full = depth();
+      assert(painted(box) && full > 48 && !box.getAnimations().length, "missing wrapped band " + full);
+      const token = panel.querySelector("[data-typst-token=identifier]");
+      assert(token && getComputedStyle(token).color === "rgb(0, 16, 128)" &&
+        getComputedStyle(box).backgroundColor === "rgb(255, 255, 255)", "Light+ source colors");
+      paint(true);
+      assert(getComputedStyle(token).color === "rgb(169, 183, 198)" &&
+        getComputedStyle(box).backgroundColor === "rgb(43, 43, 43)" &&
+        getComputedStyle(box).backgroundImage.includes("rgb(50, 50, 50)"), "live Darcula source colors");
+      paint(false);
+      await place(2 + long.length);
+      assert(depth() === full, "moving within a source line changed its band");
+      await place(3 + long.length);
+      assert(depth() === 24, "empty line must span one row " + depth());
+      await place(source.length);
+      assert(depth() === full, "final wrapped line clipped " + depth());
+      box.wrap = "off";
+      await Promise.resolve();
+      box.scrollTop = box.scrollHeight;
+      box.dispatchEvent(new Event("scroll"));
+      await frame();
+      assert(depth() === 24 && start() >= -1 && start() < box.clientHeight, "unwrapped scroll drift " + start());
+      box.scrollTop = 0;
+      box.dispatchEvent(new Event("scroll"));
+      await place(source.indexOf("f("));
+      panel.querySelector("[data-typst-fold-start]").click();
+      await frame();
+      assert(!painted(box) && painted(folded) && depth() === 24, "fold projection painted twice or lost band");
+      panel.querySelector("[data-typst-fold-start]").click();
+      for (const text of ["", "x\n", "x + ".repeat(600) + "\n"]) {
+        box.value = text;
+        box.dispatchEvent(new InputEvent("input", { bubbles:true, inputType:"insertText" }));
+        await place(text.length);
+        assert(painted(box) && depth() === 24, "empty final row missing for length " + text.length);
+        if (text.length > 1024) assert(panel.querySelector('[data-typst-highlight="plain"]'), "plain fallback not exercised");
+      }
+      panel.style.removeProperty("--typst-editor-active-line");
+      assert(!painted(box), "disabling line color left background visible");
+      box.blur();
+      assert(getComputedStyle(box).backgroundImage === "none", "blur left a stale band");
+    } finally {
+      editor.dispose();
+      panel.remove();
+      element.remove();
+    }
+  }));
   await attempt("fold groups share a line action, animate locally and leave short scripts alone", () => withFrames(() => withFixture(async f => {
     const fold = f.panel.querySelector('[data-typst-assist-action="fold"]');
     const view = f.panel.querySelector(".typst-assist-folded");
@@ -293,7 +406,10 @@ async function main() {
     await new Promise(resolve => requestAnimationFrame(resolve));
     assert(fold.disabled && f.panel.querySelectorAll("[data-typst-fold-start]").length === 1,
       "short super/subscripts must not be foldable");
-    const color = getComputedStyle(chevron()).color;
+    const arrow = chevron();
+    const lineButton = arrow.previousElementSibling;
+    const color = getComputedStyle(arrow).color;
+    assert(arrow.offsetWidth >= 17, "chevron too close to gutter edge");
     assert(chevron().tabIndex === 0 && getComputedStyle(chevron()).backgroundColor === "rgba(0, 0, 0, 0)",
       "chevron keyboard or styling");
     const start = f.box.value.indexOf("\n") + 1;
@@ -303,7 +419,13 @@ async function main() {
     fold.click();
     assert(view.querySelectorAll("button").length === 2 && paint()?.childElementCount === 2, "did not fold both siblings");
     await new Promise(resolve => requestAnimationFrame(resolve));
-    assert(getComputedStyle(chevron()).color !== color, "folded chevron color unchanged");
+    assert(arrow === chevron() && arrow.getAttribute("aria-expanded") === "false", "chevron replaced during fold");
+    const transitions = arrow.getAnimations({subtree:true});
+    if (matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      assert(transitions.some(t => t.transitionProperty === "transform"), "missing chevron rotation");
+    }
+    transitions.forEach(t => t.finish());
+    assert(getComputedStyle(arrow).color !== color, "folded chevron color unchanged");
     const second = view.querySelectorAll("button")[1];
     const at = Number(second.dataset.sourceStart) + 1;
     second.click();
@@ -313,6 +435,10 @@ async function main() {
     try {
       chevron().click();
       assert(view.hidden && !paint(), "zero-duration transition leaked");
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      assert(arrow === chevron() && !arrow.getAnimations({subtree:true}).length, "zero-duration rotation leaked");
+      assert(document.activeElement !== lineButton && getComputedStyle(lineButton).backgroundColor === "rgba(0, 0, 0, 0)",
+        "expanding a fold highlighted the line number");
     } finally { document.documentElement.style.removeProperty("--typst-motion-factor"); }
     fold.click();
     f.api.dispose();
@@ -329,6 +455,8 @@ async function main() {
         await wait(35);
         const line = f.panel.querySelector('[data-typst-source-line="4"]');
         assert(line.title === "L4 左键单击选中 右键单击管理编号与引用", "wrong desktop tooltip " + line.title);
+        const marker = f.panel.querySelector("[data-typst-number-row]");
+        assert(getComputedStyle(marker, "::before").transitionProperty.includes("transform"), "missing stripe transition");
         let selected;
         f.box.addEventListener("typst-number-row", e => selected = e.detail);
         line.click();
@@ -714,7 +842,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 18 && passed === 18 ? 0 : 1;
+  exitCode = payload.results.length === 32 && passed === 32 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

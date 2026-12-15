@@ -172,7 +172,7 @@ export function installAssistance(
   const folded = doc.createElement("div");
   folded.className = "typst-assist-folded";
   folded.hidden = true;
-  folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--b3-theme-background,#fff);padding:8px;cursor:text";
+  folded.style.cssText = "position:absolute;inset:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;z-index:2;background:var(--typst-editor-background,var(--b3-theme-background,#fff));color:var(--typst-editor-foreground,inherit);padding:8px;cursor:text";
   box.parentElement!.appendChild(folded);
 
   const motionEnabled = () => motionDuration(1, win) > 0
@@ -452,7 +452,7 @@ export function installAssistance(
   panel.addEventListener("focusin", event => {
     if ((event.target as Element).closest?.("[data-typst-find]")) unfoldForInput();
   }, { signal });
-  const issueTitle = label("语法检查", "Problems");
+  const issueTitle = label("语法检查", "Syntax Check");
   function listIssues(x?: number, y?: number, refresh = false) {
     if (mode === "issues" && !refresh) { hide(); return; }
     if (refresh) popup.replaceChildren();
@@ -750,8 +750,15 @@ export function installAssistance(
     const priority = { error: 0, warning: 1, info: 2 };
     issues.sort((a,b) => priority[a.severity] - priority[b.severity] || a.start - b.start);
     count.textContent = " " + issues.length;
-    issueButton.style.color = issues.some(i => i.severity === "error") ? severityColor.error
-      : issues.some(i => i.severity === "warning") ? severityColor.warning : "";
+    const errors = issues.filter(i => i.severity === "error").length;
+    const warnings = issues.filter(i => i.severity === "warning").length;
+    const summary = label(
+      `${errors} 错误，${warnings} 警告`,
+      `${errors} error${errors === 1 ? "" : "s"}, ${warnings} warning${warnings === 1 ? "" : "s"}`,
+    );
+    issueButton.title = issueTitle + " / " + summary;
+    issueButton.setAttribute("aria-label", issueButton.title);
+    issueButton.style.color = errors ? severityColor.error : warnings ? severityColor.warning : "";
     pairs = bracketPairs(tokens);
     // The SiYuan engine selector is not an expression to fold.
     const wrapper = /^\s*\\t\{/.exec(source);
