@@ -25,8 +25,8 @@ async function run(workflows) {
   document.title = "PASS " + Object.keys(workflows).join(", ");
 }
 run({
-  tagSettings, pdfNavigation, copilotChat, shortcuts, exportMenu, editorColors, preferences, toolbar,
+  pdfNavigation, copilotChat, shortcuts, exportMenu, editorColors, preferences, toolbar,
   historyDraft, historyBrowser, inlineRecovery,
   draftLifecycle, draftEditing, draftCompletion, draftSnippets,
-  snippetBindings, snippetDeadline,
+  snippetBindings, snippetDeadline, tagSettings,
 }).catch(fail);

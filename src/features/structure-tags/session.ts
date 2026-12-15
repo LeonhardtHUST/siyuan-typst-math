@@ -77,6 +77,24 @@ export function createTagSession(opts:{
   let revision = 0;
   let timer:ReturnType<typeof setTimeout>|undefined;
   const pending = new Set<string>();
+  // A cold host can mount the editor before the saved tree is readable.
+  // Back off per document so multiple panels and DOM mutations share one retry.
+  const delays = [250, 1000, 3000, 10000];
+  const retries = new Map<string,{attempt:number; timer?:ReturnType<typeof setTimeout>}>();
+  function cancelRetry(id:string) {
+    clearTimeout(retries.get(id)?.timer);
+    retries.delete(id);
+  }
+  function retry(id:string) {
+    const attempt = retries.get(id)?.attempt ?? 0;
+    const state = {attempt:attempt+1, timer:undefined as ReturnType<typeof setTimeout>|undefined};
+    retries.set(id,state);
+    if (attempt >= delays.length) return;
+    state.timer=setTimeout(()=>{
+      state.timer=undefined;
+      schedule(0);
+    },delays[attempt]);
+  }
   function refresh() {
     if (lifetime.signal.aborted) return;
     for (const el of marked) if (!el.isConnected || !el.matches(selector)) clear(el);
@@ -87,12 +105,17 @@ export function createTagSession(opts:{
       visible.add(id);
       const view = views.get(id);
       if (!view) {
-        if (pending.has(id)) continue;
+        const failed = retries.get(id);
+        if (pending.has(id) || failed?.timer !== undefined || (failed && failed.attempt > delays.length)) continue;
         pending.add(id);
         const version = revision;
         void load(id).then(data=>{
-          if (version === revision) project(id,data);
-        }).catch(()=>{ if (version === revision) views.set(id,{titles:new Map(),headings:new Set(),sources:new Map()}); }).finally(()=>{
+          if (lifetime.signal.aborted || version !== revision) return;
+          cancelRetry(id);
+          project(id,data);
+        }).catch(()=>{
+          if (!lifetime.signal.aborted && version === revision) retry(id);
+        }).finally(()=>{
           pending.delete(id);
           schedule();
         });
@@ -106,6 +129,7 @@ export function createTagSession(opts:{
       if (!title && el.hasAttribute(caption)) el.removeAttribute(caption);
       presentation.paint(el,opts.engine(),view.sources.get(el.dataset.nodeId ?? "") ?? []);
     }
+    for (const id of retries.keys()) if (!visible.has(id)) cancelRetry(id);
     for (const id of views.keys()) if (!visible.has(id)) views.delete(id);
   }
   function schedule(delay=50) {
@@ -114,6 +138,7 @@ export function createTagSession(opts:{
   }
   function invalidate(ids?:Set<string>) {
     revision++;
+    for (const id of retries.keys()) if (!ids?.size || ids.has(id)) cancelRetry(id);
     if (ids?.size) for (const id of ids) views.delete(id);
     else views.clear();
     if (timer !== undefined) clearTimeout(timer);
@@ -141,8 +166,13 @@ export function createTagSession(opts:{
   }
   const win = doc.defaultView;
   const observer = win?.MutationObserver && doc.body ? new win.MutationObserver(records=>{
-    if (records.some(r=>r.type==="attributes")) return invalidate();
+    if (records.some(r=>r.attributeName===tagAttribute)) return invalidate();
     for (const r of records) {
+      if (r.type==="attributes") {
+        const el=r.target as Element;
+        if (el.hasAttribute(tagAttribute) || el.classList.contains("protyle")) schedule();
+        continue;
+      }
       if ((r.target as Element).hasAttribute?.(tagAttribute)) return schedule();
       for (const node of [...r.addedNodes,...r.removedNodes]) {
         if (node.nodeType!==1) continue;
@@ -156,7 +186,7 @@ export function createTagSession(opts:{
   if (style && observer) {
     style.textContent = css + presentationCss;
     doc.head.append(style);
-    observer.observe(doc.body,{subtree:true,childList:true,attributeFilter:[tagAttribute]});
+    observer.observe(doc.body,{subtree:true,childList:true,attributeFilter:[tagAttribute,"data-doc-id","data-node-id"]});
     schedule();
   }
   async function open(id:string,selected:string[]) {
@@ -190,6 +220,7 @@ export function createTagSession(opts:{
               }
             }
             revision++;
+            cancelRetry(id);
             project(id,confirmed);
             refresh();
           } finally { saving=false; }
@@ -202,7 +233,7 @@ export function createTagSession(opts:{
     }
   }
   return {
-    open, invalidate, transaction,
+    open, invalidate, transaction, rescan:()=>schedule(),
     reformat() { presentation.reset(); invalidate(); },
     async navigation(id:string,signal?:AbortSignal) {
       try { return (await load(id,signal)).navigation; }
@@ -215,6 +246,7 @@ export function createTagSession(opts:{
     },
     dispose() {
       lifetime.abort();
+      for (const id of retries.keys()) cancelRetry(id);
       observer?.disconnect();
       if (timer !== undefined) clearTimeout(timer);
       dismiss?.(true);
