@@ -1,8 +1,10 @@
 # 发布执行手册（RELEASE RUNBOOK）
 
-> 先用就绪报告查看缺项，再按 A 段准备候选。只有发布者能修改 `docs/engineering/PUBLICATION_POLICY.json` 中的发布授权。发布前必须完成候选、配对、演练和严格校验。
+> 每次发版先清点差异，再按差异安排增量检测。参见[仓库发版技能](../../.agents/skills/siyuan-release/SKILL.md)。只有发布者能修改 `docs/engineering/PUBLICATION_POLICY.json` 中的发布授权。发布前必须完成候选、配对、演练和严格校验。
 
-## 0. 查看当前缺项
+## 0. 先清点上版以来的改动
+
+从 origin 对应仓库确认上次正式发布和标签指向，运行 `bash .agents/skills/siyuan-release/scripts/inventory.sh "$previous_tag"`。逐提交检查新增内容，按净变化和受影响依赖选择测试。候选或回执更新后，只复查新增差异和失效的结论。无参就绪报告仅在需要定位缺项时使用。
 
 ```sh
 node scripts/publication/release-readiness.mjs
@@ -29,7 +31,7 @@ node scripts/publication/prepare-candidate.mjs \
 
 默认不写任何受版本控制的文件。`final-candidate.json`、`source-offer-pair.json` 和 `sbom.json` 先落在临时目录，审阅后才能登记到对应版本的证据目录。任一步不通过即停；不要覆盖已经公开的旧版证据。
 
-单独跑构建与门禁也可以用：
+以下命令用于单独排查本地构建问题。制备候选时已内置这一步，避免重复运行。
 
 ```sh
 node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
@@ -179,9 +181,11 @@ npm trust github siyuan-typst-math \
 
 ### 每次发版的顺序（不能省）
 
+以下各步均先确定增量检测范围。上版未变的材料按摘要复用，新增、变化或失去可信基线的部分重新检查。本次候选、演练绑定、独立评审和正式发布回读各有自己的提交或摘要，不能用旧版结论代替。托管工作流和候选脚本固定执行的全量步骤只跟踪其结果，不再另跑一轮。
+
 1. 在发布分支同步修改两个 manifest、更新随包文档并提交。以这棵树运行 `prepare-candidate.mjs`，先产出临时候选、SBOM 和对应源码配对；保存真实摘要，勿覆盖旧版证据。
 2. 用明确校验过的前版公开包和这次候选跑 `package-upgrade-drill.mjs`，再用原版隔离宿主、全新合成工作区进行安装→加载→渲染→升级→回滚。两类回执绑定本版和同一 ZIP。文档导出另从真实菜单实际落盘并回读。
-3. 把脱敏记录放入 `docs/engineering/evidence/releases/<version>/`。核对 `npm-stage --verify` 输出的 `stageDigest`，并执行 `release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact <候选 ZIP> --stage-digest <实算摘要>`，要求 READY (15/15)。
+3. 把脱敏记录放入 `docs/engineering/evidence/releases/<version>/`。复用制备候选时 `npm-stage --verify` 实算并记入 `final-candidate.json` 的 `npmStageDigest`。暂存树有变化或记录不可核验时重新验证，并执行 `release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact <候选 ZIP> --stage-digest <实算摘要>`，要求 READY (15/15)。
 4. 创建发布分支到 `main` 的合并请求。只有独立评审明确通过同一 head，且 Unit / Locked P0 成功，才能以保留候选祖先的 **merge commit** 合入；不直接推 `main`，不使用 squash/rebase，不绕过未通过的检查。
 5. 版本合入会触发自动可信发布。完成后独立回读版本、提交、GitHub 附件字节、npm 暂存树／provenance 和集市版本。失败先查询实际远端状态，不盲重试。
 
