@@ -51,6 +51,10 @@ test("bundled SiYuan tools read fresh preferences and guard writes", async t => 
   assert.equal(initial.rows[0].engine, "typst");
   const args = { documentId, blockId, revision: initial.rows[0].revision, slot: 0, engine: "typst", source: "y" };
   assert.equal((await edit(args)).applied, false);
+  const preview = await edit({ ...args, source: "W_T(0)" });
+  assert.equal(preview.warnings[0].start, 3);
+  assert.equal(preview.source, "W_T(0)");
+  assert.equal(writes, 0);
   assert.equal((await edit({ ...args, apply: "true" })).error, "invalid-arguments");
   assert.equal((await edit({ ...args, engine: "katex", apply: true })).error, "language-mismatch");
   settings.mode = "katex-first";

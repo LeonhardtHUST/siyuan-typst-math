@@ -1,3 +1,4 @@
+import { copyEditorSelection } from "../../editor/formula-copy.ts";
 import type { HoverProbe, ExpressionHover } from "../../editor/expression-hover.ts";
 /**
  * E2-02 公式编辑器的对话框 DOM。
@@ -659,6 +660,9 @@ export const createFormulaEditorDialog = (
     refreshHighlight();
     refreshSuggestions();
   };
+  textarea.addEventListener("copy", event => {
+    if (!destroyed && !isComposing()) copyEditorSelection(event, textarea, initial.target.display);
+  });
   textarea.addEventListener("beforeinput", () => {
     if (snippet !== null && !isComposing()) {
       reconcileSnippet();

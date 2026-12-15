@@ -859,7 +859,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 32 && passed === 32 ? 0 : 1;
+  exitCode = payload.results.length === 33 && passed === 33 ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

@@ -28,11 +28,17 @@
 
 工具没出现时，先确认安装包包含 `kernel.js`，思源允许加载插件并向 MCP 提供插件工具。启用 Typst Math 后重新载入 Copilot 或重启思源。工具说明随包提供，也包含在 MCP 描述中。
 
+## Typst 编辑指引
+
+从 0.2.0 起，插件在 `formula_context` 的返回值中增加了 `typstEditing`。当前页包含 Typst 公式时，助手会收到一份编辑指引。纯 KaTeX 页面不附加。没有指定目标或正在起草空文档时，按全局或文档语言决定。原始 `\traw{…}` 和普通公式分别说明。
+
+例如，`W_T(0)` 可以编译，但括号里的 0 也会落到下标位置。若要表示在 0 处求值，可写 `W_T (0)` 或 `W_(T)(0)`。若整个函数值都是下标，可写 `W_(T(0))`。`formula_check` 和 `formula_edit` 预览会提示这类歧义。插入位置按原始源码的 UTF-16 偏移计算，插件不会自动替你改写。
+
 ## 工具能读写什么
 
 | 工具 | 输入和结果 |
 | --- | --- |
-| `formula_context` | 不传参数时只返回全局语言和 Typst 符号偏好。给出 `documentId` 查已保存的整篇笔记，给出 `blockId` 查一个块。可用 `query` 匹配源码、标签或编号。每页最多 20 条，把 `nextOffset` 作为下次的 `offset`，直到它为空。 |
+| `formula_context` | 不传参数时查询全局语言和 Typst 符号偏好。给出 `documentId` 查已保存的整篇笔记，给出 `blockId` 查一个块。可用 `query` 匹配源码、标签或编号。每页最多 20 条，把 `nextOffset` 作为下次的 `offset`，直到它为空。 |
 | `formula_convert` | 预览 Typst 与 LaTeX 之间的转换。传入 `blockId` 和从 0 开始的 `slot`，默认选第一条。按公式当前语言决定方向。遇到不支持的语法会说明原因。 |
 | `formula_format` | 预览 Typst 数学源码的美化结果，定位方式同上。`spaces` 调整间距，`lines` 在显式换行符后另起一行。两项默认开启，可单次关闭。编辑器面板里的临时开关不会同步到内核。 |
 | `formula_references` | 传入公式块的 `blockId`，或传 `documentId` 和 `label`。多行编号的块请同时传入标签。可先从 `formula_context` 的 `lineNumbers` 读取行标签和从 0 开始的行号。返回显示编号、可粘贴的原生引用和本文档内的引用位置。同段多次引用会分别列出。 |

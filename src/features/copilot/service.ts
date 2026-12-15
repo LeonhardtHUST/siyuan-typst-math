@@ -1,5 +1,6 @@
 import { lookupMathHelp } from "../../editor/math-language.ts";
-import { inspectSource, previewUsage, symbolOutline, symbolTrace } from "./analysis.ts";
+import { typstGuide } from "./typst-guide.ts";
+import { inspectSource, previewUsage, scriptWarnings, symbolOutline, symbolTrace } from "./analysis.ts";
 import { searchSymbols } from "../completion/symbol-search.ts";
 import { createSettingsTools, settingsSchemas } from "./settings.ts";
 import type { ExportJob, ExportResult } from "./export-bridge.ts";
@@ -194,7 +195,7 @@ export function createFormulaService(host: FormulaHost) {
       }
       if (!doc) {
         check(tool === "formula_context" && !Object.keys(args).length);
-        return { ok: true, ...settings };
+        return { ok: true, ...settings, ...typstGuide(globalMode === "typst-first") };
       }
       const snapshot = parseSnapshot(await host.tree(doc), doc, globalMode);
       const rows = snapshot.rows.filter(row => !blockId || row.blockId === blockId);
@@ -273,7 +274,11 @@ export function createFormulaService(host: FormulaHost) {
           page.push({ ...row, ...(truncated ? { truncated, source: row.source.slice(0, 8192) } :
             { revision: await revision(doc, settings, snapshot, row) }) });
         }
-        return { ok: true, documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
+        // Use the actual page after filtering and budget limits, even for mixed-language notes.
+        const hasMath = page.some(row => row.engine === "typst" && row.reason !== "raw-prefix") ||
+          (!blockId && !query && !rows.length && snapshot.documentEngine === "typst");
+        const hasRaw = page.some(row => row.reason === "raw-prefix");
+        return { ok: true, ...typstGuide(hasMath, hasRaw), documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
           documentReason: snapshot.documentReason, rows: page, ...pageInfo(hits.length, page.length) };
       }
 
@@ -341,7 +346,11 @@ export function createFormulaService(host: FormulaHost) {
         check(args.engine === row.engine && wrapper(source) === wrapper(row.source), "language-mismatch");
         const before = await markdown(blockId);
         const after = editMarkdown(before, rows, row.slot, source);
-        if (!args.apply) return { ok: true, applied: false, before: row.source, source, engine: row.engine };
+        if (!args.apply) {
+          const warnings = row.engine === "typst" ? scriptWarnings(source) : [];
+          return { ok: true, applied: false, before: row.source, source, engine: row.engine,
+            ...(warnings.length ? { warnings } : {}) };
+        }
         await recheck();
         check(await markdown(blockId) === before, "stale");
         if (before !== after) {

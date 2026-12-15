@@ -7,6 +7,7 @@
  * @Description  :
  */
 import { Plugin, Setting, fetchPost, showMessage as showHostMessage } from "siyuan";
+import { installFormulaCopy } from "./editor/formula-copy.ts";
 import { editorActionNotice, formatNotification } from "./notifications.ts";
 import { exportFailureDetail } from "./features/export-notices.ts";
 import * as siyuanApi from "siyuan";
@@ -7458,6 +7459,7 @@ export default class TypstPlugin extends Plugin {
     };
     this.eventBus.on("loaded-protyle-static", on_loaded_protyle_static);
     // 事件委托：点击语言标签切换源/预览（只对 typst 代码块生效）。
+    stop_event_subscriptions.add(installFormulaCopy(document));
     document.addEventListener("click", on_typst_block_language_click, true);
     typst_block_click_handler = on_typst_block_language_click;
     track_event_unsubscribe("loaded-protyle-static", on_loaded_protyle_static);

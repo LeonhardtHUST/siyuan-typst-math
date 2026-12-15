@@ -1,3 +1,4 @@
+import { copyEditorSelection } from "./formula-copy.ts";
 import { installTypingFocus } from "./typing-focus.ts";
 import { revealEditorCaret } from "./editor-caret.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
@@ -1695,6 +1696,10 @@ export function createNativeMathEditorEnhancer(
         onKeyDownCapture(editor, event as KeyboardEvent);
       }, true);
       editor.disposeTypingFocus = installTypingFocus(panel, textarea, () => isEditorAlive(editor));
+      addTrackedListener(editor, textarea, "copy", event => {
+        if (isEditorAlive(editor) && !editor.composing) copyEditorSelection(event as ClipboardEvent, textarea,
+          editor.renderElement.getAttribute("data-type") === "NodeMathBlock" ? "block" : "inline");
+      }, true);
       addTrackedListener(editor, textarea, "input", (event) => {
         onInput(editor, event);
       }, false);

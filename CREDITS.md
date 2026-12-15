@@ -127,6 +127,11 @@
 - 仍未关闭：`typst-ts-renderer` 与 `typst-ts-web-compiler` 的 npm 包内没有自己的 LICENSE 文件，只有 manifest 声明。随包的是同一 SDK 家族 `typst.ts` 的 Apache-2.0 原文；typst.ts 仓库在源码提交下也只有这一份 LICENSE，没有 NOTICE。两个 WASM 编入的 Rust crate 已有清单和许可原文，见 §4。开发依赖中需要人工留意的许可证（Python-2.0、CC-BY-4.0 的 caniuse-lite、MIT 或 GPL-3.0-or-later 双许可的 jszip）只用于构建，不进包。
 - 因此，本文件是来源与许可文本清单，不构成“全部依赖已合规”的法律认证。
 
+### Copilot 的 Typst 编辑指引
+
+- 参考 Ulrich Atz 的 [Typst Skill](https://github.com/statzhero/typst-skill) 中的 [Math Typesetting in Typst](https://github.com/statzhero/typst-skill/blob/main/references/math-typesetting.md)，原作采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本仓将分组、分数和对齐建议改写为思源公式容器中的中文示例，移除独立文档的定界符和编号设置，补充本插件实测的上下标歧义。
+- 对照 [apcamargo/typst-skills 的数学参考](https://github.com/apcamargo/typst-skills/blob/main/typst-author/docs/reference/library/math.md) 核对变量、符号与换行规则。未打包第三方技能、文档或脚本。指引见 `src/features/copilot/typst-guide.ts`。
+
 ## 10. 维护规则与边界
 
 - 新增第三方代码、字体、WASM、示例或素材时，必须同步更新本 CREDITS、对应法律文本/随附文件、来源说明与字节/SHA-256 锁；不得只改代码不补许可。
