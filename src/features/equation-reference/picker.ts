@@ -197,7 +197,7 @@ export function createEquationPicker(doc: Document, deps: Dependencies) {
         const target = latest?.ok && latest.targets.find(item => item.state === "unique" &&
           item.blockId === hit.target.blockId && item.label === hit.target.label &&
           item.line === hit.target.line && item.number === hit.target.number);
-        if (!target || !origin.isConnected || !await choose(target, hit.documentId)) {
+        if (!target || !origin.isConnected || !await choose?.(target, hit.documentId)) {
           status.textContent = copy.stale;
           return;
         }
