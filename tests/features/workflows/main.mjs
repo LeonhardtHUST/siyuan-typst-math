@@ -9,20 +9,24 @@ import { shortcuts } from "./input.mjs";
 import { exportMenu } from "./export.mjs";
 
 setLocaleForTesting("zh_CN");
-let current;
+let current = "startup";
+let failed = false;
 const fail = error => {
-  document.title = current + " failed: " + (error?.stack || error);
+  if (failed) return;
+  failed = true;
+  window.reportWorkflow(current + " failed: " + (error?.stack || error));
 };
 window.onerror = (_, __, ___, ____, error) => fail(error);
 window.onunhandledrejection = event => fail(event.reason);
 
 async function run(workflows) {
   for (current of Object.keys(workflows)) {
+    window.reportWorkflow("RUN " + current);
     await workflows[current]();
     document.body.replaceChildren();
-    if (document.title) return;
+    if (failed) return;
   }
-  document.title = "PASS " + Object.keys(workflows).join(", ");
+  window.reportWorkflow("PASS " + Object.keys(workflows).join(", "));
 }
 run({
   pdfNavigation, copilotChat, shortcuts, exportMenu, editorColors, preferences, toolbar,
