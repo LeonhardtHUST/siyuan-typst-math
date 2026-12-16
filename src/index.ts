@@ -15,7 +15,7 @@ import type { IEventBusMap, IProtyle } from "siyuan";
 import { createUsageController } from "./features/usage/index.ts";
 import { motionDuration, motionProperty } from "./editor/motion.ts";
 import { animatePanelIn, panelPopupMotion } from "./editor/panel-motion.ts";
-import { mountToolPopup, toolPopupCss, type ToolAnchor } from "./editor/tool-popup.ts";
+import { contextualDialogMotion, mountToolPopup, toolPopupCss, type ToolAnchor } from "./editor/tool-popup.ts";
 import { selectControlsCss } from "./editor/select-controls.ts";
 import { pluginScrollbarCss } from "./editor/scrollbars.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
@@ -1490,6 +1490,7 @@ export default class TypstPlugin extends Plugin {
     let stop_document_export: (() => void) | null = null;
     let close_formula_editor: (() => void) | null = null;
     let equationSession: ReturnType<typeof createEquationSession> | undefined;
+    const contextMotion = contextualDialogMotion();
     const numberingMotion = panelPopupMotion("typst-numbering");
     let close_equation_label: ((immediate?: boolean) => void) | null = null;
     let close_formula_png_options: (() => void) | null = null;
@@ -1520,6 +1521,7 @@ export default class TypstPlugin extends Plugin {
       close_formula_png_options?.();
       close_scoped_presets?.();
       close_conversion_preview?.();
+      contextMotion.reset();
       close_typst_document?.();
       stop_scan_admission();
       retire_code_previews();
@@ -7940,6 +7942,7 @@ export default class TypstPlugin extends Plugin {
         if (!target) { showMessage(t("equation.unavailable"), 4000); return; }
         const previous = source.getAttribute(referenceTemplateAttribute);
         const dismiss = openReferenceEditor(document, {
+          origin: anchor,
           label:target.label, number:formatEquationNumber(target.number), reset:referenceTemplate,
           value:inline ? inline.value : isReferenceTemplate(previous) ? previous : "",
           motion:numberingMotion, onClose:()=>{close_equation_label = null;},
@@ -8231,6 +8234,7 @@ export default class TypstPlugin extends Plugin {
 
       const readEditorSymbols = symbolLibraryFor(mode_document_id(mathElement),mathElement);
       const dialog = createFormulaEditorDialog(document as unknown as Parameters<typeof createFormulaEditorDialog>[0], model, {
+        origin: mathElement,
         bindTracker: (...args) => tracker?.bind(mathElement, ...args),
         hoverProbe: (body, raw, signal) => probe_expression(mathElement, body, raw, signal),
         snippetPreferenceStore: snippet_preference_store,
@@ -8319,7 +8323,7 @@ export default class TypstPlugin extends Plugin {
           // Updating from the old draft here would overwrite the committed IME text.
         },
         onSave: () => { /* No conditional host writer is available. */ },
-        onCancel: () => { if (!closed && model.status !== "saving") close_editor(); },
+        onCancel: () => { if (!closed && model.status !== "saving") close_editor(false); },
         onCopy: () => {
           if (closed || model.draft.length === 0) return;
           void (async () => {
@@ -8346,7 +8350,7 @@ export default class TypstPlugin extends Plugin {
         preview_abort = null;
         compile_scheduler.releaseConsumer(preview_token);
       };
-      const close_editor = () => {
+      const close_editor = (immediate = true) => {
         if (closed) return;
         closed = true;
         // 关闭草稿时补一次立即检查点（控制器仍会按内容签名去重）。
@@ -8362,7 +8366,7 @@ export default class TypstPlugin extends Plugin {
         if (close_formula_editor === close_editor) close_formula_editor = null;
         invalidate_preview();
         cancel_validation();
-        dialog.destroy();
+        dialog.destroy(immediate);
       };
       close_formula_editor = close_editor;
       dialog.update(model);
@@ -8470,6 +8474,7 @@ export default class TypstPlugin extends Plugin {
       const docId = mode_document_id(target);
       const stableId = owningBlock?.getAttribute("data-node-id");
       if (source === null || !stableId || root === null) return;
+      let dismissModal: (() => void) | undefined;
       const modal = document.createElement("dialog");
       modal.className = "typst-formula-png-options typst-conversion-preview";
       modal.setAttribute("aria-label", t("index.formula-conversion-preview"));
@@ -8498,7 +8503,8 @@ export default class TypstPlugin extends Plugin {
       const prior=document.activeElement as HTMLElement | null;
       const close=()=>{
         if(!open)return;
-        open=false;++generation;close_conversion_preview=null;modal.remove();
+        open=false;++generation;close_conversion_preview=null;
+        if (dismissModal) dismissModal(); else modal.remove();
         if(prior?.isConnected)prior.focus();
       };
       const draw=()=>{
@@ -8528,7 +8534,7 @@ export default class TypstPlugin extends Plugin {
       modal.addEventListener("cancel",event=>{event.preventDefault();close();});
       modal.append(direction,body,controls,status);
       close_conversion_preview=close;
-      try {draw();document.body.append(modal);modal.showModal();direction.focus();}
+      try {draw();document.body.append(modal);modal.showModal();dismissModal=contextMotion.mount(modal,target);direction.focus();}
       catch {close();showMessage(t("index.conversion-preview-unavailable"),6000);}
     };
 
@@ -8556,6 +8562,7 @@ export default class TypstPlugin extends Plugin {
         const targets: PresetTarget[] = [{kind:"document",id:documentId},{kind:"formula",id:formulaId}];
         if (hostId(location.box)) targets.unshift({kind:"notebook",id:location.box});
         close_scoped_presets = showScopedPresetDialog(document,targets.map(target=>viewOf(base.state,target)), {
+          origin: element, motion: contextMotion,
           closed: () => { openAbort.abort(); close_scoped_presets = null; },
           save: async (view,draft): Promise<ScopedPresetSaveResult> => {
             const fail = (message: string, refresh = true) => ({ok:false as const,message,refresh});
@@ -8603,7 +8610,7 @@ export default class TypstPlugin extends Plugin {
       }
     };
 
-    const equation_numbering_action = (target: HTMLElement, showFirst = false) => {
+    const equation_numbering_action = (target: HTMLElement, showFirst = false, origin = target) => {
       if (!is_block_math_element(target) || !editable_mode_node(target)) return null;
       const blockId = target.getAttribute("data-node-id");
       const docId = mode_document_id(target);
@@ -8643,12 +8650,12 @@ export default class TypstPlugin extends Plugin {
           }, label => {
             const outline = equations.current(root);
             return !!outline?.ok && outline.targets.some(row => row.label === label && row.blockId !== blockId);
-          }, () => { close_equation_label = null; onClose?.(); }, previous || previousStyle ? equationStyle(previousStyle) : defaultEquationStyle, undefined, numberingMotion, anchor,
+          }, () => { close_equation_label = null; onClose?.(); }, previous || previousStyle ? equationStyle(previousStyle) : defaultEquationStyle, undefined, numberingMotion, anchor ?? origin,
           anchor && resolve_typst(target)?.raw === false ? {
             base: `eq:b${blockId}`, hasBlockLabel: !!previous,
             inherited: previousStyle ? equationStyle(previousStyle) : defaultEquationStyle,
           } : undefined, {
-            post, blockId, documentId:docId, showFirst,
+            post, blockId, documentId:docId, showFirst, referenceTemplate, render:renderTag,
             rowsOnly: !anchor && parseEquationRows(equationSource(target)).length > 0,
             async targets() {
               if (!current(target)) throw new Error("Source block closed");
@@ -8667,9 +8674,9 @@ export default class TypstPlugin extends Plugin {
       };
     };
 
-    stop_event_subscriptions.add(installBacklinkCounter(window, target => {
+    stop_event_subscriptions.add(installBacklinkCounter(window, (target, badge) => {
       if (!target.hasAttribute(equationLabelAttribute) && !parseEquationRows(equationSource(target)).length) return false;
-      return !!equation_numbering_action(target, true)?.();
+      return !!equation_numbering_action(target, true, badge)?.();
     }));
 
     /**
@@ -8795,6 +8802,7 @@ export default class TypstPlugin extends Plugin {
 
     const open_formula_png_options = (target: HTMLElement): void => {
       if (stopped || close_formula_png_options !== null || !target.isConnected) return;
+      let dismissModal: (() => void) | undefined;
       const modal = document.createElement("dialog");
       modal.setAttribute("data-formula-png-options", "1");
       modal.setAttribute("aria-label", t("index.formula-png-export"));
@@ -8861,7 +8869,7 @@ export default class TypstPlugin extends Plugin {
         if (!alive) return;
         alive = false;
         close_formula_png_options = null;
-        modal.remove();
+        if (dismissModal) dismissModal(); else modal.remove();
         if (focused instanceof HTMLElement && focused.isConnected) focused.focus();
       };
       close_formula_png_options = close;
@@ -8949,7 +8957,7 @@ export default class TypstPlugin extends Plugin {
       button("close", t("index.close"), close);
       modal.append(buttons,status);
       document.body.append(modal);
-      try { modal.showModal(); }
+      try { modal.showModal(); dismissModal = contextMotion.mount(modal, target); }
       catch { close(); showMessage(t("index.export-options-unavailable"), 6000); return; }
       scale.focus();
     };
@@ -9079,7 +9087,7 @@ export default class TypstPlugin extends Plugin {
               }
               refresh_numbers(view);
             }
-          }, () => false, () => { close_equation_label = null; }, "section", choices, numberingMotion);
+          }, () => false, () => { close_equation_label = null; }, "section", choices, numberingMotion, source);
           close_equation_label = dismiss;
         } catch {
           showMessage(t("notice.refOpen"), 5000);
@@ -9101,7 +9109,7 @@ export default class TypstPlugin extends Plugin {
       if (owner && ids.every(id=>/^\d{14}-[a-z0-9]{7}$/.test(id)) &&
           elements.every(el=>mode_document_id(el)===owner && !el.closest(".protyle-wysiwyg__embed"))) {
         menu.addItem({label:t("group.structure"),icon:"iconTags",click:()=>{
-          if (!stopped) void structure.open(owner,ids);
+          if (!stopped) void structure.open(owner,ids,elements[0]);
         }});
       }
       if (elements.length === 1 && elements[0].getAttribute("data-type") === "NodeParagraph") {

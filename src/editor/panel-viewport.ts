@@ -253,6 +253,41 @@ export function revealOption(list: HTMLElement, option: HTMLElement) {
   else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top, bottom - list.clientHeight);
 }
 
+// Use the actual badge or reference. Block menu triggers are in the left
+// gutter, so align to the start of a wide block rather than its far edge.
+function nearOrigin(element: HTMLElement, view: Bounds, origin: HTMLElement): Point {
+  const rect = origin.getBoundingClientRect();
+  const gap = 6;
+  const w = element.offsetWidth;
+  const h = element.offsetHeight;
+  const below = view.bottom - rect.bottom - gap;
+  const above = rect.top - view.top - gap;
+  if (Math.max(above, below) < h) {
+    const top = rect.top + (rect.height - h) / 2;
+    if (rect.right + gap + w <= view.right) return { left: rect.right + gap, top };
+    if (rect.left - gap - w >= view.left) return { left: rect.left - gap - w, top };
+  }
+  return {
+    left: rect.width > w ? rect.left : rect.left + (rect.width - w) / 2,
+    top: below >= h || below >= above ? rect.bottom + gap : rect.top - gap - h,
+  };
+}
+
+// Native action dialogs retain showModal() and their own content sizing.
+export function anchorToolDialog(element: HTMLDialogElement, origin: HTMLElement) {
+  const win = element.ownerDocument?.defaultView;
+  if (!win?.innerWidth || !origin.isConnected) return () => {};
+  Object.assign(element.style, { position: "fixed", inset: "auto", margin: "0", boxSizing: "border-box" });
+  return watchPlacement(element, win, () => {
+    const view = editorViewport(win);
+    element.style.maxWidth = view.width + "px";
+    element.style.maxHeight = view.height + "px";
+    // Measure shrink-to-fit content with the full viewport width available.
+    element.style.left = view.left + "px";
+    placeFixed(element, view, nearOrigin(element, view, origin));
+  }).dispose;
+}
+
 /** Context menus and non-fixed hosts have no editor viewport controller. */
 function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof globalThis) {
   const { element, anchor } = popup;
@@ -260,6 +295,10 @@ function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof 
     const view = editorViewport(win);
     const { height } = size(popup, view, view.width);
     element.style.maxHeight = height + "px";
+    if (!popup.dragged && panel === panel.ownerDocument.body && anchor) {
+      placeFixed(element, view, nearOrigin(element, view, anchor));
+      return;
+    }
     const bounds = panel === panel.ownerDocument.body ? null : panel.getBoundingClientRect();
     const above = bounds && bounds.bottom + 6 + element.offsetHeight > view.bottom &&
       bounds.top - view.top > view.bottom - bounds.bottom;
@@ -271,6 +310,10 @@ function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof 
       top: view.top + (view.height - element.offsetHeight) / 2,
     }));
   }
+  return watchPlacement(element, win, refresh);
+}
+
+function watchPlacement(element: HTMLElement, win: Window & typeof globalThis, refresh: () => void) {
   const resize = win.ResizeObserver && new win.ResizeObserver(refresh);
   resize?.observe(element);
   win.addEventListener("resize", refresh);

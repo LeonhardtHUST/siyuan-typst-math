@@ -189,7 +189,7 @@ export function createTagSession(opts:{
     observer.observe(doc.body,{subtree:true,childList:true,attributeFilter:[tagAttribute,"data-doc-id","data-node-id"]});
     schedule();
   }
-  async function open(id:string,selected:string[]) {
+  async function open(id:string,selected:string[],origin?:HTMLElement) {
     const token = ++opening;
     try {
       const data = await load(id);
@@ -197,7 +197,7 @@ export function createTagSession(opts:{
       if (selected.some(key=>!data.blocks.has(key))) throw Error("selection");
       dismiss?.(true);
       dismiss = openTagDialog({
-        document:doc,items:opts.catalog(),data,selected,english,jump:opts.jump,
+        document:doc,items:opts.catalog(),data,selected,origin,english,jump:opts.jump,
         async save(key,members,next) {
           if (saving || token !== opening) throw Error("busy");
           saving=true;

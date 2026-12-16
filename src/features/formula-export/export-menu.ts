@@ -1,3 +1,6 @@
+import { phoneTouchMedia } from "../../editor/control-density.ts";
+import { editorViewport } from "../../editor/panel-viewport.ts";
+import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { exportFailureDetail } from "../export-notices.ts";
 /**
  * 公式块面板导出菜单（用户需求 #7）。
@@ -56,7 +59,6 @@ const exportButtonSelector = '[data-type="export"]';
 const menuMarkerAttribute = "data-typst-export-menu";
 const disabledMarkerAttribute = "data-typst-export-disabled";
 const menuGap = 4;
-const menuMargin = 8;
 const menuItemHeight = 28;
 const menuVerticalPadding = 4;
 
@@ -187,25 +189,6 @@ const readRect = (node: Element): RectLike => {
   };
 };
 
-const readViewport = (documentRef: Document): { readonly width: number; readonly height: number } => {
-  const view = (documentRef as unknown as {
-    defaultView?: { innerWidth?: unknown; innerHeight?: unknown } | null;
-  }).defaultView;
-  const root = (documentRef as unknown as {
-    documentElement?: { clientWidth?: unknown; clientHeight?: unknown } | null;
-  }).documentElement;
-  const pick = (first: unknown, second: unknown): number => {
-    if (typeof first === "number" && Number.isFinite(first) && first > 0) {
-      return first;
-    }
-    if (typeof second === "number" && Number.isFinite(second) && second > 0) {
-      return second;
-    }
-    return 0;
-  };
-  return { width: pick(view?.innerWidth, root?.clientWidth), height: pick(view?.innerHeight, root?.clientHeight) };
-};
-
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
 /** 视口已知时限制在视口内：下方空间不足则翻到按钮上方。 */
@@ -216,7 +199,14 @@ const positionMenu = (
   documentRef: Document,
 ): void => {
   const anchorRect = readRect(anchor);
-  const viewport = readViewport(documentRef);
+  const win = documentRef.defaultView;
+  if (!win) return;
+  const viewport = editorViewport(win);
+  setStyles(menu, {
+    minWidth: `${Math.min(140, viewport.width)}px`,
+    maxWidth: `${Math.min(240, viewport.width)}px`,
+    maxHeight: `${viewport.height}px`,
+  });
   const measured = readRect(menu);
   const fallbackWidth = anchorRect.width > 0 ? anchorRect.width : 160;
   const width = measured.width > 0 ? measured.width : Math.max(120, Math.min(240, fallbackWidth));
@@ -226,15 +216,15 @@ const positionMenu = (
   let left = anchorRect.left;
   let top = anchorRect.bottom + menuGap;
   if (viewport.height > 0) {
-    const spaceBelow = viewport.height - anchorRect.bottom - menuGap - menuMargin;
-    const spaceAbove = anchorRect.top - menuGap - menuMargin;
+    const spaceBelow = viewport.bottom - anchorRect.bottom - menuGap;
+    const spaceAbove = anchorRect.top - menuGap - viewport.top;
     if (height > spaceBelow && spaceAbove > spaceBelow) {
       top = anchorRect.top - height - menuGap;
     }
-    top = clamp(top, menuMargin, Math.max(menuMargin, viewport.height - height - menuMargin));
+    top = clamp(top, viewport.top, Math.max(viewport.top, viewport.bottom - height));
   }
   if (viewport.width > 0) {
-    left = clamp(left, menuMargin, Math.max(menuMargin, viewport.width - width - menuMargin));
+    left = clamp(left, viewport.left, Math.max(viewport.left, viewport.right - width));
   }
   setStyles(menu, {
     position: "fixed",
@@ -354,6 +344,8 @@ export function installFormulaPanelExport(
   let items: readonly MenuItemRecord[] = [];
   let activeIndex = -1;
   let disposed = false;
+  const motion = panelPopupMotion("typst-export-menu");
+  let stopTracking: (() => void) | undefined;
 
   const register = (
     target: EventTarget,
@@ -435,6 +427,8 @@ export function installFormulaPanelExport(
   /** 按当前格式同步按钮文案：0 种保持宿主原文案并禁用。 */
   const syncButton = (): void => {
     const formats = normalizeFormats(safeFormats());
+    writeAttribute("aria-haspopup", formats.length > 1 ? "menu" : null);
+    writeAttribute("aria-expanded", formats.length > 1 ? "false" : null);
     if (formats.length === 0) {
       setDisabled(true);
       return;
@@ -471,10 +465,12 @@ export function installFormulaPanelExport(
     menu = null;
     items = [];
     activeIndex = -1;
-    removeNode(current);
-    if (restoreFocus) {
-      focusNode(exportButton);
-    }
+    stopTracking?.();
+    stopTracking = undefined;
+    writeAttribute("aria-expanded", "false");
+    if (restoreFocus) focusNode(exportButton);
+    current.removeAttribute(menuMarkerAttribute);
+    motion.close(current, () => removeNode(current), disposed);
   };
 
   const execute = (format: ExportFormat): void => {
@@ -607,8 +603,9 @@ export function installFormulaPanelExport(
     setStyles(menuElement, {
       position: "fixed",
       zIndex: "2147483000",
-      minWidth: "140px",
-      maxWidth: "240px",
+      width: "max-content",
+      overflow: "auto",
+      overscrollBehavior: "contain",
       padding: "4px",
       margin: "0",
       display: "flex",
@@ -624,6 +621,24 @@ export function installFormulaPanelExport(
       boxSizing: "border-box",
     });
 
+    const style = documentRef.createElement("style");
+    style.textContent = `
+      [${menuMarkerAttribute}] [role=menuitem]:not([aria-disabled=true]):is(:hover,:focus-visible) {
+        background: var(--b3-list-hover, #80808024);
+      }
+      [${menuMarkerAttribute}] [role=menuitem]:focus-visible {
+        outline: 2px solid var(--b3-theme-primary, Highlight);
+        outline-offset: -2px;
+      }
+      @media ${phoneTouchMedia} {
+        [${menuMarkerAttribute}] [role=menuitem] {
+          display: flex;
+          align-items: center;
+          min-height: 44px;
+          box-sizing: border-box;
+        }
+      }`;
+    menuElement.append(style);
     const records: MenuItemRecord[] = [];
     entries.forEach((entry, index) => {
       const itemElement = documentRef.createElement("div");
@@ -641,14 +656,14 @@ export function installFormulaPanelExport(
           borderRadius: "3px",
           cursor: "not-allowed",
           opacity: "0.55",
-          whiteSpace: "nowrap",
+          overflowWrap: "anywhere",
         });
       } else {
         setStyles(itemElement, {
           padding: "4px 10px",
           borderRadius: "3px",
           cursor: "pointer",
-          whiteSpace: "nowrap",
+          overflowWrap: "anywhere",
         });
       }
       itemElement.addEventListener("click", (event) => {
@@ -676,7 +691,21 @@ export function installFormulaPanelExport(
     menu = menuElement;
     items = records;
     activeIndex = -1;
-    positionMenu(menuElement, exportButton, records.length, documentRef);
+    writeAttribute("aria-expanded", "true");
+    const reposition = () => positionMenu(menuElement, exportButton, records.length, documentRef);
+    reposition();
+    const win = documentRef.defaultView;
+    win?.addEventListener("resize", reposition);
+    win?.addEventListener("scroll", reposition, true);
+    win?.visualViewport?.addEventListener("resize", reposition);
+    win?.visualViewport?.addEventListener("scroll", reposition);
+    stopTracking = () => {
+      win?.removeEventListener("resize", reposition);
+      win?.removeEventListener("scroll", reposition, true);
+      win?.visualViewport?.removeEventListener("resize", reposition);
+      win?.visualViewport?.removeEventListener("scroll", reposition);
+    };
+    motion.open(menuElement);
     const firstEnabled = records.findIndex((record) => !record.disabled);
     focusItem(firstEnabled >= 0 ? firstEnabled : 0);
     try {
@@ -713,7 +742,7 @@ export function installFormulaPanelExport(
     openMenu();
   };
 
-  const onDocumentClick = (event: Event): void => {
+  const onOutside = (event: Event): void => {
     if (menu === null) {
       return;
     }
@@ -721,7 +750,7 @@ export function installFormulaPanelExport(
     if (isWithin(menu, target) || isWithin(exportButton, target)) {
       return;
     }
-    closeMenu();
+    closeMenu(isWithin(menu, documentRef.activeElement));
   };
 
   const onDocumentKeydown = (event: Event): void => {
@@ -774,14 +803,16 @@ export function installFormulaPanelExport(
       return;
     }
     disposed = true;
-    closeMenu();
+    closeMenu(false);
+    motion.reset();
     removeListeners();
     restoreAttributes();
   };
 
   syncButton();
   register(exportButton, "click", onClick, true);
-  register(documentRef, "click", onDocumentClick, true);
+  register(documentRef, "click", onOutside, true);
+  register(documentRef, "focusin", onOutside, true);
   register(documentRef, "keydown", onDocumentKeydown, true);
 
   return {

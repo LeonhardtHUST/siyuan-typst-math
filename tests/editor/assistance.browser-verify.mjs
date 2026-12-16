@@ -132,10 +132,18 @@ async function main() {
           };
           update(["error", "warning", "info"]);
           verify("1 错误，1 警告", "1 error, 1 warning");
+          issues.click();
+          const popup = f.popup();
+          assert(document.activeElement === popup.querySelector("button"), "lost focus on diagnostics open");
+          document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key:"ArrowDown",bubbles:true}));
           update(["warning", "warning"]);
           verify("0 错误，2 警告", "0 errors, 2 warnings");
+          assert(document.activeElement === popup.querySelectorAll("button")[1], "diagnostics refresh lost keyboard position");
           update([]);
           verify("0 错误，0 警告", "0 errors, 0 warnings");
+          assert(document.activeElement === popup, "empty diagnostics dropped focus");
+          popup.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true}));
+          assert(popup.hidden && document.activeElement === f.box, "Escape lost editor focus");
         }, "typst", "x");
       } finally { setLocaleForTesting("zh_CN"); }
     }
@@ -267,6 +275,10 @@ async function main() {
     assert(all.title === "展开", "gutter did not update fold action");
     const expandIcon = all.innerHTML;
     assert(!folded.querySelector("small") && !folded.textContent.includes("eq:"), "single-line hint or marker leaked");
+    folded.dispatchEvent(new MouseEvent("contextmenu", {bubbles:true,cancelable:true,clientX:110,clientY:90}));
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true}));
+    f.box.dispatchEvent(new KeyboardEvent("keyup", {key:"Escape",bubbles:true}));
+    assert(f.popup().hidden && !folded.hidden, "closing the menu also expanded the source");
     f.box.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape",bubbles:true,cancelable:true}));
     assert(folded.hidden && document.activeElement === f.box, "Escape did not restore editing");
     assert(all.title === "折叠" && all.innerHTML !== expandIcon, "fold action did not reset");
@@ -681,8 +693,17 @@ async function main() {
     spaces.click();
     format.click();
     assert(popup.hidden && f.box.value === "x + y", "format action did not update source spacing");
+    f.api.render(tokenizeMathSource(f.box.value, "typst"));
     f.box.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
-    assert(popup.textContent.includes("代码美化") && !popup.hasAttribute("aria-label"), "source menu retained rule metadata");
+    const commands = popup.querySelectorAll('[role="menuitem"]');
+    assert(popup.offsetTop >= f.box.getBoundingClientRect().top, "keyboard menu landed at viewport origin");
+    assert(popup.role === "menu" && popup.ariaLabel === "更多编辑操作" && document.activeElement === commands[0], "source menu lost focus or label");
+    for (const [key, index] of [["ArrowUp", commands.length - 1], ["ArrowDown", 0], ["End", commands.length - 1], ["Home", 0]]) {
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key,bubbles:true,cancelable:true}));
+      assert(document.activeElement === commands[index] && popup.querySelectorAll('[tabindex="0"]').length === 1, "menu navigation failed: " + key);
+    }
+    commands[0].click();
+    assert(popup.hidden && document.activeElement === f.box, "no-op formatting lost editor focus");
   }, "typst", "x+y"));
   await attempt("default Ctrl hover, structured card, SVG renderer and pointer", () => withFixture(async f => {
     f.move("integral"); await wait(470);

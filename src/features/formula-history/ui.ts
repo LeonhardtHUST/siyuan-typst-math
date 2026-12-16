@@ -51,6 +51,7 @@ type ElementLike = {
   append(...nodes: any[]): void;
   addEventListener(type: string, listener: (event: unknown) => void): void;
   textContent?: string | null;
+  focus?(): void;
   hidden?: boolean;
   disabled?: boolean;
   children?: unknown;
@@ -232,7 +233,7 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     const actions = documentRef.createElement("div") as ElementLike;
     actions.setAttribute("style", applyMode
       ? "display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;margin-left:auto;"
-      : "display:flex;justify-content:flex-end;gap:6px;margin-top:6px;");
+      : "display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:6px;");
     const copyStatus = applyMode ? statusLine(documentRef, "copy") : status;
     if (applyMode) {
       copyStatus.setAttribute("style", "text-align:right;font-size:11px;color:var(--b3-theme-on-surface,#5f6368);");
@@ -276,6 +277,8 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     const no = button(documentRef, t("common.cancel"), { "data-history-confirm-no": checkpoint.id });
     const change = documentRef.createElement("pre") as ElementLike;
     change.setAttribute("style", "white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto");
+    confirmBox.setAttribute("role", "group");
+    confirmBox.setAttribute("aria-label", t("historyUi.restoreWarning"));
     confirmBox.append(warning, change, yes, no);
     row.append(confirmBox);
 
@@ -285,7 +288,11 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
       dismissConfirmation = visible ? () => setConfirm(false) : undefined;
       confirmBox.setAttribute("style", `margin-top:4px;font-size:12px;display:${visible ? "block" : "none"};`);
       confirmBox.hidden = !visible;
-      if (restore !== null) restore.disabled = visible;
+      if (restore !== null) {
+        restore.disabled = visible;
+        restore.setAttribute("aria-expanded", String(visible));
+      }
+      if (visible) no.focus?.();
     };
     const markUnverified = () => {
       if (restore !== null) restore.hidden = true;
@@ -322,6 +329,7 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
     yes.addEventListener("click", () => {
       if (busy || confirmBox.hidden || (checkpoint.display === "inline" && expectedMarkdown === undefined)) return;
       busy = true;
+      yes.disabled = no.disabled = true;
       status.textContent = t("historyUi.restoring");
       void (async () => {
         let result: HistoryRestoreOutcome;
@@ -331,6 +339,7 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
           result = { ok: false, reason: "write-failed", detail: String(error) };
         } finally {
           setConfirm(false);
+          yes.disabled = no.disabled = false;
           busy = false;
         }
         if (result.ok) {
@@ -350,7 +359,19 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
         }
       })();
     });
-    no.addEventListener("click", () => setConfirm(false));
+    const cancel = () => {
+      if (busy) return;
+      setConfirm(false);
+      restore?.focus?.();
+    };
+    no.addEventListener("click", cancel);
+    confirmBox.addEventListener("keydown", event => {
+      const key = event as KeyboardEvent;
+      if (key.key !== "Escape" || key.isComposing || confirmBox.hidden) return;
+      key.preventDefault();
+      key.stopPropagation();
+      cancel();
+    });
     container.append(row);
   });
   if (!applyMode) container.append(status);
@@ -493,7 +514,7 @@ export function createHistoryBrowser(
       row.setAttribute("type", "button");
       row.setAttribute("class", "b3-button b3-button--outline");
       row.setAttribute("data-history-document", document.docId);
-      row.setAttribute("style", "display:block;text-align:left;width:100%;margin:2px 0;");
+      row.setAttribute("style", "display:block;text-align:start;width:100%;margin:2px 0;white-space:normal;overflow-wrap:anywhere;height:auto;");
       row.textContent = [
         clean(document.title || document.docId, 60),
         t("historyUi.checkpointCount", { count: document.checkpointCount }),
@@ -557,7 +578,7 @@ export function createHistoryBrowser(
       row.setAttribute("type", "button");
       row.setAttribute("class", "b3-button b3-button--outline");
       row.setAttribute("data-history-formula", key);
-      row.setAttribute("style", "display:block;text-align:left;width:100%;margin:2px 0;");
+      row.setAttribute("style", "display:block;text-align:start;width:100%;margin:2px 0;white-space:normal;overflow-wrap:anywhere;height:auto;");
       row.textContent = [
         latest.display === "block" ? t("historyUi.kind.block") : t("historyUi.kind.inlineShort", { index: (latest.slot ?? 0) + 1 }),
         t("historyUi.checkpointCount", { count: checkpoints.length }),

@@ -10,11 +10,12 @@ export { saveEquationLabel, saveEquationReference } from "./attributes.ts";
 export function openLabelDialog(document: Document, initial: string, save: (label: string | null, style: EquationStyle) => Promise<void>,
   isDuplicate: (label: string) => boolean, onClose: () => void,
   initialStyle: EquationStyle = defaultEquationStyle, references?: readonly EquationTarget[],
-  motion = panelPopupMotion("typst-numbering"), anchor?: ToolAnchor, rowOptions?: { base: string; hasBlockLabel: boolean; inherited: EquationStyle },
+  motion = panelPopupMotion("typst-numbering"), source?: ToolAnchor | HTMLElement, rowOptions?: { base: string; hasBlockLabel: boolean; inherited: EquationStyle },
   backlinks?: BacklinkSource): (immediate?: boolean) => void {
+  const anchor = source && "panel" in source ? source : undefined;
   const modal = document.createElement("dialog");
   modal.setAttribute("open", "");
-  const title = t(references ? "equation.reference" : "equation.menu").replace(/…$/, "");
+  const title = t(references ? "equation.reference" : "equation.manage").replace(/…$/, "");
   modal.setAttribute("aria-label", title);
   const header = document.createElement("header");
   const heading = document.createElement("strong");
@@ -122,8 +123,8 @@ export function openLabelDialog(document: Document, initial: string, save: (labe
   if (rowOptions) controls.append(remove);
   controls.append(cancel, confirm);
   body.append(field, message, controls);
-  const view = backlinks && !references ? createBacklinkView(modal, body, backlinks) : null;
-  const popup = mountToolPopup(modal, header, "numbering", motion, anchor, () => {
+  const view = backlinks && !references ? createBacklinkView(modal, body, heading, backlinks) : null;
+  const popup = mountToolPopup(modal, header, "numbering", motion, source, () => {
     view?.dispose();
     onClose();
   });

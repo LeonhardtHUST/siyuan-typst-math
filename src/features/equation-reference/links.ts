@@ -1,3 +1,4 @@
+import { referenceReturn } from "./return.ts";
 import { motionDuration } from "../../editor/motion.ts";
 import { equationFontUrl } from "./math-font.ts";
 import { formatReference, isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
@@ -199,7 +200,10 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
       const candidates = [...root.querySelectorAll<HTMLElement>(`[data-node-id="${target.blockId}"]`)]
         .filter(node => node.closest(".protyle-wysiwyg") === root && admit(node));
       const open = () => {
-        if (options?.openBlock(target.blockId)) followRow(link);
+        if (options?.openBlock(target.blockId)) {
+          returns.get(link.ownerDocument)?.begin(link, target.blockId);
+          followRow(link);
+        }
       };
       if (!candidates.length) return open();
       const [destination] = candidates;
@@ -210,6 +214,7 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
       if (options && destination.getClientRects?.().length === 0) {
         return open();
       }
+      returns.get(link.ownerDocument)?.begin(link, target.blockId);
       if (target.line === undefined || !focusRow(destination, target)) {
         reveal(destination);
         followRow(link);
@@ -241,6 +246,7 @@ function focusRow(block: HTMLElement, target: EquationTarget): boolean {
   return true;
 }
 
+const returns = new WeakMap<Document, ReturnType<typeof referenceReturn>>();
 const pending = new WeakMap<Document, (target: EquationTarget) => void>();
 function followRow(anchor: HTMLElement) {
   const target = rowLinks.get(anchor);
@@ -250,7 +256,9 @@ function followRow(anchor: HTMLElement) {
 // Only intercept plain clicks when the precise row is already rendered.
 // For paged or folded blocks SiYuan opens the block first. A bounded follow-up
 // locates the row once its shadow DOM appears, without loading any pages.
-export function installEquationRowNavigation(document: Document) {
+export function installEquationRowNavigation(document: Document, open: (id: string) => boolean) {
+  const back = referenceReturn(document, open);
+  returns.set(document, back);
   const win = document.defaultView!;
   let timer: number | undefined;
   const cancel = () => win.clearTimeout(timer);
@@ -285,7 +293,9 @@ export function installEquationRowNavigation(document: Document) {
   const click = (event: MouseEvent) => {
     if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
     const anchor = (event.target as Element)?.closest?.<HTMLElement>(inlineEquationSelector);
-    if (!anchor || !jump(anchor)) return;
+    if (!anchor) return;
+    if (anchor.hasAttribute(inlineNumber)) back.begin(anchor, anchor.dataset.id!);
+    if (!jump(anchor)) return;
     event.preventDefault();
     event.stopPropagation();
   };
@@ -293,9 +303,13 @@ export function installEquationRowNavigation(document: Document) {
   const abort = ["pointerdown", "keydown", "wheel", "touchstart"];
   for (const event of abort) document.addEventListener(event, cancel, {capture:true, passive:true});
   return {
-    jump,
+    visit(anchor: HTMLElement, id: string) {
+      if (jump(anchor) || open(id)) back.begin(anchor, id);
+    },
     dispose() {
       cancel();
+      returns.delete(document);
+      back.reset();
       pending.delete(document);
       document.removeEventListener("click", click, true);
       for (const event of abort) document.removeEventListener(event, cancel, true);
