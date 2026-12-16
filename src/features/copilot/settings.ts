@@ -1,3 +1,4 @@
+import { Refusal, check, digest, id } from "./arguments.ts";
 import { createDocumentModeHost } from "../document-mode/host.ts";
 import { documentModeAttributes, readDocumentMode, type DocumentMode } from "../document-mode/resolve.ts";
 import { privateSettingsMaxBytes } from "../resources/plugin-private-json.ts";
@@ -36,21 +37,8 @@ export const settingsSchemas = {
   },
 };
 
-class Refusal extends Error {}
-function check(ok: unknown, reason = "invalid-arguments"): asserts ok {
-  if (!ok) throw new Refusal(reason);
-}
-
 function record(value: unknown): value is Args {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-async function digest(value: unknown) {
-  const text = JSON.stringify(value);
-  const units = new Uint16Array(text.length);
-  for (let i = 0; i < text.length; ++i) units[i] = text.charCodeAt(i);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", units.buffer));
-  return Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function checkRevision(args: Args, revision: string) {
@@ -128,12 +116,6 @@ async function settings(host: FormulaHost, args: Args, sending: () => void) {
   }
   return { ok: true, applied: Boolean(args.apply), current, next, reloadRequired: changed,
     revision: args.apply && changed ? await digest(["formula_settings", text]) : revision };
-}
-
-const validId = /^\d{14}-[a-z0-9]{7}$/;
-function id(value: unknown) {
-  check(typeof value === "string" && validId.test(value));
-  return value;
 }
 
 async function readTarget(host: FormulaHost, documentId: string, blockId: string | undefined) {

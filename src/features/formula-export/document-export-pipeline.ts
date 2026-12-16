@@ -1,6 +1,7 @@
 import type { NavEntry } from "../structure-tags/navigation.ts";
 import { createAbortScope, throwIfAborted } from "../../libs/abort-compat.ts";
 import { captureDocumentMarkup, type CapturedMarkup } from "./document-export-host.ts";
+import { footnoteAliases, resolveExportReferences, type ExportReferences, type ReferenceInput, type ReferenceTable } from "./document-export-references.ts";
 import { createDocumentExportRunner, FormulaExportFailure, runWithExportSignal, type ExportJobOptions, type ExportProgress, type ExportResult } from "./document-export-job.ts";
 import { packageDocumentExport, type DocumentExportFormat, type PackagedDocument } from "./document-export-files.ts";
 import { nativeDocumentExportInput } from "./document-export-input.ts";
@@ -16,6 +17,7 @@ type EnginePlan = Readonly<{ prepare: ExportJobOptions["prepare"];
   resourceVersions?: (formulaIds: readonly string[]) => Iterable<readonly [workspacePath: string, sha256: string]> }>;
 export type ExportPipelineProgress = Readonly<{ stage: "read" | "compile" | "assemble" | "verify" } & Partial<ExportProgress>>;
 export type ExportPipelineOptions = Readonly<{
+  references?: ExportReferences;
   navigation?(docId:string, signal:AbortSignal):Promise<readonly NavEntry[]>;
   document: Document;
   input?: Input;
@@ -31,22 +33,43 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
   let current: AbortController | null = null;
   let disposed = false;
   const abort = () => current?.abort(new DOMException("Document export cancelled", "AbortError"));
+  async function capture(html: string, docId: string, title: string, signal: AbortSignal) {
+    const collect: ReferenceInput[] = [];
+    const readAliases = async () => options.references && html.includes("footnotes-ref") && input.referenceSource
+      ? footnoteAliases(await runWithExportSignal(signal, () => input.referenceSource(docId, signal))) : undefined;
+    const footnotes = await readAliases();
+    const first = captureDocumentMarkup(options.document, html, {docId, title, footnotes, collect: options.references ? collect : undefined});
+    if (!collect.length || !options.references) return { markup:first };
+    const refs = options.references;
+    const read = () => runWithExportSignal(signal, () => resolveExportReferences(docId, collect, refs, signal, footnotes));
+    const links = await read();
+    const markup = Object.keys(links).length ? captureDocumentMarkup(options.document, html, {docId, title, links, footnotes}) : first;
+    return { markup, links, footnotes, verifyLinks: async () => {
+      if (footnotes) {
+        const current = await readAliases();
+        if (!current || JSON.stringify([...current]) !== JSON.stringify([...footnotes])) throw new FormulaExportFailure("stale");
+      }
+      if (JSON.stringify(await read()) !== JSON.stringify(links)) throw new FormulaExportFailure("stale");
+    }};
+  }
   const verifySnapshot = async (
     signal: AbortSignal,
     engine: EnginePlan,
     captured: Awaited<ReturnType<Input["snapshot"]>>,
-    markup: CapturedMarkup,
+    view: Awaited<ReturnType<typeof capture>>,
     verifyRasters?: () => Promise<void>,
   ) => {
     throwIfAborted(signal);
     const verify = engine.assertCurrent;
     if (verify) await runWithExportSignal(signal, () => verify(signal));
     if (verifyRasters) await verifyRasters();
+    const {markup, links, footnotes} = view;
+    await view.verifyLinks?.();
     // Lute marshals attributes from Go maps; equal DOM can have a different
     // attribute order. Compare canonical export structure rather than bytes.
     const { docId, title } = markup.snapshot;
     await runWithExportSignal(signal, () => captured.assertCurrent(signal, html => html === captured.html ||
-      JSON.stringify(captureDocumentMarkup(options.document, html, {docId, title})) === JSON.stringify(markup)));
+      JSON.stringify(captureDocumentMarkup(options.document, html, {docId, title, links, footnotes})) === JSON.stringify(markup)));
   };
   return {
     get active() { return current !== null; },
@@ -57,7 +80,7 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
      * The native-export takeover uses the same formula/SVG pairs as the plugin's
      * portable export, so both paths share one rendering contract and cache.
      */
-    async bake(docId: string, title: string, signal?: AbortSignal): Promise<ExportResult> {
+    async bake(docId: string, title: string, signal?: AbortSignal): Promise<ExportResult & {references?: ReferenceTable}> {
       if (disposed) throw new DOMException("Document exporter disposed", "AbortError");
       if (current !== null) throw new FormulaExportFailure("context");
       const own = new AbortController();
@@ -67,14 +90,15 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
       try {
         const captured = await runWithExportSignal(combined, () => input.snapshot(docId, combined));
         throwIfAborted(combined);
-        const markup = captureDocumentMarkup(options.document, captured.html, {docId, title});
+        const view = await capture(captured.html, docId, title, combined);
+        const {markup} = view;
         const engine = await runWithExportSignal(combined, () => options.createPlan(markup, captured.attrs, combined));
         throwIfAborted(combined);
         const rendered = await runner.run(markup.snapshot, {signal: combined, prepare: engine.prepare, yieldToHost});
-        await verifySnapshot(combined, engine, captured, markup);
+        await verifySnapshot(combined, engine, captured, view);
         engine.assertPublication?.();
         throwIfAborted(combined);
-        return rendered;
+        return view.links && Object.keys(view.links).length ? {...rendered, references:view.links} : rendered;
       } finally {
         scope?.dispose();
         if (current === own) current = null;
@@ -93,7 +117,8 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
         report("read");
         const captured = await runWithExportSignal(signal,()=>input.snapshot(docId,signal));
         throwIfAborted(signal);
-        const markup = captureDocumentMarkup(options.document,captured.html,{docId,title});
+        const view = await capture(captured.html, docId, title, signal);
+        const {markup} = view;
         const engine = await runWithExportSignal(signal,()=>options.createPlan(markup,captured.attrs,signal));
         throwIfAborted(signal);
         const rendered = await runner.run(markup.snapshot,{signal,prepare:engine.prepare,
@@ -119,7 +144,7 @@ export function createPortableDocumentExporter(options: ExportPipelineOptions) {
           yieldToHost});
         throwIfAborted(signal);
         report("verify");
-        await verifySnapshot(signal, engine, captured, markup, async () => {
+        await verifySnapshot(signal, engine, captured, view, async () => {
           // Verification never reads more than the captured bounded aggregate.
           for (const [path,version] of assetVersions) {
             try {

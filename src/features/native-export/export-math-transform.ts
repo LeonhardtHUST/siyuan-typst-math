@@ -1,3 +1,4 @@
+import { addExportReferenceLinks, expandExportFootnotes, type ReferenceTable } from "../formula-export/document-export-references.ts";
 /**
  * Native export takeover: replace kernel math placeholders with Typst images.
  *
@@ -92,9 +93,11 @@ export function transformNativeExportMath(
   map: NativeFormulaMap,
   document: NativeExportDocument,
   navigation: readonly NavEntry[] = [],
+  references?: ReferenceTable,
 ): TransformMathResult {
   const template = document.createElement("template");
   template.innerHTML = repairMathContentAttributes(html);
+  if (references) expandExportFootnotes(template.content as DocumentFragment, undefined, references);
   const nodes = template.content.querySelectorAll(mathSelector);
   let total = 0, replaced = 0, missing = 0, malformed = 0, bytes = 0;
   for (let index = 0; index < nodes.length; index += 1) {
@@ -120,6 +123,7 @@ export function transformNativeExportMath(
     bytes += image.src.length;
     replaced += 1;
   }
-  const navigated = navigation.length && addPdfNavigation(template.content as DocumentFragment, navigation, false);
+  const linked = references && addExportReferenceLinks(template.content as DocumentFragment, references);
+  const navigated = (navigation.length && addPdfNavigation(template.content as DocumentFragment, navigation, false)) || linked;
   return Object.freeze({ html: template.innerHTML, total, replaced, missing, malformed, ...(navigated ? {navigated:true} : {}) });
 }

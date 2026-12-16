@@ -103,6 +103,7 @@ export function parseSnapshot(tree: unknown, documentId: string, mode: "typst-fi
     if (id) {
       if (!blockIdPattern.test(id) || seen.has(id)) throw new Error("ambiguous-block");
       seen.add(id);
+      if (type === "NodeParagraph") owners.set(id, node);
       const ref = attrs[equationRefAttribute];
       if (ref !== undefined) events.push({ kind: "reference", blockId: id, label: ref });
     }

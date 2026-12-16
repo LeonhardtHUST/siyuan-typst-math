@@ -352,7 +352,7 @@ export function openFormulaIndexDialog(options: Readonly<{
       related = cross?.ok === true ? cross : null;
       resolveButton.hidden = next.outline.ok === false || !next.outline.references.some(ref=>ref.targetDocumentId);
       relatedStatus.textContent = cross?.ok === true ? t('dialog.formulaIndex.relatedSummary',{documents:cross.documents,unavailable:cross.unavailable}) :
-        cross?.ok === false ? t('dialog.formulaIndex.tooManyTargets') : '';
+        '';
       limits.textContent = savedHint;
       equationTitle.textContent = savedTitle;
       liveButton.hidden = false;

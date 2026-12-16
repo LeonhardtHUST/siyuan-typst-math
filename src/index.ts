@@ -145,8 +145,10 @@ import { copyFormulaPng, readFormulaPngOptions, uploadedFormulaPngPath } from ".
 import { installFormulaPanelExport } from "./features/formula-export/export-menu.ts";
 import { numberedDisplayWidth, withEquationNumber } from "./features/formula-export/numbered-svg.ts";
 import { resolveEquationNumber } from "./features/equation-reference/caption.ts";
-import { isReferenceTemplate, referenceTemplateAttribute } from "./features/equation-reference/template.ts";
-import { createTemplateEditor, templateEditorCss } from "./features/equation-reference/template-editor.ts";
+import { createEquationPicker, pickerText } from "./features/equation-reference/picker.ts";
+import {keyOf} from "./features/equation-reference/interdoc.ts";
+import { defaultReferenceTemplates, referenceTemplateFor, isReferenceTemplate, referenceTemplateAttribute } from "./features/equation-reference/template.ts";
+import { createReferenceSettings, templateEditorCss } from "./features/equation-reference/template-editor.ts";
 import { openReferenceEditor } from "./features/equation-reference/template-dialog.ts";
 import { inlineTemplateTarget } from "./features/equation-reference/inline-template.ts";
 import { saveReferenceFormat } from "./features/equation-reference/attributes.ts";
@@ -165,7 +167,7 @@ import { hasNativeMobilePrint, isMobileFrontend, readHostFrontend } from "./feat
 import { createAbortScope, throwIfAborted, withAbortScope } from "./libs/abort-compat.ts";
 import type { NativeExportDocument } from "./features/native-export/export-math-transform.ts";
 import { FormulaExportFailure } from "./features/formula-export/document-export-job.ts";
-import { readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
+import { nativeDocumentExportInput, readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
 import { prepareNativeKatexExport, readExportKatexSettings } from "./features/formula-export/native-katex-export.ts";
 import { openDocumentExportDialog } from "./features/formula-export/document-export-dialog.ts";
 import { compileExportedNotePdf } from "./features/formula-export/note-pdf-export.ts";
@@ -1748,7 +1750,8 @@ export default class TypstPlugin extends Plugin {
     /** 公式块导出格式（export.*）；默认 PNG，至少一项。 */
     let export_settings = defaultExportSettings;
     const initialReferenceTemplate = t("equation.anchor") + " {number}";
-    let referenceTemplate = initialReferenceTemplate;
+    const templateDefaults = defaultReferenceTemplates(initialReferenceTemplate);
+    let templates = {...templateDefaults};
     const normalizeEquationInset = (value: unknown): number =>
       typeof value === "number" && Number.isFinite(value) ? Math.min(8, Math.max(0, value)) : 2;
     let equationInsetEm = 2;
@@ -1769,7 +1772,9 @@ export default class TypstPlugin extends Plugin {
       if (saved !== null && saved !== undefined && typeof saved === "object") {
         initialUsage = saved.usage;
         tagFormat = readFormat(saved.tagFormat,tagEnglish);
-        if (isReferenceTemplate(saved.referenceTemplate)) referenceTemplate = saved.referenceTemplate;
+        for (const key of Object.keys(templates) as (keyof typeof templates)[]) {
+          if (isReferenceTemplate(saved[key])) templates[key] = saved[key];
+        }
         equationInsetEm = normalizeEquationInset(saved.equationInsetEm);
         editor_settings = parseEditorSettings((saved as Record<string, unknown>).editor);
         history_settings = parseHistorySettings((saved as Record<string, unknown>).history);
@@ -2711,28 +2716,30 @@ export default class TypstPlugin extends Plugin {
       const colorSchemeDraft = createDraftSettingsStore(color_scheme_store);
       const historySettingsDraft = createDraftSettingsStore(history_settings_store);
       const referenceDraft = createDraftSettingsStore({
-        get: () => ({referenceTemplate, equationInsetEm}),
+        get: () => ({...templates, equationInsetEm}),
         async update(values) {
-          const next = values.referenceTemplate;
-          if (!isReferenceTemplate(next)) throw Error(t("refTemplate.invalid"));
-          const inset = normalizeEquationInset(values.equationInsetEm);
-          if (next === referenceTemplate && inset === equationInsetEm) return;
-          await write_settings_patch({
-            ...(next !== referenceTemplate ? {referenceTemplate:next} : {}),
-            ...(inset !== equationInsetEm ? {equationInsetEm:inset} : {}),
-          });
-          if (stopped) return;
-          if (next !== referenceTemplate) {
-            referenceTemplate = next;
-            equationSession?.setReferenceTemplate(next);
+          const next = {...templates};
+          const patch:Record<string,unknown> = {};
+          for (const key of Object.keys(next) as (keyof typeof next)[]) {
+            const value = values[key];
+            if (value === undefined || value === next[key]) continue;
+            if (!isReferenceTemplate(value)) throw Error(t("refTemplate.invalid"));
+            patch[key] = next[key] = value;
           }
+          const inset = normalizeEquationInset(values.equationInsetEm ?? equationInsetEm);
+          if (inset !== equationInsetEm) patch.equationInsetEm = inset;
+          if (!Object.keys(patch).length) return;
+          await write_settings_patch(patch);
+          if (stopped) return;
+          templates = next;
+          equationSession?.setTemplates(next);
           equationInsetEm = inset;
           applyEquationInset();
         },
       });
-      const referenceEditor = createTemplateEditor(document, {
-        value: referenceTemplate, reset: initialReferenceTemplate, number:"(1)", label:"eq:energy",
-        onChange: value => { void referenceDraft.update({referenceTemplate:value}); },
+      const referenceEditor = createReferenceSettings(document, {
+        value: templates, reset: templateDefaults,
+        onChange: patch => { void referenceDraft.update(patch); },
       });
       const insetInput = document.createElement("input");
       insetInput.type = "number";
@@ -2771,7 +2778,7 @@ export default class TypstPlugin extends Plugin {
       const resetDraftSettings = (): void => {
         for (const store of draftStores) store.reset();
         restoreSettingsSnapshot();
-        referenceEditor.setValue(referenceTemplate);
+        referenceEditor.setValue(templates);
         insetInput.value = String(equationInsetEm);
         for (const item of colorItems) item.syncPreview();
         mode_select.value = render_mode;
@@ -7577,7 +7584,8 @@ export default class TypstPlugin extends Plugin {
     });
     tags = structure;
     stop_event_subscriptions.add(()=>structure.dispose());
-    const equations = createEquationSession({document, referenceTemplate, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
+    const referencePost = createKernelPost(fetchPost as unknown as Parameters<typeof createKernelPost>[0]);
+    const equations = createEquationSession({document, post:referencePost, templates, referenceTemplate:templates.referenceTemplate, admit:admitOutlineNode, documentId:mode_document_id, openBlock:openEquationBlock});
     equationSession = equations;
     if (document.defaultView?.addEventListener) {
       tracker = installKeywordTracker(document, {
@@ -7916,7 +7924,8 @@ export default class TypstPlugin extends Plugin {
         },
       };
     };
-    const exporter = createPortableDocumentExporter({document, navigation:structure.navigation, createPlan: (capture, attrs, signal) =>
+    const exportReferences = {resolve:equations.resolveExport!, templates:()=>templates};
+    const exporter = createPortableDocumentExporter({document, references:exportReferences, navigation:structure.navigation, createPlan: (capture, attrs, signal) =>
       createExportPlan(capture.snapshot.docId, attrs, !!capture.typstMarker,
         new Set(capture.issues.filter(x=>x.code==='math-source-encoding').map(x=>x.id)), signal)});
     // A native inline reference owns its template. The older paragraph-level
@@ -7938,12 +7947,17 @@ export default class TypstPlugin extends Plugin {
         const outline = equations.current(root);
         const label = paragraph ? parseEquationReference(ref ?? "")?.label : parseInlineEquationAnchor(anchor.textContent)?.label;
         const matches = outline?.ok ? outline.targets.filter(item => item.blockId === targetId && (!label || item.label === label)) : [];
-        const target = matches.length === 1 && matches[0].state === "unique" && matches[0];
+        const parsed = paragraph ? parseEquationReference(ref ?? "") : null;
+        const resolution = equations.remote(root)?.get(keyOf(paragraph
+          ? {documentId:parsed?.documentId ?? docId, label} : {blockId:targetId,label}));
+        const context = resolution?.context;
+        const target = matches.length === 1 && matches[0].state === "unique" ? matches[0] :
+          resolution?.state === "resolved" && resolution.target.blockId === targetId && resolution.target;
         if (!target) { showMessage(t("equation.unavailable"), 4000); return; }
         const previous = source.getAttribute(referenceTemplateAttribute);
         const dismiss = openReferenceEditor(document, {
           origin: anchor,
-          label:target.label, number:formatEquationNumber(target.number), reset:referenceTemplate,
+          label:target.label, number:formatEquationNumber(target.number), reset:referenceTemplateFor(templates,context), context,
           value:inline ? inline.value : isReferenceTemplate(previous) ? previous : "",
           motion:numberingMotion, onClose:()=>{close_equation_label = null;},
           async save(value) {
@@ -7975,22 +7989,9 @@ export default class TypstPlugin extends Plugin {
         close_equation_label = dismiss;
       };
     };
-    const onReferenceMenu = (event: CustomEvent) => {
-      const {menu, element, protyle} = event.detail ?? {};
-      if (!element?.hasAttribute?.("data-typst-inline-equation-number")) return;
-      const click = referenceAction(element, protyle);
-      if (click) menu?.addItem({label:t("refTemplate.edit"),click});
-    };
-    this.eventBus.on("open-menu-blockref",onReferenceMenu);
-    track_event_unsubscribe("open-menu-blockref",onReferenceMenu);
-    stop_event_subscriptions.add(installEquationPreview(document, {
-      edit: referenceAction,
-      open: openEquationBlock,
-      async read(anchor, id, signal) {
-        const root = anchor.closest<HTMLElement>(".protyle-wysiwyg");
-        const docId = root && mode_document_id(root);
-        if (!root || !docId) return null;
-        const mounted = root.querySelector<HTMLElement>(`[data-type="NodeMathBlock"][data-node-id="${id}"]`);
+    const readReference = async (docId:string,id:string,signal:AbortSignal,root?:HTMLElement) => {
+        if (!/^\d{14}-[a-z0-9]{7}$/.test(docId) || !/^\d{14}-[a-z0-9]{7}$/.test(id)) return null;
+        const mounted = root?.querySelector<HTMLElement>(`[data-type="NodeMathBlock"][data-node-id="${id}"]`);
         const svg = mounted && block_shadow_root_of(mounted)?.querySelector("svg");
         if (svg) return svg.cloneNode(true) as Element;
         let block = mounted;
@@ -8008,7 +8009,10 @@ export default class TypstPlugin extends Plugin {
         }
         const source = block.getAttribute("data-content");
         if (!source || signal.aborted) return null;
-        const plan = await createExportPlan(docId, is_typst_doc_root(root) ? {typstOverride:"1"} : {katexOverride:"1"},
+        const attrs = root && mode_document_id(root) === docId
+          ? is_typst_doc_root(root) ? {typstOverride:"1"} : {katexOverride:"1"}
+          : await nativeDocumentExportInput().attrs(docId, signal);
+        const plan = await createExportPlan(docId, attrs,
           false, new Set(), signal);
         const formula = await plan.prepare({id, blockId:id, source, display:"block",
           typstOverride:block.getAttribute("custom-typstmath") ?? "", katexOverride:block.getAttribute("custom-katexmath") ?? ""}, signal);
@@ -8017,6 +8021,43 @@ export default class TypstPlugin extends Plugin {
         const fragment = document.createElement("template");
         fragment.innerHTML = "svg" in image ? image.svg : image.mathml;
         return fragment.content.firstElementChild;
+    };
+    const picker = createEquationPicker(document,{
+      post:referencePost,
+      outline:(docId,signal)=>equations.workspace!.outline(docId,signal),
+      freshOutline:equations.workspace!.freshOutline,
+      render:(docId,id,signal,row)=>row ? renderTag(row,signal) : readReference(docId,id,signal),
+    });
+    stop_event_subscriptions.add(()=>picker.dispose());
+    this.addCommand?.({
+      langKey:"insertEquationReference", langText:pickerText("insert"), hotkey:"",
+      editorCallback:protyle=>{
+        const focus = document.getSelection()?.focusNode;
+        const node = focus instanceof Element ? focus : focus?.parentElement;
+        const origin = node?.closest<HTMLElement>('[data-type="NodeParagraph"],[data-type="NodeHeading"]');
+        const id = origin && mode_document_id(origin);
+        if (id && origin && editable_mode_node(origin)) picker.open(origin,id,protyle);
+      },
+    });
+    const onReferenceMenu = (event: CustomEvent) => {
+      const {menu, element, protyle} = event.detail ?? {};
+      if (!element?.hasAttribute?.("data-typst-inline-equation-number")) return;
+      const click = referenceAction(element, protyle);
+      if (click && !element.hasAttribute("data-typst-ref-state")) menu?.addItem({label:t("refTemplate.edit"),click});
+      const docId = mode_document_id(element);
+      if (docId) menu?.addItem({label:pickerText("repair"),click:()=>{
+        if (!picker.open(element,docId,protyle,element)) showMessage(t("equation.unavailable"),4000);
+      }});
+    };
+    this.eventBus.on("open-menu-blockref",onReferenceMenu);
+    track_event_unsubscribe("open-menu-blockref",onReferenceMenu);
+    stop_event_subscriptions.add(installEquationPreview(document, {
+      edit: referenceAction,
+      open: openEquationBlock,
+      async read(anchor, id, signal) {
+        const root = anchor.closest<HTMLElement>(".protyle-wysiwyg");
+        const docId = anchor.getAttribute("data-typst-ref-doc") ?? (root && mode_document_id(root));
+        return root && docId ? readReference(docId,id,signal,root) : null;
       },
     }));
     copilotChat = installCopilotChat(document,render_mode === "typst-first",renderDetached);
@@ -8185,7 +8226,7 @@ export default class TypstPlugin extends Plugin {
           },
         );
         this.nativeExportStop = () => native_export_hook.dispose();
-        const markdown = installMarkdownNavigation(window,structure.navigation,tagEnglish);
+        const markdown = installMarkdownNavigation(window,structure.navigation,tagEnglish,exportReferences);
         this.nativeExportStop = () => { markdown.dispose(); native_export_hook.dispose(); };
       }
     } catch (error) {
@@ -8655,7 +8696,8 @@ export default class TypstPlugin extends Plugin {
             base: `eq:b${blockId}`, hasBlockLabel: !!previous,
             inherited: previousStyle ? equationStyle(previousStyle) : defaultEquationStyle,
           } : undefined, {
-            post, blockId, documentId:docId, showFirst, referenceTemplate, render:renderTag,
+            post, blockId, documentId:docId, showFirst, templates, resolve:equations.workspace?.resolve,
+            referenceTemplate:templates.referenceTemplate, render:renderTag,
             rowsOnly: !anchor && parseEquationRows(equationSource(target)).length > 0,
             async targets() {
               if (!current(target)) throw new Error("Source block closed");
@@ -9049,9 +9091,39 @@ export default class TypstPlugin extends Plugin {
       if (!id || !/^\d{14}-[a-z0-9]{7}$/.test(id) || !root || !docId || !editable_mode_node(source)) return;
       const current = (node: HTMLElement) => editable_mode_node(node) && mode_document_id(node) === docId &&
         node.getAttribute("data-node-id") === id && node.getAttribute("data-type") === "NodeParagraph";
+      menu.addItem({label:pickerText("insert"),click:()=>{
+        if (!picker.open(source,docId,protyle_roots.get(root))) showMessage(t("equation.unavailable"),4000);
+      }});
       const link = source.querySelector<HTMLElement>("a[data-typst-equation-link]");
       const format = link && referenceAction(link);
       if (format) menu.addItem({label:t("refTemplate.edit"), click:format});
+      const prior = source.getAttribute(equationRefAttribute);
+      const priorTemplate = source.getAttribute(referenceTemplateAttribute);
+      const updateParagraph = async (value:string|null) => {
+        const valid = () => current(source) && scan_root_of(source) === root &&
+          source.getAttribute(equationRefAttribute) === prior && source.getAttribute(referenceTemplateAttribute) === priorTemplate;
+        if (!valid()) return false;
+        await saveEquationReference(referencePost,id,prior,value,valid,priorTemplate);
+        if (stopped) return false;
+        for (const view of new Set([root,...document_mode_roots(docId)])) {
+          for (const node of view.querySelectorAll<HTMLElement>(`[data-node-id="${id}"]`)) {
+            if (!current(node) || scan_root_of(node)!==view || node.getAttribute(equationRefAttribute)!==prior) continue;
+            if (value) node.setAttribute(equationRefAttribute,value);
+            else { node.removeAttribute(equationRefAttribute); node.removeAttribute(referenceTemplateAttribute); }
+          }
+          refresh_numbers(view);
+        }
+        return true;
+      };
+      menu.addItem({label:t(prior ? "equation.changeParagraph" : "equation.external"),click:()=>{
+        picker.open(source,docId,null,undefined,(target,owner)=>updateParagraph((owner===docId ? "" : owner+"#")+target.label));
+      }});
+      if (prior && parseEquationReference(prior)?.documentId) {
+        menu.addItem({label:t("equation.removeParagraph"),click:()=>{
+          void updateParagraph(null).catch(()=>showMessage(t("notice.refOpen"),4000));
+        }});
+        return;
+      }
       menu.addItem({label:t("equation.reference"), click: async () => {
         if (close_equation_label || !current(source) || scan_root_of(source) !== root) return;
         const previous = source.getAttribute(equationRefAttribute);

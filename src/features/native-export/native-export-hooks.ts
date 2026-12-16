@@ -1,3 +1,4 @@
+import type { ReferenceTable } from "../formula-export/document-export-references.ts";
 import type { NavEntry } from "../structure-tags/navigation.ts";
 /**
  * Native export takeover, renderer-level and host-agnostic.
@@ -15,7 +16,7 @@ import { buildNativeFormulaMap, type BuildFormulaMapOptions } from "./formula-im
 import { transformNativeExportMath, type NativeExportDocument } from "./export-math-transform.ts";
 import { buildPreviewTransformScript, injectPreviewTransform } from "./preview-transform.ts";
 
-export type NativeExportBake = (docId: string, title: string, signal: AbortSignal) => Promise<ExportResult>;
+export type NativeExportBake = (docId: string, title: string, signal: AbortSignal) => Promise<ExportResult & {references?: ReferenceTable}>;
 
 export type NativeExportHookStats = Readonly<{
   htmlRequests: number;
@@ -153,7 +154,7 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
       ...(options.maxMapBytes === undefined ? {} : { maxBytes: options.maxMapBytes }),
     });
     const navigation = await options.navigation?.(docId,signal);
-    return mapped.stats.entries === 0 && !navigation?.length ? null : {...mapped,navigation};
+    return mapped.stats.entries === 0 && !navigation?.length && !result.references ? null : {...mapped,navigation,references:result.references};
   };
 
   const wrapped = async function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -188,7 +189,7 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
           counters.htmlFallback += 1;
           return response;
         }
-        const transformed = transformNativeExportMath(json.data.content, mapped.map, options.document, mobilePrint ? mapped.navigation : undefined);
+        const transformed = transformNativeExportMath(json.data.content, mapped.map, options.document, mobilePrint ? mapped.navigation : undefined, mapped.references);
         counters.formulasMissing += transformed.missing;
         if (transformed.replaced === 0 && !transformed.navigated) {
           counters.htmlFallback += 1;
@@ -218,7 +219,7 @@ export function createNativeExportFetch(original: typeof fetch, options: NativeE
       try {
         const mapped = await withTimeout((signal) => bakeMap(docId, signal), timeoutMs, init.signal, lifecycle.signal);
         if (mapped !== null) {
-          const nextBody = JSON.stringify({ ...body, content: injectPreviewTransform(content, buildPreviewTransformScript(mapped.map,mapped.navigation)) });
+          const nextBody = JSON.stringify({ ...body, content: injectPreviewTransform(content, buildPreviewTransformScript(mapped.map,mapped.navigation,mapped.references)) });
           const headers = new Headers(init.headers);
           headers.delete("content-length");
           nextInit = { ...init, body: nextBody, headers };

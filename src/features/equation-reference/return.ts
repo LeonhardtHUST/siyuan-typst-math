@@ -40,7 +40,12 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
   const win = doc.defaultView!;
   const motion = panelPopupMotion("typst-reference-return");
   let clear = (_immediate: boolean) => {};
-  function reset() { clear(true); motion.reset(); }
+  type Visit = {
+    root:Element; source:HTMLElement; sourceId:string; anchor:HTMLElement;
+    id:string; index:number; top:number; left:number; pane:HTMLElement|null; documentId?:string;
+  };
+  const trail:Visit[] = [];
+  function reset() { trail.length = 0; clear(true); motion.reset(); }
 
   function locate(id: string, root: Element, ready: (el: HTMLElement) => void) {
     const until = win.performance.now() + 3000;
@@ -52,18 +57,31 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
       const block = blocks.find(el => root.contains(el)) ?? (blocks.length === 1 ? blocks[0] : undefined);
       if (block) ready(block);
       else if (win.performance.now() < until) timer = win.setTimeout(check, 100);
+      else reset();
     }
     timer = win.setTimeout(check, 0);
   }
 
   function begin(anchor: HTMLElement, id: string) {
-    reset();
+    clear(true);
+    motion.reset();
     const root = anchor.closest(".protyle-wysiwyg");
     const source = anchor.closest<HTMLElement>("[data-node-id]");
     const sourceId = source?.dataset.nodeId;
     if (!root || !source || !sourceId || !/^\d{14}-[a-z0-9]{7}$/.test(id) ||
         !/^\d{14}-[a-z0-9]{7}$/.test(sourceId) || anchor.closest(".protyle-wysiwyg__embed")) return;
     const index = matching(source, id).indexOf(anchor);
+    const pane = source.closest<HTMLElement>(".protyle-content");
+    const documentId = root.closest(".protyle")?.querySelector<HTMLElement>(".protyle-background")?.dataset.nodeId;
+    const previous = trail[trail.length-1];
+    if (previous && previous.anchor.dataset.typstRefDoc && documentId && previous.anchor.dataset.typstRefDoc !== documentId) trail.length = 0;
+    const entry = {root,source,sourceId,anchor,id,index,pane,documentId,top:pane?.scrollTop ?? 0,left:pane?.scrollLeft ?? 0};
+    trail.push(entry);
+    if (trail.length>16) trail.shift();
+    show(entry);
+  }
+  function show(entry:Visit) {
+    const {id,root,source,sourceId,anchor,index,pane} = entry;
     locate(id, root, block => {
       const host = doc.createElement("div");
       host.className = "typst-reference-return";
@@ -90,7 +108,7 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
       function paintLife() {
         if (controller.signal.aborted) return;
         const life = Math.min(1, (deadline - win.performance.now()) / (lifetime / 4));
-        if (life <= 0) return clear(true);
+        if (life <= 0) return reset();
         host.style.opacity = String(life);
         if (life < 1) frame = win.requestAnimationFrame(paintLife);
       }
@@ -104,7 +122,8 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
         win.clearTimeout(timer);
         win.cancelAnimationFrame(frame);
         const now = win.performance.now();
-        if (!block.isConnected || block.dataset.nodeId !== id || now >= deadline) return clear(true);
+        if (now >= deadline) return reset();
+        if (!block.isConnected || block.dataset.nodeId !== id) return reset();
         if (hovering || doc.activeElement === button) renew();
         paintLife();
         if (controller.signal.aborted) return;
@@ -139,22 +158,33 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
         if (!host.contains(event.target as Node)) { arrived = false; tick(); }
       }, opts);
       doc.addEventListener("keydown", event => {
-        if (event.key === "Escape" && visible) clear(false);
+        if (event.key === "Escape" && visible) { trail.length = 0; clear(false); }
         else if (event.key !== "Tab") arrived = false;
       }, opts);
       doc.addEventListener("scroll", tick, opts);
       win.addEventListener("resize", tick, opts);
       button.onclick = () => {
-        if (win.performance.now() >= deadline) return clear(true);
+        if (win.performance.now() >= deadline) return reset();
         clear(false);
+        trail.pop();
         const reveal = (node: HTMLElement) => {
           const links = matching(node, id);
           const link = links.includes(anchor) ? anchor : links[index] ?? node;
-          link.scrollIntoView({block:"center", inline:"nearest"});
+          if (pane?.isConnected && pane.contains(link)) {
+            pane.scrollTop = entry.top;
+            pane.scrollLeft = entry.left;
+          }
+          const rect = link.getBoundingClientRect();
+          const viewport = pane?.getBoundingClientRect();
+          if (!viewport || !pane?.contains(link) || rect.top < viewport.top || rect.bottom > viewport.bottom)
+            link.scrollIntoView({block:"center", inline:"nearest"});
           link.focus({preventScroll:true});
+          const previous = trail[trail.length-1];
+          if (previous) { motion.reset(); show(previous); }
         };
         if (source.dataset.nodeId === sourceId && source.getClientRects().length) reveal(source);
         else if (open(sourceId)) locate(sourceId, root, reveal);
+        else reset();
       };
       renew();
       tick();

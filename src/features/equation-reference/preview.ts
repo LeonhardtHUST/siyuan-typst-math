@@ -123,6 +123,14 @@ export function installEquationPreview(document: Document, options: Options) {
     });
     pin.setAttribute("aria-pressed","false");
     button("close", t("common.close"), "M5 5l14 14M19 5L5 19", () => close());
+    const path = anchor.getAttribute("data-typst-ref-path");
+    const stateLabel = anchor.getAttribute("data-typst-ref-state");
+    if (path || stateLabel) {
+      const caption = document.createElement("div");
+      caption.style.cssText = "padding:8px 14px 0;font-size:12px;overflow-wrap:anywhere;max-width:460px";
+      caption.textContent = [path, stateLabel && t("equation.refUnavailable")].filter(Boolean).join("  ");
+      card.append(caption);
+    }
     card.append(math,bar);
     document.body.append(card);
     position();
@@ -154,6 +162,7 @@ export function installEquationPreview(document: Document, options: Options) {
       // Only suppress the host's delayed mouseover popover. SiYuan still owns clicks and backlinks.
       event.stopPropagation();
     }
+    if (anchor.hasAttribute("data-typst-ref-state") && anchor.getAttribute("data-typst-ref-state") !== "unavailable") return;
     show(anchor,id);
   }
   function leave(event: Event) {

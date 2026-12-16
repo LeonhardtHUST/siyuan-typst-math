@@ -1,5 +1,5 @@
 type Bounds = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
-type Widget = "find" | "history" | "numbering" | "completion";
+type Widget = "find" | "history" | "numbering" | "completion" | "picker";
 type Point = { left: number; top: number };
 type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null; dragged?: Point };
 
@@ -41,10 +41,10 @@ export function fitPanel(view: Bounds, panel: Pick<Bounds, "left" | "top" | "wid
 
 function size(popup: Popup, view: Bounds, panelWidth: number) {
   const { element, kind } = popup;
-  const width = kind === "history" ? 400 : kind === "numbering" ? (element.hasAttribute?.("data-typst-reference-editor") ? 352 : 328)
+  const width = kind === "picker" ? 496 : kind === "history" ? 400 : kind === "numbering" ? (element.hasAttribute?.("data-typst-reference-editor") ? 352 : 328)
     : kind === "find" ? Math.min(400, panelWidth) : panelWidth;
   element.style.width = Math.min(width, view.width) + "px";
-  const height = kind === "history" ? Math.min(480, view.height * .6)
+  const height = kind === "picker" ? Math.min(440,view.height) : kind === "history" ? Math.min(480, view.height * .6)
     : kind === "numbering" ? view.height
     : kind === "completion" ? Math.min(240, element.scrollHeight + 2) : element.scrollHeight + 2;
   const minimum = kind === "history" ? 140 : kind === "numbering" ? element.scrollHeight + 2
@@ -185,7 +185,7 @@ export function installPanelViewport(panel: HTMLElement): () => void {
       const limitPx = limit + "px";
       const changed = element.style.maxHeight !== limitPx;
       element.style.maxHeight = limitPx;
-      if (kind === "history" || kind === "numbering" || element.popover === "manual") {
+      if (kind === "history" || kind === "numbering" || kind === "picker" || element.popover === "manual") {
         const end = anchor?.getBoundingClientRect().right ?? left + desired.width;
         element.style.left = clamp(end - element.offsetWidth, view.left, view.right - element.offsetWidth) + "px";
         element.style.top = (openAbove ? top - 6 - element.offsetHeight : top + desired.height + 6) + "px";
@@ -385,7 +385,7 @@ export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widg
   }
   const popup: Popup = { element, kind, anchor };
   const win = panel.ownerDocument?.defaultView;
-  const floating = kind === "history" || kind === "numbering";
+  const floating = kind === "history" || kind === "numbering" || kind === "picker";
   const fallback = !record && floating && win?.addEventListener && win.innerWidth
     ? standalonePlacement(panel, popup, win) : undefined;
   const dispose = record?.add(popup);

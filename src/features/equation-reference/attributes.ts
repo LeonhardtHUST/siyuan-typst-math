@@ -32,7 +32,7 @@ export function saveEquationLabel(post: KernelPostLike, id: string, previous: st
 
 export function saveEquationReference(post: KernelPostLike, id: string, previous: string | null,
   label: string | null, current: () => boolean, previousTemplate: string | null = null): Promise<void> {
-  if (label !== null && parseEquationReference(label)?.label !== label) throw new Error("Invalid reference");
+  if (label !== null && !parseEquationReference(label)) throw new Error("Invalid reference");
   return updateAttributes(post, id, { [equationRefAttribute]: previous, [referenceTemplateAttribute]: previousTemplate },
     { [equationRefAttribute]: label, [referenceTemplateAttribute]: label ? previousTemplate : null }, current);
 }

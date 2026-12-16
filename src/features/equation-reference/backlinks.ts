@@ -1,4 +1,5 @@
-import { formatReference } from "./template.ts";
+import { keyOf, type Request, type workspaceResolver } from "./interdoc.ts";
+import { formatReference, referenceTemplateFor, type ReferenceTemplates } from "./template.ts";
 import { t } from "../../i18n/index.ts";
 import type { KernelPostLike } from "../document-mode/host.ts";
 import { equationRefAttribute, formatEquationNumber, parseEquationReference, parseInlineEquationAnchor, type EquationTarget } from "./outline.ts";
@@ -15,6 +16,8 @@ export type BacklinkSource = {
   showFirst: boolean;
   rowsOnly: boolean;
   referenceTemplate?: string;
+  templates?: ReferenceTemplates;
+  resolve?: ReturnType<typeof workspaceResolver>;
   render?: (code: string, signal: AbortSignal) => Promise<Element | null>;
 };
 
@@ -36,7 +39,7 @@ export async function loadBacklinks(source: BacklinkSource, offset: number) {
     SELECT block_id, NULL AS anchor, value AS label FROM attributes
     WHERE name = '${equationRefAttribute}' AND
       ((root_id = '${documentId}' AND value IN (${values("")})) OR value IN (${values(documentId+"#")}))` : "";
-  const stmt = `SELECT b.id, b.box, b.hpath, substr(b.content,1,320) AS excerpt,
+  const stmt = `SELECT b.id, b.root_id, b.box, b.hpath, substr(b.content,1,320) AS excerpt,
     substr(b.markdown,1,8192) AS source_text,
     max(i.anchor) AS anchor, max(i.label) AS label FROM blocks b JOIN (
       SELECT block_id, content AS anchor, NULL AS label FROM refs WHERE def_block_id = '${blockId}'
@@ -75,7 +78,7 @@ export async function loadBacklinks(source: BacklinkSource, offset: number) {
     const path = name ? "/" + name + "/" + relative : relative;
     const markdown = typeof row.source_text === "string" ? row.source_text : "";
     const excerpt = typeof row.excerpt === "string" ? row.excerpt.trim() : "";
-    return { id:row.id as string, path, excerpt, markdown, number:[...numbers].join(" ") || t("equation.backlinksBlock") };
+    return { id:row.id as string, documentId:row.root_id as string, path, excerpt, markdown, number:[...numbers].join(" ") || t("equation.backlinksBlock") };
   });
   const truncated = "truncated" in response && response.truncated === true;
   return {items, targets: targets ?? [], multiple: own.length > 1, more:response.data.length > pageSize || (truncated && items.length > 0), partial:targets === null};
@@ -99,11 +102,39 @@ function snippetEngine(doc: Document) {
   } catch { return undefined; }
 }
 
+function snippetTitle(path:string, snippet:HTMLElement) {
+  // Rendered SVG has no reliable textContent. Keep the original formula in
+  // the tooltip whichever finishes first, typesetting or reference lookup.
+  const text = Array.from(snippet.childNodes,node=>
+    (node.nodeType === Node.ELEMENT_NODE && (node as Element).getAttribute("aria-label")) || node.textContent).join("");
+  return path + "\n" + text;
+}
+
+type Citation = {request:Request; label:HTMLElement; template?:string; button:HTMLButtonElement; path:string; snippet:HTMLElement};
+
+// Resolve the whole page together. Each paragraph has its own origin, and
+// may also cite numbered rows in documents other than the dialog's target.
+async function fillCitations(source:BacklinkSource, citations:Citation[], signal:AbortSignal) {
+  if (!source.resolve || !source.templates || !citations.length) return;
+  const requests = new Map(citations.map(({request})=>[keyOf(request),request]));
+  const result = await source.resolve(source.documentId,[...requests.values()],signal);
+  if (signal.aborted) return;
+  for (const {request,label,template,button,path,snippet} of citations) {
+    const hit = result.get(keyOf(request));
+    if (hit?.state !== "resolved") continue;
+    const number = formatEquationNumber(hit.target.number);
+    label.className = "typst-backlink-reference";
+    label.textContent = formatReference(template || referenceTemplateFor(source.templates,hit.context),
+      number,hit.target.label,hit.context) ?? number;
+    button.title = snippetTitle(path,snippet);
+  }
+}
+
 // Read Lute's structure, never attach host markup or substitute plain words like
 // “Typst”. Only the recognized reference span is a presentation placeholder.
 function excerpt(engine: MarkdownEngine | undefined, dest: HTMLElement,
   item: Awaited<ReturnType<typeof loadBacklinks>>["items"][number],
-  source: BacklinkSource, targets: readonly EquationTarget[], signal: AbortSignal) {
+  source: BacklinkSource, targets: readonly EquationTarget[], signal: AbortSignal, citations:Citation[], button:HTMLButtonElement) {
   const doc = dest.ownerDocument;
   const template = doc.createElement("template");
   try {
@@ -129,10 +160,20 @@ function excerpt(engine: MarkdownEngine | undefined, dest: HTMLElement,
     if (el.matches('[data-type~="block-ref"][data-subtype="s"]')) {
       const ref = parseInlineEquationAnchor(el.textContent);
       const matches = ref && targets.filter(row => row.blockId === el.dataset.id && (!ref.label || ref.label === row.label));
-      if (ref && matches?.length === 1 && matches[0].state === "unique") {
+      if (ref && el.dataset.id && nativeId.test(el.dataset.id)) {
+        const label = doc.createElement("span");
+        if (source.resolve && nativeId.test(item.documentId)) {
+          citations.push({request:{originId:item.documentId,blockId:el.dataset.id,label:ref.label},
+            template:ref.template,label,button,path:item.path,snippet:dest});
+        }
+        if (!matches || matches.length !== 1 || matches[0].state !== "unique") {
+          label.textContent = el.textContent;
+          dest.append(label);
+          remaining -= Math.max(1,label.textContent?.length ?? 0);
+          return;
+        }
         const row = matches[0];
         const number = formatEquationNumber(row.number);
-        const label = doc.createElement("span");
         label.className = "typst-backlink-reference";
         label.textContent = formatReference(ref.template || source.referenceTemplate || t("equation.anchor")+" {number}", number, row.label) ?? number;
         dest.append(label);
@@ -220,6 +261,7 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
         const page = await loadBacklinks(snapshot, offset);
         if (request !== revision || !modal.isConnected) return;
         if (page.items.length) engine ??= snippetEngine(doc);
+        const citations:Citation[] = [];
         for (const item of page.items) {
           const jump = doc.createElement("button");
           jump.type = "button";
@@ -229,8 +271,8 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
           const path = doc.createElement("small");
           path.textContent = item.path;
           const snippet = doc.createElement("span");
-          excerpt(engine, snippet, item, source, page.targets, rendering.signal);
-          jump.title = [item.path, snippet.textContent].join("\n");
+          excerpt(engine, snippet, item, source, page.targets, rendering.signal, citations, jump);
+          jump.title = snippetTitle(item.path,snippet);
           if (page.multiple) {
             badge.className = "typst-backlink-reference";
             jump.append(badge);
@@ -242,6 +284,7 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
           };
           entries.append(jump);
         }
+        void fillCitations(source,citations,rendering.signal).catch(()=>{ /* Keep local previews offline. */ });
         offset += page.items.length;
         status.textContent = page.partial ? t("equation.unavailable") : offset ? "" : t("equation.backlinksEmpty");
         more.textContent = t("equation.backlinksMore");

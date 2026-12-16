@@ -90,3 +90,25 @@ test("native content and ZIP hooks preserve original archives, assets and unrela
   hook.dispose();
   assert.equal(target.fetch, original);
 });
+
+test("exported references retain numbering, source and footnote content while leaving literal Typst alone", async () => {
+  const remote = id(5), target = id(6);
+  const kramdown = 'Typst by ((' + target + ' "Typst"))\n' + attr(1) + '\n\nThen.\n{: id="' + id(2) +
+    '" custom-typst-equation-ref="' + remote + '#eq:a"}\n\n```\n((' + target + ' "Typst"))\n```';
+  const text = '# Note\n\nTypst by Typst[^1]\n\nThen.\n\n```\n((' + target + ' "Typst"))\n```\n\n[^1]: equation';
+  const origin = "https://example.invalid";
+  const reply = data => Response.json({code:0, data});
+  const host = {location:{origin}, fetch:async path => path.endsWith("getBlockInfo") ? reply({rootID:id(0)}) :
+    path.endsWith("getBlockKramdown") ? reply({kramdown}) : reply({content:text})};
+  const result = {state:"resolved", documentId:remote, target:{blockId:target, label:"eq:a", number:"N5", state:"unique"},
+    context:{scope:"notebook",source:["Notes","Doc"],document:"Doc",notebook:"Notes",path:"/Notes/Doc"}};
+  const hook = installMarkdownNavigation(host, async () => [], false, {
+    templates:()=>({notebookReferenceTemplate:"{source}{separator}式 {number}"}),
+    resolve:async () => new Map([[target+"#",result],["doc:"+remote+"#eq:a",result]]),
+  });
+  const data = (await (await host.fetch("/api/export/exportMdContent",
+    {method:"POST",body:JSON.stringify({id:id(0)})})).json()).data.content;
+  const link = "[Notes › Doc › 式 (5)](siyuan://blocks/" + target + ")";
+  assert.equal(data, text.replace("by Typst", "by "+link).replace("Then.", "Then. "+link));
+  hook.dispose();
+});

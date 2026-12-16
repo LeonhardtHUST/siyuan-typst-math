@@ -1,4 +1,8 @@
-import { createDocumentEquationCache, type loadDocumentEquationOutline } from "./document-index.ts";
+import { workspaceResolver } from "./interdoc.ts";
+import { createReferenceViews, createWorkspaceReferences } from "./workspace.ts";
+import type { ReferenceTemplates } from "./template.ts";
+import type { KernelPostLike } from "../document-mode/host.ts";
+import { createDocumentEquationCache, loadDocumentEquationOutline } from "./document-index.ts";
 import {
   buildEquationOutline, equationLabelAttribute, equationRefAttribute, equationStyleAttribute,
   readLoadedEquationOutline, type EquationOutline,
@@ -100,6 +104,8 @@ export function createEquationSession(options: {
   load?: typeof loadDocumentEquationOutline;
   debounceMs?: number;
   referenceTemplate?: string;
+  templates?: ReferenceTemplates;
+  post?: KernelPostLike;
 }) {
   const {document, admit, documentId, openBlock} = options;
   let referenceTemplate = options.referenceTemplate;
@@ -107,6 +113,15 @@ export function createEquationSession(options: {
   const listeners = new Set<() => void>();
   const retried = new Set<string>();
   let disposed = false;
+  let awaitingMetadata = false;
+  let templates = options.templates;
+  const workspace = options.post && createWorkspaceReferences(document,options.post,options.load);
+  const views = workspace && createReferenceViews(workspace,admit,root=>{
+    const id = roots.get(root);
+    if (!id || disposed) return;
+    if (!root.isConnected || documentId(root)!==id) forget(root);
+    else paint(root,id);
+  });
   const cache = createDocumentEquationCache(document, changed, {
     load: options.load, debounceMs: options.debounceMs,
     onEvict(id) {
@@ -117,6 +132,7 @@ export function createEquationSession(options: {
   function forget(root: HTMLElement) {
     const id = roots.get(root);
     roots.delete(root);
+    views?.forget(root);
     clearEquationDisplay(root);
     if (id && ![...roots.values()].includes(id)) {
       cache.release(id);
@@ -137,7 +153,8 @@ export function createEquationSession(options: {
   function current(root: HTMLElement): EquationOutline | null {
     const id = roots.get(root);
     if (disposed || !id || !root.isConnected || documentId(root) !== id) return null;
-    return reconcile(root, id, cache.get(id));
+    const local = reconcile(root,id,cache.get(id));
+    return local?.ok && views ? views.merge(root,local) : local;
   }
 
   function reconcile(root: HTMLElement, id: string, saved: EquationOutline | null): EquationOutline | null {
@@ -162,7 +179,7 @@ export function createEquationSession(options: {
       // Reapply only inline text before paint, including on replacement spans.
       const pending = root.isConnected && documentId(root) === id
         ? reconcile(root, id, cache.pendingDisplay(id)) : null;
-      if (pending?.ok) refreshInline(root, pending, admit, referenceTemplate, true);
+      if (pending?.ok) refreshInline(root, pending, admit, referenceTemplate, true, views?.get(root),templates);
       clearEquationDisplay(root, !!pending?.ok);
       // The first saved preview can precede a pending transaction. Retry once;
       // further refreshes require a commit or an explicit user request.
@@ -172,7 +189,8 @@ export function createEquationSession(options: {
       }
       return;
     }
-    refreshEquationDisplay(root, admit, id, {outline, current: () => current(root), openBlock, ...(referenceTemplate ? {referenceTemplate} : {})});
+    views?.track(root,id,outline);
+    refreshEquationDisplay(root, admit, id, {outline,remote:views?.get(root),templates, current: () => current(root), openBlock, ...(referenceTemplate ? {referenceTemplate} : {})});
   }
 
   function ensure(root: HTMLElement) {
@@ -184,6 +202,7 @@ export function createEquationSession(options: {
   }
 
   function invalidate(id: string) {
+    views?.invalidate(new Set([id]));
     if (!cache.has(id)) return;
     retried.delete(id);
     cache.invalidate(id);
@@ -191,7 +210,15 @@ export function createEquationSession(options: {
   }
 
   return {
-    current, ensure, forget, invalidate,
+    current, ensure, forget, invalidate, workspace,
+    resolveExport: options.post && workspaceResolver(options.post, (id,signal) =>
+      (options.load ?? loadDocumentEquationOutline)(document,id,signal)),
+    remote(root:HTMLElement) { return views?.get(root); },
+    setTemplates(value:ReferenceTemplates) {
+      templates = value;
+      referenceTemplate = value.referenceTemplate;
+      for (const [root,id] of roots) paint(root,id);
+    },
     setReferenceTemplate(template: string) {
       referenceTemplate = template;
       for (const [root, id] of roots) paint(root, id);
@@ -200,6 +227,7 @@ export function createEquationSession(options: {
       if (disposed) return;
       if (roots.has(root) && roots.get(root) !== documentId(root)) forget(root);
       if (!needsEquationDisplay(root, admit)) {
+        views?.forget(root);
         if (roots.has(root)) clearEquationDisplay(root);
         return;
       }
@@ -208,11 +236,27 @@ export function createEquationSession(options: {
       if (id) paint(root, id);
     },
     transaction(event: {cmd?:string; code?:number; context?:{rootIDs?:string[]}; data?:Transaction[]}) {
+      // A rename arrives before SiYuan commits the new hpath to SQL. Only
+      // re-query on index commits related to pending metadata changes.
+      if (event?.cmd && /^(rename|move|remove|create|openNotebook|closeNotebook)/i.test(event.cmd)) {
+        if (event.cmd === "rename") workspace?.rename(event.data);
+        awaitingMetadata = true;
+        views?.invalidate();
+      }
+      if (event?.cmd === "databaseIndexCommit" && awaitingMetadata) {
+        awaitingMetadata = false;
+        views?.invalidate(undefined,true);
+      }
       if (event?.cmd !== "transactions" || (event.code !== undefined && event.code !== 0)) return;
-      if (!roots.size) return;
+      if (!roots.size || !Array.isArray(event.data)) return;
       const ids = new Set(Array.isArray(event.context?.rootIDs) ? event.context.rootIDs : []);
       if (Array.isArray(event.data)) for (const tx of event.data) {
         if (Array.isArray(tx?.doOperations)) for (const op of tx.doOperations) if (op?.rootID) ids.add(op.rootID);
+      }
+      if (affectsDocumentNumbers(event.data ?? []) || event.data?.some(tx=>Array.isArray(tx?.doOperations) && tx.doOperations.some(op=>
+        op?.action === "update" && typeof op.data === "string" && op.data.includes("NodeMathBlock")))) {
+        if (event.data?.some(tx=>Array.isArray(tx?.doOperations) && tx.doOperations.some(op=>op?.action === "move"))) awaitingMetadata = true;
+        views?.invalidate(ids);
       }
       for (const id of ids.size ? ids : new Set(roots.values())) {
         if (!cache.has(id)) continue;
@@ -220,7 +264,7 @@ export function createEquationSession(options: {
         if (affectsDocumentNumbers(event.data ?? [], outline?.ok ? outline : undefined)) invalidate(id);
       }
     },
-    sync() { for (const id of new Set(roots.values())) invalidate(id); },
+    sync() { workspace?.clearNames(); views?.invalidate(); for (const id of new Set(roots.values())) invalidate(id); },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -228,6 +272,7 @@ export function createEquationSession(options: {
     dispose() {
       disposed = true;
       cache.dispose();
+      views?.dispose();
       listeners.clear();
       for (const root of roots.keys()) clearEquationDisplay(root);
       roots.clear();

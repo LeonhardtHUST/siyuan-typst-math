@@ -1,7 +1,9 @@
 import { referenceReturn } from "./return.ts";
 import { motionDuration } from "../../editor/motion.ts";
 import { equationFontUrl } from "./math-font.ts";
-import { formatReference, isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
+import { present, presentationCss, clearParts, problemText } from "./presentation.ts";
+import { keyOf, type ReferenceMap } from "./interdoc.ts";
+import { defaultReferenceTemplates, type ReferenceTemplates, isReferenceTemplate, referenceTemplateAttribute } from "./template.ts";
 import { t } from "../../i18n/index.ts";
 import {
   parseInlineEquationAnchor, equationLabelAttribute, equationRefAttribute, formatEquationNumber, parseEquationReference, readLoadedEquationOutline,
@@ -64,6 +66,7 @@ export const equationLinksCss = `
   margin-inline: .35em;
 }
 .protyle-wysiwyg a[data-typst-equation-link]::after { content: attr(${referenceText}); white-space: pre; }
+${presentationCss}
 `;
 
 function retire(link: HTMLAnchorElement): void {
@@ -79,7 +82,7 @@ function retire(link: HTMLAnchorElement): void {
 
 export function clearEquationLinks(root: HTMLElement, keepInline = false): void {
   if (!keepInline) for (const node of root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)) {
-    if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) { rowLinks.delete(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
+    if (root === root.ownerDocument.body || node.closest(".protyle-wysiwyg") === root) { rowLinks.delete(node); clearParts(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
   }
   for (const link of root.querySelectorAll<HTMLAnchorElement>(selector)) {
     if (root === root.ownerDocument.body || link.closest(".protyle-wysiwyg") === root) retire(link);
@@ -87,7 +90,9 @@ export function clearEquationLinks(root: HTMLElement, keepInline = false): void 
 }
 
 type Admit = (node: HTMLElement) => boolean;
-type Navigation = Readonly<{
+export type Navigation = Readonly<{
+  remote?: ReferenceMap;
+  templates?: ReferenceTemplates;
   referenceTemplate?: string;
   current: () => EquationOutline | null;
   openBlock: (blockId: string) => boolean;
@@ -110,7 +115,7 @@ export function hasInlineEquationReferences(root: HTMLElement, admit: Admit): bo
 // Legacy and localized static equation references opt in. SiYuan owns their text, edit
 // behavior, backlinks and navigation. Lute discards this presentation attribute.
 export function refreshInline(root: HTMLElement, outline: Extract<EquationOutline, {ok:true}>, admit: Admit,
-  template = t("equation.anchor") + " {number}", pending = false): void {
+  template = t("equation.anchor") + " {number}", pending = false, remote?:ReferenceMap, templates = defaultReferenceTemplates(template)): void {
   const stale = new Set([...root.querySelectorAll<HTMLElement>(`[${inlineNumber}]`)]
     .filter(node => node.closest(".protyle-wysiwyg") === root));
   // Native anchors without a label are unambiguous only for a single target.
@@ -123,17 +128,31 @@ export function refreshInline(root: HTMLElement, outline: Extract<EquationOutlin
   for (const node of root.querySelectorAll<HTMLElement>(inlineEquationSelector)) {
     const anchor = inlineTarget(node, root, admit);
     if (!anchor) continue;
-    const target = targets.get(anchor.label ? anchor.id + "#" + anchor.label : anchor.id);
+    const resolved = remote?.get(keyOf({blockId:anchor.id,label:anchor.label}));
+    if (resolved?.state === "unrelated") continue;
+    const local = targets.get(anchor.label ? anchor.id + "#" + anchor.label : anchor.id);
+    const target = local ?? (resolved?.state === "resolved" ? resolved.target : undefined);
+    if ((!target || target.state !== "unique") && resolved && resolved.state !== "resolved") {
+      rowLinks.delete(node);
+      const previous = resolved.state === "unavailable" && resolved.previous;
+      const value = previous ? formatEquationNumber(previous.number) : problemText(resolved.state);
+      const text = previous ? present(node,value,previous.label,anchor.template,templates,resolved)
+        : present(node,value,"","{number}",templates,resolved);
+      if (node.getAttribute(inlineNumber)!==value) node.setAttribute(inlineNumber,value);
+      if (node.getAttribute(referenceText)!==text) node.setAttribute(referenceText,text);
+      stale.delete(node);
+      continue;
+    }
     if (target?.state !== "unique") continue;
     if (!pending && target.line !== undefined) rowLinks.set(node, target);
     else rowLinks.delete(node);
     const formatted = formatEquationNumber(target.number);
-    const text = formatReference(anchor.template || template, formatted, target.label) ?? formatted;
+    const text = present(node,formatted,target.label,anchor.template,templates,resolved);
     if (node.getAttribute(inlineNumber) !== formatted) node.setAttribute(inlineNumber, formatted);
     if (node.getAttribute(referenceText) !== text) node.setAttribute(referenceText, text);
     stale.delete(node);
   }
-  for (const node of stale) { rowLinks.delete(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
+  for (const node of stale) { rowLinks.delete(node); clearParts(node); node.removeAttribute(inlineNumber); node.removeAttribute(referenceText); }
 }
 
 export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline, admit: Admit, documentId?: string,
@@ -143,7 +162,8 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     return;
   }
   const template = options?.referenceTemplate ?? t("equation.anchor") + " {number}";
-  refreshInline(root, outline, admit, template);
+  const templates = options?.templates ?? defaultReferenceTemplates(template);
+  refreshInline(root, outline, admit, template, false, options?.remote, templates);
   const stale = new Set([...root.querySelectorAll<HTMLAnchorElement>(selector)]
     .filter(link => link.closest(".protyle-wysiwyg") === root));
   const refs = new Map(outline.references.map(ref => [ref.blockId, ref]));
@@ -151,13 +171,13 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     if (source.closest(".protyle-wysiwyg") !== root || !admit(source)) continue;
     const sourceId = source.getAttribute("data-node-id") ?? "";
     const ref = refs.get(sourceId);
-    if (ref?.resolution !== "resolved" || !ref.target || ref.target.state !== "unique") continue;
-    const target = ref.target;
+    if (!ref) continue;
+    const resolved = options?.remote?.get(keyOf({documentId:ref.targetDocumentId ?? documentId,label:ref.label}));
     const matchesSource = () => {
       const value = parseEquationReference(source.getAttribute(equationRefAttribute) ?? "");
-      return value?.label === target.label && (!value.documentId || value.documentId === documentId);
+      return value?.label === ref.label && (!value.documentId || value.documentId === (ref.targetDocumentId ?? documentId));
     };
-    if (!nativeId.test(target.blockId) || !matchesSource()) continue;
+    if (!matchesSource()) continue;
     // The native attribute area is outside the contenteditable paragraph. A
     // stripped-down host can omit it but must still have a non-editable wrapper.
     const area = [...source.children].find(child => child.classList.contains("protyle-attr") &&
@@ -165,12 +185,31 @@ export function refreshEquationLinks(root: HTMLElement, outline: EquationOutline
     if (area === source && (source.isContentEditable || source.getAttribute("contenteditable") === "true")) continue;
     const existing = [...area.children].find(child => owned.has(child as HTMLAnchorElement)) as HTMLAnchorElement | undefined;
     const link = existing ?? root.ownerDocument.createElement("a");
-    const number = formatEquationNumber(target.number);
     const update = (name: string, value: string) => {
       if (link.getAttribute(name) !== value) link.setAttribute(name, value);
     };
     const local = source.getAttribute(referenceTemplateAttribute);
-    const text = formatReference(isReferenceTemplate(local) ? local : template, number, target.label) ?? number;
+    if (ref.resolution !== "resolved" || !ref.target || ref.target.state !== "unique") {
+      if (!resolved || resolved.state === "resolved" || resolved.state === "unrelated") continue;
+      const previous = resolved.state === "unavailable" && resolved.previous;
+      const value = previous ? formatEquationNumber(previous.number) : problemText(resolved.state);
+      const text = present(link,value,ref.label,previous ? (isReferenceTemplate(local) ? local : "") : "{number}",templates,resolved);
+      update(marker,value);
+      update(referenceText,text);
+      update("contenteditable","false");
+      update("title",problemText(resolved.state));
+      update("aria-label",text);
+      link.removeAttribute("href");
+      link.onclick = link.onmousedown = null;
+      rowLinks.delete(link);
+      stale.delete(link);
+      if (!existing) { owned.add(link); area.append(link); }
+      continue;
+    }
+    const target = ref.target;
+    if (!nativeId.test(target.blockId)) continue;
+    const number = formatEquationNumber(target.number);
+    const text = present(link,number,target.label,isReferenceTemplate(local) ? local : "",templates,resolved);
     if (target.line !== undefined) rowLinks.set(link, target);
     else rowLinks.delete(link);
     update(marker, number);
@@ -294,7 +333,7 @@ export function installEquationRowNavigation(document: Document, open: (id: stri
     if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
     const anchor = (event.target as Element)?.closest?.<HTMLElement>(inlineEquationSelector);
     if (!anchor) return;
-    if (anchor.hasAttribute(inlineNumber)) back.begin(anchor, anchor.dataset.id!);
+    if (anchor.hasAttribute(inlineNumber) && !anchor.hasAttribute("data-typst-ref-state")) back.begin(anchor, anchor.dataset.id!);
     if (!jump(anchor)) return;
     event.preventDefault();
     event.stopPropagation();

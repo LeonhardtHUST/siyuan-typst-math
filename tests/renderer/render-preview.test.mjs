@@ -788,6 +788,8 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/formula-export/single-formula-options.ts": formulaPngOptions,
     "./features/formula-export/numbered-svg.ts": numberedSvg,
     "./features/formula-export/export-menu.ts": formulaExportMenu,
+    "./features/equation-reference/picker.ts": await import("../../src/features/equation-reference/picker.ts"),
+    "./features/equation-reference/interdoc.ts": await import("../../src/features/equation-reference/interdoc.ts"),
     "./features/equation-reference/template.ts": referenceTemplate,
     "./features/equation-reference/template-editor.ts": templateEditor,
     "./features/equation-reference/template-dialog.ts": referenceDialog,

@@ -1,3 +1,4 @@
+import { addExportReferenceLinks, expandExportFootnotes, type ReferenceTable } from "../formula-export/document-export-references.ts";
 /**
  * Native PDF preview: inject a self-contained transform before the preview
  * page requests `/api/export/exportPreviewHTML`.
@@ -37,8 +38,13 @@ function repair(html){
   });
 }`;
 
-export function buildPreviewTransformScript(map: NativeFormulaMap, navigation: readonly NavEntry[] = []): string {
+export function buildPreviewTransformScript(map: NativeFormulaMap, navigation: readonly NavEntry[] = [], references?:ReferenceTable): string {
   const serialized = escapeInlineScriptJson(map);
+  const links = references ? `
+var addLinks=(${addExportReferenceLinks.toString()});
+var references=JSON.parse(${JSON.stringify(escapeInlineScriptJson(references))});
+var expand=(${expandExportFootnotes.toString()});
+function link(root){expand(root,undefined,references);return addLinks(root,references);}` : "function link(){return false;}";
   const outline = navigation.length ? `
 var TYPST_PDF_OUTLINE=false;
 var addNavigation=(${addPdfNavigation.toString()});
@@ -50,6 +56,7 @@ function navigate(root){
   return `<script>(function(){
 "use strict";
 ${outline}
+${links}
 var MAP=JSON.parse(${JSON.stringify(serialized)});
 var TOTAL=0,REPLACED=0,MISSING=0,NAVIGATED=false;
 var blockIdPattern=new RegExp(${JSON.stringify(nativeBlockIdPattern.source)});
@@ -91,9 +98,10 @@ function replaceNode(node,budget){
 ${previewRepair}
 function transform(html){
   var template=document.createElement("template");template.innerHTML=repair(html);
+  NAVIGATED=link(template.content);
   var nodes=template.content.querySelectorAll(selector),budget={remaining:${nativeImageBudget}};
   for(var i=0;i<nodes.length;i++){TOTAL++;if(replaceNode(nodes[i],budget))REPLACED++;else MISSING++;}
-  NAVIGATED=navigate(template.content);
+  NAVIGATED=navigate(template.content)||NAVIGATED;
   return template.innerHTML;
 }
 var domBudget={remaining:${nativeImageBudget}};
@@ -103,7 +111,7 @@ function replaceInDom(root){
   var nodes=preview.querySelectorAll(selector);
   for(var i=0;i<nodes.length;i++){if(replaceNode(nodes[i],domBudget)){REPLACED++;}}
   var content=preview.querySelector(".protyle-wysiwyg");
-  if(content)navigate(content);
+  if(content){link(content);navigate(content);}
 }
 try{
   var nativeFetch=window.fetch;

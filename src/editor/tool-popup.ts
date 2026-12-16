@@ -30,7 +30,7 @@ export function contextualDialogMotion() {
 export type ToolAnchor = { panel: Element; toggle: HTMLElement; box: HTMLTextAreaElement; equationRow?: number };
 let popupId = 0;
 
-export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "numbering" | "history",
+export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "numbering" | "history" | "picker",
   motion: ReturnType<typeof panelPopupMotion>, source: ToolAnchor | HTMLElement | undefined, onClose: () => void,
   onRemove?: () => void) {
   const doc = root.ownerDocument;

@@ -101,7 +101,7 @@ test('eight distinct direct targets admit duplicate references in first-seen rea
     [1, 9, 2, 3, 4, 5, 6, 7, 8].map(n => [id(n), 'resolved']));
 });
 
-test('over-budget takes precedence over invalid scope and cancellation', async () => {
+test('more than eight references still validate scope and cancellation before reads', async () => {
   const originId = id(80);
   const label = 'eq:target';
   const origin = buildEquationOutline(Array.from({ length: 9 }, (_, i) =>
@@ -112,11 +112,9 @@ test('over-budget takes precedence over invalid scope and cancellation', async (
   const controller = new AbortController();
   const reads = [];
   const read = async doc => { reads.push(doc); return null; };
-  assert.deepEqual(await resolveRelatedEquations(originId, forged, read, controller.signal),
-    { ok: false, reason: 'document-budget' });
+  await assert.rejects(resolveRelatedEquations(originId, forged, read, controller.signal), /Unexpected related/);
   controller.abort();
-  assert.deepEqual(await resolveRelatedEquations(originId, forged, read, controller.signal),
-    { ok: false, reason: 'document-budget' });
+  await assert.rejects(resolveRelatedEquations(originId, forged, read, controller.signal), {name:"AbortError"});
   assert.deepEqual(reads, []);
 });
 

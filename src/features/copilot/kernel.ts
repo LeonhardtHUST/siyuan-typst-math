@@ -31,6 +31,12 @@ const titles: Record<Tool, string> = {
   formula_complete: "补全公式",
   formula_check: "检查公式语法",
   formula_help: "查看公式帮助",
+  search_equations: "跨文档搜索公式",
+  resolve_equation_reference: "解析公式引用",
+  get_equation_backlinks: "查询跨文档反链",
+  insert_equation_reference: "插入公式引用",
+  inspect_equation_references: "检查跨文档引用",
+  repair_equation_reference: "修复公式引用",
 };
 
 async function request(path: string, body: object) {
@@ -94,7 +100,8 @@ siyuan.plugin.lifecycle.onload = async () => {
       await siyuan.agent.registerCapability(name, {
         title: titles[name], description: __COPILOT_SKILLS__[name],
         inputSchema: { type: "object", ...schemas[name], additionalProperties: false },
-        effects: { localRead: true, localWrite: ["formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export"].includes(name) },
+        effects: { localRead: true, localWrite: ["formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export",
+          "insert_equation_reference", "repair_equation_reference"].includes(name) },
       }, args => call(name, args));
     } catch {
       siyuan.logger.error("Typst Math could not register " + name);
