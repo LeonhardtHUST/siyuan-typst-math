@@ -1,4 +1,6 @@
-import { formatEquationNumber, type EquationTarget } from "../equation-reference/outline.ts";
+import { equationRefAttribute, formatEquationNumber, type EquationTarget } from "../equation-reference/outline.ts";
+import { referenceTemplateAttribute } from "../equation-reference/template.ts";
+import { expandExportFootnotes, inlineReference, paragraphReference, type FootnoteAliases, type ReferenceInput, type ReferenceTable, type ExportLink } from "./document-export-references.ts";
 import { captureExportSnapshot, FormulaExportFailure, type ExportFormula, type ExportSnapshot } from "./document-export-job.ts";
 import { createSavedEquationCollector, savedOutlineProjectedTypes } from "../equation-reference/saved-outline.ts";
 
@@ -135,7 +137,9 @@ function safeAttributes(node: Element, tag: string, issue: (code: string) => voi
  * encoding; data-content is retained exactly as the host would read it. Renderers
  * may apply host decoding separately. This is a static, lossy allowlist, not a
  * general HTML sanitizer: unsupported resources/structure are explicit issues. */
-export function captureDocumentMarkup(document: Document, html: string, meta: { docId: string; title: string }): CapturedMarkup {
+export function captureDocumentMarkup(document: Document, html: string, meta: {
+  docId: string; title: string; collect?: ReferenceInput[]; links?: ReferenceTable; footnotes?: FootnoteAliases;
+}): CapturedMarkup {
   const { docId, title } = captureExportSnapshot({ ...meta, formulas: [] });
   if (typeof html !== "string") throw new FormulaExportFailure("context");
   if (html.length > maxMarkupUnits) throw new FormulaExportFailure("budget");
@@ -143,6 +147,7 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
   // Even detached ordinary elements can initiate requests. Template contents
   // stay inert: never adopt, clone to the live DOM, or serialize these nodes.
   template.innerHTML = html;
+  if (meta.footnotes?.size) expandExportFootnotes(template.content, meta.footnotes, meta.links);
   const prefix = Array.from(template.content.childNodes).slice(0, 12);
   let typstMarker = false;
   for (const node of prefix) {
@@ -160,6 +165,17 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
   const pending: PendingPart[] = [];
   const anchors = new Map<string, string | null>();
   const equations = createSavedEquationCollector(docId);
+  const equationAnchor = ({blockId,line}: Pick<EquationTarget, "blockId" | "line">) =>
+    `typst-equation-${blockId}` + (line === undefined ? "" : `-row-${line + 1}`);
+  const linkMarkup = (link: ExportLink) => {
+    const href = link.local ? "#" + equationAnchor(link) : "siyuan://blocks/" + link.blockId;
+    return `<span class="equation-reference"><a${attribute("href", href)}>${htmlEscape(link.text)}</a></span>`;
+  };
+  const lookup = (ref: ReferenceInput | null) => {
+    if (!ref) return;
+    meta.collect?.push(ref);
+    return meta.links?.[ref.key];
+  };
   let nodes = 0, mathOrdinal = 0, anchorOrdinal = 0, outputUnits = 0;
   const emit = (part: PendingPart) => {
     if (typeof part === "string") {
@@ -178,7 +194,7 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
     anchors.set(id, generated);
     return attribute("id", generated);
   }
-  type Context = { inCell: boolean; inNativeImage: boolean; inListItem: boolean; inCode: boolean; projected?: boolean; blockId?: string };
+  type Context = { inCell: boolean; inNativeImage: boolean; inListItem: boolean; inCode: boolean; inLink?: boolean; projected?: boolean; blockId?: string };
   function walk(node: Node, depth: number, context: Context): void {
     if (++nodes > maxNodes || depth > maxDepth) throw new FormulaExportFailure("budget");
     const { inCell, inNativeImage, inListItem, inCode, blockId: containingBlockId } = context;
@@ -199,10 +215,25 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
     // referencing the host sprite); it is not part of the attachment.
     const classes = get("class")?.split(/\s+/) ?? [];
     if (inNativeImage && tag === "span" && classes.some((name) => imageChrome.has(name))) return;
-    const projected = context.projected === true || savedOutlineProjectedTypes.has(type ?? "") || classes.includes("protyle-wysiwyg__embed");
+    const projected = context.projected === true || savedOutlineProjectedTypes.has(type ?? "") || classes.includes("protyle-wysiwyg__embed") || classes.includes("footnotes-defs-div");
     const semantics = projected || inCode || tag === "pre" || tag === "code" || type?.split(/\s+/).includes("code") ? null :
       equations.add(element, tag === "div" && subtype === "math");
+    if ((meta.collect || meta.links) && !projected && !inCode && !context.inLink &&
+        (tag === "span" || tag === "a") && !type?.split(/\s+/).includes("code")) {
+      const href = get("href") ?? get("data-href");
+      const native = type?.split(/\s+/).includes("block-ref") && subtype === "s";
+      const blockId = (native ? get("data-id") ?? href?.match(/^#(\d{14}-[a-z0-9]{7})$/)?.[1] : null)
+        ?? href?.match(/^siyuan:\/\/blocks\/(\d{14}-[a-z0-9]{7})$/)?.[1];
+      if (blockId) {
+        const link = lookup(inlineReference(blockId, element.textContent ?? ""));
+        if (link) { emit(linkMarkup(link)); return; }
+      }
+    }
     const equationPart = (equation:'target'|'reference') => {
+      if (equation === "reference" && semantics?.reference && (meta.collect || meta.links)) {
+        const link = lookup(paragraphReference(docId, semantics.blockId, get(equationRefAttribute)!, get(referenceTemplateAttribute)));
+        if (link) { emit(linkMarkup(link)); return; }
+      }
       if (semantics?.[equation]) emit({ equation, blockId:semantics.blockId, issueId });
     };
     if (subtype === "math" && !inCode) {
@@ -313,6 +344,7 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
       inCell: inCell || cellTags.has(tag),
       inNativeImage: inNativeImage || (tag === "span" && type === "img" && classes.includes("img")),
       inListItem: inListItem || tag === "li",
+      inLink: context.inLink || tag === "a",
       inCode: inCode || tag === "pre" || tag === "code" || marks.includes("code"),
       projected,
     };
@@ -333,8 +365,6 @@ export function captureDocumentMarkup(document: Document, html: string, meta: { 
     if (list) list.push(row); else targets.set(row.blockId,[row]);
   }
   const references = new Map(outline.ok ? outline.references.map(row=>[row.blockId,row]) : []);
-  const equationAnchor = ({blockId,line}:EquationTarget) =>
-    `typst-equation-${blockId}` + (line === undefined ? "" : `-row-${line + 1}`);
   const parts: Part[] = [];
   let chunk: string[] = [];
   const flush = () => {

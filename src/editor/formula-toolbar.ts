@@ -106,6 +106,12 @@ pre[data-typst-highlight] { background: transparent !important; }
 }
 .typst-editor-status button[hidden] { display:none !important; }
 .typst-editor-status button svg { width:13px; height:13px; }
+[data-typst-formula-toolbar] button:focus-visible,
+.typst-editor-status button:focus-visible,
+.typst-assist-popup .b3-menu__item:focus-visible {
+  outline: 2px solid var(--b3-theme-primary, #4179d8);
+  outline-offset: -2px;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-typst-formula-toolbar] button, .typst-editor-status button,
   .typst-find-widget button, .typst-format-rules > button,
@@ -117,7 +123,7 @@ pre[data-typst-highlight] { background: transparent !important; }
 }
 @media ${phoneTouchMedia} {
   .typst-editor-status { gap:8px; padding:0 6px; }
-  .typst-editor-status button:not([hidden]) { min-height:40px; min-width:44px; }
+  .typst-editor-status button:not([hidden]) { min-height:44px; min-width:44px; }
 }
 /* A touchscreen can be a secondary pointer on an otherwise mouse-driven desktop. */
 @media ${phoneTouchMedia} {
@@ -137,11 +143,6 @@ pre[data-typst-highlight] { background: transparent !important; }
   .typst-assist-controls [data-typst-edit-menu][aria-expanded="true"] {
     color: var(--b3-theme-primary);
     background: var(--b3-theme-primary-lightest, #3975cf20);
-  }
-  .typst-assist-controls [data-typst-edit-menu]:focus-visible,
-  .typst-assist-popup .b3-menu__item:focus-visible {
-    outline: 2px solid var(--b3-theme-primary, #4179d8);
-    outline-offset: -2px;
   }
   :is(.typst-assist-popup, .typst-assist-exit) :is(.b3-menu__item, [role=switch]) {
     min-height: 44px !important;

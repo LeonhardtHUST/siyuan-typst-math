@@ -210,3 +210,90 @@ test("document analysis follows a specific definition across blocks and shares e
   assert.ok((await call("formula_help", { blockId: id(2), keyword: "\\frac", lang: "en_US" })).help);
   assert.equal((await call("formula_help", { ...target, keyword: "frac", lang: "de" })).error, "invalid-arguments");
 });
+
+test("workspace repair binds one occurrence, the exact row and both saved revisions", async () => {
+  const documentId = id(10), blockId = id(11), targetBlockId = id(1);
+  const old = '((' + id(2) + ' "See {number}"))';
+  const mark = () => ({ ...native(2), TextMarkTextContent: "See {number}" });
+  const source = paragraph(11, [mark(), mark()]);
+  const formula = math(1, "x /* <eq:x> */ \\ y /* <eq:y> */");
+  let body = old + " and " + old;
+  const original = body;
+  let ordinary = true;
+  let writes = 0;
+  const call = createFormulaService({
+    root: async value => value === blockId ? documentId : doc,
+    settings: async () => ({ globalMode: "typst-first", typstPreferences: {} }),
+    tree: async ID => ({ Type: "NodeDocument", ID, Children: ID === doc ? [formula] : [source] }),
+    async post(path, args) {
+      if (path === "/api/query/sql") return ordinary ? [{type:"p"}] : [];
+      if (path === "/api/block/getBlockKramdown") return {kramdown: body};
+      if (path === "/api/block/updateBlock") {
+        writes++;
+        body = args.data;
+        source.Children[1] = { ...native(1), TextMarkTextContent: "eq:y | See {number}" };
+        return;
+      }
+      throw new Error("unexpected operation");
+    },
+  });
+  const base = { documentId, blockId, targetBlockId, kind: "native", slot: 1 };
+  const repair = args => call("repair_equation_reference", { ...base, ...args });
+  assert.equal((await repair()).error, "ambiguous-target");
+  assert.equal((await repair({label:"eq:y",slot:2})).error, "missing-reference");
+  assert.equal((await repair({label:"eq:y",slot:-1})).error, "invalid-arguments");
+  assert.equal((await repair({label:"eq:y"})).error, "unrelated");
+  ordinary = false;
+  body = "&frac12; " + original;
+  assert.equal((await repair({label:"eq:y"})).error, "unsupported-markdown");
+  body = original;
+  const preview = await repair({label:"eq:y"});
+  assert.equal(preview.applied, false);
+  const apply = { label: "eq:y", apply: true, revision: preview.revision };
+  assert.equal((await repair({...apply,slot:0})).error, "stale");
+  body = "prefix " + original;
+  assert.equal((await repair(apply)).error, "stale");
+  body = original;
+  formula.Children[0].Data = formula.Children[0].Data.replace("y ", "z ");
+  assert.equal((await repair(apply)).error, "stale");
+  formula.Children[0].Data = formula.Children[0].Data.replace("z ", "y ");
+  assert.equal(writes, 0);
+  assert.equal((await repair(apply)).applied, true);
+  assert.equal(body, old + ' and ((' + targetBlockId + ' "eq:y | See {number}"))');
+  assert.equal(writes, 1);
+});
+
+test("label repair rejects a changed reference even when Kramdown omits block attributes", async () => {
+  const source = paragraph(11, [], "eq:a");
+  const key = "custom-typst-equation-ref";
+  let writes = 0;
+  const call = createFormulaService({
+    root: async () => doc,
+    settings: async () => ({ globalMode: "typst-first", typstPreferences: {} }),
+    tree: async ID => ({ Type: "NodeDocument", ID, Children: [source, math(1, "c", "eq:c")] }),
+    async post(path, args) {
+      if (path === "/api/block/getBlockKramdown") return { kramdown: "Unchanged prose" };
+      if (path === "/api/attr/getBlockAttrs") return { ...source.Properties };
+      if (path === "/api/attr/setBlockAttrs") {
+        writes++;
+        Object.assign(source.Properties, args.attrs);
+        return;
+      }
+      throw new Error("unexpected operation");
+    },
+  });
+  const repair = args => call("repair_equation_reference", {
+    documentId: doc, blockId: source.ID, targetBlockId: id(1), kind: "label", ...args,
+  });
+  const preview = await repair();
+  assert.equal(preview.previous, "eq:a");
+  source.Properties[key] = "eq:b";
+  assert.equal((await repair({ apply: true, revision: preview.revision })).error, "stale");
+  assert.equal(source.Properties[key], "eq:b");
+  assert.equal(writes, 0);
+  const updated = await repair();
+  assert.notEqual(updated.revision, preview.revision);
+  assert.equal((await repair({ apply: true, revision: updated.revision })).applied, true);
+  assert.equal(source.Properties[key], "eq:c");
+  assert.equal(writes, 1);
+});

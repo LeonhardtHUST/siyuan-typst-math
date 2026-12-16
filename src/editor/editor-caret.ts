@@ -1,6 +1,4 @@
-// Reflow and expansion can move the caret several screens away. Reveal the
-// active end without editing the field or resetting its selection.
-export function revealEditorCaret(textarea: HTMLTextAreaElement, overlay: HTMLElement) {
+export function editorCaretRange(textarea: HTMLTextAreaElement, overlay: HTMLElement) {
   const document = textarea.ownerDocument;
   if (!document.createTreeWalker || !textarea.clientWidth) return;
   let offset = textarea.selectionDirection === "backward" ? textarea.selectionStart : textarea.selectionEnd;
@@ -14,6 +12,15 @@ export function revealEditorCaret(textarea: HTMLTextAreaElement, overlay: HTMLEl
     const range = document.createRange();
     range.setStart(node, offset);
     range.collapse(true);
+    return range;
+  }
+}
+
+// Reflow and expansion can move the caret several screens away. Reveal the
+// active end without editing the field or resetting its selection.
+export function revealEditorCaret(textarea: HTMLTextAreaElement, overlay: HTMLElement) {
+  const range = editorCaretRange(textarea, overlay);
+  if (range) {
     const caret = range.getBoundingClientRect();
     const view = overlay.getBoundingClientRect();
     if (!caret.height) return;
@@ -34,6 +41,5 @@ export function revealEditorCaret(textarea: HTMLTextAreaElement, overlay: HTMLEl
         pane.scrollTop += point.top - bounds.top - bounds.height / 2;
       }
     }
-    return;
   }
 }

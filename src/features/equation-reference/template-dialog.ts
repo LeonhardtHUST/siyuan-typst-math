@@ -2,10 +2,12 @@ import { t } from "../../i18n/index.ts";
 import { mountToolPopup } from "../../editor/tool-popup.ts";
 import type { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { createTemplateEditor } from "./template-editor.ts";
-import { isReferenceTemplate } from "./template.ts";
+import { isReferenceTemplate, type ReferenceContext } from "./template.ts";
 
 export function openReferenceEditor(document: Document, options: {
   value: string; reset: string; number: string; label: string;
+  context?: ReferenceContext;
+  origin?: HTMLElement;
   motion: ReturnType<typeof panelPopupMotion>;
   save: (template: string) => Promise<boolean>;
   onClose: () => void;
@@ -47,7 +49,7 @@ export function openReferenceEditor(document: Document, options: {
   });
   body.append(editor.element, status, controls);
   modal.append(header, body);
-  const {close} = mountToolPopup(modal, header, "numbering", options.motion, undefined, options.onClose);
+  const {close} = mountToolPopup(modal, header, "numbering", options.motion, options.origin, options.onClose);
   dismiss.onclick = cancel.onclick = modal.onclose = () => close();
   save.onclick = async () => {
     if (save.disabled) return;

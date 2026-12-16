@@ -1,3 +1,4 @@
+import type { contextualDialogMotion } from "../../editor/tool-popup.ts";
 import type { PresetTarget } from "./targets.ts";
 import type { ScopedPresetDraft } from "./scoped-editor.ts";
 import { t } from "../../i18n/index.ts";
@@ -6,6 +7,8 @@ export type ScopedPresetView = Readonly<{target:PresetTarget;revision:string;dra
 export type ScopedPresetSaveResult = {ok:true;view:ScopedPresetView} | {ok:false;message:string;refresh?:boolean};
 
 export function showScopedPresetDialog(doc:Document,views:readonly ScopedPresetView[], deps:{
+  origin?: HTMLElement;
+  motion?: ReturnType<typeof contextualDialogMotion>;
   save:(view:ScopedPresetView,draft:ScopedPresetDraft)=>Promise<ScopedPresetSaveResult>;
   closed:()=>void;
 }):()=>void {
@@ -44,11 +47,12 @@ export function showScopedPresetDialog(doc:Document,views:readonly ScopedPresetV
     confirmationTimer=undefined;
   };
   const focused=doc.activeElement;
+  let release: (() => void) | undefined;
   const close=()=>{
     if(!alive)return;
     alive=false;
     clearConfirmationTimer();
-    modal.remove();
+    if (release) release(); else modal.remove();
     deps.closed();
     const prior=focused as HTMLElement | null;
     if(prior?.isConnected && typeof prior.focus==="function") prior.focus();
@@ -92,6 +96,10 @@ export function showScopedPresetDialog(doc:Document,views:readonly ScopedPresetV
     });
   });
   draw();doc.body.append(modal);
-  try{modal.showModal();select.focus();}catch(error){close();throw error;}
+  try {
+    modal.showModal();
+    if (deps.origin) release = deps.motion?.mount(modal, deps.origin);
+    select.focus();
+  } catch(error){close();throw error;}
   return close;
 }

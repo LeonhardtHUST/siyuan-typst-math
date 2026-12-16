@@ -233,7 +233,8 @@ function verifySelects(selectCss, settingsCss) {
   style.remove();
 }
 
-function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss, mountToolPopup) {
+function verify({ createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss, mountToolPopup,
+  installBacklinkCounter, anchorToolDialog, createFormulaEditorDialog, createFormulaEditorModel }) {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const frame = document.querySelector("iframe");
   const win = frame.contentWindow;
@@ -337,6 +338,44 @@ function verify(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotio
     check(query().getAnimations().length === 0, "reduced motion");
     query().querySelector("header button").click();
     check(!query() && closes === 3 && !toggle.hasAttribute("aria-controls"), "close button");
+    const block = doc.body.firstElementChild;
+    block.innerHTML = '<div><button class="protyle-attr--refcount" style="position:fixed;top:12px;right:10px;height:20px">1</button></div>';
+    const badge = block.querySelector("button");
+    const detach = installBacklinkCounter(win, (target, origin) => {
+      check(target === block && origin === badge, "refcount click origin");
+      openLabelDialog(doc, "eq:a", async () => {}, () => false, () => {}, "section", undefined, motion, origin,
+        undefined, { showFirst: true, targets: async () => [], post: async () => ({ data: [] }) });
+      return true;
+    });
+    badge.click();
+    const anchored = query();
+    check(anchored.querySelector("[data-equation-backlinks]").getAttribute("aria-pressed") === "true", "backlinks first");
+    check(anchored.offsetTop === badge.getBoundingClientRect().bottom + 6 &&
+      anchored.offsetLeft === width - 8 - anchored.offsetWidth, "next to badge");
+    badge.style.top = (height - 32) + "px";
+    doc.dispatchEvent(new win.Event("scroll"));
+    check(anchored.offsetTop + anchored.offsetHeight === height - 38, "flip above badge on scroll");
+    anchored.querySelector("header button").click();
+    detach();
+    const native = doc.createElement("dialog");
+    native.textContent = "Export";
+    doc.body.append(native);
+    native.showModal();
+    const release = anchorToolDialog(native, badge);
+    check(native.matches(":modal") && native.offsetTop + native.offsetHeight === height - 38, "contextual native dialog");
+    release();
+    native.close();
+    native.remove();
+    const draft = createFormulaEditorDialog(doc, createFormulaEditorModel({
+      source: "x", dialect: "typst", display: "block", id: "draft", reviewOnly: true,
+    }), {
+      origin: badge, onCancel: () => draft.destroy(false),
+      onComposition() {}, onInput() {}, onSave() {}, onCopy() {},
+    });
+    check(draft.element.matches(":modal") && draft.element.contains(doc.activeElement), "draft dialog and focus");
+    check(draft.element.offsetLeft + draft.element.offsetWidth === width - 8, "draft near source");
+    draft.element.dispatchEvent(new win.Event("cancel", { cancelable: true }));
+    check(!draft.element.isConnected, "draft cancel cleanup");
     win.matchMedia = matchMedia;
     for (const kind of ["history", "numbering"]) {
       const root = doc.createElement("div");
@@ -375,9 +414,11 @@ try {
   const bundle = await build({
     stdin: {
       contents: `import {createNativeMathEditorEnhancer} from "./src/editor/native-math-editor.ts";
-        import {openLabelDialog} from "./src/features/equation-reference/label.ts";
+        import {createFormulaEditorDialog} from "./src/features/formula-editor/dialog.ts";
+        import {createFormulaEditorModel} from "./src/features/formula-editor/editor.ts";
+        import {openLabelDialog, installBacklinkCounter, backlinkCss} from "./src/features/equation-reference/label.ts";
         import {panelPopupMotion} from "./src/editor/panel-motion.ts";
-        import {toolPopupCss, mountToolPopup} from "./src/editor/tool-popup.ts";
+        import {toolPopupCss, mountToolPopup, anchorToolDialog} from "./src/editor/tool-popup.ts";
         import {selectControlsCss} from "./src/editor/select-controls.ts";
         import {installPanelViewport} from "./src/editor/panel-viewport.ts";
         import {formulaToolbarCss, installFormulaToolbar} from "./src/editor/formula-toolbar.ts";
@@ -388,7 +429,9 @@ try {
           (${verifyAxes})(installPanelViewport, formulaToolbarCss);
           (${verifyScrollbars})(pluginScrollbarCss);
           (${verifySelects})(selectControlsCss, typstSettingsStyles);
-          (${verify})(createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion, toolPopupCss + selectControlsCss + pluginScrollbarCss, mountToolPopup);
+          (${verify})({ createNativeMathEditorEnhancer, openLabelDialog, panelPopupMotion,
+            toolPopupCss: toolPopupCss + backlinkCss + selectControlsCss + pluginScrollbarCss,
+            mountToolPopup, installBacklinkCounter, anchorToolDialog, createFormulaEditorDialog, createFormulaEditorModel });
           document.title = "PASS";
         }
         catch (error) { document.title = String(error.stack || error); }`,
@@ -405,7 +448,7 @@ try {
     ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
     if (!html.includes("<title>PASS</title>")) throw new Error(html);
   }
-  console.log("PASS: select alignment, scrollbar transitions, completion visibility, history/numbering drag and cleanup");
+  console.log("PASS: select alignment, scrollbar transitions, completion visibility, history/numbering drag, refcount and dialog placement, cleanup");
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

@@ -1,6 +1,7 @@
+import type { ExportReferences } from "../formula-export/document-export-references.ts";
 import { throwIfAborted, withAbortScope } from "../../libs/abort-compat.ts";
 import type { NavEntry } from "../structure-tags/navigation.ts";
-import { markdownNavigation } from "./markdown-toc.ts";
+import { markdownNavigation, markdownReferences } from "./markdown-toc.ts";
 import { patchMarkdownZip } from "./markdown-zip.ts";
 
 type Navigation = (docId: string, signal: AbortSignal) => Promise<readonly NavEntry[]>;
@@ -16,7 +17,7 @@ function ids(value: unknown) {
 
 async function transform(
   data: Payload, request: Payload, content: boolean, original: typeof fetch,
-  navigation: Navigation, english: boolean, signal: AbortSignal,
+  navigation: Navigation, english: boolean, signal: AbortSignal, references?: ExportReferences,
 ) {
   const documents = ids(request.id ?? request.ids);
   const notebooks = ids(request.notebook ?? request.notebooks);
@@ -34,9 +35,10 @@ async function transform(
   const render = async (id: string, text: string) => {
     const entries = await navigation(id, signal);
     throwIfAborted(signal);
-    if (!entries.length) return text;
+    if (!entries.length && !references) return text;
     const { kramdown } = await post("/api/block/getBlockKramdown", {id});
-    return markdownNavigation(text, kramdown, entries, english);
+    const linked = references ? await markdownReferences(id, text, kramdown, references, signal) : text;
+    return markdownNavigation(linked, kramdown, entries, english);
   };
   if (content) {
     if (!documents.length || typeof data.content !== "string") return false;
@@ -108,7 +110,7 @@ async function transform(
   return true;
 }
 
-export function installMarkdownNavigation(target: Target, navigation: Navigation, english: boolean) {
+export function installMarkdownNavigation(target: Target, navigation: Navigation, english: boolean, references?: ExportReferences) {
   const original = target.fetch;
   const lifetime = new AbortController();
   const wrapped: typeof fetch = async (input, init) => {
@@ -124,7 +126,7 @@ export function installMarkdownNavigation(target: Target, navigation: Navigation
       if (!request || json?.code !== 0 || !json.data) return response;
       const parents = init.signal ? [lifetime.signal, init.signal] : [lifetime.signal];
       const changed = await withAbortScope({parents, timeoutMs: 45000}, signal =>
-        transform(json.data, request, url.pathname.endsWith("MdContent"), original, navigation, english, signal));
+        transform(json.data, request, url.pathname.endsWith("MdContent"), original, navigation, english, signal, references));
       if (!changed || lifetime.signal.aborted) return response;
       const headers = new Headers(response.headers);
       headers.delete("content-length");

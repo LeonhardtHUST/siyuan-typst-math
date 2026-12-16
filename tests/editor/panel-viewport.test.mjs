@@ -118,7 +118,7 @@ test("history can detach from the toolbar, ignores control clicks and follows vi
   stop();
 });
 
-test("numbering is centered for the menu, anchored for a non-fixed host and movable in both cases", () => {
+test("numbering falls back to center without a trigger, anchored for a non-fixed host and movable in both cases", () => {
   for (const anchored of [true, false]) {
     const { win, visualViewport, panel, popup, handle } = floatingFixture();
     const placement = trackPanelPopup(anchored ? panel : panel.ownerDocument.body, popup, "numbering", null, handle);

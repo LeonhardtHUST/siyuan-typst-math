@@ -92,10 +92,22 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   assert(box.value===block.dataset.content,"remove marker");
 
   let reads=0, jumped="", closed=false;
+  window.Lute = {New:()=>({
+    SetProtyleWYSIWYG(){}, SetTextMark(){}, SetBlockRef(on){this.refs=on;},
+    Md2BlockDOM(){return '<div contenteditable="true">Typst <span data-type="block-ref" data-subtype="s" data-id="'+block.dataset.nodeId+'">'+
+      (this.refs ? 'Typst' : 'missing')+'</span> <span data-type="inline-math" data-content="x^2"></span> <span data-type="block-ref" data-subtype="s" data-id="20261129182053-ext0001">Typst</span></div>';},
+  })};
   const backlinks = {
+    referenceTemplate:"式 {number}",
+    templates:{referenceTemplate:"式 {number}",notebookReferenceTemplate:"{source}{separator}式 {number}"},
+    resolve:async (_,requests)=>new Map(requests.map((ref,i)=>[ref.originId+":"+ref.blockId+"#",
+      {state:"resolved",target:{number:i?"7":"4",label:"eq:test"},context:i?{scope:"notebook",source:["Book","Doc"]}:{scope:"local",source:[]}}])),
+    render:async code=>{const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.dataset.code=code;return svg;},
     blockId:block.dataset.nodeId, documentId:"20261129182053-doc0001", showFirst:false, rowsOnly:false,
     targets:async()=>[{blockId:block.dataset.nodeId,label:"eq:base",state:"unique",number:"4"}],
-    post:async()=>{reads++;return {code:0,data:[{id:"20261129182053-src0001",anchor:"式",hpath:"/Doc",excerpt:"<i>excerpt</i>"}]};},
+    post:async path=>{
+      if(path==="/api/notebook/lsNotebooks")return {code:0,data:{notebooks:[{id:"book",name:"Notes"}]}};
+      reads++;return {code:0,data:[{id:"20261129182053-src0001",root_id:"20261129182053-doc0001",box:"book",anchor:"Typst",source_text:"test",hpath:"/Doc",excerpt:"<i>excerpt</i>"}]};},
     open:id=>{jumped=id;return true;},
   };
   open(document,"eq:base",async()=>{},()=>false,()=>{closed=true;},"decimal",undefined,undefined,
@@ -107,7 +119,9 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   manage.querySelector("[data-equation-backlinks]").click();
   await new Promise(resolve=>setTimeout(resolve,0));
   const jump=manage.querySelector("[data-equation-jump]");
-  assert(reads===1 && jump && jump.textContent.includes("(4)") && !jump.querySelector("i"),"backlink text and number");
+  assert(reads===1 && jump && !jump.querySelector("i") && jump.title==="/Notes/Doc\nTypst 式 (4) x^2 Book › Doc › 式 (7)","reference template, literal name and path "+JSON.stringify(jump?.title));
+  assert(manage.querySelector("header svg[data-code]")?.dataset.code==="(4)" && !jump.querySelector(":scope > .typst-backlink-reference"),"single number belongs in the title");
+  assert(jump.querySelector("svg[data-code]")?.dataset.code==="x^2","formula in excerpt was not rendered");
   assert(getComputedStyle(manage.querySelector("section")).display==="none","numbering form is hidden");
   manage.querySelector("[data-equation-tabs] button").click();
   assert(draft.value==="eq:unsaved" && !manage.querySelector("section").hidden,"number draft survives switching tabs");

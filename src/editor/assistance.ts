@@ -1,4 +1,4 @@
-import { revealEditorCaret } from "./editor-caret.ts";
+import { editorCaretRange, revealEditorCaret } from "./editor-caret.ts";
 import { installEditorStatus } from "./editor-status.ts";
 import { installFoldMotion } from "./fold-motion.ts";
 import { foldGroups, installGutter } from "./ide-gutter.ts";
@@ -146,6 +146,7 @@ export function installAssistance(
   toolbar.insertBefore(controls, anchor);
   const popup = doc.createElement("div");
   popup.className = "typst-assist-popup";
+  popup.tabIndex = -1;
   popup.style.cssText = "position:fixed;z-index:10001;background:var(--b3-theme-background,#fff);color:var(--b3-theme-on-background,#333);box-shadow:var(--b3-dialog-shadow,0 3px 18px #0003);padding:6px;border-radius:7px;box-sizing:border-box;width:max-content;overflow:auto;overscroll-behavior:contain;line-height:1.55;font-size:13px;white-space:normal;overflow-wrap:anywhere";
   popup.hidden = true;
   panel.appendChild(popup);
@@ -247,7 +248,7 @@ export function installAssistance(
     mode = kind;
     if (kind === "help") win.addEventListener("wheel", wheel, { signal, capture: true, passive: false });
     popup.hidden = false;
-    popup.setAttribute("role", kind === "help" ? "tooltip" : "group");
+    popup.setAttribute("role", kind === "help" ? "tooltip" : kind === "menu" ? "menu" : "group");
     place(x, y);
     if (opening && (kind === "help" || kind === "rules" || kind === "menu" || kind === "issues") && motionEnabled()) {
       try {
@@ -294,7 +295,11 @@ export function installAssistance(
     if (!math()) return;
     const next = beautifyMath(source, rules);
     if (next !== source) replace(0, source.length, next);
-    else hide();
+    else {
+      const fromMenu = mode === "menu";
+      hide();
+      if (fromMenu) box.focus({ preventScroll: true });
+    }
   }
   const formatTitle = t("settings.editor.toolbar.format");
   const rulesTitle = label("代码美化规则", "Code formatting rules");
@@ -311,7 +316,6 @@ export function installAssistance(
     heading.textContent = rulesTitle;
     group.append(heading);
     popup.append(style, group);
-    const items: HTMLButtonElement[] = [];
     for (const [key, title] of [
       ["spaces", label("调整运算符和分隔符间距", "Space operators and separators")],
       ["lines", label("显式换行符后另起一行", "Start a new line after explicit breaks")],
@@ -327,21 +331,11 @@ export function installAssistance(
         rules[key] = !rules[key];
         item.setAttribute("aria-checked", String(rules[key]));
       };
-      items.push(item);
       group.append(item);
     }
-    group.onkeydown = e => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      const index = items.indexOf(doc.activeElement as HTMLButtonElement);
-      items[(index + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length].focus();
-    };
-    group.addEventListener("focusout", e => {
-      if (mode === "rules" && !group.contains(e.relatedTarget as Node | null)) hide();
-    });
     show("rules", x, y);
     popup.setAttribute("aria-label", rulesTitle);
-    items[0].focus({ preventScroll: true });
+    group.querySelector("button")?.focus({ preventScroll: true });
   }
 
   const collapsed = new Set<number>();
@@ -453,8 +447,14 @@ export function installAssistance(
     if ((event.target as Element).closest?.("[data-typst-find]")) unfoldForInput();
   }, { signal });
   const issueTitle = label("语法检查", "Syntax Check");
+  let issuePoint: { x: number; y: number } | undefined;
   function listIssues(x?: number, y?: number, refresh = false) {
-    if (mode === "issues" && !refresh) { hide(); return; }
+    if (mode === "issues" && !refresh) { hide(); box.focus({ preventScroll: true }); return; }
+    const focused = popup.contains(doc.activeElement);
+    const index = refresh && focused
+      ? Array.from(popup.querySelectorAll("button")).indexOf(doc.activeElement as HTMLButtonElement)
+      : 0;
+    if (!refresh) issuePoint = x !== undefined && y !== undefined ? { x, y } : undefined;
     if (refresh) popup.replaceChildren();
     else hide();
     closeSuggestions();
@@ -480,11 +480,16 @@ export function installAssistance(
       }
     }
     const r = issueButton.getBoundingClientRect();
-    show("issues", x ?? r.left, y ?? r.bottom + 4);
+    show("issues", issuePoint?.x ?? r.left, issuePoint?.y ?? r.bottom + 4);
     issueButton.setAttribute("aria-expanded", "true");
     popup.setAttribute("aria-label", issueTitle);
-    if (y === undefined && popup.offsetTop < r.bottom && r.top - popup.offsetHeight - 4 >= editorViewport(win).top) {
+    if (!issuePoint && popup.offsetTop < r.bottom && r.top - popup.offsetHeight - 4 >= editorViewport(win).top) {
       place(r.left, r.top - popup.offsetHeight - 4);
+    }
+    if (!refresh || focused) {
+      const buttons = popup.querySelectorAll("button");
+      if (buttons.length) buttons[Math.min(Math.max(0, index), buttons.length - 1)].focus();
+      else popup.focus({ preventScroll: true });
     }
   }
   const status = installEditorStatus(box, toolbar === panel ? panel : toolbar.parentElement ?? panel, zh, signal);
@@ -503,20 +508,41 @@ export function installAssistance(
     const rect = editMenu.getBoundingClientRect();
     openMenu(rect.left, rect.bottom + 4, true);
     editMenu.setAttribute("aria-expanded", "true");
-    popup.setAttribute("aria-label", editTitle);
-    popup.querySelector("button")?.focus({ preventScroll: true });
   }, "iconMore");
   if (!editMenu.querySelector("svg")) editMenu.textContent = "…";
   editMenu.setAttribute("data-typst-edit-menu", "");
+  editMenu.setAttribute("aria-haspopup", "menu");
   editMenu.setAttribute("aria-expanded", "false");
   popup.addEventListener("focusout", e => {
-    if (mode === "menu" && !popup.contains(e.relatedTarget as Node | null)) hide();
+    // Replacing diagnostics can briefly clear focus before restoring it.
+    if (mode === "issues" && !e.relatedTarget) return;
+    if ((mode === "menu" || mode === "rules" || mode === "issues") && !popup.contains(e.relatedTarget as Node | null)) hide();
+  }, { signal });
+  popup.addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    const actions = Array.from(popup.querySelectorAll("button:enabled")) as HTMLButtonElement[];
+    if (!actions.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const index = actions.indexOf(doc.activeElement as HTMLButtonElement);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? actions.length - 1
+      : (index + (e.key === "ArrowUp" ? -1 : 1) + actions.length) % actions.length;
+    if (mode === "menu") actions.forEach((item, i) => item.tabIndex = i === next ? 0 : -1);
+    actions[next].focus();
   }, { signal });
   function menu(e: MouseEvent) {
     if (composing) return;
     e.preventDefault();
     e.stopPropagation();
-    openMenu(e.clientX, e.clientY, e.target === box || folded.contains(e.target as Node),
+    let { clientX: x, clientY: y } = e;
+    // Keyboard context menus may have no pointer coordinates.
+    if (!x && !y && e.target instanceof win.Element) {
+      const caret = e.target === box ? editorCaretRange(box, overlay)?.getBoundingClientRect() : undefined;
+      const anchor = caret?.height ? caret : e.target.getBoundingClientRect();
+      x = anchor.left;
+      y = anchor.bottom + 4;
+    }
+    openMenu(x, y, e.target === box || folded.contains(e.target as Node),
       formatButton.contains(e.target as Node));
   }
   function openMenu(x: number, y: number, editing: boolean, onlyRules = false) {
@@ -558,8 +584,15 @@ export function installAssistance(
       }
     }
     if (!popup.childElementCount) button(popup, label("全选", "Select all"), () => { hide(); box.select(); });
+    const items = popup.querySelectorAll("button");
+    items.forEach((item, i) => {
+      item.setAttribute("role", "menuitem");
+      item.tabIndex = i ? -1 : 0;
+    });
+    popup.setAttribute("aria-label", editTitle);
     show("menu", x, y);
     popup.scrollTop = 0;
+    items[0].focus({ preventScroll: true });
   }
 
   function hit(e: MouseEvent): HTMLElement | null {
@@ -625,12 +658,13 @@ export function installAssistance(
   function key(e: KeyboardEvent) {
     if (!panel.contains(e.target as Node) && !hovered) return;
     if ((mode === "rules" || mode === "menu" || mode === "issues") && popup.contains(e.target as Node) && e.key !== "Escape") return;
-    if (e.key === "Escape" && (mode || !folded.hidden)) {
+    if (e.key === "Escape" && e.type === "keydown" && (mode || !folded.hidden)) {
       e.preventDefault();
       e.stopPropagation();
+      const closeFold = !mode;
       resetHover();
       hide();
-      unfold();
+      if (closeFold) unfold();
       box.focus();
     } else if (["Control", "Meta", "Alt", "Shift"].includes(e.key)) {
       modifiers = { ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey };

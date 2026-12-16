@@ -318,7 +318,7 @@ export const typstSettingsStyles = `
   font-family: var(--typst-math-mono, var(--b3-font-family-code, "SFMono-Regular", Consolas, monospace));
 }
 .${typstSettingsControlClass} > * { min-width: 0; max-width: 100%; }
-.${typstSettingsControlClass} > .b3-button { flex: 0 0 auto; white-space: nowrap; }
+.${typstSettingsControlClass} > .b3-button { flex: 0 0 auto; white-space: normal; overflow-wrap: anywhere; height: auto; }
 .${typstSettingsControlClass} > select.b3-select,
 .${typstSettingsControlClass} > input.b3-text-field,
 .${typstSettingsControlClass} > textarea.b3-text-field { max-width: min(420px, 100%); }
@@ -374,7 +374,16 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
   border: 1px solid var(--settings-line);
   background: var(--b3-theme-surface);
 }
-.typst-settings-search:focus-within { border-color: var(--settings-accent); }
+.typst-settings-search:focus-within {
+  border-color: var(--settings-accent);
+  outline: 1px solid var(--settings-accent);
+}
+.typst-settings-browser > nav :is(summary,button,select):focus-visible,
+.typst-settings-pages :is(summary,button,select,input,textarea):focus-visible {
+  outline: 2px solid var(--settings-accent);
+  outline-offset: 1px;
+  scroll-margin-block: 8px;
+}
 .typst-settings-search::before {
   content: "";
   width: 16px;
@@ -521,6 +530,7 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 .typst-toolbar-settings [data-drop="before"] { box-shadow: inset 0 2px var(--toolbar-accent); }
 .typst-toolbar-settings [data-drop="after"] { box-shadow: inset 0 -2px var(--toolbar-accent); }
 @media ${phoneTouchMedia} {
+  .typst-settings-browser > nav :is(button,summary,select) { min-height: 44px; }
   .typst-toolbar-settings [data-toolbar-item] .b3-button {
     flex-basis: 44px;
     height: 44px;
@@ -589,7 +599,6 @@ select.${typstSettingsLeafClass}, textarea.${typstSettingsLeafClass} { min-width
 .typst-settings-pages .config-item :is(input,textarea).b3-text-field:not(:focus) {
   box-shadow: inset 0 0 0 1px var(--settings-line);
 }
-.typst-settings-pages .typst-settings-control > .b3-button { white-space: normal; height: auto; }
 .typst-settings-pages .typst-settings-control label { flex-wrap: wrap; }
 .typst-settings-pages input[type=checkbox] {
   margin: 0;

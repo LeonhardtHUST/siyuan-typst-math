@@ -169,10 +169,13 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   const passed = name => { console.log('PASS', name); cases.push(name); };
   const expected = ['formula_context', 'formula_edit', 'formula_number', 'formula_convert', 'formula_format', 'formula_references', 'formula_audit',
     'formula_settings', 'formula_mode', 'formula_export', 'formula_symbols',
-    'formula_outline', 'formula_trace', 'formula_usage', 'formula_complete', 'formula_check', 'formula_help'];
+    'formula_outline', 'formula_trace', 'formula_usage', 'formula_complete', 'formula_check', 'formula_help',
+    'search_equations', 'resolve_equation_reference', 'get_equation_backlinks',
+    'insert_equation_reference', 'inspect_equation_references', 'repair_equation_reference'];
   const byName = {};
+  // The kernel preserves a 12-hex hash and clips the capability name to 23 characters.
   for (const name of expected) {
-    const matches = tools.filter(t => t.name.startsWith('plugin__siyuan_typst_math__' + name + '__'));
+    const matches = tools.filter(t => t.name.startsWith('plugin__siyuan_typst_math__' + name.slice(0, 23) + '__'));
     assert.equal(matches.length, 1, name);
     const [tool] = matches;
     assert.ok(tool?.description && tool.inputSchema?.type === 'object', name);
@@ -183,7 +186,7 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   passed('Copilot 2.8.24 discovers all registered formula tools via tools/list');
   const call = async (name, args, error) => {
     ++calls;
-    const text = await callSiyuanMcpTool(byName['formula_' + name], args);
+    const text = await callSiyuanMcpTool(byName[name] ?? byName['formula_' + name], args);
     let value;
     try { value = JSON.parse(text); } catch { throw Error('Invalid JSON: ' + text.slice(0, 350)); }
     assert.equal(value.ok, !error, JSON.stringify(value).slice(0, 450));
@@ -387,6 +390,49 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   const audit = await call('audit', { documentId: id });
   assert.equal(audit.issues[0].kind, 'unnumbered-target');
   passed('two native references in one paragraph and detection after removing a number');
+  // The second notebook deliberately uses a different origin document.
+  const library = (await api('/api/notebook/createNotebook', { name: 'Cross-book fixtures' })).notebook.id;
+  const created = await waitFor(() => api('/api/filetree/createDocWithMd', {
+    notebook: library, path: '/Citations', markdown: 'See the result.', withMath: true,
+  }));
+  const documentId = typeof created === 'string' ? created : created.id;
+  const paragraph = await waitFor(async () => (await api('/api/block/getChildBlocks', { id: documentId })).find(row => row.type === 'p'));
+  await waitFor(async () => (await api("/api/query/sql", {stmt: "SELECT id FROM blocks WHERE id='" + documentId + "'"}))?.length);
+  const search = await call('search_equations', { scope: 'workspace', query: 'eq:first' });
+  assert.ok(search.matches.some(item => item.blockId === block && item.number === '(ⅰ)'));
+  const resolved = await call('resolve_equation_reference', { blockId: block, sourceDocumentId: documentId });
+  assert.equal(resolved.state, 'resolved');
+  assert.equal(resolved.text, 'Synthetic formulas › Formula fixtures › 式 (ⅰ)');
+  const refSource = { documentId, blockId: paragraph.id, targetBlockId: block };
+  const previewRef = await call('insert_equation_reference', refSource);
+  assert.equal(previewRef.applied, false);
+  assert.ok(!(await kramdown(paragraph.id)).includes(block));
+  await call('insert_equation_reference', { ...refSource, revision: previewRef.revision, apply: true });
+  assert.ok((await kramdown(paragraph.id)).includes(resolved.reference));
+  await call('insert_equation_reference', { ...refSource, revision: previewRef.revision, apply: true }, 'stale');
+  const backlinks = await waitFor(async () => (await call('get_equation_backlinks', { blockId: block })).backlinks.find(item => item.blockId === paragraph.id));
+  assert.equal(backlinks.path, '/Cross-book fixtures/Citations');
+  assert.deepEqual(backlinks.slots, [0]);
+  const inspect = async () => (await call('inspect_equation_references', { documentId })).references[0];
+  assert.equal((await inspect()).state, 'resolved');
+  await attrs(block, { 'custom-typst-equation-label': '' });
+  await attrs(other, { 'custom-typst-equation-label': 'eq:repaired', 'custom-typst-equation-style': 'decimal' });
+  await waitFor(async () => (await inspect()).state === 'unnumbered');
+  const repair = { ...refSource, kind: 'native', slot: 0, targetBlockId: other };
+  const plan = await call('repair_equation_reference', repair);
+  assert.equal(plan.previousTarget, block);
+  await call('repair_equation_reference', { ...repair, revision: plan.revision, apply: true });
+  const repaired = await inspect();
+  assert.equal(repaired.state, 'resolved');
+  assert.equal(repaired.targetBlockId, other);
+  await attrs(paragraph.id, { 'custom-typst-equation-ref': id + '#eq:unknown' });
+  const replaceLabel = { ...refSource, kind: 'label', targetBlockId: other };
+  const next = await call('repair_equation_reference', replaceLabel);
+  assert.equal(next.previous, id + '#eq:unknown');
+  await call('repair_equation_reference', { ...replaceLabel, revision: next.revision, apply: true });
+  await waitFor(async () => (await call('inspect_equation_references', { documentId })).references
+    .some(entry => entry.kind === 'label' && entry.state === 'resolved' && entry.targetBlockId === other));
+  passed('workspace search, citation formatting, native insertion, backlinks, audit and verified repair across notebooks');
   return { calls, cases, tools: byName };
 }
 

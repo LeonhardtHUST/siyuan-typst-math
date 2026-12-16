@@ -1,3 +1,5 @@
+import { Refusal, check, id, optionalChoice, digest } from "./arguments.ts";
+import { workspaceSchemas, workspaceTool, isWorkspaceTool } from "./workspace.ts";
 import { lookupMathHelp } from "../../editor/math-language.ts";
 import { typstGuide } from "./typst-guide.ts";
 import { inspectSource, previewUsage, scriptWarnings, symbolOutline, symbolTrace } from "./analysis.ts";
@@ -23,7 +25,6 @@ export interface FormulaHost {
   post(path: string, body: Args): Promise<unknown>;
 }
 
-const validId = /^\d{14}-[a-z0-9]{7}$/;
 const target = {
   documentId: { type: "string", description: "思源文档 ID" },
   blockId: { type: "string", description: "块公式 ID 或行内公式所在块 ID" },
@@ -101,34 +102,14 @@ export const schemas = {
   formula_complete: { properties: { ...language, source, position, lang, limit: pagination.limit }, required: [] },
   formula_check: { properties: { ...language, source }, required: [] },
   formula_help: { properties: { ...language, keyword: { type: "string" }, lang }, required: ["keyword"] },
+  ...workspaceSchemas,
 };
 type Tool = keyof typeof schemas;
 type Snapshot = ReturnType<typeof parseSnapshot>;
 
-class Refusal extends Error {}
-function check(ok: unknown, reason = "invalid-arguments"): asserts ok {
-  if (!ok) throw new Refusal(reason);
-}
-function optionalChoice<T extends string>(value: unknown, ...choices: T[]): T | undefined {
-  if (value === undefined) return;
-  const match = choices.find(choice => choice === value);
-  check(match);
-  return match;
-}
-function id(value: unknown) {
-  check(typeof value === "string" && validId.test(value));
-  return value;
-}
-
 // Bind the whole owner (including surrounding prose), effective policy and displayed number.
-// Goja exposes Web Crypto but not necessarily TextEncoder.
 async function revision(doc: string, settings: Settings, snapshot: Snapshot, row: SnapshotRow) {
-  const text = JSON.stringify([doc, settings, row, snapshot.owners.get(row.blockId)]);
-  check(text.length <= 512 * 1024, "owner-too-large");
-  const units = new Uint16Array(text.length);
-  for (let i = 0; i < text.length; ++i) units[i] = text.charCodeAt(i);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", units.buffer));
-  return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  return digest([doc, settings, row, snapshot.owners.get(row.blockId)], 512 * 1024);
 }
 
 function wrapper(source: string) {
@@ -163,6 +144,9 @@ export function createFormulaService(host: FormulaHost) {
       }
       const settings = await host.settings();
       const { globalMode } = settings;
+      if (isWorkspaceTool(tool)) {
+        return await workspaceTool(tool, args, host, globalMode, markdown, () => { sent = true; });
+      }
       if (tool === "formula_symbols" || tool === "formula_complete" || tool === "formula_check" || tool === "formula_help") {
         const { query, limit = 10, slot = 0, lang = "zh_CN", keyword, position } = args;
         check(lang === "zh_CN" || lang === "en_US");

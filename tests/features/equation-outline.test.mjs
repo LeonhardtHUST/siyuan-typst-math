@@ -52,11 +52,13 @@ test('explicit cross-document checks resolve exact labels, observe reciprocal li
   assert.deepEqual(result.incoming.get(id(2)).map(x=>[x.documentId,x.source.blockId]),[[b,id(15)]]);
 });
 
-test('related document budget and cancellation do not open other documents',async()=>{
+test('more than eight direct documents are read once and cancellation prevents reads',async()=>{
   const a=id(80),signal=new AbortController();
   const rows=Array.from({length:9},(_,i)=>r(i+1,`${id(90+i)}#eq:target`));
   const read=()=>assert.fail('must not read related content');
-  assert.deepEqual(await resolveRelatedEquations(a,buildEquationOutline(rows,a),read,signal.signal),{ok:false,reason:'document-budget'});
+  const result=await resolveRelatedEquations(a,buildEquationOutline(rows,a),async()=>null,signal.signal);
+  assert.equal(result.documents,9);
+  assert.equal(result.unavailable,9);
   signal.abort();await assert.rejects(resolveRelatedEquations(a,buildEquationOutline(rows.slice(0,1),a),read,signal.signal),{name:'AbortError'});
 });
 

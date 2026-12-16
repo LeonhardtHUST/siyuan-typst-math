@@ -44,14 +44,27 @@ export async function exportMenu() {
   const menu = () => document.querySelector('[role="menu"]');
   const items = () => [...menu().querySelectorAll('[role="menuitem"]')];
   button.click();
+  check(button.ariaExpanded === "true" && button.ariaHasPopup === "menu", "menu trigger state");
   const bounds = menu().getBoundingClientRect();
   check(button.title === "导出" && handle.menuOpen() && opened === 1, "multi-format menu");
   check(menu().style.position === "fixed" && bounds.right <= innerWidth && bounds.top >= 0 &&
-    bounds.bottom <= button.getBoundingClientRect().top, "menu outside viewport");
+    menu().offsetTop + menu().offsetHeight <= button.getBoundingClientRect().top, "menu outside viewport");
   check(items().map(item => item.textContent).join() === "导出为 SVG,导出为 PNG,导出为 WebP", "labels and order");
   check(document.activeElement === items()[0] && !items()[2].ariaDisabled, "initial focus or WebP detection");
   items()[1].click();
-  check(!menu() && runs.at(-1) === "png", "select item");
+  check(!menu() && button.ariaExpanded === "false" && runs.at(-1) === "png", "select item");
+  button.click();
+  button.style.bottom = "50%";
+  window.dispatchEvent(new Event("resize"));
+  check(menu().getBoundingClientRect().top >= button.getBoundingClientRect().bottom, "menu follows anchor");
+  button.style.bottom = "0";
+  const outside = document.createElement("input");
+  panel.append(outside);
+  outside.focus();
+  check(!menu() && !key(outside, "ArrowDown"), "menu captured typing after focus moved");
+  outside.click();
+  check(!menu() && document.activeElement === outside, "outside input lost focus");
+  outside.remove();
   for (const close of [() => key(document, "Escape"), () => panel.click(), () => !key(document.activeElement, "Tab")]) {
     button.click();
     check(close() !== false && !menu() && document.activeElement === button, "dismiss and restore focus");
@@ -65,8 +78,11 @@ export async function exportMenu() {
     key(target ?? document.activeElement, activate);
     check(!menu() && runs.at(-1) === "svg", "keyboard export");
   }
+  document.documentElement.style.setProperty("--typst-motion-factor", "0");
   button.click();
   handle.refresh();
+  check(!document.querySelector("[data-typst-export-format]"), "motion disabled should remove immediately");
+  document.documentElement.style.removeProperty("--typst-motion-factor");
   check(!menu(), "refresh leaked menu");
   button.title = "host changed";
   handle.dispose();
@@ -89,7 +105,7 @@ export async function exportMenu() {
   check(!menu() && reports.at(-1).message === t("export.failed", { reason: failure }), "menu error");
   button.click();
   unsupported.dispose();
-  check(!menu(), "dispose leaked menu");
+  check(!menu() && !document.querySelector("[data-typst-export-format]"), "dispose leaked menu");
 
   formats = ["png"];
   const fallback = installFormulaPanelExport({ ...options, report: undefined });

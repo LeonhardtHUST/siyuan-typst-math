@@ -1,6 +1,6 @@
 import { clearRowNumbers, placeRowNumbers } from "./row-layout.ts";
 export { equationLinksCss } from "./links.ts";
-import { clearEquationLinks, refreshEquationLinks, hasInlineEquationReferences, inlineEquationSelector } from "./links.ts";
+import { type Navigation, clearEquationLinks, refreshEquationLinks, hasInlineEquationReferences, inlineEquationSelector } from "./links.ts";
 import { equationRowSelector, type EquationTarget, formatEquationNumber, equationRefAttribute, equationLabelAttribute, equationOutlineSelector, readLoadedEquationOutline, type EquationOutline } from "./outline.ts";
 
 export const displayAttribute = "data-typst-equation-number";
@@ -43,7 +43,7 @@ export function clearEquationDisplay(root: HTMLElement, keepInline = false): voi
 }
 
 export function refreshEquationDisplay(root: HTMLElement, admit: (node: HTMLElement) => boolean, documentId?: string,
-  session?: {referenceTemplate?: string; outline: EquationOutline; current: () => EquationOutline | null; openBlock: (id:string) => boolean}): void {
+  session?: Navigation & {outline: EquationOutline}): void {
   const labels = root.querySelectorAll<HTMLElement>(`[data-type="NodeMathBlock"][${equationLabelAttribute}], ${equationRowSelector}`);
   const desired = new Map<Element, EquationTarget[]>();
   if (session || labels.length) {

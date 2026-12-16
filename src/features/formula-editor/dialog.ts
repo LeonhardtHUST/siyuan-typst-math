@@ -1,3 +1,5 @@
+import { anchorToolDialog } from "../../editor/tool-popup.ts";
+import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { copyEditorSelection } from "../../editor/formula-copy.ts";
 import type { HoverProbe, ExpressionHover } from "../../editor/expression-hover.ts";
 /**
@@ -75,6 +77,7 @@ export type EditorDocumentLike = {
 };
 
 export type FormulaEditorCallbacks = {
+  readonly origin?: HTMLElement;
   readonly hoverProbe?: HoverProbe;
   readonly bindTracker?: ExpressionHover["bindTracker"];
   /** Optional local knowledge source; querying it never performs I/O. */
@@ -110,7 +113,7 @@ export type FormulaEditorDialog = {
     items: readonly { readonly message: string; readonly from: number; readonly to: number; readonly navigable?: boolean }[],
   ) => void;
   readonly selectDraft: () => void;
-  readonly destroy: () => void;
+  readonly destroy: (immediate?: boolean) => void;
 };
 
 /** 清空容器子节点：真实 DOM 与测试替身都能用（只读 children 可读，不要赋值）。 */
@@ -136,7 +139,7 @@ export const createFormulaEditorDialog = (
   initial: FormulaEditorModel,
   callbacks: FormulaEditorCallbacks,
 ): FormulaEditorDialog => {
-  const overlay = doc.createElement("div");
+  const overlay = doc.createElement(callbacks.origin ? "dialog" : "div");
   overlay.setAttribute("class", "typst-formula-editor");
   overlay.setAttribute("data-typst-formula-editor", "1");
 
@@ -914,6 +917,27 @@ export const createFormulaEditorDialog = (
   });
 
   doc.body.append(overlay);
+  const modal = overlay as unknown as HTMLDialogElement;
+  const motion = panelPopupMotion("typst-formula-draft");
+  let release: (() => void) | undefined;
+  if (callbacks.origin && typeof modal.showModal === "function") {
+    modal.setAttribute("data-typst-tool-popup", "draft");
+    modal.setAttribute("aria-label", title.textContent);
+    modal.addEventListener("cancel", event => {
+      event.preventDefault();
+      if (!destroyed && !isComposing() && buttonState(current).cancel) callbacks.onCancel();
+    });
+    try {
+      modal.showModal();
+      release = anchorToolDialog(modal, callbacks.origin);
+      motion.open(modal);
+    } catch (error) {
+      release?.();
+      modal.remove();
+      highlight?.dispose();
+      throw error;
+    }
+  }
   refreshHighlight();
   // 打开即聚焦输入框：快捷键挂在 textarea 上，不聚焦则 Esc / Ctrl+S / Ctrl+Z 全部失效
   // （真机复核抓到的缺陷；单测直接对节点派发事件会绕过这一点）。
@@ -990,12 +1014,18 @@ export const createFormulaEditorDialog = (
       textarea.selectionStart = 0;
       textarea.selectionEnd = String(textarea.value ?? "").length;
     },
-    destroy: () => {
+    destroy: (immediate = true) => {
+      if (destroyed) { if (immediate) motion.reset(); return; }
       destroyed = true;
       closeHistory();
       clearPreferenceConfirmation?.();
       previewGeneration += 1;
       highlight?.dispose();
+      if (release) {
+        release();
+        motion.close(modal, () => { modal.close(); modal.remove(); }, immediate);
+        return;
+      }
       const parent = (overlay as unknown as { parentNode?: { removeChild?: (node: unknown) => void } }).parentNode;
       if (parent?.removeChild) parent.removeChild(overlay);
     },

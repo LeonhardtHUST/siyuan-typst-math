@@ -6,17 +6,14 @@ type Unresolved = Readonly<{ state:'missing'|'conflict'|'unavailable' }>;
 export type RelatedEquation = Unresolved | Readonly<{state:'resolved';target:EquationTarget}>;
 export type RelatedBacklink = Readonly<{documentId:string;source:EquationLink}>;
 export type RelatedEquations =
-  | Readonly<{ok:false;reason:'document-budget'}>
-  | Readonly<{ok:true;outgoing:ReadonlyMap<string,RelatedEquation>; incoming:ReadonlyMap<string,readonly RelatedBacklink[]>;
+  Readonly<{ok:true;outgoing:ReadonlyMap<string,RelatedEquation>; incoming:ReadonlyMap<string,readonly RelatedBacklink[]>;
       documents:number; unavailable:number}>;
 
-const maxRelatedDocuments = 8;
 
 /** Read only the directly named documents; do not follow their outgoing references. */
 export async function resolveRelatedEquations(originId:string, origin:Available, read:(id:string,signal:AbortSignal)=>Promise<EquationOutline | null>,
   signal:AbortSignal):Promise<RelatedEquations> {
   const documents = [...new Set(origin.references.flatMap(r=>r.targetDocumentId ? [r.targetDocumentId] : []))];
-  if (documents.length>maxRelatedDocuments) return {ok:false,reason:'document-budget'};
   if (documents.length>0) throwIfAborted(signal);
   // Reject fabricated identities in the admitted scope before invoking the reader.
   for (const documentId of documents) {

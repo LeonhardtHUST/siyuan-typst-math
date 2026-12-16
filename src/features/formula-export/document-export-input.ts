@@ -58,6 +58,10 @@ export function nativeDocumentExportInput(request: Request = (path, init) => fet
     return parsed.data;
   };
   const reader = {
+    async referenceSource(docId: string, signal: AbortSignal): Promise<string> {
+      const data = await post("/api/block/getBlockKramdown",docId,previewMaxBytes,signal) as {kramdown?:unknown};
+      return typeof data.kramdown === "string" ? data.kramdown : "";
+    },
     async preview(docId: string, signal: AbortSignal): Promise<string> {
       const data = await post("/api/export/preview",docId,previewMaxBytes,signal) as {html?:unknown};
       if (typeof data.html !== "string") throw new FormulaExportFailure("resource");

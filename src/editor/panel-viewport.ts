@@ -1,5 +1,5 @@
 type Bounds = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
-type Widget = "find" | "history" | "numbering" | "completion";
+type Widget = "find" | "history" | "numbering" | "completion" | "picker";
 type Point = { left: number; top: number };
 type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null; dragged?: Point };
 
@@ -41,10 +41,10 @@ export function fitPanel(view: Bounds, panel: Pick<Bounds, "left" | "top" | "wid
 
 function size(popup: Popup, view: Bounds, panelWidth: number) {
   const { element, kind } = popup;
-  const width = kind === "history" ? 400 : kind === "numbering" ? (element.hasAttribute?.("data-typst-reference-editor") ? 352 : 328)
+  const width = kind === "picker" ? 496 : kind === "history" ? 400 : kind === "numbering" ? (element.hasAttribute?.("data-typst-reference-editor") ? 352 : 328)
     : kind === "find" ? Math.min(400, panelWidth) : panelWidth;
   element.style.width = Math.min(width, view.width) + "px";
-  const height = kind === "history" ? Math.min(480, view.height * .6)
+  const height = kind === "picker" ? Math.min(440,view.height) : kind === "history" ? Math.min(480, view.height * .6)
     : kind === "numbering" ? view.height
     : kind === "completion" ? Math.min(240, element.scrollHeight + 2) : element.scrollHeight + 2;
   const minimum = kind === "history" ? 140 : kind === "numbering" ? element.scrollHeight + 2
@@ -185,7 +185,7 @@ export function installPanelViewport(panel: HTMLElement): () => void {
       const limitPx = limit + "px";
       const changed = element.style.maxHeight !== limitPx;
       element.style.maxHeight = limitPx;
-      if (kind === "history" || kind === "numbering" || element.popover === "manual") {
+      if (kind === "history" || kind === "numbering" || kind === "picker" || element.popover === "manual") {
         const end = anchor?.getBoundingClientRect().right ?? left + desired.width;
         element.style.left = clamp(end - element.offsetWidth, view.left, view.right - element.offsetWidth) + "px";
         element.style.top = (openAbove ? top - 6 - element.offsetHeight : top + desired.height + 6) + "px";
@@ -253,6 +253,41 @@ export function revealOption(list: HTMLElement, option: HTMLElement) {
   else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top, bottom - list.clientHeight);
 }
 
+// Use the actual badge or reference. Block menu triggers are in the left
+// gutter, so align to the start of a wide block rather than its far edge.
+function nearOrigin(element: HTMLElement, view: Bounds, origin: HTMLElement): Point {
+  const rect = origin.getBoundingClientRect();
+  const gap = 6;
+  const w = element.offsetWidth;
+  const h = element.offsetHeight;
+  const below = view.bottom - rect.bottom - gap;
+  const above = rect.top - view.top - gap;
+  if (Math.max(above, below) < h) {
+    const top = rect.top + (rect.height - h) / 2;
+    if (rect.right + gap + w <= view.right) return { left: rect.right + gap, top };
+    if (rect.left - gap - w >= view.left) return { left: rect.left - gap - w, top };
+  }
+  return {
+    left: rect.width > w ? rect.left : rect.left + (rect.width - w) / 2,
+    top: below >= h || below >= above ? rect.bottom + gap : rect.top - gap - h,
+  };
+}
+
+// Native action dialogs retain showModal() and their own content sizing.
+export function anchorToolDialog(element: HTMLDialogElement, origin: HTMLElement) {
+  const win = element.ownerDocument?.defaultView;
+  if (!win?.innerWidth || !origin.isConnected) return () => {};
+  Object.assign(element.style, { position: "fixed", inset: "auto", margin: "0", boxSizing: "border-box" });
+  return watchPlacement(element, win, () => {
+    const view = editorViewport(win);
+    element.style.maxWidth = view.width + "px";
+    element.style.maxHeight = view.height + "px";
+    // Measure shrink-to-fit content with the full viewport width available.
+    element.style.left = view.left + "px";
+    placeFixed(element, view, nearOrigin(element, view, origin));
+  }).dispose;
+}
+
 /** Context menus and non-fixed hosts have no editor viewport controller. */
 function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof globalThis) {
   const { element, anchor } = popup;
@@ -260,6 +295,10 @@ function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof 
     const view = editorViewport(win);
     const { height } = size(popup, view, view.width);
     element.style.maxHeight = height + "px";
+    if (!popup.dragged && panel === panel.ownerDocument.body && anchor) {
+      placeFixed(element, view, nearOrigin(element, view, anchor));
+      return;
+    }
     const bounds = panel === panel.ownerDocument.body ? null : panel.getBoundingClientRect();
     const above = bounds && bounds.bottom + 6 + element.offsetHeight > view.bottom &&
       bounds.top - view.top > view.bottom - bounds.bottom;
@@ -271,6 +310,10 @@ function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof 
       top: view.top + (view.height - element.offsetHeight) / 2,
     }));
   }
+  return watchPlacement(element, win, refresh);
+}
+
+function watchPlacement(element: HTMLElement, win: Window & typeof globalThis, refresh: () => void) {
   const resize = win.ResizeObserver && new win.ResizeObserver(refresh);
   resize?.observe(element);
   win.addEventListener("resize", refresh);
@@ -342,7 +385,7 @@ export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widg
   }
   const popup: Popup = { element, kind, anchor };
   const win = panel.ownerDocument?.defaultView;
-  const floating = kind === "history" || kind === "numbering";
+  const floating = kind === "history" || kind === "numbering" || kind === "picker";
   const fallback = !record && floating && win?.addEventListener && win.innerWidth
     ? standalonePlacement(panel, popup, win) : undefined;
   const dispose = record?.add(popup);

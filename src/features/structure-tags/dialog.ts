@@ -5,6 +5,7 @@ import { stamp, type Group, type Structure } from "./navigation.ts";
 
 type Options = {
   document: Document;
+  origin?: HTMLElement;
   english: boolean;
   items: TagType[];
   data: Structure;
@@ -110,7 +111,7 @@ export function openTagDialog(options:Options): Handle {
   const motion = panelPopupMotion("typst-structure-tags");
   let closed = false;
   let saving = false;
-  const popup = mountToolPopup(modal, header, "numbering", motion, undefined, () => {
+  const popup = mountToolPopup(modal, header, "numbering", motion, options.origin, () => {
     closed = true;
   }, () => {
     if (instances.get(doc) === close) instances.delete(doc);

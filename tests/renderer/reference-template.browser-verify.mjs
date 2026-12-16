@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { build } from "esbuild";
 
-async function verify(createTemplateEditor, styleText, prepareSettingsActionElement, setLocale, openDialog, motion) {
+async function verify(createTemplateEditor, styleText, prepareSettingsActionElement, setLocale, openDialog, motion, createReferenceSettings, defaultReferenceTemplates) {
   const assert = (ok, message) => { if (!ok) throw new Error(message); };
   const style = document.createElement("style");
   style.textContent = styleText;
@@ -87,6 +87,45 @@ async function verify(createTemplateEditor, styleText, prepareSettingsActionElem
   assert([...document.querySelectorAll(".typst-ref-template :is(input,button)")].every(control =>
     control.offsetWidth >= 44 && control.offsetHeight >= 44), "small touch target");
   touch.forEach((rule, i) => rule.media.mediaText = original[i]);
+  const patches = [];
+  const defaults = defaultReferenceTemplates((zh ? "式" : "Eq.") + " {number}");
+  const settings = createReferenceSettings(document, {
+    value: defaults, reset: defaults, onChange: patch => patches.push(patch),
+  });
+  const pane = prepareSettingsActionElement(settings.element);
+  document.querySelector("main").append(pane);
+  const scope = key => pane.querySelector('[data-scope="' + key + '"]');
+  const preset = key => pane.querySelector('[data-style="' + key + '"]').click();
+  const shown = () => pane.querySelector("output").textContent;
+  const localPreview = shown();
+  scope("document").click();
+  assert(shown().split(" › ").length === 2 && !patches.length, "same notebook path");
+  preset("slash");
+  assert(shown().endsWith("/" + localPreview) && patches.at(-1).documentReferenceTemplate.startsWith("{sourcePath}"), "path preset");
+  const samePreview = shown();
+  scope("notebook").click();
+  assert(shown().split(" › ").length === 3 && pane.querySelectorAll('[data-part="separator"]').length === 2, "cross-notebook preview");
+  preset("academic");
+  assert(shown().startsWith("《") && shown().endsWith("》" + localPreview), "academic preset");
+  preset("minimal");
+  assert(shown() === localPreview && patches.at(-1).notebookReferenceTemplate === defaults.referenceTemplate, "minimal preset");
+  preset("breadcrumb");
+  assert(shown().includes(" › "), "breadcrumb preset");
+  const externalInput = pane.querySelector("input");
+  externalInput.setSelectionRange(0, externalInput.value.indexOf("{separator}"));
+  pane.querySelector('[data-insert="{document}"]').click();
+  assert(shown().split(" › ").length === 2 && patches.at(-1).notebookReferenceTemplate.startsWith("{document}"), "custom template");
+  externalInput.value = "{bad}";
+  externalInput.dispatchEvent(new InputEvent("input", {bubbles:true}));
+  scope("document").click();
+  assert(scope("notebook").getAttribute("aria-invalid") === "true" && shown() === samePreview, "switching lost draft");
+  pane.style.width = "230px";
+  assert(pane.scrollWidth === pane.clientWidth, "scope navigation overflows");
+  settings.setValue(defaults);
+  assert(!scope("notebook").hasAttribute("aria-invalid") && shown().includes(" › "), "cancel failed to reset inactive draft");
+  scope("local").click();
+  assert(shown() === localPreview, "editing other scopes affected local template");
+  pane.remove();
   const trigger = document.querySelector("main input");
   trigger.focus();
   let closed = 0;
@@ -129,6 +168,18 @@ async function verify(createTemplateEditor, styleText, prepareSettingsActionElem
   await new Promise(resolve => setTimeout(resolve, 0));
   assert(saved.length === 2 && saved.every(value => value === "") && !dialog.isConnected &&
     closed === 3 && document.activeElement === trigger, "successful save did not close immediately");
+  openDialog(document, {
+    value:"", reset:defaults.notebookReferenceTemplate, number:"(5)", label:"eq:energy", motion,
+    context:{scope:"notebook", source:["Book","Doc"], document:"Doc", notebook:"Book", path:"/Book/Doc"},
+    save: async value => { saved.push(value); return true; },
+    onClose: () => { ++closed; },
+  });
+  assert(active().querySelector("output").textContent.startsWith("Book › Doc › "), "single reference must use actual target context");
+  active().querySelector('[data-style="slash"]').click();
+  assert(active().querySelector("output").textContent.startsWith("Book/Doc/"), "single reference path override");
+  active().querySelector("[data-save-reference]").click();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert(!active() && saved.at(-1).startsWith("{sourcePath}") && closed === 4, "save template rather than the rendered path");
   window.matchMedia = nativeMatch;
   trigger.blur();
 }
@@ -138,14 +189,16 @@ const chrome = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr
 if (!chrome) throw Error("Chrome or Chromium required");
 const bundle = await build({
   stdin: { resolveDir: root, contents: `
-    import { createTemplateEditor, templateEditorCss } from "./src/features/equation-reference/template-editor.ts";
+    import { createTemplateEditor, templateEditorCss, createReferenceSettings } from "./src/features/equation-reference/template-editor.ts";
+    import { defaultReferenceTemplates } from "./src/features/equation-reference/template.ts";
     import { prepareSettingsActionElement, typstSettingsStyles } from "./src/features/settings/settings-layout.ts";
     import { toolPopupCss } from "./src/editor/tool-popup.ts";
     import { panelPopupMotion } from "./src/editor/panel-motion.ts";
     import { openReferenceEditor } from "./src/features/equation-reference/template-dialog.ts";
     import { setLocaleForTesting } from "./src/i18n/index.ts";
     (${verify})(createTemplateEditor, templateEditorCss + typstSettingsStyles + toolPopupCss,
-      prepareSettingsActionElement, setLocaleForTesting, openReferenceEditor, panelPopupMotion("reference-editor"))
+      prepareSettingsActionElement, setLocaleForTesting, openReferenceEditor, panelPopupMotion("reference-editor"),
+      createReferenceSettings, defaultReferenceTemplates)
       .then(() => document.body.dataset.result = "passed")
       .catch(error => document.body.dataset.result = encodeURIComponent(error.stack || String(error)));
   ` },

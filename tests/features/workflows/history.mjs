@@ -133,6 +133,9 @@ export async function historyBrowser() {
   await panel.refresh();
   await click("restore");
   check(writes.length === 2 && !find("confirm").hidden, "unconfirmed restore");
+  check(document.activeElement === find("confirm-no") && key(document.activeElement, "Escape") &&
+    find("confirm").hidden && document.activeElement === find("restore"), "cancel and return to restore");
+  await click("restore");
   const status = find('status="panel"');
   await click("confirm-yes");
   check(writes.at(-1) === "new" && status.textContent.includes("已恢复") &&

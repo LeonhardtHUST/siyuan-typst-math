@@ -26,7 +26,11 @@ export function installCopilotChat(doc: Document, initialTypst: boolean, render:
       font: 500 12px/20px var(--b3-font-family,sans-serif);
       min-width: 4em; white-space: nowrap; padding: 2px 5px; border-radius: 6px;
     }
-    .ai-sidebar__actions > button[data-typst-chat-engine][aria-pressed=true] {
+    .ai-sidebar__actions > button[data-typst-chat-engine]:focus-visible {
+      outline: 2px solid var(--b3-theme-primary, Highlight);
+      outline-offset: 1px;
+    }
+    .ai-sidebar__actions > button[data-typst-chat-engine=typst] {
       color: var(--b3-theme-primary); background: var(--b3-theme-primary-lightest);
     }
     .ai-sidebar__messages .language-math:has(> [data-typst-chat-preview]) > :not([data-typst-chat-preview]) {
@@ -122,9 +126,9 @@ export function installCopilotChat(doc: Document, initialTypst: boolean, render:
       }
       const label = typst ? "Typst" : "KaTeX";
       if (button.textContent !== label) button.textContent = label;
-      button.setAttribute("aria-pressed", String(typst));
+      button.setAttribute(toggle, typst ? "typst" : "katex");
       button.title = t("copilot.chat.switch", {engine:typst ? "KaTeX" : "Typst"});
-      button.setAttribute("aria-label", button.title);
+      button.setAttribute("aria-label", label + " / " + button.title);
       if (typst) for (const el of panel.querySelectorAll<HTMLElement>(messages + " " + math)) {
         if (!jobs.has(el)) queue.add(el);
       }

@@ -30,7 +30,7 @@ export function indexSavedFormulaMarkup(document: Document, documentId: string, 
     const get = (key: string) => element.getAttribute(key);
     const type = get('data-type') ?? '';
     if (element.namespaceURI !== 'http://www.w3.org/1999/xhtml' || excluded.has(tag) || savedOutlineProjectedTypes.has(type) ||
-        element.classList.contains('protyle-wysiwyg__embed') || type.split(/\s+/).includes('code')) return null;
+        element.classList.contains('footnotes-defs-div') || element.classList.contains('protyle-wysiwyg__embed') || type.split(/\s+/).includes('code')) return null;
     const nativeId = get('data-node-id'), exportId = get('id');
     const hasNativeId = nativeId !== null && id.test(nativeId), hasExportId = exportId !== null && id.test(exportId);
     const conflicting = hasNativeId && hasExportId && nativeId !== exportId;

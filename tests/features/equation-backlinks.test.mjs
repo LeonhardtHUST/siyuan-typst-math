@@ -10,7 +10,7 @@ function setup(t) {
   t.after(() => db.close());
   db.exec(`CREATE TABLE refs (def_block_id, block_id, content);
     CREATE TABLE attributes (block_id, root_id, name, value);
-    CREATE TABLE blocks (id, hpath, content, markdown);`);
+    CREATE TABLE blocks (id, hpath, content, markdown, box, root_id);`);
   const source = {
     blockId:id(1), documentId:id(2),
     targets: async () => [
@@ -25,7 +25,7 @@ function setup(t) {
       return {code:0, data:db.prepare(stmt).all()};
     },
   };
-  const block = (n, markdown="") => db.prepare("INSERT INTO blocks VALUES (?, ?, ?, ?)").run(id(n), "/Doc", "Text", markdown);
+  const block = (n, markdown="") => db.prepare("INSERT INTO blocks VALUES (?, ?, ?, ?, NULL, NULL)").run(id(n), "/Doc", "Text", markdown);
   const ref = (n, anchor) => db.prepare("INSERT INTO refs VALUES (?, ?, ?)").run(id(1), id(n), anchor);
   const attr = (n, root, label) => db.prepare("INSERT INTO attributes VALUES (?, ?, 'custom-typst-equation-ref', ?)").run(id(n), id(root), label);
   return {source,block,ref,attr};

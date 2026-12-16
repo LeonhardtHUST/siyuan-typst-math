@@ -32,7 +32,7 @@ export async function loadDocumentEquationOutline(document: Document, documentId
     const tag = node.localName;
     const type = node.getAttribute("data-type") ?? "";
     if (node.namespaceURI === "http://www.w3.org/1999/xhtml" && !excluded.has(tag) &&
-        !savedOutlineProjectedTypes.has(type) && !node.classList.contains("protyle-wysiwyg__embed") &&
+        !node.classList.contains("footnotes-defs-div") && !savedOutlineProjectedTypes.has(type) && !node.classList.contains("protyle-wysiwyg__embed") &&
         !type.split(/\s+/).includes("code")) {
       // Invalid labels are also retained in the outline. Bound even malformed metadata.
       if ((node.getAttribute(equationLabelAttribute)?.length ?? 0) > 128 ||

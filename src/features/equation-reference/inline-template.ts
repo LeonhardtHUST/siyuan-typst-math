@@ -61,11 +61,7 @@ export function inlineTemplateTarget(element: HTMLElement, protyle: unknown): nu
       const copy = block.cloneNode(true) as HTMLElement;
       const anchor = copy.querySelectorAll(reference)[index];
       if (!anchor) return false;
-      for (const link of copy.querySelectorAll("[data-typst-inline-equation-number],[data-typst-reference-text]")) {
-        link.removeAttribute("data-typst-inline-equation-number");
-        link.removeAttribute("data-typst-reference-text");
-      }
-      for (const link of copy.querySelectorAll('.protyle-attr > a[data-typst-equation-link]:empty')) link.remove();
+      stripReferencePresentation(copy);
       const before = copy.outerHTML;
       const updated = block.getAttribute("updated");
       const stamp = timestamp();
@@ -84,4 +80,13 @@ export function inlineTemplateTarget(element: HTMLElement, protyle: unknown): nu
       }
     },
   };
+}
+
+export function stripReferencePresentation(copy: HTMLElement) {
+  for (const link of copy.querySelectorAll("[data-typst-inline-equation-number],[data-typst-reference-text],[data-typst-ref-state]")) {
+    link.removeAttribute("data-typst-inline-equation-number");
+    link.removeAttribute("data-typst-reference-text");
+    for (const name of link.getAttributeNames?.() ?? []) if (name.startsWith("data-typst-ref-")) link.removeAttribute(name);
+  }
+  for (const link of copy.querySelectorAll('.protyle-attr > a[data-typst-equation-link]:empty')) link.remove();
 }
