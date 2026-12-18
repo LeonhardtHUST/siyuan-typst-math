@@ -377,7 +377,14 @@ const renderCheckpoints = (options: CheckpointListOptions): void => {
   if (!applyMode) container.append(status);
 };
 
+export type SessionHistory = Readonly<{
+  read(): { states: readonly { value: string; end?: number; origin?: "document" | "checkpoint" | "edit" }[]; current: number };
+  jump(index: number): void;
+  subscribe(refresh: () => void): () => void;
+}>;
+
 export type FormulaHistoryPanelOptions = Readonly<{
+  session?: SessionHistory;
   port: HistoryUiPort;
   filter: FormulaFilter;
   onClose?: () => void;
@@ -385,7 +392,87 @@ export type FormulaHistoryPanelOptions = Readonly<{
   onApply?: (checkpoint: FormulaCheckpoint) => void;
 }>;
 
-/** 公式编辑器右上角的历史面板：只显示当前公式的检查点。 */
+const compactButton = (doc: DocumentLike, label: string, key: string, action: () => void) => {
+  const control = button(doc, label, { ["data-history-" + key]: "1" });
+  control.setAttribute("class", "b3-button b3-button--text");
+  control.setAttribute("style", `font:12px/18px ${uiFont};padding:2px 6px;min-height:24px;flex:none;`);
+  control.addEventListener("click", action);
+  return control;
+};
+
+// Keep the current state in view without mounting hundreds of full formula sources.
+function mountSession(doc: DocumentLike, panel: ElementLike, session: SessionHistory) {
+  const list = doc.createElement("section") as ElementLike;
+  list.setAttribute("data-history-session", "1");
+  list.setAttribute("style", "margin:0 10px;");
+  panel.append(list);
+  const pageSize = 6;
+  let disposed = false;
+  const render = (page?: number) => {
+    if (disposed) return;
+    clearChildren(list);
+    const { states, current } = session.read();
+    if (!states[current]) return;
+    const count = states.length;
+    const offset = page ?? Math.floor((count - current - 1) / pageSize) * pageSize;
+    const heading = doc.createElement("div") as ElementLike;
+    heading.setAttribute("style", "display:flex;align-items:center;gap:4px;padding:5px 0;font-size:12px;");
+    const title = doc.createElement("span") as ElementLike;
+    title.setAttribute("style", "flex:1;");
+    title.textContent = t("historyUi.session", { current: current + 1, count });
+    heading.append(title);
+    if (count > pageSize) {
+      const newer = compactButton(doc, t("historyUi.newer"), "newer", () => render(offset - pageSize));
+      const older = compactButton(doc, t("historyUi.older"), "older", () => render(offset + pageSize));
+      newer.disabled = offset === 0;
+      older.disabled = offset + pageSize >= count;
+      heading.append(newer, older);
+    }
+    list.append(heading);
+    for (let i = count - offset - 1; i >= Math.max(0, count - offset - pageSize); i--) {
+      const state = states[i];
+      const row = doc.createElement("div") as ElementLike;
+      row.setAttribute("data-history-state", String(i));
+      row.setAttribute("style", "display:flex;align-items:center;gap:6px;padding:1px 4px;border-radius:4px;min-height:24px;" +
+        (i === current ? "background:var(--b3-theme-primary-lightest,#3575f01f);" : ""));
+      // Crop around the caret so successive edits far into a draft are distinguishable.
+      const from = Math.max(0, (state.end ?? 0) - 18);
+      const code = doc.createElement("span") as ElementLike;
+      code.setAttribute("style", `font:12px/18px ${monoFont};flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`);
+      code.textContent = state.value ? (from ? "…" : "") + clean(state.value.slice(from, from + 120), 120) : t("historyUi.blank");
+      if (state.origin === "document" || state.origin === "checkpoint") {
+        const origin = doc.createElement("span") as ElementLike;
+        origin.setAttribute("style", "flex:none;font-size:11px;color:var(--b3-theme-on-surface);");
+        origin.textContent = t(state.origin === "document" ? "historyUi.documentVersion" : "historyUi.filled");
+        row.append(origin);
+      }
+      row.append(code);
+      if (i === current) {
+        row.setAttribute("aria-current", "step");
+        const marker = doc.createElement("span") as ElementLike;
+        marker.setAttribute("style", "font-size:12px;padding:0 6px;color:var(--b3-theme-primary);");
+        marker.textContent = t("historyUi.current");
+        row.append(marker);
+      } else {
+        const key = i > current ? "redo" : "undo";
+        const action = compactButton(doc, t("historyUi." + key), key, () => {
+          if (!disposed && session.read().states[i]?.value === state.value) session.jump(i);
+        });
+        row.append(action);
+      }
+      list.append(row);
+    }
+    const saved = doc.createElement("div") as ElementLike;
+    saved.setAttribute("style", "margin-top:6px;padding-top:6px;border-top:1px solid var(--b3-border-color,#ddd);font-size:12px;");
+    saved.textContent = t("historyUi.saved");
+    list.append(saved);
+  };
+  render();
+  const unsubscribe = session.subscribe(() => render());
+  return () => { disposed = true; unsubscribe(); };
+}
+
+/** 当前公式的会话状态与持久检查点。 */
 export function createFormulaHistoryPanel(
   documentRef: DocumentLike,
   options: FormulaHistoryPanelOptions,
@@ -410,7 +497,9 @@ export function createFormulaHistoryPanel(
   header.append(title, close);
   const body = documentRef.createElement("div") as ElementLike;
   body.setAttribute("data-history-list", "1");
-  element.append(header, body);
+  element.append(header);
+  const disposeSession = options.session && mountSession(documentRef, element, options.session);
+  element.append(body);
   let disposed = false;
   const refresh = async (): Promise<void> => {
     if (disposed) return;
@@ -440,7 +529,7 @@ export function createFormulaHistoryPanel(
   return {
     element,
     refresh,
-    dispose() { disposed = true; clearChildren(element); },
+    dispose() { if (!disposed) disposeSession?.(); disposed = true; clearChildren(element); },
   };
 }
 

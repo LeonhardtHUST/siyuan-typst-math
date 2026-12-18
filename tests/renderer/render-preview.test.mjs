@@ -747,6 +747,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
       buildColorSchemeItems: () => [],
     },
     "./features/editor-input/index.ts": editorInputModule,
+    "./features/formula-history/session.ts": await import("../../src/features/formula-history/session.ts"),
     "./features/formula-history/capture.ts": historyCaptureModule,
     "./features/formula-history/capture-context.ts": historyCaptureContextModule,
     "./features/formula-history/store.ts": historyStoreModule,

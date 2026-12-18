@@ -1,4 +1,5 @@
 import { parseHistoryDocument } from "../../../src/features/formula-history/codec.ts";
+import { createFormulaSessions, sessionKey } from "../../../src/features/formula-history/session.ts";
 import { defaultHistoryLimits } from "../../../src/features/formula-history/types.ts";
 import { createFormulaHistoryPanel, createHistoryBrowser } from "../../../src/features/formula-history/ui.ts";
 import { createFormulaEditorModel } from "../../../src/features/formula-editor/editor.ts";
@@ -21,6 +22,57 @@ const find = (name, parent = document) => parent.querySelector("[data-history-" 
 const click = async name => { find(name).click(); await tick(); };
 
 export async function historyDraft() {
+  const limits = {undoSteps:100, undoMergeMs:600, undoMemoryMiB:1};
+  const sessions = createFormulaSessions(limits);
+  const id = sessionKey(checkpoint("open"));
+  const inline = {...filter, display:"inline", slot:0};
+  check(!sessionKey(checkpoint("unknown", inline)) &&
+    sessionKey({...inline,context:{inlineSiblings:"[]"}}) !== id, "unsafe formula identity");
+  const editor = document.createElement("textarea");
+  document.body.append(editor);
+  editor.value = "a";
+  const append = text => {
+    editor.dispatchEvent(new InputEvent("beforeinput", {inputType:"insertText"}));
+    editor.value += text;
+    editor.dispatchEvent(new InputEvent("input", {inputType:"insertText"}));
+  };
+  let session = sessions.mount(editor, id);
+  append("b");
+  append("c");
+  check(session.read().states.length === 2, "group typing");
+  session.dispose();
+  session = sessions.mount(editor, id);
+  check(key(editor, "z", {ctrlKey:true}) && editor.value === "a" && editor.selectionStart === 1, "reopen undo");
+  check(key(editor, "y", {ctrlKey:true}) && editor.value === "abc", "reopen redo");
+  session.fill("saved");
+  key(editor, "z", {metaKey:true});
+  check(editor.value === "abc", "undo checkpoint");
+  session.dispose();
+  editor.value = "a";
+  session = sessions.mount(editor, id);
+  check(session.read().current === 0 && editor.value === "a", "document undo must win on reopen");
+  key(editor, "z", {metaKey:true,shiftKey:true});
+  check(editor.value === "abc", "document replay preserves redo");
+  editor.dispatchEvent(new CompositionEvent("compositionstart"));
+  append("中");
+  append("文");
+  editor.dispatchEvent(new CompositionEvent("compositionend"));
+  check(session.read().states.length === 3 && session.read().states[2].value === "abc中文", "IME replaces redo once");
+  editor.dispatchEvent(new InputEvent("beforeinput", {cancelable:true,inputType:"historyUndo"}));
+  check(editor.value === "abc", "menu undo");
+  sessions.configure({...limits, undoSteps:1, undoMergeMs:0});
+  append("d");
+  append("e");
+  key(editor, "z", {ctrlKey:true});
+  check(key(editor, "z", {ctrlKey:true}) && editor.value === "abcd", "bounded undo at formula boundary");
+  sessions.clear();
+  check(session.read().states.length === 1 && editor.value === "abcd", "clear kept stale states");
+  session.fill("x".repeat(600000));
+  check(!session.read().states.length, "oversize snapshot retained");
+  sessions.configure({...limits, undoSteps:0});
+  check(!key(editor, "z", {ctrlKey:true}), "disabled sessions intercept native undo");
+  session.dispose();
+  editor.remove();
   const source = `g_T (u) :=& "L'Hopital"`;
   const legacy = parseHistoryDocument(shard([
     checkpoint("old"),
@@ -86,6 +138,34 @@ export async function historyDraft() {
   }
   dialog.destroy();
   check(!dialog.element.isConnected, "dialog cleanup");
+
+  const states = Array.from({ length: 500 }, (_, i) => ({ value: "x+" + i }));
+  states[499].origin = "checkpoint";
+  states[498].origin = "document";
+  let cursor = 498, notify;
+  const timeline = createFormulaHistoryPanel(document, {
+    filter, port: { document: async () => ok(legacy.document) },
+    session: {
+      read: () => ({ states, current: cursor }),
+      subscribe: refresh => { notify = refresh; return () => { notify = null; }; },
+      jump(index) { cursor = index; notify(); },
+    },
+  });
+  const root = timeline.element;
+  const active = () => root.querySelector('[aria-current="step"]');
+  await timeline.refresh();
+  check(root.querySelectorAll("[data-history-state]").length === 6 && active().textContent.includes("文档版本") &&
+    find("checkpoint", root), "session and saved histories");
+  find("redo", root).click();
+  check(cursor === 499 && active().textContent.includes("已填入"), "redo session checkpoint");
+  find("older", root).click();
+  find("undo", root).click();
+  check(cursor === 493 && active().textContent.includes("x+493"), "page through session states");
+  const stale = find("undo", root);
+  timeline.dispose();
+  stale.click();
+  check(!notify && cursor === 493, "dispose live session");
+
 }
 
 export async function historyBrowser() {

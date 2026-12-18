@@ -83,6 +83,7 @@ import {
   retentionPolicyFromSettings,
 } from "./features/settings/history-settings.ts";
 import { installEditorInput } from "./features/editor-input/index.ts";
+import { createFormulaSessions, sessionKey } from "./features/formula-history/session.ts";
 import { createHistoryCapture } from "./features/formula-history/capture.ts";
 import { readFormulaCapture } from "./features/formula-history/capture-context.ts";
 import { createFormulaHistoryStore } from "./features/formula-history/store.ts";
@@ -2085,6 +2086,7 @@ export default class TypstPlugin extends Plugin {
       await write_settings_patch(patch);
     });
     // 历史存储：分片有界 + gzip + 摘要校验；路径扁平，避免依赖宿主对子目录的行为。
+    const sessions = createFormulaSessions(history_settings);
     const history_store = createFormulaHistoryStore({
       io: createHostHistoryIo({
         fetch: (input, init) => fetch(input, init),
@@ -2100,6 +2102,7 @@ export default class TypstPlugin extends Plugin {
       const next = (patch as { history?: typeof history_settings }).history;
       if (next !== undefined) {
         if (!next.enabled) history_capture.reset();
+        sessions.configure(next);
         history_store.setPolicy(retentionPolicyFromSettings(next));
       }
     });
@@ -2137,6 +2140,7 @@ export default class TypstPlugin extends Plugin {
       },
     );
     stop_history_capture = () => {
+      sessions.clear();
       void history_capture.flush().finally(() => history_capture.dispose());
     };
     const history_markdown = {
@@ -2164,6 +2168,7 @@ export default class TypstPlugin extends Plugin {
       },
       clearAll: async () => {
         history_capture.reset();
+        sessions.clear();
         const result = await history_store.clearAll();
         await refresh_history_usage(true);
         return failed(result) ? { ok: false, reason: result.reason } : { ok: true };
@@ -3747,41 +3752,13 @@ export default class TypstPlugin extends Plugin {
 
     const historyMotion = panelPopupMotion("typst-history");
     let native_history_close: ((immediate?: boolean) => void) | null = null;
-    /** 历史恢复后的输入框撤销快照：Ctrl/Cmd+Z 优先恢复它。 */
-    const native_history_undo = new WeakMap<HTMLTextAreaElement, { value: string; start: number; end: number }>();
-    // A fill closes history immediately. Keep undo with the editor, once per mount.
-    const installHistoryUndo = (textareaInput: HTMLTextAreaElement) => {
-      const onUndo = (event: KeyboardEvent): void => {
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "z") return;
-        const previous = native_history_undo.get(textareaInput);
-        if (previous === undefined) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        native_history_undo.delete(textareaInput);
-        textareaInput.value = previous.value;
-        textareaInput.dispatchEvent(new Event("input", { bubbles: true }));
-        try {
-          textareaInput.focus({ preventScroll: true });
-          textareaInput.setSelectionRange(previous.start, previous.end);
-        } catch { /* ignore */ }
-      };
-      textareaInput.addEventListener("keydown", onUndo, true);
-      // 真实用户输入才清除历史撤销快照；历史应用派发的合成 input 不能清。
-      const onUserInput = (event: Event): void => {
-        if (event.isTrusted === true) native_history_undo.delete(textareaInput);
-      };
-      textareaInput.addEventListener("input", onUserInput, true);
-      return () => {
-        native_history_undo.delete(textareaInput);
-        textareaInput.removeEventListener?.("keydown", onUndo, true);
-        textareaInput.removeEventListener?.("input", onUserInput, true);
-      };
-    };
     type NativeHistoryCheckpoint = Parameters<NonNullable<Parameters<typeof createFormulaHistoryPanel>[1]["onApply"]>>[0];
-    /**
-     * 原生浮窗的历史记录改为独立浮窗：按钮是 toggle，浮窗贴近公式面板但不覆盖输入框；
-     * 点击“填入”只改公式输入框，再由输入框自己的 Ctrl/Cmd+Z 撤回。
-     */
+    // A new formula has no capture identity until SiYuan commits its first source.
+    const historyKey = (element: HTMLElement) => {
+      try {
+        return sessionKey(readFormulaCapture(element, document, { docId: mode_document_id(element) }));
+      } catch { return undefined; }
+    };
     const open_native_history = (renderElement: HTMLElement, mount: Element, toggle: HTMLElement): void => {
       if (native_history_close !== null) {
         native_history_close();
@@ -3811,6 +3788,7 @@ export default class TypstPlugin extends Plugin {
 
       const panel = createFormulaHistoryPanel(document as unknown as Parameters<typeof createFormulaHistoryPanel>[0], {
         port: history_ui_port,
+        session: sessions.get(textareaInput),
         filter: { docId, blockId: id, display, slot } as const,
         onClose: () => placement.close(),
         onApply: (checkpoint: NativeHistoryCheckpoint) => applyNativeCheckpoint(checkpoint),
@@ -3842,19 +3820,7 @@ export default class TypstPlugin extends Plugin {
             return;
           }
         }
-        const previous = {
-          value: textareaInput.value,
-          start: textareaInput.selectionStart,
-          end: textareaInput.selectionEnd,
-        };
-        if (previous.value !== checkpoint.source) native_history_undo.set(textareaInput, previous);
-        else native_history_undo.delete(textareaInput);
-        textareaInput.value = checkpoint.source;
-        textareaInput.dispatchEvent(new Event("input", { bubbles: true }));
-        try {
-          textareaInput.focus({ preventScroll: true });
-          textareaInput.setSelectionRange(checkpoint.source.length, checkpoint.source.length);
-        } catch { /* ignore */ }
+        sessions.get(textareaInput)?.fill(checkpoint.source);
         placement.close();
       }
       void panel.refresh().finally(placement.refresh);
@@ -4105,7 +4071,8 @@ export default class TypstPlugin extends Plugin {
         };
         applyShortcutHints();
         const panelTextarea = panel.querySelector("textarea");
-        const removeHistoryUndo = panelTextarea && installHistoryUndo(panelTextarea);
+        const initialKey = panelTextarea ? historyKey(renderElement) : undefined;
+        const session = panelTextarea && sessions.mount(panelTextarea, initialKey);
         const panelTools = installFormulaPanelTools(panel, panelTextarea, historyButton, editorAppearance,
           equation_numbering_action(renderElement));
 
@@ -4187,7 +4154,7 @@ export default class TypstPlugin extends Plugin {
         document.addEventListener("pointerdown", onOutsidePointer, true);
         return () => {
           disposeType?.();
-          removeHistoryUndo?.();
+          session?.dispose(initialKey ?? (renderElement.isConnected ? historyKey(renderElement) : undefined));
           panelTools.dispose();
           for (const restore of labelRestores) restore();
           handle.dispose();
