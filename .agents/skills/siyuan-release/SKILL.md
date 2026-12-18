@@ -1,6 +1,6 @@
 ---
 name: siyuan-release
-description: 为本仓库准备或发布 SiYuan Typst Math，先清点上版以来的变化，再做增量审核、维护文档、验证候选包、跟踪 GitHub Actions 和 npm 回读。用于发版、发布后核验或按要求安装已发布版本。
+description: 为本仓库准备或发布 SiYuan Typst Math，先清点上版以来的变化，再做增量审核、维护文档、验证候选包、跟踪 GitHub Actions 至发布成功。用于发版、发布后核验或按要求安装已发布版本。
 ---
 
 从仓库根目录运行。先读 AGENTS.md 和 docs/engineering/RELEASE-RUNBOOK.md 中的「每次发版的顺序」。只准备候选时不合并、不发布。单独要求安装时使用已发布的目标包。单独跟踪 CI 时只读。
@@ -9,7 +9,7 @@ description: 为本仓库准备或发布 SiYuan Typst Math，先清点上版以�
 
 所有发版操作都遵循同一顺序。先确定上次正式发布的基线，清点本版变化，再审核变化及其影响。不得把全仓重审、全套本地回归或所有历史演练作为默认起点。
 
-1. 从 `origin` 确定发布仓库，设置 `export GH_REPO="$repo"` 或给 `gh` 指定 `-R "$repo"`，避免误选上游。获取 master 和上次正式发布标签，核对标签提交、npm latest、两个清单及目标版本。若已部分发布，先查原工作流和已完成的步骤。
+1. 从 `origin` 确定发布仓库，设置 `export GH_REPO="$repo"` 或给 `gh` 指定 `-R "$repo"`，避免误选上游。获取 master 和上次正式发布标签，核对标签提交、两个清单及目标版本。若已部分发布，先查原工作流和已完成的步骤。
 2. 在任何审核、构建和测试前运行 `bash .agents/skills/siyuan-release/scripts/inventory.sh "$previous_tag"`。结合逐提交差异、最终净差异、暂存区和未跟踪输入，区分功能、修复、撤销、合并、纯回执和无关本地改动。标签不在当前历史上时，先找回可核验的发布提交，不能直接改用 HEAD~1。
 3. 用 `git diff --name-status -M "$previous_tag" --` 定位净变更，用 `git log --reverse --format=%h --name-status -m "$previous_tag"..HEAD` 核对中间提交。清单仅供本地分析，未经脱敏不得粘贴或上传。
 4. 简述「改动 → 影响 → 本次要测什么 → 可复用什么」。按下表选择最小验证范围。共享依赖变化时沿调用链扩大，说明触发原因。缺少可信记录时只补验缺证部分。候选更新后比较上次检查的提交与新提交，重跑受影响的步骤。
@@ -52,11 +52,11 @@ digest=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "u
 node scripts/publication/release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact "$out/package.zip" --stage-digest "$digest"
 ```
 
-## 发布、回读与安装的增量检测
+## 发布与安装的增量检测
 
-评审聚焦上次发布以来的差异。按提交 SHA 复用同一运行结果，失败先定位变化或失败步骤。只读回读失败时只重试回读。对每个新发布的包仍校验整体摘要，再逐项审核差异。安装前以远端实际版本和本版清单比较，已是目标版本且文件与运行状态一致时无需重复安装。
+评审聚焦上次发布以来的差异。按提交 SHA 复用同一运行结果，失败先定位变化或失败步骤。对每个新发布的包仍校验整体摘要，再逐项审核差异。安装前以远端实际版本和本版清单比较，已是目标版本且文件与运行状态一致时无需重复安装。
 
 - 就绪检查全部通过后提交证据，复跑清点并核对最终变更。推送分支，向 master 开 PR。用 `gh pr checks "$pr" --watch` 等待检查，确认独立评审和检查对应同一 head。按手册使用 merge commit 保留候选祖先。
-- 记录合并 SHA。用 `gh run list --commit "$sha" --json databaseId,workflowName,status,conclusion,url` 查找该提交的 Release、Validate plugin 等工作流，等待排队任务出现。对每个运行执行 `gh run watch "$id" --exit-status`，跟踪到终态，包含 npm 回读。未出现时排查触发路径和权限。失败用 `gh run view "$id" --log-failed` 定位，核对线上实际状态。若仅 npm 同步延迟，待原任务结束后可用 `gh workflow run verify-publication.yml -f run_id="$release_id"` 只读复查并跟踪复查结果。摘要不符立即停止部署。不要重发已有版本或从仓库根目录执行 npm publish。
-- 独立核对 GitHub 标签、发布说明、SHA256SUMS 和附件字节，核对 npm 版本、latest、暂存文件、integrity 和 provenance 对应提交。查询集市索引并区分同步状态。将实际结果保存为对应版本的 public-readback.json，跟踪回执提交触发的 CI。
+- 记录合并 SHA。用 `gh run list --commit "$sha" --json databaseId,workflowName,status,conclusion,url` 确认对应的 Release 和 Validate plugin。跟踪发布作业，核对同一提交的 GitHub Release 创建成功且 `npm publish` 成功即视为发版成功。旧工作流仍在执行只读回读时，使用 `gh run view "$id" --json jobs,headSha` 核对上述步骤后停止等待。发布步骤失败时检查日志和已创建的产物，禁止重复发布已有版本。
+- 不自动查询或等待 npm registry、latest、provenance 或思源集市同步，不生成发布后回读 PR。仅在用户明确要求核验时使用 `gh workflow run verify-publication.yml -f run_id="$release_id"` 做独立只读回读。手动核验不改变发布结论。
 - 仅在要求安装时，核准目标并备份插件和设置，使用与候选逐字节相同的公开包。核验启用状态、宿主返回的版本、运行文件和工具注册，失败恢复旧版。汇报发布链接、CI 结论、部署结果和未验证项。不要把服务器凭据或用户数据写入仓库。

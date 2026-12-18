@@ -286,6 +286,9 @@ function focusRow(block: HTMLElement, target: EquationTarget): boolean {
 }
 
 const returns = new WeakMap<Document, ReturnType<typeof referenceReturn>>();
+export function visitBacklink(formula: HTMLElement, id: string): boolean {
+  return returns.get(formula.ownerDocument)?.visitBacklink(formula, id) ?? false;
+}
 const pending = new WeakMap<Document, (target: EquationTarget) => void>();
 function followRow(anchor: HTMLElement) {
   const target = rowLinks.get(anchor);

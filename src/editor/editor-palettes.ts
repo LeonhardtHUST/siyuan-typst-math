@@ -1,6 +1,6 @@
 /**
  * VS Code Light+ and Dark+ extend light_vs.json and dark_vs.json.
- * Use the stock line-highlight border for the optional solid line backdrop:
+ * Use the stock line-highlight border for the optional line backdrop:
  * both themes leave editor.lineHighlightBackground unset.
  * https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes
  * https://github.com/microsoft/vscode/blob/main/src/vs/editor/common/core/editorColorRegistry.ts
@@ -20,7 +20,8 @@ export const editorPalettes = {
     background: "#FFFFFF",
     foreground: "#000000",
     selection: "#ADD6FF",
-    activeLine: "#EEEEEE",
+    // A full-width opaque border colour would outweigh the toolbar.
+    activeLine: "rgba(238, 238, 238, 0.35)",
     gutter: "#237893",
     comment: "#008000",
     string: "#A31515",

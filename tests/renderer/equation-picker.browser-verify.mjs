@@ -93,7 +93,7 @@ docs[id(2)]=prior;
 service.reset();
 db.close();
 
-async function verify({rows,docs,books,resolved}, createPicker, css, refreshInline) {
+async function verify({rows,docs,books,resolved}, createPicker, css, refreshInline, paste, installShortcut) {
   const assert = (value,name) => { if (!value) throw Error(name); };
   const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
   document.querySelector("style").textContent = css;
@@ -195,6 +195,42 @@ async function verify({rows,docs,books,resolved}, createPicker, css, refreshInli
   key("Enter");
   await wait(15);
   assert(calls.length===2 && panel(),"confirmation trusted a deleted cached result");
+  key("Escape");
+  deleted = false;
+  dom.textContent="One/eqrefTwo";
+  dom.focus();
+  getSelection().setBaseAndExtent(dom.firstChild,3,dom.firstChild,9);
+  assert(picker.open(source,own,host,undefined,undefined,true),"slash picker");
+  await wait(40);
+  key("Enter");
+  await wait(30);
+  assert(dom.firstChild.textContent==="One" && dom.lastChild.textContent==="Two" &&
+    dom.querySelector("[data-type=block-ref]") && calls.at(-1)[1][0].data.includes("/eqref"),"replace slash query and preserve undo");
+  const stop = installShortcut(document,new WeakMap([[root,host]]),h=>picker.open(source,own,h,undefined,undefined,true));
+  dom.textContent="One((Two";
+  dom.focus();
+  getSelection().collapse(dom.firstChild,5);
+  const type = data=>dom.dispatchEvent(new InputEvent("beforeinput",{data,inputType:"insertText",bubbles:true,cancelable:true}));
+  assert(type("a") && !panel() && !type("=") && panel(),"only ((= opens equation picker");
+  await wait(160);
+  root.focus();
+  await wait(0);
+  assert(input()===document.activeElement,"native hint stole focus after shortcut");
+  key("Enter");
+  await wait(30);
+  const ref = dom.querySelector("[data-type=block-ref]");
+  assert(ref && dom.firstChild.textContent==="One" && dom.lastChild.textContent==="Two" && !ref.textContent.includes("("),"shortcut stores a native anchor");
+  stop();
+  const convert = textPlain => {
+    let result;
+    const event = new CustomEvent("paste",{cancelable:true,detail:{
+      textPlain,protyle:host,resolve:r=>result=r,
+    }});
+    paste(event);
+    return event.defaultPrevented && result.siyuanHTML;
+  };
+  const shortcut = '(('+rows[0].id+' "eq:g"))';
+  assert(convert(shortcut)==='<span data-type="block-ref" data-subtype="s" data-id="'+rows[0].id+'">eq:g</span>' && !convert("before "+shortcut) && !convert(shortcut.replace("eq:g","ordinary")),"scoped reference paste");
   picker.dispose();
   assert(!document.querySelector("[data-typst-tool-popup]"),"unload");
 }
@@ -202,9 +238,9 @@ const work = mkdtempSync(join(tmpdir(),"equation-picker-"));
 try {
   await build({stdin:{resolveDir:process.cwd(), contents:`
     import {refreshInline,equationLinksCss} from "./src/features/equation-reference/links.ts";
-    import {createEquationPicker} from "./src/features/equation-reference/picker.ts";
+    import {createEquationPicker,pasteEquationReference,equationShortcut} from "./src/features/equation-reference/picker.ts";
     import {toolPopupCss} from "./src/editor/tool-popup.ts";
-    (${verify})(${JSON.stringify({rows,docs,books,resolved})}, createEquationPicker, toolPopupCss+equationLinksCss, refreshInline)
+    (${verify})(${JSON.stringify({rows,docs,books,resolved})}, createEquationPicker, toolPopupCss+equationLinksCss, refreshInline,pasteEquationReference,equationShortcut)
       .then(()=>document.title="PASS",error=>document.title=error.stack);
   `},bundle:true,outfile:join(work,"app.js")});
   writeFileSync(join(work,"index.html"),`<!doctype html><meta charset="utf-8"><style></style>

@@ -42,7 +42,7 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
   let clear = (_immediate: boolean) => {};
   type Visit = {
     root:Element; source:HTMLElement; sourceId:string; anchor:HTMLElement;
-    id:string; index:number; top:number; left:number; pane:HTMLElement|null; documentId?:string;
+    id:string; index:number; top:number; left:number; pane:HTMLElement|null; fromFormula:boolean;
   };
   const trail:Visit[] = [];
   function reset() { trail.length = 0; clear(true); motion.reset(); }
@@ -62,23 +62,27 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
     timer = win.setTimeout(check, 0);
   }
 
-  function begin(anchor: HTMLElement, id: string) {
-    clear(true);
-    motion.reset();
+  function begin(anchor: HTMLElement, id: string, fromFormula = false) {
     const root = anchor.closest(".protyle-wysiwyg");
     const source = anchor.closest<HTMLElement>("[data-node-id]");
     const sourceId = source?.dataset.nodeId;
     if (!root || !source || !sourceId || !/^\d{14}-[a-z0-9]{7}$/.test(id) ||
-        !/^\d{14}-[a-z0-9]{7}$/.test(sourceId) || anchor.closest(".protyle-wysiwyg__embed")) return;
-    const index = matching(source, id).indexOf(anchor);
+        !/^\d{14}-[a-z0-9]{7}$/.test(sourceId) || anchor.closest(".protyle-wysiwyg__embed")) return false;
+    const index = fromFormula ? -1 : matching(source, id).indexOf(anchor);
     const pane = source.closest<HTMLElement>(".protyle-content");
     const documentId = root.closest(".protyle")?.querySelector<HTMLElement>(".protyle-background")?.dataset.nodeId;
+    // Opening a backlink may immediately replace the editor. Snapshot the
+    // formula and scroll position first, but only push a successful jump.
+    const entry = {root,source,sourceId,anchor,id,index,pane,fromFormula,top:pane?.scrollTop ?? 0,left:pane?.scrollLeft ?? 0};
+    if (fromFormula && !open(id)) return false;
+    clear(true);
+    motion.reset();
     const previous = trail[trail.length-1];
     if (previous && previous.anchor.dataset.typstRefDoc && documentId && previous.anchor.dataset.typstRefDoc !== documentId) trail.length = 0;
-    const entry = {root,source,sourceId,anchor,id,index,pane,documentId,top:pane?.scrollTop ?? 0,left:pane?.scrollLeft ?? 0};
     trail.push(entry);
     if (trail.length>16) trail.shift();
     show(entry);
+    return true;
   }
   function show(entry:Visit) {
     const {id,root,source,sourceId,anchor,index,pane} = entry;
@@ -88,7 +92,7 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
       const button = doc.createElement("button");
       button.type = "button";
       button.innerHTML = '<svg width="15" height="15" fill="currentColor" aria-hidden="true"><use href="#iconBack" xlink:href="#iconBack"></use></svg>';
-      button.append(t("equation.return"));
+      button.append(t(entry.fromFormula ? "equation.returnFormula" : "equation.return"));
       host.append(button);
       doc.body.append(host);
       const controller = new AbortController();
@@ -168,7 +172,7 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
         clear(false);
         trail.pop();
         const reveal = (node: HTMLElement) => {
-          const links = matching(node, id);
+          const links = entry.fromFormula ? [] : matching(node, id);
           const link = links.includes(anchor) ? anchor : links[index] ?? node;
           if (pane?.isConnected && pane.contains(link)) {
             pane.scrollTop = entry.top;
@@ -190,5 +194,5 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
       tick();
     });
   }
-  return {begin, reset};
+  return {begin, visitBacklink: (formula: HTMLElement, id: string) => begin(formula, id, true), reset};
 }

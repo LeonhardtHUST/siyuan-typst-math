@@ -44,10 +44,16 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   assert(badge("a")?.textContent === "(1)" && badge("c")?.textContent === "(ⅰ)", "wrong numbers");
   assert(!badge("b") && Math.abs(center(rows[2])-center(badge("c"))) < 1 && Math.abs(center(rows[0])-center(badge("a"))) < 1, "incorrect row centers");
   assert(Math.abs(gap()-36)<1, "default inset " + gap());
+  const middle = el => { const r=el.getBoundingClientRect();return r.left+r.width/2; };
+  assert(Math.abs(middle(output)-middle(holder))<1,"short formula off center");
+  output.style.width="550px";
+  assert(viewport.scrollWidth===viewport.clientWidth && output.getBoundingClientRect().right < badge("c").getBoundingClientRect().left,
+    "wide formula should use free space on the left "+viewport.clientWidth);
   root.style.setProperty("--typst-equation-inset","1em");
   assert(Math.abs(gap()-18)<1, "adjusted inset " + gap());
   root.style.width="310px";
   output.style.width="900px";
+  assert(viewport.clientWidth>245 && holder.scrollWidth===holder.clientWidth,"wasted narrow space "+viewport.clientWidth);
   viewport.scrollLeft=100;
   assert(viewport.scrollLeft===100 && Math.abs(gap()-18)<1,"number scrolled off");
   root.style.width="640px";
@@ -118,6 +124,10 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   assert(reads===0,"backlinks fetched before opening the tab");
   manage.querySelector("[data-equation-backlinks]").click();
   await new Promise(resolve=>setTimeout(resolve,0));
+  let copied;
+  Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>copied=text}});
+  manage.querySelector(".typst-reference-copy button").click();
+  assert(["式","Eq."].some(anchor=>copied==='(('+block.dataset.nodeId+' "'+anchor+'"))'),"copy saved target despite unsaved draft "+JSON.stringify(copied));
   const jump=manage.querySelector("[data-equation-jump]");
   assert(reads===1 && jump && !jump.querySelector("i") && jump.title==="/Notes/Doc\nTypst 式 (4) x^2 Book › Doc › 式 (7)","reference template, literal name and path "+JSON.stringify(jump?.title));
   assert(manage.querySelector("header svg[data-code]")?.dataset.code==="(4)" && !jump.querySelector(":scope > .typst-backlink-reference"),"single number belongs in the title");
@@ -125,8 +135,13 @@ async function verify(css, fixture, sanitize, refresh, clear, open, popupCss) {
   assert(getComputedStyle(manage.querySelector("section")).display==="none","numbering form is hidden");
   manage.querySelector("[data-equation-tabs] button").click();
   assert(draft.value==="eq:unsaved" && !manage.querySelector("section").hidden,"number draft survives switching tabs");
+  backlinks.targets=async()=>["eq:first","eq:later"].map((label,i)=>({blockId:block.dataset.nodeId,label,line:i,state:"unique",number:String(5+i)}));
   manage.querySelector("[data-equation-backlinks]").click();
   await new Promise(resolve=>setTimeout(resolve,0));
+  const targetRow=manage.querySelector(".typst-reference-copy select");
+  targetRow.selectedIndex=1;
+  manage.querySelector(".typst-reference-copy button").click();
+  assert(copied==='(('+block.dataset.nodeId+' "eq:later"))',"row shortcut stores label, never a fixed number");
   manage.querySelector("[data-equation-jump]").click();
   assert(closed && jumped==="20261129182053-src0001","source jump closes the dialog");
 }

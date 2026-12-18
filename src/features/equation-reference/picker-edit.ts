@@ -28,7 +28,7 @@ function timestamp() {
 // Save the insertion point before the search field receives focus. A selection
 // never becomes an implicit request to replace prose. A block-menu invocation
 // outside the selection appends to the chosen paragraph.
-export function pickerEdit(origin: HTMLElement, docId: string, protyle: unknown, repair?: HTMLElement) {
+export function pickerEdit(origin: HTMLElement, docId: string, protyle: unknown, repair?: HTMLElement, replaceQuery = false) {
   const host = protyle as Protyle | null;
   const instance = host?.getInstance?.();
   const root = host?.wysiwyg?.element;
@@ -63,12 +63,22 @@ export function pickerEdit(origin: HTMLElement, docId: string, protyle: unknown,
       range.collapse(true);
     }
   }
+  // SiYuan selects the slash query before invoking a plugin. Keep it intact
+  // until confirmation so cancelling cannot delete prose or leave a partial edit.
+  if (replaceQuery) {
+    const query = selection?.rangeCount && selection.getRangeAt(0);
+    if (!query || query.startContainer !== query.endContainer || query.startContainer.nodeType !== Node.TEXT_NODE ||
+        !editable.contains(query.startContainer) || !(/^[、／/]/.test(query.toString()) || query.toString() === "((")) return null;
+    range.setStart(query.startContainer, query.startOffset);
+    range.setEnd(query.endContainer, query.endOffset);
+  }
+  const token = range.toString();
   const container = range.startContainer;
   const offset = range.startOffset;
   const content = editable.textContent;
   return (target: EquationTarget): boolean => {
     if (!current() || !nativeId.test(target.blockId) || target.state !== "unique" ||
-        (!repair && (range.startContainer !== container || range.startOffset !== offset ||
+        (!repair && (range.startContainer !== container || range.startOffset !== offset || range.toString() !== token ||
           !editable.contains(container) || editable.textContent !== content))) return false;
     const template = ref?.template || "";
     const text = target.line === undefined ? (template || t("equation.anchor"))
@@ -84,12 +94,16 @@ export function pickerEdit(origin: HTMLElement, docId: string, protyle: unknown,
       // Keep any inline formatting and per-occurrence template on reassignment.
       for (const key of ["style","class"]) if (repair.hasAttribute(key)) link.setAttribute(key,repair.getAttribute(key)!);
       repair.replaceWith(link);
-    } else range.insertNode(link);
+    } else {
+      if (replaceQuery) range.deleteContents();
+      range.insertNode(link);
+    }
     block.setAttribute("updated", timestamp());
     try {
       instance.transaction([{action:"update", id, data:snapshot(block)}], [{action:"update", id, data:before}]);
     } catch {
       if (repair) link.replaceWith(repair);
+      else if (replaceQuery) link.replaceWith(token);
       else link.remove();
       if (updated === null) block.removeAttribute("updated");
       else block.setAttribute("updated", updated);
@@ -104,4 +118,22 @@ export function pickerEdit(origin: HTMLElement, docId: string, protyle: unknown,
     }
     return true;
   };
+}
+
+// A copied shortcut is also a valid SiYuan Markdown reference. Only handle
+// standalone, static equation anchors. Leave mixed content and files to SiYuan.
+export function pasteEquationReference(event: CustomEvent) {
+  const {textPlain, textHTML, siyuanHTML, files, protyle, resolve} = event.detail;
+  if (!textPlain || textHTML || siyuanHTML || files?.length || !protyle ||
+      typeof resolve !== "function" || protyle.disabled) return;
+  const match = /^\(\((\d{14}-[a-z0-9]{7}) "(式|Eq\.|eq:[a-z][a-z0-9_-]{0,63})"\)\)$/.exec(textPlain);
+  if (!match) return;
+  // A complete Md2BlockDOM result starts a new paragraph in SiYuan.
+  const link = document.createElement("span");
+  link.dataset.type = "block-ref";
+  link.dataset.subtype = "s";
+  link.dataset.id = match[1];
+  link.textContent = match[2];
+  event.preventDefault();
+  resolve({textPlain, textHTML:"", siyuanHTML:link.outerHTML});
 }

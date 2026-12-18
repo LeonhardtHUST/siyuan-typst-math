@@ -65,13 +65,17 @@ function verify(css) {
     assert(doc.documentElement.scrollWidth === width, "page overflow at " + width);
     for (const preview of [block, inline]) {
       preview.scrollLeft = 100;
-      assert(preview.scrollLeft === 100 && preview.scrollWidth >= 1300, "local scroll " + preview.tagName);
+      assert(preview.scrollLeft === 100 && preview.scrollWidth >= 1300, "local scroll " + preview.tagName + " at " + width);
       preview.scrollLeft = 0;
     }
     assert(holder.scrollWidth === holder.clientWidth, "number moves with formula at " + width);
     assert((block.clientWidth === holder.clientWidth) === (width < 480), "number placement at " + width);
     assert((rect(holder).bottom - rect(block).bottom > 24) === (width < 480), "number row at " + width);
-    assert(Math.abs(rect(block).left + rect(block).right - width) < 1, "uncentered block at " + width);
+    assert(rect(block).left === 0, "unused left gutter beside overflow at " + width);
+    const formula = block.shadowRoot.firstChild;
+    formula.setAttribute("width", "150");
+    assert(Math.abs(rect(formula).left + rect(formula).right - width) < 1, "short formula off center at " + width);
+    formula.setAttribute("width", "1300");
     assert((rect(find(".typst-conversion-diff__source")).top === rect(find(".typst-conversion-diff__target")).top) === (width >= 768), "diff layout at " + width);
     assert(dialog.scrollWidth === dialog.clientWidth && rect(find("button")).bottom <= 390, "dialog overflow at " + width);
     assert(find("section").scrollHeight > find("section").clientHeight, "long diff not scrollable");

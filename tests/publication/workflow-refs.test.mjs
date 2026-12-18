@@ -5,26 +5,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Publishing must move the `latest` dist-tag. A release that leaves users on the previous
-// version is a silent failure, so the workflow pins the tag and then proves it moved.
-
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 
-test('publishing moves the latest dist-tag and proves it moved', () => {
-  const workflow = readFileSync(join(repositoryRoot, '.github', 'workflows', 'release.yml'), 'utf8');
-  assert.match(workflow, /npm publish --provenance --access public --tag latest/);
-  const publishAt = workflow.indexOf('npm publish --provenance');
-  const verifyAt = workflow.indexOf('Verify published npm bytes and latest');
-  assert.ok(publishAt !== -1 && verifyAt > publishAt, 'the dist-tag check must follow the publish');
-  const { jobs } = load(workflow);
-  const verify = jobs['verify-publication'];
-  assert.equal(verify.needs, 'publish');
-  assert.equal(verify.if, undefined);
-  assert.deepEqual(verify.permissions, { contents: 'read', actions: 'read' });
-  assert.equal(verify.uses, './.github/workflows/verify-publication.yml');
-  assert.equal(verify.with.run_id, '${{ github.run_id }}');
+test('release ends at npm publish without waiting for replication', () => {
+  const {jobs} = load(readFileSync(join(repositoryRoot, '.github/workflows/release.yml'), 'utf8'));
+  const publish = jobs.publish.steps.at(-1);
+  assert.match(publish.run, /npm publish --provenance --access public --tag latest/);
+  assert.ok(!publish['continue-on-error']);
+  assert.ok(!Object.values(jobs).some(job => job.uses?.includes('verify-publication') ||
+    [job.needs].flat().includes('publish')));
   const receipt = jobs.publish.steps.find(step => step.with?.name === 'publication-readback');
   assert.equal(receipt.with.path, 'npm-expected.json');
+  assert.ok(jobs.publish.steps.indexOf(receipt) < jobs.publish.steps.findIndex(step => step.name === 'Create and push the release tag'));
 });
 
 test('the publish job quotes the stage verification command exactly once', () => {
@@ -52,12 +44,10 @@ test('every release carries the corresponding source offer', () => {
   assert.match(workflow, /gh release create "\$\{RELEASE_TAG\}" package\.zip SHA256SUMS source-supplement\.tar\.gz/);
 });
 
-test('automatic and manual acceptance share the same receipt, timeout and read-only verifier', () => {
+test('publication verification is manual and read-only', () => {
   const workflow = load(readFileSync(join(repositoryRoot, '.github/workflows/verify-publication.yml'), 'utf8'));
-  for (const trigger of ['workflow_call', 'workflow_dispatch']) {
-    assert.equal(workflow.on[trigger].inputs.run_id.type, 'string');
-    assert.equal(workflow.on[trigger].inputs.run_id.required, true);
-  }
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  assert.equal(workflow.on.workflow_dispatch.inputs.run_id.required, true);
   const verify = workflow.jobs.verify;
   assert.ok(verify['timeout-minutes'] > 30);
   const download = verify.steps.find(step => step.uses?.startsWith('actions/download-artifact'));
