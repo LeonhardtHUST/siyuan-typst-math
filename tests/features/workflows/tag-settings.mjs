@@ -8,6 +8,14 @@ import {
   readCatalog, catalogDelta, exportCatalog, importCatalog, defaultCatalog, tagNote,
 } from "../../../src/features/structure-tags/catalog.ts";
 
+async function waitFor(condition, description) {
+  const deadline = performance.now() + 3000;
+  while (!condition()) {
+    if (performance.now() >= deadline) throw Error("Timed out waiting for " + description);
+    await new Promise(resolve => setTimeout(resolve, 16));
+  }
+}
+
 export async function tagSettings() {
   const assert = (ok, reason) => { if (!ok) throw Error(reason); };
   const root = document.createElement("div");
@@ -208,12 +216,12 @@ async function tagGroups(assert) {
     await wait(100);
     assert(!reads,"wait for document ID");
     panel.dataset.docId=id(0);
-    await wait(550);
+    await waitFor(() => panel.querySelector("[data-typst-structure-title]"), "restored tag title");
     assert(reads===2 && panel.querySelector("[data-typst-structure-title]")?.dataset.typstStructureTitle==="定理 1.2",
       "recover once after transient read failure");
     reads=0;
     session.invalidate();
-    await wait(550);
+    await waitFor(() => reads > 0, "first read after invalidation");
     assert(reads===1,"retry is pending");
     session.dispose();
     await wait(350);
@@ -275,12 +283,15 @@ async function tagTemplates(root, assert) {
   const style = find('[name=tag-style]');
   const output = find("[data-tag-preview]");
   const choices = [...section.querySelectorAll('[data-template-action=preset]')];
-  const tick = (delay = 0) => new Promise(resolve => setTimeout(resolve, delay));
+  const tick = () => new Promise(resolve => setTimeout(resolve, 0));
   const changeEngine = async next => {
     engine = next;
     section.dispatchEvent(new Event("typst-tag-engine-change"));
     await tick();
   };
+  // The template editor starts hidden until its first ResizeObserver delivery.
+  // Wait for a rendered preview before editing, as a timer tick can precede layout.
+  await waitFor(() => calls > 0 && !action("save").disabled, "initial tag preview");
   assert(choices.length === 6 && style.options.length === 8, "presets and styles");
   assert(root.scrollWidth <= root.clientWidth, "narrow preview");
   for (let i = 0; i < 6; i++) {
@@ -294,7 +305,7 @@ async function tagTemplates(root, assert) {
     source.selectionStart === start + 7 && source.selectionEnd === start + 7, "replace selection");
   style.value = "roman-upper";
   style.dispatchEvent(new Event("change"));
-  await tick();
+  await waitFor(() => !action("save").disabled, "Roman numeral preview");
   assert(output.textContent.includes("Ⅰ") && !action("save").disabled, "live Roman numeral preview");
   const before = source.value;
   refuse = true;
@@ -318,7 +329,7 @@ async function tagTemplates(root, assert) {
   assert(source.value === draft, "remember draft by engine");
   source.value = "";
   source.dispatchEvent(new Event("input"));
-  await tick(150);
+  await waitFor(() => source.getAttribute("aria-invalid") === "true", "invalid template feedback");
   assert(source.getAttribute("aria-invalid") === "true" && action("save").disabled, "invalid template");
   fail = true;
   action("reset").click();

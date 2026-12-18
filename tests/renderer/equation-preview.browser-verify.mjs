@@ -185,6 +185,7 @@ async function verify(install, links, refresh, outline) {
   assert(!click(false) && visits === 1, "did not scroll to the correct row");
   await wait(20);
   assert(button().textContent === "返回引用" && !back().hidden && !group.contains(back()), "missing return control outside editable content");
+  assert(button().querySelector('svg[aria-hidden="true"] > use[href="#iconBack"]'), "missing SiYuan back icon");
   const rect = back().getBoundingClientRect(), target = block.getBoundingClientRect();
   assert(Math.abs(rect.bottom - target.top) < 1 && Math.abs(rect.right - target.right + 12) < 1, "incorrect return placement");
   document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true}));
