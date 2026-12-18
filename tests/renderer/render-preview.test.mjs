@@ -797,6 +797,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/equation-reference/attributes.ts": referenceAttributes,
     "./features/equation-reference/preview.ts": equationPreview,
     "./features/equation-reference/caption.ts": equationCaption,
+    "./features/equation-reference/links.ts": await import("../../src/features/equation-reference/links.ts"),
     "./features/equation-reference/session.ts": {
       createEquationSession: config => equationSession.createEquationSession({
         ...config, debounceMs: 0, load: options.equationLoad ?? (async () =>

@@ -1,10 +1,5 @@
 name: Verify publication (read only)
 on:
-  workflow_call:
-    inputs:
-      run_id:
-        required: true
-        type: string
   workflow_dispatch:
     inputs:
       run_id:

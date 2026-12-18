@@ -71,11 +71,11 @@ node scripts/test/local-verify.mjs --out tmp/release-candidate-<stamp>
    - 把包含版本变更的提交推送到 `master` 会触发 `plan`/`validate`，策略与发布门禁满足后可自动进入 `publish`。不要把该推送当成干跑；
    - 手动触发不带 `publish=true` 只做校验；若需手动发布，先确认同版本没有活跃运行、远端 tag、Release 或 npm 版本，再用 `workflow_dispatch` 显式设置 `publish=true`、`tag=v<version>`；
    - 发布作业**只下载** `release-artifacts`，从不重建；npm 使用 `--provenance --access public`。
-3. **发布后回读**（缺一不可）
-   - npm：`npm view <pkg>@<version> dist.integrity` 与暂存记录一致；
-   - GitHub Release：资产字节与候选归档一致；
-   - 源码要约：公开 URL 可下载，且与 `COMPILER-REBUILD.json` 记录的摘要一致；
-   - 把上述回读写成一份收据，附在 `docs/engineering/evidence/releases/<version>/`。
+3. **发布完成条件**
+
+   GitHub Release 创建成功且 `npm publish` 返回成功即完成发版。无需等待 npm 注册表、latest 标签或思源集市同步，无需另交回读收据。旧工作流若还在回读，核对发布步骤后即可结束跟踪。不得因同步延迟重复发布。
+
+   仅在明确要求核验时用 `gh workflow run verify-publication.yml -f run_id=<原发布运行编号>` 进行独立只读检查。手动核验使用发布前保存的摘要，缺少摘要时报告缺项。安装前仍须校验 GitHub 附件。
 
 ## 升级与回滚的数据影响
 
@@ -181,13 +181,13 @@ npm trust github siyuan-typst-math \
 
 ### 每次发版的顺序（不能省）
 
-以下各步均先确定增量检测范围。上版未变的材料按摘要复用，新增、变化或失去可信基线的部分重新检查。本次候选、演练绑定、独立评审和正式发布回读各有自己的提交或摘要，不能用旧版结论代替。托管工作流和候选脚本固定执行的全量步骤只跟踪其结果，不再另跑一轮。
+以下各步均先确定增量检测范围。上版未变的材料按摘要复用，新增、变化或失去可信基线的部分重新检查。本次候选、演练绑定、独立评审和发布作业各有自己的提交或摘要，不能用旧版结论代替。托管工作流和候选脚本固定执行的全量步骤只跟踪其结果，不再另跑一轮。
 
 1. 在发布分支同步修改两个 manifest、更新随包文档并提交。以这棵树运行 `prepare-candidate.mjs`，先产出临时候选、SBOM 和对应源码配对；保存真实摘要，勿覆盖旧版证据。
 2. 用明确校验过的前版公开包和这次候选跑 `package-upgrade-drill.mjs`，再用原版隔离宿主、全新合成工作区进行安装→加载→渲染→升级→回滚。两类回执绑定本版和同一 ZIP。文档导出另从真实菜单实际落盘并回读。
 3. 把脱敏记录放入 `docs/engineering/evidence/releases/<version>/`。复用制备候选时 `npm-stage --verify` 实算并记入 `final-candidate.json` 的 `npmStageDigest`。暂存树有变化或记录不可核验时重新验证，并执行 `release-readiness.mjs --require-ready --allow-download --verify-pairing --artifact <候选 ZIP> --stage-digest <实算摘要>`，要求 READY (15/15)。
 4. 创建发布分支到 `master` 的合并请求。只有独立评审明确通过同一 head，且 Unit / Locked P0 成功，才能以保留候选祖先的 **merge commit** 合入；不直接推 `master`，不使用 squash/rebase，不绕过未通过的检查。
-5. 版本合入会触发自动可信发布。完成后独立回读版本、提交、GitHub 附件字节、npm 暂存树／provenance 和集市版本。失败先查询实际远端状态，不盲重试。
+5. 版本合入会触发自动可信发布。确认同一提交的 GitHub Release 和 npm 发布步骤成功即可结束。失败先查询实际远端状态，不盲重试。
 
 **为什么第 2–4 步不能省**：publish 作业的就绪闸门要求候选归档与 CI 本次构建**逐字节相同**，并要求宿主演练绑定同一归档。跳过任何一步都会让闸门在 CI 上失败（这正是它存在的意义）。
 

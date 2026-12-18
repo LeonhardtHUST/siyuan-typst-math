@@ -358,7 +358,7 @@ async function main() {
       };
       const start = () => parseFloat(surface.style.getPropertyValue("--typst-line-top"));
       const depth = () => parseFloat(surface.style.getPropertyValue("--typst-line-bottom")) - start();
-      const painted = node => getComputedStyle(node).backgroundImage.includes("rgb(238, 238, 238)");
+      const painted = node => getComputedStyle(node).backgroundImage.includes("rgba(238, 238, 238, 0.35)");
       box.focus();
       await place(2);
       const full = depth();

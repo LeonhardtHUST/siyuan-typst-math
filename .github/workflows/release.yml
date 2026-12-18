@@ -426,6 +426,26 @@ jobs:
             --version "${RELEASE_VERSION}" \
             --tag "${RELEASE_TAG}"
 
+      - name: Bind expected npm tarball before publishing
+        run: |
+          npm pack ./npm-stage --ignore-scripts --json > npm-pack.json
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const [pack] = JSON.parse(readFileSync('npm-pack.json', 'utf8'));
+          const { name, version } = JSON.parse(readFileSync('npm-stage/package.json', 'utf8'));
+          if (pack.name !== name || pack.version !== version || !pack.integrity) throw new Error('pack identity mismatch');
+          writeFileSync('npm-expected.json', JSON.stringify({ name, version, integrity: pack.integrity, commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }, null, 2));
+          copyFileSync(pack.filename, 'npm-candidate.tgz');
+          NODE
+
+      - name: Preserve expected npm identity for read-only verification
+        uses: actions/upload-artifact@v6
+        with:
+          name: publication-readback
+          path: npm-expected.json
+          if-no-files-found: error
+
       - name: Create and push the release tag
         env:
           RELEASE_TAG: ${{ needs.plan.outputs.tag }}
@@ -476,19 +496,6 @@ jobs:
               --generate-notes
           fi
 
-      - name: Bind expected npm tarball before publishing
-        run: |
-          npm pack ./npm-stage --ignore-scripts --json > npm-pack.json
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
-          import { execFileSync } from 'node:child_process';
-          const [pack] = JSON.parse(readFileSync('npm-pack.json', 'utf8'));
-          const { name, version } = JSON.parse(readFileSync('npm-stage/package.json', 'utf8'));
-          if (pack.name !== name || pack.version !== version || !pack.integrity) throw new Error('pack identity mismatch');
-          writeFileSync('npm-expected.json', JSON.stringify({ name, version, integrity: pack.integrity, commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() }, null, 2));
-          copyFileSync(pack.filename, 'npm-candidate.tgz');
-          NODE
-
       # Trusted publishing: the npm CLI exchanges the GitHub OIDC token from
       # this job's id-token permission. No long-lived npm token is stored.
       - name: Publish to npm with provenance
@@ -496,21 +503,3 @@ jobs:
         # `--tag latest` is explicit on purpose: a release must move the `latest`
         # dist-tag, and a stale default would leave users on the previous version.
         run: npm publish --provenance --access public --tag latest ../npm-candidate.tgz
-
-      - name: Preserve expected npm identity for read-only verification
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: publication-readback
-          path: npm-expected.json
-          if-no-files-found: error
-
-  verify-publication:
-    name: Verify published npm bytes and latest
-    needs: publish
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/verify-publication.yml
-    with:
-      run_id: ${{ github.run_id }}

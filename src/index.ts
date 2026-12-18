@@ -145,7 +145,8 @@ import { copyFormulaPng, readFormulaPngOptions, uploadedFormulaPngPath } from ".
 import { installFormulaPanelExport } from "./features/formula-export/export-menu.ts";
 import { numberedDisplayWidth, withEquationNumber } from "./features/formula-export/numbered-svg.ts";
 import { resolveEquationNumber } from "./features/equation-reference/caption.ts";
-import { createEquationPicker, pickerText } from "./features/equation-reference/picker.ts";
+import { visitBacklink } from "./features/equation-reference/links.ts";
+import { createEquationPicker, pickerText, equationShortcut, pasteEquationReference } from "./features/equation-reference/picker.ts";
 import {keyOf} from "./features/equation-reference/interdoc.ts";
 import { defaultReferenceTemplates, referenceTemplateFor, isReferenceTemplate, referenceTemplateAttribute } from "./features/equation-reference/template.ts";
 import { createReferenceSettings, templateEditorCss } from "./features/equation-reference/template-editor.ts";
@@ -8029,16 +8030,31 @@ export default class TypstPlugin extends Plugin {
       render:(docId,id,signal,row)=>row ? renderTag(row,signal) : readReference(docId,id,signal),
     });
     stop_event_subscriptions.add(()=>picker.dispose());
+    const insertReference = (host: unknown, replaceQuery = false) => {
+      const focus = document.getSelection()?.focusNode;
+      const node = focus instanceof Element ? focus : focus?.parentElement;
+      const origin = node?.closest<HTMLElement>('[data-type="NodeParagraph"],[data-type="NodeHeading"]');
+      const id = origin && mode_document_id(origin);
+      if (!id || !origin || !editable_mode_node(origin) ||
+          !picker.open(origin,id,host,undefined,undefined,replaceQuery)) {
+        showMessage(t("equation.unavailable"),4000);
+        return false;
+      }
+      return true;
+    };
     this.addCommand?.({
       langKey:"insertEquationReference", langText:pickerText("insert"), hotkey:"",
-      editorCallback:protyle=>{
-        const focus = document.getSelection()?.focusNode;
-        const node = focus instanceof Element ? focus : focus?.parentElement;
-        const origin = node?.closest<HTMLElement>('[data-type="NodeParagraph"],[data-type="NodeHeading"]');
-        const id = origin && mode_document_id(origin);
-        if (id && origin && editable_mode_node(origin)) picker.open(origin,id,protyle);
-      },
+      editorCallback:protyle=>insertReference(protyle),
     });
+    this.protyleSlash?.push({
+      id:"insertEquationReference",
+      filter:["插入公式引用","公式引用","引用公式","gongshi","gsyy","equation","eqref","reference",pickerText("insert")],
+      html:'<svg class="b3-list-item__graphic"><use xlink:href="#iconMath"></use></svg><span class="b3-list-item__text">'+pickerText("insert")+'</span><span class="b3-list-item__meta">((=</span>',
+      callback:editor=>insertReference(editor.protyle,true),
+    });
+    stop_event_subscriptions.add(equationShortcut(document,protyle_roots,host=>insertReference(host,true)));
+    this.eventBus.on("paste",pasteEquationReference);
+    stop_event_subscriptions.add(()=>this.eventBus.off("paste",pasteEquationReference));
     const onReferenceMenu = (event: CustomEvent) => {
       const {menu, element, protyle} = event.detail ?? {};
       if (!element?.hasAttribute?.("data-typst-inline-equation-number")) return;
@@ -8706,7 +8722,7 @@ export default class TypstPlugin extends Plugin {
               const outline = equations.current(root);
               return outline?.ok ? outline.targets : null;
             },
-            open:openEquationBlock,
+            open:id => visitBacklink(target, id),
           });
           close_equation_label = dismiss;
           return dismiss;
@@ -9455,38 +9471,35 @@ ${pluginScrollbarCss}
 ${equationLinksCss}
 ${backlinkCss}
 ${templateEditorCss}
-/* Reserve matching gutters so the formula remains centered. */
+/* Center short formulas. For wide ones, consume the empty left gutter before
+   scrolling the formula. Only the label column has a minimum width. */
 .protyle-wysiwyg [data-type="NodeMathBlock"] > [data-typst-equation-number]:has(> [data-typst-preview="block"]) {
   container: typst-numbered / inline-size;
   display: grid;
-  grid-template-columns: fit-content(22%) minmax(0, 1fr) fit-content(22%);
+  grid-template-columns: minmax(0,1fr) minmax(0,max-content) minmax(auto,1fr);
   align-items: center;
-  column-gap: .6em;
   position: relative;
 }
-[data-typst-equation-number]::before { margin-left:min(var(--typst-equation-inset,2em),8cqi); }
-[data-typst-equation-number]::after { margin-right:min(var(--typst-equation-inset,2em),8cqi); }
 [data-typst-row-aligned]::after { visibility:hidden; }
 /* The number belongs to the holder, outside the scrolling SVG viewport. */
 [data-typst-row-aligned] > [data-typst-preview="block"] { position:static; }
-[data-typst-equation-number] > [data-typst-preview="block"] { overflow-x: auto; }
-[data-typst-equation-number]:has(> [data-typst-preview="block"])::before,
+[data-typst-equation-number] > [data-typst-preview="block"] { grid-column: 2; overflow-x: auto; }
 [data-typst-equation-number]:has(> [data-typst-preview="block"])::after {
   content: attr(data-typst-equation-number);
+  grid-column: 3;
+  justify-self: end;
+  margin-inline: .6em min(var(--typst-equation-inset,2em),8cqi);
   font-variant-numeric: tabular-nums;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 0;
+  white-space: nowrap;
   pointer-events: none;
 }
-[data-typst-equation-number]::before { visibility: hidden; }
 /* Use the holder width so narrow panes and indented blocks also reflow. */
 @container typst-numbered (max-width: 30em) {
-  [data-typst-equation-number]:not([data-typst-row-aligned]):has(> [data-typst-preview="block"])::before { display: none; }
   [data-typst-equation-number]:not([data-typst-row-aligned]) > [data-typst-preview="block"] { grid-column: 1 / -1; }
   [data-typst-equation-number]:not([data-typst-row-aligned]):has(> [data-typst-preview="block"])::after {
     grid-column: 1 / -1;
-    justify-self: end;
+    white-space: normal;
+    overflow-wrap: anywhere;
     text-align: end;
     margin-top: .25em;
   }

@@ -2,6 +2,7 @@ import { panelPopupMotion } from "../../editor/panel-motion.ts";
 import { mountToolPopup } from "../../editor/tool-popup.ts";
 import { currentLocale, t } from "../../i18n/index.ts";
 import { formatEquationNumber, type EquationTarget } from "./outline.ts";
+export { pasteEquationReference } from "./picker-edit.ts";
 import { pickerEdit } from "./picker-edit.ts";
 import { searchEquations, type EquationMatch, type EquationSearch, type SearchScope } from "./picker-search.ts";
 
@@ -117,8 +118,8 @@ export function createEquationPicker(doc: Document, deps: Dependencies) {
   const motion = panelPopupMotion("typst-equation-picker");
   let recent: string[] = [];
   let dismiss: ReturnType<typeof mountToolPopup>["close"] | undefined;
-  function open(origin: HTMLElement, documentId: string, protyle: unknown, repair?: HTMLElement, onPick?: Pick) {
-    const choose = onPick ?? pickerEdit(origin, documentId, protyle, repair);
+  function open(origin: HTMLElement, documentId: string, protyle: unknown, repair?: HTMLElement, onPick?: Pick, replaceQuery = false) {
+    const choose = onPick ?? pickerEdit(origin, documentId, protyle, repair, replaceQuery);
     if (!choose || !origin.isConnected) return false;
     dismiss?.(true);
     const copy = messages[currentLocale()];
@@ -160,6 +161,7 @@ export function createEquationPicker(doc: Document, deps: Dependencies) {
     let offset = 0, selected = -1;
     let loading = false, saving = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const handoff = new AbortController();
     let focusTimer: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController;
     let preview: ReturnType<typeof previews>;
@@ -167,6 +169,7 @@ export function createEquationPicker(doc: Document, deps: Dependencies) {
     const popup = mountToolPopup(modal,header,"picker",motion,origin,() => {
       clearTimeout(timer);
       clearTimeout(focusTimer);
+      handoff.abort();
       controller?.abort();
       input.setAttribute("aria-expanded", "false");
       dismiss = undefined;
@@ -312,19 +315,54 @@ export function createEquationPicker(doc: Document, deps: Dependencies) {
       } else if (options.length) active((selected + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length);
     };
     input.focus({preventScroll:true});
-    // Closing SiYuan’s block-ref menu restores focus to the editor after the
-    // click callback. Reclaim that one handoff without overriding user input.
-    if (repair) {
+    // SiYuan can restore focus asynchronously after the hint closes. Only
+    // reclaim it from this editor, before the user interacts with the picker.
+    if (repair || replaceQuery) {
       const root = origin.closest(".protyle-wysiwyg");
-      const cancelRefocus = () => clearTimeout(focusTimer);
-      modal.addEventListener("pointerdown", cancelRefocus, {once:true});
-      modal.addEventListener("keydown", cancelRefocus, {once:true});
-      focusTimer = setTimeout(() => {
-        if (doc.activeElement === root || doc.activeElement === doc.body) input.focus({preventScroll:true});
-      }, 120);
+      const {signal} = handoff;
+      const restore = () => {
+        if (!signal.aborted && (root?.contains(doc.activeElement) || doc.activeElement === doc.body)) {
+          input.focus({preventScroll:true});
+        }
+      };
+      const stop = () => handoff.abort();
+      doc.addEventListener("pointerdown", stop, {capture:true,signal});
+      doc.addEventListener("keydown", stop, {capture:true,signal});
+      root?.addEventListener("focusin", () => queueMicrotask(restore), {signal});
+      queueMicrotask(restore);
+      focusTimer = setTimeout(stop, 1000);
     }
     refresh();
     return true;
   }
   return {open, dispose() { dismiss?.(true); motion.reset(); recent = []; }};
+}
+
+// Let SiYuan handle (( normally. Only claim the following = when an editable
+// paragraph has a live host and the picker successfully captured the query.
+export function equationShortcut(doc: Document, hosts: WeakMap<Element, unknown>,
+  open: (host: unknown) => boolean) {
+  const before = (event: InputEvent) => {
+    if (event.defaultPrevented || !event.cancelable || event.isComposing ||
+        event.inputType !== "insertText" || event.data !== "=") return;
+    const selection = doc.getSelection();
+    const node = selection?.focusNode;
+    const parent = node?.parentElement;
+    if (!selection?.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE ||
+        !parent || parent.closest('[data-type~="code"],[data-type~="block-ref"],[data-type~="inline-math"],[contenteditable=false]')) return;
+    const end = selection.focusOffset;
+    if (end < 2 || node.textContent?.slice(end - 2,end) !== "((") return;
+    const root = parent.closest(".protyle-wysiwyg");
+    const host = root && hosts.get(root);
+    if (!host || !root.contains(event.target as Node) || !parent.closest('[data-type="NodeParagraph"],[data-type="NodeHeading"]')) return;
+    selection.setBaseAndExtent(node,end-2,node,end);
+    if (!open(host)) { selection.collapse(node,end); return; }
+    event.preventDefault();
+    event.stopPropagation();
+    const hint = (host as {hint?:{element?:HTMLElement;timeId?:number}}).hint;
+    if (hint?.timeId !== undefined) doc.defaultView?.clearTimeout(hint.timeId);
+    hint?.element?.classList.add("fn__none");
+  };
+  doc.addEventListener("beforeinput",before,true);
+  return () => doc.removeEventListener("beforeinput",before,true);
 }

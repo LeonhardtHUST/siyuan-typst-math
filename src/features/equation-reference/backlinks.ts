@@ -211,6 +211,7 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
   const initialTargets = source.targets();
   void initialTargets.then(targets => {
     if (!modal.isConnected || disposed) return;
+    showShortcuts(targets ?? []);
     const own = targets?.filter(target => target.blockId === source.blockId);
     if (own?.length !== 1 || own[0].state !== "unique") return;
     const number = formatEquationNumber(own[0].number);
@@ -240,7 +241,49 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
   const more = doc.createElement("button");
   more.type = "button";
   more.className = "b3-button b3-button--text";
-  list.append(entries, status, more);
+  const shortcuts = doc.createElement("div");
+  shortcuts.className = "typst-reference-copy";
+  list.append(shortcuts, entries, status, more);
+  function showShortcuts(targets: readonly EquationTarget[]) {
+    shortcuts.replaceChildren();
+    const own = targets.filter(row => row.blockId === source.blockId && row.state === "unique");
+    if (!own.length) {
+      if (!targets.some(row => row.blockId === source.blockId)) {
+        const note = doc.createElement("small");
+        note.textContent = t("equation.numberFirst");
+        shortcuts.append(note);
+      }
+      return;
+    }
+    const select = doc.createElement("select");
+    select.className = "b3-select";
+    select.setAttribute("aria-label", t("equation.referenceTarget"));
+    for (const row of own) {
+      const option = doc.createElement("option");
+      option.value = row.line === undefined ? t("equation.anchor") : row.label;
+      option.textContent = formatEquationNumber(row.number) + " " + row.label;
+      select.append(option);
+    }
+    const copy = doc.createElement("button");
+    copy.type = "button";
+    copy.className = "b3-button b3-button--outline";
+    copy.textContent = t("equation.quickCopy");
+    const hint = doc.createElement("small");
+    hint.setAttribute("role","status");
+    hint.textContent = t("equation.quickHint");
+    select.onchange = () => { hint.textContent = t("equation.quickHint"); };
+    copy.onclick = async () => {
+      const value = select.value;
+      try {
+        await doc.defaultView!.navigator.clipboard.writeText(`((${source.blockId} "${value}"))`);
+        if (value === select.value) hint.textContent = t("equation.copied");
+      } catch { hint.textContent = t("equation.copyFailed"); }
+      if (!disposed) popupRefresh?.();
+    };
+    if (own.length > 1) shortcuts.append(select);
+    shortcuts.append(copy, hint);
+  }
+  let popupRefresh: (()=>void) | undefined;
   if (source.rowsOnly) {
     const note = doc.createElement("p");
     note.textContent = t("equation.backlinksRows");
@@ -249,6 +292,7 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
   modal.append(tabs, body, list);
   let revision = 0;
   function start(popup: {refresh:()=>void; close:(immediate?:boolean, restore?:boolean)=>void}) {
+    popupRefresh = popup.refresh;
     let offset = 0;
     let initial = source.showFirst;
     async function load() {
@@ -260,6 +304,7 @@ export function createBacklinkView(modal: HTMLElement, body: HTMLElement, headin
         initial = false;
         const page = await loadBacklinks(snapshot, offset);
         if (request !== revision || !modal.isConnected) return;
+        if (!offset && snapshot === source) showShortcuts(page.targets);
         if (page.items.length) engine ??= snippetEngine(doc);
         const citations:Citation[] = [];
         for (const item of page.items) {
@@ -331,7 +376,10 @@ export const backlinkCss = `
 [data-equation-tabs] button[aria-pressed=true] { background:var(--b3-list-hover); color:var(--b3-theme-primary); }
 [data-equation-tabs] button:hover, [data-equation-jump]:hover { background:var(--b3-list-hover); }
 [data-equation-locations] { padding:6px 8px; max-height:min(45vh,340px); overflow:auto; }
-[data-equation-locations] [role=status]:not(:empty) { padding:10px; color:var(--b3-theme-on-surface); }
+.typst-reference-copy:not(:empty) {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:4px 8px 8px;border-bottom:1px solid var(--b3-border-color)}
+.typst-reference-copy select {min-width:0;max-width:100%;flex:1 1 120px}
+.typst-reference-copy small {flex:1 1 140px;color:var(--b3-theme-on-surface);font-size:12px}
+[data-equation-locations] > [role=status]:not(:empty) { padding:10px; color:var(--b3-theme-on-surface); }
 [data-equation-jump] { width:100%; display:grid; text-align:start; grid-template-columns:minmax(0,1fr); gap:2px 8px; padding:6px; }
 [data-equation-jump]:has(> .typst-backlink-reference) {grid-template-columns:auto minmax(0,1fr)}
 .typst-backlink-reference {font:normal 1.1em var(--typst-number-font, math); color:var(--b3-theme-primary)}

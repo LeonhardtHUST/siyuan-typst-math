@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { build } from "esbuild";
 
-async function verify(install, links, refresh, outline) {
+async function verify(install, links, refresh, outline, visitBacklink) {
   const assert = (ok, message) => { if (!ok) throw Error(message); };
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const find = selector => document.querySelector(selector);
@@ -225,6 +225,30 @@ async function verify(install, links, refresh, outline) {
   assert(expiring && !expiring.isConnected, "expired return survived its deadline");
   expiring.dispatchEvent(new PointerEvent("pointerenter"));
   assert(!back(), "expired return revived");
+  assert(visitBacklink(block, source.dataset.nodeId) && opened.at(-1) === source.dataset.nodeId, "backlink did not open reference");
+  await wait(20);
+  assert(button().textContent === "返回公式" && !back().hidden, "missing reverse return");
+  button().click();
+  assert(document.activeElement === block && opened.at(-1) === source.dataset.nodeId, "reverse return missed mounted formula");
+  block.blur();
+  assert(visitBacklink(block, source.dataset.nodeId), "second backlink failed");
+  await wait(20);
+  advance(12000);
+  assert(!back(), "reverse return did not expire");
+  // Opening a different document can replace the original editor entirely.
+  const other = group.cloneNode(false);
+  other.append(source);
+  assert(visitBacklink(block, source.dataset.nodeId), "cross-document backlink failed");
+  group.replaceWith(other);
+  await wait(20);
+  assert(button().textContent === "返回公式" && !back().hidden, "missing cross-document return");
+  button().click();
+  assert(opened.at(-1) === block.dataset.nodeId, "did not reopen formula by ID");
+  other.replaceWith(group);
+  group.prepend(source);
+  await wait(20);
+  assert(document.activeElement === block, "did not reveal remounted formula");
+  block.blur();
   click(false);
   await wait(20);
   assert(back(), "subsequent jump lost return control");
@@ -254,11 +278,11 @@ if (!chrome) throw Error("Chrome or Chromium required");
 const bundle = await build({
   stdin: { resolveDir: root, contents: `
     import { installEquationPreview } from "./src/features/equation-reference/preview.ts";
-    import { equationLinksCss, refreshEquationLinks } from "./src/features/equation-reference/links.ts";
+    import { equationLinksCss, refreshEquationLinks, visitBacklink } from "./src/features/equation-reference/links.ts";
     import { readLoadedEquationOutline } from "./src/features/equation-reference/outline.ts";
     import { setLocaleForTesting } from "./src/i18n/index.ts";
     setLocaleForTesting("zh_CN");
-    (${verify})(installEquationPreview, equationLinksCss, refreshEquationLinks, readLoadedEquationOutline)
+    (${verify})(installEquationPreview, equationLinksCss, refreshEquationLinks, readLoadedEquationOutline, visitBacklink)
       .then(() => document.body.dataset.result = "passed")
       .catch(error => document.body.dataset.result = encodeURIComponent(error.stack || String(error)));
   ` },
