@@ -4,6 +4,7 @@
 > macOS、Android 和 iOS（含 iPadOS）仍属实验支持，未做真机测试。移动浏览器前端也属实验支持。
 > 安装与升级步骤见 [README 快速开始](../README.md#快速开始)。
 > 要让助手查询、编辑公式或调整编号，请看 [SiYuan Copilot 联动指南](COPILOT.md)。
+> 在 ChatGPT 等无法连接思源的聊天中，把[离线编辑技能](../.agents/skills/siyuan-math-edit/SKILL.md)和笔记副本一起上传，告诉助手「按 SKILL.md 编辑这份笔记，返回可复制的源码」。助手会沿用每个旧公式的语法，新公式优先采用文中更常用的写法。
 
 ---
 

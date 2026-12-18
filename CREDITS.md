@@ -136,6 +136,11 @@ Typst 标志取自 [Simple Icons 的 typst.svg](https://github.com/simple-icons/
 - 参考 Ulrich Atz 的 [Typst Skill](https://github.com/statzhero/typst-skill) 中的 [Math Typesetting in Typst](https://github.com/statzhero/typst-skill/blob/main/references/math-typesetting.md)，原作采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本仓将分组、分数和对齐建议改写为思源公式容器中的中文示例，移除独立文档的定界符和编号设置，补充本插件实测的上下标歧义。
 - 对照 [apcamargo/typst-skills 的数学参考](https://github.com/apcamargo/typst-skills/blob/main/typst-author/docs/reference/library/math.md) 核对变量、符号与换行规则。未打包第三方技能、文档或脚本。指引见 `src/features/copilot/typst-guide.ts`。
 
+### 离线编辑思源数学笔记
+
+- [离线编辑技能](.agents/skills/siyuan-math-edit/SKILL.md)沿用上面的数学排版指引。块属性、引用和公式字段对照了思源随附的《用户指南》、[思源 API 文档](https://github.com/siyuan-note/siyuan/blob/master/docs/API.md)和 [Lute 节点定义](https://github.com/88250/lute/blob/master/ast/node.go)。
+- 调研了 [zhiluop 的思源 Markdown 技能](https://github.com/zhiluop/siyuan-skills/blob/main/skills/siyuan-markdown/SKILL.md)和 [fanxing-6 的思源笔记技能](https://github.com/fanxing-6/siyuan-notes-skill)。本仓独立编写离线流程和混排判定规则，未引入这两个项目的代码或提示词。
+
 ## 10. 维护规则与边界
 
 - 新增第三方代码、字体、WASM、示例或素材时，必须同步更新本 CREDITS、对应法律文本/随附文件、来源说明与字节/SHA-256 锁；不得只改代码不补许可。
