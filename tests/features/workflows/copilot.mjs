@@ -38,34 +38,46 @@ export async function copilotChat() {
   const chat = installCopilotChat(document, true, render);
   await tick();
   const button = () => panel.querySelector(toggle);
+  const shows = label => {
+    const el = button();
+    return el.dataset.typstChatEngine === label.toLowerCase() &&
+      el.getAttribute("aria-label").startsWith(label + " / ") &&
+      !el.textContent && el.querySelector('svg[aria-hidden="true"] > path')?.getAttribute("d");
+  };
   const result = node => node.querySelector(preview)?.shadowRoot.textContent;
-  expect(button().textContent === "Typst" && result(first) === "inline" + inline, "global Typst default");
+  expect(shows("Typst") && result(first) === "inline" + inline, "global Typst default");
   expect(!result(outside) && getComputedStyle(native).display === "none", "scoped replacement");
+  const typstMark = shows("Typst");
+  const width = button().offsetWidth;
+  const color = getComputedStyle(button()).color;
+  expect(getComputedStyle(button()).backgroundColor === "rgba(0, 0, 0, 0)", "neutral Typst button");
   const second = formula("div", block);
   const third = formula("span", "failed");
   messages.append(second, third);
   await tick();
   expect(result(second) === "block" + block && !result(third), "incoming message and fallback");
   button().click();
+  expect(shows("KaTeX") && shows("KaTeX") !== typstMark &&
+    button().offsetWidth === width && getComputedStyle(button()).color === color, "switch mark without restyling");
   expect(!result(first) && native === first.firstChild && first.dataset.content === inline &&
     getComputedStyle(native).display !== "none", "restore native");
   chat.setTypst(true);
   await tick();
-  expect(result(first) && result(second), "global mode overrides chat");
+  expect(shows("Typst") === typstMark && result(first) && result(second), "global mode overrides chat");
   third.dataset.content = "pending";
   await tick();
   chat.setTypst(false);
   expect(pending.aborted, "cancel stale compile");
   finish();
   await tick();
-  expect(!panel.querySelector(preview) && button().textContent === "KaTeX", "late result ignored");
+  expect(!panel.querySelector(preview) && shows("KaTeX"), "late result ignored");
   chat.dispose();
   panel.remove();
   const next = installCopilotChat(document, false, render);
   third.remove();
   document.body.append(panel);
   await tick();
-  expect(button().textContent === "KaTeX" && !result(first), "late sidebar");
+  expect(shows("KaTeX") && !result(first), "late sidebar");
   button().click();
   await tick();
   button().parentElement.replaceChildren();

@@ -87,7 +87,7 @@ export function referenceReturn(doc: Document, open: (id: string) => boolean) {
       host.className = "typst-reference-return";
       const button = doc.createElement("button");
       button.type = "button";
-      button.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 3 2 7l4 4M2 7h8q4 0 4 5"/></svg>';
+      button.innerHTML = '<svg width="15" height="15" fill="currentColor" aria-hidden="true"><use href="#iconBack" xlink:href="#iconBack"></use></svg>';
       button.append(t("equation.return"));
       host.append(button);
       doc.body.append(host);

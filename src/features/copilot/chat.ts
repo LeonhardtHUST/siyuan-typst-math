@@ -9,6 +9,27 @@ const math = '.language-math[data-content][data-math-rendered="true"]:is(span,di
 const marker = "data-typst-chat-preview";
 const toggle = "data-typst-chat-engine";
 
+// Typst mark from Simple Icons (see CREDITS.md). TeX uses a lowered E.
+const engineMarks = {
+  typst: "M12.654 17.846c0 1.114.16 1.861.479 2.242.32.381.901.572 1.743.572.872 0 1.99-.44 3.356-1.319l.871 1.45C16.547 22.931 14.44 24 12.785 24c-1.656 0-2.964-.395-3.922-1.187-.959-.82-1.438-2.256-1.438-4.307V6.989H5.246l-.349-1.626 2.528-.791V2.418L12.654 0v4.835l5.142-.395-.48 2.857-4.662-.176v10.725Z",
+  katex: [
+    "M0 2h10v4H9C9 3.8 8.4 3 6 3v11h2v1H2v-1h2V3C1.6 3 1 3.8 1 6H0Z",
+    "M8 7h10v4h-1c0-2.5-1-3-3-3h-2v5h2q1 0 1-2h1v5h-1q0-2-1-2h-2v5h2q3 0 3.5-3h1L18 20H8v-1h2V8H8Z",
+    "M18 2h6v1h-2l3 4.3L28 3h-2V2h5v1h-1.6l-3.8 5.3 4 5.7H31v1h-6v-1h2l-3-4.4-3 4.4h2v1h-5v-1h1.6l3.8-5.4L19.5 3H18Z",
+  ].join(""),
+};
+
+function engineIcon(doc: Document, engine: keyof typeof engineMarks) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = doc.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", engine === "typst" ? "0 0 24 24" : "0 0 31 22");
+  svg.setAttribute("aria-hidden", "true");
+  const path = doc.createElementNS(ns, "path");
+  path.setAttribute("d", engineMarks[engine]);
+  svg.append(path);
+  return svg;
+}
+
 // Copilot owns the original nodes and data-content (also used by copy/export).
 // Mount a sibling preview only when the current source compiled successfully.
 export function installCopilotChat(doc: Document, initialTypst: boolean, render: Render) {
@@ -23,15 +44,19 @@ export function installCopilotChat(doc: Document, initialTypst: boolean, render:
   const style = doc.createElement("style");
   style.textContent = `
     .ai-sidebar__actions > button[data-typst-chat-engine] {
-      font: 500 12px/20px var(--b3-font-family,sans-serif);
-      min-width: 4em; white-space: nowrap; padding: 2px 5px; border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-sizing: border-box; flex: none; width: 28px; min-width: 0; height: 28px;
+      padding: 0; border-radius: 6px; color: var(--b3-theme-on-surface, inherit);
+    }
+    .ai-sidebar__actions > button[data-typst-chat-engine]:not(:hover,:active) {
+      background: transparent;
+    }
+    .ai-sidebar__actions > button[data-typst-chat-engine] > svg {
+      width: 22px; height: 17px; margin: 0; fill: currentColor; pointer-events: none;
     }
     .ai-sidebar__actions > button[data-typst-chat-engine]:focus-visible {
       outline: 2px solid var(--b3-theme-primary, Highlight);
       outline-offset: 1px;
-    }
-    .ai-sidebar__actions > button[data-typst-chat-engine=typst] {
-      color: var(--b3-theme-primary); background: var(--b3-theme-primary-lightest);
     }
     .ai-sidebar__messages .language-math:has(> [data-typst-chat-preview]) > :not([data-typst-chat-preview]) {
       display: none !important;
@@ -125,8 +150,11 @@ export function installCopilotChat(doc: Document, initialTypst: boolean, render:
         if (!copy.shadowRoot) copy.remove();
       }
       const label = typst ? "Typst" : "KaTeX";
-      if (button.textContent !== label) button.textContent = label;
-      button.setAttribute(toggle, typst ? "typst" : "katex");
+      const engine = typst ? "typst" : "katex";
+      if (button.getAttribute(toggle) !== engine) {
+        button.replaceChildren(engineIcon(doc, engine));
+        button.setAttribute(toggle, engine);
+      }
       button.title = t("copilot.chat.switch", {engine:typst ? "KaTeX" : "Typst"});
       button.setAttribute("aria-label", label + " / " + button.title);
       if (typst) for (const el of panel.querySelectorAll<HTMLElement>(messages + " " + math)) {
