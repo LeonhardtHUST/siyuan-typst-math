@@ -26,6 +26,7 @@ import { verifyEditing } from ${JSON.stringify(path.join(root, "tests/editor/nat
 import { verifyConversion } from ${JSON.stringify(path.join(root, "tests/editor/convert-math-type.browser.mjs"))};
 import { verifyFormulaSelectionKeys } from ${JSON.stringify(path.join(root, "tests/editor/formula-selection-keys.browser.mjs"))};
 import { installFormulaTypeSelect } from ${JSON.stringify(path.join(root, "src/editor/formula-type-select.ts"))};
+import { installPluginSelectControls, selectControlsCss } from ${JSON.stringify(path.join(root, "src/editor/select-controls.ts"))};
 import { installKeywordTracker } from ${JSON.stringify(path.join(root, "src/editor/keyword-tracker.ts"))};
 import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/assistance.ts"))};
 import { createNativeMathEditorEnhancer } from ${JSON.stringify(path.join(root, "src/editor/native-math-editor.ts"))};
@@ -118,6 +119,54 @@ async function withFrames(run) {
   window.cancelAnimationFrame = id => window.clearTimeout(id);
   try { await run(); } finally { Object.assign(window, {requestAnimationFrame, cancelAnimationFrame}); }
 }
+async function verifySelectControls() {
+  const root = document.createElement("div");
+  root.innerHTML = '<div class="typst-settings-control"><select class="b3-select" aria-label="Scale"><option value="1">1x</option><option disabled>2x</option><option value="3">3x</option></select></div>' +
+    '<select class="b3-select"><option>Host</option></select>';
+  document.body.append(root);
+  const select = root.querySelector("select");
+  const changes = [];
+  root.addEventListener("change", e => changes.push(e.target === select && select.value));
+  const dispose = installPluginSelectControls(document.body);
+  const menu = () => document.querySelector(".typst-select-menu[role=listbox]");
+  const key = key => select.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles:true, cancelable:true}));
+  try {
+    root.lastElementChild.click();
+    assert(!menu(), "unrelated SiYuan control opened a plugin menu");
+    select.click();
+    assert(menu() && select.getAttribute("aria-controls") === menu().id &&
+      menu().querySelector('[aria-selected=true]').textContent === "1x", "existing selection was not mirrored");
+    key("ArrowDown");
+    key("Enter");
+    assert(changes.join() === "3" && !menu(), "keyboard must skip disabled options and emit one change");
+    select.click();
+    select.add(new Option("4x", "4"));
+    await wait(0);
+    const options = menu().querySelectorAll('[role=option]');
+    assert(options.length === 4, "open menu ignored dynamic options");
+    options[3].click();
+    assert(changes.join() === "3,4" && !menu(), "new option not committed through select");
+    select.disabled = true;
+    key("Enter");
+    assert(!menu(), "disabled control opened a menu");
+    const row = document.createElement("div");
+    row.innerHTML = '<select class="typst-form-select" aria-label="Engine"><option>Typst</option><option>KaTeX</option></select>';
+    root.append(row);
+    await wait(0);
+    row.querySelector("select").click();
+    assert(menu()?.querySelector('[aria-selected=true]').textContent === "Typst", "dynamic control did not open");
+    row.remove();
+    await wait(0);
+    assert(!menu(), "removing a row leaked its menu");
+    select.disabled = false;
+    select.click();
+  } finally {
+    dispose();
+    root.remove();
+  }
+  assert(!document.querySelector(".typst-select-menu") && !select.hasAttribute("aria-controls") &&
+    select.value === "4", "unmount lost the native selection or leaked a menu");
+}
 async function main() {
   await attempt("syntax tooltip tracks compiler errors, warnings and locale", async () => {
     for (const locale of ["zh_CN", "en_US"]) {
@@ -153,11 +202,11 @@ async function main() {
     }
   });
   await withFrames(() => verifyEditing(attempt));
-  await attempt("formula type picker, conversion and undo", async () => {
+  await attempt("shared select controls, formula type conversion and undo", async () => {
     const panel = document.createElement("div");
     panel.innerHTML = '<div class="block__icons"><span class="resize__move">Original</span><div data-typst-formula-toolbar></div></div><textarea></textarea>';
     const style = document.createElement("style");
-    style.textContent = formulaToolbarCss;
+    style.textContent = formulaToolbarCss + selectControlsCss;
     document.head.append(style);
     document.body.append(panel);
     try {
@@ -167,7 +216,7 @@ async function main() {
         const dispose = installFormulaTypeSelect(panel, panel.querySelector("textarea"), "inline", () => changes++);
         const trigger = panel.querySelector("[data-typst-math-type]");
         const key = key => trigger.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles:true, cancelable:true}));
-        const menu = () => panel.querySelector('[role=listbox]');
+        const menu = () => document.querySelector('.typst-select-menu[role=listbox]');
         trigger.click();
         const options = menu().querySelectorAll('[role=option]');
         assert(Array.from(options, option => option.textContent).join() === label &&
@@ -185,7 +234,7 @@ async function main() {
         key("Escape");
         assert(!menu() && document.activeElement === trigger && trigger.getAttribute("aria-expanded") === "false", "escape");
         trigger.click();
-        assert(panel.querySelectorAll(".typst-math-type-menu").length === 1, "duplicate menu");
+        assert(document.querySelectorAll(".typst-select-menu").length === 1, "duplicate menu");
         menu().firstElementChild.click();
         key("Enter");
         key("ArrowDown");
@@ -193,13 +242,14 @@ async function main() {
         trigger.click();
         document.documentElement.style.setProperty("--typst-motion-factor", "0");
         document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles:true }));
-        assert(!panel.querySelector(".typst-math-type-menu"), "zero motion should remove the menu immediately");
+        assert(!document.querySelector(".typst-select-menu"), "zero motion should remove the menu immediately");
         document.documentElement.style.removeProperty("--typst-motion-factor");
         trigger.click();
         dispose();
         assert(panel.textContent === "Original", "reused title");
       }
       assert(changes === 2, "repeated conversion");
+      await verifySelectControls();
       await verifyConversion();
     } finally {
       document.documentElement.style.removeProperty("--typst-motion-factor");

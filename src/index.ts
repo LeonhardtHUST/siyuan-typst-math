@@ -19,7 +19,7 @@ import { createUsageController } from "./features/usage/index.ts";
 import { motionDuration, motionProperty } from "./editor/motion.ts";
 import { animatePanelIn, panelPopupMotion } from "./editor/panel-motion.ts";
 import { contextualDialogMotion, mountToolPopup, toolPopupCss, type ToolAnchor } from "./editor/tool-popup.ts";
-import { selectControlsCss } from "./editor/select-controls.ts";
+import { installPluginSelectControls, selectControlsCss } from "./editor/select-controls.ts";
 import { pluginScrollbarCss } from "./editor/scrollbars.ts";
 import { installPanelCloseAnimation } from "./editor/panel-close.ts";
 import { createNativeMathSave, DetachedFormulaError } from "./editor/native-math-save.ts";
@@ -1204,6 +1204,7 @@ export default class TypstPlugin extends Plugin {
     let typst_block_click_handler: ((event: Event) => void) | null = null;
     let tracker: ReturnType<typeof installKeywordTracker> | undefined;
     let stopPreviewSelection: (() => void) | undefined;
+    let stopSelectControls: (() => void) | undefined;
     /** 键盘入口监听器（document 级）。 */
     let keydown_listener: ((event: KeyboardEvent) => void) | null = null;
     /** 文档 id → 视图根；跨标签同步时用它定位要重扫的视图（DOM 里拿不到可靠的 doc id 选择器）。 */
@@ -1517,6 +1518,7 @@ export default class TypstPlugin extends Plugin {
       window_apis.clear();
       tracker?.dispose();
       stopPreviewSelection?.();
+      stopSelectControls?.();
       stop_light_load?.();
       for (const restore of [restore_color_theme_observer, restore_color_scheme_vars, restore_inline_margins]) {
         try { restore?.(); } catch (error) { console.warn("[typst] 清理主题或行内间距失败:", error); }
@@ -9305,6 +9307,7 @@ export default class TypstPlugin extends Plugin {
     }
 
     stopPreviewSelection = observePreviewSelection(document);
+    stopSelectControls = installPluginSelectControls(document.body);
 
     // 跨标签同步：收到同 origin 的档位信号后，**重新向内核读取属性**再重扫（信号不承载真相）。
     const on_document_mode_storage = (event: StorageEvent) => {
