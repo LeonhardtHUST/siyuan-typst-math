@@ -105,5 +105,5 @@
 维护者可在支持独立网络、挂载与 PID 命名空间的 Linux 环境复测。使用官方 Linux x86_64 资源、上述提交的 Copilot 源码和可信构建目录，勿传入真实笔记工作区。
 
 ```sh
-node scripts/verify-copilot-host.mjs /path/to/siyuan/resources /path/to/siyuan-plugin-copilot /path/to/dist
+node scripts/verify-copilot-host.mjs /path/to/siyuan/resources /path/to/siyuan-plugin-copilot /path/to/dist /path/to/official-linux.tar.gz
 ```

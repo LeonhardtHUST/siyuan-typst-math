@@ -59,6 +59,9 @@ const statusesOf = (items, index) => {
 
 test("history defaults are conservative and bounded", () => {
   assert.deepEqual(defaultHistorySettings, {
+    undoSteps: 100,
+    undoMemoryMiB: 16,
+    undoMergeMs: 600,
     enabled: true,
     intervalSec: 30,
     maxPerFormula: 50,
@@ -74,6 +77,9 @@ test("history defaults are conservative and bounded", () => {
 test("history settings only accept offered options and never widen the hard caps", () => {
   const warnings = [];
   const parsed = parseHistorySettings({
+    undoSteps: 501,
+    undoMemoryMiB: 0,
+    undoMergeMs: -1,
     enabled: "yes",
     intervalSec: 17,
     maxPerFormula: 1,
@@ -84,6 +90,9 @@ test("history settings only accept offered options and never widen the hard caps
   }, (message) => warnings.push(message));
   assert.equal(warnings.length, 1);
   assert.equal(parsed.enabled, true);
+  assert.equal(parsed.undoSteps, 500);
+  assert.equal(parsed.undoMemoryMiB, 1);
+  assert.equal(parsed.undoMergeMs, 0);
   assert.ok(historyIntervalOptions.includes(parsed.intervalSec));
   assert.ok(historyCheckpointOptions.includes(parsed.maxPerFormula));
   assert.ok(historyAgeOptions.includes(parsed.maxAgeDays));
@@ -132,7 +141,7 @@ test("history store keeps the confirmed value when writing fails", async () => {
   assert.equal(store.get().enabled, true);
 });
 
-test("history panel exposes six settings plus a browser/clear bridge and shows storage usage", async () => {
+test("history panel exposes session undo and checkpoints plus a browser/clear bridge and shows storage usage", async () => {
   const documentRef = createFakeDocument();
   const writes = [];
   let cleared = 0;
@@ -144,7 +153,7 @@ test("history panel exposes six settings plus a browser/clear bridge and shows s
   let opened = 0;
   const store = createHistorySettingsStore(defaultHistorySettings, async (patch) => { writes.push(patch); });
   const items = buildHistorySettingsItems(documentRef, store, bridge);
-  assert.equal(items.length, 5);
+  assert.equal(items.length, 8);
   for (const item of items) {
     assert.equal(typeof item.title, "string");
     assert.equal(typeof item.description, "string");
@@ -170,7 +179,7 @@ test("history panel exposes six settings plus a browser/clear bridge and shows s
     if (node.getAttribute?.("data-history-summary") === "1") summary.push(node.textContent);
     for (const child of node.children ?? []) visit(child);
   };
-  visit(items[4].element);
+  visit(items.at(-1).element);
   assert.match(summary.join(" "), /2 个文档/);
   assert.match(summary.join(" "), /7 条检查点/);
   assert.match(summary.join(" "), /4 KiB/);
@@ -181,6 +190,17 @@ test("history panel exposes six settings plus a browser/clear bridge and shows s
   assert.equal(writes.length, 1);
   assert.deepEqual(writes[0], { history: { ...defaultHistorySettings, enabled: false } });
 
+  for (const [key, value] of [["undoSteps", 0], ["undoMemoryMiB", 64], ["undoMergeMs", 275]]) {
+    const control = findByMarker(items, key);
+    assert.equal(control.value, String(defaultHistorySettings[key]));
+    control.value = String(value);
+    control.fire("change");
+  }
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(parseHistorySettings(writes.at(-1).history), {
+    ...defaultHistorySettings, enabled: false, undoSteps: 0, undoMemoryMiB: 64, undoMergeMs: 275,
+  });
+
   const open = findByMarker(items, "maxPerFormula");
   assert.ok(open);
   const buttons = [];
@@ -189,9 +209,11 @@ test("history panel exposes six settings plus a browser/clear bridge and shows s
     if (node.getAttribute?.("data-history-browser") === "1" || node.getAttribute?.("data-history-clear") === "1") buttons.push(node);
     for (const child of node.children ?? []) collect(child);
   };
-  collect(items[4].element);
+  collect(items.at(-1).element);
   assert.equal(buttons.length, 2);
   buttons[0].fire("click");
+  buttons[1].fire("click");
+  assert.equal(cleared, 0);
   buttons[1].fire("click");
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(opened, 1);

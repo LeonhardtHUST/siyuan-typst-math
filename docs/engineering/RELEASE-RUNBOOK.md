@@ -2,6 +2,12 @@
 
 > 每次发版先清点差异，再按差异安排增量检测。参见[仓库发版技能](../../.agents/skills/siyuan-release/SKILL.md)。只有发布者能修改 `docs/engineering/PUBLICATION_POLICY.json` 中的发布授权。发布前必须完成候选、配对、演练和严格校验。
 
+## 原版思源开发目标
+
+Sync stock SiYuan target 每 6 小时运行一次，也可以在 Actions 手动运行。工作流从 LeonhardtHUST/siyuan-patch 最新正式版提取上游版本，核对 siyuan-note/siyuan 同名正式版及 Linux 归档摘要。只有版本更新时才向 master 提交 siyuan-target.json。版本倒退或同版本摘要变化时停止，交由维护者核对。同步不改变最低兼容版本，也不会发布插件。
+
+从 0.3.0 起，按候选提交中的 siyuan-target.json 下载原版 siyuan-<version>-linux.tar.gz，核验 linuxSha256 后解压并演练。在宿主记录的 environment 中填写实测 stockVersion 和 stockArchiveSha256。
+
 ## 0. 先清点上版以来的改动
 
 从 origin 对应仓库确认上次正式发布和标签指向，运行 `bash .agents/skills/siyuan-release/scripts/inventory.sh "$previous_tag"`。逐提交检查新增内容，按净变化和受影响依赖选择测试。候选或回执更新后，只复查新增差异和失效的结论。无参就绪报告仅在需要定位缺项时使用。

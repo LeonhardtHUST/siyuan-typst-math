@@ -1,0 +1,44 @@
+name: Sync stock SiYuan target
+
+on:
+  schedule:
+    - cron: '19 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-siyuan-target
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'LeonhardtHUST/siyuan-typst-math' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Resolve upstream tag and verify official archive metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/sync-siyuan-target.mjs
+      - name: Commit only a newer host target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git diff --quiet -- siyuan-target.json && exit 0
+          node --test tests/build/siyuan-target.test.mjs
+          version=$(node -p "require('./siyuan-target.json').version")
+          # Compare the checked-out blob SHA so an intervening update cannot be overwritten.
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/siyuan-target.json" \
+            -f branch=master -f sha="$(git rev-parse HEAD:siyuan-target.json)" \
+            -f message="chore: target stock SiYuan $version" \
+            -f content="$(base64 -w0 siyuan-target.json)" --jq .commit.html_url

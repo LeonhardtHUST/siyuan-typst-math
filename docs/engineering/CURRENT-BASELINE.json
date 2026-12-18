@@ -9,8 +9,8 @@
     "license": "GPL-3.0-only",
     "description": "Typst math rendering for SiYuan: a maintained experimental continuation of siyuan-typst-plugin.",
     "homepage": "https://github.com/LeonhardtHUST/siyuan-typst-math",
-    "version": "0.2.4",
-    "pluginVersion": "0.2.4",
+    "version": "0.3.0",
+    "pluginVersion": "0.3.0",
     "repository": "https://github.com/LeonhardtHUST/siyuan-typst-math",
     "pluginUrl": "https://github.com/LeonhardtHUST/siyuan-typst-math",
     "minAppVersion": "3.8.10",
@@ -102,6 +102,10 @@
     {
       "name": "sync-bazaar-version.yml",
       "sha256": "07dfe114580902291ffaa6805c840eefe2632e84915ce880242ecb56364cb63e"
+    },
+    {
+      "name": "sync-siyuan-target.yml",
+      "sha256": "ee426ed64ae3a765bae022fbe0692b919a5bdf0ddebb4035d3e5276b2a0f8893"
     },
     {
       "name": "test.yml",

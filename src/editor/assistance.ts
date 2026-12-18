@@ -570,6 +570,11 @@ export function installAssistance(
           hide();
           unfold();
           box.focus();
+          if (command === "undo" || command === "redo") {
+            const intent = new win.InputEvent("beforeinput", { bubbles: true, cancelable: true,
+              inputType: command === "undo" ? "historyUndo" : "historyRedo" });
+            if (!box.dispatchEvent(intent)) return;
+          }
           if (command === "selectAll") { box.select(); return; }
           if (command !== "paste") { doc.execCommand(command); return; }
           const before = source, from = box.selectionStart, to = box.selectionEnd;

@@ -33,11 +33,12 @@ export async function preferences() {
     const field = control(side);
     check(field.type === "number" && field.min === "0" && field.max === "64" && field.step === "1", side);
   }
-  const updates = { autoInlineMath: true, indentGuides: true, enterAction: "finish", renderFailure: "fallback",
+  check(control("joinParagraphsOnInline").checked, "join paragraphs by default");
+  const updates = { autoInlineMath: true, joinParagraphsOnInline: false, indentGuides: true, enterAction: "finish", renderFailure: "fallback",
     inlineMarginEnabled: false, inlineMarginLeft: 20, inlineMarginRight: 8, inlineMarginMode: "always" };
   for (const [name, value] of Object.entries(updates)) change(name, value);
   await tick();
-  check(writes.length === 8 && !store.get().swapEnterShiftEnter, "queued preferences");
+  check(writes.length === Object.keys(updates).length && !store.get().swapEnterShiftEnter, "queued preferences");
   for (const [i, name] of Object.keys(updates).entries()) {
     check(writes[i][name] === updates[name] && store.get()[name] === updates[name], name);
   }

@@ -46,13 +46,13 @@ export function installCopilotChat(doc: Document, initialTypst: boolean, render:
     .ai-sidebar__actions > button[data-typst-chat-engine] {
       display: inline-flex; align-items: center; justify-content: center;
       box-sizing: border-box; flex: none; width: 28px; min-width: 0; height: 28px;
-      padding: 0; border-radius: 6px; color: var(--b3-theme-on-surface, inherit);
+      padding: 0; border-radius: 6px;
     }
     .ai-sidebar__actions > button[data-typst-chat-engine]:not(:hover,:active) {
       background: transparent;
     }
     .ai-sidebar__actions > button[data-typst-chat-engine] > svg {
-      width: 22px; height: 17px; margin: 0; fill: currentColor; pointer-events: none;
+      width: 17px; height: 12px; margin: 0; fill: currentColor; pointer-events: none;
     }
     .ai-sidebar__actions > button[data-typst-chat-engine]:focus-visible {
       outline: 2px solid var(--b3-theme-primary, Highlight);

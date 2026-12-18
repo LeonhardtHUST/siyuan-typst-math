@@ -87,7 +87,8 @@ export function gutterLines(
 
 const css = `
 /* SiYuan uses the native row spans to size the textarea. Keep them in flow. */
-.typst-ide-surface { --rail:17px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail))!important; }
+.typst-ide-surface { --rail:0px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail))!important; }
+.typst-ide-surface[data-fold-rail] { --rail:17px; }
 .protyle-linenumber__rows:has(+ .typst-ide-surface) {
   visibility:hidden; overflow:hidden; width:0!important; min-width:0!important; flex:0 0 0!important; padding-inline:0!important;
 }
@@ -147,7 +148,7 @@ const css = `
     transition-timing-function:cubic-bezier(.2,0,0,1);
   }
 }
-@media ${phoneTouchMedia} { .typst-ide-surface { --rail:26px; } }
+@media ${phoneTouchMedia} { .typst-ide-surface[data-fold-rail] { --rail:26px; } }
 `;
 
 // Measure the same glyphs that are painted over the native textarea. A mirror
@@ -302,8 +303,29 @@ export function installGutter(
     const digits = Math.max(16 + String(lines.length).length * 8, phone?.matches ? 26 : 0) + "px";
     if (surface.style.getPropertyValue("--digits") !== digits)
       surface.style.setProperty("--digits", digits);
-    const rect = surface.getBoundingClientRect();
-    const centers = positions(view, !folded.hidden, lines);
+    let rect = surface.getBoundingClientRect();
+    let centers = positions(view, !folded.hidden, lines);
+    const visibleFold = () => {
+      const bounds = view.getBoundingClientRect();
+      const top = Math.max(rect.top, bounds.top);
+      const bottom = Math.min(rect.bottom, bounds.bottom);
+      for (const [line, center] of centers) {
+        if (line.folds && center + height / 2 > top && center - height / 2 < bottom) return true;
+      }
+      return false;
+    };
+    const setRail = (wide: boolean) => {
+      surface.toggleAttribute("data-fold-rail", wide);
+      rect = surface.getBoundingClientRect();
+      centers = positions(view, !folded.hidden, lines);
+    };
+    const wide = visibleFold();
+    if (wide !== surface.hasAttribute("data-fold-rail")) {
+      setRail(wide);
+      // Removing the rail can unwrap a line and bring a fold back at the
+      // bottom edge. Resolve that conflict before paint, not on alternating frames.
+      if (!wide && visibleFold()) setRail(true);
+    }
     const selectHint = touchHints ? (zh ? "轻触选中" : "Tap to select") : (zh ? "左键单击选中" : "Click to select");
     const manageHint = touchHints ? (zh ? "长按管理编号与引用" : "Hold to manage numbering and references")
       : (zh ? "右键单击管理编号与引用" : "Right-click to manage numbering and references");
@@ -324,7 +346,7 @@ export function installGutter(
       row.style.height = height + "px";
       row.toggleAttribute("data-active", line === active && folded.hidden && doc.activeElement === box);
       const existingFold = row.querySelector<HTMLButtonElement>("[data-typst-fold-start]");
-      const starts = line.folds;
+      const starts = surface.hasAttribute("data-fold-rail") && line.folds;
       if (starts) {
         const closed = starts.some(start => collapsed.has(start));
         const name = zh
@@ -402,6 +424,7 @@ export function installGutter(
     gutter.remove();
     style.remove();
     surface.classList.remove("typst-ide-surface");
+    surface.removeAttribute("data-fold-rail");
     surface.style.removeProperty("--digits");
     surface.style.removeProperty("--typst-line-top");
     surface.style.removeProperty("--typst-line-bottom");

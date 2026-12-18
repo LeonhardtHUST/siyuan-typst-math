@@ -4,7 +4,7 @@
 
 在思源笔记的数学公式里写 Typst。可以只给一条公式用 Typst，也可以整篇笔记切换，其他笔记继续用 KaTeX。
 
-[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
+[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
 
 ## 快速开始
 
@@ -45,6 +45,9 @@ $$
 
 ## 编辑、编号和引用
 
+- 在编辑器左上角切换「行内公式」和「公式块」。在正文中选中公式块后，用 Tab 或 Shift+Tab 调整列表层级。
+- 同一次会话中重新打开同一条公式，可继续撤销或重做。历史记录的容量可在设置中调整。
+
 - **桌面编辑器**里输入 `inf` 试试补全。按住 Ctrl（Mac 也可用 ⌘）悬停查看关键词说明，悬停在函数或变量上查看定义、调用和引用，单击跳到定义处。右键点击「代码美化」可选排版规则。
 - **编辑长公式**时，拖动编辑器边框即可调整大小，滚动条会随窗口大小实时更新。切换「编号」和「引用」时，浮窗会保持在编辑器的同一侧。
 - **编辑器配色** 在「公式 → 编辑器配色」中，可为思源的浅色和深色模式分别选择 VS Code Light+、Dark+ 或 IntelliJ IDEA Classic Light、Darcula。默认跟随思源，使用 Light+ 和 Dark+。「高亮当前源码行」默认开启，底色覆盖整行，包括自动换行的部分。
@@ -60,7 +63,7 @@ $$
 - **引用格式**默认按来源显示。同文档用「式 (1)」，同笔记本用「向量 › 式 (1)」，跨笔记本用「数学 › 向量 › 式 (1)」。同名文档会补充路径。可在设置中分别调整三种模板，或悬停在单条引用上选择「编辑引用格式」。例如 `{sourcePath}式 {number}` 会显示「数学/向量/式 (1)」。
 - **追踪引用**时，悬停查看完整路径和公式，单击跳转，再点返回按钮回到原处。公式编号跟随目标文档的顺序更新。引用失效时，右键单击引用，选择「重新关联公式」。
 - **复制完整公式** 时，纯文本会带上 Markdown 定界符。行内公式用 `$…$`，块公式的首尾各有一行 `$$`。在编辑框里只选中部分源码时，仍按原样复制。
-- **使用 SiYuan Copilot** 时，对话公式默认跟随全局引擎。顶部按钮显示当前引擎的标志（Typst 的 t 或 KaTeX 的 TeX），点击可临时切换，修改全局引擎后对话会同步更新。助手查询 Typst 公式时会收到编辑指引，检查和预览时可发现括号误入上下标等问题。助手还可以追踪文档中的函数和变量、检查引用、导出公式或预览修改。助手工具需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/COPILOT.md)。
+- **使用 SiYuan Copilot** 时，对话公式默认跟随全局引擎。顶部按钮显示当前引擎的标志（Typst 的 t 或 KaTeX 的 TeX），点击可临时切换，修改全局引擎后对话会同步更新。助手查询 Typst 公式时会收到编辑指引，检查和预览时可发现括号误入上下标等问题。助手还可以追踪文档中的函数和变量、检查引用、导出公式或预览修改。助手工具需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/COPILOT.md)。
 
 ## 结构标签
 
@@ -82,10 +85,12 @@ $$
 
 ## 兼容性与维护
 
+[开发目标](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/siyuan-target.json)跟随 siyuan-patch 最新正式版对应的原版思源，最低兼容版本单独维护。
+
 已在 Windows Store、Linux 桌面及 Linux/Docker 桌面 Web 环境测试部分功能。**macOS、Android 和 iOS（含 iPadOS）为实验支持，未做真机测试。** 移动端请用思源公式工具栏新建公式，点按编辑。移动浏览器也属实验支持。
 
 浏览器请用 `https://` 或 `http://localhost` 访问。通过普通 HTTP 内网地址访问时，浏览器无法校验编译资源，插件会退回 KaTeX。字体随包提供，包含中文字体。静态 SVG 预览不支持交互和外部图片，部分 Typst 包可能不兼容。请勿在敏感工作空间运行不可信的 Typst 源码。
 
 升级或回滚前，在「设置 → 预设」导出备份。退出思源后替换插件目录，再重启并确认已启用。恢复预设会整体替换现有预设，包括文档和公式的单独设置。旧插件的设置不会自动迁移。卸载时停用插件并删除插件目录即可。
 
-批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/USAGE.md#2d-统一公式写法)。
+批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/USAGE.md#2d-统一公式写法)。

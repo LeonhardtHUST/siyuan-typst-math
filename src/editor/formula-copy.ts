@@ -33,7 +33,7 @@ function boundary(node: Node, offset: number, start: boolean): Node | null {
   return node.childNodes[start ? offset : offset - 1] ?? null;
 }
 
-function selectedFormula(root: HTMLElement): HTMLElement | null {
+export function selectedFormula(root: HTMLElement): HTMLElement | null {
   const blocks = root.querySelectorAll<HTMLElement>(".protyle-wysiwyg--select");
   if (blocks.length) return blocks.length === 1 && blocks[0].matches(formula) ? blocks[0] : null;
   const selection = root.ownerDocument.getSelection();

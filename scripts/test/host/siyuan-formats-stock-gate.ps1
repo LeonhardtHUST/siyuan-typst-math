@@ -5,11 +5,18 @@ param(
   [Parameter(Mandatory=$true)][string]$Notebook,
   [Parameter(Mandatory=$true)][string]$OutFile,
   [string]$DocId = "",
-  [string]$ExpectedVersion = "3.8.12",
+  [string]$ExpectedVersion = "",
   [int]$Port = 6810,
   [int]$DebugPort = 9222
 )
 $ErrorActionPreference = "Stop"
+$repo = Join-Path $PSScriptRoot "../../.."
+if (-not $ExpectedVersion) {
+  $ExpectedVersion = (Get-Content -Raw -LiteralPath (Join-Path $repo "siyuan-target.json") | ConvertFrom-Json).version
+}
+if ($ExpectedVersion -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid target version" }
+$pluginName = (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repo "plugin.json") | ConvertFrom-Json).name
+if ($pluginName -notmatch '^[a-z0-9-]+$') { throw "Invalid plugin name" }
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $origin = "http://127.0.0.1:$Port"
 $debugOrigin = "http://127.0.0.1:$DebugPort"
@@ -65,7 +72,7 @@ function Get-ArtifactHash([string]$Path) {
   $client = New-Object System.Net.WebClient
   $hash = [Security.Cryptography.SHA256]::Create()
   try {
-    return [BitConverter]::ToString($hash.ComputeHash($client.DownloadData("$origin/plugins/siyuan-typst-plugin-next/$Path"))).Replace('-', '').ToLowerInvariant()
+    return [BitConverter]::ToString($hash.ComputeHash($client.DownloadData("$origin/plugins/$pluginName/$Path"))).Replace('-', '').ToLowerInvariant()
   } finally { $hash.Dispose(); $client.Dispose() }
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Linux only. Requires private mount, PID and network namespaces.
- * node scripts/verify-copilot-host.mjs <SiYuan 3.8.12 resources> <Copilot 2.8.24 checkout> <plugin dist>
+ * node scripts/verify-copilot-host.mjs <SiYuan resources> <Copilot 2.8.24 checkout> <plugin dist> [official Linux tar.gz]
  * Use a trusted build and the official Linux x86_64 resources. Never pass a running workspace.
  * Only the pinned Copilot transport functions run. No model, browser, token or external service.
  */
@@ -9,23 +9,41 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, mkdirSync, openSync, readFileSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { pipeline } from 'node:stream/promises';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const kernelSha = '444d1444d0b1d5cd653fcbd1f5266365ce48e42ac27f48b5ee30ace99d3f7e31';
 // Achuan-2/siyuan-plugin-copilot @ 8a4336f941eff9e4d7d612be38932eb980540a37
 const clientSha = '5a1395acc4ad0661bd909443c94e6dd357d420d867696c3c8764f4e5566b1b03';
 
-function isolate(stock, copilot, dist) {
+async function verifyArchive(stock, archive) {
+  const { version, linuxSha256 } = JSON.parse(readFileSync(new URL('../siyuan-target.json', import.meta.url), 'utf8'));
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  assert.match(linuxSha256, /^[a-f0-9]{64}$/);
+  const root = `siyuan-${version}-linux`;
+  const bytes = readFileSync(archive ?? join(stock, '../..', root + '.tar.gz'));
+  assert.equal(digest(bytes), linuxSha256, 'SiYuan archive does not match the pinned upstream release');
+  // Hash the kernel from the very same verified bytes, independently of the unpacked resources.
+  const tar = spawn('/usr/bin/tar', ['-xzOf', '-', '--', root + '/resources/kernel/SiYuan-Kernel'],
+    { env: { PATH: '/usr/bin:/bin' }, stdio: ['pipe', 'pipe', 'inherit'] });
+  const kernel = createHash('sha256');
+  const [[code]] = await Promise.all([once(tar, 'close'), pipeline([bytes], tar.stdin), pipeline(tar.stdout, kernel)]);
+  assert.equal(code, 0, 'Cannot extract pinned kernel');
+  return { version, kernelSha: kernel.digest('hex') };
+}
+
+async function isolate(stock, copilot, dist, archive) {
   assert.equal(process.platform, 'linux');
   assert.ok(stock && copilot && dist, 'Expected SiYuan resources, Copilot checkout and plugin dist');
   const inputs = [
     stock, join(copilot, 'src/tools/index.ts'), join(dist, 'plugin.json'), join(dist, 'kernel.js'),
     process.execPath, fileURLToPath(import.meta.url),
   ].map(path => realpathSync(path));
+  const { version, kernelSha } = await verifyArchive(inputs[0], archive);
   const namespaces = ['net', 'mnt', 'pid'].map(name => readlinkSync('/proc/self/ns/' + name));
   execFileSync('/usr/bin/unshare', [
     '--net', '--mount', '--pid', '--fork', '--mount-proc', '--propagation', 'private', '--kill-child=KILL',
@@ -48,13 +66,13 @@ function isolate(stock, copilot, dist) {
       for dir in /home /root /tmp /dev/shm; do
         mount -t tmpfs -o mode=700,nosuid,nodev tmpfs "$dir"
       done
-      exec ./node host.mjs --isolated
-    `, 'copilot-check', ...inputs, ...namespaces,
+      exec ./node host.mjs --isolated "\${10}" "\${11}"
+    `, 'copilot-check', ...inputs, ...namespaces, version, kernelSha,
   ], { cwd: '/', env: { HOME: '/run/home', PATH: '/usr/bin:/bin:/usr/sbin:/sbin', LANG: 'C.UTF-8' },
     stdio: 'inherit', timeout: 120000, killSignal: 'SIGKILL' });
 }
 
-async function run() {
+async function run(version, kernelSha) {
   assert.equal(process.pid, 1);
   assert.equal(process.cwd(), '/run');
   assert.deepEqual(Object.keys(networkInterfaces()), ['lo']);
@@ -115,7 +133,7 @@ async function run() {
   }
   try {
     await waitFor(async () => (await api('/api/system/bootProgress').catch(() => null))?.progress === 100);
-    assert.equal(await api('/api/system/version'), '3.8.12');
+    assert.equal(await api('/api/system/version'), version);
     assert.equal((await api('/api/system/getWorkspaceInfo')).workspaceDir, workspace);
     await api('/api/setting/setBazaar', { trust: true });
     const petal = await api('/api/petal/setPetalEnabled', { packageName: name, enabled: true });
@@ -436,5 +454,5 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   return { calls, cases, tools: byName };
 }
 
-if (process.argv[2] === '--isolated') await run();
-else isolate(...process.argv.slice(2));
+if (process.argv[2] === '--isolated') await run(process.argv[3], process.argv[4]);
+else await isolate(...process.argv.slice(2));

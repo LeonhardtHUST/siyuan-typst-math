@@ -17,6 +17,10 @@ import {
 } from "../formula-history/types.ts";
 
 export type HistorySettings = Readonly<{
+  /** 会话撤销与磁盘检查点独立。 */
+  undoSteps: number;
+  undoMemoryMiB: number;
+  undoMergeMs: number;
   enabled: boolean;
   /** 公式编辑期间自动捕获检查点的最小间隔（秒）。 */
   intervalSec: number;
@@ -30,6 +34,9 @@ export type HistorySettings = Readonly<{
 }>;
 
 export const defaultHistorySettings: HistorySettings = Object.freeze({
+  undoSteps: 100,
+  undoMemoryMiB: 16,
+  undoMergeMs: 600,
   enabled: true,
   intervalSec: 30,
   maxPerFormula: 50,
@@ -87,6 +94,22 @@ const readNumber = (
   return nearestOption(Math.trunc(value), options);
 };
 
+const undoBounds = {
+  undoSteps: [0, 500],
+  undoMemoryMiB: [1, 128],
+  undoMergeMs: [0, 2000],
+} as const;
+type UndoKey = keyof typeof undoBounds;
+
+function undoValue(key: UndoKey, value: unknown, invalid?: string[]) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    if (value !== undefined) invalid?.push(key);
+    return defaultHistorySettings[key];
+  }
+  const [min, max] = undoBounds[key];
+  return Math.max(min, Math.min(max, Math.trunc(value)));
+}
+
 export function parseHistorySettings(
   raw: unknown,
   warn: (message: string) => void = (message) => console.warn(message),
@@ -100,6 +123,9 @@ export function parseHistorySettings(
   const maxDocumentBytes = readNumber(raw.maxDocumentBytes, defaultHistorySettings.maxDocumentBytes, historyDocumentBytesOptions, invalid);
   const maxTotalBytes = readNumber(raw.maxTotalBytes, defaultHistorySettings.maxTotalBytes, historyTotalBytesOptions, invalid);
   const settings: HistorySettings = {
+    undoSteps: undoValue("undoSteps", raw.undoSteps, invalid),
+    undoMemoryMiB: undoValue("undoMemoryMiB", raw.undoMemoryMiB, invalid),
+    undoMergeMs: undoValue("undoMergeMs", raw.undoMergeMs, invalid),
     enabled,
     intervalSec,
     maxPerFormula,
@@ -139,6 +165,9 @@ export function createHistorySettingsStore(
   const update = (patch: Partial<HistorySettings>): Promise<HistorySettingsWriteResult> => {
     const run = async (): Promise<HistorySettingsWriteResult> => {
       const next: HistorySettings = {
+        undoSteps: undoValue("undoSteps", patch.undoSteps ?? current.undoSteps),
+        undoMemoryMiB: undoValue("undoMemoryMiB", patch.undoMemoryMiB ?? current.undoMemoryMiB),
+        undoMergeMs: undoValue("undoMergeMs", patch.undoMergeMs ?? current.undoMergeMs),
         enabled: patch.enabled ?? current.enabled,
         intervalSec: patch.intervalSec ?? current.intervalSec,
         maxPerFormula: patch.maxPerFormula ?? current.maxPerFormula,
@@ -273,7 +302,7 @@ const intervalLabel = (seconds: number): string =>
 
 /**
  * 历史设置条目。`bridge` 负责浏览器/清空动作，设置模块只渲染与持久化策略。
- * 返回的条目顺序即设置面板顺序：开关 → 捕获频率 → 保留 → 预算 → 浏览器。
+ * 返回的条目顺序即设置面板顺序：开关 → 捕获频率 → 保留 → 预算 → 会话撤销 → 浏览器。
  */
 export function buildHistorySettingsItems(
   documentRef: Pick<Document, "createElement">,
@@ -399,6 +428,29 @@ export function buildHistorySettingsItems(
     });
   }
 
+  for (const key of Object.keys(undoBounds) as UndoKey[]) {
+    const [min, max] = undoBounds[key];
+    const title = t("settings.history." + key + ".title");
+    const box = documentRef.createElement("div");
+    const input = documentRef.createElement("input");
+    input.setAttribute("type", "number");
+    input.setAttribute("class", "b3-text-field");
+    input.setAttribute("min", String(min));
+    input.setAttribute("max", String(max));
+    input.setAttribute("data-history-setting", key);
+    input.setAttribute("aria-label", title);
+    box.append(input);
+    const sync = () => { input.value = String(store.get()[key]); };
+    sync();
+    const update = createWriteBinding(attachStatus(documentRef, box), sync);
+    input.addEventListener("change", () => {
+      if (!input.value.trim()) return sync();
+      const value = undoValue(key, Number(input.value));
+      update(() => store.update({ [key]: value }));
+    });
+    items.push({ title, description: t("settings.history." + key + ".description", { min, max }), element: box });
+  }
+
   const browserBox = documentRef.createElement("div");
   {
     const summary = documentRef.createElement("div");
@@ -423,7 +475,18 @@ export function buildHistorySettingsItems(
     clear.textContent = t("settings.history.clear");
     browserBox.append(summary, open, clear);
     const status = attachStatus(documentRef, browserBox);
+    const disarm = () => {
+      clear.textContent = t("settings.history.clear");
+      if (status.textContent === t("historyUi.clearWarning")) status.textContent = "";
+    };
+    clear.addEventListener("blur", disarm);
     clear.addEventListener("click", () => {
+      if (clear.textContent !== t("historyUi.clearConfirm")) {
+        clear.textContent = t("historyUi.clearConfirm");
+        status.textContent = t("historyUi.clearWarning");
+        return;
+      }
+      disarm();
       void (async () => {
         status.textContent = t("settings.history.clearing");
         const result = await bridge.clearAll();

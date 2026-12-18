@@ -98,6 +98,22 @@ export function isCommitId(commit, legacy = false) {
     && (commit.length === 40 || commit.length === 64 || (legacy && commit.length >= 7 && commit.length < 40));
 }
 
+// A later scheduled host update must not invalidate a previously published ZIP.
+export function matchesStockTarget(repo, candidate, environment) {
+  const order = compareReleaseVersions(candidate?.releaseVersion, '0.3.0');
+  if (order === null || !environment) return false;
+  if (order < 0) return true;
+  if (!isCommitId(candidate.commit)) return false;
+  try {
+    const target = JSON.parse(execFileSync('git', ['show', candidate.commit + ':siyuan-target.json'],
+      { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+    return versionParts(target.version) !== null && /^[a-f0-9]{64}$/.test(target.linuxSha256)
+      && environment.stockVersion === target.version && environment.stockArchiveSha256 === target.linuxSha256;
+  } catch {
+    return false;
+  }
+}
+
 /** Bind the candidate's recorded commit to manifests in Git, not merely an asserted version. */
 export function releasePluginDigestAtCommit(repo, commit, version, legacy, expectedName) {
   if (!isCommitId(commit, legacy)) return null;

@@ -13,6 +13,7 @@ import {
 test("default editor preferences include host font size and relaxed line spacing", () => {
   assert.deepEqual(defaultEditorSettings, {
     autoInlineMath: true,
+    joinParagraphsOnInline: true,
     restoreSymbols: true,
     indentMode: "tab",
     indentWidth: 4,
@@ -131,6 +132,7 @@ test("inline margin px is clamped to 0..64, truncated and never becomes NaN", ()
 test("valid values are kept exactly and only `editor` is patched", () => {
   const parsed = parseEditorSettings({
     autoInlineMath: false,
+    joinParagraphsOnInline: false,
     restoreSymbols: false,
     indentMode: "spaces",
     indentWidth: 2,
@@ -146,6 +148,7 @@ test("valid values are kept exactly and only `editor` is patched", () => {
   });
   assert.deepEqual(parsed, {
     autoInlineMath: false,
+    joinParagraphsOnInline: false,
     restoreSymbols: false,
     indentMode: "spaces",
     indentWidth: 2,
