@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { buildPortableZip } from '../../src/features/formula-export/portable-zip.ts';
 import { buildReadinessReport } from '../../scripts/publication/release-readiness.mjs';
-import { candidateEvidenceDestinations, releaseEvidenceLayout, sha256 } from '../../scripts/publication/release-evidence.mjs';
+import { candidateEvidenceDestinations, releaseEvidenceLayout, matchesStockTarget, sha256 } from '../../scripts/publication/release-evidence.mjs';
 
 const name = 'siyuan-typst-math';
 const legacyVersion = '0.1.9';
@@ -354,4 +354,17 @@ test('0.1.10 requires three independent candidate-bound browser-menu receipts wi
   }
   fx.write(path, record);
   assertDrillsPass(await fx.report());
+});
+
+test('host drill uses the stock target at candidate commit even after the next sync', t => {
+  const fx = fixture(t);
+  const target = { version:'3.9.0', linuxSha256:'a'.repeat(64) };
+  fx.write('siyuan-target.json', target);
+  const commit = fx.commit('stock target', null, ['siyuan-target.json']);
+  const candidate = {releaseVersion:'0.3.0', commit};
+  const env = {stockVersion:target.version, stockArchiveSha256:target.linuxSha256};
+  fx.write('siyuan-target.json', {...target, version:'3.9.1'});
+  assert.ok(matchesStockTarget(fx.repo, candidate, env));
+  assert.ok(!matchesStockTarget(fx.repo, candidate, {...env, stockVersion:'3.9.1'}));
+  assert.ok(!matchesStockTarget(fx.repo, candidate, {...env, stockArchiveSha256:'b'.repeat(64)}));
 });

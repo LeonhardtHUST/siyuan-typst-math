@@ -4,7 +4,7 @@
 
 Write Typst in SiYuan’s native math editor. Use it for one expression, an entire document or all new formulas while keeping KaTeX available for existing notes.
 
-[User guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/USAGE.md) · [Copilot setup](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/COPILOT.md) · [Release notes](./RELEASE_NOTES.md) · [Credits](./CREDITS.md)
+[User guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/USAGE.md) · [Copilot setup](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/COPILOT.md) · [Release notes](./RELEASE_NOTES.md) · [Credits](./CREDITS.md)
 
 ## Quick start
 
@@ -43,6 +43,9 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 
 ## Edit and reference equations
 
+- Switch between Inline Math and Block Math at the top left. Select math blocks in a list and press Tab or Shift+Tab to change their level.
+- Reopen a formula in the same session to continue undoing or redoing edits. Adjust history limits in settings.
+
 - **Desktop editor** — Type `inf` for completions. Hold Ctrl (or ⌘ on Mac) and hover for help. Hover over a function or variable to see definitions, calls and references. Ctrl-click to jump to its definition. Right-click the code formatter to choose formatting rules.
 - **Long formulas** Drag the editor border to resize it. The scrollbar updates as you drag. Switching between numbering and references keeps the panel on the same side of the editor.
 - **Editor colors** Under Formulas → Editor colors, assign VS Code Light+, Dark+, IntelliJ IDEA Classic Light or Darcula to each SiYuan appearance. By default the editor follows SiYuan with Light+ and Dark+. Highlight current source line is on by default and covers the entire logical line, including wrapped text.
@@ -58,7 +61,7 @@ Try `\t{display(sum _(i=1)^n 1/i)}` for larger inline sums. For Typst content ou
 - **Reference formats** default to “Eq. (1)” within a document, “Vectors › Eq. (1)” within a notebook and “Math › Vectors › Eq. (1)” across notebooks. Matching titles get extra path detail. Set a template for each scope in settings or hover over a reference to edit its format. For example, `{sourcePath}Eq. {number}` gives “Math/Vectors/Eq. (1)”.
 - **Follow a reference** by hovering to preview the full path and formula, then clicking to jump. Use the return button to go back. Numbers follow the order in the target document. Right-click a broken reference and choose **Relink equation** to select a new target.
 - **Copy a whole formula** to get Markdown in plain text. Inline math uses `$…$`, and block math uses `$$` on separate lines. Copying part of the source leaves that selection unchanged.
-- **SiYuan Copilot** Chat starts with the global math engine. The toolbar shows a t for Typst or TeX for KaTeX. Click the icon to switch temporarily. Changing the global engine resets chat to match. Typst context includes editing guidance. Checks and edit previews flag parentheses that may become part of a subscript or superscript. The assistant can trace functions and variables, check references, export formulas and preview edits. These tools require a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/COPILOT.md).
+- **SiYuan Copilot** Chat starts with the global math engine. The toolbar shows a t for Typst or TeX for KaTeX. Click the icon to switch temporarily. Changing the global engine resets chat to match. Typst context includes editing guidance. Checks and edit previews flag parentheses that may become part of a subscript or superscript. The assistant can trace functions and variables, check references, export formulas and preview edits. These tools require a build with kernel tools. See [setup and permissions](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/COPILOT.md).
 
 ## Structure tags
 
@@ -80,10 +83,12 @@ Choose a regular or bold preset such as **Theorem 1.1**, **Thm. 1.1** or **定�
 
 ## Compatibility and maintenance
 
+The [development target](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/master/siyuan-target.json) tracks the official SiYuan release behind the latest stable siyuan-patch build. The minimum supported version is maintained separately.
+
 Selected features have been tested on the Windows Store and Linux desktop editions and in desktop browsers with Linux/Docker servers. **macOS, Android and iOS (including iPadOS) are experimental, with no real-device testing.** Mobile browsers are also experimental. Use SiYuan’s math toolbar on mobile and tap a formula to edit it.
 
 Use `https://` or `http://localhost` in a browser. Plain HTTP over a LAN address prevents resource verification and triggers a KaTeX fallback. The plugin bundles fonts including Chinese glyphs. Static SVG previews omit interactions and external images. Some Typst packages may be incompatible. Avoid untrusted Typst input in sensitive workspaces.
 
 Before upgrading or rolling back, export a preset backup in settings. Quit SiYuan, replace the plugin directory, restart and check that the plugin is enabled. Restoring replaces all presets, including document and formula overrides. Settings from the old plugin do not migrate automatically. To uninstall, disable the plugin and delete its directory.
 
-Before normalizing notation such as `oo` and `infinity` in bulk, close affected notes, pause sync and review the preview. Each workspace keeps only the latest local batch backup. See the [recovery guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.2.4/docs/USAGE.md#2d-统一公式写法).
+Before normalizing notation such as `oo` and `infinity` in bulk, close affected notes, pause sync and review the preview. Each workspace keeps only the latest local batch backup. See the [recovery guide](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.0/docs/USAGE.md#2d-统一公式写法).

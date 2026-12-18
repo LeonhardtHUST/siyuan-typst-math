@@ -46,6 +46,8 @@ node scripts/publication/prepare-candidate.mjs --workspace "$out" --supplement "
 digest=$(node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).npmStageDigest' "$out/final-candidate.json")
 ```
 
+按候选提交中的 siyuan-target.json 选择原版思源，核对官方 Linux 归档摘要，在宿主演练的 environment 记录 stockVersion 和 stockArchiveSha256。
+
 对已核验的前版公开包和本次 package.zip 运行 scripts/test/package-upgrade-drill.mjs，并在隔离的原版思源用合成笔记实测安装、渲染、升级和回退。按手册验证导出。演练只使用本次候选要求的基本流程及清单中受影响的附加场景，独立演练可并行。将两份真实脱敏演练记录与候选回执一并放入 docs/engineering/evidence/releases/<版本>/。修改随包文件后重新生成并重跑，禁止复用不同摘要的演练。用上一步实算 stageDigest 执行以下命令。
 
 ```sh

@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inventoryReleaseArchive, MAX_ARCHIVE_BYTES } from '../check-release.mjs';
 import {
   evidenceFilePath, isRegularFile, readEvidenceJson, releaseEvidenceLayout,
-  releasePluginDigestAtCommit, sha256,
+  releasePluginDigestAtCommit, matchesStockTarget, sha256,
 } from './release-evidence.mjs';
 import {
   isSha256, sourceOfferMode, supplementFileName, validBaselineReview,
@@ -240,7 +240,8 @@ export async function buildReadinessReport({ repo = repositoryRoot, allowDownloa
       id: 'host-upgrade-rollback-drill',
       label: '宿主级升级/回退演练绑定候选件',
       ok: browserMatrixOk && hostDrills.some((record) =>
-        validBoundDrill(record, candidate, release, 'host', drillContext) && pairedWithPackage(record)),
+        validBoundDrill(record, candidate, release, 'host', drillContext) && pairedWithPackage(record)
+        && (release.legacy || matchesStockTarget(repo, candidate, record.environment))),
       evidence: `${evidence(hostEvidence)}（宿主演练绑定归档，核对同一回退包与该版本要求的浏览器收据）`,
     },
     {
