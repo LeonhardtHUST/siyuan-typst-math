@@ -1,0 +1,54 @@
+{
+  "schema": "typst-final-candidate/1",
+  "releaseVersion": "0.2.3",
+  "preparedAt": "2026-12-18T11:21:45.512Z",
+  "archive": {
+    "path": "tmp/rel023/package.zip",
+    "sha256": "5e3b38fcb042b09705984015fa4e50a62c4550d03e1849be15ea454c513d9f03",
+    "bytes": 29125777,
+    "files": 104
+  },
+  "gate": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "publish"
+    ]
+  },
+  "npmStage": {
+    "files": 104,
+    "bytes": 34802660,
+    "assets": "packed"
+  },
+  "npmStageDigest": "b23894b8bfbab816bddd579f59525667631f1e7760f93cd273d4cc1ad04e61f4",
+  "smoke": {
+    "ok": true,
+    "cases": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "svg": 5,
+      "expectedErrors": 1,
+      "errorDiagnostics": 1,
+      "warningDiagnostics": 0
+    }
+  },
+  "reconcile": {
+    "ok": true,
+    "code": null,
+    "archiveSha256": "5e3b38fcb042b09705984015fa4e50a62c4550d03e1849be15ea454c513d9f03",
+    "assetsStorage": "packed"
+  },
+  "sbom": {
+    "path": "docs/engineering/evidence/releases/0.2.3/sbom.json",
+    "sha256": "cd80f75fabfd9fef1ee9383cb4c838f0495660232e25398196f1df2b3192ae8f",
+    "packages": 5
+  },
+  "localVerify": {
+    "path": "tmp/rel023/local-verify.json",
+    "sha256": "89bc45c9a924cf5885ee08607c0b3fffd372960e61cd55bc57e46696c2f94f6c"
+  },
+  "preparedBy": "scripts/publication/prepare-candidate.mjs",
+  "authorization": "This record does not grant permission to publish. Publication requires the policy gates in PUBLICATION_POLICY.json plus an explicit release decision.",
+  "commit": "17505896f96bc980f8473c2be31aa614099ca34c"
+}
