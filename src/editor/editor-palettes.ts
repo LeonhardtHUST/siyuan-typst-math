@@ -11,7 +11,9 @@
  * https://github.com/JetBrains/intellij-community/blob/master/platform/platform-resources/src/DefaultColorSchemesManager.xml
  * https://github.com/JetBrains/intellij-community/blob/master/platform/platform-api/resources/messages/EditorBundle.properties
  *
- * Map math symbols to constants and commands to keywords. Functions use
+ * In VS Code themes math symbols use the variable colour. Ordinary variables
+ * inherit the foreground, so repeated identifiers and constants do not form
+ * a solid band of saturated blue. Commands use keyword colours. Functions use
  * function-name colours. Unstyled punctuation inherits the text foreground.
  */
 export const editorPalettes = {
@@ -27,8 +29,8 @@ export const editorPalettes = {
     string: "#A31515",
     command: "#0000FF",
     keyword: "#0000FF",
-    symbol: "#0070C1",
-    identifier: "#001080",
+    symbol: "#001080",
+    identifier: "#000000",
     function: "#795E26",
     number: "#098658",
     bracket: "#000000",
@@ -45,8 +47,8 @@ export const editorPalettes = {
     string: "#CE9178",
     command: "#569CD6",
     keyword: "#569CD6",
-    symbol: "#4FC1FF",
-    identifier: "#9CDCFE",
+    symbol: "#9CDCFE",
+    identifier: "#D4D4D4",
     function: "#DCDCAA",
     number: "#B5CEA8",
     bracket: "#D4D4D4",

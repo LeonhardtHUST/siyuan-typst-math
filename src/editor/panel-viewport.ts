@@ -1,7 +1,9 @@
+import { animatePanelLayout } from "./panel-motion.ts";
+
 type Bounds = Pick<DOMRect, "left" | "top" | "right" | "bottom" | "width" | "height">;
 type Widget = "find" | "history" | "numbering" | "completion" | "picker";
 type Point = { left: number; top: number };
-type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null; dragged?: Point };
+type Popup = { element: HTMLElement; kind: Widget; anchor?: HTMLElement | null; dragged?: Point; slot?: number; motion?: Animation };
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 const records = new WeakMap<Element, {
@@ -47,7 +49,10 @@ function size(popup: Popup, view: Bounds, panelWidth: number) {
   const height = kind === "picker" ? Math.min(440,view.height) : kind === "history" ? Math.min(480, view.height * .6)
     : kind === "numbering" ? view.height
     : kind === "completion" ? Math.min(240, element.scrollHeight + 2) : element.scrollHeight + 2;
-  const minimum = kind === "history" ? 140 : kind === "numbering" ? element.scrollHeight + 2
+  // Keep a numbering dialog's slot for its lifetime. A loading message,
+  // empty tab or a late backlink response must not move the editor again.
+  const minimum = kind === "history" ? 140 : kind === "numbering"
+    ? (popup.slot ??= Math.max(element.scrollHeight + 2, element.hasAttribute?.("data-typst-reference-editor") ? 0 : 240))
     : kind === "completion" ? 96 : height;
   return { height, reserve: popup.dragged ? 0 : Math.min(height, minimum, Math.max(0, view.height - 108)) + 6 };
 }
@@ -128,6 +133,18 @@ export function installPanelViewport(panel: HTMLElement): () => void {
   let disposed = false;
   let frame = 0;
   let initial = true;
+  let motion: Animation | undefined;
+  let settledHeight = 0;
+  function stopMotion() {
+    motion?.cancel();
+    motion = undefined;
+  }
+  function interruptDrag(event: PointerEvent) {
+    if ((event.target as Element)?.closest?.('[class*="resize__"]')) stopMotion();
+  }
+  panel.addEventListener?.("pointerdown", interruptDrag, true);
+  win.addEventListener("resize", stopMotion);
+  win.visualViewport?.addEventListener("resize", stopMotion);
   let widened: { original: string; value: string } | undefined;
   function refresh() {
     if (disposed || !panel.isConnected || !panel.getClientRects().length) return;
@@ -160,7 +177,7 @@ export function installPanelViewport(panel: HTMLElement): () => void {
     const px = (value: string, fallback: number) => value.endsWith("px") ? parseFloat(value) : fallback;
     const desired = {
       left: px(original.left, panel.offsetLeft), top: px(original.top, panel.offsetTop),
-      width: panel.offsetWidth, height: panel.offsetHeight,
+      width: panel.offsetWidth, height: motion?.playState === "running" ? settledHeight : panel.offsetHeight,
     };
     const { left, top } = fitPanel(view, desired, reserve);
     set("left", left === desired.left ? original.left : left + "px");
@@ -188,7 +205,11 @@ export function installPanelViewport(panel: HTMLElement): () => void {
       if (kind === "history" || kind === "numbering" || kind === "picker" || element.popover === "manual") {
         const end = anchor?.getBoundingClientRect().right ?? left + desired.width;
         element.style.left = clamp(end - element.offsetWidth, view.left, view.right - element.offsetWidth) + "px";
-        element.style.top = (openAbove ? top - 6 - element.offsetHeight : top + desired.height + 6) + "px";
+        // Keep tab buttons under the pointer when a shorter tab replaces a
+        // taller one above the editor. Longer content scrolls inside its slot.
+        const space = kind === "numbering" ? Math.min(limit, needed - 6) : element.offsetHeight;
+        if (kind === "numbering" && openAbove) element.style.maxHeight = space + "px";
+        element.style.top = (openAbove ? top - 6 - space : top + desired.height + 6) + "px";
       } else {
         element.style.top = openAbove ? "auto" : "calc(100% + 6px)";
         element.style.bottom = openAbove ? "calc(100% + 6px)" : "auto";
@@ -198,6 +219,17 @@ export function installPanelViewport(panel: HTMLElement): () => void {
         if (active) revealOption(element, active);
       }
     }
+  }
+  function adjust(popup: Popup, closing: boolean) {
+    if (popup.kind === "completion" || typeof panel.animate !== "function") {
+      if (closing) schedule(); else refresh();
+      return;
+    }
+    const from = { top: panel.getBoundingClientRect().top, height: panel.offsetHeight };
+    stopMotion();
+    refresh();
+    settledHeight = panel.offsetHeight;
+    if (!disposed && panel.isConnected) motion = animatePanelLayout(panel, from, closing);
   }
   function schedule() {
     if (!disposed && !frame) frame = win.requestAnimationFrame(() => { frame = 0; refresh(); });
@@ -218,11 +250,11 @@ export function installPanelViewport(panel: HTMLElement): () => void {
     add(popup) {
       popups.add(popup);
       resize?.observe(popup.element);
-      refresh();
+      adjust(popup, false);
       return () => {
         resize?.unobserve(popup.element);
         popups.delete(popup);
-        schedule();
+        adjust(popup, true);
       };
     },
   });
@@ -230,6 +262,10 @@ export function installPanelViewport(panel: HTMLElement): () => void {
   return () => {
     disposed = true;
     records.delete(panel);
+    stopMotion();
+    panel.removeEventListener?.("pointerdown", interruptDrag, true);
+    win.removeEventListener("resize", stopMotion);
+    win.visualViewport?.removeEventListener("resize", stopMotion);
     if (frame) win.cancelAnimationFrame(frame);
     win.removeEventListener("resize", schedule);
     win.visualViewport?.removeEventListener("resize", schedule);
@@ -291,12 +327,20 @@ export function anchorToolDialog(element: HTMLDialogElement, origin: HTMLElement
 /** Context menus and non-fixed hosts have no editor viewport controller. */
 function standalonePlacement(panel: Element, popup: Popup, win: Window & typeof globalThis) {
   const { element, anchor } = popup;
+  let slot: { origin: number; top: number } | undefined;
   function refresh() {
     const view = editorViewport(win);
     const { height } = size(popup, view, view.width);
     element.style.maxHeight = height + "px";
     if (!popup.dragged && panel === panel.ownerDocument.body && anchor) {
-      placeFixed(element, view, nearOrigin(element, view, anchor));
+      const rect = anchor.getBoundingClientRect();
+      const point = nearOrigin(element, view, anchor);
+      if (popup.kind === "numbering") {
+        if (slot?.origin !== rect.top) slot = { origin: rect.top, top:point.top };
+        // Preserve the header position while a stationary trigger swaps tabs.
+        point.top = slot.top;
+      }
+      placeFixed(element, view, point);
       return;
     }
     const bounds = panel === panel.ownerDocument.body ? null : panel.getBoundingClientRect();
@@ -389,7 +433,21 @@ export function trackPanelPopup(panel: Element, element: HTMLElement, kind: Widg
   const fallback = !record && floating && win?.addEventListener && win.innerWidth
     ? standalonePlacement(panel, popup, win) : undefined;
   const dispose = record?.add(popup);
-  const refresh = record?.refresh ?? fallback?.refresh ?? (() => {});
+  const place = record?.refresh ?? fallback?.refresh ?? (() => {});
+  let last = {top:element.offsetTop, height:element.offsetHeight};
+  function refresh() {
+    if (kind !== "numbering" || popup.dragged) {
+      popup.motion?.cancel();
+      place();
+      return;
+    }
+    const from = popup.motion?.playState === "running" ?
+      {top:element.getBoundingClientRect().top, height:element.offsetHeight} : last;
+    popup.motion?.cancel();
+    place();
+    last = {top:element.offsetTop, height:element.offsetHeight};
+    if (last.height !== from.height) popup.motion = animatePanelLayout(element, from);
+  }
   const detach = floating && handle && win?.addEventListener ? dragPopup(handle, popup, win, refresh) : undefined;
-  return { refresh, dispose() { detach?.(); dispose?.(); fallback?.dispose(); } };
+  return { refresh, reposition: place, dispose() { popup.motion?.cancel(); detach?.(); dispose?.(); fallback?.dispose(); } };
 }

@@ -188,7 +188,7 @@ async function main() {
       box.setSelectionRange(pos, pos + 2, "backward");
       const pane = panel.querySelector(".protyle-util__scroll");
       await new Promise(resolve => requestAnimationFrame(resolve));
-      assert(box.scrollWidth === box.clientWidth && pane.scrollHeight > pane.clientHeight, "default wrap");
+      assert(box.scrollWidth === box.clientWidth && box.scrollHeight > box.clientHeight && pane.scrollHeight === pane.clientHeight, "default wrap");
       const wrap = panel.querySelector("[data-typst-native-wrap]");
       assert(wrap.getAttribute("aria-pressed") === "true" && box.wrap === "soft", "default wrap button");
       assert(panel.querySelector('.typst-editor-status [data-typst-assist-action="issues"]') &&
@@ -210,7 +210,7 @@ async function main() {
       assert(Math.abs(box.scrollLeft - overlay.scrollLeft) <= 1, "scroll drift near line end");
       box.wrap = "soft";
       await Promise.resolve();
-      assert(pane.scrollTop > 0 && box.scrollLeft === 0, "wrapped caret hidden outside host scroll pane");
+      assert(box.scrollTop > 0 && overlay.scrollTop === box.scrollTop && box.scrollLeft === 0, "wrapped caret hidden outside textarea");
       box.wrap = "off";
       await Promise.resolve();
       box.setSelectionRange(2, 2);
@@ -364,7 +364,7 @@ async function main() {
       const full = depth();
       assert(painted(box) && full > 48 && !box.getAnimations().length, "missing wrapped band " + full);
       const token = panel.querySelector("[data-typst-token=identifier]");
-      assert(token && getComputedStyle(token).color === "rgb(0, 16, 128)" &&
+      assert(token && getComputedStyle(token).color === "rgb(0, 0, 0)" &&
         getComputedStyle(box).backgroundColor === "rgb(255, 255, 255)", "Light+ source colors");
       paint(true);
       assert(getComputedStyle(token).color === "rgb(169, 183, 198)" &&
@@ -472,13 +472,21 @@ async function main() {
         assert(line.title === "L4 左键单击选中 右键单击管理编号与引用", "wrong desktop tooltip " + line.title);
         const marker = f.panel.querySelector("[data-typst-number-row]");
         assert(getComputedStyle(marker, "::before").transitionProperty.includes("transform"), "missing stripe transition");
+        const blank = f.panel.querySelector('[data-typst-source-line="2"]');
+        for (const action of [blank, marker, line]) {
+          const stripe = getComputedStyle(action, "::before");
+          assert(stripe.width === "3px" && stripe.opacity === "0", "missing or visible idle stripe on " + action.title);
+          assert(getComputedStyle(action).paddingLeft === "5px", "unaligned line numbers");
+        }
+        blank.click();
+        assert(f.box.selectionStart === 2 && f.box.selectionEnd === 2, "blank line selection");
         let selected;
         f.box.addEventListener("typst-number-row", e => selected = e.detail);
         line.click();
         assert(f.box.value.slice(f.box.selectionStart, f.box.selectionEnd) === " + x" && selected === undefined, "wrong source selection");
         line.dispatchEvent(new MouseEvent("contextmenu", {button:2, bubbles:true, cancelable:true}));
         assert(selected === 1, "wrong equation for continuation");
-      }, "typst", "a\n + b \\\nc\n + x\n + y");
+      }, "typst", "a\n\n + b \\\n + x\n + y");
     } finally { delete navigator.userAgent; }
   }));
   await attempt("line numbers select source lines and long-press opens numbering once", () => withFrames(() => withFixture(async f => {
@@ -880,7 +888,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 33 && passed === 33 ? 0 : 1;
+  exitCode = payload.results.length === 34 && passed === payload.results.length ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

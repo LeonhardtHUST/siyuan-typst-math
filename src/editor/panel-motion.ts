@@ -20,6 +20,24 @@ export function animatePanelOut(element: Element, id: string,
   return animation;
 }
 
+/** Animate between committed layouts, without scaling text or replacing the
+ * entrance transform. Native pointer resizing must never use this path. */
+export function animatePanelLayout(element: HTMLElement, from: {top: number; height: number}, closing = false) {
+  const duration = motionDuration(closing ? 140 : 180, element.ownerDocument.defaultView);
+  if (!duration || typeof element.animate !== "function") return;
+  const height = element.offsetHeight;
+  const dy = from.top - element.offsetTop;
+  if (!dy && height === from.height) return;
+  try {
+    const animation = element.animate([
+      { translate: "0 " + dy + "px", height: from.height + "px", maxHeight: from.height + "px" },
+      { translate: "0 0", height: height + "px", maxHeight: height + "px" },
+    ], {duration, easing: "cubic-bezier(.2,0,0,1)"});
+    animation.id = "typst-panel-layout";
+    return animation;
+  } catch { return; }
+}
+
 /** Keep at most one inert exit per popup kind. Refreshing candidates skips motion. */
 export function panelPopupMotion(id: string) {
   let entrance: Animation | undefined;

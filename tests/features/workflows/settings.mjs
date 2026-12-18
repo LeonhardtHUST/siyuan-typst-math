@@ -193,6 +193,11 @@ export async function editorColors() {
   check(field("editor.activeLine").checked, "source line enabled by default");
   verify(false, "vscode-light", true);
   verify(true, "vscode-dark", true);
+  for (const dark of [false,true]) {
+    const vars = colorSchemeVariables(store.get(),dark);
+    check(vars["--typst-editor-identifier"] === vars["--typst-editor-foreground"] &&
+      vars["--typst-editor-symbol"] === (dark ? "#9CDCFE" : "#001080"),"math token contrast");
+  }
   await set("editor.activeLine", false);
   verify(false, "vscode-light", false);
   verify(true, "vscode-dark", false);

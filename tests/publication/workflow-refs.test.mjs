@@ -32,7 +32,8 @@ test('the comparison base for a manual publish is the published version', () => 
   // Otherwise a failed publish followed by a workflow fix can never be retried, because
   // the parent commit already carries the new version.
   assert.match(workflow, /readPublishedVersion/);
-  assert.match(workflow, /npm', \['view', 'siyuan-typst-math', 'version', '--silent'\]/);
+  assert.ok(workflow.includes("execFileSync('gh', ['release', 'view'"));
+  assert.doesNotMatch(workflow, /npm view|npm', \['view'|registry\.npmjs\.org/);
 });
 
 test('every release carries the corresponding source offer', () => {

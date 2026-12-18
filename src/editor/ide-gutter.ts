@@ -89,16 +89,16 @@ const css = `
 /* SiYuan uses the native row spans to size the textarea. Keep them in flow. */
 .typst-ide-surface { --rail:17px; --digits:24px; margin-inline-start:calc(var(--digits) + var(--rail))!important; }
 .protyle-linenumber__rows:has(+ .typst-ide-surface) {
-  visibility:hidden; width:0!important; min-width:0!important; flex:0 0 0!important; padding-inline:0!important;
+  visibility:hidden; overflow:hidden; width:0!important; min-width:0!important; flex:0 0 0!important; padding-inline:0!important;
 }
-/* The host always measures wrapped lines. With soft wrapping disabled,
-   let the textarea own both scrollbars and keep its horizontal track visible. */
-.protyle-linenumber__rows:has(+ .typst-ide-surface > textarea[wrap="off"]) { overflow:hidden; }
+/* The host remeasures its hidden rows on mouseup. Keep their intrinsic
+   height for auto-sizing, but let the textarea handle overflow immediately
+   when the panel is constrained, including while lines are rewrapping. */
 .protyle-linenumber__rows:has(+ .typst-ide-surface > textarea[wrap="off"]) > span { height:1lh!important; }
-.protyle-util__scroll:has(> .fn__flex > .typst-ide-surface > textarea[wrap="off"]) {
+.protyle-util__scroll:has(> .fn__flex > .typst-ide-surface) {
   display:flex; flex-direction:column;
 }
-.protyle-util__scroll > .fn__flex:has(> .typst-ide-surface > textarea[wrap="off"]) {
+.protyle-util__scroll > .fn__flex:has(> .typst-ide-surface) {
   flex:1 1 auto; min-height:0;
 }
 .typst-ide-surface:focus-within [data-fold-caret] { box-shadow:1px 0 currentColor; }
@@ -120,18 +120,19 @@ const css = `
 .typst-ide-gutter [data-active] > :first-child { color:var(--typst-editor-foreground,var(--b3-theme-on-background)); }
 .typst-ide-gutter button { display:grid; place-items:center; appearance:none; padding:0; border:0; border-radius:4px; background:transparent;
   cursor:pointer; height:100%; width:100%; min-width:0; box-sizing:border-box; color:inherit; font:500 14px/1 monospace; }
-.typst-ide-gutter [data-typst-source-line] { font:inherit; -webkit-touch-callout:none; touch-action:pan-y pinch-zoom; }
-/* Use the line number as the hit target. The marker takes no layout space. */
-.typst-ide-gutter [data-typst-number-row] { position:relative; font:inherit; padding-inline-start:5px; }
-.typst-ide-gutter [data-typst-number-row]::before {
+/* Give every source line the same hit area, even between equation boundaries. */
+.typst-ide-gutter [data-typst-source-line] {
+  position:relative; font:inherit; padding-inline-start:5px; -webkit-touch-callout:none; touch-action:pan-y pinch-zoom;
+}
+.typst-ide-gutter [data-typst-source-line]::before {
   content:""; position:absolute; inset:12% auto 12% 2px; width:3px; transform:scale(.67,.66); transform-origin:left center; border-radius:2px;
-  background:var(--b3-theme-on-surface,#888); opacity:.38;
+  background:var(--b3-theme-primary,#4285cc); opacity:0;
 }
 .typst-ide-gutter [data-numbered]::before,
-.typst-ide-gutter [data-typst-number-row]:is(:hover,:focus-visible)::before {
-  transform:scale(1); background:var(--b3-theme-primary,#4285cc); opacity:1;
+.typst-ide-gutter [data-typst-source-line]:is(:hover,:focus-visible)::before {
+  transform:scale(1); opacity:1;
 }
-.typst-ide-gutter [data-typst-number-row]:hover { background:var(--b3-list-hover,#8883); }
+.typst-ide-gutter [data-typst-source-line]:is(:hover,:focus-visible) { background:var(--b3-list-hover,#8883); }
 .typst-ide-gutter button:focus-visible { outline:2px solid var(--b3-theme-primary); outline-offset:-2px; }
 .typst-ide-gutter button[data-typst-fold-start] {
   color:var(--typst-editor-gutter,var(--b3-theme-on-surface,#888)); background:none!important; box-shadow:none!important;

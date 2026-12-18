@@ -1,3 +1,5 @@
+import { formulaToolbarCss } from "../../src/editor/formula-toolbar.ts";
+import { defaultEditorSettings } from "../../src/features/settings/editor-settings.ts";
 import { installFormulaCopy } from "../../src/editor/formula-copy.ts";
 // Real DOM, native editing/selection, composition and mutation observers.
 // The host supplies an editor subtree and the documented protyle hooks.
@@ -416,6 +418,46 @@ export async function verifyEditing(report) {
       await Promise.resolve();
       check(!moved, "moved focus after disposal");
     }, {enter, labels:fail, onPanelReady:fail});
+  });
+
+  await attempt("wrapped textarea owns overflow at open and throughout a resize", async () => {
+    const {root, panel, box, row, detail, overlay} = host();
+    const editor = createNativeMathEditorEnhancer({
+      resolveDialect: () => "typst", assistance: {read:() => defaultEditorSettings, preferred:word => word},
+    });
+    try {
+      const style = document.createElement("style");
+      style.textContent = formulaToolbarCss + ".fn__flex-column { display:flex;flex-direction:column }";
+      root.append(style);
+      panel.style.cssText += ";display:flex;flex-direction:column;max-height:180px";
+      panel.querySelector(".block__icons").appendChild(document.createElement("div")).dataset.typstFormulaToolbar = "";
+      const pane = row.parentElement;
+      row.className = "fn__flex";
+      // SiYuan remeasures this mirror on mouseup. It can lag the actual
+      // wrapped content in either direction during a drag.
+      row.firstElementChild.innerHTML = '<span style="display:block;height:220px"></span>';
+      box.style.height = "";
+      box.style.overflow = "hidden";
+      box.value = "x + y + ".repeat(32);
+      panel.style.width = "240px";
+      check(editor.enhance(detail), "open long draft");
+      const frame = () => new Promise(resolve=>requestAnimationFrame(resolve));
+      await frame();
+      const overflows = () => box.scrollHeight > box.clientHeight;
+      check(getComputedStyle(box).overflowY === "auto" && overflows() && pane.scrollHeight <= pane.clientHeight, "first open");
+      panel.style.width = "720px";
+      check(!overflows() && pane.scrollHeight <= pane.clientHeight, "stale mirror forced scroll");
+      panel.style.width = "210px";
+      check(overflows(), "missing live scroll range");
+      await frame();
+      await frame();
+      check(Math.abs(overlay().clientWidth - box.clientWidth) <= 2, "paint covers scrollbar");
+      box.scrollTop = 43;
+      box.dispatchEvent(new Event("scroll"));
+      check(box.scrollTop === 43 && overlay().scrollTop === 43, "live scrolling");
+      panel.style.maxHeight = panel.style.height = "640px";
+      check(!overflows(), "stale scroll after expanding height");
+    } finally { editor.dispose(); root.remove(); }
   });
 
   await attempt("literal source, plain fallback, settings and scroll synchronization", async () => {

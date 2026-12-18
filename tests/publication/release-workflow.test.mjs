@@ -58,7 +58,8 @@ test('the plan job reads both manifests and the parent version through release-p
   assert.match(plan, /fetch-depth: 2/);
   assert.match(plan, /node scripts\/publication\/release-plan\.mjs/);
   assert.match(plan, /--input/);
-  assert.match(plan, /readVersionAt\('HEAD\^'\)/);
+  assert.ok(plan.includes("if (eventName !== 'push') return readPublishedVersion();"));
+  assert.match(plan, /return readVersionAt\(before\)/);
   assert.match(plan, /\$\{revision\}:package\.json/);
   assert.match(plan, /'fetch', '--no-tags', '--depth=1', 'origin', before/);
   assert.match(plan, /EVENT_BEFORE: \$\{\{ github\.event\.before \}\}/);

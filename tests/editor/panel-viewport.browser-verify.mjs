@@ -376,6 +376,38 @@ function verify({ createNativeMathEditorEnhancer, openLabelDialog, panelPopupMot
     check(draft.element.offsetLeft + draft.element.offsetWidth === width - 8, "draft near source");
     draft.element.dispatchEvent(new win.Event("cancel", { cancelable: true }));
     check(!draft.element.isConnected, "draft cancel cleanup");
+    if (width === 920) {
+      panel.style.height = "460px";
+      panel.style.top = "60px";
+      win.matchMedia = () => ({ matches: false });
+      const root = doc.createElement("div");
+      root.innerHTML = '<header><strong>Title</strong><button class="b3-button">×</button></header><div style="height:285px"></div>';
+      const header = root.firstElementChild;
+      const tool = mountToolPopup(root, header, "numbering", motion, anchor, () => {});
+      const finish = el => el.getAnimations().forEach(a => a.finish());
+      const layout = el => el.getAnimations().find(a => a.id === "typst-panel-layout");
+      check(layout(panel), "editor failed to make room smoothly");
+      finish(panel);
+      finish(root);
+      const y = root.offsetTop, editorTop = panel.offsetTop, editorHeight = panel.offsetHeight;
+      check(editorHeight < 460, "large editor did not yield space");
+      check(Math.abs(header.firstElementChild.getBoundingClientRect().top -
+        header.lastElementChild.getBoundingClientRect().top) < 1, "misaligned title");
+      for (const h of [68, 380, 120]) {
+        root.lastElementChild.style.height = h + "px";
+        tool.refresh();
+        check(layout(root), "missing tab resize motion");
+        finish(root);
+        check(root.offsetTop === y && panel.offsetTop === editorTop && panel.offsetHeight === editorHeight,
+          "switching tabs moved the header or editor");
+      }
+      tool.close();
+      check(layout(panel), "editor failed to restore smoothly");
+      finish(panel);
+      check(panel.offsetHeight === 460, "editor height not restored");
+      motion.reset();
+      panel.style.height = "200px";
+    }
     win.matchMedia = matchMedia;
     for (const kind of ["history", "numbering"]) {
       const root = doc.createElement("div");
