@@ -74,7 +74,7 @@ export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "nu
     paint(false);
     doc.removeEventListener("pointerdown", outside, true);
     doc.removeEventListener("keydown", escape, true);
-    doc.removeEventListener("scroll", placement.refresh, true);
+    doc.removeEventListener("scroll", placement.reposition, true);
     placement.dispose();
     onClose();
     if (restore && !immediate && returnTo?.isConnected) returnTo.focus?.({ preventScroll: true });
@@ -83,7 +83,7 @@ export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "nu
   }
   doc.addEventListener("pointerdown", outside, true);
   doc.addEventListener("keydown", escape, true);
-  doc.addEventListener("scroll", placement.refresh, true);
+  doc.addEventListener("scroll", placement.reposition, true);
   paint(true);
   motion.open(root);
   return { close, refresh() { if (!closed) placement.refresh(); } };
@@ -105,6 +105,7 @@ export const toolPopupCss = `
   padding:4px 6px 4px 12px !important; border-bottom:1px solid var(--b3-border-color,#ddd);
 }
 [data-typst-tool-header] > strong {
+  display:flex; align-items:center; gap:3px; margin:0; padding:0; min-height:24px;
   font-size:12px; font-weight:500; line-height:18px; color:var(--b3-theme-on-surface);
 }
 [data-typst-tool-header] button.b3-button {

@@ -55,6 +55,7 @@ jobs:
 
       - name: Build release plan input
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_REPOSITORY: ${{ github.repository }}
           EVENT_REF: ${{ github.ref }}
@@ -74,7 +75,7 @@ jobs:
           const initialPush = eventName === 'push' && /^0+$/.test(process.env.EVENT_BEFORE ?? '');
           // For push events compare against the commit the branch pointed to before
           // this push (github.event.before), so a multi-commit push cannot hide a
-          // downgrade behind an intermediate commit. Manual runs compare with HEAD^.
+          // downgrade behind an intermediate commit. Manual runs use the latest GitHub release.
           // Any failure leaves previousVersion undefined and the plan fails closed.
           const readVersionAt = (revision) => {
             try {
@@ -83,22 +84,16 @@ jobs:
               return undefined;
             }
           };
-          // The comparison base is the last *published* version, not the previous commit:
-          // a workflow fix commit must not hide an unpublished version bump, and a manual
-          // dispatch should publish whatever is checked in if the registry is behind.
+          // A workflow fix may have the same version as its parent. Compare
+          // manual dispatches with the last release, independent of npm replication.
           const readPublishedVersion = () => {
-            try {
-              const raw = execFileSync('npm', ['view', 'siyuan-typst-math', 'version', '--silent'], {
-                encoding: 'utf8',
-                stdio: ['ignore', 'pipe', 'ignore'],
-              }).trim();
-              return /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(raw) ? raw : undefined;
-            } catch {
-              return undefined;
-            }
+            const tag = execFileSync('gh', ['release', 'view', '--repo', process.env.EVENT_REPOSITORY,
+              '--json', 'tagName', '--jq', '.tagName'], { encoding: 'utf8' }).trim();
+            if (!/^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(tag)) throw new Error('Invalid release tag');
+            return tag.slice(1);
           };
           const readParentVersion = () => {
-            if (eventName !== 'push') return readPublishedVersion() ?? readVersionAt('HEAD^');
+            if (eventName !== 'push') return readPublishedVersion();
             const before = process.env.EVENT_BEFORE ?? '';
             if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(before)) return undefined;
             try {

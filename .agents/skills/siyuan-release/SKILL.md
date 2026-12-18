@@ -57,6 +57,6 @@ node scripts/publication/release-readiness.mjs --require-ready --allow-download 
 评审聚焦上次发布以来的差异。按提交 SHA 复用同一运行结果，失败先定位变化或失败步骤。对每个新发布的包仍校验整体摘要，再逐项审核差异。安装前以远端实际版本和本版清单比较，已是目标版本且文件与运行状态一致时无需重复安装。
 
 - 就绪检查全部通过后提交证据，复跑清点并核对最终变更。推送分支，向 master 开 PR。用 `gh pr checks "$pr" --watch` 等待检查，确认独立评审和检查对应同一 head。按手册使用 merge commit 保留候选祖先。
-- 记录合并 SHA。用 `gh run list --commit "$sha" --json databaseId,workflowName,status,conclusion,url` 确认对应的 Release 和 Validate plugin。跟踪发布作业，核对同一提交的 GitHub Release 创建成功且 `npm publish` 成功即视为发版成功。旧工作流仍在执行只读回读时，使用 `gh run view "$id" --json jobs,headSha` 核对上述步骤后停止等待。发布步骤失败时检查日志和已创建的产物，禁止重复发布已有版本。
+- 记录合并 SHA。设置 `GH_REPO` 后执行 `bash .agents/skills/siyuan-release/scripts/watch-publish.sh "$sha"`。只监听该提交的 Release 工作流。创建 GitHub Release 和 `npm publish` 两步成功后立即结束，不等待其他作业、回读、集市同步或并行验证。监听中断时重新检查同一运行的步骤。发布步骤失败时检查日志和已创建的产物，禁止重复发布已有版本。
 - 不自动查询或等待 npm registry、latest、provenance 或思源集市同步，不生成发布后回读 PR。仅在用户明确要求核验时使用 `gh workflow run verify-publication.yml -f run_id="$release_id"` 做独立只读回读。手动核验不改变发布结论。
 - 仅在要求安装时，核准目标并备份插件和设置，使用与候选逐字节相同的公开包。核验启用状态、宿主返回的版本、运行文件和工具注册，失败恢复旧版。汇报发布链接、CI 结论、部署结果和未验证项。不要把服务器凭据或用户数据写入仓库。

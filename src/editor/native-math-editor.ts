@@ -838,7 +838,7 @@ export function createNativeMathEditorEnhancer(
     }
     writeTrackedStyle(editor, textarea, "overflow-x", wrap ? "hidden" : "auto");
     if (editor.originalParent.querySelector?.(".protyle-linenumber__rows")) {
-      writeTrackedStyle(editor, textarea, "overflow-y", wrap ? "hidden" : "auto");
+      writeTrackedStyle(editor, textarea, "overflow-y", "auto");
     }
     if (wrap) textarea.scrollLeft = 0;
   };

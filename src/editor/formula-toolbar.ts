@@ -31,9 +31,6 @@ pre[data-typst-highlight] { background: transparent !important; }
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
-.protyle-util__scroll > .fn__flex:has(> .typst-ide-surface) {
-  min-height: 100%;
-}
 .block__icons:has(> [data-typst-formula-toolbar]) {
   flex: none;
   min-height: 34px;
@@ -41,6 +38,9 @@ pre[data-typst-highlight] { background: transparent !important; }
   padding-inline: 9px 6px;
 }
 .block__icons:has(> [data-typst-formula-toolbar]) > .resize__move {
+  align-self: center;
+  line-height: 20px;
+  padding-block: 0;
   min-width: clamp(40px, 15%, 80px);
   font-size: 12px;
   font-weight: 400;
