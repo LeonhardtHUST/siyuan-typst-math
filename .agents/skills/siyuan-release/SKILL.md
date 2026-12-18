@@ -63,6 +63,14 @@ node scripts/publication/release-readiness.mjs --require-ready --allow-download 
 - 不自动查询或等待 npm registry、latest、provenance 或思源集市同步，不生成发布后回读 PR。仅在用户明确要求核验时使用 `gh workflow run verify-publication.yml -f run_id="$release_id"` 做独立只读回读。手动核验不改变发布结论。
 - 仅在要求安装时，核准目标并备份插件和设置，使用与候选逐字节相同的公开包。核验启用状态、宿主返回的版本、运行文件和工具注册。工具注册按下节核验，确认失败后恢复旧版。汇报发布链接、CI 结论、部署结果和未验证项。不要把服务器凭据或用户数据写入仓库。
 
+## 本机安装入口
+
+仅在用户要求安装时使用同级 `local/` 目录中的本机工具。脚本、测试、连接配置和临时材料只留在本机。禁止强制暂存、上传整个技能目录或将私有材料放入 CI 和发布包。新克隆默认没有这些文件，缺失时从可信本地副本恢复。
+
+1. 从仓库根目录设置 `h=.agents/skills/siyuan-release/local`。用 `git check-ignore -q "$h/install.py"` 确认忽略生效，`git ls-files -- "$h"` 必须无输出。阅读本机 `$h/README.md`，运行 `python3 -B "$h/test_local.py"`。
+2. 运行 `python3 -B "$h/install.py" preflight`。预检不需要安装包、备份路径或额外位置参数。曾因裁剪安装脚本后残留读取压缩包位置参数的代码，导致预检在连接成功后立即退出。保持独立子命令和无包预检回归测试，禁止按行号拼接脚本。
+3. 确认目标、版本和工具基线后运行 `python3 -B "$h/install.py" install --previous "$old_zip" --release "$public_zip"`。仅安装分支读取发布包并执行备份和替换。返回已是目标版本时无需再次替换。连接中断时先重新预检，再判断是否需要恢复。
+
 ## 安装时核验 MCP 工具注册
 
 安装 0.2.4 时，思源 3.9.0 将部分长工具名的主体截短至 23 个字符，并在注册名末尾附加哈希。旧校验只取 `name.split('__')[2]` 与完整目录名比较，把 4 个已注册的工具误判为缺失，触发了回退。截断长度和哈希格式可能随宿主版本变化，禁止写死。

@@ -171,6 +171,8 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onV
     let anchor = 0;
     let composing = false;
     let editing = false;
+    // Keep Enter available for repeated replacements while the field has focus.
+    let undoReplacement = false;
     const toggle = button(root, "toggle", label("切换替换", "Toggle replace"), "M6 3l5 5-5 5", () => {
       showReplace(second.hidden);
       (second.hidden ? query : replacement).focus();
@@ -315,6 +317,7 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onV
       }
       if (signal.aborted) return;
       if (focus instanceof win.HTMLElement && root.contains(focus)) focus.focus({ preventScroll: true });
+      undoReplacement = box.value !== source;
       anchor = from + text.length + (from === to ? 1 : 0);
       update(anchor);
     }
@@ -332,12 +335,27 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onV
       root.removeAttribute("data-typst-find");
       motion.close(root, () => root.remove(), !animate);
     }
-    root.addEventListener("compositionstart", () => { composing = true; });
+    root.addEventListener("input", () => { undoReplacement = false; });
+    root.addEventListener("compositionstart", () => { composing = true; undoReplacement = false; });
     root.addEventListener("compositionend", () => { composing = false; update(anchor); });
     query.oninput = () => { if (!composing) update(anchor); };
     root.onkeydown = e => {
       e.stopPropagation();
-      if (e.isComposing || composing) return;
+      if (e.isComposing || composing || e.keyCode === 229 || e.defaultPrevented) return;
+      if (undoReplacement && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey &&
+          e.key.toLowerCase() === "z" && !box.disabled && !box.readOnly && box.isConnected) {
+        e.preventDefault();
+        undoReplacement = false;
+        box.focus({ preventScroll: true });
+        if (signal.aborted || doc.activeElement !== box) return;
+        // The formula session cancels beforeinput when it handles the undo.
+        // With session history disabled, use the browser's native edit stack.
+        const undo = new win.InputEvent("beforeinput", {
+          inputType: "historyUndo", bubbles: true, cancelable: true,
+        });
+        if (box.dispatchEvent(undo)) doc.execCommand?.("undo");
+        return;
+      }
       if (e.key === "Escape") { e.preventDefault(); close(); }
       else if (e.key === "F3") { e.preventDefault(); move(e.shiftKey ? -1 : 1); }
       else if (e.key === "Enter" && (e.target === query || e.target === replacement)) {
@@ -348,6 +366,7 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onV
       }
     };
     box.addEventListener("input", e => {
+      undoReplacement = false;
       if (editing || (e as InputEvent).isComposing) return;
       anchor = box.selectionStart;
       update(anchor, false);
