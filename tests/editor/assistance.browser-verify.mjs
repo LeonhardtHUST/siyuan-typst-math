@@ -155,24 +155,56 @@ async function main() {
   await withFrames(() => verifyEditing(attempt));
   await attempt("formula type picker, conversion and undo", async () => {
     const panel = document.createElement("div");
-    panel.innerHTML = '<div class="block__icons"><span class="resize__move">Original</span></div><textarea></textarea>';
+    panel.innerHTML = '<div class="block__icons"><span class="resize__move">Original</span><div data-typst-formula-toolbar></div></div><textarea></textarea>';
+    const style = document.createElement("style");
+    style.textContent = formulaToolbarCss;
+    document.head.append(style);
     document.body.append(panel);
     try {
       let changes = 0;
       for (const [locale, label] of [["zh_CN", "行内公式,公式块"], ["en_US", "Inline Math,Block Math"]]) {
         setLocaleForTesting(locale);
         const dispose = installFormulaTypeSelect(panel, panel.querySelector("textarea"), "inline", () => changes++);
-        const select = panel.querySelector("select");
-        assert(Array.from(select.options, option => option.text).join() === label && select.value === "inline", "type labels");
-        select.dispatchEvent(new Event("change"));
-        select.value = "block";
-        select.dispatchEvent(new Event("change"));
+        const trigger = panel.querySelector("[data-typst-math-type]");
+        const key = key => trigger.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles:true, cancelable:true}));
+        const menu = () => panel.querySelector('[role=listbox]');
+        trigger.click();
+        const options = menu().querySelectorAll('[role=option]');
+        assert(Array.from(options, option => option.textContent).join() === label &&
+          options[0].getAttribute("aria-selected") === "true", "type labels");
+        const bounds = Array.from(options, option => {
+          const text = document.createRange();
+          text.selectNodeContents(option.firstChild);
+          return { label: text.getBoundingClientRect(), mark: option.querySelector("svg").getBoundingClientRect() };
+        });
+        assert(bounds[0].label.left === bounds[1].label.left && bounds[0].mark.right === bounds[1].mark.right &&
+          bounds.every(item => item.label.right < item.mark.left), "type labels left, checkmarks right");
+        assert(menu().offsetWidth >= 120 && menu().getBoundingClientRect().top >= trigger.getBoundingClientRect().bottom,
+          "menu covered trigger");
+        key("ArrowDown");
+        key("Escape");
+        assert(!menu() && document.activeElement === trigger && trigger.getAttribute("aria-expanded") === "false", "escape");
+        trigger.click();
+        assert(panel.querySelectorAll(".typst-math-type-menu").length === 1, "duplicate menu");
+        menu().firstElementChild.click();
+        key("Enter");
+        key("ArrowDown");
+        key("Enter");
+        trigger.click();
+        document.documentElement.style.setProperty("--typst-motion-factor", "0");
+        document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles:true }));
+        assert(!panel.querySelector(".typst-math-type-menu"), "zero motion should remove the menu immediately");
+        document.documentElement.style.removeProperty("--typst-motion-factor");
+        trigger.click();
         dispose();
         assert(panel.textContent === "Original", "reused title");
       }
       assert(changes === 2, "repeated conversion");
       await verifyConversion();
-    } finally { panel.remove(); setLocaleForTesting("zh_CN"); }
+    } finally {
+      document.documentElement.style.removeProperty("--typst-motion-factor");
+      style.remove(); panel.remove(); setLocaleForTesting("zh_CN");
+    }
   });
   await attempt("formula selection keys", verifyFormulaSelectionKeys);
   await attempt("Ctrl+R replacements undo from the widget without stealing field edits", async () => {
@@ -181,9 +213,19 @@ async function main() {
     panel.innerHTML = '<div class="block__icons"><button></button></div><textarea>x+x</textarea>';
     document.body.append(panel);
     const box = panel.querySelector("textarea");
+    // SiYuan stops bubbling in its own native textarea listener.
+    box.addEventListener("keydown", event => event.stopPropagation());
+    let shortcutReplace = "Ctrl+H";
+    const received = [];
+    const host = event => {
+      if (event.defaultPrevented || !event.ctrlKey) return;
+      received.push(event.key);
+      if (event.key === "r" || event.key === "k") event.preventDefault();
+    };
+    window.addEventListener("keydown", host);
     const session = createFormulaSessions({undoSteps:20, undoMemoryMiB:1, undoMergeMs:1000}).mount(box);
     const tools = installFormulaPanelTools(panel, box, panel.querySelector("button"), {
-      read: () => ({...defaultEditorSettings, shortcutReplace:"Ctrl+R"}), subscribe: () => () => {},
+      read: () => ({...defaultEditorSettings, shortcutReplace}), subscribe: () => () => {},
     }, null);
     panel.addEventListener("keydown", e => tools.handleKeyDown(e), true);
     const press = (key, ctrlKey = true) => !document.activeElement.dispatchEvent(
@@ -197,7 +239,13 @@ async function main() {
     };
     try {
       box.focus();
-      assert(press("r"), "configured replace shortcut ignored");
+      assert(press("r") && press("k") && received.join() === "r,k", "host fallback skipped or duplicated");
+      assert(!press("c") && received.length === 2, "clipboard escaped the textarea");
+      assert(!press("u") && received.length === 3, "unbound command suppressed");
+      shortcutReplace = "Ctrl+R";
+      assert(press("r") && received.length === 3, "configured replace shortcut ignored");
+      shortcutReplace = "Ctrl+H";
+      assert(press("r") && received.join() === "r,k,u,r", "find field blocked host fallback");
       type("query", "x");
       type("replacement", "y");
       press("Enter", false);
@@ -217,7 +265,12 @@ async function main() {
       session.dispose();
       press("Enter", false);
       assert(box.value === "b+c" && press("z") && box.value === "b+x", "native undo without session history");
-    } finally { tools.dispose(); session.dispose(); panel.remove(); }
+      window.removeEventListener("keydown", host);
+      box.focus();
+      assert(press("r"), "unbound Ctrl+R would reload the draft");
+      tools.dispose();
+      assert(!press("r"), "disposed editor still intercepted Ctrl+R");
+    } finally { window.removeEventListener("keydown", host); tools.dispose(); session.dispose(); panel.remove(); }
   });
   await attempt("word wrap preserves the caret, horizontal scroll and folded text", () => withFrames(async () => {
     const panel = document.createElement("div"), element = document.createElement("div");

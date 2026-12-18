@@ -662,6 +662,7 @@ export function installAssistance(
   }
   function key(e: KeyboardEvent) {
     if (!panel.contains(e.target as Node) && !hovered) return;
+    if (e.key === "Escape" && (e.target as Element)?.matches?.('[data-typst-math-type][aria-expanded=true]')) return;
     if ((mode === "rules" || mode === "menu" || mode === "issues") && popup.contains(e.target as Node) && e.key !== "Escape") return;
     if (e.key === "Escape" && e.type === "keydown" && (mode || !folded.hidden)) {
       e.preventDefault();
