@@ -31,6 +31,7 @@ import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/a
 import { createNativeMathEditorEnhancer } from ${JSON.stringify(path.join(root, "src/editor/native-math-editor.ts"))};
 import { formulaToolbarCss, installFormulaToolbar } from ${JSON.stringify(path.join(root, "src/editor/formula-toolbar.ts"))};
 import { installFormulaPanelTools } from ${JSON.stringify(path.join(root, "src/editor/formula-panel-tools.ts"))};
+import { createFormulaSessions } from ${JSON.stringify(path.join(root, "src/features/formula-history/session.ts"))};
 import { installFormulaFind } from ${JSON.stringify(path.join(root, "src/editor/formula-find.ts"))};
 import { typstSettingsStyles } from ${JSON.stringify(path.join(root, "src/features/settings/settings-layout.ts"))};
 import { colorSchemeVariables, parseColorScheme } from ${JSON.stringify(path.join(root, "src/features/settings/color-scheme-settings.ts"))};
@@ -174,6 +175,50 @@ async function main() {
     } finally { panel.remove(); setLocaleForTesting("zh_CN"); }
   });
   await attempt("formula selection keys", verifyFormulaSelectionKeys);
+  await attempt("Ctrl+R replacements undo from the widget without stealing field edits", async () => {
+    const panel = document.createElement("div");
+    panel.className = "protyle-util";
+    panel.innerHTML = '<div class="block__icons"><button></button></div><textarea>x+x</textarea>';
+    document.body.append(panel);
+    const box = panel.querySelector("textarea");
+    const session = createFormulaSessions({undoSteps:20, undoMemoryMiB:1, undoMergeMs:1000}).mount(box);
+    const tools = installFormulaPanelTools(panel, box, panel.querySelector("button"), {
+      read: () => ({...defaultEditorSettings, shortcutReplace:"Ctrl+R"}), subscribe: () => () => {},
+    }, null);
+    panel.addEventListener("keydown", e => tools.handleKeyDown(e), true);
+    const press = (key, ctrlKey = true) => !document.activeElement.dispatchEvent(
+      new KeyboardEvent("keydown", {key, ctrlKey, bubbles:true, cancelable:true}));
+    const field = name => panel.querySelector('[data-find-action="' + name + '"]');
+    const type = (name, value) => {
+      const input = field(name);
+      input.focus();
+      input.value = value;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    };
+    try {
+      box.focus();
+      assert(press("r"), "configured replace shortcut ignored");
+      type("query", "x");
+      type("replacement", "y");
+      press("Enter", false);
+      assert(box.value === "y+x", "single replace");
+      assert(press("z") && box.value === "x+x", "Ctrl+Z missed the replacement");
+      assert(press("y") && box.value === "y+x", "redo single replacement");
+      press("z");
+      type("replacement", "a\\nb");
+      field("regex").click();
+      field("replace-all").click();
+      assert(box.value === "a\nb+a\nb", "multiline replace all");
+      assert(press("z") && box.value === "x+x", "replace all must undo in one step");
+      type("replacement", "b");
+      press("Enter", false);
+      type("replacement", "c");
+      assert(!press("z") && box.value === "b+x", "stole field undo");
+      session.dispose();
+      press("Enter", false);
+      assert(box.value === "b+c" && press("z") && box.value === "b+x", "native undo without session history");
+    } finally { tools.dispose(); session.dispose(); panel.remove(); }
+  });
   await attempt("word wrap preserves the caret, horizontal scroll and folded text", () => withFrames(async () => {
     const panel = document.createElement("div"), element = document.createElement("div");
     panel.className = "protyle-util";
@@ -913,7 +958,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 36 && passed === payload.results.length ? 0 : 1;
+  exitCode = payload.results.length === 37 && passed === payload.results.length ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

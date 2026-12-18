@@ -24,3 +24,6 @@ reset8.json
 /SHA256SUMS
 tmp-tsc.log
 tmp-tsc-2.log
+
+# Machine-local release harness, private inputs and receipts
+/.agents/skills/siyuan-release/local/
