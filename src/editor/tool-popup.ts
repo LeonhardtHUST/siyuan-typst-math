@@ -1,3 +1,4 @@
+import { installShortcutFallback } from "./shortcut-fallback.ts";
 import { phoneTouchMedia } from "./control-density.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
 import { anchorToolDialog, trackPanelPopup } from "./panel-viewport.ts";
@@ -44,6 +45,7 @@ export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "nu
   root.setAttribute("tabindex", "-1");
   header.setAttribute("data-typst-tool-header", "");
   doc.body.append(root);
+  const detachFallback = installShortcutFallback(root);
   const placement = trackPanelPopup(anchor?.panel ?? doc.body, root, kind, toggle ?? origin, header);
   let closed = false;
   function paint(open: boolean) {
@@ -71,6 +73,7 @@ export function mountToolPopup(root: HTMLElement, header: HTMLElement, kind: "nu
   function close(immediate = false, restore = true) {
     if (closed) return;
     closed = true;
+    detachFallback();
     paint(false);
     doc.removeEventListener("pointerdown", outside, true);
     doc.removeEventListener("keydown", escape, true);

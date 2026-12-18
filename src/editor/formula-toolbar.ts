@@ -55,23 +55,68 @@ pre[data-typst-highlight] { background: transparent !important; }
   display: flex;
   align-items: center;
 }
-.resize__move > select[data-typst-math-type] {
-  font: inherit;
-  line-height: normal;
-  color: inherit;
-  background-color: transparent;
-  border: 0;
-  border-radius: 5px;
-  padding: 0 2px;
+.resize__move > button[data-typst-math-type] {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
   height: 24px;
+  font: inherit;
+  color: var(--b3-theme-on-background, currentColor);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
   cursor: pointer;
 }
-.resize__move > select[data-typst-math-type]:hover { background-color: var(--b3-list-hover); }
-.resize__move > select[data-typst-math-type]:focus-visible { outline: 2px solid var(--b3-theme-primary); }
-.resize__move > select[data-typst-math-type] option {
-  background: var(--b3-theme-background);
-  color: var(--b3-theme-on-background);
+[data-typst-math-type] svg, .typst-math-type-menu svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: currentColor;
+  pointer-events: none;
 }
+[data-typst-math-type] svg { color: var(--b3-theme-on-surface, currentColor); }
+.resize__move > button[data-typst-math-type]:disabled { opacity: .55; cursor: default; }
+.resize__move > button[data-typst-math-type]:is(:hover, [aria-expanded=true]):enabled {
+  background: var(--b3-list-hover, #8882);
+}
+.resize__move > button[data-typst-math-type]:focus-visible {
+  outline: 1px solid var(--b3-theme-primary, #4179d8);
+  outline-offset: -1px;
+}
+.typst-math-type-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 20;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  width: max-content;
+  min-width: 120px;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  color: var(--b3-theme-on-background);
+  background: var(--b3-theme-background);
+  border: 1px solid var(--b3-theme-surface-lighter, #8884);
+  border-radius: 10px;
+  box-shadow: 0 2px 4px #0001, 0 6px 18px #0002;
+  font: 13px/20px var(--b3-font-family, system-ui);
+}
+.typst-math-type-menu > [role=option] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 7px 0 9px;
+  min-height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.typst-math-type-menu [aria-selected=false] svg { visibility: hidden; }
+.typst-math-type-menu [aria-selected=true] svg { color: var(--b3-theme-primary); }
+.typst-math-type-menu [data-active] { background: var(--b3-list-hover, #8882); }
 .block__icons:has(> [data-typst-formula-toolbar]) > [data-type="close"],
 [data-typst-formula-toolbar] button {
   box-sizing: border-box;
@@ -136,6 +181,7 @@ pre[data-typst-highlight] { background: transparent !important; }
   outline-offset: -2px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-typst-math-type], .typst-math-type-menu > [role=option],
   [data-typst-formula-toolbar] button, .typst-editor-status button,
   .typst-find-widget button, .typst-format-rules > button,
   [data-typst-tool-popup] button, .typst-equation-card button, .typst-ref-template button {
@@ -145,6 +191,7 @@ pre[data-typst-highlight] { background: transparent !important; }
   }
 }
 @media ${phoneTouchMedia} {
+  .resize__move > button[data-typst-math-type], .typst-math-type-menu > [role=option] { min-height: 44px; }
   .typst-editor-status { gap:8px; padding:0 6px; }
   .typst-editor-status button:not([hidden]) { min-height:44px; min-width:44px; }
 }

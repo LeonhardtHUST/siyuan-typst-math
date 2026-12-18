@@ -1,3 +1,4 @@
+import { isHostShortcut } from "./shortcut-fallback.ts";
 import { phoneTouchMedia } from "./control-density.ts";
 import { trackPanelPopup } from "./panel-viewport.ts";
 import { panelPopupMotion } from "./panel-motion.ts";
@@ -340,7 +341,7 @@ export function installFormulaFind(panel: Element, box: HTMLTextAreaElement, onV
     root.addEventListener("compositionend", () => { composing = false; update(anchor); });
     query.oninput = () => { if (!composing) update(anchor); };
     root.onkeydown = e => {
-      e.stopPropagation();
+      if (composing || !isHostShortcut(e) || e.key === "F3") e.stopPropagation();
       if (e.isComposing || composing || e.keyCode === 229 || e.defaultPrevented) return;
       if (undoReplacement && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey &&
           e.key.toLowerCase() === "z" && !box.disabled && !box.readOnly && box.isConnected) {

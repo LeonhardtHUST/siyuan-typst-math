@@ -1,3 +1,4 @@
+import { installShortcutFallback } from "./shortcut-fallback.ts";
 import { wrapPath } from "../features/settings/toolbar-settings.ts";
 import type { EditorSettings } from "../features/settings/editor-settings.ts";
 import { matchesShortcut } from "../features/settings/shortcut-settings.ts";
@@ -106,6 +107,7 @@ export function installFormulaPanelTools(
   }
 
   const layout = installFormulaToolbar(panel, settings.read().toolbarButtons);
+  const detachFallback = installShortcutFallback(panel, box);
   const hint = () => {
     paintWrap(settings.read().wordWrap ?? true);
     const { shortcutFind, shortcutReplace } = settings.read();
@@ -139,6 +141,7 @@ export function installFormulaPanelTools(
     },
     dispose() {
       disposed = true;
+      detachFallback();
       if (originalWrap == null) box?.removeAttribute("wrap");
       else box?.setAttribute("wrap", originalWrap);
       detachRowControl?.();
