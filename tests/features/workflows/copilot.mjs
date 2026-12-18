@@ -18,8 +18,12 @@ export async function copilotChat() {
   const outside = formula("span", inline);
   const panel = document.createElement("div");
   panel.className = "ai-sidebar";
+  const theme = document.createElement("style");
+  theme.textContent = ".ai-sidebar .b3-button--text { color: rgb(50, 115, 240); }";
+  panel.style.setProperty("--b3-theme-on-surface", "gray");
   panel.innerHTML = '<div class="ai-sidebar__header"><div class="ai-sidebar__actions"></div></div><div class="ai-sidebar__messages"></div>';
   const messages = panel.lastElementChild;
+  panel.prepend(theme);
   const first = formula("span", inline);
   const native = first.firstChild;
   messages.append(first);
@@ -40,6 +44,9 @@ export async function copilotChat() {
   const button = () => panel.querySelector(toggle);
   const shows = label => {
     const el = button();
+    const icon = el.querySelector("svg");
+    expect(icon?.getBoundingClientRect().height === 12 &&
+      getComputedStyle(icon).fill === "rgb(50, 115, 240)", "compact mark follows toolbar color");
     return el.dataset.typstChatEngine === label.toLowerCase() &&
       el.getAttribute("aria-label").startsWith(label + " / ") &&
       !el.textContent && el.querySelector('svg[aria-hidden="true"] > path')?.getAttribute("d");

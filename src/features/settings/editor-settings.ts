@@ -72,6 +72,7 @@ export type EditorSettings = Readonly<EditorAppearance & AssistSettings & Record
   readonly autoInlineMath: boolean;
   /** 空公式的 Backspace / Ctrl+Z 回退到原符号（R3）。 */
   readonly restoreSymbols: boolean;
+  readonly joinParagraphsOnInline: boolean;
   /** 公式编辑面板 Tab 的缩进方式（R5）。 */
   readonly indentMode: IndentMode;
   /** 空格数量；同时是制表符的显示宽度（1–8，R5/R6）。 */
@@ -115,6 +116,7 @@ export const defaultEditorSettings: EditorSettings = Object.freeze({
   docsTrigger: "ctrlClick",
   autoInlineMath: true,
   restoreSymbols: true,
+  joinParagraphsOnInline: true,
   indentMode: "tab",
   indentWidth: 4,
   indentGuides: true,
@@ -227,6 +229,7 @@ export function parseEditorSettings(
   if (docsTrigger.invalid) invalid.push("docsTrigger");
   const auto = readBoolean(raw.autoInlineMath, defaultEditorSettings.autoInlineMath);
   const restore = readBoolean(raw.restoreSymbols, defaultEditorSettings.restoreSymbols);
+  const join = readBoolean(raw.joinParagraphsOnInline, defaultEditorSettings.joinParagraphsOnInline);
   const mode = readIndentMode(raw.indentMode, defaultEditorSettings.indentMode);
   const width = readIndentWidth(raw.indentWidth, defaultEditorSettings.indentWidth);
   const guides = readBoolean(raw.indentGuides, defaultEditorSettings.indentGuides);
@@ -253,6 +256,7 @@ export function parseEditorSettings(
   const monoFont = readFontFamily(raw.monoFont, defaultEditorSettings.monoFont);
   if (auto.invalid) invalid.push("autoInlineMath");
   if (restore.invalid) invalid.push("restoreSymbols");
+  if (join.invalid) invalid.push("joinParagraphsOnInline");
   if (mode.invalid) invalid.push("indentMode");
   if (width.invalid) invalid.push("indentWidth");
   if (guides.invalid) invalid.push("indentGuides");
@@ -282,6 +286,7 @@ export function parseEditorSettings(
     docsTrigger: docsTrigger.value,
     autoInlineMath: auto.value,
     restoreSymbols: restore.value,
+    joinParagraphsOnInline: join.value,
     indentMode: mode.value,
     indentWidth: width.value,
     indentGuides: guides.value,
@@ -446,48 +451,30 @@ export function buildEditorSettingsItems(
 ): EditorSettingsItem[] {
   const items: EditorSettingsItem[] = [];
 
-  const autoBox = documentRef.createElement("div");
-  {
+  for (const [key, label] of [
+    ["autoInlineMath", "autoInline"],
+    ["restoreSymbols", "restoreSymbols"],
+    ["joinParagraphsOnInline", "joinParagraphsOnInline"],
+  ] as const) {
+    const box = documentRef.createElement("div");
+    const title = t("settings.editor." + label + ".title");
     const input = documentRef.createElement("input");
     input.setAttribute("type", "checkbox");
-    input.setAttribute("data-editor-setting", "autoInlineMath");
-    input.checked = store.get().autoInlineMath;
-    input.setAttribute("aria-label", t("settings.editor.autoInline.title"));
-    autoBox.append(input);
-    // 状态行在控件之后：失败原因不会把这一项顶到上一行，也不会跑到控件左边。
-    const status = attachStatus(documentRef, autoBox);
-    const update = createUpdateBinding(status, () => { input.checked = store.get().autoInlineMath; });
+    input.setAttribute("data-editor-setting", key);
+    input.checked = store.get()[key];
+    input.setAttribute("aria-label", title);
+    box.append(input);
+    const status = attachStatus(documentRef, box);
+    const update = createUpdateBinding(status, () => { input.checked = store.get()[key]; });
     input.addEventListener("change", () => {
       const value = input.checked;
-      update(() => store.update({ autoInlineMath: value }));
+      update(() => store.update({ [key]: value }));
     });
     items.push({
       section: "editing",
-      title: t("settings.editor.autoInline.title"),
-      description: t("settings.editor.autoInline.description"),
-      element: autoBox,
-    });
-  }
-
-  const restoreBox = documentRef.createElement("div");
-  {
-    const input = documentRef.createElement("input");
-    input.setAttribute("type", "checkbox");
-    input.setAttribute("data-editor-setting", "restoreSymbols");
-    input.checked = store.get().restoreSymbols;
-    input.setAttribute("aria-label", t("settings.editor.restoreSymbols.title"));
-    restoreBox.append(input);
-    const status = attachStatus(documentRef, restoreBox);
-    const update = createUpdateBinding(status, () => { input.checked = store.get().restoreSymbols; });
-    input.addEventListener("change", () => {
-      const value = input.checked;
-      update(() => store.update({ restoreSymbols: value }));
-    });
-    items.push({
-      section: "editing",
-      title: t("settings.editor.restoreSymbols.title"),
-      description: t("settings.editor.restoreSymbols.description"),
-      element: restoreBox,
+      title,
+      description: t("settings.editor." + label + ".description"),
+      element: box,
     });
   }
 

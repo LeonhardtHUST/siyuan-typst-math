@@ -127,6 +127,12 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "common.listSeparator": ", ",
 
   "emptyFormula.hint": "Type Formula",
+  "editor.mathType": "Math type",
+  "editor.mathType.inline": "Inline Math",
+  "editor.mathType.block": "Block Math",
+  "editor.mathType.empty": "Enter a formula first.",
+  "editor.mathType.comments": "Remove comments before converting multiline math to inline math.",
+  "editor.mathType.failed": "Could not convert this formula. Check that it is in an editable paragraph or math block.",
   "editor.autoRefresh": "Auto refresh",
 
   "diagnostic.missingResult": "Rendering produced no visible result",
@@ -139,6 +145,8 @@ export const en_US: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.autoInline.description": "Typing $$ or ￥￥ in the text creates an inline formula; a block containing only the symbol still becomes a SiYuan block formula.",
   "settings.editor.restoreSymbols.title": "Restore symbols",
   "settings.editor.restoreSymbols.description": "When a freshly created empty formula is removed with Backspace / Ctrl+Z, restore the $$ or ￥￥ literal that created it.",
+  "settings.editor.joinParagraphsOnInline.title": "Join paragraphs when converting to Inline Math",
+  "settings.editor.joinParagraphsOnInline.description": "Merge the formula with the surrounding paragraphs. Turn this off to keep the inline formula in its own paragraph.",
   "settings.editor.indentMode.title": "Indentation",
   "settings.editor.indentMode.description": "Used for auto-indent in both editors and Tab / Shift+Tab in the formula panel. Tab in drafts still handles completions and placeholders.",
   "settings.editor.indentMode.tab": "Tabs",

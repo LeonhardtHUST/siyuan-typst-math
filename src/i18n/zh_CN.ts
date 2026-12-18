@@ -130,6 +130,12 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
 
   // 空公式
   "emptyFormula.hint": "输入公式",
+  "editor.mathType": "公式类型",
+  "editor.mathType.inline": "行内公式",
+  "editor.mathType.block": "公式块",
+  "editor.mathType.empty": "请先输入公式。",
+  "editor.mathType.comments": "转为行内公式会合并各行。请先移除行注释，以免后面的公式被注释掉。",
+  "editor.mathType.failed": "无法转换公式。请确认公式位于可编辑的普通段落或公式块中。",
   "editor.autoRefresh": "自动刷新",
 
   // 渲染诊断
@@ -144,6 +150,8 @@ export const zh_CN: Readonly<Record<string, string>> = Object.freeze({
   "settings.editor.autoInline.description": "在正文中连续输入 $$ 或 ￥￥ 即可插入行内公式。如果整段只有这两个符号，思源仍会创建公式块。",
   "settings.editor.restoreSymbols.title": "撤销时还原符号",
   "settings.editor.restoreSymbols.description": "刚插入公式、尚未输入内容时，按 Backspace 或 Ctrl+Z（Mac 上按 ⌘+Z）可恢复输入的 $$ 或 ￥￥。",
+  "settings.editor.joinParagraphsOnInline.title": "转为行内公式时合并前后段落",
+  "settings.editor.joinParagraphsOnInline.description": "将公式块转为行内公式时，公式和前后正文会合成一段。关闭后，公式仍单独成段。",
   "settings.editor.indentMode.title": "缩进方式",
   "settings.editor.indentMode.description": "公式面板和草稿按此方式自动缩进。面板中可按 Tab 增加缩进，按 Shift+Tab 减少缩进。草稿中的 Tab 仍用于选择候选项和跳转占位符。",
   "settings.editor.indentMode.tab": "制表符",

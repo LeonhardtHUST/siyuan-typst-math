@@ -662,6 +662,9 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./editor/panel-close.ts": await import("../../src/editor/panel-close.ts"),
     "./editor/native-math-save.ts": nativeMathSave,
     "./editor/formula-copy.ts": await import("../../src/editor/formula-copy.ts"),
+    "./editor/formula-selection-keys.ts": await import("../../src/editor/formula-selection-keys.ts"),
+    "./editor/formula-type-select.ts": await import("../../src/editor/formula-type-select.ts"),
+    "./editor/convert-math-type.ts": await import("../../src/editor/convert-math-type.ts"),
     "./editor/native-math-editor.ts": {
       createNativeMathEditorEnhancer: (options) => {
         editor.factoryCalls += 1;

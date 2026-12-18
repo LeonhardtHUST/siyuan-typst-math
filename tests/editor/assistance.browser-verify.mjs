@@ -23,6 +23,9 @@ if (!existsSync(esbuild) || !chrome) {
 const dir = await mkdtemp(path.join(tmpdir(), "assistance-browser-"));
 const entry = String.raw`
 import { verifyEditing } from ${JSON.stringify(path.join(root, "tests/editor/native-editing.browser.mjs"))};
+import { verifyConversion } from ${JSON.stringify(path.join(root, "tests/editor/convert-math-type.browser.mjs"))};
+import { verifyFormulaSelectionKeys } from ${JSON.stringify(path.join(root, "tests/editor/formula-selection-keys.browser.mjs"))};
+import { installFormulaTypeSelect } from ${JSON.stringify(path.join(root, "src/editor/formula-type-select.ts"))};
 import { installKeywordTracker } from ${JSON.stringify(path.join(root, "src/editor/keyword-tracker.ts"))};
 import { installAssistance } from ${JSON.stringify(path.join(root, "src/editor/assistance.ts"))};
 import { createNativeMathEditorEnhancer } from ${JSON.stringify(path.join(root, "src/editor/native-math-editor.ts"))};
@@ -149,6 +152,28 @@ async function main() {
     }
   });
   await withFrames(() => verifyEditing(attempt));
+  await attempt("formula type picker, conversion and undo", async () => {
+    const panel = document.createElement("div");
+    panel.innerHTML = '<div class="block__icons"><span class="resize__move">Original</span></div><textarea></textarea>';
+    document.body.append(panel);
+    try {
+      let changes = 0;
+      for (const [locale, label] of [["zh_CN", "行内公式,公式块"], ["en_US", "Inline Math,Block Math"]]) {
+        setLocaleForTesting(locale);
+        const dispose = installFormulaTypeSelect(panel, panel.querySelector("textarea"), "inline", () => changes++);
+        const select = panel.querySelector("select");
+        assert(Array.from(select.options, option => option.text).join() === label && select.value === "inline", "type labels");
+        select.dispatchEvent(new Event("change"));
+        select.value = "block";
+        select.dispatchEvent(new Event("change"));
+        dispose();
+        assert(panel.textContent === "Original", "reused title");
+      }
+      assert(changes === 2, "repeated conversion");
+      await verifyConversion();
+    } finally { panel.remove(); setLocaleForTesting("zh_CN"); }
+  });
+  await attempt("formula selection keys", verifyFormulaSelectionKeys);
   await attempt("word wrap preserves the caret, horizontal scroll and folded text", () => withFrames(async () => {
     const panel = document.createElement("div"), element = document.createElement("div");
     panel.className = "protyle-util";
@@ -888,7 +913,7 @@ try {
   for (const result of payload.results) console.log("[assistance-browser] " + (result.ok ? "PASS " : "FAIL ") + result.id + (result.error ? "\n" + result.error : ""));
   const passed = payload.results.filter(result => result.ok).length;
   console.log("[assistance-browser] " + passed + "/" + payload.results.length + " passed");
-  exitCode = payload.results.length === 34 && passed === payload.results.length ? 0 : 1;
+  exitCode = payload.results.length === 36 && passed === payload.results.length ? 0 : 1;
 } catch (error) {
   console.error("[assistance-browser] " + (error.stack || String(error)));
 } finally {

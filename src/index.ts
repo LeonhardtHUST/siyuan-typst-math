@@ -8,6 +8,9 @@
  */
 import { Plugin, Setting, fetchPost, showMessage as showHostMessage } from "siyuan";
 import { installFormulaCopy } from "./editor/formula-copy.ts";
+import { installFormulaSelectionKeys } from "./editor/formula-selection-keys.ts";
+import { installFormulaTypeSelect } from "./editor/formula-type-select.ts";
+import { convertMathType, hasLineComment } from "./editor/convert-math-type.ts";
 import { editorActionNotice, formatNotification } from "./notifications.ts";
 import { exportFailureDetail } from "./features/export-notices.ts";
 import * as siyuanApi from "siyuan";
@@ -3869,6 +3872,21 @@ export default class TypstPlugin extends Plugin {
         showMessage(t(key), 5000, "error");
       },
     );
+    const editorDialect = (renderElement: HTMLElement, source: string) => {
+      if (
+        source.startsWith("\\t{") ||
+        source.startsWith("\\traw{")
+      ) {
+        return "typst";
+      }
+      const { override } = readBlockOverride({
+        [documentModeAttributes.typst]: renderElement.getAttribute(documentModeAttributes.typst),
+        [documentModeAttributes.katex]: renderElement.getAttribute(documentModeAttributes.katex),
+      });
+      if (override) return override;
+      const root = renderElement.closest(".protyle-wysiwyg") as HTMLElement | null;
+      return is_typst_doc_root(root) ? "typst" : "katex";
+    };
     const native_editor = createNativeMathEditorEnhancer({
       hover: element => ({
         bindTracker: (...args) => tracker?.bind(element, ...args),
@@ -3909,21 +3927,7 @@ export default class TypstPlugin extends Plugin {
         preferred: word => usage.preferred(word),
         validate: (element, body, signal) => validate_native_draft(element, body, signal),
       },
-      resolveDialect: (context) => {
-        if (
-          context.source.startsWith("\\t{") ||
-          context.source.startsWith("\\traw{")
-        ) {
-          return "typst";
-        }
-        const { override } = readBlockOverride({
-          [documentModeAttributes.typst]: context.renderElement.getAttribute(documentModeAttributes.typst),
-          [documentModeAttributes.katex]: context.renderElement.getAttribute(documentModeAttributes.katex),
-        });
-        if (override) return override;
-        const root = context.renderElement.closest(".protyle-wysiwyg") as HTMLElement | null;
-        return is_typst_doc_root(root) ? "typst" : "katex";
-      },
+      resolveDialect: context => editorDialect(context.renderElement, context.source),
       onSaveShortcut: formulaSave.save,
       onEditingChange: on_formula_editing_change,
       onSourceChange: (input) => {
@@ -4119,8 +4123,27 @@ export default class TypstPlugin extends Plugin {
         };
         const disposeCloseAnimation = closeButton && typeof panel.animate === "function"
           ? installPanelCloseAnimation(panel, closeButton) : null;
+        const disposeType = panelTextarea && closeButton && installFormulaTypeSelect(
+          panel, panelTextarea, math_display_of(renderElement), () => {
+            const source = panelTextarea.value;
+            const root = renderElement.closest(".protyle-wysiwyg");
+            const protyle = root && protyle_roots.get(root);
+            const failed = () => showMessage(t("editor.mathType.failed"), 5000, "error");
+            if (!protyle || !renderElement.isConnected || !panel.contains(closeButton)) return failed();
+            if (!source.trim()) return showMessage(t("editor.mathType.empty"), 3500);
+            if (math_display_of(renderElement) === "block" && hasLineComment(source, editorDialect(renderElement, source)))
+              return showMessage(t("editor.mathType.comments"), 5000);
+            // The host commits the textarea on close. A delayed close after
+            // replacing the block would write the draft to a detached node.
+            disposeCloseAnimation?.();
+            closeButton.click();
+            if (!panel.classList.contains("fn__none") && panel.isConnected) return failed();
+            void convertMathType(renderElement, source, settingsNow().joinParagraphsOnInline, protyle, host_math_render)
+              .then(ok => { if (!ok) failed(); }, failed);
+          });
 
         const onShortcutKeyDown = (event: KeyboardEvent): void => {
+          if ((event.target as Element | null)?.matches?.("[data-typst-math-type]")) return;
           // A configured panel shortcut must never preempt the textarea's save handler.
           if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "s" || event.key === "S")) return;
           if (panelTools.handleKeyDown(event)) return;
@@ -4163,6 +4186,7 @@ export default class TypstPlugin extends Plugin {
         };
         document.addEventListener("pointerdown", onOutsidePointer, true);
         return () => {
+          disposeType?.();
           removeHistoryUndo?.();
           panelTools.dispose();
           for (const restore of labelRestores) restore();
@@ -7470,6 +7494,7 @@ export default class TypstPlugin extends Plugin {
     this.eventBus.on("loaded-protyle-static", on_loaded_protyle_static);
     // 事件委托：点击语言标签切换源/预览（只对 typst 代码块生效）。
     stop_event_subscriptions.add(installFormulaCopy(document));
+    stop_event_subscriptions.add(installFormulaSelectionKeys(document, root => protyle_roots.get(root)));
     document.addEventListener("click", on_typst_block_language_click, true);
     typst_block_click_handler = on_typst_block_language_click;
     track_event_unsubscribe("loaded-protyle-static", on_loaded_protyle_static);

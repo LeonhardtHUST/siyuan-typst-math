@@ -49,6 +49,29 @@ pre[data-typst-highlight] { background: transparent !important; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.block__icons > .resize__move:has(> [data-typst-math-type]) {
+  min-width: max-content;
+  padding-inline-end: 10px;
+  display: flex;
+  align-items: center;
+}
+.resize__move > select[data-typst-math-type] {
+  font: inherit;
+  line-height: normal;
+  color: inherit;
+  background-color: transparent;
+  border: 0;
+  border-radius: 5px;
+  padding: 0 2px;
+  height: 24px;
+  cursor: pointer;
+}
+.resize__move > select[data-typst-math-type]:hover { background-color: var(--b3-list-hover); }
+.resize__move > select[data-typst-math-type]:focus-visible { outline: 2px solid var(--b3-theme-primary); }
+.resize__move > select[data-typst-math-type] option {
+  background: var(--b3-theme-background);
+  color: var(--b3-theme-on-background);
+}
 .block__icons:has(> [data-typst-formula-toolbar]) > [data-type="close"],
 [data-typst-formula-toolbar] button {
   box-sizing: border-box;

@@ -421,7 +421,7 @@ export async function verifyEditing(report) {
   });
 
   await attempt("wrapped textarea owns overflow at open and throughout a resize", async () => {
-    const {root, panel, box, row, detail, overlay} = host();
+    const {root, panel, box, row, detail, overlay, type} = host();
     const editor = createNativeMathEditorEnhancer({
       resolveDialect: () => "typst", assistance: {read:() => defaultEditorSettings, preferred:word => word},
     });
@@ -457,6 +457,33 @@ export async function verifyEditing(report) {
       check(box.scrollTop === 43 && overlay().scrollTop === 43, "live scrolling");
       panel.style.maxHeight = panel.style.height = "640px";
       check(!overflows(), "stale scroll after expanding height");
+      panel.style.maxHeight = panel.style.height = "180px";
+      panel.style.width = "440px";
+      row.firstElementChild.firstElementChild.style.height = "270px";
+      type("x\n".repeat(10) + "(a + b + c + d + e + f + g + h)");
+      const gutter = panel.querySelector(".typst-ide-gutter");
+      const scrollTo = async top => {
+        box.scrollTop = top;
+        box.dispatchEvent(new Event("scroll"));
+        await frame();
+      };
+      await scrollTo(0);
+      const compact = gutter.offsetWidth, textWidth = box.clientWidth;
+      check(compact === gutter.querySelector("button").offsetWidth, "offscreen fold reserved space");
+      await scrollTo(box.scrollHeight);
+      const chevron = gutter.querySelector("[data-typst-fold-start]");
+      check(chevron && gutter.offsetWidth === compact + chevron.offsetWidth &&
+        box.clientWidth === textWidth - chevron.offsetWidth, "visible fold did not immediately get its column");
+      await scrollTo(0);
+      check(gutter.offsetWidth === compact && box.clientWidth === textWidth, "fold column did not collapse");
+      panel.style.maxHeight = panel.style.height = "640px";
+      // Virtual frames do not guarantee ResizeObserver delivery. Request a
+      // redraw at the same scroll offset with the taller viewport.
+      await scrollTo(0);
+      check(!overflows() && gutter.offsetWidth > compact, "taller viewport did not reveal fold column");
+      type("x\n".repeat(10) + "(x)");
+      await frame();
+      check(gutter.offsetWidth === compact, "deleted fold reserved space");
     } finally { editor.dispose(); root.remove(); }
   });
 
