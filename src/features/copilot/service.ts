@@ -252,7 +252,7 @@ export function createFormulaService(host: FormulaHost) {
       if (tool === "formula_usage") {
         const preview = previewUsage(rows, settings.typstPreferences, offset, limit);
         const changes = await Promise.all(preview.changes.map(async change =>
-          change.source === undefined || change.target === undefined
+          "truncated" in change
             ? { ...change, syntax: unchecked("truncated") }
             : { ...change, syntax: await syntax(change.source, "typst"), targetSyntax: await syntax(change.target, "typst") }));
         return { ok: true, documentId: doc, ...preview, changes, ...pageInfo(preview.total, changes.length) };

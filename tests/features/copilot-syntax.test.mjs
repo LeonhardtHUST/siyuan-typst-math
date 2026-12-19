@@ -111,3 +111,18 @@ test("context checks the whole saved formula even when the response is truncated
   assert.equal(row.syntax.issues[0].start, 8300);
   assert.equal(row.revision, undefined);
 });
+
+test("usage previews mark oversized rewrites as unchecked without inspecting a partial formula", async () => {
+  const source = "x + ".repeat(2050) + "infinity";
+  const call = createFormulaService({
+    settings: async () => ({globalMode:"typst-first", typstPreferences:{infinity:"oo"}}),
+    tree: async () => ({ID:documentId,Type:"NodeDocument",Children:[
+      {ID:blockId,Type:"NodeMathBlock",Children:[{Type:"NodeMathBlockContent",Data:source}]},
+    ]}),
+  });
+  const [change] = (await call("formula_usage", {documentId})).changes;
+  assert.equal(change.truncated, true);
+  assert.equal(change.syntax.status, "unchecked");
+  assert.equal(change.syntax.reason, "truncated");
+  assert.equal(change.source, undefined);
+});
