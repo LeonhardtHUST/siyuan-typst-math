@@ -46,9 +46,14 @@ test("bundled SiYuan tools read fresh preferences and guard writes", async t => 
       "insert_equation_reference", "repair_equation_reference"].includes(key));
     assert.equal(config.inputSchema.additionalProperties, false);
   }
+  for (const key of ["formula_context", "formula_edit", "formula_number"]) {
+    assert.match(tools.get(key).config.description, /引用|反链/);
+  }
+  assert.match(tools.get("formula_number").config.description, /get_equation_backlinks.*inspect_equation_references/);
   const context = tools.get("formula_context").call;
   const edit = tools.get("formula_edit").call;
   const initial = await context({ blockId });
+  assert.match(initial.referenceGuide.join(" "), /insert_equation_reference.*repair_equation_reference/);
   assert.equal(initial.typstPreferences.infinity, "oo");
   assert.equal(initial.rows[0].engine, "typst");
   const args = { documentId, blockId, revision: initial.rows[0].revision, slot: 0, engine: "typst", source: "y" };

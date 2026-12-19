@@ -148,7 +148,12 @@ test("renaming an ordinary label affects explicit anchors, clearing it also affe
   const call = reader([math(1, "x", "eq:x"), paragraph(2, [native(1), { ...native(1), TextMarkTextContent: "eq:x" }], "eq:x")]);
   const { revision } = (await call("formula_context", { blockId })).rows[0];
   const preview = label => call("formula_number", { documentId: doc, blockId, revision, label });
-  assert.equal((await preview("eq:y")).affectedReferences, 2);
+  const renamed = await preview("eq:y");
+  assert.equal(renamed.affectedReferences, 2);
+  assert.equal(renamed.referenceReview.localReferences, 3);
+  assert.deepEqual(renamed.referenceReview.before, ["eq:x"]);
+  assert.deepEqual(renamed.referenceReview.after, ["eq:y"]);
+  assert.deepEqual((await preview("")).referenceReview.after, []);
   assert.equal((await preview("")).affectedReferences, 3);
 });
 
@@ -296,4 +301,45 @@ test("label repair rejects a changed reference even when Kramdown omits block at
   assert.equal((await repair({ apply: true, revision: updated.revision })).applied, true);
   assert.equal(source.Properties[key], "eq:c");
   assert.equal(writes, 1);
+});
+
+test("reference guidance covers new notes and KaTeX, with document-wide issues and block-local counts", async () => {
+  const call = reader([math(1, "x", "eq:x"), paragraph(2, [native(1), native(1), native(99)], "eq:x"),
+    paragraph(3, [], "eq:missing"), math(4, "z")]);
+  const defaults = await call("formula_context", {});
+  assert.match(defaults.referenceGuide.join(" "), /resolve_equation_reference/);
+  const result = await call("formula_context", { blockId: id(1) });
+  assert.equal(result.typstEditing, undefined);
+  assert.deepEqual(result.referenceGuide, defaults.referenceGuide);
+  assert.equal(result.localIssueCount, 1);
+  assert.equal(result.rows[0].localReferences, 3);
+  assert.equal((await call("formula_context", { blockId: id(4) })).rows[0].localReferences, 0);
+});
+
+test("edit previews flag first and last line labels and preserve the hidden block label", async () => {
+  const blockId = id(1);
+  const lines = String.raw`x /* <eq:first> */ \ y /* <eq:last> */`;
+  for (const [before, source, expectedBefore, expectedAfter] of [
+    ["x", lines, ["eq:block"], ["eq:first", "eq:last"]],
+    [lines, "x", ["eq:first", "eq:last"], ["eq:block"]],
+    [lines, lines.replace("x ", "z "), ["eq:first", "eq:last"], undefined],
+  ]) {
+    const call = createFormulaService({
+      settings: async () => ({ globalMode: "typst-first", typstPreferences: {} }),
+      tree: async () => ({ Type: "NodeDocument", ID: doc, Children: [
+        math(1, before, "eq:block"), paragraph(2, [native(1)])] }),
+      post: async path => {
+        assert.equal(path, "/api/block/getBlockKramdown");
+        return { kramdown: "$$\n" + before + "\n$$" };
+      },
+    });
+    const [row] = (await call("formula_context", { documentId: doc })).rows;
+    const preview = await call("formula_edit", { documentId: doc, blockId, slot: 0, engine: row.engine, revision: row.revision, source });
+    assert.equal(preview.applied, false);
+    assert.equal(preview.referenceReview.localReferences, 1);
+    assert.equal(preview.referenceReview.labelsChanged, !!expectedAfter);
+    if (expectedAfter) assert.deepEqual(preview.referenceReview.before, expectedBefore);
+    assert.deepEqual(preview.referenceReview.after, expectedAfter);
+    assert.match(preview.referenceReview.guidance, /get_equation_backlinks.*inspect_equation_references/);
+  }
 });

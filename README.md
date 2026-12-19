@@ -4,7 +4,7 @@
 
 在思源笔记的数学公式里写 Typst。可以只给一条公式用 Typst，也可以整篇笔记切换，其他笔记继续用 KaTeX。
 
-[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.2/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.2/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
+[使用手册](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.3/docs/USAGE.md) · [Copilot 联动](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.3/docs/COPILOT.md) · [更新日志](./RELEASE_NOTES.md) · [致谢](./CREDITS.md)
 
 ## 快速开始
 
@@ -65,7 +65,7 @@ $$
 - **引用格式**默认按来源显示。同文档用「式 (1)」，同笔记本用「向量 › 式 (1)」，跨笔记本用「数学 › 向量 › 式 (1)」。同名文档会补充路径。可在设置中分别调整三种模板，或悬停在单条引用上选择「编辑引用格式」。例如 `{sourcePath}式 {number}` 会显示「数学/向量/式 (1)」。
 - **追踪引用**时，悬停查看完整路径和公式，单击跳转，再点返回按钮回到原处。公式编号跟随目标文档的顺序更新。引用失效时，右键单击引用，选择「重新关联公式」。
 - **复制完整公式** 时，纯文本会带上 Markdown 定界符。行内公式用 `$…$`，块公式的首尾各有一行 `$$`。在编辑框里只选中部分源码时，仍按原样复制。
-- **使用 SiYuan Copilot** 时，对话公式默认跟随全局引擎。顶部按钮显示当前引擎的标志（Typst 的 t 或 KaTeX 的 TeX），点击可临时切换，修改全局引擎后对话会同步更新。助手查询 Typst 公式时会收到编辑指引，检查和预览时可发现括号误入上下标等问题。助手还可以追踪文档中的函数和变量、检查引用、导出公式或预览修改。助手工具需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.2/docs/COPILOT.md)。
+- **使用 SiYuan Copilot** 时，对话公式默认跟随全局引擎。顶部按钮显示当前引擎的标志（Typst 的 t 或 KaTeX 的 TeX），点击可临时切换，修改全局引擎后对话会同步更新。助手查询 Typst 公式时会收到编辑指引，检查和预览时可发现括号误入上下标等问题。修改推导时，助手会收到本篇的公式引用统计和查反链的提示。预览可对照修改前后的标签。助手还可以追踪文档中的函数和变量、检查引用、导出公式或预览修改。助手工具需要含内核工具的构建，详见[配置与权限](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.3/docs/COPILOT.md)。
 
 ## 结构标签
 
@@ -95,4 +95,4 @@ $$
 
 升级或回滚前，在「设置 → 预设」导出备份。退出思源后替换插件目录，再重启并确认已启用。恢复预设会整体替换现有预设，包括文档和公式的单独设置。旧插件的设置不会自动迁移。卸载时停用插件并删除插件目录即可。
 
-批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.2/docs/USAGE.md#2d-统一公式写法)。
+批量统一 `oo`、`infinity` 等写法前，请关闭相关文档、暂停同步并核对预览。每个工作空间只保留最近一批本机备份，详见[统一公式写法与恢复](https://github.com/LeonhardtHUST/siyuan-typst-math/blob/v0.3.3/docs/USAGE.md#2d-统一公式写法)。

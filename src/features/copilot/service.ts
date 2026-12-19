@@ -8,7 +8,7 @@ import { createSettingsTools, settingsSchemas } from "./settings.ts";
 import type { ExportJob, ExportResult } from "./export-bridge.ts";
 import { saveEquationLabel } from "../equation-reference/attributes.ts";
 import { defaultEquationStyle, equationStyleAttribute, equationStyles, formatEquationNumber, parseEquationReference, type EquationStyle } from "../equation-reference/outline.ts";
-import { conversionPreview, formatPreview, numberingIssues, referenceLocations } from "./inspection.ts";
+import { conversionPreview, editReferenceReview, formatPreview, localReferenceCount, numberingIssues, referenceLocations, referenceReview } from "./inspection.ts";
 import { editMarkdown, verifyMarkdown } from "./edit.ts";
 import { parseSnapshot, type SnapshotRow } from "./snapshot.ts";
 
@@ -24,6 +24,13 @@ export interface FormulaHost {
   tree(documentId: string): Promise<unknown>;
   post(path: string, body: Args): Promise<unknown>;
 }
+
+// Fixed instructions for both engines, including new notes without formulas.
+const referenceGuide = [
+  "起草或补全推导时主动核对正文回指，保留已有块引用。提及前式时用 search_equations 定位、resolve_equation_reference 核实唯一目标，使用返回的 reference，不写死式号。子式指定行标签，未编号时先预览 formula_number。",
+  "localReferences 只统计本篇指向该块的原生引用和已解析的段落反链。修改被引公式、编号或行标签前，用 formula_references 查本篇，用 get_equation_backlinks 查跨文档来源并记录。localIssueCount 非零时用 formula_audit 定位。",
+  "用 inspect_equation_references 检查来源文档，避免重复。段末新增用 insert_equation_reference，修复已有引用用 repair_equation_reference。先预览，仅在授权范围内保存，保存后复查来源。目标不明或工具不可用时说明待核对项，不猜 ID。",
+];
 
 const target = {
   documentId: { type: "string", description: "思源文档 ID" },
@@ -179,7 +186,7 @@ export function createFormulaService(host: FormulaHost) {
       }
       if (!doc) {
         check(tool === "formula_context" && !Object.keys(args).length);
-        return { ok: true, ...settings, ...typstGuide(globalMode === "typst-first") };
+        return { ok: true, ...settings, referenceGuide, ...typstGuide(globalMode === "typst-first") };
       }
       const snapshot = parseSnapshot(await host.tree(doc), doc, globalMode);
       const rows = snapshot.rows.filter(row => !blockId || row.blockId === blockId);
@@ -248,21 +255,24 @@ export function createFormulaService(host: FormulaHost) {
         const { query = "" } = args;
         check(typeof query === "string" && query.length <= 256);
         const hits = rows.filter(row => [row.source, row.label, row.number].some(value => value?.includes(query)) ||
-          row.lineNumbers?.some(item => item.number?.includes(query)));
+          row.lineNumbers?.some(item => item.label.includes(query) || item.number?.includes(query)));
         const page = [];
         let length = 0;
         for (const row of hits.slice(offset, offset + limit)) {
           if (length && length + row.source.length > 16384) break;
           length += row.source.length;
           const truncated = row.source.length > 8192;
-          page.push({ ...row, ...(truncated ? { truncated, source: row.source.slice(0, 8192) } :
-            { revision: await revision(doc, settings, snapshot, row) }) });
+          page.push({ ...row,
+            ...(row.kind === "block" ? { localReferences: localReferenceCount(snapshot, row.blockId) } : {}),
+            ...(truncated ? { truncated, source: row.source.slice(0, 8192) } :
+              { revision: await revision(doc, settings, snapshot, row) }) });
         }
         // Use the actual page after filtering and budget limits, even for mixed-language notes.
         const hasMath = page.some(row => row.engine === "typst" && row.reason !== "raw-prefix") ||
           (!blockId && !query && !rows.length && snapshot.documentEngine === "typst");
         const hasRaw = page.some(row => row.reason === "raw-prefix");
-        return { ok: true, ...typstGuide(hasMath, hasRaw), documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
+        return { ok: true, referenceGuide, localIssueCount: numberingIssues(snapshot).length,
+          ...typstGuide(hasMath, hasRaw), documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
           documentReason: snapshot.documentReason, rows: page, ...pageInfo(hits.length, page.length) };
       }
 
@@ -330,9 +340,10 @@ export function createFormulaService(host: FormulaHost) {
         check(args.engine === row.engine && wrapper(source) === wrapper(row.source), "language-mismatch");
         const before = await markdown(blockId);
         const after = editMarkdown(before, rows, row.slot, source);
+        const review = editReferenceReview(snapshot, row, source);
         if (!args.apply) {
           const warnings = row.engine === "typst" ? scriptWarnings(source) : [];
-          return { ok: true, applied: false, before: row.source, source, engine: row.engine,
+          return { ok: true, applied: false, before: row.source, source, engine: row.engine, ...review,
             ...(warnings.length ? { warnings } : {}) };
         }
         await recheck();
@@ -347,6 +358,7 @@ export function createFormulaService(host: FormulaHost) {
             item.kind === rows[i].kind && item.engine === rows[i].engine &&
             item.source === (item.slot === row.slot ? source : rows[i].source)), "unconfirmed");
         }
+        return { ok: true, applied: true, blockId, slot: row.slot, engine: row.engine, ...review };
       } else {
         check(row.kind === "block", "block-only");
         check(!row.lineNumbers, "line-numbered-block");
@@ -358,11 +370,12 @@ export function createFormulaService(host: FormulaHost) {
         const unique = (state: Snapshot) => !label || !state.outline.targets.some(other => other.blockId !== blockId && other.label === label);
         check(unique(snapshot), "duplicate-label");
         const reference = label ? '((' + blockId + ' "式"))' : null;
+        const review = referenceReview(snapshot, blockId, row.label ? [row.label] : [], label ? [label] : []);
         const affectedReferences = row.label && row.label !== label
           ? (snapshot.outline.backlinks.get(blockId)?.length ?? 0) +
             snapshot.nativeReferences.filter(ref => ref.targetBlockId === blockId && (ref.label === row.label || (!label && !ref.label))).length
           : 0;
-        if (!args.apply) return { ok: true, applied: false, label: label || null, style: label ? style : null, reference, affectedReferences };
+        if (!args.apply) return { ok: true, applied: false, label: label || null, style: label ? style : null, reference, affectedReferences, ...review };
         const fresh = await recheck();
         check(unique(fresh), "duplicate-label");
         const owner = fresh.owners.get(blockId) as { Properties?: Record<string, string> };
@@ -374,9 +387,8 @@ export function createFormulaService(host: FormulaHost) {
         const result = saved.rows.find(item => item.blockId === blockId);
         check(result && result.label === (label || null) && result.style === (label ? style : null) &&
           (!label || result.number), "unconfirmed");
-        return { ok: true, applied: true, label: result.label, style: result.style, number: result.number, reference, affectedReferences };
+        return { ok: true, applied: true, label: result.label, style: result.style, number: result.number, reference, affectedReferences, ...review };
       }
-      return { ok: true, applied: true, blockId, slot: row.slot, engine: row.engine };
     } catch (error) {
       // Never echo host errors (which can include paths or note contents) to the model.
       const known = error instanceof Refusal || (error instanceof Error &&
