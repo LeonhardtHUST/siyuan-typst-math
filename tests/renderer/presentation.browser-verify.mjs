@@ -157,7 +157,7 @@ function verify({ preview, empty, diagnostic, classifyCompileOutcome, svg, block
       assert(panel.dataset.typstDiagnostic === kind, kind + " panel");
       assert(!panel.querySelector("img, script"), "diagnostics must be plain text");
       if (inline) {
-        assert(panel.matches("span[role=img]") && panel.textContent === "⚠" && !root.querySelector("div"), "inline marker");
+        assert(panel.matches("span[role=img]") && (kind === "inline-warning" ? panel.textContent === "⚠" : /^✕\s\S/.test(panel.textContent)) && !root.querySelector("div"), "inline marker");
         assert(panel.title && panel.title === panel.getAttribute("aria-label"), "accessible marker");
       } else {
         assert(panel.matches("div") && [...panel.children].every(el => el.matches("div") && !el.childElementCount), "plain block rows");
@@ -191,12 +191,20 @@ function verify({ preview, empty, diagnostic, classifyCompileOutcome, svg, block
     error({ status: "infrastructure-error", message: "requires WebCrypto SHA-256", diagnostics: [] });
     assert(["安全上下文", "https://", "localhost", "KaTeX"].every(word => message().includes(word)), "WebCrypto recovery hint");
     const literal = "<img src=x><script>literal</script>";
+    if (inline) {
+      error(outcome("unknown variable: nT, hints: try adding spaces between each letter", "another error"));
+      const summary = current();
+      assert(summary.textContent === "✕\u00a0unknown variable: nT" && summary.title.includes("try adding spaces") &&
+        summary.title.includes("another error") && getComputedStyle(summary).display === "inline", "compact inline message");
+    }
     const many = error(outcome(...Array.from({ length: 12 }, (_, i) => "error " + i)));
     assert(many.entryCount === (inline ? 2 : 8) && message().includes("error 1") &&
       !message().includes(inline ? "error 2" : "error 8"), "entry limit");
     const long = error(outcome("😀".repeat(3000), "discarded"));
     assert(long.textLength <= (inline ? 500 : 4096) && message().isWellFormed() &&
       message().includes("😀") && !message().includes("discarded"), "bounded Unicode diagnostics");
+    if (inline) assert(current().textContent.length <= 55 && current().textContent.endsWith("…") &&
+      current().textContent.isWellFormed(), "short Unicode error summary");
     if (!inline) {
       const pkg = "package not found (searched for @preview/oxifmt:0.2.1)";
       for (const text of [pkg, pkg + " extra", pkg.replace("@preview", "@local"),

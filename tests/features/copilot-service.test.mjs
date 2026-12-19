@@ -35,14 +35,14 @@ test("bundled SiYuan tools read fresh preferences and guard writes", async t => 
   vm.runInNewContext(await readFile(join(dir, "kernel.js"), "utf8"), { siyuan, crypto });
   await siyuan.plugin.lifecycle.onload();
   assert.deepEqual([...tools.keys()], toolNames);
-  assert.deepEqual([...tools.values()].map(({ config }) => config.title), ["查询公式和语言", "编辑公式", "管理编号",
+  assert.deepEqual([...tools.values()].map(({ config }) => config.title), ["查询公式和语言", "新建块公式", "编辑公式", "管理编号",
     "预览公式转换", "预览代码美化", "查询公式引用", "检查公式编号", "管理插件设置", "设置文档或公式语言", "导出公式", "查找数学符号",
-    "查看文档符号", "追踪文档符号", "统计公式写法", "补全公式", "检查公式语法", "查看公式帮助",
+    "查看文档符号", "追踪文档符号", "统计公式写法", "补全公式", "检查公式语法", "调试公式", "查看公式帮助",
     "跨文档搜索公式", "解析公式引用", "查询跨文档反链", "插入公式引用", "检查跨文档引用", "修复公式引用"]);
   for (const [key, { config }] of tools) {
     const skill = await readFile(join(dir, "skills", key, "SKILL.md"), "utf8");
     assert.ok(config.description.includes(skill.split("\n---\n")[1].trim()));
-    assert.equal(config.effects.localWrite, ["formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export",
+    assert.equal(config.effects.localWrite, ["formula_create", "formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export",
       "insert_equation_reference", "repair_equation_reference"].includes(key));
     assert.equal(config.inputSchema.additionalProperties, false);
   }

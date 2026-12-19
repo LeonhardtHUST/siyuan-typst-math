@@ -207,7 +207,7 @@ test("document analysis follows a specific definition across blocks and shares e
   const diagnostics = await call("formula_check", { ...target, source: "\\t{\\infty}" });
   assert.equal(diagnostics.issues[0].start, 3);
   assert.equal(diagnostics.issues[0].fix, "infinity");
-  assert.equal((await call("formula_check", { blockId: id(2) })).error, "unsupported-engine");
+  assert.equal((await call("formula_check", { blockId: id(2) })).method, "katex-structure");
   const completions = await call("formula_complete", { ...target, source: "\\t{inf}" });
   assert.equal(completions.position, 6);
   assert.ok(completions.matches.some(m => m.from === 3 && m.insertText === "oo"));

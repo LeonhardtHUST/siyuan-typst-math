@@ -24,6 +24,8 @@ test('versioned Agent query is exact-scope, paginated and revocable',async()=>{
   assert.equal(rejected.error,'invalid-request');
   assert.equal(first.request(request('search',{query:''},b)).error,'scope-denied');
   const page1=first.request(request('search',{query:'',limit:1}));
+  assert.equal(page1.rows[0].syntax.status,'clean');
+  assert.ok(Object.isFrozen(page1.rows[0].syntax.issues));
   assert.ok(page1.nextCursor);assert.equal(page1.rows[0].engine,'typst-explicit');assert.deepEqual(page1.rows[0].diagnostics,{status:'not-captured'});assert.equal(page1.rows[0].inlineLocator,null);
   assert.equal(second.request(request('search',{query:'',cursor:page1.nextCursor})).error,'cursor-expired');
   assert.equal(first.request(request('search',{query:'w',cursor:page1.nextCursor})).error,'cursor-expired');
@@ -32,6 +34,7 @@ test('versioned Agent query is exact-scope, paginated and revocable',async()=>{
   assert.deepEqual(page2.rows[0].referencedBlocks,[{documentId:a,blockId:k(1),kind:'equation-reference'}]);
   const inspect=request('inspect',{blockId:k(2),slot:1,revision:page2.rows[1].revision});
   assert.equal(first.request(inspect).row.source,'w');
+  assert.equal(first.request(inspect).row.syntax.reason,'unverified-engine');
   const stale=await createFormulaReadSession(indexFormulaSnapshot(a,[row(2,'inline','changed'),row(2,'inline','w')]),empty,()=>true);
   assert.equal(stale.request(inspect).error,'revision-mismatch');
   active=false;assert.equal(first.request(inspect).error,'revoked');

@@ -9,3 +9,5 @@ description: 起草、续写推导、改公式或编号前先查语言、公式�
 先读 referenceGuide。即使用户未单独要求管理引用，也要核对改动范围内的“由上式”、手写式号和已有引用。保留普通块引用和锚文本。新写的回指使用 resolve_equation_reference 返回的原生引用。localIssueCount 是整篇的本地问题数，localReferences 是该块在本篇的引用数，均不含跨文档检查。
 
 返回 typstEditing 时，先读这份编辑指引，再按每条公式的 engine 选用。混合页面中的 KaTeX 公式不适用这些规则。
+
+每行 syntax 是完整源码的静态检查。先解决 error，核对 warning 的数学含义。检查受限或遇到未定义变量时，用 formula_debug 在原文档调试。新建块公式用 formula_create，修改已有公式用 formula_edit。

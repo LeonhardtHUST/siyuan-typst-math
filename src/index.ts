@@ -165,13 +165,15 @@ import { backlinkCss, installBacklinkCounter, openLabelDialog, saveEquationLabel
 import { equationSource, parseEquationReference, parseInlineEquationAnchor, defaultEquationStyle, formatEquationNumber, equationStyle, equationStyleAttribute, equationLabelAttribute, equationRefAttribute } from "./features/equation-reference/outline.ts";
 import { buildPresetBackup, readPresetBackup } from "./features/presets/backup.ts";
 import { installCopilotChat, listenForGlobalMode } from "./features/copilot/chat.ts";
+import { installFormulaDebugClient, katexDebug, typstDebug } from "./features/copilot/debug-client.ts";
+import type { DebugResult } from "./features/copilot/debug-bridge.ts";
 import { installFormulaExportClient } from "./features/copilot/export-client.ts";
 import { createPortableDocumentExporter, type ExportPipelineOptions } from "./features/formula-export/document-export-pipeline.ts";
 import { installNativeExportTakeoverOn } from "./features/native-export/native-export-hooks.ts";
 import { hasNativeMobilePrint, isMobileFrontend, readHostFrontend } from "./features/host-platform.ts";
 import { createAbortScope, throwIfAborted, withAbortScope } from "./libs/abort-compat.ts";
 import type { NativeExportDocument } from "./features/native-export/export-math-transform.ts";
-import { FormulaExportFailure } from "./features/formula-export/document-export-job.ts";
+import { FormulaExportFailure, type ExportPlan, type ExportFormula } from "./features/formula-export/document-export-job.ts";
 import { nativeDocumentExportInput, readBoundedExportResponse } from "./features/formula-export/document-export-input.ts";
 import { prepareNativeKatexExport, readExportKatexSettings } from "./features/formula-export/native-katex-export.ts";
 import { openDocumentExportDialog } from "./features/formula-export/document-export-dialog.ts";
@@ -7709,9 +7711,13 @@ export default class TypstPlugin extends Plugin {
 
     // 文档菜单三态（E2-01）：跟随全局 / 本文件强制 Typst / 本文件强制 KaTeX。
     // 只写文档属性（互斥由 features/document-mode 保证），随后重扫该 protyle。
+    type EnginePlan = Awaited<ReturnType<ExportPipelineOptions["createPlan"]>>;
+    type PreparedFormula = ExportPlan & {debug(signal:AbortSignal):Promise<DebugResult>};
     const createExportPlan = async (docId: string, attrs: Parameters<ExportPipelineOptions["createPlan"]>[1],
       typstMarker: boolean, unavailable: Set<string>, signal: AbortSignal, savedSource = false
-    ): Promise<Awaited<ReturnType<ExportPipelineOptions["createPlan"]>>> => {
+    ): Promise<Omit<EnginePlan, "prepare"> & {
+      prepare(formula:ExportFormula, signal:AbortSignal):Promise<PreparedFormula>;
+    }> => {
       const packageRoute=routeForDocument(docId);
       const mode = render_mode;
       const layers = preset_all_layers;
@@ -7798,6 +7804,7 @@ export default class TypstPlugin extends Plugin {
             const renderer = await exportKatexFor(check);
             return {key:await hashKey(createCompileContextKey({source,display,mode:"math",engine:"katex",engineVersion:renderer.version,
               output:"mathml-core-v1", surface:"document-export",engineEpoch:renderer.epoch,macros:katexSettingsKey})),
+              async debug(){return katexDebug(()=>renderer.check(source,display==='block'));},
               async render(){return renderer.render(source,display==='block');}};
           }
           const content = savedSource ? resolved.content : decode(resolved.content);
@@ -7832,7 +7839,7 @@ export default class TypstPlugin extends Plugin {
           const key=await hashKey(createCompileContextKey({source:prepared.source,display,mode:resolved.raw?"raw":"math",surface:"document-export",
             engine:"typst",output:"static-svg-v1",baseKey:resource_render_key(baseKey,resources),
             ...(fallbackRenderer?{fallbackEngine:fallbackRenderer.version,fallbackEpoch:fallbackRenderer.epoch,katexSettingsKey}:{})}));
-          return {key,async render(taskSignal) {
+          const compile = async (taskSignal:AbortSignal) => {
             configCurrent();
             const target = {};
             let result;
@@ -7848,6 +7855,18 @@ export default class TypstPlugin extends Plugin {
               workerGeneration=scheduled.generation;
               result=scheduled.result;
             } finally { compile_scheduler.releaseConsumer(target); }
+            return result;
+          };
+          return {key,async debug(taskSignal) {
+            const result = await compile(taskSignal);
+            if (result.kind==="compile-error" && result.outcome.status!=="compile-error") {
+              return {status:"unavailable",reason:"compiler-unavailable"};
+            }
+            const items = result.kind==="compile-error" ? result.outcome.diagnostics : result.diagnostics ?? [];
+            const context = {composedSource:prepared.source,userOffset:prepared.userOffset,insertions:prepared.insertions,userLength:content.length};
+            return typstDebug(result.kind==="compile-error", items.map(item=>locateCompileDiagnostic(item,context)));
+          },async render(taskSignal) {
+            const result = await compile(taskSignal);
             if (result.kind==='compile-error') {
               if (fallbackRenderer) return fallbackRenderer.render(source,display==='block');
               throw new FormulaExportFailure("compile");
@@ -8077,6 +8096,20 @@ export default class TypstPlugin extends Plugin {
       const saved = await this.loadData("settings.json").catch(() => null);
       if (!stopped && saved?.mode === mode) apply_render_mode(mode);
     });
+    const stopCopilotDebug = installFormulaDebugClient(this, async (job, signal) => {
+      const plan = await createExportPlan(job.documentId, {}, false, new Set(), signal, true);
+      const formula = await plan.prepare({id:job.blockId ?? job.documentId, blockId:job.blockId,
+        source:job.source, display:job.display,
+        ...(job.engine === "typst" ? {typstOverride:"1"} : {katexOverride:"1"})}, signal);
+      const generation = compile_scheduler.generation;
+      return {
+        key: generation + ":" + formula.key, debug: formula.debug,
+        async assertCurrent(check) {
+          await plan.assertCurrent?.(check);
+          if (generation !== compile_scheduler.generation) throw new FormulaExportFailure("stale");
+        },
+      };
+    });
     const stopCopilotExports = installFormulaExportClient(this, async (job, signal) => {
       // Saved tree text is already decoded. The kernel resolved all document and block overrides.
       const plan = await createExportPlan(job.documentId, {}, false, new Set(), signal, true);
@@ -8089,7 +8122,7 @@ export default class TypstPlugin extends Plugin {
     let dismissDocumentExport: (()=>void)|null=null;
     let dismissFormulaIndex: (()=>void)|null=null;
     let indexedFormulaRoot: HTMLElement|null=null;
-    stop_document_export=()=>{stopModeListener();copilotChat?.dispose();stopCopilotExports();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
+    stop_document_export=()=>{stopModeListener();copilotChat?.dispose();stopCopilotExports();stopCopilotDebug();dismissFormulaIndex?.();dismissDocumentExport?.();exporter.dispose();};
     const addDocumentExportMenu = createDocumentExportMenuInstaller();
     const on_document_mode_menu = (event: any) => {
       if (stopped) {

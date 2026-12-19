@@ -1,3 +1,4 @@
+import { createDebugBridge } from "./debug-bridge.ts";
 import { createExportBridge, type ExportRpc } from "./export-bridge.ts";
 import { preferences } from "../usage/aliases.ts";
 import { createFormulaService, schemas, type FormulaHost } from "./service.ts";
@@ -15,6 +16,7 @@ declare const siyuan: {
 
 const titles: Record<Tool, string> = {
   formula_context: "查询公式和语言",
+  formula_create: "新建块公式",
   formula_edit: "编辑公式",
   formula_number: "管理编号",
   formula_convert: "预览公式转换",
@@ -30,6 +32,7 @@ const titles: Record<Tool, string> = {
   formula_usage: "统计公式写法",
   formula_complete: "补全公式",
   formula_check: "检查公式语法",
+  formula_debug: "调试公式",
   formula_help: "查看公式帮助",
   search_equations: "跨文档搜索公式",
   resolve_equation_reference: "解析公式引用",
@@ -94,13 +97,17 @@ siyuan.plugin.lifecycle.onload = async () => {
   try { await bridge.bind(); }
   catch { siyuan.logger.error("Formula export RPC is unavailable"); }
   host.exportFile = bridge.request;
+  const debug = createDebugBridge(siyuan.rpc);
+  try { await debug.bind(); }
+  catch { siyuan.logger.error("Formula debug RPC is unavailable"); }
+  host.debugFormula = debug.request;
   const call = createFormulaService(host);
   for (const name of Object.keys(schemas) as Tool[]) {
     try {
       await siyuan.agent.registerCapability(name, {
         title: titles[name], description: __COPILOT_SKILLS__[name],
         inputSchema: { type: "object", ...schemas[name], additionalProperties: false },
-        effects: { localRead: true, localWrite: ["formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export",
+        effects: { localRead: true, localWrite: ["formula_create", "formula_edit", "formula_number", "formula_settings", "formula_mode", "formula_export",
           "insert_equation_reference", "repair_equation_reference"].includes(name) },
       }, args => call(name, args));
     } catch {
