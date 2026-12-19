@@ -2,13 +2,16 @@ import { Refusal, check, id, optionalChoice, digest } from "./arguments.ts";
 import { workspaceSchemas, workspaceTool, isWorkspaceTool } from "./workspace.ts";
 import { lookupMathHelp } from "../../editor/math-language.ts";
 import { typstGuide } from "./typst-guide.ts";
-import { inspectSource, previewUsage, scriptWarnings, symbolOutline, symbolTrace } from "./analysis.ts";
+import { createFormula, createSchema } from "./create.ts";
+import { createSyntaxChecker, unchecked } from "./syntax.ts";
+import type { DebugJob, DebugResult } from "./debug-bridge.ts";
+import { completeSource, previewUsage, symbolOutline, symbolTrace } from "./analysis.ts";
 import { searchSymbols } from "../completion/symbol-search.ts";
 import { createSettingsTools, settingsSchemas } from "./settings.ts";
 import type { ExportJob, ExportResult } from "./export-bridge.ts";
 import { saveEquationLabel } from "../equation-reference/attributes.ts";
 import { defaultEquationStyle, equationStyleAttribute, equationStyles, formatEquationNumber, parseEquationReference, type EquationStyle } from "../equation-reference/outline.ts";
-import { conversionPreview, formatPreview, numberingIssues, referenceLocations } from "./inspection.ts";
+import { conversionPreview, editReferenceReview, formatPreview, localReferenceCount, numberingIssues, referenceLocations, referenceReview } from "./inspection.ts";
 import { editMarkdown, verifyMarkdown } from "./edit.ts";
 import { parseSnapshot, type SnapshotRow } from "./snapshot.ts";
 
@@ -18,12 +21,20 @@ export interface FormulaHost {
   readSettings?(): Promise<string | null>;
   writeSettings?(text: string): Promise<void>;
   modeChanged?(mode: string): void;
+  debugFormula?(job: DebugJob): Promise<DebugResult>;
   exportFile?(job: ExportJob, validate: () => Promise<boolean>): Promise<ExportResult>;
   settings(): Promise<Settings>;
   root(id: string): Promise<string>;
   tree(documentId: string): Promise<unknown>;
   post(path: string, body: Args): Promise<unknown>;
 }
+
+// Fixed instructions for both engines, including new notes without formulas.
+const referenceGuide = [
+  "起草或补全推导时主动核对正文回指，保留已有块引用。提及前式时用 search_equations 定位、resolve_equation_reference 核实唯一目标，使用返回的 reference，不写死式号。子式指定行标签，未编号时先预览 formula_number。",
+  "localReferences 只统计本篇指向该块的原生引用和已解析的段落反链。修改被引公式、编号或行标签前，用 formula_references 查本篇，用 get_equation_backlinks 查跨文档来源并记录。localIssueCount 非零时用 formula_audit 定位。",
+  "用 inspect_equation_references 检查来源文档，避免重复。段末新增用 insert_equation_reference，修复已有引用用 repair_equation_reference。先预览，仅在授权范围内保存，保存后复查来源。目标不明或工具不可用时说明待核对项，不猜 ID。",
+];
 
 const target = {
   documentId: { type: "string", description: "思源文档 ID" },
@@ -50,6 +61,7 @@ export const schemas = {
       query: { type: "string", description: "按源码、标签或编号筛选" } },
     required: [],
   },
+  formula_create: createSchema,
   formula_edit: {
     properties: { ...change, slot, engine: { type: "string", enum: ["typst", "katex"] },
       source: { type: "string", description: "完整新源码，保留已有包装，省略外层美元符号" } },
@@ -101,6 +113,10 @@ export const schemas = {
   formula_usage: { properties: documentPage, required: ["documentId"] },
   formula_complete: { properties: { ...language, source, position, lang, limit: pagination.limit }, required: [] },
   formula_check: { properties: { ...language, source }, required: [] },
+  formula_debug: {
+    properties: { ...language, source, display: { type: "string", enum: ["block", "inline"] } },
+    required: [],
+  },
   formula_help: { properties: { ...language, keyword: { type: "string" }, lang }, required: ["keyword"] },
   ...workspaceSchemas,
 };
@@ -118,6 +134,7 @@ function wrapper(source: string) {
 }
 
 export function createFormulaService(host: FormulaHost) {
+  const syntax = createSyntaxChecker();
   const settingsTool = createSettingsTools(host);
   const writing = new Set<string>();
   async function markdown(blockId: string) {
@@ -144,10 +161,11 @@ export function createFormulaService(host: FormulaHost) {
       }
       const settings = await host.settings();
       const { globalMode } = settings;
+      if (tool === "formula_create") return await createFormula(args, host, globalMode, () => { sent = true; }, syntax);
       if (isWorkspaceTool(tool)) {
-        return await workspaceTool(tool, args, host, globalMode, markdown, () => { sent = true; });
+        return await workspaceTool(tool, args, host, globalMode, markdown, () => { sent = true; }, syntax);
       }
-      if (tool === "formula_symbols" || tool === "formula_complete" || tool === "formula_check" || tool === "formula_help") {
+      if (tool === "formula_symbols" || tool === "formula_complete" || tool === "formula_check" || tool === "formula_debug" || tool === "formula_help") {
         const { query, limit = 10, slot = 0, lang = "zh_CN", keyword, position } = args;
         check(lang === "zh_CN" || lang === "en_US");
         const requested = optionalChoice(args.engine, "typst", "katex");
@@ -168,7 +186,20 @@ export function createFormulaService(host: FormulaHost) {
           check(typeof source === "string" && source.length <= 8192, "missing-or-oversize");
           check(position === undefined || (typeof position === "number" && Number.isSafeInteger(position) &&
             position >= 0 && position <= source.length));
-          return inspectSource(tool, source, engine, typeof position === "number" ? position : undefined, lang, limit, settings.typstPreferences);
+          const report = await syntax(source, engine, tool === "formula_complete" ? 5 : 100);
+          if (tool === "formula_complete") {
+            return { ...completeSource(source, engine, typeof position === "number" ? position : undefined,
+              lang, limit, settings.typstPreferences), syntax: report };
+          }
+          if (tool === "formula_check") return { ok: true, engine, ...report };
+          const display = optionalChoice(args.display, "block", "inline") ?? row?.kind ?? "block";
+          check(!row || display === row.kind);
+          check(!wrapped || engine === "typst", "language-mismatch");
+          const compilation = doc && host.debugFormula
+            ? await host.debugFormula({ documentId: doc, blockId, display, engine, source })
+              .catch(() => ({ status: "unavailable", reason: "compiler-unavailable" }))
+            : { status: "unavailable", reason: doc ? "frontend-unavailable" : "document-required" };
+          return { ok: true, engine, syntax: report, compilation };
         }
         check(typeof query === "string" && query.trim() && query.length <= 80);
         const matches = searchSymbols(query, { limit, dialect: engine }).map(({ entry }) => ({
@@ -179,7 +210,7 @@ export function createFormulaService(host: FormulaHost) {
       }
       if (!doc) {
         check(tool === "formula_context" && !Object.keys(args).length);
-        return { ok: true, ...settings, ...typstGuide(globalMode === "typst-first") };
+        return { ok: true, ...settings, referenceGuide, ...typstGuide(globalMode === "typst-first") };
       }
       const snapshot = parseSnapshot(await host.tree(doc), doc, globalMode);
       const rows = snapshot.rows.filter(row => !blockId || row.blockId === blockId);
@@ -220,7 +251,11 @@ export function createFormulaService(host: FormulaHost) {
       }
       if (tool === "formula_usage") {
         const preview = previewUsage(rows, settings.typstPreferences, offset, limit);
-        return { ok: true, documentId: doc, ...preview, ...pageInfo(preview.total, preview.changes.length) };
+        const changes = await Promise.all(preview.changes.map(async change =>
+          "truncated" in change
+            ? { ...change, syntax: unchecked("truncated") }
+            : { ...change, syntax: await syntax(change.source, "typst"), targetSyntax: await syntax(change.target, "typst") }));
+        return { ok: true, documentId: doc, ...preview, changes, ...pageInfo(preview.total, changes.length) };
       }
       if (tool === "formula_audit") {
         const all = numberingIssues(snapshot);
@@ -240,7 +275,9 @@ export function createFormulaService(host: FormulaHost) {
         const all = referenceLocations(snapshot, target.blockId, target.label);
         const backlinks = all.slice(offset, offset + limit);
         const anchor = target.line === undefined ? "式" : target.label;
-        return { ok: true, documentId: doc, blockId: target.blockId, label: target.label, number: formatEquationNumber(target.number),
+        const formula = rows.find(row => row.blockId === target.blockId)!;
+        return { ok: true, syntax: await syntax(formula.source, formula.engine),
+          documentId: doc, blockId: target.blockId, label: target.label, number: formatEquationNumber(target.number),
           ...(target.line === undefined ? {} : { line: target.line }),
           reference: '((' + target.blockId + ' "' + anchor + '"))', backlinks, ...pageInfo(all.length, backlinks.length) };
       }
@@ -248,21 +285,24 @@ export function createFormulaService(host: FormulaHost) {
         const { query = "" } = args;
         check(typeof query === "string" && query.length <= 256);
         const hits = rows.filter(row => [row.source, row.label, row.number].some(value => value?.includes(query)) ||
-          row.lineNumbers?.some(item => item.number?.includes(query)));
+          row.lineNumbers?.some(item => item.label.includes(query) || item.number?.includes(query)));
         const page = [];
         let length = 0;
         for (const row of hits.slice(offset, offset + limit)) {
           if (length && length + row.source.length > 16384) break;
           length += row.source.length;
           const truncated = row.source.length > 8192;
-          page.push({ ...row, ...(truncated ? { truncated, source: row.source.slice(0, 8192) } :
-            { revision: await revision(doc, settings, snapshot, row) }) });
+          page.push({ ...row, syntax: await syntax(row.source, row.engine),
+            ...(row.kind === "block" ? { localReferences: localReferenceCount(snapshot, row.blockId) } : {}),
+            ...(truncated ? { truncated, source: row.source.slice(0, 8192) } :
+              { revision: await revision(doc, settings, snapshot, row) }) });
         }
         // Use the actual page after filtering and budget limits, even for mixed-language notes.
         const hasMath = page.some(row => row.engine === "typst" && row.reason !== "raw-prefix") ||
           (!blockId && !query && !rows.length && snapshot.documentEngine === "typst");
         const hasRaw = page.some(row => row.reason === "raw-prefix");
-        return { ok: true, ...typstGuide(hasMath, hasRaw), documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
+        return { ok: true, referenceGuide, localIssueCount: numberingIssues(snapshot).length,
+          ...typstGuide(hasMath, hasRaw), documentId: doc, ...settings, documentEngine: snapshot.documentEngine,
           documentReason: snapshot.documentReason, rows: page, ...pageInfo(hits.length, page.length) };
       }
 
@@ -279,9 +319,12 @@ export function createFormulaService(host: FormulaHost) {
           : formatPreview(row, spaces, lines);
         check(result.target.length <= 16_384, "over-budget");
         return { ok: true, documentId: doc, blockId, slot, engine: row.engine, source: row.source,
-          revision: observed, applied: false, ...result };
+          revision: observed, applied: false, ...result, syntax: await syntax(row.source, row.engine),
+          targetSyntax: await syntax(result.target, tool === "formula_convert" && result.status === "converted"
+            ? (row.engine === "typst" ? "katex" : "typst") : row.engine) };
       }
       if (tool === "formula_export") {
+        const report = await syntax(row.source, row.engine);
         const { format, includeNumber = false, background = "transparent" } = args;
         const textOnly = format === "source" || format === "markdown";
         const image = format === "png" || format === "webp" || format === "svg";
@@ -291,7 +334,7 @@ export function createFormulaService(host: FormulaHost) {
         if (args.apply || args.revision !== undefined) check(args.revision === observed, "stale");
         if (textOnly) {
           const markdown = row.kind === "block" ? "$$\n" + row.source + "\n$$" : "$" + row.source + "$";
-          return { ok: true, applied: false, format, engine: row.engine, text: format === "source" ? row.source : markdown };
+          return { ok: true, applied: false, syntax: report, format, engine: row.engine, text: format === "source" ? row.source : markdown };
         }
         check((row.engine === "typst") === image, "unsupported-engine");
         const scale = args.scale ?? (format === "svg" || format === "mathml" ? 1 : 3);
@@ -303,7 +346,7 @@ export function createFormulaService(host: FormulaHost) {
         const job: ExportJob = { documentId: doc, blockId, slot, revision: observed, display: row.kind,
           engine: row.engine, source: row.source, format, scale, background: background === "transparent" ? null : background,
           equationNumber: includeNumber ? row.number : null };
-        if (!args.apply) return { ok: true, applied: false, ...job };
+        if (!args.apply) return { ok: true, applied: false, syntax: report, ...job };
         check(host.exportFile, "frontend-unavailable");
         const saved = await host.exportFile(job, async () => {
           const current = await host.settings();
@@ -312,7 +355,7 @@ export function createFormulaService(host: FormulaHost) {
           return !!found && await revision(doc, current, state, found) === observed;
         });
         if (!saved.ok) return saved;
-        return { ...saved, applied: true, format, markdown: (image ? "!" : "") + "[formula](" + saved.path + ")" };
+        return { ...saved, applied: true, syntax: report, format, markdown: (image ? "!" : "") + "[formula](" + saved.path + ")" };
       }
       check(args.revision === observed, "stale");
       const recheck = async () => {
@@ -327,12 +370,17 @@ export function createFormulaService(host: FormulaHost) {
         check(row.kind === "block" || ["NodeParagraph", "NodeHeading"].includes(owner.Type), "unsupported-markdown");
         const source = args.source;
         check(typeof source === "string" && source.length <= 8192);
-        check(args.engine === row.engine && wrapper(source) === wrapper(row.source), "language-mismatch");
+        const report = await syntax(source, row.engine);
+        if (args.engine !== row.engine || wrapper(source) !== wrapper(row.source))
+          return { ok: false, error: "language-mismatch", syntax: report };
+        if (args.apply && report.status === "error")
+          return { ok: false, error: "syntax-error", applied: false, syntax: report };
         const before = await markdown(blockId);
         const after = editMarkdown(before, rows, row.slot, source);
+        const review = editReferenceReview(snapshot, row, source);
         if (!args.apply) {
-          const warnings = row.engine === "typst" ? scriptWarnings(source) : [];
-          return { ok: true, applied: false, before: row.source, source, engine: row.engine,
+          const warnings = report.issues.filter(issue => issue.severity === "warning");
+          return { ok: true, applied: false, before: row.source, source, engine: row.engine, syntax: report, ...review,
             ...(warnings.length ? { warnings } : {}) };
         }
         await recheck();
@@ -347,6 +395,7 @@ export function createFormulaService(host: FormulaHost) {
             item.kind === rows[i].kind && item.engine === rows[i].engine &&
             item.source === (item.slot === row.slot ? source : rows[i].source)), "unconfirmed");
         }
+        return { ok: true, applied: true, blockId, slot: row.slot, engine: row.engine, syntax: report, ...review };
       } else {
         check(row.kind === "block", "block-only");
         check(!row.lineNumbers, "line-numbered-block");
@@ -358,11 +407,13 @@ export function createFormulaService(host: FormulaHost) {
         const unique = (state: Snapshot) => !label || !state.outline.targets.some(other => other.blockId !== blockId && other.label === label);
         check(unique(snapshot), "duplicate-label");
         const reference = label ? '((' + blockId + ' "式"))' : null;
+        const report = await syntax(row.source, row.engine);
+        const review = referenceReview(snapshot, blockId, row.label ? [row.label] : [], label ? [label] : []);
         const affectedReferences = row.label && row.label !== label
           ? (snapshot.outline.backlinks.get(blockId)?.length ?? 0) +
             snapshot.nativeReferences.filter(ref => ref.targetBlockId === blockId && (ref.label === row.label || (!label && !ref.label))).length
           : 0;
-        if (!args.apply) return { ok: true, applied: false, label: label || null, style: label ? style : null, reference, affectedReferences };
+        if (!args.apply) return { ok: true, applied: false, label: label || null, style: label ? style : null, reference, affectedReferences, syntax: report, ...review };
         const fresh = await recheck();
         check(unique(fresh), "duplicate-label");
         const owner = fresh.owners.get(blockId) as { Properties?: Record<string, string> };
@@ -374,9 +425,8 @@ export function createFormulaService(host: FormulaHost) {
         const result = saved.rows.find(item => item.blockId === blockId);
         check(result && result.label === (label || null) && result.style === (label ? style : null) &&
           (!label || result.number), "unconfirmed");
-        return { ok: true, applied: true, label: result.label, style: result.style, number: result.number, reference, affectedReferences };
+        return { ok: true, applied: true, label: result.label, style: result.style, number: result.number, reference, affectedReferences, syntax: report, ...review };
       }
-      return { ok: true, applied: true, blockId, slot: row.slot, engine: row.engine };
     } catch (error) {
       // Never echo host errors (which can include paths or note contents) to the model.
       const known = error instanceof Refusal || (error instanceof Error &&

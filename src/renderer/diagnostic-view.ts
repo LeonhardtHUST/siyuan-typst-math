@@ -17,11 +17,12 @@ export const maxDiagnosticTextLength = 4096;
 export const maxInlineDiagnosticEntries = 2;
 export const maxInlineDiagnosticTextLength = 500;
 export const inlineDiagnosticMarkerText = "⚠";
+export const inlineErrorMarkerText = "✕";
 /** Hover/aria labels name the engine that produced the diagnostic. */
 export const diagnosticRendererName = "typst";
-/** 只用行内属性，且不改变行高/折行（见 docs/engineering/PLAN-20261208-FORMULA-EDITOR-UX.md §2.1）。 */
+/** 随正文折行，避免长标识符撑宽段落。 */
 export const inlineErrorMarkerStyle =
-  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--typst-math-error, var(--typst-math-error, var(--b3-theme-error, #d32f2f)));";
+  "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;white-space:normal;overflow-wrap:anywhere;color:var(--typst-math-error, var(--b3-theme-error, #d32f2f));";
 export const inlineWarningMarkerStyle =
   "display:inline;font-size:.85em;line-height:1;vertical-align:baseline;cursor:help;color:var(--typst-math-warning, var(--typst-math-warning, var(--b3-theme-warning, #9a6700)));";
 
@@ -127,7 +128,7 @@ type InlineDiagnosticLabel = {
 
 /**
  * 行内标记的 title/aria-label 只保留有界文本：标题行 + 最多 2 条诊断，总长 500。
- * 视觉行里只有 ⚠，完整诊断仍可在草稿对话框查看。
+ * 正文显示首条错误的摘要。完整诊断仍可在草稿对话框查看。
  */
 function boundInlineDiagnosticLabel(
   header: readonly string[],
@@ -156,11 +157,19 @@ function boundInlineDiagnosticLabel(
   };
 }
 
+function inlineErrorSummary(message: string, truncated: boolean) {
+  // Typst appends potentially long repair hints to the same message.
+  const brief = message.split(/(?:,\s*|\n\s*)hints?:/i, 1)[0].replace(/\s+/g, " ").trim();
+  const short = truncateAtCodePointBoundary(brief, 52);
+  return short && (brief.length > short.length || truncated && brief === message) ? short + "…" : short;
+}
+
 function makeInlineMarker(
   documentRef: Document,
   value: string,
   style: string,
   label: string,
+  summary = "",
 ): HTMLElement {
   const marker = documentRef.createElement("span");
   marker.setAttribute(diagnosticAttribute, value);
@@ -168,7 +177,8 @@ function makeInlineMarker(
   marker.setAttribute("title", label);
   marker.setAttribute("aria-label", label);
   marker.setAttribute("style", style);
-  marker.textContent = inlineDiagnosticMarkerText;
+  const icon = value === inlineErrorDiagnosticValue ? inlineErrorMarkerText : inlineDiagnosticMarkerText;
+  marker.textContent = summary ? icon + "\u00a0" + summary : icon;
   return marker;
 }
 
@@ -195,6 +205,7 @@ function presentInlineDiagnostic(
     inlineErrorDiagnosticValue,
     inlineErrorMarkerStyle,
     label.text,
+    inlineErrorSummary(diagnostics[0]?.message || header[0] || outcome.message, diagnostics[0]?.messageTruncated ?? false),
   );
   if (previousSvg !== null) {
     replacePreviewOutput(target, previousSvg, marker);

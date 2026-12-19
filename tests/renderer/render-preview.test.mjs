@@ -18,6 +18,7 @@ import * as diagnostics from "../../src/renderer/diagnostic-view.ts";
 import * as emptyFormulaView from "../../src/renderer/empty-formula-view.ts";
 import * as renderFailure from "../../src/renderer/render-failure.ts";
 import * as failurePolicy from "../../src/renderer/failure-policy.ts";
+import * as debugClient from "../../src/features/copilot/debug-client.ts";
 import * as exportClient from "../../src/features/copilot/export-client.ts";
 import * as notifications from "../../src/notifications.ts";
 import * as exportNotices from "../../src/features/export-notices.ts";
@@ -847,6 +848,7 @@ async function createHost(display = "block", raw = false, registry = false, opti
     "./features/structure-tags/session.ts": await import("../../src/features/structure-tags/session.ts"),
     "./features/native-export/markdown.ts": await import("../../src/features/native-export/markdown.ts"),
     "./features/copilot/chat.ts": await import("../../src/features/copilot/chat.ts"),
+    "./features/copilot/debug-client.ts": debugClient,
     "./features/copilot/export-client.ts": exportClient,
     "./features/export-notices.ts": exportNotices,
     "./renderer/failure-policy.ts": failurePolicy,

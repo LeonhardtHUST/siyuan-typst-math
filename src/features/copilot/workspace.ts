@@ -11,6 +11,7 @@ import {
 import { check, digest, id, optionalChoice } from "./arguments.ts";
 import { verifyMarkdown } from "./edit.ts";
 import type { FormulaHost } from "./service.ts";
+import type { createSyntaxChecker } from "./syntax.ts";
 import { parseSnapshot } from "./snapshot.ts";
 
 type Args = Record<string, unknown>;
@@ -85,14 +86,21 @@ async function templates(host: FormulaHost) {
 
 // Resolve only directly requested targets, from the latest saved snapshots.
 export async function workspaceTool(name: Tool, args: Args, host: FormulaHost, mode: Mode,
-  markdown: Markdown, sending: () => void) {
+  markdown: Markdown, sending: () => void, syntax: ReturnType<typeof createSyntaxChecker>) {
   const offset = pageStart(args.offset);
   if (args.label !== undefined) check(typeof args.label === "string" && equationLabelPattern.test(args.label));
   const label = args.label as string | undefined;
   const snapshot = async (doc: string) => parseSnapshot(await host.tree(id(doc)), doc, mode);
   const post = async (path: string, body: Args) => ({ code: 0, data: await host.post(path, body) });
+  const blocks = new Map<string, Snapshot["rows"][number]>();
   const outline = async (doc: string) => {
-    try { return (await snapshot(doc)).outline; } catch { return null; }
+    try {
+      const state = await snapshot(doc);
+      if (name === "search_equations") {
+        for (const row of state.rows) if (row.kind === "block") blocks.set(doc + "/" + row.blockId, row);
+      }
+      return state.outline;
+    } catch { return null; }
   };
   const resolve = workspaceResolver(post, outline);
   // Kernel Goja does not provide AbortController. Reads are bounded by the host.
@@ -105,8 +113,12 @@ export async function workspaceTool(name: Tool, args: Args, host: FormulaHost, m
     const documentId = scope !== "workspace" || args.documentId !== undefined ? id(args.documentId) : undefined;
     const start = pageStart(args.matchOffset);
     const page = await searchEquations({ post, outline }, { documentId, scope, query, offset });
-    const matches = page.matches.slice(start, start + 20).map(({ target, documentId, source, path, box }) =>
-      ({ ...description(target), documentId, notebookId: box, path, source: source.slice(0, 512), truncated: source.length > 512 }));
+    const matches = await Promise.all(page.matches.slice(start, start + 20).map(async ({ target, documentId, source, path, box }) => {
+      // SQL excerpts may be truncated or a single labelled line. Check the full saved block.
+      const row = blocks.get(documentId + "/" + target.blockId)!;
+      return { ...description(target), documentId, notebookId: box, path, source: source.slice(0, 512),
+        truncated: source.length > 512, engine: row.engine, syntax: await syntax(row.source, row.engine) };
+    }));
     const end = start + matches.length;
     return { ok: true, matches, unavailable: page.unavailable,
       nextOffset: end < page.matches.length ? offset : page.more ? page.offset : null,

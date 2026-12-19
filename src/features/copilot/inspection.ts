@@ -1,6 +1,7 @@
 import { beautifyMath } from "../../editor/correction.ts";
 import { previewFormulaConversion } from "../conversion/preview.ts";
 import { rewrite, type Choices } from "../usage/aliases.ts";
+import { equationBlockEvents, equationLabelAttribute, equationMarkerSource, equationStyleAttribute } from "../equation-reference/outline.ts";
 import type { parseSnapshot, SnapshotRow } from "./snapshot.ts";
 
 type Snapshot = ReturnType<typeof parseSnapshot>;
@@ -60,4 +61,31 @@ export function numberingIssues(snapshot: Snapshot) {
     else if (!targets.get(key)) issues.push({ ...ref, kind: "ambiguous-reference" });
   }
   return issues;
+}
+
+// Only the current saved document is in scope. A generic native anchor can
+// become ambiguous even if every old label survives the edit.
+export function localReferenceCount(snapshot: Snapshot, blockId: string) {
+  return (snapshot.outline.backlinks.get(blockId)?.length ?? 0) +
+    snapshot.nativeReferences.filter(ref => ref.targetBlockId === blockId).length;
+}
+
+export function editReferenceReview(snapshot: Snapshot, row: SnapshotRow, source: string) {
+  if (row.kind !== "block") return {};
+  const owner = snapshot.owners.get(row.blockId) as { Properties?: Record<string, string> };
+  const before = row.lineNumbers?.map(item => item.label) ?? (row.label ? [row.label] : []);
+  const after = equationBlockEvents(row.blockId, equationMarkerSource(source),
+    owner.Properties?.[equationLabelAttribute], owner.Properties?.[equationStyleAttribute])
+    .flatMap(event => event.kind === "equation" ? [event.label] : []);
+  return referenceReview(snapshot, row.blockId, before, after);
+}
+
+export function referenceReview(snapshot: Snapshot, blockId: string, before: string[], after: string[]) {
+  const changed = before.length !== after.length || before.some((label, i) => label !== after[i]);
+  const localReferences = localReferenceCount(snapshot, blockId);
+  if (!changed && !localReferences && !before.length) return {};
+  return { referenceReview: { localReferences, labelsChanged: changed,
+    ...(changed ? { before, after } : {}),
+    guidance: "核对公式含义与标签。保存前用 get_equation_backlinks 查反链并记录来源，保存后用 inspect_equation_references 复查来源文档。"
+  } };
 }

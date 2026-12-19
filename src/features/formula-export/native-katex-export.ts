@@ -89,15 +89,19 @@ export async function prepareNativeKatexExport(document:Document, settings:strin
   const assertCurrent=()=>{
     if (host.katex!==renderer || renderer.version!==version || renderer.renderToString!==evaluator) throw new FormulaExportFailure("stale");
   };
+  const evaluate = (source:string,display:boolean) => {
+    assertCurrent();
+    if (source.length>32_768) throw new FormulaExportFailure("budget");
+    // KaTeX mutates macro objects on \gdef; do not leak across occurrences.
+    const copied=Object.assign(Object.create(null) as Record<string,string>,macros);
+    return renderer.renderToString(source,{displayMode:display,output:"mathml",
+      trust:false,throwOnError:true,strict:"error",maxExpand:1000,maxSize:20,macros:copied});
+  };
   return {
     version, epoch:generation.epoch, assertCurrent,
+    check(source:string,display:boolean) { evaluate(source,display); },
     render(source:string,display:boolean) {
-      assertCurrent();
-      if (source.length>32_768) throw new FormulaExportFailure("budget");
-      // KaTeX mutates macro objects on \gdef; do not leak across occurrences.
-      const copied=Object.assign(Object.create(null) as Record<string,string>,macros);
-      try { return {mathml:safeExportMathMl(renderer.renderToString(source,{displayMode:display,output:"mathml",
-        trust:false,throwOnError:true,strict:"error",maxExpand:1000,maxSize:20,macros:copied}))}; }
+      try { return {mathml:safeExportMathMl(evaluate(source,display))}; }
       catch (e) { if (e instanceof FormulaExportFailure) throw e; throw new FormulaExportFailure("compile"); }
     },
   };

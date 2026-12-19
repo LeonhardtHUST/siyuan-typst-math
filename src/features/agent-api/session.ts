@@ -1,3 +1,4 @@
+import { createSyntaxChecker, unchecked, type SyntaxReport } from '../copilot/syntax.ts';
 import type { FormulaIndex, FormulaLocator } from '../formula-index/index.ts';
 import type { EquationOutline } from '../equation-reference/outline.ts';
 import type { ConversionDirection, PlanItem } from '../conversion/plan.ts';
@@ -26,6 +27,7 @@ export type AgentFormula = Readonly<{
   revision:string;ambiguous:boolean;
   engine:'typst-explicit'|'unverified';
   diagnostics:FormulaDiagnostic;
+  syntax:SyntaxReport;
   referencedBlocks:readonly Reference[];
 }>;
 
@@ -72,6 +74,7 @@ export async function createFormulaReadSession(index:Extract<FormulaIndex<null>,
     inScope.set(ref.blockId,Object.freeze({documentId,blockId:ref.target.blockId,kind:'equation-reference'}));
   }
   const revisions = new Map<string,Promise<string>>();
+  const checkSyntax = createSyntaxChecker();
   const sourceRows = await Promise.all(index.rows.map(async ({locator,ambiguous})=>{
     const key = locator.blockId;
     let encoded = revisions.get(key);
@@ -81,9 +84,17 @@ export async function createFormulaReadSession(index:Extract<FormulaIndex<null>,
       revisions.set(key,encoded);
     }
     const ref=inScope.get(key);
+    // This immutable snapshot has no document language settings. Only
+    // explicit wrappers identify an engine without guessing.
+    const explicit = /^\s*\\t(?:raw)?\{/.test(locator.source);
+    const syntax = explicit && locator.source.startsWith('\\')
+      ? await checkSyntax(locator.source, 'typst') : unchecked('unverified-engine');
+    syntax.issues.forEach(issue => Object.freeze(issue));
+    Object.freeze(syntax.issues);
+    Object.freeze(syntax);
     return Object.freeze({documentId,blockId:key,source:locator.source,display:locator.kind,
       inlineLocator:locator.kind==='inline' ? Object.freeze({slot:locator.slot,ambiguous}) : null,
-      revision:await encoded,ambiguous,engine:/^\s*\\t(?:raw)?\{/.test(locator.source)?'typst-explicit':'unverified',
+      revision:await encoded,ambiguous,syntax,engine:explicit?'typst-explicit':'unverified',
       diagnostics:(!ambiguous ? diagnostics?.get(locator) : undefined) ?? Object.freeze({status:'not-captured'}),
       referencedBlocks:Object.freeze(ref?[ref]:[])} satisfies AgentFormula);
   }));

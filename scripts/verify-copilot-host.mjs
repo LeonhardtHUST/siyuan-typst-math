@@ -185,9 +185,9 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   let calls = 0;
   const cases = [];
   const passed = name => { console.log('PASS', name); cases.push(name); };
-  const expected = ['formula_context', 'formula_edit', 'formula_number', 'formula_convert', 'formula_format', 'formula_references', 'formula_audit',
+  const expected = ['formula_context', 'formula_create', 'formula_edit', 'formula_number', 'formula_convert', 'formula_format', 'formula_references', 'formula_audit',
     'formula_settings', 'formula_mode', 'formula_export', 'formula_symbols',
-    'formula_outline', 'formula_trace', 'formula_usage', 'formula_complete', 'formula_check', 'formula_help',
+    'formula_outline', 'formula_trace', 'formula_usage', 'formula_complete', 'formula_check', 'formula_debug', 'formula_help',
     'search_equations', 'resolve_equation_reference', 'get_equation_backlinks',
     'insert_equation_reference', 'inspect_equation_references', 'repair_equation_reference'];
   const byName = {};
@@ -451,6 +451,23 @@ async function verify({ tools, callSiyuanMcpTool, id, block, other, prefix, inli
   await waitFor(async () => (await call('inspect_equation_references', { documentId })).references
     .some(entry => entry.kind === 'label' && entry.state === 'resolved' && entry.targetBlockId === other));
   passed('workspace search, citation formatting, native insertion, backlinks, audit and verified repair across notebooks');
+  const draft = { documentId: id, engine: "typst", source: "\\t{t=nT_s}" };
+  const proposed = await call("create", draft);
+  assert.equal(proposed.syntax.issues[0].fix, "n T");
+  const debug = await call("debug", { engine: draft.engine, source: draft.source });
+  assert.equal(debug.syntax.cached, true);
+  assert.equal(debug.compilation.status, "unavailable");
+  const corrected = { ...draft, source: "\\t{t=n T_s}" };
+  const confirmed = await call("create", corrected);
+  assert.equal(confirmed.syntax.status, "clean");
+  const save = { ...corrected, revision: confirmed.revision, apply: true };
+  const added = await call("create", save);
+  assert.equal(added.syntax.cached, true);
+  const createdFormula = await read(added.blockId);
+  assert.equal(createdFormula.source, corrected.source);
+  assert.equal(createdFormula.syntax.cached, true);
+  await call("create", save, "stale");
+  passed("create, debug fallback, product hints, syntax cache and append replay protection");
   return { calls, cases, tools: byName };
 }
 
