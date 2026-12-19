@@ -1,0 +1,115 @@
+{
+  "schema": "typst-package-upgrade-rollback-drill/1",
+  "releaseVersion": "0.3.3",
+  "recordedAt": "2026-12-19T07:59:54.533Z",
+  "passed": true,
+  "environment": {
+    "host": "Linux workstation, local file-level package drill (no application host)",
+    "scope": "package",
+    "isolation": "Private temporary trees and synthetic files; no live workspace"
+  },
+  "artifact": {
+    "path": "package.zip",
+    "version": "0.3.3",
+    "sha256": "7d4c7d137abd34c00827c54f537865a8449246a993aae368f71d503d492f040d",
+    "bytes": 29152333,
+    "files": 106,
+    "indexSha256": "7c3b74d2491e99c671217293f32df199bd6941cc352d21b0173db883718420ee",
+    "workerSha256": "41a8d20aab2e752768653c57f7e54ee3fc3ef880423ba80be6b7d89264aee19d"
+  },
+  "previousArtifact": {
+    "path": "v0.3.2/package.zip",
+    "version": "0.3.2",
+    "sha256": "f998b0ee801ee2e306d0f6b9b078dc91c3043a9da232e5154ac75d193c605065",
+    "bytes": 29138210,
+    "files": 104,
+    "indexSha256": "8c1f9ac38d943b7c52676de37d1bf42563c3c681e0ef22daeed51d2e20fdc8b5",
+    "workerSha256": "291388de8d55dab577cebf16b4a8a4f13829785180b44951bfdc98dcd023a0a1"
+  },
+  "steps": [
+    {
+      "id": "independently-verify-previous-and-candidate",
+      "ok": true,
+      "detail": {
+        "sha256ReadBack": true,
+        "pluginIdentityAndVersion": true,
+        "distinctArchiveAndIndex": true,
+        "reusedTrackedPackageDrillSteps": 5
+      }
+    },
+    {
+      "id": "cold-install-candidate",
+      "ok": true,
+      "detail": {
+        "version": "0.3.3",
+        "installedFiles": 106,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "5b31ae24479fe388f33e59a81a6bd2daa2af6062546121e273845881f519555a",
+        "archiveSHA256Rechecked": true
+      }
+    },
+    {
+      "id": "install-previous",
+      "ok": true,
+      "detail": {
+        "version": "0.3.2",
+        "installedFiles": 104,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "8302747b688e2cedc209c7bcd034988a41d9f1df4bc33791ec26887588892687",
+        "archiveSHA256Rechecked": true,
+        "syntheticNoteByteIdentical": true,
+        "pluginSettingsByteIdentical": true,
+        "presetByteIdentical": true,
+        "fixtureFiles": 3
+      }
+    },
+    {
+      "id": "upgrade-to-candidate",
+      "ok": true,
+      "detail": {
+        "version": "0.3.3",
+        "installedFiles": 106,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "5b31ae24479fe388f33e59a81a6bd2daa2af6062546121e273845881f519555a",
+        "archiveSHA256Rechecked": true,
+        "syntheticNoteByteIdentical": true,
+        "pluginSettingsByteIdentical": true,
+        "presetByteIdentical": true,
+        "fixtureFiles": 3
+      }
+    },
+    {
+      "id": "rollback-to-previous",
+      "ok": true,
+      "detail": {
+        "version": "0.3.2",
+        "installedFiles": 104,
+        "fullInstalledTreeMatchesArchive": true,
+        "treeSha256": "8302747b688e2cedc209c7bcd034988a41d9f1df4bc33791ec26887588892687",
+        "archiveSHA256Rechecked": true,
+        "syntheticNoteByteIdentical": true,
+        "pluginSettingsByteIdentical": true,
+        "presetByteIdentical": true,
+        "fixtureFiles": 3,
+        "candidateOnlyFilesAbsent": 2,
+        "restoredExactPreviousTree": true
+      }
+    },
+    {
+      "id": "preset-format-upgrade-and-rollback-supplement",
+      "ok": true,
+      "detail": {
+        "steps": 7,
+        "scope": "format level only; no host, no plugin install, no second version binary"
+      }
+    }
+  ],
+  "limits": [
+    "Byte-level install and source-level preset-format check only; no application or formula runtime in this receipt.",
+    "Synthetic note, plugin settings, and preset fixture only; no preset-schema downgrade."
+  ],
+  "cleanup": {
+    "ownedSyntheticInstallTreesRemoved": true
+  },
+  "finishedAt": "2026-12-19T07:59:55.372Z"
+}
